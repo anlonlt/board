@@ -505,10 +505,10 @@ def _board_known_here(role=None):
     if role == "part":
         return True
     try:
-        if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, timeout=30).returncode == 0:
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, timeout=30, cwd=ROOT).returncode == 0:
             return True
-        d = _git_run("rev-parse", "--git-dir", timeout=30).stdout.strip()
-        c = _git_run("rev-parse", "--git-common-dir", timeout=30).stdout.strip()
+        d = _common.git("rev-parse", "--git-dir", timeout=30, cwd=ROOT).stdout.strip()
+        c = _common.git("rev-parse", "--git-common-dir", timeout=30, cwd=ROOT).stdout.strip()
         return bool(d and c and os.path.realpath(os.path.join(ROOT, d)) != os.path.realpath(os.path.join(ROOT, c)))
     except (OSError, subprocess.SubprocessError):
         return True
@@ -522,7 +522,7 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
     out = []
     if git:
         try:
-            g = _git_run("rev-parse", "--git-dir", timeout=30)     # a new repository with no commit yet still works
+            g = _common.git("rev-parse", "--git-dir", timeout=30, cwd=ROOT)     # a new repository with no commit yet still works
             if g.returncode != 0:
                 out.append("git does not work in this checkout (%s): %s" % (ROOT, (g.stderr or g.stdout or "").strip()[:300]
                                                                              or "exit %d" % g.returncode))
@@ -633,7 +633,7 @@ def merge_board_seen(local_doc, incoming_doc):
 
 
 def _git_checked(m, *args):
-    r = git(m, *args)
+    r = _common.git(*args, cwd=m)
     if r.returncode != 0:
         raise subprocess.CalledProcessError(r.returncode, ["git", "-C", m] + list(args), r.stdout, r.stderr)
     return r.stdout
@@ -667,10 +667,10 @@ def receive(m, url=None, branch=None, token=None):
     url = _resolve_board_url(url)
     token = _resolve_board_token(token)
     branch = branch or BRANCH
-    if git(m, "check-ref-format", "refs/heads/" + branch).returncode != 0:
+    if _common.git("check-ref-format", "refs/heads/" + branch, cwd=m).returncode != 0:
         raise Conflict("Invalid branch name: " + branch)
     ref = "refs/remotes/origin/" + branch
-    r_fetch = git(m, "fetch", "--no-tags", "origin", "refs/heads/" + branch + ":" + ref)
+    r_fetch = _common.git("fetch", "--no-tags", "origin", "refs/heads/" + branch + ":" + ref, cwd=m)
     if r_fetch.returncode != 0:
         msg = (r_fetch.stdout + r_fetch.stderr).strip()
         if "non-fast-forward" in msg.lower() or "rejected" in msg.lower():
@@ -689,7 +689,7 @@ def receive(m, url=None, branch=None, token=None):
     if base:
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", str(base)):
             raise Conflict("Invalid local receipt")
-        if git(m, "merge-base", "--is-ancestor", base, head).returncode != 0:
+        if _common.git("merge-base", "--is-ancestor", base, head, cwd=m).returncode != 0:
             raise Conflict("Receipt is not an ancestor of the remote tip; refusing to apply")
         paths = _git_checked(m, "diff", "--name-only", "--no-renames", "-z", base, head, "--", *dirs)
     else:
@@ -767,14 +767,14 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
     token = _resolve_board_token(token)
     branch = branch or BRANCH
     rec = receive(m, url=url, branch=branch, token=token)
-    r_ff = git(m, "merge", "--ff-only", "origin/" + branch)
+    r_ff = _common.git("merge", "--ff-only", "origin/" + branch, cwd=m)
     if r_ff.returncode != 0:
         raise Conflict("Mirror worktree cannot fast-forward to origin/%s: %s" % (branch, (r_ff.stdout + r_ff.stderr).strip()))
     at_val = at or zstamp(datetime.now(timezone.utc))
     sync_db(m, db_path=db_path, at=at_val, full=True)
-    if git(m, "status", "--porcelain", "board").stdout.strip():
+    if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
         commit(m, "kit publish %s (full)" % at_val, branch=branch)
-    r_push = git(m, "push", "-u", "origin", branch)
+    r_push = _common.git("push", "-u", "origin", branch, cwd=m)
     if r_push.returncode != 0:
         raise Conflict("Push rejected (never force-push): " + (r_push.stdout + r_push.stderr).strip())
     sha = _git_checked(m, "rev-parse", "HEAD").strip()

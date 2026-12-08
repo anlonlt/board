@@ -74,23 +74,23 @@ def _merge_json_side(path, ours, theirs):
 def merge_mirror_per_post(m, branch=None):
     """Merge origin/<branch> into the git copy at m, post by post (see _merge_json_side). Returns (ok, message)."""
     branch = branch or BRANCH
-    f = git(m, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch))
+    f = _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch), cwd=m)
     if f.returncode != 0:
         return False, "fetch failed: " + (f.stdout + f.stderr).strip()[-200:]
     theirs = "origin/" + branch
-    if git(m, "merge-base", "--is-ancestor", theirs, "HEAD").returncode == 0:
+    if _common.git("merge-base", "--is-ancestor", theirs, "HEAD", cwd=m).returncode == 0:
         return True, "already contains %s" % theirs
-    if git(m, "merge-base", "--is-ancestor", "HEAD", theirs).returncode == 0:
-        r = git(m, "merge", "-q", "--ff-only", theirs)
+    if _common.git("merge-base", "--is-ancestor", "HEAD", theirs, cwd=m).returncode == 0:
+        r = _common.git("merge", "-q", "--ff-only", theirs, cwd=m)
         return r.returncode == 0, "fast-forwarded to %s" % theirs if r.returncode == 0 else (r.stdout + r.stderr).strip()[-200:]
-    base = git(m, "merge-base", "HEAD", theirs).stdout.strip()
-    ch_o = set(git(m, "diff", "--name-only", base, "HEAD", "--", "board").stdout.split()) if base else set()
-    ch_t = set(git(m, "diff", "--name-only", base, theirs, "--", "board").stdout.split()) if base else set()
-    git(m, "merge", "-q", "--no-ff", "--no-commit", theirs)
-    both = (ch_o & ch_t) | set(git(m, "diff", "--name-only", "--diff-filter=U").stdout.split())
+    base = _common.git("merge-base", "HEAD", theirs, cwd=m).stdout.strip()
+    ch_o = set(_common.git("diff", "--name-only", base, "HEAD", "--", "board", cwd=m).stdout.split()) if base else set()
+    ch_t = set(_common.git("diff", "--name-only", base, theirs, "--", "board", cwd=m).stdout.split()) if base else set()
+    _common.git("merge", "-q", "--no-ff", "--no-commit", theirs, cwd=m)
+    both = (ch_o & ch_t) | set(_common.git("diff", "--name-only", "--diff-filter=U", cwd=m).stdout.split())
 
     def show(ref, path):
-        r = git(m, "show", "%s:%s" % (ref, path))
+        r = _common.git("show", "%s:%s" % (ref, path), cwd=m)
         return r.stdout if r.returncode == 0 else None
     for path in sorted(both):
         content = _merge_json_side(path, show("HEAD", path), show(theirs, path))
@@ -100,13 +100,13 @@ def merge_mirror_per_post(m, branch=None):
         os.makedirs(os.path.dirname(full), exist_ok=True)
         with open(full, "w", encoding="utf-8") as fh:
             fh.write(content)
-        git(m, "add", "--", path)
-    if git(m, "diff", "--name-only", "--diff-filter=U").stdout.strip():
-        git(m, "merge", "--abort")
+        _common.git("add", "--", path, cwd=m)
+    if _common.git("diff", "--name-only", "--diff-filter=U", cwd=m).stdout.strip():
+        _common.git("merge", "--abort", cwd=m)
         return False, "the merge left conflicts outside the board's files"
-    r = git(m, "commit", "-q", "--no-edit", "-m", "kit mirror-sync: merged %s post by post (newer wins)" % theirs)
+    r = _common.git("commit", "-q", "--no-edit", "-m", "kit mirror-sync: merged %s post by post (newer wins)" % theirs, cwd=m)
     if r.returncode != 0:
-        git(m, "merge", "--abort")
+        _common.git("merge", "--abort", cwd=m)
         return False, "merge commit failed: " + (r.stdout + r.stderr).strip()[-200:]
     return True, "merged %s post by post (%d file(s) changed on both sides)" % (theirs, len(both))
 
@@ -133,7 +133,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
             if os.path.isfile(db):
                 sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
                 commit(m, "kit mirror-sync %s" % zstamp(datetime.now(timezone.utc)), branch=branch)
-            r = git(m, "push", "-q", "origin", "HEAD:" + branch)
+            r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
             if r.returncode != 0:
                 out = (r.stdout + r.stderr).strip()
                 if not re.search(r"rejected|non-fast-forward|fetch first|stale info", out):
@@ -141,7 +141,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
                 mok, mmsg = merge_mirror_per_post(m, branch)
                 if not mok:
                     return {"ok": False, "pushed": False, "why": "push refused and the merge failed: " + mmsg}
-                r = git(m, "push", "-q", "origin", "HEAD:" + branch)
+                r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
                 if r.returncode != 0:
                     return {"ok": False, "pushed": False, "why": "push refused after the merge (never forced): "
                                                                  + (r.stdout + r.stderr).strip()[-200:]}
@@ -222,7 +222,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
             return {"error": "no board server here and no git copy: " + msg}
     path = os.path.join(m, "board", coll, str(doc_id) + ".json")
     with _sync_lock(m):
-        git(m, "merge", "-q", "--ff-only", "origin/" + BRANCH)          # start from what the others pushed, if it can
+        _common.git("merge", "-q", "--ff-only", "origin/" + BRANCH, cwd=m)          # start from what the others pushed, if it can
         old = {}
         if os.path.isfile(path):
             try:
@@ -338,9 +338,9 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     repo = m if os.path.isdir(os.path.join(m, ".git")) or os.path.isfile(os.path.join(m, ".git")) else ROOT
     remote_ref = "refs/remotes/origin/" + branch
     local_ref = "refs/heads/" + branch
-    git(repo, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (branch, remote_ref))
-    has_remote = git(repo, "rev-parse", "--verify", "--quiet", remote_ref).returncode == 0
-    has_local = git(repo, "rev-parse", "--verify", "--quiet", local_ref).returncode == 0
+    _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (branch, remote_ref), cwd=repo)
+    has_remote = _common.git("rev-parse", "--verify", "--quiet", remote_ref, cwd=repo).returncode == 0
+    has_local = _common.git("rev-parse", "--verify", "--quiet", local_ref, cwd=repo).returncode == 0
     if not has_remote and not has_local:
         return {"status": "no git copy (origin/%s)" % branch, "from_git": 0, "added": 0, "kept_here": 0}
     remote_head = _git_checked(repo, "rev-parse", remote_ref).strip() if has_remote else ""
@@ -357,7 +357,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
                 remote[k] = (merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
             elif newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
                 remote[k] = (ldata, lgt)
-        if not has_remote or git(repo, "merge-base", "--is-ancestor", remote_ref, local_ref).returncode == 0:
+        if not has_remote or _common.git("merge-base", "--is-ancestor", remote_ref, local_ref, cwd=repo).returncode == 0:
             head = local_head
     db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
     mine = None                       # BD1: what this board changed since its last sync (a tie stays here only then)
@@ -424,14 +424,14 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     pushed = ""
     if repo == m and push:
         # the git copy: origin's history first, then this board in full on top (it now holds both sides)
-        if git(m, "status", "--porcelain", "board").stdout.strip():
+        if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
             commit(m, "kit reconcile: this board before taking origin", branch=branch)
         merge_mirror_per_post(m, branch)       # CL16: post by post, the newer wins (was -X ours: git's newer lost)
         if os.path.isfile(db):
             sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), full=True)
-            if git(m, "status", "--porcelain", "board").stdout.strip():
+            if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
                 commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
-        r = git(m, "push", "-q", "origin", "HEAD:" + branch)
+        r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
         pushed = "pushed" if r.returncode == 0 else "push refused: " + (r.stdout + r.stderr).strip()[-200:]
     return {"status": "reconciled with origin/%s" % branch, "from_git": n_git, "added": n_add, "kept_here": n_here,
             "git": pushed or "git copy not updated here"}
@@ -544,15 +544,15 @@ def read_leader(m=None, fetch=False, now=None):
     m = m or _mirror_path()
     data = None
     if fetch and os.path.isdir(os.path.join(m, ".git")):
-        _git_run("fetch", "-q", "origin", BRANCH, cwd=m, timeout=60)
+        _common.git("fetch", "-q", "origin", BRANCH, cwd=m or ROOT, timeout=60)
     fp = os.path.join(m, LEADER_FILE)
     if os.path.isfile(fp):
         data = _read_json(fp)
     if not isinstance(data, dict):
         if fetch:
-            _git_run("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (BRANCH, BRANCH), timeout=60)
+            _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (BRANCH, BRANCH), timeout=60, cwd=ROOT)
         for ref in ("origin/" + BRANCH, BRANCH):
-            r = _git_run("show", "%s:%s" % (ref, LEADER_FILE))
+            r = _common.git("show", "%s:%s" % (ref, LEADER_FILE), cwd=ROOT)
             if r.returncode == 0 and r.stdout.strip():
                 try:
                     data = json.loads(r.stdout)
@@ -585,7 +585,7 @@ def _leader_commit_on_remote(m, doc, message):
     `git pull -X ours`, so a post the web session had pushed lost to this copy's older one). (pushed, why)."""
     import tempfile
     rref = "refs/remotes/origin/" + BRANCH
-    f = _git_run("fetch", "-q", "origin", "+refs/heads/%s:%s" % (BRANCH, rref), cwd=m, timeout=120)
+    f = _common.git("fetch", "-q", "origin", "+refs/heads/%s:%s" % (BRANCH, rref), cwd=m or ROOT, timeout=120)
     if f.returncode != 0:
         return False, "fetch: " + (f.stderr or f.stdout).strip()[-200:]
     blob = subprocess.run(["git", "-C", m, "hash-object", "-w", "--stdin"], input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n",
@@ -610,7 +610,7 @@ def _leader_commit_on_remote(m, doc, message):
         c = g("commit-tree", tree.stdout.strip(), "-p", rref, "-m", message)
         if c.returncode != 0:
             return False, "commit-tree: " + c.stderr.strip()[-200:]
-        p = _git_run("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), BRANCH), cwd=m, timeout=120)
+        p = _common.git("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), BRANCH), cwd=m or ROOT, timeout=120)
         return p.returncode == 0, (p.stderr or p.stdout).strip()[-200:]
     finally:
         if os.path.exists(idx):
@@ -640,10 +640,10 @@ def _write_leader_doc(m, doc, message, push=True):
     write_doc(os.path.join(m, LEADER_FILE), doc)
     pushed, why = False, ""
     if os.path.exists(os.path.join(m, ".git")):
-        git(m, "add", LEADER_FILE)
-        git(m, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "-m", message)
+        _common.git("add", LEADER_FILE, cwd=m)
+        _common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "-m", message, cwd=m)
         if push:
-            r = _git_run("push", "-q", "origin", "HEAD:%s" % BRANCH, cwd=m, timeout=120)
+            r = _common.git("push", "-q", "origin", "HEAD:%s" % BRANCH, cwd=m or ROOT, timeout=120)
             pushed = r.returncode == 0
             why = (r.stderr or r.stdout).strip()[-200:]
             for _ in range(3):                           # CL82: refused (the remote moved): only leader.json, on top of it

@@ -121,7 +121,7 @@ def git_copy_lines(m, db_path=None, root=None):
         return []
     db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
     if not os.path.isfile(db):
-        if git(root, "rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH).returncode == 0 and not _board_answers():
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, cwd=root).returncode == 0 and not _board_answers():
             return ["git copy: THIS CLONE HAS NO BOARD YET and git has one (origin/%s): everything above is empty because it was not "
                     "read. `python3 -I .kit/web_takeover.py` first (on the owner's computer: `./.kit/up`), then this command again; "
                     "answer nothing before" % BRANCH]
@@ -151,7 +151,7 @@ def git_copy_lines(m, db_path=None, root=None):
 def _unpushed(m):
     """Commits of the mirror its remote does not have, by this clone's remote-tracking ref (written by each push). No
     ref: 0, not a guess (a clone that fetches only main keeps an old one, or none)."""
-    r = git(m, "rev-list", "--count", "refs/remotes/origin/%s..HEAD" % BRANCH)
+    r = _common.git("rev-list", "--count", "refs/remotes/origin/%s..HEAD" % BRANCH, cwd=m)
     return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
 
 
@@ -285,7 +285,7 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
     # CL44 (item 10): auto-checkpoint on the step's own branch when a piece is finished so progress is committed in git.
     if (status == "done" and db_path is None and os.environ.get("KIT_AUTO_CHECKPOINT") != "0"
             and (_kit_config().get("kit") or {}).get("auto_checkpoint", True) is not False):
-        cur_br = _git_run("branch", "--show-current").stdout.strip()
+        cur_br = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
         named_br = str(p.get("branch") or "").strip()
         part_slug = _slug(str(p.get("part") or ""), 24)
         on_mine = bool(cur_br) and (
@@ -312,10 +312,10 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
     <post>`): the post then carries `checkpoint` {branch, sha, at, pushed}, what a relaunched part continues from."""
     res = _checkpoint_commit(post=post, message=message, push=push, on_step_branch=on_step_branch)
     if stamp and post and res.get("ok") and res.get("branch"):
-        sha = res.get("sha") or _git_run("rev-parse", "--short", "HEAD").stdout.strip()
+        sha = res.get("sha") or _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
         pushed = res.get("pushed")
         if pushed is None and not res.get("committed"):          # a clean tree: is this commit on origin already?
-            pushed = _git_run("branch", "-r", "--contains", "HEAD", "--list", "origin/" + res["branch"]).stdout.strip() != ""
+            pushed = _common.git("branch", "-r", "--contains", "HEAD", "--list", "origin/" + res["branch"], cwd=ROOT).stdout.strip() != ""
         ck = {"branch": res["branch"], "sha": sha, "at": _now_z(), "pushed": bool(pushed)}
         fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
@@ -332,7 +332,7 @@ def _git_in_progress(cwd=None):
     """Active git multi-step op ('merge', 'rebase', 'cherry-pick', 'revert') if in progress, else ''."""
     for f, name in (("MERGE_HEAD", "merge"), ("REBASE_HEAD", "rebase"), ("rebase-merge", "rebase"),
                     ("rebase-apply", "rebase"), ("CHERRY_PICK_HEAD", "cherry-pick"), ("REVERT_HEAD", "revert")):
-        r = _git_run("rev-parse", "--git-path", f, cwd=cwd)
+        r = _common.git("rev-parse", "--git-path", f, cwd=cwd or ROOT)
         p = (r.stdout or "").strip() if r.returncode == 0 else ""
         if p and os.path.exists(p if os.path.isabs(p) else os.path.join(cwd or ROOT, p)):
             return name
@@ -343,7 +343,7 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     cfg = _kit_config()
     k = cfg.get("kit") or {}
     trunk = str(k.get("main_branch") or "main")
-    br = _git_run("branch", "--show-current").stdout.strip()
+    br = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
     op = _git_in_progress(ROOT)                # CL83: a stopped rebase has a detached HEAD, refused below with its files
     if not br and not op:
         return {"ok": False, "committed": False, "why": "detached HEAD: switch to your step branch first"}
@@ -357,10 +357,10 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
         why = la.in_progress_text(op, marked) if la and hasattr(la, "in_progress_text") else \
             "git %s is in progress: resolve and finish it before checkpointing" % op
         return {"ok": False, "committed": False, "refused": True, "branch": br, "why": why, "marked": marked}
-    st = _git_run("status", "--porcelain", "--untracked-files=all")
+    st = _common.git("status", "--porcelain", "--untracked-files=all", cwd=ROOT)
     if st.returncode != 0 or not st.stdout.strip():
         res = {"ok": True, "committed": False, "branch": br, "why": "working tree clean"}
-        if (push or k.get("checkpoint_push")) and _git_run("rev-list", "-1", "HEAD", "--not", "--remotes=origin").stdout.strip():
+        if (push or k.get("checkpoint_push")) and _common.git("rev-list", "-1", "HEAD", "--not", "--remotes=origin", cwd=ROOT).stdout.strip():
             pushed = _checkpoint_push(br, _landing_mod())
             return dict(res, **pushed) if isinstance(pushed, dict) else dict(res, pushed=pushed)
         return res
@@ -368,10 +368,10 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     # Stage tracked modifications and safe untracked files (skip secrets, oversized files, .kit/run/, .kit/board_data/)
     # what is staged already is committed as it is (CL71: an ignored file staged for removal, `git rm --cached`, would
     # make `git add` fail); the rest is added
-    staged = set(_git_run("diff", "--cached", "--name-only").stdout.splitlines())
-    tracked = [x for x in _git_run("diff", "--name-only").stdout.splitlines() + sorted(staged)
+    staged = set(_common.git("diff", "--cached", "--name-only", cwd=ROOT).stdout.splitlines())
+    tracked = [x for x in _common.git("diff", "--name-only", cwd=ROOT).stdout.splitlines() + sorted(staged)
                if x not in staged or os.path.exists(os.path.join(ROOT, x)) and not _git_ok("check-ignore", "-q", "--no-index", x)]
-    untracked = _git_run("ls-files", "--others", "--exclude-standard", "-z").stdout.split("\0")
+    untracked = _common.git("ls-files", "--others", "--exclude-standard", "-z", cwd=ROOT).stdout.split("\0")
     to_add, left = [], []
     for f in sorted(set(x for x in tracked + untracked if x)):
         low = f.lower().replace("\\", "/")
@@ -391,21 +391,21 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
         to_add.append(f)
     if not to_add:
         return {"ok": True, "committed": False, "branch": br, "why": "nothing safe to stage"}
-    add_r = _git_run("add", "--", *to_add)
+    add_r = _common.git("add", "--", *to_add, cwd=ROOT)
     if add_r.returncode != 0:
         return {"ok": False, "committed": False, "branch": br, "why": add_r.stderr.strip() or "git add failed"}
-    if not _git_run("diff", "--cached", "--name-only").stdout.strip():
+    if not _common.git("diff", "--cached", "--name-only", cwd=ROOT).stdout.strip():
         return {"ok": True, "committed": False, "branch": br, "why": "nothing staged"}
     la = _landing_mod()
     marks = la.conflict_hits("HEAD", cached=True, cwd=ROOT) if la and hasattr(la, "conflict_hits") else []
     if marks:                                  # CL71: a file with a merge's conflict markers is never committed
-        _git_run("reset", "-q", "--", *to_add)
+        _common.git("reset", "-q", "--", *to_add, cwd=ROOT)
         return {"ok": False, "committed": False, "refused": True, "branch": br, "why": la.conflict_text(marks)}
     if la and (push or k.get("checkpoint_push")):
         # CL55: what would leave for GitHub is read first; a secret-looking value commits nothing and pushes nothing
         hits = la.secret_hits(la.push_base("HEAD"), cached=True, cwd=ROOT)
         if hits:
-            _git_run("reset", "-q", "--", *to_add)
+            _common.git("reset", "-q", "--", *to_add, cwd=ROOT)
             return {"ok": False, "committed": False, "refused": True, "branch": br, "why": la.hits_text(hits)}
     note = ""
     if not post:                               # CL50: the worktree's recorded step, KIT_POST only when it agrees
@@ -415,14 +415,14 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     if left:
         msg += "\n\nLeft out (secret-named, never committed): %s" % ", ".join(left[:20])
     c_args = []
-    if not _git_run("config", "user.name").stdout.strip():
+    if not _common.git("config", "user.name", cwd=ROOT).stdout.strip():
         c_args += ["-c", "user.name=board kit"]
-    if not _git_run("config", "user.email").stdout.strip():
+    if not _common.git("config", "user.email", cwd=ROOT).stdout.strip():
         c_args += ["-c", "user.email=kit@localhost"]
-    cr = _git_run(*c_args, "commit", "-q", "-m", msg)
+    cr = _common.git(*c_args, "commit", "-q", "-m", msg, cwd=ROOT)
     if cr.returncode != 0:
         return {"ok": False, "committed": False, "branch": br, "why": (cr.stderr or cr.stdout).strip() or "git commit failed"}
-    sha = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
+    sha = _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
     try:
         stamp = os.path.join(ROOT, ".kit", "run", "checkpoint-last")
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
@@ -474,7 +474,7 @@ def _checkpoint_push(br, la=None):
         hits = la.secret_hits(la.push_base("HEAD"), "HEAD", cwd=ROOT)
         if hits:
             return {"ok": False, "refused": True, "branch": br, "pushed": False, "why": la.hits_text(hits)}
-    return _git_run("push", "-q", "-u", "origin", "HEAD:refs/heads/%s" % br, timeout=120).returncode == 0
+    return _common.git("push", "-q", "-u", "origin", "HEAD:refs/heads/%s" % br, timeout=120, cwd=ROOT).returncode == 0
 
 
 def pieces_file(pid, p):

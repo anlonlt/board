@@ -313,8 +313,8 @@ def step_commits(ref, n=6):
     and resume said "no commits ahead of trunk" under the list of them."""
     tref = _trunk_ref()
     base = ["^" + tref] if _git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
-    count = _git_run("rev-list", "--count", ref, *base, timeout=10).stdout.strip()
-    log = _git_run("log", "--format=%h %s", "-%d" % n, ref, *base).stdout.strip().splitlines()
+    count = _common.git("rev-list", "--count", ref, *base, timeout=10, cwd=ROOT).stdout.strip()
+    log = _common.git("log", "--format=%h %s", "-%d" % n, ref, *base, cwd=ROOT).stdout.strip().splitlines()
     return (int(count) if count.isdigit() else len(log)), log
 
 
@@ -396,15 +396,15 @@ def sync_step_prompt(pid, post, cli=None, commit=True):
         res.update(written=True, regenerated=cur is not None)
     if not commit:
         return res
-    tracked = _git_run("ls-files", "--error-unmatch", rel).returncode == 0
-    if tracked and _git_run("diff", "--quiet", "HEAD", "--", rel).returncode == 0:
+    tracked = _common.git("ls-files", "--error-unmatch", rel, cwd=ROOT).returncode == 0
+    if tracked and _common.git("diff", "--quiet", "HEAD", "--", rel, cwd=ROOT).returncode == 0:
         return res
-    _git_run("add", "--", rel)
+    _common.git("add", "--", rel, cwd=ROOT)
     msg = "prompt(%s): %s from post %s" % (str(post.get("part") or pid), "regenerated, the post changed" if tracked else "generated", pid)
-    r = _git_run("commit", "-q", "--no-verify", "-m", msg, "--", rel)
+    r = _common.git("commit", "-q", "--no-verify", "-m", msg, "--", rel, cwd=ROOT)
     if r.returncode != 0:
         return dict(res, error="could not commit %s: %s" % (rel, (r.stderr or r.stdout).strip()[:300]))
-    res["commit"] = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
+    res["commit"] = _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
     res["regenerated"] = tracked
     return res
 

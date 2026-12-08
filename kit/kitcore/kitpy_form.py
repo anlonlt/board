@@ -170,11 +170,11 @@ def _step_base(root, head=None):
     """The commit this step left the trunk at (merge-base of HEAD, or `head`, and the trunk); None when on trunk or missing."""
     trunk = _common.trunk()
     if head is None:
-        r = _git_run("rev-parse", "--abbrev-ref", "HEAD", cwd=root)
+        r = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root or ROOT)
         if r.returncode == 0 and r.stdout.strip() == trunk:
             return None
     for ref in ("origin/" + trunk, trunk):
-        r = _git_run("merge-base", head or "HEAD", ref, cwd=root)
+        r = _common.git("merge-base", head or "HEAD", ref, cwd=root or ROOT)
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     return None
@@ -323,16 +323,16 @@ def _since_base(root, since):
     if not start:
         return None
     # strictly after the start: a trunk commit made in the very second the step started is not the step's
-    r = _git_run("rev-list", "--first-parent", "--reverse", "--since=%s" % (start + timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S +0000"), "HEAD", cwd=root)
+    r = _common.git("rev-list", "--first-parent", "--reverse", "--since=%s" % (start + timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S +0000"), "HEAD", cwd=root or ROOT)
     first = (r.stdout or "").split()
     if r.returncode != 0:
         return None
     if not first:
-        h = _git_run("rev-parse", "HEAD", cwd=root)
+        h = _common.git("rev-parse", "HEAD", cwd=root or ROOT)
         return h.stdout.strip() if h.returncode == 0 else None
-    par = _git_run("rev-parse", "-q", "--verify", first[0] + "^", cwd=root)
+    par = _common.git("rev-parse", "-q", "--verify", first[0] + "^", cwd=root or ROOT)
     if par.returncode != 0:                              # the repo's first commit is the step's: compare with nothing
-        e = _git_run("hash-object", "-t", "tree", "/dev/null", cwd=root)
+        e = _common.git("hash-object", "-t", "tree", "/dev/null", cwd=root or ROOT)
         return e.stdout.strip() if e.returncode == 0 else None
     return par.stdout.strip()
 
@@ -354,14 +354,14 @@ def _code_predates_intent_rule(root, since=None, marker="def check_intent(", hea
     base = _step_base(root) or _since_base(root, since)
     if not base:
         return False
-    r = _git_run("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
-                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root)
+    r = _common.git("log", "--first-parent", "--no-merges", "--format=%H", "%s..%s" % (base, head), "--", ".",
+                 *[":!%s" % d.rstrip("/") for d in _NOT_CODE], cwd=root or ROOT)
     shas = [s.strip() for s in (r.stdout or "").splitlines() if s.strip()]
     if not shas:
         return False
     parent = shas[-1] + "^"
     for path in ("scripts/kit.py", ".kit/kit.py"):
-        show = _git_run("show", "%s:%s" % (parent, path), cwd=root)
+        show = _common.git("show", "%s:%s" % (parent, path), cwd=root or ROOT)
         if show.returncode == 0 and show.stdout:
             return marker not in show.stdout
     return False

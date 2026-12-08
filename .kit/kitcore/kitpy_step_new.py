@@ -74,7 +74,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if kind in ("bug", "feature"):
         doc["kind"] = kind
     if not att:                                    # CL54: where to work, in the post and so in its prompt
-        here = _git_run("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+        here = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip()
         if here and here != "HEAD":
             doc["work_branch"] = here
             gh = _github_url()
@@ -222,7 +222,7 @@ def red_age(pid, p, now=None):
         return ""
     now = _epoch(now) if now else int(time.time())
     h = max(0, (now - since) // 3600)
-    n = _git_run("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref()).stdout.strip()
+    n = _common.git("rev-list", "--count", "--first-parent", "--since=%d" % since, _trunk_ref(), cwd=ROOT).stdout.strip()
     n = int(n) if n.isdigit() else 0
     return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since, not rechecked: `kit.py step drop %s` reruns it and "
                                       "closes it if green" % (n, pid)) if n else "")
@@ -288,7 +288,7 @@ def step_drop(pid, db_path=None, root=None, say=None):
         # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
         # has nothing left to do, whoever started it
         # RM1: the recheck can take as long as the suite (up to 1800 s): said first, so it does not look hung
-        head = _git(root or ROOT, "rev-parse", "--short", "HEAD", text=True).stdout.strip()
+        head = _common.git("rev-parse", "--short", "HEAD", text=True, cwd=root or ROOT).stdout.strip()
         say = say or (lambda m: print(m, file=sys.stderr, flush=True))
         say("step drop: rechecking %s: running it on %s here (up to %d s; it is working, not hung)..." % (
             suite, head or "this checkout", SUITE_RECHECK_S))

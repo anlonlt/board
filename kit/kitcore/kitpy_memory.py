@@ -335,7 +335,7 @@ def _my_post(posts, post=None):
     mine, _ = _own_step()                       # CL50: the worktree's recorded step first; KIT_POST only when it agrees
     if mine in posts:
         return mine
-    br = _git_run("branch", "--show-current").stdout.strip().lower()
+    br = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip().lower()
     if not br:
         return None
     hits = [pid for pid, p in posts.items() if isinstance(p, dict) and str(p.get("branch") or "").lower() == br]
@@ -497,7 +497,7 @@ class _DesignSteps(dict):
         times = [str(cp.get("at") or ""), str(p.get("started_at") or ""), str(p.get("created_at") or "")]
         if branch and branch not in ("main", "master"):
             for ref in ("origin/" + branch, "wip/" + branch, "origin/wip/" + branch, branch):
-                r = _git(self._root, "log", "-1", "--format=%cI", ref, text=True)
+                r = _common.git("log", "-1", "--format=%cI", ref, text=True, cwd=self._root)
                 if r.returncode == 0 and r.stdout.strip():
                     times.append(_commit_iso(r.stdout.strip()))
         st = {"complete": done, "active_at": max([t for t in times if t] or [""]), "branch": branch}
@@ -549,7 +549,7 @@ def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
         return "", err
     sha = ""
     if ref:
-        r = _git(root, "rev-parse", ref, text=True)
+        r = _common.git("rev-parse", ref, text=True, cwd=root)
         sha = r.stdout.strip() if r.returncode == 0 else ""
     return ("%s %s" % (sha[:12], ref)).strip() if ref else "worktree", []
 

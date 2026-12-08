@@ -298,7 +298,7 @@ class LandTodayReal(unittest.TestCase):
     def setUp(self):
         posts = board_posts()
         self.posts = {k: posts[k] for k in self.STEPS if k in posts}
-        full = kit._git_run("rev-parse", "-q", "--verify", self.BEFORE + "^{commit}").stdout.strip()
+        full = kit._common.git("rev-parse", "-q", "--verify", self.BEFORE + "^{commit}", cwd=kit.ROOT).stdout.strip()
         if len(self.posts) < 3 or not full:
             self.skipTest("no copy of the live board or of the trunk before 88daa73e1 here")
         fresh_caches()
@@ -320,7 +320,7 @@ class LandTodayReal(unittest.TestCase):
 
     def test_stress_I7_after_the_hand_merge_they_read_landed_again(self):
         self.patches[0].stop()
-        full = kit._git_run("rev-parse", "88daa73e1").stdout.strip()
+        full = kit._common.git("rev-parse", "88daa73e1", cwd=kit.ROOT).stdout.strip()
         self.patches[0] = mock.patch.object(kit._state, "_trunk_ref", lambda root=None: full)
         self.patches[0].start()
         fresh_caches()

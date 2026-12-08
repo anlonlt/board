@@ -641,12 +641,12 @@ def check_carried(root=ROOT, pid=""):
     la = _landing_mod()
     if la is None or not hasattr(la, "carried"):
         return []
-    br = _git_run("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+    br = _common.git("symbolic-ref", "--short", "-q", "HEAD", cwd=ROOT).stdout.strip()
     if not br:
         return []
     try:
         la.ROOT = root
-        found = la.carried(_git_run("rev-parse", "HEAD").stdout.strip(), br, pid, landing_steps(_all_posts()))
+        found = la.carried(_common.git("rev-parse", "HEAD", cwd=ROOT).stdout.strip(), br, pid, landing_steps(_all_posts()))
     except Exception:  # noqa: BLE001
         return []
     return [la.carried_text(found, br, pid)] if found else []

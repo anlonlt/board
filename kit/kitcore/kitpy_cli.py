@@ -134,7 +134,7 @@ def main(argv=None):
         msg = init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
     if a.cmd == "push":
-        r = git(m, "push", "-u", "origin", BRANCH)
+        r = _common.git("push", "-u", "origin", BRANCH, cwd=m)
         print((r.stdout + r.stderr).strip() or "pushed"); return r.returncode
     if a.cmd == "sync":
         with _sync_lock(m):

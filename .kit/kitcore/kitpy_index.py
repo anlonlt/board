@@ -353,11 +353,11 @@ def _read_mirror_board(clone):
     def git(*args):
         return subprocess.run(["git", "-C", clone] + list(args), capture_output=True, timeout=60)
     try:
-        git("fetch", "-q", "origin", "%s:refs/remotes/origin/%s" % (branch, branch))
-        ref = next((r for r in ("origin/" + branch, branch) if git("rev-parse", "--verify", "--quiet", r).returncode == 0), None)
+        _common.git("-q", "origin", "%s:refs/remotes/origin/%s" % (branch, branch), cwd="fetch")
+        ref = next((r for r in ("origin/" + branch, branch) if _common.git("--verify", "--quiet", r, cwd="rev-parse").returncode == 0), None)
         if not ref:
             return out
-        arc = git("archive", "--format=tar", ref, "board")
+        arc = _common.git("--format=tar", ref, "board", cwd="archive")
     except (OSError, subprocess.SubprocessError):
         return out
     if arc.returncode != 0 or not arc.stdout:

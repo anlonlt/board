@@ -608,7 +608,7 @@ LAND_ONLY = re.compile(r"^\s*land(?: it| now| the step| onto main| on main)?\b(?
 
 def trunk_messages(n=600):
     """The trunk's last `n` commit messages, one text (a landed fix cites its review id there)."""
-    return _git_run("log", _trunk_ref(), "-n", str(n), "--format=%B").stdout
+    return _common.git("log", _trunk_ref(), "-n", str(n), "--format=%B", cwd=ROOT).stdout
 
 
 def unacted_refusal(rows):

@@ -20,7 +20,7 @@ def _fresh_branch(p, session=None):
     br = str(p.get("branch") or "")
     if not br or p.get("checkpoint"):
         return False
-    if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/wip/" + br).returncode == 0:
+    if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/wip/" + br, cwd=ROOT).returncode == 0:
         return False
     sess = str(p.get("session_id") or "")
     return not sess or sess.startswith("pending") or sess in my_session_ids(p, session)
@@ -30,7 +30,7 @@ def take_step_branch(p, session=None):
     """The step's branch brought in (`_take_branch`), then its last save looked at (CL55)."""
     lines = _take_branch(p, session=session)
     br = str(p.get("branch") or "")
-    cur = _git_run("branch", "--show-current").stdout.strip()
+    cur = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
     if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
         try:
             lines += take_last_save(br)
@@ -63,7 +63,7 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
         return lease_lines(m, cli=cli, session=session)
     if role != "part":
         return []
-    g = _git_run("rev-parse", "--verify", "HEAD")
+    g = _common.git("rev-parse", "--verify", "HEAD", cwd=ROOT)
     if g.returncode != 0:
         raise PartStop("git does not work in this checkout (%s): %s %s" % (ROOT, (g.stderr or g.stdout).strip()[:300], _sandbox_hint()))
     posts = _load_board_docs(m, db_path=db_path)[0] or _all_posts(db_path)
@@ -84,9 +84,9 @@ def _take_branch(p, session=None):
     br = str(p.get("branch") or "")
     if not br:
         return []
-    have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
+    have = lambda x: _common.git("rev-parse", "--verify", "--quiet", x, cwd=ROOT).returncode == 0  # noqa: E731
     if have("origin/" + br):
-        _git_run("fetch", "-q", "origin", br, timeout=60)
+        _common.git("fetch", "-q", "origin", br, timeout=60, cwd=ROOT)
     refs = [x for x in ("origin/" + br, br) if have(x)]
     if not refs and _fresh_branch(p, session):
         # CL77: a new step's branch, not yet made: no alarm, just the line that makes it
@@ -97,40 +97,40 @@ def _take_branch(p, session=None):
                 "orchestrator) before you write anything; a new step: create it with `git checkout -b %s`" % (br, br), ""]
     missing = []
     for x in refs:
-        r = _git_run("merge-base", "--is-ancestor", x, "HEAD")
+        r = _common.git("merge-base", "--is-ancestor", x, "HEAD", cwd=ROOT)
         if r.returncode not in (0, 1):
             raise PartStop("git could not compare `%s` with this checkout: %s %s" % (x, (r.stderr or "").strip()[:300], _sandbox_hint()))
         if r.returncode == 1:
             missing.append(x)
     if not missing:
         return []
-    ref = missing[0] if len(missing) == 1 or _git_run("merge-base", "--is-ancestor", missing[1], missing[0]).returncode == 0 else missing[1]
-    head = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
+    ref = missing[0] if len(missing) == 1 or _common.git("merge-base", "--is-ancestor", missing[1], missing[0], cwd=ROOT).returncode == 0 else missing[1]
+    head = _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
     stop = lambda why: ["## FIRST: this checkout lacks your step's work on `%s` (%s)" % (ref, why),  # noqa: E731
                         "- run `git merge --no-edit %s` (commit or stash your changes first) before anything else; "
                         "never redo what it holds" % ref, ""]
-    cur = _git_run("branch", "--show-current").stdout.strip()
+    cur = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
     mine = cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()
     if not mine:
         return stop("this checkout is on `%s`, not the part's own branch, so nothing was changed here" % (cur or "a detached HEAD"))
-    if _git_run("status", "--porcelain", "--untracked-files=no").stdout.strip():
+    if _common.git("status", "--porcelain", "--untracked-files=no", cwd=ROOT).stdout.strip():
         return stop("uncommitted changes here, so it was not merged for you")
-    r = _git_run("merge", "--ff-only", "-q", ref, timeout=60)
+    r = _common.git("merge", "--ff-only", "-q", ref, timeout=60, cwd=ROOT)
     how = "fast-forward"
     if r.returncode != 0:
-        r = _git_run("merge", "--no-edit", "-q", ref, timeout=60)
+        r = _common.git("merge", "--no-edit", "-q", ref, timeout=60, cwd=ROOT)
         how = "merge"
         if r.returncode != 0:
-            _git_run("merge", "--abort")
+            _common.git("merge", "--abort", cwd=ROOT)
             return stop("a merge conflict, so nothing was changed")
     return ["## Your step's work is here: `%s` brought into this checkout (%s, %s -> %s)" % (
-        ref, how, head, _git_run("rev-parse", "--short", "HEAD").stdout.strip()), ""]
+        ref, how, head, _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()), ""]
 
 
 def mark_part_branch(pid, p):
     """CL55: this clone's branch is a part's: the save hook commits its work there (CL44's checkpoint) and pushes it,
     instead of a snapshot on wip/<branch>."""
-    cur = _git_run("branch", "--show-current").stdout.strip()
+    cur = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
     trunk = _common.trunk()
     if not cur or cur in (trunk, "main", "master", "board-mirror", "kit-usage") or cur.startswith("wip/"):
         return
@@ -147,26 +147,26 @@ def mark_part_branch(pid, p):
 def take_last_save(br):
     """CL55: a takeover starts from the newest of the step's branch and its last save (wip/<branch>, at origin or in this
     clone), and says which. A save that continues this checkout's commit and is newer is put in the working tree."""
-    have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
-    _git_run("fetch", "-q", "--no-tags", "origin", "+refs/heads/wip/%s:refs/remotes/origin/wip/%s" % (br, br), timeout=30)
+    have = lambda x: _common.git("rev-parse", "--verify", "--quiet", x, cwd=ROOT).returncode == 0  # noqa: E731
+    _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/wip/%s:refs/remotes/origin/wip/%s" % (br, br), timeout=30, cwd=ROOT)
     saves = [x for x in ("refs/remotes/origin/wip/" + br, "refs/wip/" + br) if have(x)]
-    when = lambda x: int(_git_run("log", "-1", "--format=%ct", x).stdout.strip() or 0)  # noqa: E731
+    when = lambda x: int(_common.git("log", "-1", "--format=%ct", x, cwd=ROOT).stdout.strip() or 0)  # noqa: E731
     stamp = lambda x: datetime.fromtimestamp(when(x), timezone.utc).strftime("%Y-%m-%d %H:%M UTC")  # noqa: E731
-    head = _git_run("rev-parse", "--short", "HEAD").stdout.strip()
-    tree = _git_run("rev-parse", "HEAD^{tree}").stdout.strip()
+    head = _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
+    tree = _common.git("rev-parse", "HEAD^{tree}", cwd=ROOT).stdout.strip()
     if not saves:
         return []                                         # no save of this step anywhere: its branch is all there is
-    fresh = [x for x in saves if _git_run("rev-parse", x + "^{tree}").stdout.strip() != tree and when(x) > when("HEAD")]
+    fresh = [x for x in saves if _common.git("rev-parse", x + "^{tree}", cwd=ROOT).stdout.strip() != tree and when(x) > when("HEAD")]
     if not fresh:
         last = max(saves, key=when)
         return ["## Started from your step's branch `%s` (%s, %s): the newest; its last save: %s" % (
             br, head, stamp("HEAD"), "`%s`, %s, older or the same" % (last.replace("refs/remotes/", "").replace("refs/", ""), stamp(last))), ""]
     s = max(fresh, key=when)
     name = s.replace("refs/remotes/", "").replace("refs/", "")
-    cont = _git_run("merge-base", "--is-ancestor", "HEAD", s).returncode == 0
-    clean = not _git_run("status", "--porcelain", "--untracked-files=no").stdout.strip()
-    if cont and clean and _git_run("restore", "--source", s, "--worktree", "--", ".").returncode == 0:
-        stat = _git_run("diff", "--shortstat").stdout.strip()
+    cont = _common.git("merge-base", "--is-ancestor", "HEAD", s, cwd=ROOT).returncode == 0
+    clean = not _common.git("status", "--porcelain", "--untracked-files=no", cwd=ROOT).stdout.strip()
+    if cont and clean and _common.git("restore", "--source", s, "--worktree", "--", ".", cwd=ROOT).returncode == 0:
+        stat = _common.git("diff", "--shortstat", cwd=ROOT).stdout.strip()
         return ["## Started from your step's last save `%s` (%s), newer than its branch `%s` (%s, %s): its changes are in this "
                 "working tree, not committed (%s): read `git diff`, then commit what holds" % (name, stamp(s), br, head, stamp("HEAD"), stat or "?"), ""]
     why = "uncommitted changes here" if not clean else "the branch has commits the save lacks"
@@ -182,7 +182,7 @@ def continues_lines(p, session=None, pid=None):
     if not prev or prev in my_session_ids(dict(p, id=pid or p.get("id")), session) or prev.startswith("pending"):
         return []
     br = str(p.get("branch") or "")
-    have = lambda x: _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0  # noqa: E731
+    have = lambda x: _common.git("rev-parse", "--verify", "--quiet", x, cwd=ROOT).returncode == 0  # noqa: E731
     ref = next((x for x in ("origin/" + br, br) if br and have(x)), "")
     out = []
     if ref:
@@ -419,7 +419,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Memory that disagrees or waits for a review (M8)"] + ["- " + l for l in odd[:8]]
         out += first_resume_lines(posts)
     elif role == "part":
-        g = _git_run("rev-parse", "--verify", "HEAD")
+        g = _common.git("rev-parse", "--verify", "HEAD", cwd=ROOT)
         if g.returncode != 0:
             raise PartStop("git does not work in this checkout (%s): %s %s" % (ROOT, (g.stderr or g.stdout).strip()[:300], _sandbox_hint()))
         pid = _my_post(posts, post)
@@ -816,12 +816,12 @@ def search_all(query, db_path=None, limit=25):
 
 def commit(m, msg, branch=None):
     target_branch = branch or BRANCH
-    if git(m, "symbolic-ref", "--short", "HEAD").stdout.strip() != target_branch:
+    if _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip() != target_branch:
         raise SystemExit("kit: %s is not on branch %s; refusing to commit the copy anywhere else" % (m, target_branch))
-    git(m, "add", "-A", "board")
-    if git(m, "diff", "--cached", "--quiet", "--", "board").returncode == 0:
+    _common.git("add", "-A", "board", cwd=m)
+    if _common.git("diff", "--cached", "--quiet", "--", "board", cwd=m).returncode == 0:
         return "nothing to commit"
-    r = git(m, "commit", "-q", "-m", msg)
+    r = _common.git("commit", "-q", "-m", msg, cwd=m)
     out = (r.stdout + r.stderr).strip()
     if r.returncode != 0:   # CL16: a refused commit (no identity, a lock, a merge in progress) is an error, never "committed"
         raise SystemExit("kit: the commit in %s failed: %s" % (m, out[-300:] or "git exit %d" % r.returncode))

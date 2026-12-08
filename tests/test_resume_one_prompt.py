@@ -214,7 +214,7 @@ class Project(unittest.TestCase):
         for p, want in (({"session_id": "s1", "status": "in progress"}, True), ({"session_id": "me", "status": "in progress"}, False),
                         ({"status": "in progress"}, False), ({"session_id": "pending-1", "status": "in progress"}, False),
                         ({"session_id": "s1", "status": "planned"}, False)):
-            with mock.patch.object(kit, "_git_run", return_value=mock.Mock(returncode=1, stdout="")):
+            with mock.patch.object(kit._common, "git", return_value=mock.Mock(returncode=1, stdout="")):
                 self.assertEqual(bool(kit.continues_lines(p, "me")), want, p)
 
 

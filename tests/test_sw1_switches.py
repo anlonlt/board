@@ -78,7 +78,7 @@ class I1TaskHookLands(unittest.TestCase):
         with mock.patch.object(kit, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
-                mock.patch.object(kit, "_git_run", return_value=mock.Mock(stdout="")), \
+                mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
                 mock.patch.object(kit, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
             out = kit.step_complete("s1")
@@ -251,7 +251,7 @@ def _probe_review(mode):
         with mock.patch.object(kit, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
-                mock.patch.object(kit, "_git_run", return_value=mock.Mock(stdout="")), \
+                mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit, "_landing", return_value=(0, "")), \
                 mock.patch.object(kit, "review", side_effect=lambda *a, **k: reviews.append(a) or (0, "review started")):
             kit.step_complete("s1")

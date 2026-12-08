@@ -264,7 +264,7 @@ def doctor(m, db_path=None, fix=False, root=None):
     else:
         lines.append("db: not found at %s" % db)
     if os.path.exists(os.path.join(m, ".git")):
-        br = git(m, "symbolic-ref", "--short", "HEAD").stdout.strip()
+        br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip()
         st = read_state(m)
         last = st.get("last_sync") or "(never)"
         lines.append("mirror: %s (branch %s, last_sync %s)" % (m, br or "?", last))

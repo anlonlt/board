@@ -119,10 +119,6 @@ def checkout_look(session=None, root=None, now=None):
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs on the network
-def _git_run(*args, cwd=None, timeout=60):
-    return _common.git(*args, cwd=cwd or ROOT, timeout=timeout)
-
-
 def _trains_mark(trains, pid, post, session, prompt_rel):
     """The Trains card's rows with this part running (its row made under its train's root when missing)."""
     rows = [dict(r) for r in (trains.get("rows") or []) if isinstance(r, dict)]
@@ -170,16 +166,16 @@ def _local_update(url, token, coll, did, fields):
 def _prompt_problem(rel):
     if not os.path.isfile(os.path.join(ROOT, rel)):
         return "no prompt %s: write it (kit.py step new writes it) and commit it" % rel
-    if _git_run("ls-files", "--error-unmatch", rel).returncode != 0:
+    if _common.git("ls-files", "--error-unmatch", rel, cwd=ROOT).returncode != 0:
         return "the prompt %s is not committed: commit it first (a part starts from git, not from this folder)" % rel
-    if _git_run("diff", "--quiet", "HEAD", "--", rel).returncode != 0:
+    if _common.git("diff", "--quiet", "HEAD", "--", rel, cwd=ROOT).returncode != 0:
         return "the prompt %s has changes not committed: commit them first" % rel
     return None
 
 
 def _worktree_for(branch):
     """The worktree path of a branch, from `git worktree list`, or None."""
-    r = _git_run("worktree", "list", "--porcelain")
+    r = _common.git("worktree", "list", "--porcelain", cwd=ROOT)
     cur = None
     for line in (r.stdout or "").splitlines():
         if line.startswith("worktree "):
@@ -195,60 +191,60 @@ def _make_worktree(branch, base, reset=False):
     and holds no commit of its own (or --reset). Returns (path, error)."""
     path = _worktree_for(branch)
     if path:
-        if _git_run("status", "--porcelain", cwd=path).stdout.strip():
+        if _common.git("status", "--porcelain", cwd=path or ROOT).stdout.strip():
             return None, "worktree %s (branch %s) has uncommitted work: commit or keep it, then launch again" % (path, branch)
-        own = _git_run("rev-list", "--count", "%s..%s" % (base, branch)).stdout.strip()
+        own = _common.git("rev-list", "--count", "%s..%s" % (base, branch), cwd=ROOT).stdout.strip()
         if own not in ("", "0") and not reset:
             return None, ("branch %s has %s commits of its own: continue that part from its branch, or launch with "
                           "--reset to start it again from %s" % (branch, own, base))
-        r = _git_run("reset", "-q", "--hard", base, cwd=path)
+        r = _common.git("reset", "-q", "--hard", base, cwd=path or ROOT)
         return (path, None) if r.returncode == 0 else (None, r.stderr.strip())
     path = os.path.join(ROOT, ".claude", "worktrees", branch)
-    exists = _git_run("rev-parse", "--verify", "--quiet", "refs/heads/" + branch).returncode == 0
+    exists = _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=ROOT).returncode == 0
     if exists:
-        own = _git_run("rev-list", "--count", "%s..%s" % (base, branch)).stdout.strip()
+        own = _common.git("rev-list", "--count", "%s..%s" % (base, branch), cwd=ROOT).stdout.strip()
         if own not in ("", "0") and not reset:
             return None, ("branch %s has %s commits of its own: continue that part from its branch, or launch with "
                           "--reset to start it again from %s" % (branch, own, base))
-    r = _git_run("worktree", "add", "-q", "-B", branch, path, base)
+    r = _common.git("worktree", "add", "-q", "-B", branch, path, base, cwd=ROOT)
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
 
 def _prepare_agy_branch(branch, base, reset=False, take=False):
     """R7: prepare or adopt `branch` for an agy subagent (`Workspace=\"share\"`) without switching the orchestrator's
     working tree or locking `branch` in a `.claude/worktrees/` checkout. Returns (status, error)."""
-    if _git_run("remote", "get-url", "origin").returncode == 0:
-        _git_run("fetch", "-q", "origin", branch, timeout=20)
-    has_local = _git_run("rev-parse", "--verify", "--quiet", "refs/heads/" + branch).returncode == 0
-    has_remote = _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch).returncode == 0
+    if _common.git("remote", "get-url", "origin", cwd=ROOT).returncode == 0:
+        _common.git("fetch", "-q", "origin", branch, timeout=20, cwd=ROOT)
+    has_local = _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=ROOT).returncode == 0
+    has_remote = _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode == 0
     wt = _worktree_for(branch)
     if reset:
         if wt:
-            dirty = [ln for ln in _git_run("status", "--porcelain", cwd=wt).stdout.splitlines()
+            dirty = [ln for ln in _common.git("status", "--porcelain", cwd=wt or ROOT).stdout.splitlines()
                      if not ln[3:].strip().startswith(".kit/run/")]
             if dirty:
                 return None, "worktree %s (branch %s) has uncommitted work: commit or keep it, then launch again" % (wt, branch)
-            r = _git_run("reset", "-q", "--hard", base, cwd=wt)
+            r = _common.git("reset", "-q", "--hard", base, cwd=wt or ROOT)
         else:
-            r = _git_run("branch", "-f", branch, base)
+            r = _common.git("branch", "-f", branch, base, cwd=ROOT)
         return ("reset", None) if r.returncode == 0 else (None, (r.stderr or r.stdout).strip() or "git branch reset failed")
     if not has_local:
         start = ("origin/" + branch) if has_remote else base
-        r = _git_run("branch", branch, start)
+        r = _common.git("branch", branch, start, cwd=ROOT)
         if r.returncode != 0:
             return None, (r.stderr or r.stdout).strip() or "git branch failed"
         return ("adopted_remote" if has_remote else "created"), None
     if has_remote and not wt:
-        loc_sha = _git_run("rev-parse", "refs/heads/" + branch).stdout.strip()
-        rem_sha = _git_run("rev-parse", "refs/remotes/origin/" + branch).stdout.strip()
-        if loc_sha != rem_sha and _git_run("merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/remotes/origin/" + branch).returncode == 0:
-            r = _git_run("branch", "-f", branch, "refs/remotes/origin/" + branch)
+        loc_sha = _common.git("rev-parse", "refs/heads/" + branch, cwd=ROOT).stdout.strip()
+        rem_sha = _common.git("rev-parse", "refs/remotes/origin/" + branch, cwd=ROOT).stdout.strip()
+        if loc_sha != rem_sha and _common.git("merge-base", "--is-ancestor", "refs/heads/" + branch, "refs/remotes/origin/" + branch, cwd=ROOT).returncode == 0:
+            r = _common.git("branch", "-f", branch, "refs/remotes/origin/" + branch, cwd=ROOT)
             if r.returncode != 0:
                 return None, (r.stderr or r.stdout).strip() or "git branch fast-forward failed"
             return "adopted_remote", None
-    own = _git_run("rev-list", "--count", "%s..%s" % (base, branch)).stdout.strip()
+    own = _common.git("rev-list", "--count", "%s..%s" % (base, branch), cwd=ROOT).stdout.strip()
     if own in ("", "0") and not wt:
-        r = _git_run("branch", "-f", branch, base)
+        r = _common.git("branch", "-f", branch, base, cwd=ROOT)
         if r.returncode != 0:
             return None, (r.stderr or r.stdout).strip() or "git branch update failed"
         return "prepared", None
@@ -260,7 +256,7 @@ def _github_url():
     gh = str((c.get("kit") or {}).get("github") or c.get("github") or "")
     if gh:
         return gh if gh.startswith("http") else "https://github.com/%s" % gh
-    u = _git_run("remote", "get-url", "origin").stdout.strip()
+    u = _common.git("remote", "get-url", "origin", cwd=ROOT).stdout.strip()
     m = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", u) or re.search(r"/git/([^/]+/[^/]+?)(?:\.git)?$", u)
     return "https://github.com/%s" % m.group(1) if m else u
 
@@ -495,16 +491,16 @@ def branch_hint(p, pid, session=None):
     br = str(p.get("branch") or "")
     if not br:
         return []
-    refs = [x for x in ("origin/" + br, br) if _git_run("rev-parse", "--verify", "--quiet", x).returncode == 0]
+    refs = [x for x in ("origin/" + br, br) if _common.git("rev-parse", "--verify", "--quiet", x, cwd=ROOT).returncode == 0]
     if not refs and _fresh_branch(p, session):
         return ["Your branch `%s` is new: `git checkout -b %s` before your first commit." % (br, br), ""]
     if not refs:
         return ["## FIRST: your post names branch `%s`, and this checkout has no such branch (nor origin/%s)" % (br, br),
                 "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
                 "orchestrator) before you write anything; a new step: create it with `git checkout -b %s`" % (br, br), ""]
-    cur = _git_run("branch", "--show-current").stdout.strip()
+    cur = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip()
     mine = cur == br or (_slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()
-    lacks = [x for x in refs if _git_run("merge-base", "--is-ancestor", x, "HEAD").returncode == 1]
+    lacks = [x for x in refs if _common.git("merge-base", "--is-ancestor", x, "HEAD", cwd=ROOT).returncode == 1]
     if mine and not lacks:
         return []
     why = ("this checkout lacks your step's work on `%s`" % lacks[0]) if mine else (

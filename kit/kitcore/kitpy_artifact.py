@@ -648,10 +648,6 @@ def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=No
 
 
 # ---------------------------------------------------------------- init / commit
-def git(m, *args):
-    return _common.git(*args, cwd=m)
-
-
 @contextlib.contextmanager
 def _sync_lock(m):
     """Advisory file lock around mirror sync operations to prevent concurrent corruption."""
@@ -674,7 +670,7 @@ def init(m):
     if _TEST_GUARD:     # CL48: a test run writes a board's git copy under a temp folder only
         _TEST_GUARD.check_path(m, "to a board's git copy")
     if os.path.exists(os.path.join(m, ".git")):
-        br = git(m, "symbolic-ref", "--short", "HEAD").stdout.strip() or BRANCH
+        br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip() or BRANCH
         return "init: mirror already exists at %s (branch %s). Next: python3 -I .kit/kit.py sync-db --commit" % (m, br)
     subprocess.run(["git", "-C", ROOT, "fetch", "origin", BRANCH], capture_output=True)
     has = subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "origin/" + BRANCH], capture_output=True).returncode == 0

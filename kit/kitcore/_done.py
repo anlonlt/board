@@ -151,7 +151,7 @@ def done(pid, db_path=None, root=None):
             err.append(sg)
     g = K("_post_gate")()
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
-        gr = K("_git_run")
+        gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded
         head = gr("rev-parse", "--short", "HEAD").stdout.strip()
         if not K("_board_write")("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": K("_now_z")(), "commit": head,
                                                                    "sha": gr("rev-parse", "HEAD").stdout.strip(),

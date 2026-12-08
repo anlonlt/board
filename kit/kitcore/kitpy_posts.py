@@ -106,14 +106,14 @@ def part_docs(root, part):
     part = str(part or "").strip().lower()
     base = ""
     for ref in ("origin/main", "main"):
-        r = _git(root, "merge-base", "HEAD", ref, text=True)
+        r = _common.git("merge-base", "HEAD", ref, text=True, cwd=root)
         if r.returncode == 0 and r.stdout.strip():
             base = r.stdout.strip()
             break
     names = []
     if base:
-        names += _git(root, "diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "docs", text=True).stdout.split()
-    names += _git(root, "ls-files", "--others", "--exclude-standard", "--", "docs", text=True).stdout.split()
+        names += _common.git("diff", "--name-only", "--diff-filter=A", base, "HEAD", "--", "docs", text=True, cwd=root).stdout.split()
+    names += _common.git("ls-files", "--others", "--exclude-standard", "--", "docs", text=True, cwd=root).stdout.split()
     for n in names:
         if n.endswith(".md") and not n.startswith("docs/prompts/"):
             out.add(n)
@@ -267,11 +267,6 @@ def _as_command(v):
     return s
 
 
-def _git(root, *args, **kw):
-    text = kw.pop("text", False)
-    return _common.git(*args, cwd=root, text=text, **kw)
-
-
 def _part_branch(p):
     """The part's branch a post names (proof.branch, else branch); "" for none or the trunk."""
     pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
@@ -286,14 +281,14 @@ def _part_ref(p, root=ROOT):
     br = _part_branch(p)
     if not br:
         return None
-    cur = _git(root, "rev-parse", "--abbrev-ref", "HEAD", text=True)
+    cur = _common.git("rev-parse", "--abbrev-ref", "HEAD", text=True, cwd=root)
     if cur.returncode == 0 and cur.stdout.strip() == br:
         return None
     for ref in ("origin/" + br, br):
-        if _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
+        if _common.git("rev-parse", "--verify", "-q", ref + "^{commit}", cwd=root, text=False).returncode == 0:
             # a branch already merged into this checkout is checked here: its tip is older than the trunk's fixes
             # (MAP5, 2026-12-03: origin/map5, 83 commits behind main, failed a test main had fixed)
-            if _git(root, "merge-base", "--is-ancestor", ref, "HEAD").returncode == 0:
+            if _common.git("merge-base", "--is-ancestor", ref, "HEAD", cwd=root, text=False).returncode == 0:
                 return None
             return ref
     return None
@@ -326,21 +321,21 @@ def throwaway_copy(root=ROOT, ref=None):
     import tempfile
     tmp = tempfile.mkdtemp(prefix="kit-breaks-")
     dst = os.path.join(tmp, "work")
-    top = _git(root, "rev-parse", "--show-toplevel", text=True)
+    top = _common.git("rev-parse", "--show-toplevel", text=True, cwd=root)
     use_git = (top.returncode == 0 and os.path.realpath(top.stdout.strip()) == os.path.realpath(root)
-               and _git(root, "rev-parse", "--verify", "-q", "HEAD").returncode == 0)
+               and _common.git("rev-parse", "--verify", "-q", "HEAD", cwd=root, text=False).returncode == 0)
     try:
         if use_git:
-            r = _git(root, "worktree", "add", "--detach", "-q", dst, ref or "HEAD", text=True)
+            r = _common.git("worktree", "add", "--detach", "-q", dst, ref or "HEAD", text=True, cwd=root)
             if r.returncode != 0:
                 raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip()[-300:])
-            diff = b"" if ref else _git(root, "diff", "HEAD", "--binary").stdout
+            diff = b"" if ref else _common.git("diff", "HEAD", "--binary", cwd=root, text=False).stdout
             if diff.strip():
                 r = subprocess.run(["git", "-C", dst, "apply", "--whitespace=nowarn", "-"], input=diff, capture_output=True)
                 if r.returncode != 0:
                     raise RuntimeError("could not carry uncommitted edits into the copy: "
                                        + r.stderr.decode("utf-8", "replace").strip()[-300:])
-            new = "" if ref else _git(root, "ls-files", "--others", "--exclude-standard", "-z").stdout.decode("utf-8", "replace")
+            new = "" if ref else _common.git("ls-files", "--others", "--exclude-standard", "-z", cwd=root, text=False).stdout.decode("utf-8", "replace")
             for rel in filter(None, new.split("\0")):
                 src, out = os.path.join(root, rel), os.path.join(dst, rel)
                 if os.path.isfile(src) or os.path.islink(src):
@@ -352,8 +347,8 @@ def throwaway_copy(root=ROOT, ref=None):
         yield dst
     finally:
         if use_git:
-            _git(root, "worktree", "remove", "--force", dst)
-            _git(root, "worktree", "prune")
+            _common.git("worktree", "remove", "--force", dst, cwd=root, text=False)
+            _common.git("worktree", "prune", cwd=root, text=False)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -382,7 +377,7 @@ def _revert_base(root, arg=None):
         return arg
     trunk = _common.trunk()
     for ref in ("origin/" + trunk, trunk):
-        r = _git(root, "merge-base", "HEAD", ref, text=True)
+        r = _common.git("merge-base", "HEAD", ref, text=True, cwd=root)
         if r.returncode == 0 and r.stdout.strip():
             return r.stdout.strip()
     return trunk
@@ -391,9 +386,9 @@ def _revert_base(root, arg=None):
 def _merged_change(root, ref):
     """(parent, merge) of the trunk merge that brought a merged part branch `ref` into HEAD: its net change is
     parent..merge. None when no such merge commit is on HEAD's first-parent line (a fast-forward)."""
-    r = _git(root, "rev-list", "--first-parent", "--merges", "--reverse", ref + "..HEAD", text=True)
+    r = _common.git("rev-list", "--first-parent", "--merges", "--reverse", ref + "..HEAD", text=True, cwd=root)
     for m in (r.stdout.split() if r.returncode == 0 else []):
-        if _git(root, "merge-base", "--is-ancestor", ref, m + "^2").returncode == 0:
+        if _common.git("merge-base", "--is-ancestor", ref, m + "^2", cwd=root, text=False).returncode == 0:
             return m + "^1", m
     return None
 
@@ -401,11 +396,11 @@ def _merged_change(root, ref):
 def _revert_merged_in(work, parent, merge):
     """Undo, in `work`, only what one trunk merge brought (parent..merge, its tests kept): a merged step checked on
     the trunk breaks by its own change, never by the trunk's later commits."""
-    names = _git(work, "diff", "--name-only", "-z", parent, merge).stdout.decode("utf-8", "replace").split("\0")
+    names = _common.git("diff", "--name-only", "-z", parent, merge, cwd=work, text=False).stdout.decode("utf-8", "replace").split("\0")
     code = [n for n in names if n and not is_test_file(n)]
     if not code:
         return False, "breaks: revert has nothing to revert (the merge %s changed only tests)" % merge[:12]
-    diff = _git(work, "diff", "--binary", parent, merge, "--", *code).stdout
+    diff = _common.git("diff", "--binary", parent, merge, "--", *code, cwd=work, text=False).stdout
     r = subprocess.run(["git", "-C", work, "apply", "-R", "--3way", "--whitespace=nowarn", "-"], input=diff,
                        capture_output=True)
     if r.returncode != 0:
@@ -422,17 +417,17 @@ def _revert_in(work, root, arg=None):
     if isinstance(arg, tuple):
         return _revert_merged_in(work, *arg)
     base = _revert_base(root, arg)
-    if _git(work, "rev-parse", "--verify", "-q", base + "^{commit}").returncode != 0:
+    if _common.git("rev-parse", "--verify", "-q", base + "^{commit}", cwd=work, text=False).returncode != 0:
         return False, "breaks: revert base %r is not a commit here (write `revert <base>`)" % base
-    _git(work, "add", "-A")
+    _common.git("add", "-A", cwd=work, text=False)
     # CL80: the step's own tests stay and only its other files go back, so a stress test is seen failing on the old
     # version (reverting the tests too would leave nothing to fail)
-    names = _git(work, "diff", "--cached", "--name-only", "-z", base).stdout.decode("utf-8", "replace").split("\0")
+    names = _common.git("diff", "--cached", "--name-only", "-z", base, cwd=work, text=False).stdout.decode("utf-8", "replace").split("\0")
     code = [n for n in names if n and not is_test_file(n)]
     if not code:
         return False, ("breaks: revert has nothing to revert (no change but tests since %s): commit the step on its branch, "
                        "or write `revert <base>`" % base[:12])
-    diff = _git(work, "diff", "--cached", "--binary", base, "--", *code).stdout
+    diff = _common.git("diff", "--cached", "--binary", base, "--", *code, cwd=work, text=False).stdout
     r = subprocess.run(["git", "-C", work, "apply", "-R", "--index", "--whitespace=nowarn", "-"], input=diff,
                        capture_output=True)
     if r.returncode != 0:
@@ -441,7 +436,7 @@ def _revert_in(work, root, arg=None):
 
 
 def _head_sha(root=None):
-    r = _git_run("rev-parse", "HEAD", cwd=root or ROOT)
+    r = _common.git("rev-parse", "HEAD", cwd=root or ROOT)
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
@@ -457,8 +452,8 @@ def start_commit(p, root=ROOT):
     for c in cands:
         if not c:
             continue
-        full = _git_run("rev-parse", "-q", "--verify", c + "^{commit}", cwd=root).stdout.strip()
-        if full and full != head and _git_run("merge-base", "--is-ancestor", full, "HEAD", cwd=root).returncode == 0:
+        full = _common.git("rev-parse", "-q", "--verify", c + "^{commit}", cwd=root or ROOT).stdout.strip()
+        if full and full != head and _common.git("merge-base", "--is-ancestor", full, "HEAD", cwd=root or ROOT).returncode == 0:
             return full
     return None
 
@@ -490,14 +485,14 @@ def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
             br = _part_branch(p)
             if ref is None and br:
                 for r in ("origin/" + br, br):
-                    if _git(root, "rev-parse", "--verify", "-q", r + "^{commit}").returncode == 0:
+                    if _common.git("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root, text=False).returncode == 0:
                         merged = _merged_change(root, r)
                         break
                 if merged:
                     notes.append("check run on this checkout: %s is merged into it; breaks reverts that merge's change"
                                  % br)
                 elif REVERT.match(breaks or "") and not REVERT.match(breaks).group(1) \
-                        and _git(root, "merge-base", "--is-ancestor", r, "HEAD").returncode == 0:
+                        and _common.git("merge-base", "--is-ancestor", r, "HEAD", cwd=root, text=False).returncode == 0:
                     # LG3: the kit knows where the step started (recorded at its start, else found from its start
                     # time): breaks is filled with it, never asked of the part
                     start = start_commit(p, root)

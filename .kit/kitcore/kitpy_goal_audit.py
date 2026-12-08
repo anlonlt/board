@@ -74,17 +74,17 @@ def _goal_base(root, since=None, branch=""):
     `branch`: the step's own branch; already in HEAD, the step is merged whatever HEAD is (MAP5, EM1, 2026-12-03: an
     orchestrator branch a few commits past the trunk took the trunk's tip for the step's start, and missed its tests)."""
     base = _step_base(root)
-    head = _git_run("rev-parse", "HEAD", cwd=root).stdout.strip()
+    head = _common.git("rev-parse", "HEAD", cwd=root or ROOT).stdout.strip()
     merged = bool(branch) and any(
-        _git_run("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root).returncode == 0
-        and _git_run("merge-base", "--is-ancestor", r, "HEAD", cwd=root).returncode == 0
-        and _git_run("rev-parse", "--abbrev-ref", "HEAD", cwd=root).stdout.strip() != branch
+        _common.git("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root or ROOT).returncode == 0
+        and _common.git("merge-base", "--is-ancestor", r, "HEAD", cwd=root or ROOT).returncode == 0
+        and _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root or ROOT).stdout.strip() != branch
         for r in ("origin/" + branch, branch))
     if base and base != head and not merged:
         # BW1 (2026-12-04): end_session merged the step's first half into the trunk mid-step; its merge-base moved to that
         # merge and hid the step's earlier test files (its I6 goal test went unseen); its start, when older, is its base
         sb = _since_base(root, since) if since else None
-        if sb and sb != base and _git_run("merge-base", "--is-ancestor", sb, base, cwd=root).returncode == 0:
+        if sb and sb != base and _common.git("merge-base", "--is-ancestor", sb, base, cwd=root or ROOT).returncode == 0:
             return sb
         return base
     if not base:
@@ -105,14 +105,14 @@ def goal_tests(it, root=ROOT, since=None, branch=""):
     base = _goal_base(root, since, branch)
     mine = None
     if base:                                                     # the step's own test files: another step's I7 is not its
-        mine = {f for f in _git_run("diff", "--name-only", "%s..HEAD" % base, cwd=root).stdout.split() if f}
-        mine |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
-        mine |= {f for f in _git_run("diff", "--name-only", "HEAD", cwd=root).stdout.split() if f}
+        mine = {f for f in _common.git("diff", "--name-only", "%s..HEAD" % base, cwd=root or ROOT).stdout.split() if f}
+        mine |= {f for f in _common.git("ls-files", "--others", "--exclude-standard", cwd=root or ROOT).stdout.split() if f}
+        mine |= {f for f in _common.git("diff", "--name-only", "HEAD", cwd=root or ROOT).stdout.split() if f}
     if base:                                                     # its own new test files first: an older suite it edited
-        new = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
-        new |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
+        new = {f for f in _common.git("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root or ROOT).stdout.split() if f}
+        new |= {f for f in _common.git("ls-files", "--others", "--exclude-standard", cwd=root or ROOT).stdout.split() if f}
         trunk = _common.trunk()
-        on_trunk = set(_git_run("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root).stdout.split())
+        on_trunk = set(_common.git("ls-tree", "-r", "--name-only", "origin/%s" % trunk, cwd=root or ROOT).stdout.split())
         new -= on_trunk                                          # MS1: a test file the trunk added came in by a merge
         if any(os.path.basename(f).startswith("test") and f.endswith(".py") for f in new):
             mine = new                                           # holds other steps' I<n> tests, never its goal case's
@@ -206,7 +206,7 @@ def git_reads(root, gits):
     plumbing, and any git on a repo the test built itself, count for nothing."""
     root = os.path.realpath(root)
     homes = [root]                                               # this repo: its checkout, and its git dir when that lives
-    cd = _git_run("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root).stdout.strip()  # elsewhere (a worktree)
+    cd = _common.git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root or ROOT).stdout.strip()  # elsewhere (a worktree)
     if cd and not _within(os.path.realpath(cd), root):
         homes.append(os.path.realpath(cd))
     clones, real = [], []                                        # directories cloned from this repo, in the order they ran
@@ -262,9 +262,9 @@ def classify_data(root, seen, base=None, board=None):
     tmp = os.path.realpath(tempfile.gettempdir())
     added = set()
     if base:
-        added = {f for f in _git_run("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root).stdout.split() if f}
-    added |= {f for f in _git_run("ls-files", "--others", "--exclude-standard", cwd=root).stdout.split() if f}
-    tracked_at_base = lambda rel: _git_run("cat-file", "-e", "%s:%s" % (base or "HEAD", rel), cwd=root).returncode == 0  # noqa: E731
+        added = {f for f in _common.git("diff", "--name-only", "--diff-filter=A", "%s..HEAD" % base, cwd=root or ROOT).stdout.split() if f}
+    added |= {f for f in _common.git("ls-files", "--others", "--exclude-standard", cwd=root or ROOT).stdout.split() if f}
+    tracked_at_base = lambda rel: _common.git("cat-file", "-e", "%s:%s" % (base or "HEAD", rel), cwd=root or ROOT).returncode == 0  # noqa: E731
     sys_dirs = {os.path.realpath(d) for d in (sys.prefix, sys.base_prefix, sys.exec_prefix, "/usr", "/etc", "/proc", "/dev", "/sys", "/lib", "/opt")}
     real, fixtures = [], []
     wrote = {os.path.realpath(w) for w in seen.get("wrote") or []}
@@ -324,7 +324,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>` under `## intent` in the form, then `kit.py done %s`" % pid}
-    res = {"at": _now_z(), "commit": _git_run("rev-parse", "--short", "HEAD", cwd=root).stdout.strip(), "cases": {}}
+    res = {"at": _now_z(), "commit": _common.git("rev-parse", "--short", "HEAD", cwd=root or ROOT).stdout.strip(), "cases": {}}
     ok = True
     for cid, tests in sorted(found.items()):
         row = {"tests": [n for _, n in tests]}
@@ -489,7 +489,7 @@ def _rg_hits(queries, root=None):
         raise RuntimeError("invalid pattern: %s" % e)
     paths = []
     if os.path.exists(os.path.join(cwd, ".git")):
-        r = _git_run("ls-files", "--cached", "--others", "--exclude-standard", "-z", cwd=cwd)
+        r = _common.git("ls-files", "--cached", "--others", "--exclude-standard", "-z", cwd=cwd or ROOT)
         if r.returncode == 0:
             paths = [p for p in r.stdout.split("\0") if p]
     if not paths:
@@ -542,7 +542,7 @@ def _audit_parse(text):
 
 def _edited_paths(root=None):
     """Files this checkout has changed (staged, unstaged or new): their hits may move while the audit is written."""
-    r = _git_run("status", "--porcelain", "--untracked-files=all", cwd=root or ROOT)
+    r = _common.git("status", "--porcelain", "--untracked-files=all", cwd=root or ROOT)
     return {l[3:].split(" -> ")[-1].strip('"') for l in (r.stdout or "").splitlines() if len(l) > 3}
 
 
@@ -667,7 +667,7 @@ def review_brief(p, seed=None):
 def _review_branch(name, rel, text, bases):
     """A branch of origin holding one more file on top of the first base that is here, made without touching the working
     tree, the index or any branch. Its name, or "" when origin did not take it."""
-    base = next((b for b in bases if b and _git_run("rev-parse", "-q", "--verify", b + "^{commit}").returncode == 0), "")
+    base = next((b for b in bases if b and _common.git("rev-parse", "-q", "--verify", b + "^{commit}", cwd=ROOT).returncode == 0), "")
     if not base:
         return ""
     with tempfile.TemporaryDirectory() as d:
@@ -724,8 +724,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
         if br and lands_after_review() and force and not dry_run:
             # CL71: a review started again reads the branch as it is now: that commit is what it lands (CL57's third review)
-            _git_run("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300)
-            tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
+            _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300, cwd=ROOT)
+            tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=ROOT).stdout.strip()
             if tip and tip != p.get("review_commit") and _board_write("update", "posts", pid, {"review_commit": tip}):
                 p = dict(p, review_commit=tip)
         if br and lands_after_review():
@@ -780,7 +780,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                            "is there (push access?): `kit.py review %s --force` again" % (rid, pid or "--train %s" % train))
             text = "Your prompt is %s: read it and do it." % rel
         call = {"title": "Review %s" % rid, "source_url": _github_url(),
-                "source_revision": rev or _git_run("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() or "main",
+                "source_revision": rev or _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip() or "main",
                 "prompt": text, "tags": ["review"]}      # CL30: the guard checks a tagged launch's prompt
         start = ("review %s NOT STARTED by the kit (a web session cannot start one): prompt %s written; start it "
                  "now with the claude-code-remote `create_session` tool: %s then `python3 -I .kit/kit.py review %s --session-id <its id>`"

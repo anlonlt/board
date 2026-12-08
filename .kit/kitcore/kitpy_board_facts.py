@@ -12,7 +12,7 @@ def history_full(root=None):
     commit there reads off the trunk though it is on it). Read once per clone."""
     k = root or ROOT
     if k not in _HISTORY:
-        _HISTORY[k] = _git_run("rev-parse", "--is-shallow-repository", cwd=root).stdout.strip() != "true"
+        _HISTORY[k] = _common.git("rev-parse", "--is-shallow-repository", cwd=root or ROOT).stdout.strip() != "true"
     return _HISTORY[k]
 
 
@@ -23,7 +23,7 @@ def deepen_history(root=None):
     t = _common.trunk()
     try:
         # signal: git's own exit decides; the timeout only stops a fetch that hangs (about 10 s for 1982 commits here)
-        r = _git_run("fetch", "-q", "--unshallow", "origin", t, cwd=root, timeout=240)
+        r = _common.git("fetch", "-q", "--unshallow", "origin", t, cwd=root or ROOT, timeout=240)
     except (OSError, subprocess.SubprocessError) as e:
         r = None
         err = str(e)
@@ -96,12 +96,12 @@ def integration_state(p, ref="HEAD", root=None):
         c = ""                                         # RA1: a false landed stamp (CL66's: the hand-over commit)
     br = str(p.get("branch") or "").strip()
     if not it.get("commit") and br:                    # landed once, newer work on its branch since: not integrated
-        tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root).stdout.strip()
-        if tip and _git_run("merge-base", "--is-ancestor", tip, ref, cwd=root).returncode != 0:
-            n = _git_run("rev-list", "--count", tip, "^" + ref, cwd=root).stdout.strip()
+        tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=root or ROOT).stdout.strip()
+        if tip and _common.git("merge-base", "--is-ancestor", tip, ref, cwd=root or ROOT).returncode != 0:
+            n = _common.git("rev-list", "--count", tip, "^" + ref, cwd=root or ROOT).stdout.strip()
             return {"state": "left out", "commit": c, "why": "branch %s has %s commit(s) not in %s" % (br, n or "?", ref)}
-    if c and _git_run("cat-file", "-e", c + "^{commit}", cwd=root).returncode == 0 and \
-            _git_run("merge-base", "--is-ancestor", c, ref, cwd=root).returncode == 0:
+    if c and _common.git("cat-file", "-e", c + "^{commit}", cwd=root or ROOT).returncode == 0 and \
+            _common.git("merge-base", "--is-ancestor", c, ref, cwd=root or ROOT).returncode == 0:
         return {"state": "on the trunk", "commit": c, "why": why}
     return {"state": "left out", "commit": c, "why": ("%s is not in %s" % (c[:9], ref)) if c else "no commit and no reason on its post"}
 
@@ -126,9 +126,9 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
         return False, "%s: no such post on the board" % pid
     if state == "on the trunk":
         commit = commit or str(p.get("landed") or "")
-        if not commit or _git_run("merge-base", "--is-ancestor", commit, ref).returncode != 0:
+        if not commit or _common.git("merge-base", "--is-ancestor", commit, ref, cwd=ROOT).returncode != 0:
             return False, "%s: %s is not in %s: integrate it first, then mark it" % (pid, (commit or "no commit")[:9], ref)
-        commit = _git_run("rev-parse", commit).stdout.strip() or commit
+        commit = _common.git("rev-parse", commit, cwd=ROOT).stdout.strip() or commit
     elif not str(why or "").strip():
         return False, "%s: a step marked %s says why (--why)" % (pid, state)
     doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _now_z()}}
@@ -193,7 +193,7 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
         return {"state": "held", "commit": "", "why": how, "fields": {}}
     if p.get("landed"):                                  # BT2: git says its work is not on the trunk, so no stamp holds
         lc = str(p.get("landed"))                        # (BL1 stamped at 06:51 with 18 commits off main)
-        if history_full(root) or _state.PROMPT_COMMIT.match(_git_run("show", "-s", "--format=%s", lc, cwd=root).stdout.strip()):
+        if history_full(root) or _state.PROMPT_COMMIT.match(_common.git("show", "-s", "--format=%s", lc, cwd=root or ROOT).stdout.strip()):
             fields["landed"] = ""
     life, label = session_life(p, alive, record=record, now=now)
     quiet = heartbeat_mins(p, now)
@@ -377,8 +377,8 @@ def step_complete(pid, db_path=None, cli=None):
     before = _all_posts(db_path).get(pid) or {}
     br = str((before.get("proof") or {}).get("branch") or before.get("branch") or "")
     if br and lands_after_review():                          # what the review reads, so nothing after it lands unread
-        _git_run("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br))
-        tip = _git_run("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br).stdout.strip()
+        _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), cwd=ROOT)
+        tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=ROOT).stdout.strip()
         if tip:
             fields["review_commit"] = tip
     out = {"post": pid, "ok": _board_write("update", "posts", pid, fields), "reviews": []}
@@ -571,8 +571,8 @@ def _step_work_locations(pid, p):
     branches = []
     seen_br = set()
     try:
-        r = _git_run("for-each-ref", "--sort=-committerdate", "--format=%(refname:short)\t%(objectname:short)\t%(committerdate:iso-strict)\t%(subject)",
-                     "refs/heads", "refs/remotes/origin", timeout=15)
+        r = _common.git("for-each-ref", "--sort=-committerdate", "--format=%(refname:short)\t%(objectname:short)\t%(committerdate:iso-strict)\t%(subject)",
+                     "refs/heads", "refs/remotes/origin", timeout=15, cwd=ROOT)
         for line in (r.stdout or "").splitlines():
             parts = line.split("\t", 3)
             if len(parts) < 4:
@@ -592,7 +592,7 @@ def _step_work_locations(pid, p):
 
     worktrees = []
     try:
-        r = _git_run("worktree", "list", "--porcelain", timeout=15)
+        r = _common.git("worktree", "list", "--porcelain", timeout=15, cwd=ROOT)
         cur_wt, cur_br = None, ""
         entries = []
         for line in (r.stdout or "").splitlines() + [""]:
@@ -608,7 +608,7 @@ def _step_work_locations(pid, p):
                 continue
             if not os.path.isdir(wt):
                 continue
-            st = _git_run("status", "--porcelain", "--untracked-files=all", cwd=wt, timeout=15).stdout
+            st = _common.git("status", "--porcelain", "--untracked-files=all", cwd=wt or ROOT, timeout=15).stdout
             dirty = [ln[3:].strip() for ln in st.splitlines() if ln.strip()]
             if dirty:
                 worktrees.append({"path": wt, "branch": br, "dirty": dirty})
@@ -643,13 +643,13 @@ def _launch_traces(pid, p):
     branch = str(p.get("branch") or "") or _slug(p.get("part") or pid, 24)
     found, out = [], {}
     try:
-        if _git_run("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, timeout=10).returncode == 0:
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, timeout=10, cwd=ROOT).returncode == 0:
             found.append("branch %s" % branch)
         wt = _worktree_for(branch)
         if wt:
             found.append("worktree %s" % os.path.relpath(wt, ROOT))
             out["worktree"] = os.path.relpath(wt, ROOT)
-            st = _git_run("status", "--porcelain", "--untracked-files=all", cwd=wt, timeout=20).stdout
+            st = _common.git("status", "--porcelain", "--untracked-files=all", cwd=wt or ROOT, timeout=20).stdout
             out["dirty"] = [line[3:] for line in st.splitlines() if line.strip()]
     except (OSError, subprocess.SubprocessError):
         pass

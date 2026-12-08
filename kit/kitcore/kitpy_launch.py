@@ -35,9 +35,9 @@ def _saved_mins(branch):
     for src in ("wip/" + branch, branch):
         ref = "refs/remotes/origin/" + src
         try:
-            _git_run("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (src, ref), timeout=20)
-            t = _git_run("log", "-1", "--format=%ct", ref, timeout=10)
-            if t.returncode == 0 and t.stdout.strip() and (src != branch or _git_run("log", "-1", "--format=%s", ref).stdout.startswith("checkpoint(")):
+            _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (src, ref), timeout=20, cwd=ROOT)
+            t = _common.git("log", "-1", "--format=%ct", ref, timeout=10, cwd=ROOT)
+            if t.returncode == 0 and t.stdout.strip() and (src != branch or _common.git("log", "-1", "--format=%s", ref, cwd=ROOT).stdout.startswith("checkpoint(")):
                 m = max(0, int((time.time() - int(t.stdout.strip())) // 60))
                 best = m if best is None else min(best, m)
         except (OSError, ValueError, subprocess.SubprocessError):
@@ -132,15 +132,15 @@ def _continue_worktree(branch, base):
     path = _worktree_for(branch)
     if path and os.path.isdir(path):
         return path, None
-    _git_run("worktree", "prune")
+    _common.git("worktree", "prune", cwd=ROOT)
     path = os.path.join(ROOT, ".claude", "worktrees", branch)
-    if _git_run("rev-parse", "--verify", "--quiet", "refs/heads/" + branch).returncode == 0:
-        r = _git_run("worktree", "add", "-q", path, branch)
+    if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=ROOT).returncode == 0:
+        r = _common.git("worktree", "add", "-q", path, branch, cwd=ROOT)
     else:
-        _git_run("fetch", "-q", "origin", branch, timeout=120)
-        if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch).returncode != 0:
+        _common.git("fetch", "-q", "origin", branch, timeout=120, cwd=ROOT)
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode != 0:
             return _make_worktree(branch, base)
-        r = _git_run("worktree", "add", "-q", "-b", branch, path, "origin/" + branch)
+        r = _common.git("worktree", "add", "-q", "-b", branch, path, "origin/" + branch, cwd=ROOT)
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
 
@@ -233,22 +233,22 @@ def nothing_to_continue(post, branch, root=None):
     if _state.post_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
         return "its post says %s: it is finished (start a new step for what is left)" % (post.get("status") or "done")
     trunk = "origin/" + _common.trunk()
-    if _git(root, "rev-parse", "--is-shallow-repository", text=True).stdout.strip() == "true":
-        _git(root, "fetch", "-q", "--unshallow", "origin")
+    if _common.git("rev-parse", "--is-shallow-repository", text=True, cwd=root).stdout.strip() == "true":
+        _common.git("fetch", "-q", "--unshallow", "origin", cwd=root, text=False)
     for key in ("landed", "review_commit"):       # LR1: a commit the post names, looked up in git, not taken on trust
         sha = str(post.get(key) or (post.get("proof") or {}).get("sha") or "").strip() if key == "landed" else str(post.get(key) or "").strip()
-        if re.fullmatch(r"[0-9a-f]{7,40}", sha) and _git(root, "merge-base", "--is-ancestor", sha, trunk).returncode == 0 \
-                and _git(root, "rev-list", "--count", "%s..%s" % (trunk, "origin/" + branch), text=True).stdout.strip() in ("", "0"):
+        if re.fullmatch(r"[0-9a-f]{7,40}", sha) and _common.git("merge-base", "--is-ancestor", sha, trunk, cwd=root, text=False).returncode == 0 \
+                and _common.git("rev-list", "--count", "%s..%s" % (trunk, "origin/" + branch), text=True, cwd=root).stdout.strip() in ("", "0"):
             return "its %s commit %s is in %s and its branch has nothing newer (landed)" % (key, sha[:8], trunk)
     for ref in ("origin/" + branch, branch):
-        if branch and _git(root, "rev-parse", "--verify", "-q", ref + "^{commit}").returncode == 0:
-            if _git(root, "merge-base", "--is-ancestor", ref, trunk).returncode == 0:
+        if branch and _common.git("rev-parse", "--verify", "-q", ref + "^{commit}", cwd=root, text=False).returncode == 0:
+            if _common.git("merge-base", "--is-ancestor", ref, trunk, cwd=root, text=False).returncode == 0:
                 return "its branch %s is already in %s (landed)" % (branch, trunk)
             break
     arts = post.get("artifacts") if isinstance(post.get("artifacts"), list) else []
     tests = [str(a.get("path") if isinstance(a, dict) else a) for a in arts]
     tests = [t for t in tests if t.startswith("tests/") and t.endswith(".py")]
-    if tests and all(_git(root, "cat-file", "-e", "%s:%s" % (trunk, t)).returncode != 0 for t in tests):
+    if tests and all(_common.git("cat-file", "-e", "%s:%s" % (trunk, t), cwd=root, text=False).returncode != 0 for t in tests):
         return "none of its tests is in %s any more (%s): its code was replaced" % (trunk, ", ".join(tests[:3]))
     return ""
 
@@ -326,7 +326,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out = {"ok": True, "post": pid, "part": part, "branch": branch, "web": web, "prompt": rel}
     if runner:
         out["runner"] = runner
-    base = _git_run("rev-parse", "--abbrev-ref", "HEAD").stdout.strip() or "HEAD"
+    base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip() or "HEAD"
     text = _launch_text(rel)
     me, people = _my_person(url, token)
     alive = _alive_sessions() if (mode == "claude_bg" or _rule("alive_check", pl) == "claude_agents") else None
@@ -426,16 +426,16 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if late:
             out["out_of_order"] = late
         if mode == "create_session":
-            if _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + base).returncode != 0 and base != "HEAD":
+            if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + base, cwd=ROOT).returncode != 0 and base != "HEAD":
                 out["warning"] = "branch %s is not pushed: push it first, the new session clones it from GitHub" % base
             src = base
-            if cont and _git_run("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch).returncode == 0:
+            if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode == 0:
                 src = branch                           # CL17: the new session clones the part's own branch, its work
             prompt_text, inline = text, None
             if (out.get("prompt_sync") or {}).get("commit") and base != "HEAD":
                 # CL54: the new session clones `src` from GitHub: the prompt commit goes there first (on `base`); a
                 # continuation from the part's own branch gets it in its start message
-                pr = _git_run("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180) if src == base else None
+                pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=ROOT) if src == base else None
                 if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
                     inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \
                         "the session continues from branch %s, which lacks the regenerated prompt" % branch
@@ -673,7 +673,7 @@ def landing_steps(posts, git=True):
 
 
 def _git_ok(*a):
-    return _git_run(*a).returncode == 0
+    return _common.git(*a, cwd=ROOT).returncode == 0
 
 
 def _trunk_ref():
