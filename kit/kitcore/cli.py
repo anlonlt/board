@@ -118,6 +118,10 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("fresh", help="CL53: fetch origin; say when this checkout is behind its trunk or on a stale branch, "
                       "and move the trunk forward when that loses nothing (once a session; --again: now)")
     s.add_argument("--session", default=None); s.add_argument("--again", action="store_true")
+    s = sp.add_parser("probe", help="P3.4e tier 2: git push access and gh's sign-in, cached per machine; --tools records the "
+                      "tools this AI session has (step 0); differences from the platform's profile are reported, never applied")
+    s.add_argument("--reprobe", action="store_true"); s.add_argument("--tools", default=None)
+    s.add_argument("--complete", action="store_true"); s.add_argument("--json", action="store_true")
     s = sp.add_parser("start", help="P3.2b: a session's first command: its setup (a part's step branch, an orchestrator's "
                       "lease), then its brief; a second run is harmless")
     s.add_argument("--role", choices=list(roles), default=None, help="default: KIT_ROLE, else orchestrator")

@@ -146,5 +146,92 @@ class Tier1InTheHook(unittest.TestCase):
         self.assertIn("CAPABILITY (cloud): hooks declared false, observed true", r.stdout)
 
 
+# ------------------------------------------------------------------------------------------- tier 2, cached per machine
+class _R:
+    def __init__(self, rc, out=""):
+        self.returncode, self.stdout, self.stderr = rc, out, ""
+
+
+class Tier2(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="p34e-t2-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.run_dir = os.path.join(self.root, ".kit", "run")
+        p = mock.patch.dict(os.environ, {"KIT_RUN_DIR": self.run_dir})
+        p.start()
+        self.addCleanup(p.stop)
+        self.pr = _probe()
+
+    def test_checks_are_cached_per_machine_and_reprobed_on_ask(self):
+        calls = []
+        with mock.patch.object(self.pr, "_git_push_check", side_effect=lambda r: calls.append(1) or "ok"), \
+                mock.patch.object(self.pr, "_gh_check", return_value="ok"):
+            a = self.pr.tier2(self.root, platform="cli")
+            b = self.pr.tier2(self.root, platform="cli")
+            self.assertEqual(len(calls), 1)                     # the second run reads the cache
+            self.pr.tier2(self.root, platform="cli", reprobe=True)
+            self.assertEqual(len(calls), 2)
+        self.assertEqual(a["checks"], {"git_push": "ok", "gh_auth": "ok"})
+        self.assertEqual(a, b)
+        with open(os.path.join(self.run_dir, "probe.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["machine"], a["machine"])
+
+    def test_a_probe_that_cannot_run_says_not_checked_never_different(self):
+        with mock.patch.object(self.pr._common_git(), "git", side_effect=OSError("no git")), \
+                mock.patch.object(self.pr.shutil, "which", return_value=None):
+            rec = self.pr.tier2(self.root, platform="cloud", reprobe=True)
+        self.assertEqual(rec["checks"], {"git_push": self.pr.NOT_CHECKED, "gh_auth": self.pr.NOT_CHECKED})
+        self.assertEqual(rec["mismatches"], [])
+
+    def test_a_refused_push_contradicts_a_git_board(self):
+        with mock.patch.object(self.pr, "_git_push_check", return_value="refused: denied"), \
+                mock.patch.object(self.pr, "_gh_check", return_value=self.pr.NOT_CHECKED):
+            rec = self.pr.tier2(self.root, platform="cloud", reprobe=True)
+        self.assertEqual([m["capability"] for m in rec["mismatches"]], ["board_io"])
+
+    def test_a_push_behind_its_remote_is_access_not_a_refusal(self):
+        cg = self.pr._common_git()
+        outs = iter([_R(0, "my-branch\n"), _R(1, " ! [rejected] (non-fast-forward)\nhint: integrate the remote changes")])
+        with mock.patch.object(cg, "git", side_effect=lambda *a, **k: next(outs)):
+            self.assertEqual(self.pr._git_push_check(self.root), "ok (behind its remote)")
+        outs = iter([_R(0, "my-branch\n"), _R(128, "remote: Permission to x denied\nfatal: 403")])
+        with mock.patch.object(cg, "git", side_effect=lambda *a, **k: next(outs)):
+            self.assertTrue(self.pr._git_push_check(self.root).startswith("refused: "))
+
+    def test_a_failure_note_makes_the_next_run_probe_again(self):
+        calls = []
+        with mock.patch.object(self.pr, "_git_push_check", side_effect=lambda r: calls.append(1) or "ok"), \
+                mock.patch.object(self.pr, "_gh_check", return_value="ok"):
+            self.pr.tier2(self.root, platform="cli")
+            self.pr.note_failure(self.root, "spawn", "agy not found")
+            self.pr.tier2(self.root, platform="cli")
+        self.assertEqual(len(calls), 2)
+
+    def test_recorded_tools_are_evidence_of_capabilities(self):
+        tools = ["mcp__claude-code-remote__create_session", "Agent", "TaskCreate", "Bash"]
+        rec = self.pr.record_tools(self.root, tools, platform="cloud", complete=True)
+        caps = {m["capability"]: m for m in rec["mismatches"]}
+        self.assertEqual(caps["spawn"]["observed"], "remote_session")
+        self.assertEqual(caps["delegate"]["observed"], "named_agent")
+        self.assertEqual(caps["task_store"]["observed"], "runtime_todo")
+        # web declares those very values (and its session list and the Artifact's data tool): no mismatch there; a
+        # complete list without them contradicts web
+        from kitcore import board_store
+        web_tools = tools + ["mcp__claude-code-remote__list_sessions", board_store.WRITE_TOOL]
+        self.assertEqual(self.pr.record_tools(self.root, web_tools, platform="web", complete=True)["mismatches"], [])
+        none = self.pr.record_tools(self.root, ["Bash"], platform="web", complete=True)
+        self.assertIn("spawn", {m["capability"] for m in none["mismatches"]})
+        part = self.pr.record_tools(self.root, ["Bash"], platform="web", complete=False)
+        self.assertEqual(part["mismatches"], [])            # a partial list proves nothing absent
+
+    def test_the_command_is_wired(self):
+        import subprocess
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "probe", "--help"],
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for flag in ("--reprobe", "--tools", "--complete"):
+            self.assertIn(flag, r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

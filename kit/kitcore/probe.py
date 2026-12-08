@@ -166,3 +166,157 @@ def tier1(root, sid, platform=None, in_hook=True):
     rec = {"at": _now(), "platform": pl, "declared": declared, "observed": obs, "mismatches": compare(declared, obs)}
     _write(os.path.join(common.session_dir(sid, root), "observed.json"), rec)
     return rec, mismatch_lines(rec)
+
+
+# ---------------------------------------------------------------- tier 2
+# signal: a push dry run or an auth check that has not answered in 20 s is a network problem, said as "not checked"
+TIER2_TIMEOUT_S = 20
+# Tier 3: what only the owner can say about a platform (R1 § 5): never guessed, `unconfirmed` until he answers
+OWNER_FIELDS = {"privacy": ("private", "shared_public"), "cost": ("free", "included", "metered")}
+UNCONFIRMED = "unconfirmed"
+
+
+def _common_git():
+    return common
+
+
+def _machine():
+    return socket.gethostname() or "unknown"
+
+
+def _probe_path(root):
+    return os.path.join(common.run_dir(root), "probe.json")
+
+
+BEHIND_MARKS = ("non-fast-forward", "fetch first", "integrate the remote changes")
+
+
+def _git_push_check(root):
+    """`git push --dry-run` of this branch: ok | refused: <why> | not checked (no git, no branch, no answer)."""
+    try:
+        br = common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root, timeout=TIER2_TIMEOUT_S)
+        name = (br.stdout or "").strip()
+        if br.returncode != 0 or not name or name == "HEAD":
+            return NOT_CHECKED
+        r = common.git("push", "--dry-run", "-q", "origin", "HEAD:refs/heads/" + name, cwd=root, timeout=TIER2_TIMEOUT_S)
+    except Exception:  # noqa: BLE001
+        return NOT_CHECKED
+    if r.returncode == 0:
+        return "ok"
+    why = " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())
+    if any(m in why for m in BEHIND_MARKS):           # the remote has commits this branch lacks: push access is there
+        return "ok (behind its remote)"
+    return "refused: " + why[-160:]
+
+
+def _gh_check():
+    if not shutil.which("gh"):
+        return NOT_CHECKED
+    try:
+        r = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, timeout=TIER2_TIMEOUT_S)
+    except (OSError, subprocess.SubprocessError):
+        return NOT_CHECKED
+    return "ok" if r.returncode == 0 else "not signed in"
+
+
+def _tier2_compare(declared, checks):
+    out = []
+    push = checks.get("git_push") or NOT_CHECKED
+    if declared.get("board_io") == "git_mirror" and push.startswith("refused"):
+        out.append({"capability": "board_io", "declared": "git_mirror", "observed": "git push " + push})
+    return out
+
+
+def _tool_evidence():
+    from kitcore import board_store
+    return {
+        "create_session": ("spawn", "remote_session"),
+        "Agent": ("delegate", "named_agent"),
+        "invoke_subagent": ("delegate", "subagent"),
+        "list_sessions": ("child_list", "session_api"),
+        "TaskCreate": ("task_store", "runtime_todo"),
+        "TodoWrite": ("task_store", "runtime_todo"),
+        board_store.WRITE_TOOL: ("board_io", "artifact_mcp"),
+    }
+
+
+def _tools_compare(declared, names, complete):
+    """The tools only the AI can see, as evidence of a capability: a tool whose value the profile does not declare
+    contradicts it; with the complete list, a value the profile declares and no tool shows contradicts it too."""
+    ev = _tool_evidence()
+    seen = {}
+    for n in names or []:
+        base = str(n).split("__")[-1]
+        if base in ev:
+            cap, val = ev[base]
+            seen.setdefault(cap, set()).add(val)
+    out = []
+    for cap, vals in sorted(seen.items()):
+        if declared.get(cap) not in vals:
+            out.append({"capability": cap, "declared": declared.get(cap), "observed": sorted(vals)[0]})
+    if complete:
+        for cap in sorted(set(c for c, _ in ev.values())):
+            want = declared.get(cap)
+            if any(v == want for c, v in ev.values() if c == cap) and cap not in seen:
+                out.append({"capability": cap, "declared": want, "observed": "no tool for it in this session"})
+    return out
+
+
+def _tier2_record(root, pl, checks, tools, failed):
+    declared = dict(P.PLATFORM_PROFILES[pl])
+    mism = _tier2_compare(declared, checks)
+    if tools:
+        mism += _tools_compare(declared, tools.get("names"), tools.get("complete"))
+    return {"machine": _machine(), "platform": pl, "at": _now(), "checks": checks, "tools": tools or {},
+            "failed": failed or [], "mismatches": mism}
+
+
+def tier2(root, platform=None, reprobe=False):
+    """The cached probes: git push access, gh's sign-in, the recorded tools. Probes again on a new machine, after a
+    failure note, or when asked; otherwise reads run_dir()/probe.json."""
+    pl = P.detect(platform)
+    cur = _read(_probe_path(root))
+    if cur and not reprobe and cur.get("machine") == _machine() and cur.get("platform") == pl and not cur.get("failed"):
+        return cur
+    checks = {"git_push": _git_push_check(root), "gh_auth": _gh_check()}
+    rec = _tier2_record(root, pl, checks, cur.get("tools") if cur.get("machine") == _machine() else None, [])
+    _write(_probe_path(root), rec)
+    return rec
+
+
+def note_failure(root, capability, why):
+    """A capability's call failed: the next tier 2 run probes again (R1: re-checked only on failure)."""
+    cur = _read(_probe_path(root))
+    cur.setdefault("failed", []).append({"capability": capability, "why": str(why)[:200], "at": _now()})
+    _write(_probe_path(root), cur)
+
+
+def record_tools(root, names, platform=None, complete=False):
+    """Step 0's entry point (P5.1b): the tools this AI session has, by name. `complete`: the whole list, so a tool the
+    profile relies on and the list lacks is a mismatch too. Kept in run_dir()/probe.json under `tools`."""
+    pl = P.detect(platform)
+    cur = _read(_probe_path(root))
+    checks = cur.get("checks") if cur.get("machine") == _machine() else None
+    tools = {"names": sorted(set(str(n) for n in names or [])), "complete": bool(complete), "at": _now()}
+    rec = _tier2_record(root, pl, checks or {"git_push": NOT_CHECKED, "gh_auth": NOT_CHECKED}, tools, cur.get("failed"))
+    _write(_probe_path(root), rec)
+    return rec
+
+
+def cli(a, root):
+    """`kit.py probe [--reprobe] [--tools a,b,c --complete] [--json]`."""
+    if getattr(a, "tools", None):
+        rec = record_tools(root, [t.strip() for t in a.tools.split(",") if t.strip()], complete=a.complete)
+    else:
+        rec = tier2(root, reprobe=a.reprobe)
+    if getattr(a, "json", False):
+        print(json.dumps(rec, indent=1, sort_keys=True))
+        return 0
+    print("probe (%s, %s, %s):" % (rec["platform"], rec["machine"], rec["at"]))
+    for k, v in sorted((rec.get("checks") or {}).items()):
+        print("- %s: %s" % (k, v))
+    if rec.get("tools"):
+        print("- tools recorded: %d (%s)" % (len(rec["tools"].get("names") or []),
+                                             "the whole list" if rec["tools"].get("complete") else "part of the list"))
+    print("\n".join(mismatch_lines(rec)) or "the profile holds")
+    return 0

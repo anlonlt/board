@@ -11,7 +11,7 @@ from kitcore import (
     artifact as _artifact, board_facts as _board_facts, board_git as _board_git, board_store as _board_store,
     checkout as _checkout, cli as _cli, common as _common, compact as _compact, config_sync as _config_sync,
     doctor as _doctor, form as _form, goal_audit as _goal_audit, guide as _guide, index as _index,
-    landing as _landing_core, launch as _launch, memory as _memory, posts as _posts, queue_order as _queue_order,
+    landing as _landing_core, launch as _launch, memory as _memory, posts as _posts, probe as _probe, queue_order as _queue_order,
     redo as _redo, resume as _resume_core, resume_cmd as _resume_cmd, resume_delta as _resume_delta,
     sessions as _sessions, state as _state, step_new as _step_new, steps as _steps,
 )
@@ -60,6 +60,8 @@ def main(argv=None):
         K("configure")(os.path.join(K("ROOT"), ".kit", "config.json"))
     if a.cmd != "fresh" and not getattr(a, "db", None) and _board_git._platform_mod.has("board_io", "artifact_mcp"):
         _artifact.board_up("kit.py " + str(a.cmd))
+    if a.cmd == "probe":
+        return _probe.cli(a, K("ROOT"))
     if a.cmd == "fresh":
         sess = a.session
         if not sess and not sys.stdin.isatty():      # a SessionStart line of its own: Claude Code's payload on stdin
