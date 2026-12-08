@@ -273,7 +273,7 @@ def _changed_files(root=None, base=None):
 
 def real_project_areas(root=None, base=None):
     """Which of compact, install, resume, hooks, artifact this branch's change touches: by file (install.py,
-    kit/hooks/, kit_artifact_sync.py...) and by the functions its diff of scripts/kit.py changes."""
+    kit/hooks/, kit_artifact_sync.py...) and by the functions its diff of scripts/kit.py and kit/kitcore/ changes."""
     if root is None:
         root = K("ROOT")
     hit = set()
@@ -285,8 +285,9 @@ def real_project_areas(root=None, base=None):
         for a in _resume_delta.REAL_PROJECT_AREAS:
             if a in fl:
                 hit.add(a)
-    if any(f.endswith("kit.py") for f in files):
-        r = _common.git("diff", "-U0", "origin/main", "--", "scripts/kit.py", ".kit/kit.py", cwd=root)
+    if any(f.endswith("kit.py") or "kitcore/" in f for f in files):       # P3.4: kit's code is in kit/kitcore/ too
+        r = _common.git("diff", "-U0", "origin/main", "--", "scripts/kit.py", ".kit/kit.py", "kit/kitcore", ".kit/kitcore",
+                        cwd=root)
         for m in re.finditer(r"^@@[^@]*@@\s*def\s+(\w+)|^[+-]\s*def\s+(\w+)", r.stdout, re.M):
             name = (m.group(1) or m.group(2) or "").lower()
             for a in _resume_delta.REAL_PROJECT_AREAS:
