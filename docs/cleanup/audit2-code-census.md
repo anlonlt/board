@@ -5,7 +5,7 @@ Read-only audit, from the code side. Question: which behaviours did the cleanup 
 ## Base and head
 
 - **Base: `05e7ddea5`** (2026-12-05 07:26, "Merge red-install-present-runt (orchestrator 9, after its suites pass)"). It is `git merge-base origin/main HEAD`, the tip of `origin/main`, and the parent of the cleanup's first commit `6d26187b8` (docs: cleanup development plan). Every commit in `05e7ddea5..HEAD` is cleanup work (first: `b834252e7` P0.1); no later `main` commit is an ancestor of HEAD, so no non-cleanup change is mixed into the diff.
-- **Head: `b17bbfb91`** on `ccr-50c30806-l4lxji` (fetched 2026-12-08).
+- **Head: `1d2f116a5`** on `ccr-50c30806-l4lxji` (2026-12-08), the tree the census read. **Landed during the audit, not re-censused:** P3.3c (1)-(3) (`0354a92f2` `kit.py carte add/confirm` on `workflow.md`, `b17bbfb91` done's check 6 refuses a touched source left unconfirmed, `8c795a670` MAP6's traps and false claims in `.board/carte-notes.md`). They restore much of clusters MAPEXT and MAP6 below; those rows describe the loss as of `1d2f116a5`.
 - **Scope:** every `.py` file under `scripts/`, `kit/` and `install.py`, tests excluded (paths with `tests/`, `test_*.py`). No vendored Python was found. Installed copies (`.kit/`, `.claude/hooks/kit/`, `.agents/hooks/kit/`) follow their `kit/` source and are listed in the deleted-files table only.
 
 ## Method
