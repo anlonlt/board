@@ -123,7 +123,7 @@ def _kit_parser():
     s.add_argument("--session", default=None, help="your session id: resume flags an _orchestrator post naming another")
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
-    s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
+    s.add_argument("--full", action="store_true", help="accepted, no effect: resume is whole and writes nothing (P3.2c; the delta is `start`'s)")
     s.add_argument("--brief", action="store_true", help="P3.2: the baton only (at most 3,000 bytes): a part's brief, or the "
                    "orchestrator's questions, the owner's comments, steps ready to land, held or blocked steps")
     s.add_argument("--section", default=None, help="P3.2: one ## section of the whole resume (its heading's start)")

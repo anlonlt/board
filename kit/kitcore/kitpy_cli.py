@@ -52,6 +52,8 @@ def main(argv=None):
         lines, _ = checkout_fresh() if a.again and _rule("checkout_refetch") else checkout_fresh_once(session=sess)
         if lines:
             print("\n".join(lines))
+        sys.stdout.flush()
+        start_fetch_board()                                # P3.2c: the board's git copy, which resume no longer fetches
         return 0
     if a.cmd == "start":                                   # P3.2b: the setup resume no longer makes, then the brief
         role = a.role or (os.environ.get("KIT_ROLE") or "").strip().lower() or "orchestrator"
@@ -60,6 +62,16 @@ def main(argv=None):
         rc = _startup_guard(a, mirror_dir(a))
         if rc:
             return rc
+        if not a.db:                                       # P3.2c: the fetches resume no longer makes (once a session)
+            try:
+                fl, _ = checkout_fresh_once(session=a.session)
+            except Exception as e:  # noqa: BLE001 - M15: said, never swallowed
+                fl = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
+            if fl:
+                print("\n".join(fl) + "\n")
+            note = start_fetch_board()
+            if note:
+                print("(%s)" % note)
         try:
             lines = start_setup(mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
         except PartStop as e:
@@ -67,16 +79,23 @@ def main(argv=None):
             return 4
         if lines:
             print("\n".join(lines).rstrip("\n") + "\n")
-        print(resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db), end="")
+        brief = resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db)
+        print(brief, end="")
+        if role == "part" and a.post and not a.db:         # P3.2c: CL87's measure, of what a part reads first now
+            record_first_resume(a.post, brief)
+        dl = start_delta(mirror_dir(a), role, db_path=a.db, cli=a.cli)
+        if dl:
+            print("\n" + dl, end="")
         print("\n(the whole: `python3 -I .kit/kit.py resume --role %s%s`)" % (role, " --post %s" % a.post if a.post else ""))
         return 0
     if a.cmd == "resume" and getattr(a, "brief", False):   # P3.2: the baton reads only: no fetch, no stale gate
         print(resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
         return 0
     if a.cmd == "resume" and not getattr(a, "db", None):
-        # CL53: before anything else, this checkout is on the newest code (or the first line says why not)
+        # CL53, P3.2c: before anything else, whether this checkout is on the newest code; resume only looks (`start`
+        # and SessionStart's `fresh` fetch and move)
         try:
-            lines, _ = checkout_fresh_once(session=getattr(a, "session", None))
+            lines = checkout_look(session=getattr(a, "session", None))
         except Exception as e:  # noqa: BLE001 - M15: said, never swallowed (the rest of resume still runs)
             lines = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
         if lines:
@@ -635,7 +654,9 @@ def main(argv=None):
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
         _no_db = not os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db"))
-        _fetch_note = fetch_board_copy(force=_no_db) if not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH") else ""
+        # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
+        _fetch_note = fetch_board_copy(force=_no_db) if a.cmd == "train" and (
+            not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""
         import atexit
 
         def _say_source():
@@ -643,7 +664,8 @@ def main(argv=None):
             if line and BOARD_SOURCE.get("kind") != "db":
                 print(line + (" [%s]" % _fetch_note if _fetch_note else ""), file=sys.stderr if getattr(a, "as_json", False) else sys.stdout)
             elif _no_db and not BOARD_SOURCE:
-                print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else ""))
+                print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else (
+                    "; `python3 -I .kit/kit.py start` fetches it" if a.cmd == "resume" else "")))
         atexit.register(_say_source)
     if a.cmd == "resume":
         if getattr(a, "redo", False):                 # LS2: the week's redo, only when asked
@@ -651,7 +673,6 @@ def main(argv=None):
         # the _orchestrator check is the orchestrator's (a part's own session is never named there)
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
-        dsess = sess or a.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
         if getattr(a, "section", None):              # P3.2: one section of the whole resume, never a delta
             try:
                 txt = (resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
@@ -661,16 +682,12 @@ def main(argv=None):
                 return 4
             print(_resume_core.full(txt, a.section), end="")
             return 0
-        delta = resume_delta(m, role=a.role, session=dsess, db_path=a.db, cli=a.cli, full=a.full)
-        if delta is not None:
-            print(delta, end="")
-            return 0
+        # P3.2c: resume is whole and writes nothing: M5's delta is `start`'s (since this role's last start), and the
+        # first-resume record is made by `start` (what a part reads first now)
         if a.role:
             try:
                 txt = resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
                 print(txt, end="")
-                if a.role == "part" and a.post and not a.db:
-                    record_first_resume(a.post, txt)
             except PartStop as e:
                 print("STOP: do not start the work. %s" % e)
                 print("STOP: %s" % e, file=sys.stderr)

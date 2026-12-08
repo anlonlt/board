@@ -9,10 +9,25 @@ back in it and test_orchestrator_resume_claims_no_lease fails; trains_autoclose 
 test_orchestrator_resume_closes_no_train fails; drop `start` and the start tests fail; drop land's close and
 test_land_closes_the_trains_it_finished fails.
 
+P3.2c (the owner, 2026-12-08): `resume` writes nothing at all. Its five other writes moved too: the checkout's fetch
+and the board copy's fetch to `kit.py start` (and SessionStart's `fresh`), the first-resume record and the M5 delta
+snapshot to `start`, the facts' board writes to where the facts are made (`facts`, `queue`, `launch`, `land`).
+ReadOnly runs the real `.kit/kit.py` in a throwaway project whose origin moved (main, board-mirror) and whose board
+has a launched step a dead session left: every `resume` form, both roles, leaves git's refs, shallow file, HEAD and
+worktree, the board database and run_dir (session dirs included) byte for byte as they were.
+
+Breaks: put any one of the five back in `resume` and test_every_resume_form_writes_nothing fails.
+
 Run via: python3 -m pytest -q tests/test_start_and_readonly_resume.py
 """
 import contextlib
+import hashlib
 import importlib
+import json
+import shutil
+import sqlite3
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import io
 import os
 import subprocess
@@ -216,3 +231,142 @@ class LaunchLine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+POST = "ro-fixture-step"
+A_POST = {"part": "ROF", "title": "A fixture step", "train": "fixture", "status": "in progress", "column": "info",
+          "kind": "step", "task": "## The task\nDo the fixture thing.", "created_at": "2026-11-30T00:00:00Z",
+          "session_id": "dead-session", "runner": "claude", "launched_at": "2026-11-30T00:00:00Z", "branch": ""}
+
+
+def _make_db(path, posts):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    c = sqlite3.connect(path)
+    c.execute("CREATE TABLE docs (collection TEXT NOT NULL, doc_id TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,"
+              " data TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (collection, doc_id))")
+    for pid, data in posts.items():
+        c.execute("INSERT INTO docs VALUES ('posts', ?, 1, ?, '2026-11-30T00:00:00Z')", (pid, json.dumps(data)))
+    c.commit()
+    c.close()
+
+
+class _Board(BaseHTTPRequestHandler):
+    """The board server, recording every write it is sent (a read gets the fixture's post)."""
+    writes = []
+
+    def _answer(self):
+        if self.command != "GET":
+            n = int(self.headers.get("Content-Length") or 0)
+            _Board.writes.append("%s %s %s" % (self.command, self.path, self.rfile.read(n)[:200]))
+        doc = {"id": POST, "data": A_POST, "version": 1, "updated_at": "2026-11-30T00:00:00Z"}
+        body = json.dumps({"temp": True} if self.path.endswith("/health") else doc if POST in self.path else
+                          {"docs": [doc] if "posts" in self.path else []}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = _answer
+
+    def log_message(self, *a):
+        pass
+
+
+class ReadOnly(unittest.TestCase):
+    """P3.2c: the real `.kit/kit.py`, no mock: every resume form reads, and writes nothing anywhere (git, the board
+    database, the board server, run_dir)."""
+
+    def setUp(self):
+        _Board.writes = []
+        self.srv = HTTPServer(("127.0.0.1", 0), _Board)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+        self.base = tempfile.mkdtemp(prefix="ro-")
+        main = self.d = os.path.join(self.base, "main")
+        os.makedirs(main)
+        for rel in git(str(ROOT), "ls-files", ".kit").split():
+            if rel.startswith(".kit/vendor/"):
+                continue
+            dst = os.path.join(main, rel)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(str(ROOT), rel), dst)
+        cfgp = os.path.join(main, ".kit", "config.json")
+        with open(cfgp, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        cfg["kit"].pop("artifact", None)
+        cfg["kit"]["consumers"] = []
+        cfg["mirror"]["path"] = "../mirror-none"
+        with open(cfgp, "w", encoding="utf-8") as fh:
+            json.dump(cfg, fh, indent=1)
+        Path(main, ".gitignore").write_text(".kit/run/\n.kit/board_data/\n__pycache__/\n")
+        git(self.base, "init", "-q", "-b", "main", main)
+        git(main, "config", "user.email", "t@t"); git(main, "config", "user.name", "t")
+        git(main, "add", "-A"); git(main, "commit", "-qm", "base")
+        origin = os.path.join(self.base, "origin.git")
+        git(self.base, "clone", "-q", "--bare", main, origin)
+        git(main, "remote", "add", "origin", origin)
+        empty = git(main, "commit-tree", git(main, "hash-object", "-w", "-t", "tree", "/dev/null"), "-m", "board")
+        git(main, "push", "-q", "origin", empty + ":refs/heads/board-mirror")
+        git(main, "fetch", "-q", "origin")
+        git(main, "branch", "-q", "-u", "origin/main")
+        # origin moves after this clone's last fetch: a fetch or a fast-forward would change refs
+        other = os.path.join(self.base, "other")
+        git(self.base, "clone", "-q", origin, other)
+        git(other, "config", "user.email", "t@t"); git(other, "config", "user.name", "t")
+        Path(other, "new.txt").write_text("new\n"); git(other, "add", "."); git(other, "commit", "-qm", "newer")
+        git(other, "push", "-q", "origin", "main")
+        b2 = git(other, "commit-tree", git(other, "hash-object", "-w", "-t", "tree", "/dev/null"), "-p",
+                 "origin/board-mirror", "-m", "board 2")
+        git(other, "push", "-q", "origin", b2 + ":refs/heads/board-mirror")
+        self.db = os.path.join(main, ".kit", "board_data", "board.db")
+        _make_db(self.db, {POST: dict(A_POST)})
+
+    def tearDown(self):
+        shutil.rmtree(self.base, ignore_errors=True)
+
+    def state(self):
+        d = self.d
+        out = []
+        for cmd in (["for-each-ref"], ["rev-parse", "HEAD"], ["status", "--porcelain", "--ignored"],
+                    ["stash", "list"]):
+            txt = subprocess.run(["git", "-C", d] + cmd, capture_output=True, text=True).stdout
+            out.append("\n".join(x for x in txt.splitlines() if "__pycache__" not in x))   # Python's own, not kit's
+        files = {}
+        for top in (os.path.join(d, ".kit", "run"), os.path.join(d, ".kit", "board_data"),
+                    os.path.join(d, ".git", "shallow"), os.path.join(d, ".git", "FETCH_HEAD")):
+            if os.path.isfile(top):
+                files[top] = hashlib.sha256(Path(top).read_bytes()).hexdigest()
+            for r, _, fs in os.walk(top):
+                for f in fs:
+                    p = os.path.join(r, f)
+                    files[os.path.relpath(p, d)] = hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        return "\n".join(out), files
+
+    def run_kit(self, *args, sid):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("KIT_", "CLAUDE", "AGY_"))}
+        env.update(KIT_BOARD_URL="http://127.0.0.1:%d" % self.srv.server_port, KIT_NO_BOARD_PUSH="1", KIT_TEST="1", KIT_MIRROR_FETCH="1",
+                   KIT_STALE_OK="1", HOME=self.base, CLAUDE_CODE_SESSION_ID=sid)
+        r = subprocess.run([sys.executable, "-I", ".kit/kit.py"] + list(args), cwd=self.d, env=env,
+                           capture_output=True, text=True, timeout=180)
+        return r.returncode, r.stdout + r.stderr
+
+    def test_every_resume_form_writes_nothing(self):
+        forms = [["resume"], ["resume", "--role", "orchestrator"], ["resume", "--brief"],
+                 ["resume", "--role", "part", "--post", POST], ["resume", "--brief", "--role", "part", "--post", POST],
+                 ["resume", "--role", "orchestrator"]]                       # a second one: no delta snapshot either
+        before = self.state()
+        for i, args in enumerate(forms):
+            rc, out = self.run_kit(*args, sid="ro-session-%d" % (i % 2))
+            after = self.state()
+            changed = sorted(k for k in set(before[1]) | set(after[1]) if before[1].get(k) != after[1].get(k))
+            self.assertEqual((after[0], changed, _Board.writes), (before[0], [], []),
+                             "`kit.py %s` wrote (rc %s): %s\n%s" % (" ".join(args), rc, changed, out[-1500:]))
+
+    def test_start_makes_the_fetches_resume_no_longer_makes(self):
+        old = git(self.d, "rev-parse", "origin/main")
+        rc, out = self.run_kit("start", "--role", "orchestrator", sid="ro-start")
+        self.assertNotEqual(git(self.d, "rev-parse", "origin/main"), old, out[-1500:])   # the checkout's fetch
+        self.assertEqual(git(self.d, "rev-parse", "origin/board-mirror"),
+                         git(os.path.join(self.base, "origin.git"), "rev-parse", "board-mirror"), out[-1500:])

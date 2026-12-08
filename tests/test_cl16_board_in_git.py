@@ -233,10 +233,13 @@ class Board(unittest.TestCase):
             if got and got.get("status") == "in progress":
                 break
         now = time.time()
+        self.kit("fresh", **dict(env, KIT_MIRROR_FETCH="1"))   # P3.2c: SessionStart's fetches, which resume no longer makes
         here = self.resume_at(now, **dict(env, KIT_MIRROR_FETCH="1"))
         fresh = os.path.join(self.t, "fresh")
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         self.assertFalse(os.path.exists(os.path.join(fresh, ".kit", "board_data")))
+        # P3.2c: resume reads the copy that is here; SessionStart's `fresh` (or `kit.py start`) fetches it
+        self.kit("fresh", d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
         there = self.resume_at(now, d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
 
         def body(out):
@@ -285,10 +288,13 @@ class Board(unittest.TestCase):
         missing = [i for i in ids if "board/posts/%s.json" % i not in on]
         self.assertEqual(missing, [], "real posts not in git")
         now = time.time()
+        self.kit("fresh", **dict(env, KIT_MIRROR_FETCH="1"))   # P3.2c: SessionStart's fetches, which resume no longer makes
         here = self.resume_at(now, **dict(env, KIT_MIRROR_FETCH="1"))
         fresh = os.path.join(self.t, "fresh")
         subprocess.run(["git", "clone", "-q", self.o, fresh], check=True, env=self.env)
         self.assertFalse(os.path.exists(os.path.join(fresh, ".kit", "board_data")))
+        # P3.2c: resume reads the copy that is here; SessionStart's `fresh` (or `kit.py start`) fetches it
+        self.kit("fresh", d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
         there = self.resume_at(now, d=fresh, KIT_MIRROR_FETCH="1", KIT_BOARD_URL="http://127.0.0.1:9")
 
         def body(out):

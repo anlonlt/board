@@ -214,7 +214,7 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
-| P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | todo |
+| P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
@@ -1193,6 +1193,37 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - **Tests:** `tests/test_start_and_readonly_resume.py::ReadOnly` runs the real `.kit/kit.py` in a throwaway project
   whose origin moved and whose board has a step a dead session left: every resume form, both roles, leaves git's refs,
   HEAD, worktree and shallow file, the board database, the board server (every write recorded) and run_dir unchanged.
+
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `checkout_look` (`kitpy_checkout.py`) replaces `checkout_fresh_once` in `resume`; `start` calls
+    `checkout_fresh_once` (unchanged) then `start_fetch_board` (`kitpy_compact.py`), and `fresh` calls
+    `start_fetch_board` after its checkout lines (flushed first). `resume` no longer calls `fetch_board_copy`; `train`
+    does, as before.
+  - `follow_facts(..., deepen=True)` and `facts_lines(..., written=True)` (`kitpy_board_facts.py`): `resume_role` passes
+    `write=False, deepen=False, written=False`; `facts`, `queue`, `launch` unchanged.
+  - `start` records `first_resume` from the brief and prints `start_delta` (`kitpy_resume_delta.py`) after it;
+    `resume` calls neither, nor `resume_delta` (the function and its 10 unit tests stay; no command calls it now).
+  - Texts that promised a resume delta now say `--brief` and `start`: `resume --full` help, the orchestrator's
+    "Before you answer the owner" line, the command index row.
+  - Tests: `ReadOnly` (2 cases) in `tests/test_start_and_readonly_resume.py`; every one of the five, put back in
+    `resume`, fails `test_every_resume_form_writes_nothing` (checked one by one: the checkout fetch mark, the board fetch
+    stamp, the delta snapshot, the facts' PATCH to the board server, the `first_resume` PATCH). Rewritten:
+    `test_resume_delta::EndToEnd` (resume whole twice; the delta is `start_delta`'s), `test_cl39_web_multi` (its
+    "what changed since" passed on the resume's own help text: now asserts the resume is whole), `test_cl16_board_in_git`
+    I2 (both clones run `fresh`, SessionStart's fetch, before reading). Scoped, each file alone, pass: start (12),
+    resume_delta, cl39, m15, cl87_real_thing, platform_matrix, resume_brief, kit_pieces, kit_copies, boundaries,
+    stage_gate, cl77, launch, resume_one_prompt, lr1, part_starts_on_its_work, bt1, bt2, state_truth, landing,
+    landing_features, done_checks, cl16, cl32_roles, cl49, cl55.
+  - Ledger 33 entries, 0 errors. Counts unchanged: done checks 11, status functions 14, hook rows 16 (`kit.py` 190
+    lines). Limits audit 27 refusals before and after.
+  - Red before and after: `test_checkout_fresh` 7 of 10 (also on 036fa0d23), ms1 I8.
+  - **Order pollution (noted, not fixed: in files this PR does not touch):** `test_landing_features` loads a second
+    copy of `scripts/kit.py` (`load_kit`), and that copy's import calls `kitcore.landing.register_hooks(kit_main=...,
+    kit_globals=...)`, overwriting the one process-wide `_HOOKS`. Later files whose `kit` is the first copy then reach
+    the second copy's globals (its ROOT and board): `cl32_roles` (4) and `done_checks` (F24, F40) fail with "no post …
+    on the board". Fix: `load_kit` restores the hooks (or `_HOOKS` is keyed by module) in the P3.4b piece that owns it.
+  - Not moved (outside the five, still possible in `resume`): `artifact_ingest` of saved reads when an Artifact board
+    is stale (CL91), and `board_up` when `artifact_steps` is on.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`

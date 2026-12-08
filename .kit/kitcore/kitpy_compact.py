@@ -744,6 +744,14 @@ def fetch_board_copy(force=False):
         return "fetch of origin/%s failed: %s" % (branch, e)
 
 
+def start_fetch_board():
+    """P3.2c: the board copy's fetch, made by `start` and SessionStart's `fresh` (resume only reads what is here): now
+    when this clone has no local board, else at most every 5 minutes. A test run skips it unless KIT_MIRROR_FETCH."""
+    if os.environ.get("KIT_TEST") and not os.environ.get("KIT_MIRROR_FETCH"):
+        return ""
+    return fetch_board_copy(force=not os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db")))
+
+
 def board_source_line():
     s = BOARD_SOURCE
     if not s:

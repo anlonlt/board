@@ -1,4 +1,6 @@
-"""M5: a resume prints only what changed since the session's last one.
+"""M5: a resume prints only what changed since the session's last one. P3.2c (the owner, 2026-12-08): the command
+`resume` writes nothing, so it is whole every time; the delta function is kept, and M5's delta is `kit.py start`'s
+(`start_delta`: since this role's last start in this clone, after the brief).
 
 1. `kit.py resume` in a session that already ran one prints what changed since then (steps, sessions, questions, the
    owner's comments, other writers), or one line "nothing new since HH:MM"; `--full` prints it all.
@@ -186,17 +188,19 @@ class EndToEnd(unittest.TestCase):
         return subprocess.run([sys.executable, "-I", KIT, "resume", "--role", "orchestrator", "--db", self.db] + list(extra),
                               capture_output=True, text=True, env=self.env, timeout=120)
 
-    def test_second_resume_is_one_line_and_full_is_whole(self):
+    def test_resume_is_whole_every_time_and_the_delta_is_starts(self):
+        # P3.2c: resume writes nothing, so it has no "last one" to compare with: whole every time
         first = self.run_kit()
         self.assertEqual(first.returncode, 0, first.stderr)
         second = self.run_kit()
         self.assertEqual(second.returncode, 0, second.stderr)
-        self.assertIn("nothing new since", second.stdout)
-        self.assertLess(len(second.stdout), 200)
-        full = self.run_kit("--full")
-        self.assertEqual(len(full.stdout.splitlines()) > 20, True, full.stdout[:500])
-        self.assertGreater(len(full.stdout), 20 * len(second.stdout))
-
-
-if __name__ == "__main__":
-    unittest.main()
+        self.assertNotIn("nothing new since", second.stdout)
+        self.assertGreater(len(second.stdout.splitlines()), 20, second.stdout[:500])
+        self.assertFalse(os.path.exists(kit.resume_state_path(self.sid, "orchestrator")))
+        # M5's delta is `start`'s now: since this role's last start in this clone (a named --db keyed apart)
+        with tempfile.TemporaryDirectory() as root, mock.patch.object(kit, "ROOT", root):
+            self.assertIsNone(kit.start_delta(None, "orchestrator", db_path=self.db))          # the first start here
+            again = kit.start_delta(None, "orchestrator", db_path=self.db)
+            self.assertIn("Since the last start", again)
+            self.assertIn("nothing new", again)
+            self.assertIsNone(kit.start_delta(None, "part", db_path=self.db))                  # a part has the brief

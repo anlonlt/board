@@ -359,16 +359,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         rdl = route_due_lines()
         if rdl:                                       # EM3: the session-end counter asks a routing
             out += ["## Memory: a routing is due (EM3)"] + rdl + [""]
-        try:                                          # BT1: the board follows the facts before it is read
-            facts = follow_facts(posts, _alive_for(cli) if alive is None else alive, now=now)
+        try:                                          # BT1, P3.2c: the facts read, never written here
+            facts = follow_facts(posts, _alive_for(cli) if alive is None else alive, now=now, write=False, deepen=False)
         except Exception as e:  # noqa: BLE001 - said, never hidden
             facts = [{"post": "-", "part": "BT1", "from": "", "to": "the facts were not read: %s" % e, "state": "",
                       "why": "", "ok": False}]
         out.append(resume(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
-        if not (lrole == "subordinate" and ldr.get("active")):
-            out += facts_lines(facts)
-        else:
-            out += facts_lines(facts, post=lambda pid: ("", []))
+        out += facts_lines(facts, written=False)
         st, txt = web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
@@ -389,8 +386,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "- At each check (your timer, a hand-over, a wake): a running part whose post has not changed for 30 min: "
                 "message it \"Save point: commit and push your work now, write in your post where you stopped.\" A part "
                 "not running and not complete: post status stalled, continue it from its branch.",
-                "- Before you answer the owner: this resume, under 15 minutes old (the brief guard refuses otherwise); run again "
-                "in this session, it prints only what changed since your last one, and that counts as fresh (`--full`: all of it)."]
+                "- Before you answer the owner: this resume, under 15 minutes old; `kit.py resume --brief` is the short read, and "
+                "`kit.py start` adds what changed since the last start."]
         al = audit_lines()
         if al:
             out += ["", "## Kit commands skipped (last 24 h; all of it: `kit.py usage audit --since <time>`)"] + al

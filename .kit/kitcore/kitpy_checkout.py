@@ -101,6 +101,23 @@ def checkout_fresh_once(session=None, root=None, now=None):
     return lines, blocked
 
 
+def checkout_look(session=None, root=None, now=None):
+    """P3.2c: what `resume` says about this checkout, reading only: no fetch, no move, no mark. Against the origin ref
+    this clone already has; when this session has not fetched yet (`kit.py start` or SessionStart's `fresh` do), one
+    line says so and names the command."""
+    if not _rule("checkout_refetch") or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
+        return []
+    root = root or ROOT
+    sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(session or os.environ.get("CLAUDE_CODE_SESSION_ID")
+                                                  or os.environ.get("KIT_SESSION_ID") or ""))
+    mark = os.path.join(root, ".kit", "run", "fresh", (sid or "_nosession") + ".done")
+    lines, _ = checkout_fresh(root=root, fetch=False, move=False, now=now)
+    if not os.path.exists(mark):
+        lines = ["CHECKOUT: this session has not fetched origin yet, so what follows may be old: `python3 -I .kit/kit.py "
+                 "start` fetches and moves this checkout forward."] + lines
+    return lines
+
+
 # signal: the call's own exit decides; the timeout only stops a call that hangs on the network
 def _git_run(*args, cwd=None, timeout=60):
     return _common.git(*args, cwd=cwd or ROOT, timeout=timeout)

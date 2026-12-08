@@ -215,6 +215,44 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
         hhmm, " --role %s" % role if role else "")] + rows) + "\n"
 
 
+def start_delta(m, role, db_path=None, cli=None, now=None, alive=None):
+    """P3.2c: M5's delta, now `start`'s: what changed (steps, sessions, questions, the owner's comments, other writers)
+    since this role's last `start` in this clone, after the brief; the snapshot is saved for the next one. Whole
+    resume sections are left out (12.7 s on a 336-post board, past the first-prompt hook's timeout). None: nothing to
+    compare with (the first start here), or not an orchestrator."""
+    if role not in RESUME_DELTA_ROLES:
+        return None
+    key = (role or "orchestrator") + ("-db-" + hashlib.sha1(os.path.abspath(db_path).encode()).hexdigest()[:10] if db_path else "")
+    path = os.path.join(ROOT, ".kit", "run", "resume", "start-%s.json" % key)   # a named --db never touches the board's
+    now = now or datetime.now(timezone.utc)
+    try:
+        posts, comments = _resume_docs(m, db_path=db_path)
+    except Exception:  # noqa: BLE001 - a delta never stops a start
+        return None
+    if alive is None:
+        alive = _alive_sessions() if _rule("alive_check", cli) == "claude_agents" else None
+    snap = _resume_snapshot(posts, comments, alive)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            old = json.load(fh)
+    except (OSError, ValueError):
+        old = None
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump({"at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "db": db_path or "", "snap": snap}, fh, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+    except OSError:
+        return None
+    if not isinstance(old, dict) or old.get("db", "") != (db_path or ""):
+        return None
+    hhmm = str(old.get("at") or "")[11:16] or "?"
+    rows = resume_delta_lines(old.get("snap") or {}, snap, hhmm, me=role or "orchestrator")
+    if not rows:
+        return "Since the last start (%s UTC): nothing new.\n" % hhmm
+    return "\n".join(["## Since the last start (%s UTC)" % hhmm] + rows) + "\n"
+
+
 # ---------------------------------------------------------------- CL32: resume per role, the lessons, real-project tests
 ROLES = ("orchestrator", "part", "clerk", "review")
 LESSON_HEAD = re.compile(r"^##\s+([A-Za-z0-9][\w.-]*)\s*:\s*(.+?)\s*$")

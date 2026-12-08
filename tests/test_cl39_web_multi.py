@@ -167,8 +167,8 @@ class HandoverAndResume(unittest.TestCase):
         self.assertIn('environment_id: "env_01TestAbc"', clerk.read_text())
 
     def _resume_no_add_repo(self, sid):
-        # CL58: with a session id (every web session has one) the second resume is M5's delta: recording the
-        # environment id must still show there, never "nothing new"
+        # CL58: with a session id (every web session has one) recording the environment id must still show in the
+        # second resume, never "nothing new" (P3.2c: resume is whole every time; the delta is `start`'s)
         env = {"KIT_STALE_OK": "1", "CLAUDE_CODE_SESSION_ID": sid, "KIT_SESSION_ID": ""}
         r = self.kit("resume", "--role", "orchestrator", env=env)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
@@ -186,7 +186,7 @@ class HandoverAndResume(unittest.TestCase):
 
     def test_resume_has_no_add_repo_line_with_a_session_id(self):
         out = self._resume_no_add_repo("cl58-test-session")
-        self.assertIn("what changed since", out)          # the delta, and the record is in it
+        self.assertNotIn("# Resume: what changed since", out)   # P3.2c: whole, and the record is in it
         self.assertIn("## Web environment", out)
 
 

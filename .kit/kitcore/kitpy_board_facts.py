@@ -215,16 +215,19 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
     return {"state": "running", "commit": "", "why": label, "fields": fields}
 
 
-def follow_facts(posts, alive=None, record=False, now=None, write=True, root=None):
+def follow_facts(posts, alive=None, record=False, now=None, write=True, root=None, deepen=True):
     """BT1: each launched step's status set to the facts, in `posts` (so what reads them next, the queue included, sees
-    them) and on the board (written as LANDED_ACTOR: no session owns the change). [{post, part, from, to, why, ok}]."""
+    them) and on the board (written as LANDED_ACTOR: no session owns the change). [{post, part, from, to, why, ok}].
+    P3.2c: write=False, deepen=False is resume's read: the facts in `posts` only, and a shallow clone is said, not
+    deepened (`kit.py facts`, the queue, launch and land write them)."""
     out = []
     g = _post_gate()
     stamped = lambda q: bool(q.get("landed")) and not q.get("removed") and (   # noqa: E731
         g.is_step(q) if g is not None else bool(q.get("train") and q.get("part")))
     full, why = True, ""
     if any(isinstance(q, dict) and not k.startswith("_") and stamped(q) for k, q in (posts or {}).items()):
-        full, why = deepen_history(root)                 # BT2: never judge a landing on a cut history
+        full, why = deepen_history(root) if deepen else (   # BT2: never judge a landing on a cut history
+            (True, "") if history_full(root) else (False, "this clone is shallow: `python3 -I .kit/kit.py facts` deepens it"))
         if not full:
             out.append({"post": "-", "part": "BT2", "from": "", "to": "landed stamps not checked: " + why,
                         "state": "", "why": why, "ok": None})
@@ -262,11 +265,15 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
     return out
 
 
-def facts_lines(changes, post=None):
+def facts_lines(changes, post=None, written=True):
     """What follow_facts changed, for resume and the queue, then (Artifact board) the pinned write of each changed post,
-    so the page the owner reads says it too."""
+    so the page the owner reads says it too. written=False (P3.2c, resume): what git says and the board does not yet,
+    with the command that writes it, and no write printed."""
     if not changes:
         return []
+    if not written:
+        return ["", "## The board is behind the facts (what git says; `python3 -I .kit/kit.py facts` writes it)"] + [
+            "- %s `%s`: %s -> %s" % (c["part"], c["post"], _short(c["from"], 30) or "-", _short(c["to"], 110)) for c in changes]
     out = ["", "## The board follows the facts (written now, by the kit)"]
     out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], _short(c["from"], 30) or "-", _short(c["to"], 110),
                                        "" if c["ok"] is not False else " (the board did not take it)") for c in changes]
