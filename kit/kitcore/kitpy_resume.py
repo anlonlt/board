@@ -212,9 +212,9 @@ def held_lines(pid, p, session=None):
     web = (_platform() == "web") or str(session or "").startswith("session_")
     if sess.startswith("session_") == web:
         return []
-    mins = [m for m in (_mins_since(p.get("updated_at")), _saved_mins(str(p.get("branch") or "") or _slug(p.get("part") or pid, 24)))
+    mins = [m for m in (_launch._mins_since(p.get("updated_at")), _launch._saved_mins(str(p.get("branch") or "") or _slug(p.get("part") or pid, 24)))
             if m is not None]
-    if not mins or min(mins) >= CLAIM_MIN:
+    if not mins or min(mins) >= _launch.CLAIM_MIN:
         return []
     return ["", "## First: session %s (%s) gave a sign of life %d min ago" % (
         sess, "on the web" if sess.startswith("session_") else "on a computer", min(mins)),
@@ -301,7 +301,7 @@ def resume_brief(m, role, post=None, db_path=None):
             pr = ["the principles could not be read: %s" % e]
         return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr)
     try:
-        ready = [x["post"] for x in landing_steps(posts, git=False) if x.get("ready")]
+        ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
     except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash
         ready = []
     return _resume_core.orchestrator(posts, open_comments=_open_of(comments or {}, empty=False), ready=ready)
@@ -490,7 +490,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             else:
                 out.append("- Real project: %s. A change to %s gets a dry run on %s in a local clone (never push), "
                            "written in your post's `real_project`." % (touched, "/".join(_resume_delta.REAL_PROJECT_AREAS), cnames))
-        if lands_after_review():
+        if _launch.lands_after_review():
             out += ["", "## When you are done", "- your branch reaches the trunk once your step is complete (a milestone step: "
                     "after its review says `continue`): `end_session.py` pushes it, never onto the trunk"]
     elif role == "clerk":

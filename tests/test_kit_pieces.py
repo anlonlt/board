@@ -97,6 +97,18 @@ class PiecesMadeModules(unittest.TestCase):
                      if isinstance(n, ast.Name) and n.id == "__file__" and isinstance(n.ctx, ast.Load)]
         self.assertEqual(hits, [])
 
+    def test_every_name_kit_py_reads_is_in_its_namespace(self):
+        # kit.py's own code (its hooks' lambdas) read names of the pieces; one that went with a piece made a module is
+        # read as _<module>.name, or the hook raises NameError at its call (_step_needs_review, P3.4b's launch)
+        import ast
+        import builtins
+        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        loads = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+        local = {a.arg for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda)) for a in n.args.args}
+        local |= {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+        self.assertEqual(sorted(x for x in loads - local - set(dir(builtins)) if x not in vars(kit)), [])
+
     def test_every_K_name_is_in_kits_namespace(self):
         # kitcore reads kit.py's names through landing.K("name"): a name that went with a piece made a module is read
         # from that module instead, or K raises KeyError at the call

@@ -57,24 +57,24 @@ class WebLaunch(tl.Base):
 
     def test_I1_web_launch_writes_once_and_only_with_the_session_id(self):
         k, pid = self.web_repo()
-        r = k.launch(pid, url=self.url, token=TOKEN)
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         self.assertIn("create_session", r)
-        self.assertEqual(writes(r.get("post_calls")) + writes(k.launch_text(r)), [])    # nothing before the id
-        r2 = k.launch(pid, url=self.url, token=TOKEN, session_id="session_01FAKE")
+        self.assertEqual(writes(r.get("post_calls")) + writes(k._launch.launch_text(r)), [])    # nothing before the id
+        r2 = k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01FAKE")
         self.assertTrue(r2["ok"], r2)
         w = writes(r2.get("post_calls"))
         self.assertEqual([(c["action"], c["doc_id"], c.get("if_version")) for c in w], [("update", pid, 2)])
 
     def test_stress_I1_a_launch_retried_before_create_session_still_writes_nothing(self):
         k, pid = self.web_repo()
-        r = k.launch(pid, url=self.url, token=TOKEN)
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         self.assertEqual(writes(r.get("post_calls")), [])
         for _ in range(3):                                   # the session ran launch again while create_session hung
-            r = k.launch(pid, url=self.url, token=TOKEN)     # refused (taken) or not: never a board write
-            self.assertEqual(writes(r.get("post_calls")) + writes(k.launch_text(r) if r.get("ok") else ""), [])
-        r2 = k.launch(pid, url=self.url, token=TOKEN, session_id="session_01FAKE")
+            r = k._launch.launch(pid, url=self.url, token=TOKEN)     # refused (taken) or not: never a board write
+            self.assertEqual(writes(r.get("post_calls")) + writes(k._launch.launch_text(r) if r.get("ok") else ""), [])
+        r2 = k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01FAKE")
         self.assertEqual(len(writes(r2.get("post_calls"))), 1)
 
     def test_I5_this_repo_real_config_and_post_cost_one_write(self):
@@ -90,9 +90,9 @@ class WebLaunch(tl.Base):
         cfg = dict(cfg, board_url="http://127.0.0.1:8765")
         k, pid = self.web_repo(config=cfg, post=post)
         self.assertEqual(k.artifact_url(), cfg["kit"]["artifact"]["url"])
-        r = k.launch(pid, url=self.url, token=TOKEN)
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
-        r2 = k.launch(pid, url=self.url, token=TOKEN, session_id="session_01REAL")
+        r2 = k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01REAL")
         total = writes(r.get("post_calls")) + writes(r2.get("post_calls"))
         self.assertEqual(len(total), 1, total)
         live = c91.FakeArtifact()

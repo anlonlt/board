@@ -188,7 +188,7 @@ class Land(unittest.TestCase):
         kit._post_comments, kit._board_write = self._pc, self._bw
 
     def held(self, p):
-        s = kit.landing_steps({"x1-step": p}, git=False)
+        s = kit._launch.landing_steps({"x1-step": p}, git=False)
         return s[0] if s else None
 
 
@@ -289,7 +289,7 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
             again = {pid: dict(self.posts[pid], landed="", landed_at="", status="complete", review="continue",
                                proof=dict(self.posts[pid].get("proof") or {}, needs_real=True, branch="b-" + pid))
                      for pid in owed}
-            for s in kit.landing_steps(again, git=False):
+            for s in kit._launch.landing_steps(again, git=False):
                 with self.subTest(post=s["post"]):
                     self.assertTrue(s["held"] and "real-project run is pending" in s["why"], s)
         finally:

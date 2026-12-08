@@ -111,7 +111,7 @@ class NoRecord(Base):
             self.assertNotIn("stalled", text, alive)
             self.assertNotIn("not running", text, alive)
             self.assertEqual(text.count(kit.WEB_CHECK), 3)
-        self.assertEqual(kit.step_holder("a-x", posts["a-x"], alive=set()).count("list_sessions"), 1)
+        self.assertEqual(kit._launch.step_holder("a-x", posts["a-x"], alive=set()).count("list_sessions"), 1)
 
 
 class Heartbeat(Base):
@@ -126,7 +126,7 @@ class Heartbeat(Base):
         self.assertIn("wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
         self.assertNotIn("relaunch:", text)
         self.assertNotIn("quiet", text, "a part that wrote 5 min ago is not quiet")
-        self.assertIn("is on it (wrote", kit.step_holder("h-x", posts["h-x"], alive=set()))
+        self.assertIn("is on it (wrote", kit._launch.step_holder("h-x", posts["h-x"], alive=set()))
 
     def test_stress_I3_updated_at_is_no_heartbeat_and_an_old_heartbeat_counts_for_nothing(self):
         posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit.LIFE_MIN + 1)),
@@ -195,10 +195,10 @@ class Continue(Base):
         with open(f, "w") as fh:
             json.dump(post, fh)
         with mock.patch.object(kit, "_alive_sessions", return_value=set(LOCAL)), \
-                mock.patch.object(kit, "_my_person", return_value=("owner", {"owner"})), \
+                mock.patch.object(kit._launch, "_my_person", return_value=("owner", {"owner"})), \
                 mock.patch.object(kit, "_launch_text", return_value="prompt"), \
-                mock.patch.object(kit, "nothing_to_continue", return_value="STOP-HERE"):
-            return kit.launch("c-x", post_file=f, web=False, gate=False, cont=True)
+                mock.patch.object(kit._launch, "nothing_to_continue", return_value="STOP-HERE"):
+            return kit._launch.launch("c-x", post_file=f, web=False, gate=False, cont=True)
 
     def test_I6_continue_is_refused_while_the_web_session_is_recorded_working(self):
         self.record([{"id": "session_01CCC", "status_bucket": "working"}])

@@ -283,7 +283,7 @@ class PostFormat(unittest.TestCase):
         old_root, old_env = self.kit.ROOT, os.environ.get("KIT_BOARD_URL")
         self.kit.ROOT = root
         os.environ["KIT_BOARD_URL"] = "http://127.0.0.1:9"
-        _need = mock.patch.object(self.kit, "_step_needs_review", return_value=True)   # RV1: a milestone step
+        _need = mock.patch.object(self.kit._launch, "_step_needs_review", return_value=True)   # RV1: a milestone step
         _need.start()
         self.addCleanup(_need.stop)
         try:

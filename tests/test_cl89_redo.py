@@ -238,8 +238,8 @@ class I4(Root):
         self.assertEqual(r["fault"], "the orchestrator")
         self.assertEqual(r["minutes"], 0.0)
         import inspect
-        src = inspect.getsource(kit.launch)
-        self.assertIn("redo_relaunch(pid", src)
+        src = inspect.getsource(kit._launch.launch)
+        self.assertRegex(src, r"redo_relaunch(?:\"\))?\(pid")       # P3.4b: K("redo_relaunch")(pid from a module
 
 
 class I5(unittest.TestCase):

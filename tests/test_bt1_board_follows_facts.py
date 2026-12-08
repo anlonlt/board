@@ -306,7 +306,7 @@ class Goal(unittest.TestCase):
 
     def test_I8_goal_no_post_left_in_progress_has_its_work_on_the_trunk(self):
         kit.follow_facts(self.posts, alive=None, write=False)
-        tref = kit._trunk_ref()
+        tref = kit._launch._trunk_ref()
         left = [pid for pid, p in self.posts.items() if not pid.startswith("_") and isinstance(p, dict)
                 and kit._state.post_state(p) == "running"
                 and kit.integration_state(p, tref)["state"] == "on the trunk"]

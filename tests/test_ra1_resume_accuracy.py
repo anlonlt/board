@@ -96,7 +96,7 @@ class LaunchedOnTheTrunk(Repo):
         self.trunk()
         self.branch("ra1")                                    # the part's branch: the trunk itself, nothing of its own
         posts = {"ra1-x": self.step("RA1")}
-        s = kit.landing_steps(posts)[0]
+        s = kit._launch.landing_steps(posts)[0]
         self.assertEqual((s["landed"], s["found"]), ("", False), s)
         self.assertFalse(any("marked landed" in x for x in kit.land_lines(posts)))
         self.assertEqual(self.writes, [], "nothing stamped")
@@ -111,7 +111,7 @@ class LaunchedOnTheTrunk(Repo):
         self.trunk()
         self.branch("ra1")                                                     # fast-forwarded onto the trunk
         posts = {"ra1-x": self.step("RA1")}
-        self.assertEqual(kit.landing_steps(posts)[0]["landed"], "")
+        self.assertEqual(kit._launch.landing_steps(posts)[0]["landed"], "")
         got, _ = self.train_line(posts, "ra1-x")
         self.assertTrue(got and "on the trunk" not in got[0], got)
 
@@ -200,7 +200,7 @@ class SharedBranch(Repo):
         self.on("orch6", "orchestrator state: hand-over 5 -> 6", AFTER)
         self.merge("orch6", AFTER)
         posts = {"g2-post": self.step("G2", branch="orch6")}
-        self.assertEqual(kit.landing_steps(posts)[0]["landed"], "")
+        self.assertEqual(kit._launch.landing_steps(posts)[0]["landed"], "")
         got, _ = self.train_line(posts, "g2-post")
         self.assertNotIn("its work is on the trunk", got[0])
         own = self.on("orch6", "G2: goal-test counts a git subprocess", LATER)
@@ -230,7 +230,7 @@ class RedDated(Repo):
         posts = {"red-b": self.red(LAUNCH)}
         out = [x for x in kit._step_new.red_main_lines(posts, close=False) if "`red-b`" in x]
         self.assertEqual(len(out), 1, out)
-        self.assertIn("filed %d h ago" % ((kit._epoch(kit._now_z()) - kit._epoch(LAUNCH)) // 3600), out[0])
+        self.assertIn("filed %d h ago" % ((kit._launch._epoch(kit._now_z()) - kit._launch._epoch(LAUNCH)) // 3600), out[0])
         self.assertIn("2 trunk commit(s) since, not rechecked: `kit.py step drop red-b`", out[0])
 
     def test_stress_I5_a_fresh_or_undated_red_entry_has_no_rerun_line(self):
@@ -321,7 +321,7 @@ class LiveBoard(unittest.TestCase):
         """(asked chat 2026-12-04) The live board copy and this repo: once resume has run (its land section undoes
         false stamps), `resume --check` finds no open step whose own work is on the trunk shown without saying so, and
         no false stamp. Nothing is written to the real board."""
-        if not kit._git_ok("rev-parse", "-q", "--verify", "refs/remotes/origin/main"):
+        if not kit._launch._git_ok("rev-parse", "-q", "--verify", "refs/remotes/origin/main"):
             self.skipTest("no origin/main in this clone")
         posts = kit._all_posts()
         if not any(isinstance(p, dict) and p.get("part") for p in posts.values()):

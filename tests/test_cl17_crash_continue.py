@@ -74,7 +74,7 @@ class CrashedPartContinues(Base):
     def crash_mid_step(self):
         """Launch, do piece 1, checkpoint, start piece 2, then the part is killed and its machine is gone."""
         k = self.kit_in(self.repo)
-        r = k.launch(PID, url=self.url, token=TOKEN, web=False, gate=False)
+        r = k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False)
         self.assertTrue(r["ok"], r)
         wt = Path(r["worktree"])
         part_pid = int(self.pidfile.read_text())
@@ -114,14 +114,14 @@ class CrashedPartContinues(Base):
     def test_a_relaunched_part_continues_from_the_checkpoint(self):
         ck = self.crash_mid_step()
         k = self.kit_in(self.repo)
-        plain = k.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, take=True)
+        plain = k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, take=True)
         self.assertTrue(plain["ok"], plain)        # no local branch left: a plain launch would start over from `work`
         self.kill_part()
         git(self.repo, "worktree", "remove", "--force", plain["worktree"])
         git(self.repo, "branch", "-D", "cl99")
         self.assertFalse((Path(plain["worktree"]) / "parser.py").exists())
 
-        r = k.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, cont=True)
+        r = k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, cont=True)
         self.assertTrue(r["ok"], r)
         wt = Path(r["worktree"])
         self.assertEqual(git(wt, "rev-parse", "--short", "HEAD").strip(), ck["sha"])     # the branch has the work
@@ -138,10 +138,10 @@ class CrashedPartContinues(Base):
 
     def test_a_running_part_is_not_relaunched(self):
         k = self.kit_in(self.repo)
-        self.assertTrue(k.launch(PID, url=self.url, token=TOKEN, web=False, gate=False)["ok"])
+        self.assertTrue(k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False)["ok"])
         self.alive.write_text(json.dumps([{"name": self.post()["session_id"]}]))
         k._agents["at"] = None                     # `claude agents` is kept 5 s: ask it again
-        r = k.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, cont=True)
+        r = k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, cont=True)
         self.assertFalse(r["ok"])
         self.assertIn("still runs", r["error"])
 
@@ -154,7 +154,7 @@ class CrashedPartContinues(Base):
         block = out.split("`%s`" % PID, 1)[1].split("\n- ", 1)[0]
         self.assertIn("waits on the owner (question `cl99-q` is open)", block)
         self.assertNotIn("--continue", block)
-        self.assertEqual(k.waits_on_owner(PID, self.post(), {"cl99-q": self.local("posts/cl99-q")["data"]}),
+        self.assertEqual(k._launch.waits_on_owner(PID, self.post(), {"cl99-q": self.local("posts/cl99-q")["data"]}),
                          "question `cl99-q` is open")
 
     def test_the_wip_commit_never_lands_on_the_trunk(self):

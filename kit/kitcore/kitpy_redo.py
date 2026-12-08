@@ -646,7 +646,7 @@ def check_carried(root=ROOT, pid=""):
         return []
     try:
         la.ROOT = root
-        found = la.carried(_common.git("rev-parse", "HEAD", cwd=ROOT).stdout.strip(), br, pid, landing_steps(_all_posts()))
+        found = la.carried(_common.git("rev-parse", "HEAD", cwd=ROOT).stdout.strip(), br, pid, _launch.landing_steps(_all_posts()))
     except Exception:  # noqa: BLE001
         return []
     return [la.carried_text(found, br, pid)] if found else []

@@ -46,7 +46,7 @@ class PromptFromPost(TL.Base):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local", "github": "anlonlt/board"}})
         k = self.kit_in(repo)
         self.assertEqual(self.prompt(repo), "Board, part CL99.\n")          # an old prompt, written by hand
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True)
         self.assertTrue(r["ok"], r)
         text = self.prompt(repo)
         self.assertIn("## The task\n" + TASK1, text)
@@ -59,21 +59,21 @@ class PromptFromPost(TL.Base):
         # the orchestrator edits the task on the post only, then launches again (a takeover)
         p = self.local("posts/cl99-launch-me")["data"]
         self.local("posts/cl99-launch-me", dict(p, task=TASK2))
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, take=True)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, take=True)
         self.assertTrue(r["ok"], r)
         self.assertIn("## The task\n" + TASK2, self.prompt(repo))
         log = git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()
         self.assertEqual(len(log), len(first) + 1, log)                   # each version its own commit
         self.assertEqual(git(repo, "status", "--porcelain", "--", "docs/prompts"), "")
         # an unchanged post makes no new commit
-        k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, take=True)
+        k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, take=True)
         self.assertEqual(len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()), len(log))
 
     def test_a_cli_launch_starts_the_part_from_the_regenerated_prompt(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         self.fake_claude()
         k = self.kit_in(repo)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertTrue(r["ok"], r)
         wt = Path(r["worktree"])                                          # the worktree is made after the commit
         self.assertIn("## The task\n" + TASK1, (wt / "docs" / "prompts" / "cl99-launch-me.md").read_text())

@@ -20,6 +20,7 @@ from kitcore import review as _review
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import form as _form
+from kitcore import launch as _launch
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -731,7 +732,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                  "questions for the train as a whole; your comment goes under its latest post `%s`." % (train, done_n, pid))
     else:
         p = K("_get_post")(pid, db_path=db_path) or {}
-        if not K("_step_needs_review")(p, c):   # the owner, 2026-12-04: only a milestone step is reviewed, --force or not
+        if not _launch._step_needs_review(p, c):   # the owner, 2026-12-04: only a milestone step is reviewed, --force or not
             return 1, ("NOT STARTED: %s is not a milestone step: only milestone steps get a review (the owner, "
                        "2026-12-04)" % pid)
         if p.get("review") and not dry_run:   # one review per step: a redirect is fixed and landed, never re-reviewed
@@ -746,13 +747,13 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
             scope += (" The board, on the web: `python3 -I .kit/kit.py resume --role review --post %s` prints the one "
                       "filtered read to make first (CL91)." % pid)
         br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
-        if br and K("lands_after_review")() and force and not dry_run:
+        if br and _launch.lands_after_review() and force and not dry_run:
             # CL71: a review started again reads the branch as it is now: that commit is what it lands (CL57's third review)
             _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300, cwd=K("ROOT"))
             tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=K("ROOT")).stdout.strip()
             if tip and tip != p.get("review_commit") and K("_board_write")("update", "posts", pid, {"review_commit": tip}):
                 p = dict(p, review_commit=tip)
-        if br and K("lands_after_review")():
+        if br and _launch.lands_after_review():
             scope += (" Its work is on branch `%s`%s, not on the trunk: read and run it there (`git fetch origin %s && git worktree add "
                       "/tmp/review-%s origin/%s`)." % (br, (" at %s" % str(p["review_commit"])[:9]) if p.get("review_commit") else "", br, K("_slug")(pid, 30), br))
     if force:

@@ -130,7 +130,7 @@ class CL63Take(_launch.Base):
                                                 branch="cl99", launched_at="2026-12-01T00:00:00Z"))
         self.fake_claude()
         k = self.kit_in(repo)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False, take=True)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False, take=True)
         self.assertTrue(r["ok"], r)
         p = self.local("posts/cl99-launch-me")["data"]
         self.assertEqual(p["runner"], "claude-cli")

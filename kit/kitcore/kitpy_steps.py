@@ -311,8 +311,8 @@ def step_commits(ref, n=6):
     """CL87: (count, [the newest n "<sha> <subject>"]) of `ref`'s commits not on the trunk, read once against the same
     trunk ref (origin/<trunk> when the clone has it). A web clone has no local `main`: `main..ref` failed, read as 0,
     and resume said "no commits ahead of trunk" under the list of them."""
-    tref = _trunk_ref()
-    base = ["^" + tref] if _git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
+    tref = _launch._trunk_ref()
+    base = ["^" + tref] if _launch._git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
     count = _common.git("rev-list", "--count", ref, *base, timeout=10, cwd=ROOT).stdout.strip()
     log = _common.git("log", "--format=%h %s", "-%d" % n, ref, *base, cwd=ROOT).stdout.strip().splitlines()
     return (int(count) if count.isdigit() else len(log)), log
@@ -648,7 +648,7 @@ def jit_lines():
             "train of what he asks about: `python3 -I .kit/kit.py train <train> --zoom <part>`.",
             "- Before you launch, relaunch or review a step: check its post against git, `git fetch origin && git log "
             "--oneline %s --grep <PART>` (landed already?) and `kit.py search <PART> review` (a review started "
-            "already?): never start again what git or the board shows started." % _trunk_ref()]
+            "already?): never start again what git or the board shows started." % _launch._trunk_ref()]
 
 
 def autoclose_artifact_lines(closed, post=None):

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from kitcore import common as _common
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import launch as _launch
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -622,7 +623,7 @@ LAND_ONLY = re.compile(r"^\s*land(?: it| now| the step| onto main| on main)?\b(?
 
 def trunk_messages(n=600):
     """The trunk's last `n` commit messages, one text (a landed fix cites its review id there)."""
-    return _common.git("log", K("_trunk_ref")(), "-n", str(n), "--format=%B", cwd=K("ROOT")).stdout
+    return _common.git("log", _launch._trunk_ref(), "-n", str(n), "--format=%B", cwd=K("ROOT")).stdout
 
 
 def unacted_refusal(rows):

@@ -133,19 +133,19 @@ class QueueRank(unittest.TestCase):
         kit._checkout._launch_posts = lambda post: posts
         kit._checkout._prompt_problem = lambda rel: None
         kit.circle_gate = lambda *a, **k: None
-        kit.step_holder = lambda *a, **k: None
+        kit._launch.step_holder = lambda *a, **k: None
         kit.launch_mark = lambda *a, **k: None
         kit._kit_config = lambda: {}
         with tempfile.TemporaryDirectory() as d:
             pf = os.path.join(d, "f.json")
             with open(pf, "w") as fh:
                 json.dump(posts["f"], fh)
-            r = kit.launch("f", url="http://127.0.0.1:9", token="x", web=True, post_file=pf)
+            r = kit._launch.launch("f", url="http://127.0.0.1:9", token="x", web=True, post_file=pf)
             self.assertFalse(r["ok"])
             self.assertIn("out of order", r["error"])
             self.assertIn("D1 goes first", r["error"])
             self.assertIn("--anyway", r["error"])
-            r = kit.launch("f", url="http://127.0.0.1:9", token="x", web=True, post_file=pf, anyway="the owner asked for it now")
+            r = kit._launch.launch("f", url="http://127.0.0.1:9", token="x", web=True, post_file=pf, anyway="the owner asked for it now")
             self.assertTrue(r["ok"], r)
             self.assertIn("D1 goes first", r["out_of_order"])
             self.assertEqual(r["launched_out_of_order"]["why"], "the owner asked for it now")

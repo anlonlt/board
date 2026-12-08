@@ -1,5 +1,29 @@
-"""kit.py, piece launch (P3.4 option A): launch (CL13): runners, holders, continue, relaunch; review modes. Run by
-kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.launch: launching a step's session (the runners, the launch line, create_session), the config modes, and the trunk refs a launch reads."""
+import glob
+import importlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timezone
+from kitcore import checkout as _checkout
+from kitcore import common as _common
+from kitcore import doctor as _doctor
+from kitcore import goal_audit as _goal_audit
+from kitcore import memory as _memory
+from kitcore import queue_order as _queue_order
+from kitcore import review as _review
+from kitcore import state as _state
+from kitcore import board_store as _board_store
+from kitcore.landing import K
+
+
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
 LAUNCH_RUNNERS = ("", "agy", "claude", "claude-cli", "claude-web", "cli", "web", "local", "computer", "cloud", "scheduled")
 # measured: 2026-12-04, the board's events come p90 10.7 minutes apart while people work, and step branches get a
@@ -12,7 +36,7 @@ def _my_person(url=None, token=None):
     $KIT_PERSON, else the owner."""
     me = {}
     try:
-        me = _board_request(url or local_board_url(), "me", token=_resolve_board_token(token)) or {}
+        me = K("_board_request")(url or K("local_board_url")(), "me", token=K("_resolve_board_token")(token)) or {}
     except Exception:
         pass
     people = {"owner"} | {str(c.get("id")) for c in me.get("collaborators") or [] if isinstance(c, dict) and c.get("id")}
@@ -20,7 +44,7 @@ def _my_person(url=None, token=None):
 
 
 def _mins_since(stamp):
-    last = _utc(str(stamp or ""))
+    last = K("_utc")(str(stamp or ""))
     if not last:
         return None
     return max(0, int((datetime.now(timezone.utc) - datetime.strptime(last, "%Y-%m-%dT%H:%M:%SZ")
@@ -35,9 +59,9 @@ def _saved_mins(branch):
     for src in ("wip/" + branch, branch):
         ref = "refs/remotes/origin/" + src
         try:
-            _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (src, ref), timeout=20, cwd=ROOT)
-            t = _common.git("log", "-1", "--format=%ct", ref, timeout=10, cwd=ROOT)
-            if t.returncode == 0 and t.stdout.strip() and (src != branch or _common.git("log", "-1", "--format=%s", ref, cwd=ROOT).stdout.startswith("checkpoint(")):
+            _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (src, ref), timeout=20, cwd=K("ROOT"))
+            t = _common.git("log", "-1", "--format=%ct", ref, timeout=10, cwd=K("ROOT"))
+            if t.returncode == 0 and t.stdout.strip() and (src != branch or _common.git("log", "-1", "--format=%s", ref, cwd=K("ROOT")).stdout.startswith("checkpoint(")):
                 m = max(0, int((time.time() - int(t.stdout.strip())) // 60))
                 best = m if best is None else min(best, m)
         except (OSError, ValueError, subprocess.SubprocessError):
@@ -48,11 +72,11 @@ def _saved_mins(branch):
 def _public_board_base(url):
     """The board's address from outside this computer: $KIT_FUNNEL_URL, `kit.funnel_url`, the Tailscale funnel that
     points at this board's port, else the board's own address ('' when none)."""
-    k = _kit_config().get("kit") or {}
+    k = K("_kit_config")().get("kit") or {}
     got = str(os.environ.get("KIT_FUNNEL_URL") or k.get("funnel_url") or "").rstrip("/")
     if got:
         return got
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = os.path.dirname(os.path.abspath(K("__file__")))
     for path in (os.path.join(here, "notify.py"), os.path.join(here, "..", "kit", "notify.py")):
         if os.path.isfile(path) and shutil.which("tailscale"):
             try:
@@ -75,10 +99,10 @@ def outside_link(pid, url=None, token=None, hours=72):
     """CL56: the one link an outside AI (a runner card: lmarena, antigravity-web, claude-chrome...) gets for a step:
     the board's invite scoped to its post, `/_invite/<token>.md`: how to attach files to the post (its drop box) and
     write its result come first. {"link": ...} or {"error": ...}."""
-    url = url or local_board_url()
+    url = url or K("local_board_url")()
     try:
-        r = _board_request(url, "shares", {"post_id": pid, "ttl_hours": hours, "allow_write": True, "max_submissions": 20},
-                           token=_resolve_board_token(token))
+        r = K("_board_request")(url, "shares", {"post_id": pid, "ttl_hours": hours, "allow_write": True, "max_submissions": 20},
+                           token=K("_resolve_board_token")(token))
     except Exception as e:
         return {"error": "no link: the board at %s did not answer (%s)" % (url, str(e)[:120])}
     base = _public_board_base(url)
@@ -114,13 +138,13 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
                 % (m, pid)) if m is not None and m < 10 else ""
     if alive is not None and sess in alive:
         return "session %s is running on this computer" % sess
-    state, life = session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
+    state, life = K("session_life")(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
     if state in ("running", "idle"):
         return "session %s is on it (%s)" % (sess, life)
     if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
         return ""                            # list_sessions says it failed: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
-        if alive is not None and not sess.startswith("session_") and _launch_traces(pid, p):
+        if alive is not None and not sess.startswith("session_") and K("_launch_traces")(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again
     seen = "no sign of life dated" if quiet is None else "last sign of life %d min ago" % quiet
     return "session %s is on it (%s)%s" % (sess, seen, ": check it with list_sessions" if sess.startswith("session_") else "")
@@ -132,26 +156,26 @@ def _continue_worktree(branch, base):
     path = _checkout._worktree_for(branch)
     if path and os.path.isdir(path):
         return path, None
-    _common.git("worktree", "prune", cwd=ROOT)
-    path = os.path.join(ROOT, ".claude", "worktrees", branch)
-    if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=ROOT).returncode == 0:
-        r = _common.git("worktree", "add", "-q", path, branch, cwd=ROOT)
+    _common.git("worktree", "prune", cwd=K("ROOT"))
+    path = os.path.join(K("ROOT"), ".claude", "worktrees", branch)
+    if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=K("ROOT")).returncode == 0:
+        r = _common.git("worktree", "add", "-q", path, branch, cwd=K("ROOT"))
     else:
-        _common.git("fetch", "-q", "origin", branch, timeout=120, cwd=ROOT)
-        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode != 0:
+        _common.git("fetch", "-q", "origin", branch, timeout=120, cwd=K("ROOT"))
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=K("ROOT")).returncode != 0:
             return _checkout._make_worktree(branch, base)
-        r = _common.git("worktree", "add", "-q", "-b", branch, path, "origin/" + branch, cwd=ROOT)
+        r = _common.git("worktree", "add", "-q", "-b", branch, path, "origin/" + branch, cwd=K("ROOT"))
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
 
 def checklist(p):
     """CL17: a part's checklist is its post's pieces (`kit.py sub`): {done, of, doing, next} or None (no pieces)."""
-    rows = [x for x in pieces_of(p) if x.get("status") != "dropped"]
+    rows = [x for x in K("pieces_of")(p) if _state.parse_status(x).raw != "dropped"]
     if not rows:
         return None
-    doing = [x for x in rows if x.get("status") == "doing"]
-    todo = [x for x in rows if x.get("status") not in ("done", "doing")]
-    return {"done": sum(x.get("status") == "done" for x in rows), "of": len(rows),
+    doing = [x for x in rows if _state.parse_status(x).raw == "doing"]
+    todo = [x for x in rows if _state.parse_status(x).raw not in ("done", "doing")]
+    return {"done": sum(_state.parse_status(x).raw == "done" for x in rows), "of": len(rows),
             "doing": ("%d. %s" % (doing[0]["n"], doing[0]["title"])) if doing else "",
             "next": ("%d. %s" % (todo[0]["n"], todo[0]["title"])) if todo else ""}
 
@@ -160,8 +184,8 @@ def checklist_text(p):
     c = checklist(p)
     if not c:
         return ""
-    return "checklist %d/%d done%s%s" % (c["done"], c["of"], (" · doing: %s" % _short(c["doing"], 70)) if c["doing"] else "",
-                                          (" · next: %s" % _short(c["next"], 70)) if c["next"] else "")
+    return "checklist %d/%d done%s%s" % (c["done"], c["of"], (" · doing: %s" % K("_short")(c["doing"], 70)) if c["doing"] else "",
+                                          (" · next: %s" % K("_short")(c["next"], 70)) if c["next"] else "")
 
 
 def continue_text(p, branch):
@@ -182,9 +206,9 @@ def waits_on_owner(pid, p, posts=None):
     when nothing of his is pending: its column (question / todo), its status, or an open question post naming it."""
     if _state.post_state(p) == "you":
         return "its column is %s" % p.get("column")
-    st = str(p.get("status") or "")
+    st = _state.parse_status(p).raw
     if WAIT_RE.search(st) or p.get("waits_on_owner"):
-        return "its status: %s" % _short(st or "waits_on_owner", 60)
+        return "its status: %s" % K("_short")(st or "waits_on_owner", 60)
     part = str(p.get("part") or "")
     for qid, q in (posts or {}).items():
         if qid == pid or not isinstance(q, dict) or q.get("column") != "question" or _state.post_state(q) != "you" or q.get("removed"):
@@ -229,9 +253,9 @@ def nothing_to_continue(post, branch, root=None):
     """Why a stopped step has no work left, or "": its branch is already in the trunk with no commit of its own, or
     every test file its post names is gone from the trunk (its code was replaced). The history is fetched whole first:
     a shallow clone says a landed commit is not in the trunk (2026-12-04)."""
-    root = root or ROOT
+    root = root or K("ROOT")
     if _state.post_state(post) == "done":                # LR1: the post says done; git is read below for what it says landed
-        return "its post says %s: it is finished (start a new step for what is left)" % (post.get("status") or "done")
+        return "its post says %s: it is finished (start a new step for what is left)" % (_state.parse_status(post).raw or "done")
     trunk = "origin/" + _common.trunk()
     if _common.git("rev-parse", "--is-shallow-repository", text=True, cwd=root).stdout.strip() == "true":
         _common.git("fetch", "-q", "--unshallow", "origin", cwd=root, text=False)
@@ -266,10 +290,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     git before create_session (the part's copy keeps it over the older Artifact post, and its turn-1 write carries it
     to the board: no write of the orchestrator's); the hook after create_session runs `--session-id <id> --recorded`
     (`recorded`: the local copy and git only, nothing printed to make)."""
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
-    pl = _platform(cli)
-    lmode = _rule("launcher", pl)
+    url = url or K("local_board_url")()
+    token = K("_resolve_board_token")(token)
+    pl = K("_platform")(cli)
+    lmode = K("_rule")("launcher", pl)
     run = _goal_audit._launcher(cli)
     if web is True or (web is None and lmode == "create_session"):
         mode = "create_session"
@@ -283,14 +307,14 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         mode = "self"
     web = (mode == "create_session")
     runner = {"create_session": "claude-web", "invoke_subagent": "agy", "claude_bg": "claude-cli"}.get(mode)
-    given = _read_json(post_file) if post_file else None    # CL32: the host's copy of this board's post (from the Artifact)
+    given = K("_read_json")(post_file) if post_file else None    # CL32: the host's copy of this board's post (from the Artifact)
     if isinstance(given, dict):
         # launched for another project: no board server here (none seeded, none to auto-push); the host writes the
-        # post on the Artifact with the one ArtifactData update it prints
+        # post on the Artifact with the one board update it prints
         d, post = {"exists": True}, given
     else:
         try:
-            d = _board_request(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
+            d = K("_board_request")(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
         except Exception as e:
             d = {"exists": False, "_error": str(e)}
         post = d.get("data") if d.get("exists", True) else None
@@ -299,9 +323,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if b:
             return _checkout._launch_attached(pid, b, ap, session_id=session_id, model=model, web=web, reset=reset, cli=cli, take=take)
         return {"ok": False, "post": pid, "error": "no post %s on this board%s, nor on an attached board (%s), nor in the "
-                "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with ArtifactData `get` (that post, "
+                "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with %s `get` (that post, "
                 "`out_dir` .kit/run/artifact/in), then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
-                                              ", ".join(_attached_ids()) or "none attached")}
+                                              ", ".join(K("_attached_ids")()) or "none attached", _board_store.WRITE_TOOL)}
     if not runner and session_id:
         runner = "claude-web" if str(session_id).startswith("session_") else str(post.get("runner") or "")
     part = str(post.get("part") or pid)
@@ -309,32 +333,32 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if differs and not session_id and not isinstance(given, dict):
         # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
-        rows = [(q, dd) for q, dd in train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
+        rows = [(q, dd) for q, dd in K("train_steps")(_checkout._launch_posts(post), post.get("train") or "") if q != pid
                 and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
-        bad = differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
+        bad = K("differs_problem")(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:
             return {"ok": False, "post": pid, "part": part, "error": "--differs refused (missing: %s). Accepted: a sentence "
                     "that names an earlier step of train %s by its part (%s), or one that starts \"None of them\"; nothing "
-                    "was launched" % (bad, _norm_train(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
+                    "was launched" % (bad, K("_norm_train")(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
         if str(post.get("differs") or "").strip() != dtext:
             _checkout._local_update(url, token, "posts", pid, {"differs": dtext})
             post = dict(post, differs=dtext)
     branch = str(post.get("branch") or "").strip() if (session_id or take or cont) else ""
-    branch = branch or _slug(part, 24)
-    c = _kit_config()
-    name = "%s-%s" % (_slug(c.get("project") or "project"), _slug(part, 24))
+    branch = branch or K("_slug")(part, 24)
+    c = K("_kit_config")()
+    name = "%s-%s" % (K("_slug")(c.get("project") or "project"), K("_slug")(part, 24))
     out = {"ok": True, "post": pid, "part": part, "branch": branch, "web": web, "prompt": rel}
     if runner:
         out["runner"] = runner
-    base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip() or "HEAD"
-    text = _launch_text(rel)
+    base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
+    text = K("_launch_text")(rel)
     me, people = _my_person(url, token)
-    alive = _alive_sessions() if (mode == "claude_bg" or _rule("alive_check", pl) == "claude_agents") else None
+    alive = K("_alive_sessions")() if (mode == "claude_bg" or K("_rule")("alive_check", pl) == "claude_agents") else None
     if cont and not session_id:                     # CL17: a crashed part continues on its branch, from its post's checklist
         old = str(post.get("session_id") or "")
         if old and old in (alive or ()):
             return dict(out, ok=False, error="%s's session %s still runs: nothing to continue" % (pid, old))
-        state, life = session_life(post, alive) if old else ("", "")
+        state, life = K("session_life")(post, alive) if old else ("", "")
         if state in ("running", "idle") and not anyway:   # CL64: a live web part is not relaunched
             return dict(out, ok=False, error="%s's session %s is alive (%s): nothing to continue; message it instead"
                                              % (pid, old, life))
@@ -348,7 +372,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         text += continue_text(post, branch)
         out["continued"] = True
     if (cont or take) and not session_id and post.get("launched_at") and not isinstance(given, dict):
-        rd = redo_relaunch(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
+        rd = K("redo_relaunch")(pid, post=post, why=why)       # CL89: a step launched again is a redo row, by itself
         if rd and not rd.get("error"):
             out["redo"] = {k: rd[k] for k in ("fault", "kind", "minutes", "tokens")}
             if rd.get("jit"):                     # LS2: just in time, in what the orchestrator reads back
@@ -357,15 +381,15 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
                 out["loop"] = rd["loop"]
-                _owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
+                K("_owner_write")(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
-        if _platform_mod.caps(pl, probe_local_board=False)["leader"] == "subordinate":
+        if K("_platform_mod").caps(pl, probe_local_board=False)["leader"] == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
             # lease is fresh, a step assigned to a local runner is its; and a step sharing files with a running local
             # part is refused even after the lease lapsed (a crashed local orchestrator's parts stay protected)
             prun = str(post.get("runner") or "").strip().lower()
-            ldr = read_leader()
-            if ldr.get("active") and prun in LOCAL_RUNNERS:
+            ldr = K("read_leader")()
+            if ldr.get("active") and prun in K("LOCAL_RUNNERS"):
                 return dict(out, ok=False, error="%s is assigned to local runner '%s' while the local orchestrator leads "
                             "(%s on %s): pick an unclaimed non-local step or pass --take" % (
                                 pid, prun, ldr.get("platform") or "local", ldr.get("device") or "computer"))
@@ -373,8 +397,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             for opid, op in lp_chk.items():
                 if opid == pid or not isinstance(op, dict) or op.get("removed"):
                     continue
-                if _state.post_state(op) == "running" and str(op.get("runner") or "").strip().lower() in LOCAL_RUNNERS:
-                    sh_files = _step_file_overlap(post, op)
+                if _state.post_state(op) == "running" and str(op.get("runner") or "").strip().lower() in K("LOCAL_RUNNERS"):
+                    sh_files = K("_step_file_overlap")(post, op)
                     if sh_files:
                         return dict(out, ok=False, error="%s shares files (%s) with running local step %s (`%s`%s): "
                                     "wait for the local orchestrator's part to finish (local takes precedence)" % (
@@ -393,32 +417,32 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                         "`kit.py launch %s --take`" % (pid, held, pid))
     cons = _memory.consumers(post.get("consumers"))
     if cons:     # CL32 / R5 / R4: consumer note follows PLATFORM_RULES['real_project_run']
-        rp_who = _platform_mod.real_project_mode(pl)
+        rp_who = K("_platform_mod").real_project_mode(pl)
         if rp_who == "orchestrator":
             # CL38: a launched web session's classifier refuses add_repo unless the owner types it; parts never attach.
             text += (" Never attach a repo: the real-project run on %s is the orchestrator's (done says pending until then)."
                      % ", ".join(c["github"] or c["name"] for c in cons))
         out["consumers"] = [c["github"] or c["name"] for c in cons]
         out["real_project_run"] = rp_who
-    mark = os.path.join(ROOT, ".kit", "run", "launch", pid + ".json")
+    mark = os.path.join(K("ROOT"), ".kit", "run", "launch", pid + ".json")
     marked = os.path.isfile(mark)
     if session_id:                                   # the second half of a web launch: create_session answered
         sess = session_id
-        launch_mark(pid, None)
+        K("launch_mark")(pid, None)
     else:
         lp = _checkout._launch_posts(post)
         if not isinstance(given, dict) and not os.environ.get("KIT_ATTACHED_CLONE"):
             # CL54: the prompt is generated from the post as it is now and committed (a new commit when the post changed)
-            sync = sync_step_prompt(pid, post, cli=cli)
+            sync = K("sync_step_prompt")(pid, post, cli=cli)
             if sync.get("error"):
                 return dict(out, ok=False, error=sync["error"])
             out["prompt_sync"] = sync
-        why = _checkout._prompt_problem(rel) or circle_gate(lp, pid, post, os.path.join(ROOT, rel))
+        why = _checkout._prompt_problem(rel) or K("circle_gate")(lp, pid, post, os.path.join(K("ROOT"), rel))
         if why:
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded
         if not (post.get("launched_at") or take or cont):
-            follow_facts({k: v for k, v in lp.items() if k != pid}, _alive_for(cli))    # BT1: the queue reads the facts
+            K("follow_facts")({k: v for k, v in lp.items() if k != pid}, K("_alive_for")(cli))    # BT1: the queue reads the facts
         late = None if (post.get("launched_at") or take or cont) else _queue_order.order_problem(dict(lp, **{pid: post}), pid)
         if late and not anyway:
             return dict(out, ok=False, error="out of order: %s. (Launch it anyway: `kit.py launch %s --anyway \"<why>\"`, "
@@ -426,20 +450,20 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if late:
             out["out_of_order"] = late
         if mode == "create_session":
-            if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + base, cwd=ROOT).returncode != 0 and base != "HEAD":
+            if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + base, cwd=K("ROOT")).returncode != 0 and base != "HEAD":
                 out["warning"] = "branch %s is not pushed: push it first, the new session clones it from GitHub" % base
             src = base
-            if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode == 0:
+            if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=K("ROOT")).returncode == 0:
                 src = branch                           # CL17: the new session clones the part's own branch, its work
             prompt_text, inline = text, None
             if (out.get("prompt_sync") or {}).get("commit") and base != "HEAD":
                 # CL54: the new session clones `src` from GitHub: the prompt commit goes there first (on `base`); a
                 # continuation from the part's own branch gets it in its start message
-                pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=ROOT) if src == base else None
+                pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=K("ROOT")) if src == base else None
                 if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
                     inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \
                         "the session continues from branch %s, which lacks the regenerated prompt" % branch
-                    prompt_text = _checkout._inline_prompt(text, rel, _checkout._read_text(os.path.join(ROOT, rel)))
+                    prompt_text = _checkout._inline_prompt(text, rel, _checkout._read_text(os.path.join(K("ROOT"), rel)))
                     out["prompt_inline"] = {"reason": inline}
                 else:
                     out.pop("warning", None)
@@ -448,16 +472,16 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                                      "prompt": prompt_text}
             sess = "pending: create_session (%s)" % name
             if inline:
-                launch_mark(pid, prompt_text, inline=rel)
+                K("launch_mark")(pid, prompt_text, inline=rel)
             else:
-                launch_mark(pid, text)                 # CL30: the orchestrator guard lets this create_session out
+                K("launch_mark")(pid, text)                 # CL30: the orchestrator guard lets this create_session out
         elif mode == "invoke_subagent":
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
-                            "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
-            if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
+                            "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
+            if gate and K("_platform_mod").device_cap_gate(pl) and K("_device")() is not None:
                 try:
-                    ok, why = _device().gate(_device().survey())
+                    ok, why = K("_device")().gate(K("_device")().survey())
                 except Exception:
                     ok, why = True, ""
                 if not ok:
@@ -474,10 +498,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         elif mode == "claude_bg":
             if not shutil.which("claude"):             # CL26 / R5: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
-                            "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
-            if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
+                            "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
+            if gate and K("_platform_mod").device_cap_gate(pl) and K("_device")() is not None:
                 try:
-                    ok, why = _device().gate(_device().survey())
+                    ok, why = K("_device")().gate(K("_device")().survey())
                 except Exception:
                     ok, why = True, ""
                 if not ok:
@@ -488,10 +512,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             out["worktree"] = wt
             # CL50: the worktree records its step before the session starts: `claude --bg` can run the work in a warm
             # process made for an earlier launch, whose KIT_POST is that launch's; the hooks read this file first
-            _write_step(wt, pid)
+            K("_write_step")(wt, pid)
             k = c.get("kit") or {}
             m = str(model or ((k.get("claude_cli_roles") or {}).get("part") or {}).get("model") or "inherit")
-            cmd = ["claude", "--bg", "-n", name, "--permission-mode", permission_mode(k)]
+            cmd = ["claude", "--bg", "-n", name, "--permission-mode", K("permission_mode")(k)]
             if m != "inherit":
                 cmd += ["--model", m]
             cmd.append(text)
@@ -499,7 +523,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 # its own task list, named after its step (the orchestrator's is in this environment): a session that
                 # replaces it on this computer opens the same one
                 r = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ, KIT_ROLE="part", KIT_POST=pid, CLAUDE_CODE_TASK_LIST_ID=part_list(pid)))
+                                   env=dict(os.environ, KIT_ROLE="part", KIT_POST=pid, CLAUDE_CODE_TASK_LIST_ID=K("part_list")(pid)))
             except (OSError, subprocess.SubprocessError) as e:
                 return dict(out, ok=False, error="could not start claude: %s" % e)
             if r.returncode != 0:
@@ -507,8 +531,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             sess = name
         else:
             return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
-                        "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
-    now = _now_z()
+                        "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
+    now = K("_now_z")()
     fields = {"status": "in progress", "session_id": sess, "branch": branch, "working_by": me, "updated_at": now}
     if runner:
         fields["runner"] = runner
@@ -519,7 +543,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if out.get("out_of_order"):
         fields["launched_out_of_order"] = {"why": str(anyway), "was": out["out_of_order"], "at": now}
         out["launched_out_of_order"] = fields["launched_out_of_order"]
-    owner = orchestrator_here()       # CL49: the part reports to this session, on this device, unless another claims it
+    owner = K("orchestrator_here")()       # CL49: the part reports to this session, on this device, unless another claims it
     if owner:
         fields.update(owner)
         out["orchestrator"] = owner
@@ -544,7 +568,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _checkout._local_update(url, token, "posts", "_trains", lambda t: _checkout._trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
-    if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
+    if K("artifact_here")():                        # CL51: on a computer, launch sends nothing to the Artifact
         if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
             out["git_copy"] = launch_git_copy(wait=False)
             return out
@@ -555,7 +579,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             out["post_deferred"] = "the part's own first write carries the post to the board"
             return out
         try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
-            out["post_calls"] = artifact_post(pid, url=url, token=token)[0]
+            out["post_calls"] = K("artifact_post")(pid, url=url, token=token)[0]
         except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
             out["push_error"] = str(e)
     return out
@@ -564,17 +588,17 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
 def launch_git_copy(wait=True):
     """LN1: the board's git copy (board-mirror) follows the launch: `web_takeover.py save`, waited for before
     create_session (the part's container is seeded from it), in the background after it. A short word, never raises."""
-    ok, why = mirror_push_allowed()
-    tool = os.path.join(ROOT, ".kit", "web_takeover.py")
+    ok, why = K("mirror_push_allowed")()
+    tool = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if not ok or not os.path.isfile(tool) or os.environ.get("KIT_LAUNCH_NO_GIT"):
-        return "not sent (%s)" % (why or ("no %s" % os.path.relpath(tool, ROOT) if not os.path.isfile(tool) else "KIT_LAUNCH_NO_GIT"))
+        return "not sent (%s)" % (why or ("no %s" % os.path.relpath(tool, K("ROOT")) if not os.path.isfile(tool) else "KIT_LAUNCH_NO_GIT"))
     cmd = [sys.executable, "-I", tool, "save"]
     try:
         if not wait:
-            subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            subprocess.Popen(cmd, cwd=K("ROOT"), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return "sent in the background"
         # signal: the exit decides; the timeout only stops a hung push (git save of the board, 3.6 s measured 2026-12-05)
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(cmd, cwd=K("ROOT"), capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
         return "not sent (%s)" % str(e)[:160]
     return "sent" if r.returncode == 0 else "not sent (%s)" % ((r.stderr or r.stdout).strip()[-200:] or "save failed")
@@ -594,7 +618,7 @@ def launch_text(r):
         lines.append("It is a step of board %s: launched from its clone %s (no seeded board, no board-mirror push there)."
                      % (r["attached"]["id"], r["attached"]["clone"]))
     if r.get("consumers"):
-        rp_who = r.get("real_project_run") or _platform_mod.real_project_mode()
+        rp_who = r.get("real_project_run") or K("_platform_mod").real_project_mode()
         if rp_who == "orchestrator":
             lines.append("Its session tests on: %s; it never attaches them: their real-project run is yours (CL38)." % ", ".join(r["consumers"]))
         elif rp_who == "part":
@@ -625,7 +649,7 @@ def launch_text(r):
                          "`python3 -I .kit/kit.py launch %s --session-id <the session_id it returned>`."
                          % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
     if r.get("artifact_write"):
-        lines.append("Then the post on the Artifact: `ArtifactData` %s." % json.dumps(r["artifact_write"], ensure_ascii=False))
+        lines.append("Then the post on the Artifact: `%s` %s." % (_board_store.WRITE_TOOL, json.dumps(r["artifact_write"], ensure_ascii=False)))
     if r.get("post_deferred") and not r.get("create_session"):
         lines.append("The board: " + r["post_deferred"] + ".")
     if r.get("post_calls"):
@@ -669,11 +693,11 @@ def lands_after_review():
 
 def landing_steps(posts, git=True):
     """P3.1a: kitcore.landing.landing_steps."""
-    return _landing_mod().landing_steps(posts, git=git)
+    return K("_landing_mod")().landing_steps(posts, git=git)
 
 
 def _git_ok(*a):
-    return _common.git(*a, cwd=ROOT).returncode == 0
+    return _common.git(*a, cwd=K("ROOT")).returncode == 0
 
 
 def _trunk_ref():

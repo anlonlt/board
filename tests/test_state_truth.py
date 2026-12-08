@@ -132,7 +132,7 @@ class StateTruthCharacterization(unittest.TestCase):
         with mock.patch.object(kit._state.Landed, "_fact", lambda self: ("", "no commit", [])), \
                 mock.patch.object(kit._state.Landed, "open", new_callable=mock.PropertyMock, return_value=""), \
                 mock.patch.object(kit, "_step_location_lines", return_value=[]), \
-                mock.patch.object(kit, "relaunch_lines", return_value=[]), \
+                mock.patch.object(kit._launch, "relaunch_lines", return_value=[]), \
                 mock.patch.object(kit, "web_record", return_value={}), \
                 mock.patch.object(kit, "session_life", return_value=("unknown", "unknown")), \
                 mock.patch.object(kit, "_launch_traces", return_value=None):

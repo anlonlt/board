@@ -64,7 +64,7 @@ class Board(Base):
 
     def launch_on_laptop(self, k):
         with as_session(LAPTOP):
-            r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
+            r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertTrue(r["ok"], r)
         return r
 

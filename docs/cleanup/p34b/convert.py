@@ -81,10 +81,10 @@ def global_loads(src, wanted):
     return hits
 
 def apply(src, hits, fmt):
-    lines = src.split("\n")
+    lines = src.split("\n")          # ast's columns count UTF-8 bytes: edit each line as bytes
     for ln, c, e, name in sorted(hits, key=lambda h: (h[0], -h[1])):
-        l = lines[ln - 1]; assert l[c:e] == name, (ln, l, name)
-        lines[ln - 1] = l[:c] + fmt(name) + l[e:]
+        l = lines[ln - 1].encode(); assert l[c:e] == name.encode(), (ln, l, name)
+        lines[ln - 1] = (l[:c] + fmt(name).encode() + l[e:]).decode()
     return "\n".join(lines)
 
 owner = {}
@@ -139,8 +139,8 @@ dedits, dinserts = default_hits(me, set(krefs))
 dkeys = {(e[0], e[1]) for e in dedits}
 _lines = me.split("\n")
 for ln, c, e, name in sorted([h for h in hits if h[3] in krefs], key=lambda h: (h[0], -h[1])):
-    l = _lines[ln - 1]; assert l[c:e] == name, (ln, l, name)
-    _lines[ln - 1] = l[:c] + ("None" if (ln, c) in dkeys else 'K("%s")' % name) + l[e:]
+    l = _lines[ln - 1].encode(); assert l[c:e] == name.encode(), (ln, l, name)
+    _lines[ln - 1] = (l[:c] + ("None" if (ln, c) in dkeys else 'K("%s")' % name).encode() + l[e:]).decode()
 body = "\n".join(_lines)
 _bl = body.split("\n")
 for ln, col, lines in sorted(dinserts, reverse=True):
@@ -159,6 +159,16 @@ if dt: imp.append("from datetime import %s" % ", ".join(dt))
 for a in kcore: imp.append("from kitcore import %s as %s" % (ALIAS_MOD[a], a))
 imp.append("from kitcore.landing import K")
 out = '"""%s"""\n%s\n\n\n%s' % (doc, "\n".join(sorted(set(imp), key=lambda x: (x.startswith("from"), x))), rest)
+for _n in ast.parse(out).body:         # K() at import runs before kit registers its globals: it would load a 2nd kit
+    if isinstance(_n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        _defaults = [d for d in _n.args.defaults + [x for x in _n.args.kw_defaults if x]] if not isinstance(_n, ast.ClassDef) else [b for b in _n.body if not isinstance(b, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        _scan = _defaults + (list(_n.decorator_list) if hasattr(_n, "decorator_list") else [])
+    else:
+        _scan = [_n]
+    for _x in _scan:
+        for _c in ast.walk(_x):
+            if isinstance(_c, ast.Call) and isinstance(_c.func, ast.Name) and _c.func.id == "K":
+                raise SystemExit("K() at import (line %d of the module): convert by hand" % _c.lineno)
 open(os.path.join(kc, "%s.py" % module), "w").write(out if out.endswith("\n") else out + "\n")
 print("module refs via K:", len(krefs), krefs)
 print("stdlib:", std, "kitcore:", kcore)
@@ -177,5 +187,9 @@ k2 = re.sub(r'FROM_PIECES = \{([^}]*)\}', lambda m: 'FROM_PIECES = {%s, "%s": "%
 mark = "(P3.4b: a former piece, now a module)\n"
 i = k2.rindex(mark) + len(mark)
 k2 = k2[:i] + "from kitcore import %s as %s  # noqa: E402  %s" % (module, alias, mark) + k2[i:]
+kh = global_loads(k2, mine - top_defs(k2))       # kit.py's own reads of the moved names (its hooks' lambdas)
+if kh:
+    k2 = apply(k2, kh, lambda n: "%s.%s" % (alias, n))
+    print("kit.py: %d refs %s" % (len(kh), sorted({x[3] for x in kh})))
 open(kitpy_path, "w").write(k2)
 print("kit.py updated")

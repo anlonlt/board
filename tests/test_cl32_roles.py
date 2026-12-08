@@ -201,7 +201,7 @@ class O53Gaps(unittest.TestCase):
                     mock.patch.object(kit, "ROOT", os.path.join(t, "harmonize")), \
                     mock.patch.object(kit, "_kit_config", return_value={"project": "Harmonize"}):
                 b, p = kit._checkout._find_attached_post("cl33-x")
-                r = kit.launch("cl33-x", url="http://127.0.0.1:9", web=True)
+                r = kit._launch.launch("cl33-x", url="http://127.0.0.1:9", web=True)
             self.assertEqual((b["id"], p["part"]), ("board", "CL33"))
             self.assertIn("git clone", r["error"])            # the right fix, not "run web_takeover.py"
             self.assertNotIn("web_takeover", r["error"])
@@ -297,7 +297,7 @@ class Launch(unittest.TestCase):
     def test_launch_text_without_board(self):
         r = {"ok": True, "post": "p", "part": "CL32", "session_id": "s", "branch": "b", "trains": True,
              "batches": [], "need_pin": []}
-        self.assertIn("CL32 launched", kit.launch_text(r))      # was KeyError: 'board'
+        self.assertIn("CL32 launched", kit._launch.launch_text(r))      # was KeyError: 'board'
 
     def test_attached_post_without_clone_says_how_to_clone(self):
         b = {"id": "board", "github": "anlonlt/board", "clone": None, "posts": {"cl32-x": {"part": "CL32"}}}

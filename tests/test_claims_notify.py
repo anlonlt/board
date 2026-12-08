@@ -54,7 +54,7 @@ class Holder(unittest.TestCase):
     def held(self, p, **kw):
         kw = dict({"me": "owner", "people": {"owner", "alex"}, "alive": set(), "saved": None}, **kw)
         with mock.patch.object(kit, "_launch_traces", return_value=kw.pop("traces", None)):
-            return kit.step_holder("P1", p, **kw)
+            return kit._launch.step_holder("P1", p, **kw)
 
     def test_a_free_step_is_free(self):
         self.assertEqual(self.held({"status": "planned"}), "")
@@ -73,7 +73,7 @@ class Holder(unittest.TestCase):
         p = running(session_id="x-p1")
         self.assertEqual(self.held(p, traces={"found": ["worktree"]}), "")
         self.assertNotEqual(self.held(p, traces={"found": ["worktree"]}, saved=4), "")
-        self.assertEqual(self.held(p, traces={"found": ["worktree"]}, saved=kit.CLAIM_MIN), "")
+        self.assertEqual(self.held(p, traces={"found": ["worktree"]}, saved=kit._launch.CLAIM_MIN), "")
         self.assertNotEqual(self.held(running(), traces={"found": ["branch"]}), "")          # a web session never ends here
 
     def test_its_own_session_holds_nothing_against_itself(self):
@@ -87,7 +87,7 @@ class Holder(unittest.TestCase):
 
     def test_saves_at_github_show_a_session_this_board_does_not(self):
         self.assertIn("saved work", self.held({"status": "planned"}, saved=5))
-        self.assertEqual(self.held({"status": "planned"}, saved=kit.CLAIM_MIN), "")
+        self.assertEqual(self.held({"status": "planned"}, saved=kit._launch.CLAIM_MIN), "")
 
     def test_people(self):
         self.assertIn("@alex", self.held({"status": "planned", "for": "alex"}))
@@ -114,11 +114,12 @@ class Launch(unittest.TestCase):
         with mock.patch.multiple(kit, _board_request=req, _resolve_board_token=lambda t: None,
                                  circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
                                  attached_board=lambda: None,
-                                 _alive_sessions=lambda: set(), _saved_mins=lambda b: None,
+                                 _alive_sessions=lambda: set(),
                                  sync_step_prompt=lambda *a, **k: {}), \
+                mock.patch.object(kit._launch, "_saved_mins", lambda b: None), \
                 mock.patch.multiple(kit._checkout, _prompt_problem=lambda r: None, _launch_posts=lambda p: {},   # P3.4b
                                     _local_update=lambda *a: wrote.append(a[3:]) or {}):      # CL54: no prompt written in the real repo
-            return kit.launch("P1", web=True, **kw), wrote
+            return kit._launch.launch("P1", web=True, **kw), wrote
 
     def test_a_second_launch_of_a_running_step_is_refused_and_writes_nothing(self):
         r, wrote = self.launch(running())
@@ -147,11 +148,11 @@ class Launch(unittest.TestCase):
         self.assertFalse(r.get("warning"))
 
     def test_the_command_line_takes_it(self):
-        with mock.patch.object(kit, "launch", return_value={"ok": False, "post": "P1", "error": "x"}) as f, \
+        with mock.patch.object(kit._launch, "launch", return_value={"ok": False, "post": "P1", "error": "x"}) as f, \
                 mock.patch.object(sys, "argv", ["kit.py", "launch", "P1", "--json"]):
             kit.main(["launch", "P1", "--json"]) if kit.main.__code__.co_argcount else kit.main()
             self.assertFalse(f.call_args.kwargs["take"])
-        with mock.patch.object(kit, "launch", return_value={"ok": False, "post": "P1", "error": "x"}) as f, \
+        with mock.patch.object(kit._launch, "launch", return_value={"ok": False, "post": "P1", "error": "x"}) as f, \
                 mock.patch.object(sys, "argv", ["kit.py", "launch", "P1", "--take", "--json"]):
             kit.main(["launch", "P1", "--take", "--json"]) if kit.main.__code__.co_argcount else kit.main()
             self.assertTrue(f.call_args.kwargs["take"])
@@ -187,14 +188,14 @@ class Saves(unittest.TestCase):
             g("push", "-q", "origin", "HEAD:refs/heads/wip/p1")
             g("update-ref", "-d", "refs/remotes/origin/wip/p1")            # another clone: it never saw that save
             with mock.patch.object(kit, "ROOT", d + "/w"):
-                self.assertIn(kit._saved_mins("p1"), (11, 12, 13))
-                self.assertIsNone(kit._saved_mins("none"))
+                self.assertIn(kit._launch._saved_mins("p1"), (11, 12, 13))
+                self.assertIsNone(kit._launch._saved_mins("none"))
 
 
 class PartStart(unittest.TestCase):
     def lines(self, p, session="", web=False, saved=None):
         env = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_9"} if web else {"CLAUDE_CODE_REMOTE_SESSION_ID": ""}
-        with mock.patch.dict(os.environ, env), mock.patch.object(kit, "_saved_mins", return_value=saved):
+        with mock.patch.dict(os.environ, env), mock.patch.object(kit._launch, "_saved_mins", return_value=saved):
             return "\n".join(kit.held_lines("P1", p, session))
 
     def test_another_platforms_live_session_is_said_first(self):

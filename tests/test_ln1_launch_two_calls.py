@@ -78,8 +78,8 @@ class TwoCalls(tl.Base):
             if fail:
                 raise OSError(fail)
             i = cmd.index("launch")
-            r = k.launch(cmd[i + 1], url=self.url, token=TOKEN, session_id=cmd[i + 3], recorded="--recorded" in cmd)
-            return subprocess.CompletedProcess(cmd, 0 if r.get("ok") else 1, k.launch_text(r), "")
+            r = k._launch.launch(cmd[i + 1], url=self.url, token=TOKEN, session_id=cmd[i + 3], recorded="--recorded" in cmd)
+            return subprocess.CompletedProcess(cmd, 0 if r.get("ok") else 1, k._launch.launch_text(r), "")
         hook.subprocess = type("FakeSubprocess", (), {"run": staticmethod(run), "SubprocessError": subprocess.SubprocessError})
         os.makedirs(os.path.join(k.ROOT, ".kit"), exist_ok=True)
         Path(k.ROOT, ".kit", "kit.py").touch()
@@ -91,9 +91,9 @@ class TwoCalls(tl.Base):
 
     def test_I1_a_web_launch_is_the_command_then_create_session(self):
         k, pid = self.web_repo()
-        r = k.launch(pid, url=self.url, token=TOKEN)
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
-        text = k.launch_text(r)
+        text = k._launch.launch_text(r)
         self.assertEqual(calls_named(text), ["create_session"], text)          # call 1 names one call: call 2
         said = self.hook_records(k, pid, "session_01LN1FAKE")
         self.assertTrue(said.startswith("LAUNCHED %s" % pid), said)
@@ -105,8 +105,8 @@ class TwoCalls(tl.Base):
     def test_stress_I1_retries_and_a_failed_hook_never_add_a_board_write(self):
         k, pid = self.web_repo()
         for _ in range(3):                      # launch run again while create_session hung: never an ArtifactData call
-            r = k.launch(pid, url=self.url, token=TOKEN)
-            self.assertNotIn("ArtifactData", calls_named(k.launch_text(r) if r.get("ok") else r.get("error", "")))
+            r = k._launch.launch(pid, url=self.url, token=TOKEN)
+            self.assertNotIn("ArtifactData", calls_named(k._launch.launch_text(r) if r.get("ok") else r.get("error", "")))
         said = self.hook_records(k, pid, "session_01LN1FAKE", fail="no python")
         self.assertIn("could not record it", said)                             # the one manual command, named
         self.assertEqual(calls_named(said), ["launch --session-id"], said)
@@ -116,11 +116,11 @@ class TwoCalls(tl.Base):
     def test_I5_the_launch_fields_reach_git_first_and_ride_the_parts_write(self):
         k, pid = self.web_repo()
         order = []
-        k.launch_git_copy = lambda wait=True: order.append(("git", wait)) or "sent"
-        r = k.launch(pid, url=self.url, token=TOKEN)
+        k._launch.launch_git_copy = lambda wait=True: order.append(("git", wait)) or "sent"
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)
         self.assertEqual(order, [("git", True)])                               # waited for, before create_session
-        self.assertIn("git copy sent", k.launch_text(r))
-        k.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
+        self.assertIn("git copy sent", k._launch.launch_text(r))
+        k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
         self.assertEqual(order[-1], ("git", False))
         # the part's container: its base is the older Artifact post (tl.POST), its copy the newer git one
         txt, calls = k.artifact_post(pid, url=self.url, token=TOKEN)
@@ -132,8 +132,8 @@ class TwoCalls(tl.Base):
 
     def test_stress_I5_an_older_artifact_read_never_wipes_the_launch(self):
         k, pid = self.web_repo()
-        k.launch(pid, url=self.url, token=TOKEN)
-        k.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
+        k._launch.launch(pid, url=self.url, token=TOKEN)
+        k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
         d = Path(k._art_dir()) / "in" / "repos" / "board" / "posts"
         d.mkdir(parents=True, exist_ok=True)
         (d / (pid + ".json")).write_text(json.dumps(dict(tl.POST, updated_at="2026-11-23T00:00:01Z")))
@@ -151,25 +151,25 @@ class TwoCalls(tl.Base):
     def test_I3_differs_is_written_and_launched_in_the_same_call(self):
         k, pid = self.web_repo()
         self.done_train(k, pid)
-        r = k.launch(pid, url=self.url, token=TOKEN)                         # the gate, as before
+        r = k._launch.launch(pid, url=self.url, token=TOKEN)                         # the gate, as before
         self.assertFalse(r["ok"])
         self.assertIn("--differs", r["error"])                                # its fix is one call
-        r = k.launch(pid, url=self.url, token=TOKEN, differs="CL10: builds on its finding and launches in one call")
+        r = k._launch.launch(pid, url=self.url, token=TOKEN, differs="CL10: builds on its finding and launches in one call")
         self.assertTrue(r["ok"], r)
         self.assertIn("CL10", self.local("posts/" + pid)["data"]["differs"])
-        self.assertEqual(calls_named(k.launch_text(r)), ["create_session"])
+        self.assertEqual(calls_named(k._launch.launch_text(r)), ["create_session"])
 
     def test_stress_I3_a_refused_wording_launches_nothing(self):
         k, pid = self.web_repo()
         self.done_train(k, pid)
         for bad in ("   ", "short", "XCL10y and something else that is long enough to pass", "builds on cl1x mostly"):
-            r = k.launch(pid, url=self.url, token=TOKEN, differs=bad)
+            r = k._launch.launch(pid, url=self.url, token=TOKEN, differs=bad)
             self.assertFalse(r["ok"], bad)
             self.assertIn("None of them", r["error"])                         # the accepted forms, named
             post = self.local("posts/" + pid)["data"]
             self.assertEqual(post["status"], "planned")
             self.assertNotIn("differs", post)
-        r = k.launch(pid, url=self.url, token=TOKEN, differs="None of them: a new path through the launch")
+        r = k._launch.launch(pid, url=self.url, token=TOKEN, differs="None of them: a new path through the launch")
         self.assertTrue(r["ok"], r)
 
 
@@ -254,9 +254,9 @@ class LiveBoard(TwoCalls):
         for f in ("session_id", "launched_at", "branch", "differs"):
             real.pop(f, None)
         kk, pid = self.web_repo(config=dict(cfg, board_url="http://127.0.0.1:8765"), post=real)
-        r = kk.launch(pid, url=self.url, token=TOKEN, differs="None of them: measured as LN1's goal on the live board")
+        r = kk._launch.launch(pid, url=self.url, token=TOKEN, differs="None of them: measured as LN1's goal on the live board")
         self.assertTrue(r["ok"], r)
-        self.assertEqual(calls_named(kk.launch_text(r)), ["create_session"])
+        self.assertEqual(calls_named(kk._launch.launch_text(r)), ["create_session"])
         said = self.hook_records(kk, pid, "session_01LIVE")
         self.assertEqual(calls_named(said), [], said)
 
@@ -275,7 +275,7 @@ class LiveBoard(TwoCalls):
             real.pop(f, None)
         kk, pid = self.web_repo(config=dict(cfg, board_url="http://127.0.0.1:8765"), post=real)
         self.done_train(kk, pid)
-        r = kk.launch(pid, url=self.url, token=TOKEN, differs="it is different, trust me, very different indeed")
+        r = kk._launch.launch(pid, url=self.url, token=TOKEN, differs="it is different, trust me, very different indeed")
         self.assertFalse(r["ok"], r)
         self.assertEqual(self.local("posts/" + pid)["data"]["status"], "planned")
         self.assertNotIn("differs", self.local("posts/" + pid)["data"])

@@ -271,7 +271,7 @@ class LandReadsGit(Base):
         self.r.push("s1")
         git(self.r.w, "checkout", "-q", "main")
         posts = {"s1": step(status="complete", landed=land, checkpoint={"sha": tip})}
-        got, = kit.landing_steps(posts)
+        got, = kit._launch.landing_steps(posts)
         self.assertEqual(got["landed"], "")
         self.assertEqual(got["undone"], land)
 
@@ -282,7 +282,7 @@ class LandReadsGit(Base):
         self.r.branch("s2", "S2: work never merged")
         posts = {"s1": step(status="complete", landed=land, checkpoint={"sha": tip}),
                  "s2": step(part="S2", branch="s2", status="complete", landed=pr, review_commit=pr, proof={"sha": pr})}
-        got = {x["post"]: x for x in kit.landing_steps(posts)}
+        got = {x["post"]: x for x in kit._launch.landing_steps(posts)}
         self.assertEqual(got["s1"]["landed"], land)
         self.assertEqual(got["s2"]["landed"], "")                  # IG1's: stamp, review and proof at a prompt commit
         self.assertEqual(posts["s2"]["landed"], "")
@@ -315,7 +315,7 @@ class LandTodayReal(unittest.TestCase):
         fresh_caches()
 
     def test_I7_ra1_ig1_cl93_are_not_already_on_the_trunk_before_the_hand_merge(self):
-        got = {x["post"]: x for x in kit.landing_steps(self.posts)}
+        got = {x["post"]: x for x in kit._launch.landing_steps(self.posts)}
         self.assertEqual({k: got[k]["landed"][:9] for k in self.STEPS}, {k: "" for k in self.STEPS})
 
     def test_stress_I7_after_the_hand_merge_they_read_landed_again(self):
@@ -324,7 +324,7 @@ class LandTodayReal(unittest.TestCase):
         self.patches[0] = mock.patch.object(kit._state, "_trunk_ref", lambda root=None: full)
         self.patches[0].start()
         fresh_caches()
-        got = {x["post"]: x for x in kit.landing_steps(self.posts)}
+        got = {x["post"]: x for x in kit._launch.landing_steps(self.posts)}
         self.assertTrue(all(got[k]["landed"] for k in self.STEPS), {k: got[k]["landed"] for k in self.STEPS})
 
 

@@ -341,7 +341,7 @@ def main(argv=None):
             print(r["post_calls"], end="")
         return 0
     if a.cmd == "link":
-        r = outside_link(a.post, a.url, a.token, hours=a.hours)
+        r = _launch.outside_link(a.post, a.url, a.token, hours=a.hours)
         if r.get("error"):
             print(r["error"])
             return 1
@@ -620,7 +620,7 @@ def main(argv=None):
         return 1 if left else 0
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
-            got = [s for s in landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
+            got = [s for s in _launch.landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
             print(json.dumps({"noted": _goal_audit.merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
             return 0
         if a.mark and a.post:
@@ -634,7 +634,7 @@ def main(argv=None):
         if not posts and BOARD_ERRORS:                    # M15: end_session reads this: "no step held" is never a guess
             print(json.dumps({"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}, ensure_ascii=False))
             return 1
-        got = landing_steps(posts)
+        got = _launch.landing_steps(posts)
         for s in got:
             if s.get("found"):
                 mark_landed(s)                              # CL71: the step is on the trunk: marked, here too
@@ -793,11 +793,11 @@ def main(argv=None):
     if a.cmd == "redo":
         return redo_cli(a)
     if a.cmd == "launch":
-        r = launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
+        r = _launch.launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,
                    differs=a.differs, recorded=a.recorded)
         print(field_text("launch", "orchestrator"), file=sys.stderr)
-        print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else launch_text(r), end="" if not a.json else "\n")
+        print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else _launch.launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":
         if getattr(a, "plan", False):

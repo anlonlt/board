@@ -42,9 +42,9 @@ def ready_label(p):
     why no review held it (not a milestone step under kit.review.auto milestone, or reviews off)."""
     if str(p.get("review") or "").lower() == "continue":
         return "reviewed (continue)"
-    if review_mode() == "off":
+    if _launch.review_mode() == "off":
         return "complete (reviews are off)"
-    return "complete (not a milestone step: no review of its own)" if not _step_needs_review(p) else "complete"
+    return "complete (not a milestone step: no review of its own)" if not _launch._step_needs_review(p) else "complete"
 
 
 LAND_HEADING = "Work not on the trunk yet (it lands once its step is complete; a milestone step after its review)"
@@ -376,20 +376,20 @@ def step_complete(pid, db_path=None, cli=None):
     fields = {"status": "complete", "completed_at": _now_z()}
     before = _all_posts(db_path).get(pid) or {}
     br = str((before.get("proof") or {}).get("branch") or before.get("branch") or "")
-    if br and lands_after_review():                          # what the review reads, so nothing after it lands unread
+    if br and _launch.lands_after_review():                          # what the review reads, so nothing after it lands unread
         _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), cwd=ROOT)
         tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=ROOT).stdout.strip()
         if tip:
             fields["review_commit"] = tip
     out = {"post": pid, "ok": _board_write("update", "posts", pid, fields), "reviews": []}
-    if out["ok"] and lands_after_review() and not _step_needs_review(before):
+    if out["ok"] and _launch.lands_after_review() and not _launch._step_needs_review(before):
         out["landed"] = _landing("land", pid)[1]
     rv = (_kit_config().get("kit") or {}).get("review") or {}
-    if review_mode() == "off":
+    if _launch.review_mode() == "off":
         return out
     posts = _all_posts(db_path)
     p = posts.get(pid) or {}
-    if _step_needs_review(p) and not (p.get("review") or p.get("review_id") or p.get("review_started")):
+    if _launch._step_needs_review(p) and not (p.get("review") or p.get("review_id") or p.get("review_started")):
         rc, msg = _goal_audit.review(pid, db_path=db_path, cli=cli)
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
@@ -757,9 +757,9 @@ def _train_lines(posts, alive, h="##", board=None):
                 out.extend(loc)
                 if "progress" in st and sess and not sess.startswith("pending"):
                     if state == "not running":
-                        out.extend(relaunch_lines(pid, p, posts))
+                        out.extend(_launch.relaunch_lines(pid, p, posts))
                     elif state == "unknown":                     # a web session with no fresh record: ask the platform
-                        out.extend(relaunch_lines(pid, p, posts, unknown=True))
+                        out.extend(_launch.relaunch_lines(pid, p, posts, unknown=True))
         if len(open_steps) > len(shown):          # RED-LR1-3: a train's size stops growing with its open steps
             out.append("- %d more open step%s: `python3 -I .kit/kit.py train %s`"
                        % (len(open_steps) - len(shown), "" if len(open_steps) - len(shown) == 1 else "s", t))

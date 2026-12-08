@@ -11,6 +11,7 @@ from kitcore import common as _common
 from kitcore import queue_order as _queue_order
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import launch as _launch
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -194,7 +195,7 @@ def resume_check(posts, alive=None):
     GT1, LW1 were called stalled), a step shown on the trunk with no commit of its own there, a landed stamp holding no
     commit of the step's own (RA1's own, at its first resume). The truth is read from each branch's own commits, not
     from the stamp resume reads. Red-on-main entries are dated in resume itself (red_age): a rerun is `step drop`."""
-    g, tref, out = K("_post_gate")(), K("_trunk_ref")(), []
+    g, tref, out = K("_post_gate")(), _launch._trunk_ref(), []
     text = "\n".join(K("_train_lines")(posts, alive)[0])
     shown = {}
     for ln in text.splitlines():
@@ -211,7 +212,7 @@ def resume_check(posts, alive=None):
         fact = _state.landed(p, pid)
         if stamp and fact.stamp is False:
             out.append("%s (`%s`): stamped landed at %s, which %s" % (part, pid, stamp[:9], "holds no commit of its own"
-                       if K("_git_ok")("merge-base", "--is-ancestor", stamp, tref) else "is not on the trunk"))
+                       if _launch._git_ok("merge-base", "--is-ancestor", stamp, tref) else "is not on the trunk"))
         on = [c for c in (fact.own, fact.integrated) if c]   # a squash (IA1) leaves its record only
         ln = shown.get(pid)
         if ln is None:
@@ -229,12 +230,12 @@ def red_age(pid, p, now=None):
     """RA1: how old a red-on-main entry is and how many trunk commits came since, so a stale one shows (the owner,
     2026-12-04: three suites listed red were green on main): ", filed 5 h ago, 12 trunk commit(s) since, not
     rechecked: `kit.py step drop <post>` reruns it and closes it if green" ('' when nothing to tell)."""
-    since = K("_epoch")(p.get("created_at"))
+    since = _launch._epoch(p.get("created_at"))
     if since is None:
         return ""
-    now = K("_epoch")(now) if now else int(time.time())
+    now = _launch._epoch(now) if now else int(time.time())
     h = max(0, (now - since) // 3600)
-    n = _common.git("rev-list", "--count", "--first-parent", "--since=%d" % since, K("_trunk_ref")(), cwd=K("ROOT")).stdout.strip()
+    n = _common.git("rev-list", "--count", "--first-parent", "--since=%d" % since, _launch._trunk_ref(), cwd=K("ROOT")).stdout.strip()
     n = int(n) if n.isdigit() else 0
     return ", filed %d h ago%s" % (h, (", %d trunk commit(s) since, not rechecked: `kit.py step drop %s` reruns it and "
                                       "closes it if green" % (n, pid)) if n else "")

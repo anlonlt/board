@@ -200,7 +200,7 @@ def landing_steps(posts, git=True):
     branch: which may reach the trunk, and why one may not yet."""
     K = L.K
     _state = L.state
-    g, hold, out = K("_post_gate")(), K("lands_after_review")(), []
+    g, hold, out = K("_post_gate")(), _launch().lands_after_review(), []
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
             continue
@@ -217,7 +217,7 @@ def landing_steps(posts, git=True):
                 why = "it is not complete yet (status %s)" % (_state.parse_status(p).raw or "?") if pr or "progress" in st else ""
             elif not pr:
                 why = ""                                     # complete before this rule: its work landed the old way
-            elif not K("_step_needs_review")(p):
+            elif not _launch()._step_needs_review(p):
                 why = ""
             elif not rv:
                 why = "its milestone review has no verdict yet"
@@ -243,7 +243,7 @@ def landing_steps(posts, git=True):
                 if not _state.is_complete_status(_state.parse_status(p).raw) and K("history_full")():
                     K("unstamp_landed")(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
         if not landed and git:
-            seen = K("reviewed_commit")(pid, p, seen)
+            seen = _launch().reviewed_commit(pid, p, seen)
             now_fact = _state.landed(p, pid, seen=seen)
             landed, newer = now_fact.commit, now_fact.newer
             if landed:
@@ -269,7 +269,7 @@ def land_lines(posts, train=None, skip=None):
     K = L.K
     nt = K("_norm_train")
     out = []
-    for s in K("landing_steps")(posts):
+    for s in _launch().landing_steps(posts):
         if s.get("undone") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
             out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
                 s["part"], s["post"], s["undone"][:9]))
@@ -373,6 +373,12 @@ def _memory():
     """kitcore.memory, imported at the call (it imports landing, which imports this module)."""
     from kitcore import memory
     return memory
+
+
+def _launch():
+    """kitcore.launch, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import launch
+    return launch
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

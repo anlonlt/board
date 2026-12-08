@@ -43,7 +43,7 @@ class LaunchRecordsTheStep(Base):
         f.chmod(f.stat().st_mode | stat.S_IEXEC)
         os.environ["PATH"] = str(bindir) + os.pathsep + os.environ.get("PATH", "")
         k = self.kit_in(repo)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertEqual(seen.read_text().splitlines(), ["cl99-launch-me", "env=cl99-launch-me"])
         self.assertEqual((Path(r["worktree"]) / ".kit" / "run" / "step").read_text().strip(), "cl99-launch-me")

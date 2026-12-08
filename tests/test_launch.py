@@ -181,7 +181,7 @@ class Launch(Base):
         repo = self.seed({"project": "Board", "board_url": "http://127.0.0.1:8765", "kit": {"runtime": "local"}})
         log = self.fake_claude()
         k = self.kit_in(repo)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertTrue(r["ok"], r)
         p = self.running_on_board(k)
         self.assertEqual(p["session_id"], "board-cl99")
@@ -199,7 +199,7 @@ class Launch(Base):
         (repo / "docs" / "prompts" / "cl99-launch-me.md").write_text("changed, not committed\n")
         self.fake_claude()
         k = self.kit_in(repo)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertFalse(r["ok"])
         self.assertIn("not committed", r["error"])
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["status"], "planned")
@@ -219,7 +219,7 @@ class Launch(Base):
         (art / "seen.json").write_text(json.dumps({"versions": {                # CL91: what the reads' replies named
             "repos/board/posts/cl99-launch-me": {"version": 2, "at": time.time()},
             "repos/board/posts/_trains": {"version": 7, "at": time.time()}}, "read_at": time.time()}))
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         call = r["create_session"]                                      # what the session passes to create_session
         self.assertEqual(call["source_url"], "https://github.com/anlonlt/board")
@@ -230,9 +230,9 @@ class Launch(Base):
         self.running_on_board(k)
         # the owner, 2026-12-02: one board write per launch: none before the session id exists, one with it
         self.assertNotIn("post_calls", r)
-        self.assertNotIn("ArtifactData", k.launch_text(r))
+        self.assertNotIn("ArtifactData", k._launch.launch_text(r))
         # the faked create_session answered: its id goes on the post and the Trains row
-        r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")
+        r2 = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, session_id="session_01FAKE")
         self.assertTrue(r2["ok"], r2)
         p = self.running_on_board(k)
         self.assertEqual(p["session_id"], "session_01FAKE")
@@ -249,8 +249,8 @@ class Launch(Base):
         art["posts/cl99-launch-me"].update(json.load(open(post_e["file_path"])))   # an update merges the fields sent
         self.assertEqual(art["posts/cl99-launch-me"]["status"], "in progress")
         self.assertEqual(art["posts/cl99-launch-me"]["session_id"], "session_01FAKE")
-        self.assertIn("create_session", k.launch_text(r))
-        self.assertIn("ArtifactData", k.launch_text(r2))
+        self.assertIn("create_session", k._launch.launch_text(r))
+        self.assertIn("ArtifactData", k._launch.launch_text(r2))
         self.assertEqual(len(es), 1)                                     # the one write, with the session id
 
     def test_launch_line_on_the_web_names_the_launch_command(self):

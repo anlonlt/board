@@ -329,18 +329,18 @@ class PartAndRelaunchAndPage(unittest.TestCase):
         self.assertNotIn("M28,", text)                                       # only the last twelve are named
 
     def test_I9_continuing_a_step_whose_post_or_git_says_landed_is_refused(self):
-        self.assertIn("its post says complete", kit.nothing_to_continue({"status": "complete"}, "no-such-branch-lr1"))
+        self.assertIn("its post says complete", kit._launch.nothing_to_continue({"status": "complete"}, "no-such-branch-lr1"))
         sha = subprocess.run(["git", "-C", ROOT, "rev-parse", "origin/main~3"], capture_output=True, text=True).stdout.strip()
-        got = kit.nothing_to_continue({"status": "in progress", "landed": sha}, "no-such-branch-lr1")
+        got = kit._launch.nothing_to_continue({"status": "in progress", "landed": sha}, "no-such-branch-lr1")
         self.assertIn("landed", got)
         self.assertIn(sha[:8], got)
 
     def test_stress_I9_a_landed_field_git_does_not_confirm_is_not_trusted(self):
-        self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1"), "")
-        self.assertEqual(kit.nothing_to_continue({"status": "in progress", "landed": "not a sha"}, "no-such-branch-lr1"), "")
-        self.assertEqual(kit.nothing_to_continue({"status": "stalled: its session ended"}, "no-such-branch-lr1"), "")
+        self.assertEqual(kit._launch.nothing_to_continue({"status": "in progress", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1"), "")
+        self.assertEqual(kit._launch.nothing_to_continue({"status": "in progress", "landed": "not a sha"}, "no-such-branch-lr1"), "")
+        self.assertEqual(kit._launch.nothing_to_continue({"status": "stalled: its session ended"}, "no-such-branch-lr1"), "")
         # a post that says done in its own words, with a landed field git cannot confirm: refused on the post's word
-        got = kit.nothing_to_continue({"status": "Merged, see main", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1")
+        got = kit._launch.nothing_to_continue({"status": "Merged, see main", "landed": "0123456789abcdef0123"}, "no-such-branch-lr1")
         self.assertIn("its post says Merged", got)
 
     def test_I10_on_an_artifact_board_the_closed_trains_print_their_writes(self):

@@ -370,7 +370,7 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     # make `git add` fail); the rest is added
     staged = set(_common.git("diff", "--cached", "--name-only", cwd=ROOT).stdout.splitlines())
     tracked = [x for x in _common.git("diff", "--name-only", cwd=ROOT).stdout.splitlines() + sorted(staged)
-               if x not in staged or os.path.exists(os.path.join(ROOT, x)) and not _git_ok("check-ignore", "-q", "--no-index", x)]
+               if x not in staged or os.path.exists(os.path.join(ROOT, x)) and not _launch._git_ok("check-ignore", "-q", "--no-index", x)]
     untracked = _common.git("ls-files", "--others", "--exclude-standard", "-z", cwd=ROOT).stdout.split("\0")
     to_add, left = [], []
     for f in sorted(set(x for x in tracked + untracked if x)):

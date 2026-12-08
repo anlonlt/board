@@ -62,7 +62,7 @@ class I1(Base):
         self.assertIn("Remedy: do not launch it a third time", second["jit"])
         self.assertIn("cl99-step", second["jit"])
         # what the orchestrator reads back from `kit.py launch`
-        txt = kit.launch_text({"ok": True, "part": "CL99", "post": "cl99-step", "session_id": "s", "branch": "b", "redo_now": second["jit"]})
+        txt = kit._launch.launch_text({"ok": True, "part": "CL99", "post": "cl99-step", "session_id": "s", "branch": "b", "redo_now": second["jit"]})
         self.assertIn("REDO, again:", txt)
 
     def test_stress_I1_a_first_relaunch_is_silent_even_when_other_steps_count_the_cause(self):
@@ -74,7 +74,7 @@ class I1(Base):
         self.assertFalse(first.get("jit"), first)
         second = self.relaunch("cl99-new", t + 60)
         self.assertIn("counted 9 time(s)", second.get("jit") or "", second)
-        txt = kit.launch_text({"ok": True, "part": "CL99", "post": "cl99-new", "session_id": "s", "branch": "b"})
+        txt = kit._launch.launch_text({"ok": True, "part": "CL99", "post": "cl99-new", "session_id": "s", "branch": "b"})
         self.assertNotIn("REDO, again", txt)
 
 

@@ -124,7 +124,7 @@ class Runtime(Base):
         self.local("posts/cl99-launch-me", POST)
         k = self.kit_in(repo)
         os.environ["PATH"] = tool_dir(self.tmp)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=None, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=None, gate=False)
         self.assertFalse(r["ok"], r)
         self.assertIn("NOT STARTED", r["error"])
         self.assertNotIn("Errno", r["error"])
@@ -136,7 +136,7 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["CLAUDE_CODE_REMOTE"] = "true"
         os.environ["PATH"] = tool_dir(self.tmp)
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertIn("create_session", r)
         self.assertEqual(r["runner"], "claude-web")
@@ -163,14 +163,14 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["ANTIGRAVITY_AGENT"] = "1"
         os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, take=True, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, take=True, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["runner"], "agy")
         self.assertEqual(r["branch"], "cl99")
         self.assertEqual(r["branch_status"], "adopted")
         self.assertIn("invoke_subagent", r)
         self.assertIn("invoke_subagent(", r["invoke_subagent"])
-        self.assertIn("invoke_subagent(", k.launch_text(r))
+        self.assertIn("invoke_subagent(", k._launch.launch_text(r))
         self.assertFalse((self.tmp / "claude.log").exists())       # never spawns claude --bg
         self.assertEqual(git(repo, "rev-parse", "cl99").strip(), prior_sha)  # existing work preserved
         p = self.local("posts/cl99-launch-me")["data"]
@@ -188,18 +188,18 @@ class Runtime(Base):
         os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
         fake_dev_full = mock.Mock(survey=lambda: {}, gate=lambda s: (False, "RAM full"))
         with mock.patch.object(k, "_device", return_value=fake_dev_full):
-            blocked = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
+            blocked = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
         self.assertFalse(blocked["ok"])
         self.assertIn("device cap", blocked["error"])
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
         fake_dev_ok = mock.Mock(survey=lambda: {}, gate=lambda s: (True, ""))
         with mock.patch.object(k, "_device", return_value=fake_dev_ok):
-            r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
+            r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["runner"], "agy")
         self.assertEqual(r["branch_status"], "created")
         self.assertEqual(git(repo, "rev-parse", "cl99").strip(), git(repo, "rev-parse", "work").strip())
-        self.assertIn("invoke_subagent(", k.launch_text(r))
+        self.assertIn("invoke_subagent(", k._launch.launch_text(r))
         self.assertFalse((self.tmp / "claude.log").exists())
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "agy")
 
@@ -213,7 +213,7 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["CLAUDECODE"] = "1"
         os.environ["PATH"] = tool_dir(self.tmp, "claude")
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="claude", take=True, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="claude", take=True, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["runner"], "claude-cli")
         self.assertIn("--bg", self.wait_log("claude").splitlines())
@@ -227,11 +227,11 @@ class Runtime(Base):
         self.local("posts/_trains", TRAINS)
         k = self.kit_in(repo)
         os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
-        r = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, gate=False)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, gate=False)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["runner"], "claude-web")
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
-        r2 = k.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, session_id="session_01WEB2")
+        r2 = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, session_id="session_01WEB2")
         self.assertTrue(r2["ok"], r2)
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
         if (self.tmp / "claude.log").exists():

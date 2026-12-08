@@ -107,7 +107,7 @@ class I2RealHold(unittest.TestCase):
         self.assertIn("is held: %s", src)
         # land_lines: a complete step with no review needed is complete, not "reviewed"
         p = dict(STEP)
-        with mock.patch.object(kit, "landing_steps", return_value=[{"post": "s1", "part": "P1", "branch": "p1", "found": False,
+        with mock.patch.object(kit._launch, "landing_steps", return_value=[{"post": "s1", "part": "P1", "branch": "p1", "found": False,
                                                                     "landed": "", "held": False, "ready": True, "why": ""}]), \
                 mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone"})):
             line = kit.land_lines({"s1": p})[0]
@@ -142,12 +142,12 @@ REVIEW_READ = re.compile(r"""\.get\(\s*["']auto["']\s*,\s*["'](all|milestone|off
 class I3OneDefault(unittest.TestCase):
     def test_I3_a_config_without_auto_gets_the_one_default(self):
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"train_every": 4})):
-            self.assertEqual(kit.review_mode(), "milestone")
-            self.assertFalse(kit._step_needs_review(dict(STEP)))
-            self.assertTrue(kit._step_needs_review(dict(STEP, review_auto=True)))
+            self.assertEqual(kit._launch.review_mode(), "milestone")
+            self.assertFalse(kit._launch._step_needs_review(dict(STEP)))
+            self.assertTrue(kit._launch._step_needs_review(dict(STEP, review_auto=True)))
         ins = read(os.path.join(ROOT, "install.py"))
         self.assertIn('"review": {"auto": _review_auto_default()', ins)
-        self.assertEqual(kit.REVIEW_AUTO_DEFAULT, "milestone")
+        self.assertEqual(kit._launch.REVIEW_AUTO_DEFAULT, "milestone")
 
     def test_I3_install_update_adds_a_missing_auto_key(self):
         t = os.path.join(tmpdir(self), "proj")
@@ -160,7 +160,7 @@ class I3OneDefault(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         p = os.path.join(t, ".kit", "config.json")
         c = json.loads(read(p))
-        self.assertEqual(c["kit"]["review"]["auto"], kit.REVIEW_AUTO_DEFAULT)
+        self.assertEqual(c["kit"]["review"]["auto"], kit._launch.REVIEW_AUTO_DEFAULT)
         self.assertNotIn("auto_consultant", c["kit"]["autonomy"])       # item 4: keys read by nothing are not written
         self.assertNotIn("park_tangents", c["kit"]["autonomy"])
         c["kit"]["review"] = {"train_every": 3, "since": "2026-01-01"}
@@ -198,9 +198,9 @@ class I3OneDefault(unittest.TestCase):
                     hits.append("%s:%d" % (os.path.relpath(path, ROOT), n))
         self.assertEqual(hits, [], "a review mode read with its own default: use kit.review_mode()")
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "Bogus"})):
-            self.assertEqual(kit.review_mode(), "milestone", "an unknown mode is the default, never 'all'")
+            self.assertEqual(kit._launch.review_mode(), "milestone", "an unknown mode is the default, never 'all'")
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": " OFF "})):
-            self.assertEqual(kit.review_mode(), "off")
+            self.assertEqual(kit._launch.review_mode(), "off")
 
 
 # ------------------------------------------------------------------ I4: a step can be made a milestone
@@ -223,7 +223,7 @@ class I4Milestone(unittest.TestCase):
                           {"task": {"id": "1"}})
         self.assertIn("--milestone", calls[0])
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
-            self.assertTrue(kit._step_needs_review(sets[0][3]))
+            self.assertTrue(kit._launch._step_needs_review(sets[0][3]))
 
     def test_stress_I4_an_existing_step_is_made_a_milestone_once(self):
         written = []
@@ -247,7 +247,7 @@ def _probe_review(mode):
     c = cfg(trunk_push=True, review={"auto": mode, "train_every": 0})
     reviews = []
     with mock.patch.object(kit, "_kit_config", return_value=c):
-        flags = tuple(kit._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True), dict(STEP, review_auto=False)))
+        flags = tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True), dict(STEP, review_auto=False)))
         with mock.patch.object(kit, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
@@ -263,13 +263,13 @@ def _probe_land(mode):
     c = cfg(trunk_push=True, land=mode, review={"auto": "milestone"})
     p = dict(STEP, status="in progress")
     with mock.patch.object(kit, "_kit_config", return_value=c), mock.patch.object(kit._goal_audit, "real_run_pending", return_value=False):
-        s = kit.landing_steps({"s1": p}, git=False)
+        s = kit._launch.landing_steps({"s1": p}, git=False)
     return (_lands(c), s[0]["held"])
 
 
 def _lands(c):
     with mock.patch.object(kit, "_kit_config", return_value=c):
-        return kit.lands_after_review()
+        return kit._launch.lands_after_review()
 
 
 def _probe_wip(mode):
@@ -312,22 +312,22 @@ def unprobed(modes, expect=EXPECT, probes=PROBES):
 
 class I5EveryMode(unittest.TestCase):
     def test_I5_every_mode_of_every_switch_reaches_its_branch(self):
-        self.assertEqual(unprobed(kit.CONFIG_MODES), [])
-        got = {k: {m: PROBES[k](m) for m in ms} for k, ms in kit.CONFIG_MODES.items()}
+        self.assertEqual(unprobed(kit._launch.CONFIG_MODES), [])
+        got = {k: {m: PROBES[k](m) for m in ms} for k, ms in kit._launch.CONFIG_MODES.items()}
         self.assertEqual(got, EXPECT)
 
     def test_stress_I5_a_mode_without_a_probe_fails_and_modes_differ(self):
-        grown = dict(kit.CONFIG_MODES, **{"review.auto": kit.CONFIG_MODES["review.auto"] + ("weekly",), "new.key": ("a",)})
+        grown = dict(kit._launch.CONFIG_MODES, **{"review.auto": kit._launch.CONFIG_MODES["review.auto"] + ("weekly",), "new.key": ("a",)})
         self.assertEqual(unprobed(grown), [("review.auto", "weekly"), ("new.key", "a")])
         # each review mode selects a branch of its own (no two modes act the same)
-        rv = [EXPECT["review.auto"][m] for m in kit.REVIEW_MODES]
+        rv = [EXPECT["review.auto"][m] for m in kit._launch.REVIEW_MODES]
         self.assertEqual(len(set(rv)), len(rv))
         # the milestone default really is reached by a config that names no mode
         with mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True)):
-            self.assertEqual(tuple(kit._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True))), (False, True))
+            self.assertEqual(tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True))), (False, True))
         # every value install writes is a mode the code knows
         ins = load("sw1_install", "install.py")
-        self.assertIn(ins.DEFAULT_KIT["review"]["auto"], kit.CONFIG_MODES["review.auto"])
+        self.assertIn(ins.DEFAULT_KIT["review"]["auto"], kit._launch.CONFIG_MODES["review.auto"])
 
 
 # ------------------------------------------------------------------ I6: no text names a command the parser lacks
@@ -437,10 +437,10 @@ class I9Goal(unittest.TestCase):
         real = json.loads(read(os.path.join(ROOT, ".kit", "config.json")))
         named = ((real.get("kit") or {}).get("review") or {}).get("auto")
         with mock.patch.object(kit, "_kit_config", return_value=real):
-            self.assertEqual(kit.review_mode(), named or kit.REVIEW_AUTO_DEFAULT)
-        self.assertIn(kit.review_mode(real), kit.REVIEW_MODES)
+            self.assertEqual(kit._launch.review_mode(), named or kit._launch.REVIEW_AUTO_DEFAULT)
+        self.assertIn(kit._launch.review_mode(real), kit._launch.REVIEW_MODES)
         # the real guide names the default the code has
-        self.assertIn('kit.review.auto: "%s"' % kit.REVIEW_AUTO_DEFAULT, read(os.path.join(ROOT, "kit", "templates", "orchestrator.md")))
+        self.assertIn('kit.review.auto: "%s"' % kit._launch.REVIEW_AUTO_DEFAULT, read(os.path.join(ROOT, "kit", "templates", "orchestrator.md")))
         # the real board's steps that may land: none is called reviewed unless a review said continue
         posts = {}
         for f in glob.glob(os.path.join(ROOT, ".kit", "run", "artifact", "base", "posts", "*.json")):
@@ -456,7 +456,7 @@ class I9Goal(unittest.TestCase):
         # this repo's own config holds no key that nothing reads, and its review mode is one the code knows
         real = json.loads(read(os.path.join(ROOT, ".kit", "config.json")))["kit"]
         self.assertFalse({"auto_consultant", "park_tangents"} & set(real.get("autonomy") or {}), real.get("autonomy"))
-        self.assertIn(kit.review_mode({"kit": real}), kit.CONFIG_MODES["review.auto"])
+        self.assertIn(kit._launch.review_mode({"kit": real}), kit._launch.CONFIG_MODES["review.auto"])
         # the kit's own repo runs its installed copies (.kit/): a fix only in the source would sleep here
         for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/kitcore/landing.py", ".kit/kitcore/landing.py"),
                           ("kit/kitcore/_save.py", ".kit/kitcore/_save.py"), ("kit/ledger.py", ".kit/ledger.py"),

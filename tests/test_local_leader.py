@@ -121,7 +121,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         overlap_web = {"part": "W1", "title": "Overlap web", "status": "planned", "runner": "claude-web", "task": "Also edit `scripts/kit.py`."}
         disjoint_web = {"part": "W2", "title": "Disjoint web", "status": "planned", "runner": "claude-web", "task": "Edit `docs/unrelated.md`."}
         posts_map = {"a9": local_post, "w1": overlap_web, "w2": disjoint_web}
-        self.kit._my_person = lambda u, t: (None, {})
+        self.kit._launch._my_person = lambda u, t: (None, {})
         self.kit._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map
@@ -129,16 +129,16 @@ class LocalLeaderWorkflow(unittest.TestCase):
         )
         self.kit._checkout._launch_posts = lambda p: {"a8": running_local, "w1": overlap_web, "w2": disjoint_web}
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
-            r1 = self.kit.launch("a9", web=True, post_file=None)
+            r1 = self.kit._launch.launch("a9", web=True, post_file=None)
             self.assertFalse(r1["ok"])
             self.assertIn("assigned to local runner 'agy'", r1["error"])
-            r2 = self.kit.launch("w1", web=True, post_file=None)
+            r2 = self.kit._launch.launch("w1", web=True, post_file=None)
             self.assertFalse(r2["ok"])
             self.assertIn("shares files", r2["error"])
             self.assertIn("scripts/kit.py", r2["error"])
             # Disjoint unclaimed web step passes the local-leader guard and reaches prompt sync
             self.kit.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
-            r3 = self.kit.launch("w2", web=True, post_file=None)
+            r3 = self.kit._launch.launch("w2", web=True, post_file=None)
             self.assertEqual(r3.get("error"), "reached_prompt_sync")
 
     def test_sync_db_no_cards_preserves_leader_cards(self):
@@ -279,14 +279,14 @@ class CL82LocalLeaderLeads(unittest.TestCase):
 
     # ---- I3: a crashed local orchestrator's parts stay protected
     def _launch_web(self, pid, posts_map, running):
-        self.kit._my_person = lambda u, t: (None, {})
+        self.kit._launch._my_person = lambda u, t: (None, {})
         self.kit._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map else {"exists": False})
         self.kit._checkout._launch_posts = lambda p: dict(running, **posts_map)
         self.kit.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
-            return self.kit.launch(pid, web=True, post_file=None)
+            return self.kit._launch.launch(pid, web=True, post_file=None)
 
     def test_I3_expired_lease_running_cli_step_refuses_overlapping_web_launch(self):
         self.write_lease(240)                        # lapsed 3 hours ago: the orchestrator crashed

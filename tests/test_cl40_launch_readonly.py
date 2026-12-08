@@ -90,7 +90,7 @@ class ReadOnlyLaunch(unittest.TestCase):
         self.assertEqual(cs["outcome_branch"], "cl40x")
         self.assertNotIn("warning", r)
         self.assertIn("authorized repository set", r["prompt_inline"]["reason"])
-        self.assertIn("could not be pushed", kit.launch_text(r))
+        self.assertIn("could not be pushed", kit._launch.launch_text(r))
         # the clone holds no commit origin lacks, and is back on its branch
         self.assertEqual(self.git(self.clone, "branch", "--show-current").strip(), "main")
         self.assertEqual(self.git(self.clone, "rev-parse", "part-cl40-x").strip(), self.base)

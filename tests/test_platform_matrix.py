@@ -766,14 +766,14 @@ class LaunchAndStepNewMatrix(Base):
             with self.subTest(pl), fake_platform(k, dict(env, PATH=path_dir), ancestor=anc), \
                     mock.patch.object(k, "artifact_post", side_effect=fake_push), \
                     mock.patch.object(k, "_device", return_value=None):
-                r = k.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
+                r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
                 lmode = k.PLATFORM_RULES["launcher"][pl]
                 art = k.PLATFORM_RULES["artifact_steps"][pl]
                 if lmode == "create_session":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("create_session", r)
                     self.assertIn("Never attach a repo", r["create_session"]["prompt"])
-                    self.assertIn("their real-project run is yours (CL38)", k.launch_text(r))
+                    self.assertIn("their real-project run is yours (CL38)", k._launch.launch_text(r))
                     self.assertEqual(r["runner"], "claude-web")
                     self.assertEqual(self.local("posts/" + pid)["data"]["runner"], "claude-web")
                     # LN1: no write of the orchestrator's at all: the part's own first write carries the post
@@ -782,15 +782,15 @@ class LaunchAndStepNewMatrix(Base):
                 elif lmode == "claude_bg":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("worktree", r)
-                    self.assertIn("the part runs its real-project check", k.launch_text(r))
-                    self.assertNotIn("their real-project run is yours", k.launch_text(r))
+                    self.assertIn("the part runs its real-project check", k._launch.launch_text(r))
+                    self.assertNotIn("their real-project run is yours", k._launch.launch_text(r))
                     self.assertEqual(r["runner"], "claude-cli")
                     self.assertEqual(self.local("posts/" + pid)["data"]["runner"], "claude-cli")
                     self.assertEqual(pushed, [])
                 elif lmode == "invoke_subagent":
                     self.assertTrue(r["ok"], r)
                     self.assertIn("invoke_subagent", r)
-                    ltxt = k.launch_text(r)
+                    ltxt = k._launch.launch_text(r)
                     self.assertIn("invoke_subagent(", ltxt)
                     self.assertIn("the part runs its real-project check", ltxt)
                     self.assertNotIn("their real-project run is yours", ltxt)
@@ -813,7 +813,7 @@ class LaunchAndStepNewMatrix(Base):
         # Even with `claude` on PATH, agy without `agy` refuses loudly and never spawns `claude --bg`
         with fake_platform(k, dict(env, PATH=str(self.bindir_claude)), ancestor=anc), \
                 mock.patch.object(k, "_device", return_value=None):
-            r = k.launch(pid, url=self.url, token=TOKEN, gate=False, reset=True, anyway="matrix test")
+            r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=False, reset=True, anyway="matrix test")
         self.assertFalse(r["ok"], r)
         self.assertIn("NOT STARTED", r["error"])
         self.assertEqual(self.local("posts/" + pid)["data"]["status"], "planned")

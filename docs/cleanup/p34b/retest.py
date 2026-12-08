@@ -7,7 +7,7 @@ mine = set()
 for n in ast.parse(src).body:
     if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)): mine.add(n.name)
     elif isinstance(n, ast.Assign): mine |= {t.id for t in n.targets if isinstance(t, ast.Name)}
-OBJ = {"kit", "K", "k", "_kit", "kit_mod", "km", "KIT", "mod"}
+OBJ = {"kit", "K", "k", "_kit", "kit_mod", "km", "KIT", "mod", "kk"}
 alias = "_" + module
 for f in sorted(glob.glob(os.path.join(root, "tests", "*.py"))):
     text = open(f).read()
