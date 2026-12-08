@@ -55,3 +55,23 @@ proposals; `docs/DESIGN-PRINCIPLES.md`; the 48 `wip/*` branches line by line.
 Found while checking #27 (2026-12-08): `tests/test_cl32_roles.py::Principles::test_scope_filter_hook` passes alone
 and fails after other files in `pytest -x tests/ -k "design or principles or review or ledger"`, with or without these
 edits: a test-order leak (an earlier file leaves `kit` patched). Its own step comes with P3.1c's test work.
+
+## Red tests fixed (2026-12-08)
+
+Class: (a) a stale test, the behaviour changed by a recorded step; (b) a real regression, the code fixed; (c) left for
+the owner. No test was deleted or skipped.
+
+| Test | Class | Fix |
+|---|---|---|
+| `cl28` every command in the index | b | P3.7's nine glossary aliases had no index row: one row names them |
+| `qu1` I6 ×2 | b | since P3.4b kit.py's parsers live in `kitcore/cli.py`; the queue's command check reads them there |
+| `ra1` I7 | a | the test's copy of `scripts/kit.py` lacked its modules (P3.4b): `kit/kitcore` copied beside it |
+| `ra1` I9 | a | P2.2 retired the intent's date check (the audit and `stage_gate` hold "before the code"): asserts no late-code error |
+| `ln1` I6 | a | the live board has every open step held (the cleanup's freeze): the throwaway copy releases holds as it ends runs |
+| `cl51` | a | the guard is intact; since P3.4b it reads `_board_git.artifact_here()`: markers updated |
+| `ms1` I8 | b, a | 29 refusals: STALL_MIN's, `land_suites_timeout_s`'s and `git()`'s sources were lost in moves (restored); P2's hook merge moved 17 timeouts without the baseline (carried over, 18 → 17); 12 new timeouts and 13 limits given `signal:` sources; `DEFAULT_MAX_AGE_MIN` (P2.2) and `TRUNK_*` (P2.4) out of the headline list, P2.4b puts `TRUNK_*` back |
+| `cl64` I4 | b | the train line waited 120 min to call a step whose session ended stalled; it follows P1.3b's one rule (`state.stalled`) |
+| `checkout_fresh` ×7 | a | 6: the test cleared `CLAUDE_CODE_REMOTE` but not `CLAUDE_CODE_REMOTE_SESSION_ID`, so a cloud container read as cloud_vm; 1: P3.2c, `resume` names `start` and moves nothing |
+| `cl32` Principles (order) | b | collection imports every file first, so the last kit copy held kitcore's hooks; `kit.py` has `_register()` and conftest calls it per file |
+| `new_install` ×5, `local_leader` ×2 | a | earlier today (`5e38c1015`): moved functions called on their modules; the lease is `start`'s (P3.2b/c) |
+
