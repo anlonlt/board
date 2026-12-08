@@ -434,7 +434,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                     "it), or KIT_POST=<id>.\n")
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
-        took = branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
+        took = _checkout.branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
         files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
         prompt = part_prompt(pid, p)
         # CL77: the prompt's own first line names the title and train already: the header says only what it lacks

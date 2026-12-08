@@ -94,6 +94,9 @@ class PiecesMadeModules(unittest.TestCase):
                     text = fh.read()
                 hits += ["%s: %s" % (os.path.basename(f), n) for n in names
                          if re.search(r"""patch\.object\(\s*(?:self\.)?kit\s*,\s*["']%s["']|kit\.%s\s*=[^=]""" % (n, n), text)]
+                for m in re.finditer(r"patch\.multiple\(\s*(?:self\.)?kit\s*,(.*?)\)\s*(?:,|:|as)", text, re.S):
+                    hits += ["%s: %s (patch.multiple)" % (os.path.basename(f), n) for n in names
+                             if re.search(r"\b%s\s*=" % n, m.group(1))]
         self.assertEqual(hits, [])
 
 

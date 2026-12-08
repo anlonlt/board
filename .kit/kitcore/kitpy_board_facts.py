@@ -645,7 +645,7 @@ def _launch_traces(pid, p):
     try:
         if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, timeout=10, cwd=ROOT).returncode == 0:
             found.append("branch %s" % branch)
-        wt = _worktree_for(branch)
+        wt = _checkout._worktree_for(branch)
         if wt:
             found.append("worktree %s" % os.path.relpath(wt, ROOT))
             out["worktree"] = os.path.relpath(wt, ROOT)

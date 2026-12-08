@@ -111,11 +111,13 @@ class Launch(unittest.TestCase):
 
         def req(url, path, *a, **k):
             return me if path == "me" else {"exists": True, "data": dict(post), "version": 1}
-        with mock.patch.multiple(kit, _board_request=req, _resolve_board_token=lambda t: None, _prompt_problem=lambda r: None,
-                                 _launch_posts=lambda p: {}, circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
-                                 _local_update=lambda *a: wrote.append(a[3:]) or {}, attached_board=lambda: None,
+        with mock.patch.multiple(kit, _board_request=req, _resolve_board_token=lambda t: None,
+                                 circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
+                                 attached_board=lambda: None,
                                  _alive_sessions=lambda: set(), _saved_mins=lambda b: None,
-                                 sync_step_prompt=lambda *a, **k: {}):      # CL54: no prompt written in the real repo
+                                 sync_step_prompt=lambda *a, **k: {}), \
+                mock.patch.multiple(kit._checkout, _prompt_problem=lambda r: None, _launch_posts=lambda p: {},   # P3.4b
+                                    _local_update=lambda *a: wrote.append(a[3:]) or {}):      # CL54: no prompt written in the real repo
             return kit.launch("P1", web=True, **kw), wrote
 
     def test_a_second_launch_of_a_running_step_is_refused_and_writes_nothing(self):
@@ -166,8 +168,8 @@ class LaunchInAClone(unittest.TestCase):
                 cmds.append(cmd)
                 return subprocess.CompletedProcess(cmd, 0, '{"ok": false}', "")
             for take in (True, False):
-                with mock.patch.object(kit.subprocess, "run", run), mock.patch.object(kit, "_github_url", return_value=""):
-                    kit._launch_in_clone("P1", {"id": "kit"}, {}, d, "docs/prompts/P1.md", "", "b", lambda *a, **k: None, {}, [],
+                with mock.patch.object(kit.subprocess, "run", run), mock.patch.object(kit._checkout, "_github_url", return_value=""):
+                    kit._checkout._launch_in_clone("P1", {"id": "kit"}, {}, d, "docs/prompts/P1.md", "", "b", lambda *a, **k: None, {}, [],
                                          None, None, True, False, take)
                 self.assertEqual("--take" in cmds[-1], take)
 

@@ -124,7 +124,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map
             else {"exists": False}
         )
-        self.kit._launch_posts = lambda p: {"a8": running_local, "w1": overlap_web, "w2": disjoint_web}
+        self.kit._checkout._launch_posts = lambda p: {"a8": running_local, "w1": overlap_web, "w2": disjoint_web}
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             r1 = self.kit.launch("a9", web=True, post_file=None)
             self.assertFalse(r1["ok"])
@@ -280,7 +280,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.kit._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map else {"exists": False})
-        self.kit._launch_posts = lambda p: dict(running, **posts_map)
+        self.kit._checkout._launch_posts = lambda p: dict(running, **posts_map)
         self.kit.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             return self.kit.launch(pid, web=True, post_file=None)

@@ -779,7 +779,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                 return 1, ("review %s NOT STARTED: its prompt could not be pushed to a branch of origin, and a web session reads only what "
                            "is there (push access?): `kit.py review %s --force` again" % (rid, pid or "--train %s" % train))
             text = "Your prompt is %s: read it and do it." % rel
-        call = {"title": "Review %s" % rid, "source_url": _github_url(),
+        call = {"title": "Review %s" % rid, "source_url": _checkout._github_url(),
                 "source_revision": rev or _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip() or "main",
                 "prompt": text, "tags": ["review"]}      # CL30: the guard checks a tagged launch's prompt
         start = ("review %s NOT STARTED by the kit (a web session cannot start one): prompt %s written; start it "

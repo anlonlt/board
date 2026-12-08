@@ -200,7 +200,7 @@ class O53Gaps(unittest.TestCase):
                     mock.patch.object(kit, "_attached_boards", side_effect=RuntimeError("no server")), \
                     mock.patch.object(kit, "ROOT", os.path.join(t, "harmonize")), \
                     mock.patch.object(kit, "_kit_config", return_value={"project": "Harmonize"}):
-                b, p = kit._find_attached_post("cl33-x")
+                b, p = kit._checkout._find_attached_post("cl33-x")
                 r = kit.launch("cl33-x", url="http://127.0.0.1:9", web=True)
             self.assertEqual((b["id"], p["part"]), ("board", "CL33"))
             self.assertIn("git clone", r["error"])            # the right fix, not "run web_takeover.py"
@@ -238,12 +238,12 @@ class CloneCheckout(unittest.TestCase):
             (host / "docs" / "prompts" / "cl33-x.md").write_text("the prompt")
             b = {"id": "board", "github": "anlonlt/board", "clone": str(clone)}
             (clone / "work.txt").write_text("uncommitted")
-            with mock.patch.object(kit, "ROOT", str(host)), mock.patch.object(kit, "_github_url", return_value=""), \
+            with mock.patch.object(kit, "ROOT", str(host)), mock.patch.object(kit._checkout, "_github_url", return_value=""), \
                     mock.patch.object(kit, "local_board_url", return_value="http://127.0.0.1:9"):
-                r = kit._launch_attached("cl33-x", b, {"part": "CL33"}, web=True)
+                r = kit._checkout._launch_attached("cl33-x", b, {"part": "CL33"}, web=True)
                 self.assertIn("uncommitted changes", r["error"])
                 self.git(clone, "checkout", "--", "work.txt")
-                r = kit._launch_attached("cl33-x", b, {"part": "CL33"}, web=True)
+                r = kit._checkout._launch_attached("cl33-x", b, {"part": "CL33"}, web=True)
             self.assertEqual(self.git(clone, "branch", "--show-current").strip(), "someone-elses-work")
             self.assertIn("part-cl33-x", self.git(t / "remote.git", "branch"))
 
@@ -302,8 +302,8 @@ class Launch(unittest.TestCase):
     def test_attached_post_without_clone_says_how_to_clone(self):
         b = {"id": "board", "github": "anlonlt/board", "clone": None, "posts": {"cl32-x": {"part": "CL32"}}}
         with mock.patch.object(kit, "_attached_boards", return_value=([b], [])):
-            self.assertEqual(kit._find_attached_post("cl32-x")[0]["id"], "board")
-            r = kit._launch_attached("cl32-x", b, b["posts"]["cl32-x"])
+            self.assertEqual(kit._checkout._find_attached_post("cl32-x")[0]["id"], "board")
+            r = kit._checkout._launch_attached("cl32-x", b, b["posts"]["cl32-x"])
         self.assertFalse(r["ok"])
         self.assertIn("git clone https://github.com/anlonlt/board", r["error"])
 

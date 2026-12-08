@@ -196,6 +196,11 @@ def art_key(coll_or_key, cfg=None, repo_root=None):
     return coll_or_key[len(pre):] if pre and coll_or_key.startswith(pre) else coll_or_key
 
 
+def repo_collection(board_id, coll="posts"):
+    """An attached board's collection on the Artifact: `repos/<board id>/<coll>` (P3.4b: kept here, B4)."""
+    return "repos/%s/%s" % (board_id, coll)
+
+
 def artifact_url(cfg=None, repo_root=None):
     a = attached_board(cfg, repo_root=repo_root)
     return a["url"] if a else ""

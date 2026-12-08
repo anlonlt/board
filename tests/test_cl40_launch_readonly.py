@@ -72,10 +72,10 @@ class ReadOnlyLaunch(unittest.TestCase):
         os.chmod(h, 0o755)
 
     def launch(self):
-        with mock.patch.object(kit, "ROOT", str(self.host)), mock.patch.object(kit, "_github_url", return_value=""), \
+        with mock.patch.object(kit, "ROOT", str(self.host)), mock.patch.object(kit._checkout, "_github_url", return_value=""), \
                 mock.patch.object(kit, "local_board_url", return_value="http://127.0.0.1:9"), \
                 mock.patch.object(kit, "_art_dir", return_value=str(self.t / "art")):
-            return kit._launch_attached("cl40-x", self.b, {"part": "CL40x"}, web=True)
+            return kit._checkout._launch_attached("cl40-x", self.b, {"part": "CL40x"}, web=True)
 
     def test_push_refused_for_access_carries_the_prompt_in_create_session(self):
         self.refuse(DENIED)
@@ -129,11 +129,11 @@ class ReadOnlyLaunch(unittest.TestCase):
         self.assertEqual(r["create_session"]["source_revision"], "part-cl40-x")
 
     def test_denial_match_is_not_any_403(self):
-        self.assertIsNone(kit._PUSH_DENIED.search("fatal: unable to access: connection to 10.4.0.3:4403 timed out"))
-        self.assertIsNone(kit._PUSH_DENIED.search("error: object 4038a403 is corrupt"))
+        self.assertIsNone(kit._checkout._PUSH_DENIED.search("fatal: unable to access: connection to 10.4.0.3:4403 timed out"))
+        self.assertIsNone(kit._checkout._PUSH_DENIED.search("error: object 4038a403 is corrupt"))
         for m in ("The requested URL returned error: 403", "remote: HTTP 403", "403 Forbidden",
                   "remote: Permission to anlonlt/board.git denied to bot.", "is not in this session's authorized repository set"):
-            self.assertIsNotNone(kit._PUSH_DENIED.search(m), m)
+            self.assertIsNotNone(kit._checkout._PUSH_DENIED.search(m), m)
 
     def test_push_that_works_keeps_the_path(self):
         r = self.launch()

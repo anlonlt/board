@@ -129,7 +129,7 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
 def _continue_worktree(branch, base):
     """CL17: a worktree on the part's own branch, as it was left (its commits, and its uncommitted files when the old
     worktree is still there): never reset. A branch only on origin is taken from there. No branch: a fresh one."""
-    path = _worktree_for(branch)
+    path = _checkout._worktree_for(branch)
     if path and os.path.isdir(path):
         return path, None
     _common.git("worktree", "prune", cwd=ROOT)
@@ -139,7 +139,7 @@ def _continue_worktree(branch, base):
     else:
         _common.git("fetch", "-q", "origin", branch, timeout=120, cwd=ROOT)
         if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=ROOT).returncode != 0:
-            return _make_worktree(branch, base)
+            return _checkout._make_worktree(branch, base)
         r = _common.git("worktree", "add", "-q", "-b", branch, path, "origin/" + branch, cwd=ROOT)
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
@@ -295,9 +295,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             d = {"exists": False, "_error": str(e)}
         post = d.get("data") if d.get("exists", True) else None
     if not isinstance(post, dict):
-        b, ap = _find_attached_post(pid)                  # a step of another repo's train (the kit's cli from Harmonize)
+        b, ap = _checkout._find_attached_post(pid)                  # a step of another repo's train (the kit's cli from Harmonize)
         if b:
-            return _launch_attached(pid, b, ap, session_id=session_id, model=model, web=web, reset=reset, cli=cli, take=take)
+            return _checkout._launch_attached(pid, b, ap, session_id=session_id, model=model, web=web, reset=reset, cli=cli, take=take)
         return {"ok": False, "post": pid, "error": "no post %s on this board%s, nor on an attached board (%s), nor in the "
                 "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with ArtifactData `get` (that post, "
                 "`out_dir` .kit/run/artifact/in), then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
@@ -309,7 +309,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if differs and not session_id and not isinstance(given, dict):
         # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
-        rows = [(q, dd) for q, dd in train_steps(_launch_posts(post), post.get("train") or "") if q != pid
+        rows = [(q, dd) for q, dd in train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
                 and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
         bad = differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:
@@ -317,7 +317,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     "that names an earlier step of train %s by its part (%s), or one that starts \"None of them\"; nothing "
                     "was launched" % (bad, _norm_train(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
         if str(post.get("differs") or "").strip() != dtext:
-            _local_update(url, token, "posts", pid, {"differs": dtext})
+            _checkout._local_update(url, token, "posts", pid, {"differs": dtext})
             post = dict(post, differs=dtext)
     branch = str(post.get("branch") or "").strip() if (session_id or take or cont) else ""
     branch = branch or _slug(part, 24)
@@ -369,7 +369,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 return dict(out, ok=False, error="%s is assigned to local runner '%s' while the local orchestrator leads "
                             "(%s on %s): pick an unclaimed non-local step or pass --take" % (
                                 pid, prun, ldr.get("platform") or "local", ldr.get("device") or "computer"))
-            lp_chk = _launch_posts(post)
+            lp_chk = _checkout._launch_posts(post)
             for opid, op in lp_chk.items():
                 if opid == pid or not isinstance(op, dict) or op.get("removed"):
                     continue
@@ -406,14 +406,14 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         sess = session_id
         launch_mark(pid, None)
     else:
-        lp = _launch_posts(post)
+        lp = _checkout._launch_posts(post)
         if not isinstance(given, dict) and not os.environ.get("KIT_ATTACHED_CLONE"):
             # CL54: the prompt is generated from the post as it is now and committed (a new commit when the post changed)
             sync = sync_step_prompt(pid, post, cli=cli)
             if sync.get("error"):
                 return dict(out, ok=False, error=sync["error"])
             out["prompt_sync"] = sync
-        why = _prompt_problem(rel) or circle_gate(lp, pid, post, os.path.join(ROOT, rel))
+        why = _checkout._prompt_problem(rel) or circle_gate(lp, pid, post, os.path.join(ROOT, rel))
         if why:
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded
@@ -439,12 +439,12 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
                     inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \
                         "the session continues from branch %s, which lacks the regenerated prompt" % branch
-                    prompt_text = _inline_prompt(text, rel, _read_text(os.path.join(ROOT, rel)))
+                    prompt_text = _checkout._inline_prompt(text, rel, _checkout._read_text(os.path.join(ROOT, rel)))
                     out["prompt_inline"] = {"reason": inline}
                 else:
                     out.pop("warning", None)
             out["create_session"] = {"title": ("%s %s" % (part, str(post.get("title") or "")[:60])).strip(),
-                                     "source_url": _github_url(), "source_revision": src, "outcome_branch": branch,
+                                     "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
                                      "prompt": prompt_text}
             sess = "pending: create_session (%s)" % name
             if inline:
@@ -462,7 +462,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     ok, why = True, ""
                 if not ok:
                     return dict(out, ok=False, error="device cap: " + why)
-            bstatus, why = _prepare_agy_branch(branch, base, reset=reset, take=take or cont)
+            bstatus, why = _checkout._prepare_agy_branch(branch, base, reset=reset, take=take or cont)
             if why:
                 return dict(out, ok=False, error=why)
             out["branch_status"] = bstatus
@@ -482,7 +482,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     ok, why = True, ""
                 if not ok:
                     return dict(out, ok=False, error="device cap: " + why)
-            wt, why = _continue_worktree(branch, base) if cont and not reset else _make_worktree(branch, base, reset=reset)
+            wt, why = _continue_worktree(branch, base) if cont and not reset else _checkout._make_worktree(branch, base, reset=reset)
             if why:
                 return dict(out, ok=False, error=why)
             out["worktree"] = wt
@@ -540,8 +540,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         return dict(out, trains=False)
     if owner and post.get("orchestrator_unreached"):
         fields["orchestrator_unreached"] = None      # a fresh launch is reached by its launcher
-    _local_update(url, token, "posts", pid, fields)
-    tr = _local_update(url, token, "posts", "_trains", lambda t: _trains_mark(t, pid, dict(post, **fields), sess, rel))
+    _checkout._local_update(url, token, "posts", pid, fields)
+    tr = _checkout._local_update(url, token, "posts", "_trains", lambda t: _checkout._trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
     if artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact

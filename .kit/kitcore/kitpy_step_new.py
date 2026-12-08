@@ -77,7 +77,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         here = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).stdout.strip()
         if here and here != "HEAD":
             doc["work_branch"] = here
-            gh = _github_url()
+            gh = _checkout._github_url()
             if gh:
                 doc["repo"] = gh.replace("https://github.com/", "")
     write = None

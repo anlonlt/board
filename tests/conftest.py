@@ -1,6 +1,9 @@
 """Pytest only (unittest runs one file per process): a test file that loads a private copy of scripts/kit.py
 re-registers kitcore's process-wide hooks to that copy, and every later file whose `kit` is the first copy then reads
-the copy's ROOT and board. Each file's hooks are given back when the file ends (P3.4b fix, found by P3.2c)."""
+the copy's ROOT and board. Each file's hooks are given back when the file ends (P3.4b fix, found by P3.2c).
+A piece of kit.py made a real kitcore module is one module for the whole process, where each file used to patch its
+own copy of kit: its names are given back too when the file ends (P3.4b, option B)."""
+import importlib
 import sys
 
 import pytest
@@ -17,6 +20,10 @@ _REGISTRIES = (
 )
 
 
+# kit.py's pieces made real modules (scripts/kit.py FROM_PIECES): a file's `kit._<module>.x = ...` is undone at its end
+_PIECE_MODULES = ("kitcore.cli", "kitcore.doctor", "kitcore.checkout", "kitcore.goal_audit", "kitcore.queue_order")
+
+
 def _snapshot():
     saved = []
     for name, attr in _REGISTRIES:
@@ -27,12 +34,25 @@ def _snapshot():
             saved.append((mod._HOOKS, None, dict(mod._HOOKS)))
         else:
             saved.append((mod, attr, getattr(mod, attr)))
+    for name in _PIECE_MODULES:
+        mod = sys.modules.get(name)
+        if mod is None and "kitcore" in sys.modules:      # imported now, so a patch made later in the file is undone
+            try:
+                mod = importlib.import_module(name)
+            except ImportError:
+                mod = None
+        if mod is not None:
+            saved.append((vars(mod), "__dict__", dict(vars(mod))))
     return saved
 
 
 def _restore(saved):
     for obj, attr, value in saved:
-        if attr is None:
+        if attr == "__dict__":
+            for k in [k for k in obj if k not in value]:
+                del obj[k]
+            obj.update(value)
+        elif attr is None:
             obj.clear()
             obj.update(value)
         else:

@@ -74,23 +74,23 @@ class CheckoutFresh(unittest.TestCase):
 
     def test_a_clone_behind_origin_is_moved_forward_at_start(self):
         newest = self.main_moves()
-        lines, blocked = kit.checkout_fresh_once(session="s1")
+        lines, blocked = kit._checkout.checkout_fresh_once(session="s1")
         self.assertEqual(self.head(), newest)
         self.assertFalse(blocked)
         self.assertEqual(len(lines), 1)
         self.assertIn("moved main forward: 2 newer commits on origin/main", lines[0])
-        self.assertEqual(kit.checkout_fresh_once(session="s1"), ([], False))   # once in, nothing more to say
+        self.assertEqual(kit._checkout.checkout_fresh_once(session="s1"), ([], False))   # once in, nothing more to say
 
     def test_uncommitted_work_is_only_warned(self):
         old = self.head()
         self.main_moves()
         Path(self.d, "a.txt").write_text("my unsaved edit\n")
-        lines, blocked = kit.checkout_fresh_once(session="s2")
+        lines, blocked = kit._checkout.checkout_fresh_once(session="s2")
         self.assertEqual(self.head(), old)
         self.assertEqual(Path(self.d, "a.txt").read_text(), "my unsaved edit\n")
         self.assertTrue(blocked)
         self.assertIn("Not moved: it has uncommitted changes", lines[0])
-        again, blocked = kit.checkout_fresh_once(session="s2")             # repeated while it still asks something
+        again, blocked = kit._checkout.checkout_fresh_once(session="s2")             # repeated while it still asks something
         self.assertTrue(blocked); self.assertIn("uncommitted", again[0])
 
     def test_a_branch_with_no_commit_of_its_own_is_told_never_switched(self):
@@ -98,7 +98,7 @@ class CheckoutFresh(unittest.TestCase):
         git(self.d, "checkout", "-qb", "agy-board-install")
         old = self.head()
         self.main_moves()
-        lines, blocked = kit.checkout_fresh_once(session="s3")
+        lines, blocked = kit._checkout.checkout_fresh_once(session="s3")
         self.assertEqual(git(self.d, "symbolic-ref", "--short", "HEAD"), "agy-board-install")
         self.assertEqual(self.head(), old); self.assertFalse(blocked)
         self.assertIn("branch agy-board-install is behind: 2 newer commits on origin/main", lines[0])
@@ -109,7 +109,7 @@ class CheckoutFresh(unittest.TestCase):
         git(self.d, "checkout", "-q", "--detach", "main")
         old = self.head()
         self.main_moves(1)
-        lines, _ = kit.checkout_fresh_once(session="s3b")
+        lines, _ = kit._checkout.checkout_fresh_once(session="s3b")
         self.assertEqual(self.head(), old)
         self.assertEqual(subprocess.run(["git", "-C", self.d, "symbolic-ref", "-q", "HEAD"]).returncode, 1)
         self.assertIn("a detached HEAD is behind", lines[0])
@@ -119,7 +119,7 @@ class CheckoutFresh(unittest.TestCase):
         commit(self.d, "mine.txt", "mine\n", days_ago=3)
         mine = self.head()
         self.main_moves()
-        lines, blocked = kit.checkout_fresh_once(session="s4")
+        lines, blocked = kit._checkout.checkout_fresh_once(session="s4")
         self.assertEqual(self.head(), mine)
         self.assertTrue(blocked)
         self.assertIn("branch old-work is stale: no commit for 3 days while main moved", lines[0])
@@ -129,18 +129,18 @@ class CheckoutFresh(unittest.TestCase):
         commit(self.d, "mine.txt", "mine\n")
         mine = self.head()
         self.main_moves(1)
-        lines, blocked = kit.checkout_fresh_once(session="s5")
+        lines, blocked = kit._checkout.checkout_fresh_once(session="s5")
         self.assertEqual(self.head(), mine); self.assertFalse(blocked)
         self.assertIn("behind its trunk: 1 newer commit on origin/main", lines[0])
 
     def test_up_to_date_says_nothing(self):
-        self.assertEqual(kit.checkout_fresh_once(session="s6"), ([], False))
+        self.assertEqual(kit._checkout.checkout_fresh_once(session="s6"), ([], False))
 
     def test_a_web_clone_is_left_alone(self):
         old = self.head()
         self.main_moves()
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}):
-            self.assertEqual(kit.checkout_fresh_once(session="s7"), ([], False))
+            self.assertEqual(kit._checkout.checkout_fresh_once(session="s7"), ([], False))
         self.assertEqual(self.head(), old)
 
     def test_install_adds_fresh_where_session_start_is_the_project_s_own(self):

@@ -196,7 +196,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
     n = 0
     for t, ids in plan.items():
         for pid in ids:
-            if _local_update(url, token, "posts", pid, {"train": t}) is not None:
+            if _checkout._local_update(url, token, "posts", pid, {"train": t}) is not None:
                 n += 1
     out = {"trains": plan, "written": n}
     if artifact_here():

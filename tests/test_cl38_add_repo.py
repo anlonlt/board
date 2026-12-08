@@ -216,9 +216,9 @@ class Branches(unittest.TestCase):
 
     def test_prompt_goes_on_the_trunk(self):
         g = lambda *a, **kw: self.git(*a)  # noqa: E731
-        self.assertEqual(kit._prompt_branch(str(self.t), "cl99-x", g), "main")
+        self.assertEqual(kit._checkout._prompt_branch(str(self.t), "cl99-x", g), "main")
         (self.t / ".kit" / "config.json").write_text(json.dumps({"kit": {"trunk_push": False}}))
-        self.assertEqual(kit._prompt_branch(str(self.t), "cl99-x", g), "part-cl99-x")
+        self.assertEqual(kit._checkout._prompt_branch(str(self.t), "cl99-x", g), "part-cl99-x")
 
     def test_branches_lists_and_deletes_only_merged(self):
         self.git("checkout", "-q", "-b", "cl97")

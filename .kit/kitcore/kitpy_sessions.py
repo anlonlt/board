@@ -148,7 +148,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     url = url or local_board_url()
     token = _resolve_board_token(token)
     try:
-        data = _local_update(url, token, "posts", pid, dict(fields, **{k: None for k in drop}))
+        data = _checkout._local_update(url, token, "posts", pid, dict(fields, **{k: None for k in drop}))
     except Exception as e:
         return {"ok": False, "post": pid, "error": "cannot write the board at %s: %s" % (url, e)}
     if data is None:

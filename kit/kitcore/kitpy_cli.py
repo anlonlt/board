@@ -49,7 +49,7 @@ def main(argv=None):
                 sess = str((json.loads(sys.stdin.read() or "{}") or {}).get("session_id") or "") or None
             except (ValueError, OSError, AttributeError):
                 sess = None
-        lines, _ = checkout_fresh() if a.again and (not _platform_mod.has("host", "cloud_vm")) else checkout_fresh_once(session=sess)
+        lines, _ = _checkout.checkout_fresh() if a.again and (not _platform_mod.has("host", "cloud_vm")) else _checkout.checkout_fresh_once(session=sess)
         if lines:
             print("\n".join(lines))
         sys.stdout.flush()
@@ -64,7 +64,7 @@ def main(argv=None):
             return rc
         if not a.db:                                       # P3.2c: the fetches resume no longer makes (once a session)
             try:
-                fl, _ = checkout_fresh_once(session=a.session)
+                fl, _ = _checkout.checkout_fresh_once(session=a.session)
             except Exception as e:  # noqa: BLE001 - M15: said, never swallowed
                 fl = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
             if fl:
@@ -95,7 +95,7 @@ def main(argv=None):
         # CL53, P3.2c: before anything else, whether this checkout is on the newest code; resume only looks (`start`
         # and SessionStart's `fresh` fetch and move)
         try:
-            lines = checkout_look(session=getattr(a, "session", None))
+            lines = _checkout.checkout_look(session=getattr(a, "session", None))
         except Exception as e:  # noqa: BLE001 - M15: said, never swallowed (the rest of resume still runs)
             lines = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
         if lines:

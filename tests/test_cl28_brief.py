@@ -116,7 +116,7 @@ class Adopt(unittest.TestCase):
             posts[did].update(fields)
             written.append(did)
             return posts[did]
-        kit._local_update = upd
+        kit._checkout._local_update = upd
         r = kit.adopt_trains(url="http://x")
         self.assertEqual(r["trains"]["HL"], ["HL1-scoreboard-and-audit", "HL3-harmony-model", "HL5-harmony-ai-question",
                                              "HL6-retrain-all"])
@@ -186,7 +186,7 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         started, pushed = [], []
         kit._ensure_local_board = lambda url: started.append(url) or True
         kit._resolve_board_token = lambda t=None: "t"
-        kit._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
+        kit._checkout._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
         kit.artifact_here = lambda: kit.attached_board()
         # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
         kit.artifact_posts = lambda pids, url=None, token=None, again=False: (

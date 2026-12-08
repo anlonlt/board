@@ -84,7 +84,7 @@ class LaunchLine(unittest.TestCase):
             self.assertIsNone(orch_guard.part_of(fake), fake)
             self.assertIsNone(kit.launch_post(fake), fake)
         # the inline fallback (the board could not be pushed) keeps the extra words, drops the launch line
-        inl = kit._inline_prompt(text, "docs/prompts/%s.md" % PID, "BODY")
+        inl = kit._checkout._inline_prompt(text, "docs/prompts/%s.md" % PID, "BODY")
         self.assertIn("Never attach a repo", inl)
         self.assertNotIn("printed by", inl)
 

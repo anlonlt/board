@@ -388,7 +388,7 @@ def sync_step_prompt(pid, post, cli=None, commit=True):
     text = _render_step_prompt(pid, post, cli=cli, path=path if os.path.isfile(path) else None)
     if text is None:
         return res if os.path.isfile(path) else dict(res, error="no part template here to generate %s from (reinstall the kit)" % rel)
-    cur = _read_text(path) if os.path.isfile(path) else None
+    cur = _checkout._read_text(path) if os.path.isfile(path) else None
     if cur != text:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:

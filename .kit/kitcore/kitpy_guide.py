@@ -319,7 +319,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         ck = {"branch": res["branch"], "sha": sha, "at": _now_z(), "pushed": bool(pushed)}
         fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
-            done = _local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
+            done = _checkout._local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
         if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's

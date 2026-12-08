@@ -130,8 +130,8 @@ class QueueRank(unittest.TestCase):
         self.assertIn("launch `d`", kit.order_problem(posts, "f", areas={}))
         self.assertIsNone(kit.order_problem(posts, "d", areas={}))
         # through `kit.py launch` itself: refused, then --anyway goes on and writes why on the post
-        kit._launch_posts = lambda post: posts
-        kit._prompt_problem = lambda rel: None
+        kit._checkout._launch_posts = lambda post: posts
+        kit._checkout._prompt_problem = lambda rel: None
         kit.circle_gate = lambda *a, **k: None
         kit.step_holder = lambda *a, **k: None
         kit.launch_mark = lambda *a, **k: None
