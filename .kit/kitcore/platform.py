@@ -209,6 +209,15 @@ _CLOUD_ENV_FLAGS = ("AGY_WEB", "AGY_REMOTE", "KIT_REMOTE")
 _CLOUD_ENV_IDS = ("JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID")
 ACTOR_ENV = ("KIT_ACTOR", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
 _CLOUD_PATH_MARKS = ("jetski_remote_agents", "remote_agents_3p_devbox")
+PLATFORM_VAR = "KIT_PLATFORM"   # names a platform outright (a trial's child session, an arena run)
+
+
+def session_marker(name):
+    """P3.8: a variable that marks THIS session (its platform, its id, its cloud): a child session started from here (a
+    trial, scripts/trials.py) must not inherit it, or it would read as this session and reach its board."""
+    n = str(name or "")
+    return (n.startswith(("CLAUDE_CODE_REMOTE", "AGY_", "ANTIGRAVITY_")) or n in ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID")
+            or n in _CLOUD_ENV_FLAGS or n in _CLOUD_ENV_IDS or n in ACTOR_ENV)
 
 
 def norm_platform(name):

@@ -239,7 +239,7 @@ Kind: move | change
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
-| P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | todo |
+| P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
@@ -1997,6 +1997,27 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - **Tests first**, each failing without the change: a trial missing any part of its isolation is refused; `measure` on
   a recorded fixture transcript gives the expected row (skips, order, cost); each arm patch applies to the trunk;
   `round` with a stub runner goes through the CN1 canary.
+- **Delivered (2026-12-08, Claude Code):**
+  - `scripts/trials.py` (ported from `origin/st1`'s `stage_trials.py`): `setup`, `run`, `isolation_problems`,
+    `trial_env`, `events`, `calls`, `measure`, `table`, the `fx1` fixture and its `fixture_check`, the transcript-only
+    rule. Its git calls go through `kitcore.common.git` (B1); the session variables a trial must not inherit come from
+    `kitcore.platform.session_marker` and `PLATFORM_VAR` (new, B2), not from names spelled in the script.
+  - `part_stages.stage_of_command` is replaced by `steps_followed` over `PART_STEPS` (start, form, audit, build,
+    commit, done, end, report): the start is the launch line's command, the rest the part template's, and the proofs
+    and write detection are the stage gate's own (`RESUME`, `AUDIT_SAVE`, `AUDIT_SAVED`, `edit_targets`,
+    `bash_targets`, `free_path`, loaded from `kit/hooks/stage_gate.py`, not copied).
+  - Arms: `--arm NAME=PATCH`, D (today's kit) always. `tests/data/st1_arms/B.patch` (the gate guides, never refuses)
+    and `C.patch` (the gate says nothing; `done` check 2 refuses a post with no audit). A (refuse and guide by hook)
+    is today's kit since P2.2, so it runs with no patch. A patch's sources are copied to their installed paths.
+  - `round` runs through CN1's canary (`canary.run_batch`): the first trial alone; a wrong one stops the round.
+  - No round was run: where trials run is the owner's open `q-st1`.
+  - Tests: `tests/test_p38_trials.py` (12; all failed before `scripts/trials.py` existed): a recorded transcript's row;
+    a cut transcript; a code write before the audit is a skip, a refused one counted apart; shell writes; the step
+    order tied to the template, the launch line and the gate; each arm patch applies to the trunk; D refuses, B
+    guides, C is silent (the gate run with each patch); a trial missing any part of its isolation is refused and no
+    session starts; a round stops at a bad canary; a sound round writes every row. One real `setup` of arm C was run
+    by hand: isolated (`isolation_problems` empty), the installed gate patched. Scoped, each alone, pass: p38,
+    kit_copies_current, boundaries, platform_matrix, kit_pieces, p34e_probes.
 
 ### Phase 4: memory, scripts, consumers
 

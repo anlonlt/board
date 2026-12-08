@@ -1,0 +1,19 @@
+diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
+--- a/kit/hooks/stage_gate.py
++++ b/kit/hooks/stage_gate.py
+@@ -549,13 +549,10 @@
+             _inject(msg) if msg else print("{}")
+         return 0
+     if ev == "PreToolUse":
+-        msg, _ = decide(data, root)
++        # ST1 arm C: refusals inside the kit commands only (`done` check 2 refuses a post with no audit): no hook text
+         if claude:
+-            if msg:
+-                print(msg, file=sys.stderr)
+-                return 2
+             return 0
+-        print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
++        print(json.dumps({"decision": "allow"}))
+         return 0
+     if ev in ("UserPromptSubmit", "PreInvocation"):
+         msg = prompt(data, root)
