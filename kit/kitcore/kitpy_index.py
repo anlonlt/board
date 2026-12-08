@@ -533,7 +533,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     if dl:
         out.append("")
         out.append("## This device")
-        out.append(dl + ("" if (dl.startswith("Device: cloud") or not _rule("device_cap_gate", pl)) else " A launch past the cap is refused "
+        out.append(dl + ("" if (dl.startswith("Device: cloud") or not _platform_mod.device_cap_gate(pl)) else " A launch past the cap is refused "
                    "(`.kit/device.py --gate`, the guard): the step waits, planned, until a session ends; launch it then."))
     out.append("")
     out.append("## The owner's unanswered comments")

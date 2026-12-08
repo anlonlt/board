@@ -76,7 +76,7 @@ def checkout_fresh(root=None, trunk=None, fetch=True, move=True, days=None, now=
 def checkout_fresh_once(session=None, root=None, now=None):
     """Once a session (the SessionStart hook or its first resume, whichever comes first): fetch and move. Later calls
     look again without fetching and repeat only a line that still asks something. A web clone is fresh: nothing."""
-    if not _rule("checkout_refetch") or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
+    if not (not _platform_mod.has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
         return [], False
     root = root or ROOT
     now = now or time.time()
@@ -105,7 +105,7 @@ def checkout_look(session=None, root=None, now=None):
     """P3.2c: what `resume` says about this checkout, reading only: no fetch, no move, no mark. Against the origin ref
     this clone already has; when this session has not fetched yet (`kit.py start` or SessionStart's `fresh` do), one
     line says so and names the command."""
-    if not _rule("checkout_refetch") or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
+    if not (not _platform_mod.has("host", "cloud_vm")) or str(os.environ.get("KIT_REMOTE") or os.environ.get("AGY_REMOTE") or "").lower() in ("1", "true", "yes"):
         return []
     root = root or ROOT
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(session or os.environ.get("CLAUDE_CODE_SESSION_ID")

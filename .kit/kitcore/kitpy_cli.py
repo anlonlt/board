@@ -40,7 +40,7 @@ def main(argv=None):
         configure(a.config)
     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
         configure(os.path.join(ROOT, ".kit", "config.json"))
-    if a.cmd != "fresh" and not getattr(a, "db", None) and _rule("artifact_steps"):
+    if a.cmd != "fresh" and not getattr(a, "db", None) and _platform_mod.has("board_io", "artifact_mcp"):
         board_up("kit.py " + str(a.cmd))
     if a.cmd == "fresh":
         sess = a.session
@@ -49,7 +49,7 @@ def main(argv=None):
                 sess = str((json.loads(sys.stdin.read() or "{}") or {}).get("session_id") or "") or None
             except (ValueError, OSError, AttributeError):
                 sess = None
-        lines, _ = checkout_fresh() if a.again and _rule("checkout_refetch") else checkout_fresh_once(session=sess)
+        lines, _ = checkout_fresh() if a.again and (not _platform_mod.has("host", "cloud_vm")) else checkout_fresh_once(session=sess)
         if lines:
             print("\n".join(lines))
         sys.stdout.flush()
@@ -184,7 +184,7 @@ def main(argv=None):
             return 0
         elif a.action == "state":
             st = artifact_sync_state(m)
-            st = dict(st, role=_rule("leader_role"), active=bool(st["leader"].get("active")),
+            st = dict(st, role=_platform_mod.caps(None, probe_local_board=False)["leader"], active=bool(st["leader"].get("active")),
                       local_running=[p for p, _ in st["local_running"]])
             print(json.dumps(st, ensure_ascii=False, default=str))
             return 0
@@ -490,7 +490,7 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "artifact":
-        if not _rule("artifact_steps") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
+        if not _platform_mod.has("board_io", "artifact_mcp") and not os.environ.get("KIT_ARTIFACT_ON_COMPUTER"):
             # CL51 / R5: the Artifact is Claude Code web's alone (PLATFORM_RULES['artifact_steps'])
             print("not on a computer: the Artifact is the Claude Code web session's. Here the local board is the board "
                   "(the git copy, board-mirror, carries it).")

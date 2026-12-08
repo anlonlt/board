@@ -118,12 +118,12 @@ class Orchestrator(unittest.TestCase):
         self.claim = mock.MagicMock(return_value={"device": "laptop", "heartbeat": "now", "ttl_minutes": 30,
                                                   "pushed": False})
         self.close = mock.MagicMock(return_value=[("T", "every step done", True)])
-        rule = kit._rule
+        caps = kit._platform_mod.caps
         self.patches = [mock.patch.object(kit, "_load_board_docs", return_value=(self.posts, {})),
                         mock.patch.object(kit, "_attached_boards", return_value=([], [])),
                         mock.patch.object(kit, "resume", return_value="R\n"),
                         mock.patch.object(kit, "git_copy_lines", return_value=[]),
-                        mock.patch.object(kit, "_rule", side_effect=lambda k, *a, **kw: "local" if k == "leader_role" else rule(k, *a, **kw)),
+                        mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **kw: dict(caps(*a, **kw), leader="local")),
                         mock.patch.object(kit, "_may_write_mirror", return_value=True),
                         mock.patch.object(kit, "leader_claim", self.claim),
                         mock.patch.object(kit, "trains_autoclose", self.close)]

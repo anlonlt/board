@@ -294,7 +294,7 @@ def check_real_project(p, root=ROOT):
     if good:
         return []
     cons = ", ".join(c.get("github") or c.get("name") for c in consumers()) or "a project that uses the kit"
-    who = _rule("real_project_run")
+    who = _platform_mod.real_project_mode()
     if who == "orchestrator":
         return ["real_project: your change touches %s; the run on a real project (%s) is pending: the orchestrator runs it "
                 "from its session (it holds both repos) and writes {\"project\", \"command\", \"output\"} in the post's "
@@ -374,8 +374,8 @@ def _launch_workflow():
     pl = _platform()
     lmode = _rule("launcher", pl)
     tlist = _rule("task_list", pl)
-    art = _rule("artifact_steps", pl)
-    cards_mode = _rule("cards", pl)
+    art = _platform_mod.has("board_io", "artifact_mcp", pl)
+    cards_mode = _platform_mod.caps(pl, probe_local_board=False)["cards_builder"]
     alone = lmode == "self"
     head = {"create_session": "web: Claude Code on the web", "claude_bg": "claude", "invoke_subagent": "agy"}.get(
         lmode, "%s: no session can be started here" % pl)
@@ -397,7 +397,7 @@ def _launch_workflow():
                      "(the device cap refuses past it: the step waits planned).")
     if _attaches_repos():
         real_note = (" The session never attaches a repo (CL38): the real-project run on the projects it tests on is yours."
-                     if _rule("real_project_run", pl) == "orchestrator" else "")
+                     if _platform_mod.real_project_mode(pl) == "orchestrator" else "")
         lines.append("3. A step on an attached board (another repo's train, e.g. the kit's `cli`): the same command from here. "
                  "launch finds the post on that board and runs the launch in that repo's clone next to this one (missing: it "
                  "says the `git clone`); that clone starts no seeded board and never auto-pushes a board-mirror. A public board is "

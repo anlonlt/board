@@ -281,7 +281,7 @@ def read_calls(url=None, token=None):
 def read_due():
     """'' when this copy was read from the Artifact in the last kit.artifact.fresh_min minutes (15), else why not.
     Gated by PLATFORM_RULES['stale_gate']; $KIT_STALE_OK=1 reads the copy anyway."""
-    if not _rule("stale_gate") or not artifact_here() or os.environ.get("KIT_STALE_OK"):
+    if not _platform_mod.has("board_io", "artifact_mcp") or not artifact_here() or os.environ.get("KIT_STALE_OK"):
         return ""
     k = _kit_config().get("kit") or {}
     try:

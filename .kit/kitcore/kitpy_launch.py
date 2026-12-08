@@ -359,7 +359,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["loop"] = rd["loop"]
                 _owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
-        if _rule("leader_role", pl) == "subordinate":
+        if _platform_mod.caps(pl, probe_local_board=False)["leader"] == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
             # lease is fresh, a step assigned to a local runner is its; and a step sharing files with a running local
             # part is refused even after the lease lapsed (a crashed local orchestrator's parts stay protected)
@@ -393,7 +393,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                         "`kit.py launch %s --take`" % (pid, held, pid))
     cons = consumers(post.get("consumers"))
     if cons:     # CL32 / R5 / R4: consumer note follows PLATFORM_RULES['real_project_run']
-        rp_who = _rule("real_project_run", pl)
+        rp_who = _platform_mod.real_project_mode(pl)
         if rp_who == "orchestrator":
             # CL38: a launched web session's classifier refuses add_repo unless the owner types it; parts never attach.
             text += (" Never attach a repo: the real-project run on %s is the orchestrator's (done says pending until then)."
@@ -455,7 +455,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
                             "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
-            if gate and _rule("device_cap_gate", pl) and _device() is not None:
+            if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
                 try:
                     ok, why = _device().gate(_device().survey())
                 except Exception:
@@ -475,7 +475,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if not shutil.which("claude"):             # CL26 / R5: never an OSError on an absent binary
                 return dict(out, ok=False, error=(NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
                             "; an agy orchestrator starts a part with: %s" % _launch_line(part, rel, model, cli="agy")))
-            if gate and _rule("device_cap_gate", pl) and _device() is not None:
+            if gate and _platform_mod.device_cap_gate(pl) and _device() is not None:
                 try:
                     ok, why = _device().gate(_device().survey())
                 except Exception:
@@ -594,7 +594,7 @@ def launch_text(r):
         lines.append("It is a step of board %s: launched from its clone %s (no seeded board, no board-mirror push there)."
                      % (r["attached"]["id"], r["attached"]["clone"]))
     if r.get("consumers"):
-        rp_who = r.get("real_project_run") or _rule("real_project_run")
+        rp_who = r.get("real_project_run") or _platform_mod.real_project_mode()
         if rp_who == "orchestrator":
             lines.append("Its session tests on: %s; it never attaches them: their real-project run is yours (CL38)." % ", ".join(r["consumers"]))
         elif rp_who == "part":

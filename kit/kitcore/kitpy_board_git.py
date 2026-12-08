@@ -118,7 +118,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
     branch = branch or BRANCH
     if no_cards is None:
         try:
-            no_cards = _rule("leader_role") == "subordinate" and local_leader_active(m)
+            no_cards = _platform_mod.caps(None, probe_local_board=False)["leader"] == "subordinate" and local_leader_active(m)
         except Exception:  # noqa: BLE001 - a lease that cannot be read never stops a sync
             no_cards = False
     ok, why = mirror_push_allowed()
@@ -662,10 +662,10 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform
     PLATFORM_RULES['leader_role'] is "local" (CLI and agy): a web session asking gets ok False and the file untouched."""
     import socket
     pl = _platform(platform)
-    if _rule("leader_role", pl) != "local":
+    if _platform_mod.caps(pl, probe_local_board=False)["leader"] != "local":
         return {"ok": False, "active": False, "pushed": False,
                 "error": "leader claim refused: this session runs on %s, whose leader_role is %r, not \"local\": only a "
-                         "computer's orchestrator (CLI or agy) leads the board" % (pl, _rule("leader_role", pl))}
+                         "computer's orchestrator (CLI or agy) leads the board" % (pl, _platform_mod.caps(pl, probe_local_board=False)["leader"])}
     prev = read_leader(m=m)
     now_s = _now_z()
     doc = {
@@ -772,8 +772,8 @@ def leader_turn(m=None, posts=None, session=None, push=True, renew_after_min=10,
     turn does not push each time); none runs -> released (the owner's "no more parts are running"). Only the lease
     this session holds; nothing on a platform whose leader_role is not "local"."""
     pl = _platform(platform)
-    if _rule("leader_role", pl) != "local":
-        return {"ok": True, "action": "none", "note": "leader_role is %r here" % _rule("leader_role", pl)}
+    if _platform_mod.caps(pl, probe_local_board=False)["leader"] != "local":
+        return {"ok": True, "action": "none", "note": "leader_role is %r here" % _platform_mod.caps(pl, probe_local_board=False)["leader"]}
     me = str(session or whoami() or "")
     ldr = read_leader(m=m)
     if str(ldr.get("leader") or "") != "local" or (me and str(ldr.get("session_id") or "") != me):
@@ -790,7 +790,7 @@ def artifact_here():
     """CL51 / R5 / Local-leader precedence: the Artifact is Claude Code web's alone (PLATFORM_RULES['artifact_steps']),
     AND is paused while a local orchestrator leads and a local part runs (CL82, the owner's "updated only when no more
     parts are running or the CLI orchestrator signs out"). $KIT_FORCE_ARTIFACT=1 overrides for explicit handoff sync."""
-    if not _rule("artifact_steps"):
+    if not _platform_mod.has("board_io", "artifact_mcp"):
         return None
     if os.environ.get("KIT_FORCE_ARTIFACT") != "1" and artifact_sync_state()["paused"]:
         return None

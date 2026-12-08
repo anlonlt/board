@@ -224,12 +224,12 @@ class BirdsEye(unittest.TestCase):
     def test_stress_I4_a_subordinate_orchestrator_closes_nothing(self):
         posts = steps("done", 2)
         sub = {"active": True, "platform": "cli", "device": "mac", "age_min": 3}
-        real_rule = kit._rule
+        real_caps = kit._platform_mod.caps
         with mock.patch.object(kit, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
-                mock.patch.object(kit, "_rule", side_effect=lambda name, *a, **k: "subordinate" if name == "leader_role"
-                                  else real_rule(name, *a, **k)), \
+                mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
+                                                                                         leader="subordinate")), \
                 mock.patch.object(kit, "read_leader", return_value=sub), \
                 mock.patch.object(kit, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
             out = kit.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))

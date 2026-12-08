@@ -346,6 +346,17 @@ def has(cap, value=True, platform=None):
     return caps(platform, probe_local_board=False).get(cap) == value
 
 
+def real_project_mode(platform=None):
+    """Where a real-project run goes for this session ('part', 'orchestrator', 'computer'), from its capabilities."""
+    return _real_project_mode(caps(platform, probe_local_board=False))
+
+
+def device_cap_gate(platform=None):
+    """True when this session runs on the owner's machine and leads there (host local, leader local)."""
+    c = caps(platform, probe_local_board=False)
+    return c["host"] == "local" and c["leader"] == "local"
+
+
 def rule(name, platform=None):
     """Read one row of PLATFORM_RULES for `platform` (default: detect())."""
     return PLATFORM_RULES[name][detect(platform)]

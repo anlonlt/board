@@ -41,7 +41,7 @@ def take_step_branch(p, session=None):
 
 def lease_lines(m, cli=None, session=None):
     """P3.2b (CL82): a local orchestrator claims or renews the leader lease: at `kit.py start`, `land` and `done`."""
-    if _rule("leader_role", cli) != "local" or not _may_write_mirror(m):
+    if _platform_mod.caps(cli, probe_local_board=False)["leader"] != "local" or not _may_write_mirror(m):
         return []
     try:
         got = leader_claim(m, session_id=session, platform=cli)
@@ -323,7 +323,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     out = []
     if role == "orchestrator":
         out += [hook_limits_line(), ""]               # OF1: the hooks' limits, before any command is printed
-        lrole = _rule("leader_role", cli)
+        lrole = _platform_mod.caps(cli, probe_local_board=False)["leader"]
         ldr = read_leader(m)
         if lrole == "local":                          # P3.2b: read only; `start`, `land` and `done` claim the lease
             out += ["Leader: local (%s); `kit.py start` claims the lease, `land` and `done` renew it." % (
@@ -477,12 +477,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if areas or cons:
             touched = ("your change touches " + ", ".join(areas)) if areas else "nothing of compact/install/resume/hooks/artifact touched yet"
             cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
-            if _rule("real_project_run") == "orchestrator":
+            if _platform_mod.real_project_mode() == "orchestrator":
                 out.append("- Real project: %s. A change to %s gets a dry run on %s, run by the orchestrator from its session "
                            "(it holds both repos) and written in your post's `real_project`; you never attach a repo (CL38). "
                            "A file of that project you need: the Artifact's `kit_docs` (`ArtifactData get`, doc_id = its "
                            "path with `/` written `+2F~`), else ask under your post." % (touched, "/".join(REAL_PROJECT_AREAS), cnames))
-            elif _rule("real_project_run") == "part":
+            elif _platform_mod.real_project_mode() == "part":
                 out.append("- Real project: %s. A change to %s gets a dry run on %s: run the changed command yourself in a "
                            "scratch local clone or read-only (never push) and write `{\"project\", \"command\", \"output\"}` "
                            "in your post's `real_project` before `kit.py done` (done refuses without it)."
@@ -528,7 +528,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         rp = p.get("real_project")
         cons = consumers(p.get("consumers"))
         cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
-        if _rule("real_project_run") == "orchestrator":
+        if _platform_mod.real_project_mode() == "orchestrator":
             how_real = ("from the orchestrator's session (it holds both repos; a launched session cannot attach one), "
                         "by subagent; write the run in the post's real_project.")
         else:
