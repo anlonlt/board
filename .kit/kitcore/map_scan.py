@@ -19,14 +19,18 @@ from kitcore._map_workflow import (
     ADDED_REL, CHECK_KINDS, CONFIRM_DAYS, EXTERNAL_KINDS,
     _contains_secret_value, _expand_home, _sanitize_url, scan_external,
 )
+from kitcore._map_readers import docx_text, documents_reader, folder_reader, powerbi_reader
 from kitcore._map_render import (
     _card_name, _schema_fields, _write, area_card, joins_md, overview_md,
     reader_card, render_workflow_md, workflow_card, write_workflow_md,
 )
 
 
-def _text_of(root, rel):
-    return _read(os.path.join(root, rel))
+def _text_of(root, p):
+    """The text a reader reads in p (Word unzipped, others as they are): also what a link's `contains` checks."""
+    if p.endswith(".docx"):
+        return docx_text(os.path.join(root, p))[1]
+    return _read(os.path.join(root, p))
 
 
 def workflow_reader(root, all_files, cfg, home_dir=None):
@@ -226,10 +230,23 @@ def check_external(root, out=None, config_path=None, home_dir=None, network=True
 
 
 def run_other_readers(root, out_rel, cfg, home_dir=None):
-    """{reader: result} for consumer readers beyond code (M9 workflow scanner)."""
+    """{reader: result} for the readers beyond code, each only when the project has something for it."""
     all_files = list_all(root, out_rel)
+    res, taken = {}, set()
+    pb = powerbi_reader(root, all_files, cfg)
+    if pb:
+        res["powerbi"] = pb; taken |= set(pb["files"])
+    dc = documents_reader(root, [f for f in all_files if f not in taken], cfg)
+    if dc:
+        res["documents"] = dc; taken |= set(dc["files"])
+    if cfg.get("folder", True):
+        fo = folder_reader(root, all_files, cfg, taken)
+        if fo:
+            res["folder"] = fo
     wf = workflow_reader(root, all_files, cfg, home_dir=home_dir)
-    return {"workflow": wf} if wf else {}
+    if wf:
+        res["workflow"] = wf
+    return res
 
 
 # ── resolution: an import to a file ────────────────────────────────────────────────────────────────────────────
