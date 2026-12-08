@@ -214,7 +214,7 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
-| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | in progress (move and `main()` split done; aliases and `rule()` next) |
+| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
@@ -1218,7 +1218,15 @@ list gets each deleted file, so consumers lose them on `--update`.
     namespace of its own); the move commit rebuilds `bbd66e9c3`'s kit.py byte for byte (skipped in a shallow clone).
   - **Accept:** `wc -l scripts/kit.py` = 190; the largest piece is 890 lines (`kitpy_board_facts.py`); 16 of the 23
     are over the 600 aimed for (cut at section borders, not re-sorted: a piece's top level runs in file order).
-  - **Still to do in P3.4:** P1.1's git-wrapper aliases and the `rule()` → `has()`/`caps()` calls (follow-up commits).
+  - **Left open (not done here, each a change PR of its own):**
+    1. P1.1's git wrappers are not one-line aliases: `git(m, *args)` (`kitpy_artifact.py`), `_git_run(*args, cwd=,
+       timeout=)` (`kitpy_checkout.py`) and `_git(root, *args, text=False)` (`kitpy_posts.py`) differ in argument
+       order and defaults, with 243 call sites in the pieces and 4 test files patching them. Folding them into
+       `common.git()` rewrites every call: P3.4b, piece by piece.
+    2. `_rule()` (= `platform.rule`) has 45 calls on 17 rows of `PLATFORM_RULES`; 5 rows give a value, not a yes/no
+       (`launcher`, `part_template`, `consultant_template`, `reply_format`, `welcome_runtime`), and a row is read for
+       the detected platform where `has()` reads `caps(probe_local_board=False)`. Each call needs its row checked
+       against `has()`/`caps()` with a test: also P3.4b, with the piece that holds it.
   - **Not done in the move:** `board_store`'s `ask`/`search_all` and the plan's `sessions.py`/`doctor.py`/`memory.py`
     as real modules are option B (P3.4b); `kitcore/welcome.py` already exists and keeps its own code.
 
