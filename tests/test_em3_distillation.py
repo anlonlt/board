@@ -384,7 +384,7 @@ class I8Goal(unittest.TestCase):
 
     def route(self):
         sub = lambda pid, piece, status="open", **k: self.pieces.append((pid, piece)) or {"ok": True}   # noqa: E731
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit, "subtask", side_effect=sub), mock.patch.object(kit, "artifact_here", return_value=False):
             return kit._memory.memory_route(apply=True, steps=self.steps, now=self.T)
 
@@ -419,7 +419,7 @@ class I8Goal(unittest.TestCase):
         led.record_fix(self.m, "stale board copy", "the post is not on the board yet, again", "LW1")
         led.record_fix(self.m, "test board on the real port", "a third test bound port 8765", "CL52")
         self.assertEqual(led.cluster(self.m, now=self.T + 120)["due"], "")   # owned by a live step: no repeat
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m):
             again = kit._memory.memory_route(apply=False, steps=self.steps, now=self.T + 180, force=True)
         acts = {d["theme"]: (d["action"], d["post"]) for d in again["themes"]}
         for th in ("stale board copy", "test board on the real port"):

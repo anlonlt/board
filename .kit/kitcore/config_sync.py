@@ -15,6 +15,7 @@ from kitcore import resume_cmd as _resume_cmd
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import compact as _compact
+from kitcore import artifact as _artifact
 
 
 def mirror_dir(a):
@@ -758,7 +759,7 @@ def receive(m, url=None, branch=None, token=None):
     # rebuild bumps the version read above, the 409 batch_conflict on _dashboard a fresh server gave every time)
     writes.extend(cards)
     count = len(writes)
-    K("_mark_elsewhere")([dict(w, new_here=True) for w in new_here])
+    _artifact._mark_elsewhere([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
                    "data": {"sha": head}, "if_version": receipt["version"]})
     try:

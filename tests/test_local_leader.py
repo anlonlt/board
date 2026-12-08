@@ -91,7 +91,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._attached_boards = lambda: ([], [])
         self.kit._queue_order.stale_handover_lines = lambda p, c: []
         self.kit._resume_delta.alarm_lines = lambda: ([], [])
-        self.kit.web_env_state = lambda p, c: ("", "")
+        self.kit._artifact.web_env_state = lambda p, c: ("", "")
         self.kit._board_facts.land_lines = lambda p: []
         self.kit.git_copy_lines = lambda m, db_path=None: []
         self.kit.split_lines = lambda p: []
@@ -174,7 +174,7 @@ def _stub_resume(kit, posts=None):
     for name in ("stale_handover_lines", "land_lines", "split_lines", "train_lines", "inherit_lines", "unreached_lines"):
         setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
     kit._resume_delta.alarm_lines = lambda: ([], [])
-    kit.web_env_state = lambda p, c: ("", "")
+    kit._artifact.web_env_state = lambda p, c: ("", "")
     kit.git_copy_lines = lambda m, db_path=None: []
     kit.start_lines = lambda p, c, s: []
     for name in ("owner_lines", "autonomy_lines", "_launch_workflow", "audit_lines", "_refused_lines", "memory_check_text"):

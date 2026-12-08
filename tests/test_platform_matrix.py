@@ -511,7 +511,7 @@ class ResumeMatrix(unittest.TestCase):
                     mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):
                 self.assertEqual(self.kit._platform(), pl)
                 # 1. STALE gate matches PLATFORM_RULES['stale_gate']
-                stale = self.kit.stale_copy()
+                stale = self.kit._artifact.stale_copy()
                 self.assertEqual("not read in this container" in stale, self.kit.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
                 # 2. resume() footer & alive check match PLATFORM_RULES['task_list'] and ['alive_check']
                 res = self.kit.resume(str(self.root / "m"), db_path=self.db)
@@ -764,7 +764,7 @@ class LaunchAndStepNewMatrix(Base):
             # Give CLI fake `claude`, agy fake `agy` (+ trap `claude`), arena/generic empty PATH
             path_dir = str(self.bindir_claude) if pl == "cli" else (str(self.bindir_agy) if pl == "agy" else str(self.bindir_empty))
             with self.subTest(pl), fake_platform(k, dict(env, PATH=path_dir), ancestor=anc), \
-                    mock.patch.object(k, "artifact_post", side_effect=fake_push), \
+                    mock.patch.object(k._artifact, "artifact_post", side_effect=fake_push), \
                     mock.patch.object(k, "_device", return_value=None):
                 r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
                 lmode = k.PLATFORM_RULES["launcher"][pl]

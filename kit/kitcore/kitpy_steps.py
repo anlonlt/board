@@ -656,7 +656,7 @@ def autoclose_artifact_lines(closed, post=None):
     page the owner reads shows them closed (K4). `post(pid)` -> (text, calls) is `artifact_post` (injected in tests)."""
     if not artifact_url():
         return []
-    post = post or artifact_post
+    post = post or _artifact.artifact_post
     out = []
     for t, _, ok in closed:
         if not ok:

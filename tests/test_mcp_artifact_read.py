@@ -59,10 +59,10 @@ class McpRead(unittest.TestCase):
         ks.loader.exec_module(kit)
         c = {"action": "query", "url": "u", "collection": "repos/board/posts",
              "query": {"where": [["updated_at", ">", "2026-12-03"]], "limit": 1000}, "out_dir": "/x"}
-        m = kit.mcp_query_of(c)
+        m = kit._artifact.mcp_query_of(c)
         self.assertEqual(m["where"], [{"field": "updated_at", "op": ">", "value": "2026-12-03"}])
         self.assertIsNone(kc.read_refusal(wrapped(m["collection"], **{k: v for k, v in m.items() if k not in ("slug", "collection")})))
-        self.assertIn("db_query", kit.calls_text([c], "again"))
+        self.assertIn("db_query", kit._artifact.calls_text([c], "again"))
 
 
 if __name__ == "__main__":

@@ -198,18 +198,18 @@ class StateFromTheBoard(unittest.TestCase):
         import kit
         cfg = {"project": "H", "kit": {"web_env": {"on": True, "repos": ["a/h", "a/b"], "setup_script": "x",
                                                    "environment_id": None}}}
-        self.assertEqual(kit.web_env_state({}, {}, cfg)[0], "unasked")
-        posts = {kit.WEB_ENV_POST: {"title": "q"}}
-        self.assertEqual(kit.web_env_state(posts, {}, cfg)[0], "asked")
+        self.assertEqual(kit._artifact.web_env_state({}, {}, cfg)[0], "unasked")
+        posts = {kit._artifact.WEB_ENV_POST: {"title": "q"}}
+        self.assertEqual(kit._artifact.web_env_state(posts, {}, cfg)[0], "asked")
         other = {"c1": {"like": True, "post_id": "other", "from": "owner"}}
-        self.assertEqual(kit.web_env_state(posts, other, cfg)[0], "asked")
-        liked = {"c1": {"like": True, "post_id": kit.WEB_ENV_POST, "from": "owner"}}
-        st, txt = kit.web_env_state(posts, liked, cfg)
+        self.assertEqual(kit._artifact.web_env_state(posts, other, cfg)[0], "asked")
+        liked = {"c1": {"like": True, "post_id": kit._artifact.WEB_ENV_POST, "from": "owner"}}
+        st, txt = kit._artifact.web_env_state(posts, liked, cfg)
         self.assertEqual(st, "liked")
         self.assertIn("create_environment", txt)
         cfg["kit"]["web_env"]["environment_id"] = "env_1"
-        self.assertEqual(kit.web_env_state(posts, liked, cfg)[0], "ready")
-        self.assertEqual(kit.web_env_state(posts, liked, {"kit": {}})[0], "off")
+        self.assertEqual(kit._artifact.web_env_state(posts, liked, cfg)[0], "ready")
+        self.assertEqual(kit._artifact.web_env_state(posts, liked, {"kit": {}})[0], "off")
 
 
 if __name__ == "__main__":

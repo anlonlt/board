@@ -158,7 +158,7 @@ class NewStep(c91.Session):
         self.assertEqual(len(sets), 1)                        # one blind create tried, never a second
 
     def read_files_in(self):
-        kit.artifact_ingest(url=self.url, token=TOKEN)
+        kit._artifact.artifact_ingest(url=self.url, token=TOKEN)
 
 
 class FarLine(unittest.TestCase):

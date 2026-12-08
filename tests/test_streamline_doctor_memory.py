@@ -351,7 +351,7 @@ class ExtendedDoctor(unittest.TestCase):
         cfg = json.loads((self.proj / ".kit" / "config.json").read_text())
         self.assertEqual(cfg["portfolio"][0]["path"], str(sib))
         s = json.loads((self.proj / ".claude" / "settings.json").read_text())
-        self.assertIn(kit.ADD_REPO_RULE, s["permissions"]["allow"])
+        self.assertIn(kit._artifact.ADD_REPO_RULE, s["permissions"]["allow"])
 
 
     def test_fix_touches_no_copy_it_cannot_vouch_for(self):

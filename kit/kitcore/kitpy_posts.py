@@ -42,7 +42,7 @@ def field_text(moment, role="part", train=None):
     if led is None or not hasattr(led, "open_fields"):
         return ""
     try:
-        lines = led.field_lines(led.open_fields(_resolve_memory_dir(), role, moment=moment, kit_root=ROOT, train=train), ROOT)
+        lines = led.field_lines(led.open_fields(_artifact._resolve_memory_dir(), role, moment=moment, kit_root=ROOT, train=train), ROOT)
     except (OSError, ValueError, KeyError):
         return ""
     return "\n".join(lines).strip()
@@ -694,7 +694,7 @@ def record_refusal(pid, text, kind=None, root=None):
         else:
             if _redo._test_board():                        # RF1: the same rule as the redo log's
                 return None
-            mdir = _resolve_memory_dir()
+            mdir = _artifact._resolve_memory_dir()
         led = _memory._load_ledger_mod()
         if led is None or not hasattr(led, "record_fix"):
             return None

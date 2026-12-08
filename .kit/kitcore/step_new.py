@@ -14,6 +14,7 @@ from kitcore.landing import K
 from kitcore import launch as _launch
 from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
+from kitcore import artifact as _artifact
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -106,7 +107,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     elif not K("_board_write")("set", "posts", pid, doc):
         return {"error": "the board did not take step %s (is the board server running?)" % part}
     elif K("artifact_here")():
-        K("mark_new_post")(pid)
+        _artifact.mark_new_post(pid)
     # CL54: the task is written once, on the post; `kit.py launch` generates docs/prompts/<pid>.md from it and commits it
     rel, made = "docs/prompts/%s.md" % pid, False
     rec = K("train_record")(posts, train)

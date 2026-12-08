@@ -616,10 +616,10 @@ class NoWayRound(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(kit, "ROOT", d):
             pr = kit._checkout._inline_prompt("Your prompt is docs/prompts/x.md: read it and do it.", "docs/prompts/x.md", "A task. " * 90)
             self.assertIn("inline prompt", og.launch_verdict({"prompt": pr}, d))                     # not marked: refused
-            kit.launch_mark("x", pr, inline="docs/prompts/x.md")
+            kit._artifact.launch_mark("x", pr, inline="docs/prompts/x.md")
             self.assertIsNone(og.launch_verdict({"prompt": pr}, d))
             self.assertIn("inline prompt", og.launch_verdict({"prompt": pr + " and more"}, d))       # this very text only
-            kit.launch_mark("x", pr)
+            kit._artifact.launch_mark("x", pr)
             self.assertIn("inline prompt", og.launch_verdict({"prompt": pr}, d))
 
 

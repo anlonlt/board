@@ -109,7 +109,7 @@ class Adopt(unittest.TestCase):
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
         kit.attached_board = lambda: None
         kit._config_sync._resolve_board_token = lambda t=None: "t"
-        kit._ensure_local_board = lambda url: True
+        kit._artifact._ensure_local_board = lambda url: True
         written = []
 
         def upd(url, token, coll, did, fields):
@@ -184,12 +184,12 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
         kit.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
         started, pushed = [], []
-        kit._ensure_local_board = lambda url: started.append(url) or True
+        kit._artifact._ensure_local_board = lambda url: started.append(url) or True
         kit._config_sync._resolve_board_token = lambda t=None: "t"
         kit._checkout._local_update = lambda url, token, coll, did, fields: posts[did].update(fields) or posts[did]
         kit.artifact_here = lambda: kit.attached_board()
         # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
-        kit.artifact_posts = lambda pids, url=None, token=None, again=False: (
+        kit._artifact.artifact_posts = lambda pids, url=None, token=None, again=False: (
             pushed.extend(pids) or "".join("post %s\n" % p for p in pids), [])
         r = kit.adopt_trains(url="http://127.0.0.1:8766")
         self.assertEqual(started, ["http://127.0.0.1:8766"])
@@ -200,7 +200,7 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
     def test_no_board_says_how_instead_of_crashing(self):
         kit = load_kit()
         kit._compact._load_board_docs = lambda m, db_path=None: (json.loads(json.dumps(POSTS)), {})
-        kit._ensure_local_board = lambda url: False
+        kit._artifact._ensure_local_board = lambda url: False
         with self.assertRaises(kit._config_sync.Conflict):
             kit.adopt_trains(url="http://127.0.0.1:8766")
 

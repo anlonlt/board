@@ -26,6 +26,7 @@ from kitcore import redo as _redo
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
+from kitcore import artifact as _artifact
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -432,7 +433,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     marked = os.path.isfile(mark)
     if session_id:                                   # the second half of a web launch: create_session answered
         sess = session_id
-        K("launch_mark")(pid, None)
+        _artifact.launch_mark(pid, None)
     else:
         lp = _checkout._launch_posts(post)
         if not isinstance(given, dict) and not os.environ.get("KIT_ATTACHED_CLONE"):
@@ -476,9 +477,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                                      "prompt": prompt_text}
             sess = "pending: create_session (%s)" % name
             if inline:
-                K("launch_mark")(pid, prompt_text, inline=rel)
+                _artifact.launch_mark(pid, prompt_text, inline=rel)
             else:
-                K("launch_mark")(pid, text)                 # CL30: the orchestrator guard lets this create_session out
+                _artifact.launch_mark(pid, text)                 # CL30: the orchestrator guard lets this create_session out
         elif mode == "invoke_subagent":
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
@@ -583,7 +584,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             out["post_deferred"] = "the part's own first write carries the post to the board"
             return out
         try:                                   # CL91: the post's own pinned write (CL67: the Trains card is the kit-cards rebuild's)
-            out["post_calls"] = K("artifact_post")(pid, url=url, token=token)[0]
+            out["post_calls"] = _artifact.artifact_post(pid, url=url, token=token)[0]
         except Exception as e:  # the local copy has it; `kit.py artifact post <id>` carries it later
             out["push_error"] = str(e)
     return out

@@ -111,15 +111,15 @@ class Role:
 
     def read(self):
         with self:
-            calls = kit.read_calls(url=self.url, token=TOKEN)
+            calls = kit._artifact.read_calls(url=self.url, token=TOKEN)
         for c in calls:
             self.make(c)
         with self:
-            return kit.artifact_ingest(url=self.url, token=TOKEN)
+            return kit._artifact.artifact_ingest(url=self.url, token=TOKEN)
 
     def post(self, again=False):
         with self:
-            txt, calls = kit.artifact_post(PID, url=self.url, token=TOKEN, again=again)
+            txt, calls = kit._artifact.artifact_post(PID, url=self.url, token=TOKEN, again=again)
         return txt, [self.make(c) for c in calls], calls
 
     def receive(self, comments):

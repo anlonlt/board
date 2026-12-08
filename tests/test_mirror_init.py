@@ -25,6 +25,7 @@ class MirrorInit(unittest.TestCase):
         (self.p / ".kit").mkdir(parents=True)
         (self.p / ".kit" / "config.json").write_text('{"project": "D"}')
         shutil.copy(str(ROOT / "scripts" / "kit.py"), str(self.p / ".kit" / "kit.py"))
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.p / ".kit" / "kitcore"), dirs_exist_ok=True)  # P3.4
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
         self.git("init", "-q", "--bare", str(self.t / "o.git"), at=self.t)
         self.git("init", "-q", "-b", "main")

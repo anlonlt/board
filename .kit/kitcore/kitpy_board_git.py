@@ -129,7 +129,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
             # never made as a side effect: `kit.py init` (up, web takeover, a write with no server) makes it
             return {"ok": True, "pushed": False, "why": "no git copy here (%s): `python3 -I .kit/kit.py init` makes it" % m}
         db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
-        with _sync_lock(m):
+        with _artifact._sync_lock(m):
             if os.path.isfile(db):
                 _config_sync.sync_db(m, db_path=db, at=_config_sync.zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
                 _resume_cmd.commit(m, "kit mirror-sync %s" % _config_sync.zstamp(datetime.now(timezone.utc)), branch=branch)
@@ -217,11 +217,11 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
         return {"error": "no board server here, and its git copy is not this session's to write: " + why}
     m = m or _config_sync.mirror_dir(argparse.Namespace(mirror=None))
     if not os.path.exists(os.path.join(m, ".git")):
-        msg = init(m)
+        msg = _artifact.init(m)
         if not os.path.exists(os.path.join(m, ".git")):
             return {"error": "no board server here and no git copy: " + msg}
     path = os.path.join(m, "board", coll, str(doc_id) + ".json")
-    with _sync_lock(m):
+    with _artifact._sync_lock(m):
         _common.git("merge", "-q", "--ff-only", "origin/" + BRANCH, cwd=m)          # start from what the others pushed, if it can
         old = {}
         if os.path.isfile(path):
@@ -399,7 +399,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
         writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": data, "if_version": d["version"]})
         if local is None:
             writes[-1]["new_here"] = True
-    _mark_elsewhere(writes)
+    _artifact._mark_elsewhere(writes)
     for w in writes:
         w.pop("new_here", None)
     # one document at a time: a write can touch another (a step post updates the trains card), so each is pinned to

@@ -182,7 +182,7 @@ class Seed(unittest.TestCase):
             Path(d, "ledger.md").write_text(text.replace("design: m15-an-error-a-session-starts-from-is-said-a\n", ""),
                                             encoding="utf-8")
             with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}), \
-                    mock.patch.object(kit, "_resolve_memory_dir", return_value=d):
+                    mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=d):
                 first, _ = kit._resume_delta.alarm_lines()
         self.assertTrue(any("git is the one source" in l for l in first), first)
         # M15 (11-30): "never hide an error" is enforced by a test now (R8, R9: tests/test_m15_startup_errors.py): no

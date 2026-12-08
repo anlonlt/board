@@ -92,18 +92,18 @@ class DoctorAndAttach(unittest.TestCase):
 
     def test_doctor_check_warns_without_the_rule(self):
         (self.t / ".claude" / "settings.json").write_text(json.dumps({"hooks": {}}))
-        self.assertEqual(kit.add_repo_allowed(str(self.t)), (True, False))
+        self.assertEqual(kit._artifact.add_repo_allowed(str(self.t)), (True, False))
         (self.t / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": [RULE]}}))
-        self.assertEqual(kit.add_repo_allowed(str(self.t)), (True, True))
+        self.assertEqual(kit._artifact.add_repo_allowed(str(self.t)), (True, True))
 
     def test_no_attached_board_no_warning(self):
         (self.t / ".kit" / "config.json").write_text(json.dumps({"kit": {}}))
         (self.t / ".claude" / "settings.json").write_text("{}")
-        self.assertEqual(kit.add_repo_allowed(str(self.t)), (False, False))
+        self.assertEqual(kit._artifact.add_repo_allowed(str(self.t)), (False, False))
 
     def test_attach_without_clone_prints_the_add_repo_call(self):
         (self.t / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": [RULE]}}))
-        out, rc = kit.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)
+        out, rc = kit._artifact.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)
         self.assertEqual(rc, 1)
         self.assertIn('"owner": "anlonlt", "repo": "harmonize"', out)
         self.assertIn("mcp__claude-code-remote__add_repo", out)
@@ -112,13 +112,13 @@ class DoctorAndAttach(unittest.TestCase):
         (self.t / ".claude" / "settings.json").write_text("{}")
         dest = self.base / "harmonize"
         subprocess.run(["git", "init", "-q", str(dest)], check=True)
-        out, rc = kit.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)
+        out, rc = kit._artifact.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)
         self.assertEqual(rc, 0, out)
         self.assertIn("WARNING", out)                         # this project lacks the rule
         self.assertIn("register_repo_root", out)
         port = json.loads((self.t / ".kit" / "config.json").read_text())["portfolio"]
         self.assertIn({"name": "harmonize", "path": str(dest), "github": "anlonlt/harmonize"}, port)
-        kit.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)   # twice: recorded once
+        kit._artifact.attach_repo("anlonlt/harmonize", root=str(self.t), clone=False)   # twice: recorded once
         port = json.loads((self.t / ".kit" / "config.json").read_text())["portfolio"]
         self.assertEqual(sum(1 for x in port if x.get("github") == "anlonlt/harmonize"), 1)
 

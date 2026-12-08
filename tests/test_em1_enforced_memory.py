@@ -81,12 +81,12 @@ class Repo(unittest.TestCase):
         return led.theme_state(led.theme_members(entries, THEME), steps=steps, now=now or self.now, root=str(self.root))
 
     def design(self, post, steps, check="", breaks=""):
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit._memory, "design_steps", return_value=steps), mock.patch.dict(os.environ, NESTED):
             return kit._memory.plan_design(THEME, post=post, check=check, breaks=breaks, now=self.now, root=str(self.root))
 
     def gate(self, steps, cmd="launch"):
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit._memory, "design_steps", return_value=steps), mock.patch.object(kit, "ROOT", str(self.root)), \
                 mock.patch.dict(os.environ, {"KIT_TEST": ""}):
             return kit._resume_delta.design_gate(cmd)
@@ -225,7 +225,7 @@ class I5OpenByDefault(Repo):
         self.assertIn("## Memory: 5 entries open (no check that runs and fails under a break), by theme", lines[0])
         self.assertIn("- %s: 3 (no check and no design step)" % THEME, lines)
         self.assertIn("- stale copy: 2 (no check and no design step)", lines)
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m):
             self.assertIn("stale copy: 2", "\n".join(kit._resume_delta._led_call("open_lines", self.m, steps={}, root=str(self.root))))
 
     def test_stress_I5_review_or_a_missing_check_is_still_open(self):
@@ -304,7 +304,7 @@ class I8RealLedger(unittest.TestCase):
         self.now = led._ts("2026-12-02T01:30:00Z")
 
     def design(self, **kw):
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit._memory, "design_steps", return_value=self.steps), mock.patch.dict(os.environ, NESTED):
             return kit._memory.plan_design("stale board copy", post=CL90, now=self.now, root=str(ROOT), **kw)
 

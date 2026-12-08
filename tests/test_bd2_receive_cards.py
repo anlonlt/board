@@ -271,7 +271,7 @@ class TestRealMirror(unittest.TestCase):
                 ids = []
                 for f in sorted(live.glob("*.json")) if live.is_dir() else []:
                     with open(f, encoding="utf-8") as fh:
-                        ids.append(kit._doc_data(json.load(fh)).get("title") and f.stem)
+                        ids.append(kit._artifact._doc_data(json.load(fh)).get("title") and f.stem)
                 shared = [i for i in ids if i and i in posts and i not in kit._config_sync.DERIVED_CARDS]
                 for pid in shared:                       # each live post git also carries reached the fresh server
                     self.assertTrue(m.doc("posts", pid)["exists"], pid)

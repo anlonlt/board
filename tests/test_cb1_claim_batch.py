@@ -104,7 +104,7 @@ class ClaimBatch(Session):
             c = json.loads(json.dumps(c))
             for w in ([c] if c["action"] == "update" else c.get("writes") or []) if c["action"] in ("update", "batch") else []:
                 if isinstance(w.get("if_version"), str):
-                    self.assertEqual(w["if_version"], kit.OF1_PIN % w["doc_id"])
+                    self.assertEqual(w["if_version"], kit._artifact.OF1_PIN % w["doc_id"])
                     w.pop("if_version")
                     if w["doc_id"] in seen:
                         w["if_version"] = seen[w["doc_id"]]
@@ -140,14 +140,14 @@ class ClaimBatch(Session):
         self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
         ws = calls[1]["writes"]
         self.assertEqual(sorted(w["doc_id"] for w in ws), ids)
-        self.assertTrue(all(w["op"] == "update" and w["if_version"] == kit.OF1_PIN % w["doc_id"] for w in ws), ws)
+        self.assertTrue(all(w["op"] == "update" and w["if_version"] == kit._artifact.OF1_PIN % w["doc_id"] for w in ws), ws)
         self.assertEqual(self.run_calls(calls), [True, True])
         for pid in ids:
             v, d = self.live_post(pid)
             self.assertEqual((v, d["orchestrator"], d["review_orchestrator"]), (2, "session_orch5", "session_orch5"))
         for pid in ids:                                       # each part is still told, once per post
             self.assertIn("claimed post %s" % pid, txt)
-        self.assertIn("nothing to send", kit.artifact_posts(ids, url=self.url, token=TOKEN)[0])
+        self.assertIn("nothing to send", kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)[0])
 
     def test_I1_fresh_container_claims_five_in_one_read_and_one_batch(self):
         """I1, the owner's 'done when': versions unknown here: exactly 1 read and 1 batch printed for the 5 claims."""
@@ -222,11 +222,11 @@ class ClaimBatch(Session):
         ids = self.seed(3)
         for pid in ids:
             self.local("posts", pid, dict(step(int(pid[1:3])), lead="new", updated_at="2026-12-02T00:00:00Z"))
-        txt, calls = kit.artifact_posts(ids[:1], url=self.url, token=TOKEN)
+        txt, calls = kit._artifact.artifact_posts(ids[:1], url=self.url, token=TOKEN)
         self.assertEqual([(c["action"], c.get("if_version")) for c in calls], [("update", 1)], txt)
         self.assertIn("# Your post %s to the Artifact: 1 call(s)" % ids[0], txt)
         self.run_calls(calls)
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        txt, calls = kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertEqual([c["action"] for c in calls], ["batch"], txt)
         self.assertEqual(sorted(w["doc_id"] for w in calls[0]["writes"]), ids[1:])   # the first one has landed
         self.assertEqual(self.run_calls(calls), [True])
@@ -246,13 +246,13 @@ class ClaimBatch(Session):
         self.assertEqual(self.run_calls(calls), [True, True, True, False])
         self.assertEqual([self.live_post(p)[0] for p in ids], [2, 2])
         self.assertNotIn(PRE + "comments/old-c", self.live.docs)
-        self.assertIn("nothing to send", kit.artifact_posts(ids, url=self.url, token=TOKEN)[0])
+        self.assertIn("nothing to send", kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)[0])
 
     # ---- I4: the Artifact's limits
     def test_I4_thirty_one_unknown_posts_two_reads_and_sixty_writes_two_batches(self):
         """I4: 31 unknown posts: 2 queries (30 + 1), never 31; then 31 writes go in 1 batch; 60 known: 2 batches."""
         ids = self.seed(31, read=False)
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        txt, calls = kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertEqual([c["action"] for c in calls], ["query", "query"], txt)
         self.assertEqual([len(c["query"]["where"][0][2]) for c in calls], [30, 1])
         self.assertEqual(self.run_calls(calls), [True, True])
@@ -263,13 +263,13 @@ class ClaimBatch(Session):
 
     def test_stress_I4_fifty_one_writes_are_a_batch_of_fifty_and_one_update(self):
         """I4 stress: exactly at the limits: 30 stamps in one read; 51 writes: one batch of 50 and one plain update."""
-        self.assertEqual(len(kit.read_calls_for([("p%d" % i, {"created_at": "c%d" % i}) for i in range(30)])), 1)
+        self.assertEqual(len(kit._artifact.read_calls_for([("p%d" % i, {"created_at": "c%d" % i}) for i in range(30)])), 1)
         calls = [{"action": "update", "url": "u", "collection": PRE + "posts", "doc_id": "p%d" % i, "file_path": "f",
                   "if_version": 1} for i in range(51)]
-        out = kit.batch_calls(calls)
+        out = kit._artifact.batch_calls(calls)
         self.assertEqual([c["action"] for c in out], ["batch", "update"])
         self.assertEqual(len(out[0]["writes"]), 50)
-        self.assertEqual(kit.batch_calls(calls[:1]), calls[:1])
+        self.assertEqual(kit._artifact.batch_calls(calls[:1]), calls[:1])
 
     # ---- I5: a refused batch
     def test_I5_refused_batch_rereads_in_one_read_and_lands_keeping_their_field(self):
@@ -367,7 +367,7 @@ class ClaimBatch(Session):
         real = self.real_posts()
         ids = sorted(real)
         self.put_real(real)
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        txt, calls = kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)
         stamps = {real[k].get("created_at") for k in ids if real[k].get("created_at")}
         nostamp = [k for k in ids if not real[k].get("created_at")]
         self.assertEqual(sum(c["action"] == "query" for c in calls), -(-len(stamps) // 30), txt[:500])
@@ -375,7 +375,7 @@ class ClaimBatch(Session):
         self.assertEqual(self.run_calls(calls), [True] * len(calls))
         for pid in ids:
             self.local("posts", pid, dict(self.local_get("posts", pid), lead="claimed", updated_at="2026-12-05T00:00:00Z"))
-        txt, calls = kit.artifact_posts(ids, url=self.url, token=TOKEN)
+        txt, calls = kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertEqual([c["action"] for c in calls], ["batch"] * (len(ids) // 50) + (["update"] if len(ids) % 50 == 1 else
                          ["batch"] if len(ids) % 50 else []), txt[:500])
         self.assertEqual(self.run_calls(calls), [True] * len(calls))

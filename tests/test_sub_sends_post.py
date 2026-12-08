@@ -24,7 +24,7 @@ class SubSendsPost(unittest.TestCase):
         sent = []
         kit.subtask = lambda *a, **k: {"error": error} if error else {"ok": True, "post": "p1"}
         kit.artifact_here = lambda: artifact
-        kit.artifact_post = lambda pid, **k: (sent.append(pid) or "- `ArtifactData` {\"action\": \"update\"}\n", None)
+        kit._artifact.artifact_post = lambda pid, **k: (sent.append(pid) or "- `ArtifactData` {\"action\": \"update\"}\n", None)
         out = io.StringIO()
         with contextlib.redirect_stdout(out), mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}):
             rc = kit.main(["sub", "p1", "piece one", "--status", status])

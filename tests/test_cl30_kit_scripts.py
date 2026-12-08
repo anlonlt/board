@@ -185,10 +185,10 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
         os.environ.update(KIT_ARTIFACT_DIR=str(self.art), KIT_ARTIFACT_URL=ART)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_DIR", None)
         self.addCleanup(os.environ.pop, "KIT_ARTIFACT_URL", None)
-        self.assertIn("not read in this container", k.stale_copy())
+        self.assertIn("not read in this container", k._artifact.stale_copy())
         self.art.mkdir(parents=True, exist_ok=True)
         (self.art / "seen.json").write_text(json.dumps({"read_at": time.time(), "versions": {}}))
-        self.assertEqual(k.stale_copy(), "")
+        self.assertEqual(k._artifact.stale_copy(), "")
 
     def half_launch(self):
         d = self.p / ".kit" / "run" / "launch"
@@ -239,9 +239,9 @@ class Gap4OrchestratorHoles(unittest.TestCase):
     def test_kit_launch_on_the_web_leaves_the_mark_the_guard_reads(self):
         k = load("kit_cl30_g4", ROOT / "scripts" / "kit.py")
         k.ROOT = str(self.p)
-        k.launch_mark("cl30-x", "Your prompt is docs/prompts/cl30-x.md: read it and do it.")
+        k._artifact.launch_mark("cl30-x", "Your prompt is docs/prompts/cl30-x.md: read it and do it.")
         self.assertTrue((self.p / ".kit" / "run" / "launch" / "cl30-x.json").is_file())
-        k.launch_mark("cl30-x", None)
+        k._artifact.launch_mark("cl30-x", None)
         self.assertFalse((self.p / ".kit" / "run" / "launch" / "cl30-x.json").exists())
 
 

@@ -107,7 +107,7 @@ class Boards(unittest.TestCase):
         self.assertFalse(r.get("ok"))
         self.assertIn(NAMED, r.get("error", ""))
         self.assertNotIn(CONFIG, fb.asked)
-        self.assertFalse(kit._ensure_local_board(NAMED))
+        self.assertFalse(kit._artifact._ensure_local_board(NAMED))
         self.started.assert_not_called()
 
     def test_stress_I2_down_named_board_is_never_replaced_by_the_config_board_nor_by_the_stamp_fallback(self):
@@ -117,7 +117,7 @@ class Boards(unittest.TestCase):
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):
             res = kit.checkpoint(post=PID, push=True, stamp=True, url=NAMED)
-        self.assertFalse(kit._ensure_local_board(NAMED + "/"))
+        self.assertFalse(kit._artifact._ensure_local_board(NAMED + "/"))
         self.started.assert_not_called()
         bw.assert_not_called()
         self.assertFalse(res.get("stamped"))
@@ -125,14 +125,14 @@ class Boards(unittest.TestCase):
     # I3: no --board-url: the config's board is still started when down (a web session's own board)
     def test_I3_no_named_board_starts_the_config_board_when_down(self):
         self.boards()
-        kit._ensure_local_board(CONFIG)
+        kit._artifact._ensure_local_board(CONFIG)
         self.started.assert_called_once()
 
     def test_stress_I3_config_board_spelled_localhost_still_counts_as_ours_and_the_stamp_falls_back(self):
         self.boards()
-        self.assertTrue(kit._same_board(CONFIG.replace("127.0.0.1", "localhost") + "/", CONFIG))
-        self.assertFalse(kit._same_board(NAMED, CONFIG))
-        kit._ensure_local_board(CONFIG.replace("127.0.0.1", "localhost") + "/")
+        self.assertTrue(kit._artifact._same_board(CONFIG.replace("127.0.0.1", "localhost") + "/", CONFIG))
+        self.assertFalse(kit._artifact._same_board(NAMED, CONFIG))
+        kit._artifact._ensure_local_board(CONFIG.replace("127.0.0.1", "localhost") + "/")
         self.started.assert_called_once()
         bw = mock.MagicMock(return_value=True)
         with mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",

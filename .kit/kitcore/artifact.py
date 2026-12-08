@@ -1,10 +1,29 @@
-"""kit.py, piece artifact (P3.4 option A): CL91: the Artifact without the sync layer; init / commit; CL38: attaching
-another repo. Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.artifact: the Artifact board's local copy, its reads and batched writes, welcome and the web environment (P3.4b piece 17; was kitpy_artifact.py)"""
+import contextlib
+import fcntl
+import glob
+import importlib.util
+import json
+import os
+import re
+import sys
+import time
+import urllib.request
+import urllib.parse
+import urllib.error
+from kitcore import board_store as _board_store
+from kitcore import common as _common
+from kitcore import compact as _compact
+from kitcore import config_sync as _config_sync
+from kitcore import welcome as _welcome
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- CL91: the Artifact without the sync layer
 # The owner's design (2026-11-29/30): no pull, load, reconcile, sync, pins or printed-call ledger. A web session
-#   - reads what it needs with filtered, bounded ArtifactData reads to files (resume prints them: the posts changed
+#   - reads what it needs with filtered, bounded Artifact data reads to files (resume prints them: the posts changed
 #     since this copy's newest, and the comments made since), then the kit takes those files into the local copy;
-#   - writes its OWN post (and the comments it made) with plain ArtifactData calls: `kit.py artifact post <id>` prints
+#   - writes its OWN post (and the comments it made) with plain Artifact data calls: `kit.py artifact post <id>` prints
 #     an `update` of the fields it changed, pinned to the version its last read or write reply gave (seen.json, which
 #     the PostToolUse hook fills from each reply: board_store.seen_record); a refused write re-reads that one document,
 #     merges it field by field, and is retried once. No batch of other sessions' documents, no kit_docs mirroring.
@@ -13,7 +32,7 @@ def board_up(who):
     """BW1 (the owner, 2026-12-04): before every kit command on the web, the local board server is checked and started
     again if it stopped (web_takeover.ensure_up: nothing when it is up, a line in the board's log when it was not), so no
     command fails on a stopped board. Said on stderr when it had to start it."""
-    wt = os.path.join(ROOT, ".kit", "web_takeover.py")
+    wt = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if not os.path.isfile(wt):
         return ""
     try:
@@ -44,11 +63,11 @@ def _ensure_local_board(url):
         return True
     except Exception:
         pass
-    if not _same_board(url, local_board_url()):
+    if not _same_board(url, K("local_board_url")()):
         # LG2 (Harmonize, 2026-12-04): a board named with --board-url that does not answer is not replaced by the
         # config's own board, started on its own port: the caller says it cannot reach the board it named
         return False
-    wt = os.path.join(ROOT, ".kit", "web_takeover.py")
+    wt = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if os.path.isfile(wt):
         spec = importlib.util.spec_from_file_location("kit_web_takeover", wt)
         mod = importlib.util.module_from_spec(spec)
@@ -66,11 +85,11 @@ keep_newer = _board_store.keep_newer
 
 def _art_full(coll, did):
     """`posts`, `x` -> `repos/board/posts/x`: the key seen.json keeps (the Artifact's collection path and the id)."""
-    return "%s%s/%s" % (_art_prefix(), coll, did)
+    return "%s%s/%s" % (K("_art_prefix")(), coll, did)
 
 
 def _sent_path(coll, did):
-    return os.path.join(_art_dir(), "sent", coll, did + ".json")
+    return os.path.join(K("_art_dir")(), "sent", coll, did + ".json")
 
 
 ELSEWHERE = "elsewhere.json"
@@ -79,31 +98,31 @@ ELSEWHERE = "elsewhere.json"
 def _elsewhere():
     """BW1: the comments this copy took from git (the board server's reconcile every 15 s, a receive), never made here:
     `artifact post` never sends them (LR1's reviewer sent the orchestrator's acted note as its own, 2026-12-04 08:26)."""
-    d = _read_json(os.path.join(_art_dir(), ELSEWHERE))
+    d = K("_read_json")(os.path.join(K("_art_dir")(), ELSEWHERE))
     return set(d.get("comments") or []) if isinstance(d, dict) else set()
 
 
 def _mark_elsewhere(writes):
     """BW1: the comments a git copy brings that this board did not have: another session wrote them."""
     ids = [str(w.get("doc_id")) for w in writes if w.get("collection") == "comments" and w.get("new_here")]
-    if not ids or not artifact_url():
+    if not ids or not K("artifact_url")():
         return
     have = _elsewhere()
     if set(ids) <= have:
         return
-    os.makedirs(_art_dir(), exist_ok=True)
-    _config_sync.write_doc(os.path.join(_art_dir(), ELSEWHERE), {"comments": sorted(have | set(ids))})
+    os.makedirs(K("_art_dir")(), exist_ok=True)
+    _config_sync.write_doc(os.path.join(K("_art_dir")(), ELSEWHERE), {"comments": sorted(have | set(ids))})
 
 
 def _settled_base(coll, did, strip=lambda d: d):
     """The Artifact's copy as this session last knew it (what it read, or what it wrote and the reply confirmed)."""
     with contextlib.suppress(_config_sync.Conflict, OSError, ValueError):
-        _settle_sent(_board_store.seen_read(_art_dir()))
-    return strip(_read_json(_base_path(coll, did)))
+        _settle_sent(_board_store.seen_read(K("_art_dir")()))
+    return strip(K("_read_json")(K("_base_path")(coll, did)))
 
 
 def _doc_data(doc):
-    """A file ArtifactData's out_dir saved: the document's fields (a {id, version, data} wrapper is opened)."""
+    """A file Artifact data's out_dir saved: the document's fields (a {id, version, data} wrapper is opened)."""
     if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc and "version" in doc:
         return doc["data"]
     return doc
@@ -121,22 +140,22 @@ def _settle_fields(seen):
     """OF1: the orchestrator's narrow field writes (artifact_fields) the reply confirmed join the base, so `artifact
     post` never sends them again; kept as <id>.landed until a read of that post is taken in (artifact_ingest lays them
     over that read: the pair's read was made before the write)."""
-    for f in glob.glob(os.path.join(_art_dir(), "out", "fields", "*.json")):
+    for f in glob.glob(os.path.join(K("_art_dir")(), "out", "fields", "*.json")):
         did = os.path.basename(f)[:-5]
         v = seen["versions"].get(_art_full("posts", did)) or {}
         if v.get("path") or float(v.get("at") or 0) < os.path.getmtime(f):
             continue                                  # not written yet (a read names a path; a write does not)
-        data = _read_json(f) or {}
-        base = _read_json(_base_path("posts", did))
+        data = K("_read_json")(f) or {}
+        base = K("_read_json")(K("_base_path")("posts", did))
         if isinstance(base, dict):
-            _config_sync.write_doc(_base_path("posts", did), _apply_fields(base, data))
+            _config_sync.write_doc(K("_base_path")("posts", did), _apply_fields(base, data))
         os.replace(f, f[:-5] + ".landed")
 
 
 def _settle_sent(seen):
     """What `artifact post` printed last becomes the base (the Artifact's copy) once the reply recorded it landed;
     a refused one is dropped (the base stays the copy last read)."""
-    root = os.path.join(_art_dir(), "sent")
+    root = os.path.join(K("_art_dir")(), "sent")
     for f in glob.glob(os.path.join(root, "*", "*.json")):
         coll, did = os.path.basename(os.path.dirname(f)), os.path.basename(f)[:-5]
         key = _art_full(coll, did)
@@ -144,8 +163,8 @@ def _settle_sent(seen):
         ok = float((seen["versions"].get(key) or {}).get("at") or 0) >= at
         bad = float((seen["refused"].get(key) or {}).get("at") or 0) >= at
         if ok and not bad:
-            os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
-            os.replace(f, _base_path(coll, did))
+            os.makedirs(os.path.dirname(K("_base_path")(coll, did)), exist_ok=True)
+            os.replace(f, K("_base_path")(coll, did))
         elif bad:
             with contextlib.suppress(OSError):
                 os.remove(f)
@@ -174,38 +193,38 @@ _MISSING = object()
 
 def _read_files(in_dir=None):
     """[(collection, file)] the session's board reads saved here (this board's posts and comments only)."""
-    in_dir = in_dir or os.path.join(_art_dir(), "in")
-    return [(coll, f) for coll in ART_COLLS
-            for f in sorted(glob.glob(os.path.join(in_dir, *(_art_prefix() + coll).split("/"), "*.json")))]
+    in_dir = in_dir or os.path.join(K("_art_dir")(), "in")
+    return [(coll, f) for coll in K("ART_COLLS")
+            for f in sorted(glob.glob(os.path.join(in_dir, *(K("_art_prefix")() + coll).split("/"), "*.json")))]
 
 
 def artifact_ingest(url=None, token=None, in_dir=None):
     """The files the session's reads saved (<in>/<prefix>posts|comments/*.json) into the local copy, then removed: a
     document changed here since its base is merged field by field (_merge_fields), any other is taken unless the copy
     here is newer (keep_newer). Each becomes the base. {"taken": n, "merged": n}."""
-    url = url or local_board_url()
+    url = url or K("local_board_url")()
     if not _ensure_local_board(url):
         raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _config_sync._resolve_board_token(token)
-    in_dir = in_dir or os.path.join(_art_dir(), "in")
+    in_dir = in_dir or os.path.join(K("_art_dir")(), "in")
     kc = _board_store
-    seen = kc.seen_read(_art_dir())
+    seen = kc.seen_read(K("_art_dir")())
     _settle_sent(seen)
     taken = merged = 0
     newest = {}
     files = _read_files(in_dir)
-    for coll in ART_COLLS:
+    for coll in K("ART_COLLS"):
         for f in [x for c, x in files if c == coll]:
             did = os.path.basename(f)[:-5]
-            remote = _doc_data(_read_json(f))
+            remote = _doc_data(K("_read_json")(f))
             if not isinstance(remote, dict):
                 continue
-            landed = os.path.join(_art_dir(), "out", "fields", did + ".landed")
+            landed = os.path.join(K("_art_dir")(), "out", "fields", did + ".landed")
             if coll == "posts" and os.path.exists(landed):
-                remote = _apply_fields(remote, _read_json(landed))   # OF1: the pair's read came before its write
+                remote = _apply_fields(remote, K("_read_json")(landed))   # OF1: the pair's read came before its write
                 with contextlib.suppress(OSError):
                     os.remove(landed)
-            base = _read_json(_base_path(coll, did))
+            base = K("_read_json")(K("_base_path")(coll, did))
             d = _config_sync._board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
             local = d["data"] if d.get("exists") else None
             if isinstance(local, dict) and isinstance(base, dict) and local != base:
@@ -217,14 +236,14 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             if new != local:
                 _config_sync._board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
                                                              "if_version": d.get("version", 0)}], "sync": True}, token=token)
-            os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
-            _config_sync.write_doc(_base_path(coll, did), remote)
+            os.makedirs(os.path.dirname(K("_base_path")(coll, did)), exist_ok=True)
+            _config_sync.write_doc(K("_base_path")(coll, did), remote)
             stamp = str(remote.get("updated_at" if coll == "posts" else "created_at") or "")[:19]
             if stamp and stamp + "Z" > newest.get(coll, ""):
                 newest[coll] = stamp + "Z"
             with contextlib.suppress(OSError):
                 os.remove(f)
-    seen = kc.seen_read(_art_dir())
+    seen = kc.seen_read(K("_art_dir")())
     if not files:                                # nothing read: no mark moves, and the copy is no fresher
         return {"taken": 0, "merged": 0}
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
@@ -233,8 +252,8 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             marks[coll] = stamp
     seen["read_mark"] = marks
     seen["read_at"] = time.time()
-    seen.setdefault("since", _now_z())
-    _config_sync.write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
+    seen.setdefault("since", K("_now_z")())
+    _config_sync.write_doc(os.path.join(K("_art_dir")(), kc.SEEN), seen)
     return {"taken": taken, "merged": merged}
 
 
@@ -252,15 +271,15 @@ def _newest(url, token, coll, field):
 
 
 def read_calls(url=None, token=None):
-    """CL91: the board read a session starts from, as ArtifactData tool inputs: the posts changed and the comments made
+    """CL91: the board read a session starts from, as Artifact data tool inputs: the posts changed and the comments made
     since this copy last read the Artifact (its first time: since the newest of its git seed), filtered, bounded, to
     files (the guard's one rule). The mark is kept in seen.json: the copy's own writes never move it."""
-    board = artifact_url()
-    url = url or local_board_url()
+    board = K("artifact_url")()
+    url = url or K("local_board_url")()
     token = _config_sync._resolve_board_token(token)
-    d = os.path.join(_art_dir(), "in")
+    d = os.path.join(K("_art_dir")(), "in")
     kc = _board_store
-    seen = kc.seen_read(_art_dir())
+    seen = kc.seen_read(K("_art_dir")())
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     out = []
     for coll, field in (("posts", "updated_at"), ("comments", "created_at")):
@@ -270,20 +289,20 @@ def read_calls(url=None, token=None):
                 since = _newest(url, token, coll, field)
             since = since[:19] + "Z" if since else "2000-01-01T00:00:00Z"
             marks[coll] = since
-        out.append({"action": "query", "url": board, "collection": _art_prefix() + coll,
+        out.append({"action": "query", "url": board, "collection": K("_art_prefix")() + coll,
                     "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     seen["read_mark"] = marks
-    seen.setdefault("since", _now_z())                # what this copy makes from now on is this session's own
-    _config_sync.write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
+    seen.setdefault("since", K("_now_z")())                # what this copy makes from now on is this session's own
+    _config_sync.write_doc(os.path.join(K("_art_dir")(), kc.SEEN), seen)
     return out
 
 
 def read_due():
     """'' when this copy was read from the Artifact in the last kit.artifact.fresh_min minutes (15), else why not.
     Gated by PLATFORM_RULES['stale_gate']; $KIT_STALE_OK=1 reads the copy anyway."""
-    if not _platform_mod.has("board_io", "artifact_mcp") or not artifact_here() or os.environ.get("KIT_STALE_OK"):
+    if not K("_platform_mod").has("board_io", "artifact_mcp") or not K("artifact_here")() or os.environ.get("KIT_STALE_OK"):
         return ""
-    k = _kit_config().get("kit") or {}
+    k = K("_kit_config")().get("kit") or {}
     try:
         # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
         # timestamps; measure_limits.py board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
@@ -291,20 +310,20 @@ def read_due():
     except (TypeError, ValueError):
         cap = 15.0
     try:
-        at = float(_board_store.seen_read(_art_dir()).get("read_at") or 0)
+        at = float(_board_store.seen_read(K("_art_dir")()).get("read_at") or 0)
     except (_config_sync.Conflict, OSError, ValueError):
         at = 0
     if at and (time.time() - at) / 60.0 <= cap:
         return ""
     return "this copy of the Artifact board (%s) was %s" % (
-        artifact_url(), "not read in this container" if not at else "read %d min ago" % ((time.time() - at) / 60))
+        K("artifact_url")(), "not read in this container" if not at else "read %d min ago" % ((time.time() - at) / 60))
 
 
 stale_copy = read_due
 
 
 def mcp_query_of(c):
-    """The same read as the MCP tool `db_query` takes it (a session with no ArtifactData tool; its reply hook saves the
+    """The same read as the MCP tool `db_query` takes it (a session with no Artifact data tool; its reply hook saves the
     documents where out_dir would, board_store.save_mcp_docs), or None for any call but a query."""
     if c.get("action") != "query":
         return None
@@ -320,10 +339,10 @@ def mcp_query_of(c):
 def calls_text(calls, then):
     lines = []
     for c in calls:
-        lines.append("- `ArtifactData` %s" % json.dumps(c, ensure_ascii=False))
+        lines.append("- `%s` %s" % (_board_store.WRITE_TOOL, json.dumps(c, ensure_ascii=False)))
         m = mcp_query_of(c)
         if m:
-            lines.append("  no ArtifactData tool here: `mcp__claude-artifacts__db_query` %s" % json.dumps(m, ensure_ascii=False))
+            lines.append("  no %s tool here: `mcp__claude-artifacts__db_query` %s" % (_board_store.WRITE_TOOL, json.dumps(m, ensure_ascii=False)))
     return "\n".join(lines) + "\n\nThen: %s\n" % then
 
 
@@ -331,7 +350,7 @@ def mark_new_post(pid):
     """The owner, 2026-12-02: a post made here is new: its first write is a create with no read before it (a clash
     with a post already on the Artifact is refused there, and the refusal re-reads that one document)."""
     try:
-        kc, base_dir = _board_store, _art_dir()
+        kc, base_dir = _board_store, K("_art_dir")()
         seen = kc.seen_read(base_dir)
         seen.setdefault("absent", {})[_art_full("posts", pid)] = time.time()
         _config_sync.write_doc(os.path.join(base_dir, kc.SEEN), seen)
@@ -341,16 +360,16 @@ def mark_new_post(pid):
 
 # measured: CB1 on the live board, 2026-12-04: the Artifact refused an `in` filter of 31 values (where_in_too_long)
 ART_IN_MAX = 30       # CB1: the Artifact's `in` filter holds at most 30 values (live board: where_in_too_long)
-# measured: the ArtifactData API refuses a batch of more than 50 writes (its schema: writes maxItems 50)
-ART_BATCH_MAX = 50    # an ArtifactData batch holds at most 50 writes
+# measured: the Artifact data API refuses a batch of more than 50 writes (its schema: writes maxItems 50)
+ART_BATCH_MAX = 50    # an Artifact data batch holds at most 50 writes
 
 
 def _post_plan(pid, seen, url, token, again=False):
     """CL91, one post: what `artifact post` sends for it. {"stop": text} (refused twice: nothing), {"read": call} (its
     version is not known here, or a refusal named none: read that one document first), else {"calls": [...]} (its
     pinned write, possibly none)."""
-    kc, base_dir = _board_store, _art_dir()
-    board, pre = artifact_url(), _art_prefix()
+    kc, base_dir = _board_store, K("_art_dir")()
+    board, pre = K("artifact_url")(), K("_art_prefix")()
     key = _art_full("posts", pid)
     ref = seen["refused"].get(key) or {}
     vrec = seen["versions"].get(key) or {}
@@ -375,14 +394,14 @@ def _post_plan(pid, seen, url, token, again=False):
     asked = float((seen.get("asked") or {}).get(key) or 0)
     if asked and float(seen.get("read_at") or 0) > asked:
         absent = max(absent, float(seen["read_at"]))  # CB1: the shared read was made and did not bring this post
-    if not vrec and not os.path.exists(_base_path("posts", pid)) and absent <= float(ref.get("at") or 0):
+    if not vrec and not os.path.exists(K("_base_path")("posts", pid)) and absent <= float(ref.get("at") or 0):
         # no version known here (a fresh container): read that one document first, never a blind write it refuses
         return {"read": get, "why": "unknown"}
     d = _config_sync._board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
     if not d.get("exists"):
         raise _config_sync.Conflict("no post %s in the local copy" % pid)
     local = d.get("data") or {}
-    base = _read_json(_base_path("posts", pid))
+    base = K("_read_json")(K("_base_path")("posts", pid))
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
         delta.update({k: {"__delete__": True} for k in base if k not in local})
@@ -408,14 +427,14 @@ def _post_plan(pid, seen, url, token, again=False):
 
 def _comment_calls(pids, seen, url, token):
     """CL91: the comments this session made under these posts since its first read, each a create (`set`)."""
-    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
+    board, pre, base_dir = K("artifact_url")(), K("_art_prefix")(), K("_art_dir")()
     since = str(seen.get("since") or "")
     elsewhere = _elsewhere()
     want = set(pids)
     calls = []
     for row in (_config_sync._board_request(url, "db/comments", token=token).get("docs") or []):
         cd, cid = row.get("data") or {}, str(row.get("id") or "")
-        if cd.get("post_id") not in want or os.path.exists(_base_path("comments", cid)) or \
+        if cd.get("post_id") not in want or os.path.exists(K("_base_path")("comments", cid)) or \
                 os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
             continue
         if cid in elsewhere or _art_full("comments", cid) in seen["refused"]:
@@ -436,7 +455,7 @@ def read_calls_for(posts):
     """CB1: the fewest reads that bring these posts' versions: one `query` per 30 posts, filtered on their
     `created_at` (the Artifact filters on a field, never on the document id; a post never changes its created_at),
     and a `get` only for a post with no created_at. posts: [(pid, local fields or None)]."""
-    board, pre, out = artifact_url(), _art_prefix(), os.path.join(_art_dir(), "in")
+    board, pre, out = K("artifact_url")(), K("_art_prefix")(), os.path.join(K("_art_dir")(), "in")
     stamps, gets = [], []
     for pid, local in posts:
         ca = str((local or {}).get("created_at") or "")
@@ -485,13 +504,13 @@ def artifact_posts(pids, url=None, token=None, again=False):
     others' pinned updates go in one `batch` (50 a batch); a comment made here under them stays its own create (a
     refused one never blocks the posts). One post prints as before (CL91). (text, calls)."""
     pids = list(dict.fromkeys(p for p in pids if p))
-    url = url or local_board_url()
-    if not artifact_url():
+    url = url or K("local_board_url")()
+    if not K("artifact_url")():
         raise _config_sync.Conflict("no Artifact board in this repo's config: the local board is the board")
     if not _ensure_local_board(url):
         raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _config_sync._resolve_board_token(token)
-    kc, base_dir = _board_store, _art_dir()
+    kc, base_dir = _board_store, K("_art_dir")()
     seen = kc.seen_read(base_dir)
     _settle_sent(seen)
     if _read_files():
@@ -561,7 +580,7 @@ def artifact_fields(items, url=None, token=None):
     the orchestrator's own fields on parts' posts (a loop decision, a claim, a hold) as ONE fresh read and, right after
     it, ONE narrow `update` of only those fields, pinned to the version that read names. Never the post's other fields
     (the part's stand), never the local copy's version (stale by minutes). items: [(pid, fields, drop)]. (text, calls)."""
-    board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
+    board, pre, base_dir = K("artifact_url")(), K("_art_prefix")(), K("_art_dir")()
     if not board:
         raise _config_sync.Conflict("no Artifact board in this repo's config: the local board is the board")
     items = [(pid, dict(f or {}), tuple(d or ())) for pid, f, d in items if pid]
@@ -584,7 +603,7 @@ def artifact_fields(items, url=None, token=None):
         local = {}
         if url:
             local = {pid: _local_doc(url, token, "posts", pid) for pid, _, _ in items}
-        reads = read_calls_for([(pid, local.get(pid) or _read_json(_base_path("posts", pid)) or {}) for pid, _, _ in items])
+        reads = read_calls_for([(pid, local.get(pid) or K("_read_json")(K("_base_path")("posts", pid)) or {}) for pid, _, _ in items])
     wc = batch_calls(writes)
     if url:                                           # the comments made here under them: their own creates (CB1)
         try:
@@ -612,7 +631,7 @@ def _local_doc(url, token, coll, did):
 def launch_mark(pid, prompt, inline=None):
     """CL30: the mark `kit.py launch --web` leaves for the orchestrator guard (this part's create_session may go out);
     prompt None removes it (the second half, --session-id, ran)."""
-    p = os.path.join(ROOT, ".kit", "run", "launch", pid + ".json")
+    p = os.path.join(K("ROOT"), ".kit", "run", "launch", pid + ".json")
     if prompt is None:
         try:
             os.remove(p)
@@ -635,14 +654,14 @@ _runtime_setup_line = _welcome._runtime_setup_line
 def render_welcome(runtime=None, project=None, board_url=None, memory_dir=None, cmd=None, talk=None):
     return _welcome.render_welcome(
         runtime=runtime, project=project, board_url=board_url, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, device_line_fn=device_line, post_gate_fn=_post_gate,
+        cmd=cmd, talk=talk, device_line_fn=K("device_line"), post_gate_fn=K("_post_gate"),
     )
 
 
 def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=None, cmd=None, talk=None, at=None):
     return _welcome.post_welcome(
         runtime=runtime, url=url, token=token, project=project, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, at=at, device_line_fn=device_line, post_gate_fn=_post_gate,
+        cmd=cmd, talk=talk, at=at, device_line_fn=K("device_line"), post_gate_fn=K("_post_gate"),
         request_fn=_config_sync._board_request,
     )
 
@@ -667,26 +686,26 @@ def _sync_lock(m):
 
 
 def init(m):
-    if _TEST_GUARD:     # CL48: a test run writes a board's git copy under a temp folder only
-        _TEST_GUARD.check_path(m, "to a board's git copy")
+    if K("_TEST_GUARD"):     # CL48: a test run writes a board's git copy under a temp folder only
+        K("_TEST_GUARD").check_path(m, "to a board's git copy")
     if os.path.exists(os.path.join(m, ".git")):
-        br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip() or BRANCH
+        br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip() or K("BRANCH")
         return "init: mirror already exists at %s (branch %s). Next: python3 -I .kit/kit.py sync-db --commit" % (m, br)
-    subprocess.run(["git", "-C", ROOT, "fetch", "origin", BRANCH], capture_output=True)
-    has = subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "origin/" + BRANCH], capture_output=True).returncode == 0
+    _common.git("fetch", "origin", K("BRANCH"), cwd=K("ROOT"), text=False, timeout=None)
+    has = _common.git("rev-parse", "--verify", "origin/" + K("BRANCH"), cwd=K("ROOT"), text=False, timeout=None).returncode == 0
     if has:
-        r = subprocess.run(["git", "-C", ROOT, "worktree", "add", "-B", BRANCH, m, "origin/" + BRANCH], capture_output=True, text=True)
-        src = "origin/" + BRANCH
-    elif subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "--quiet", "refs/heads/" + BRANCH], capture_output=True).returncode == 0:
-        r = subprocess.run(["git", "-C", ROOT, "worktree", "add", m, BRANCH], capture_output=True, text=True)     # made here, never pushed
-        src = "the local branch " + BRANCH
+        r = _common.git("worktree", "add", "-B", K("BRANCH"), m, "origin/" + K("BRANCH"), cwd=K("ROOT"), timeout=None)
+        src = "origin/" + K("BRANCH")
+    elif _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + K("BRANCH"), cwd=K("ROOT"), text=False, timeout=None).returncode == 0:
+        r = _common.git("worktree", "add", m, K("BRANCH"), cwd=K("ROOT"), timeout=None)     # made here, never pushed
+        src = "the local branch " + K("BRANCH")
     else:
-        r = subprocess.run(["git", "-C", ROOT, "worktree", "add", "--orphan", "-b", BRANCH, m], capture_output=True, text=True)
-        src = "new orphan branch " + BRANCH
+        r = _common.git("worktree", "add", "--orphan", "-b", K("BRANCH"), m, cwd=K("ROOT"), timeout=None)
+        src = "new orphan branch " + K("BRANCH")
         if r.returncode != 0:                                 # git before 2.42 has no --orphan here (Debian 12: 2.39)
-            for c in (["-C", ROOT, "worktree", "add", "--detach", "--no-checkout", m, "HEAD"],
-                      ["-C", m, "symbolic-ref", "HEAD", "refs/heads/" + BRANCH], ["-C", m, "read-tree", "--empty"]):
-                r = subprocess.run(["git"] + c, capture_output=True, text=True)
+            for cwd, c in ((K("ROOT"), ["worktree", "add", "--detach", "--no-checkout", m, "HEAD"]),
+                           (m, ["symbolic-ref", "HEAD", "refs/heads/" + K("BRANCH")]), (m, ["read-tree", "--empty"])):
+                r = _common.git(*c, cwd=cwd, timeout=None)
                 if r.returncode != 0:
                     break
     if r.returncode != 0:
@@ -703,9 +722,9 @@ def add_repo_allowed(root=None):
     """(needs it, has it): a project with Claude Code settings and an attached board (portfolio, an Artifact board, or
     a kit repo) needs mcp__claude-code-remote__add_repo in .claude/settings.json permissions.allow, else auto mode's
     classifier refuses add_repo ("Unauthorized Access") in every web session it starts."""
-    root = root or ROOT
-    st = _read_json(os.path.join(root, ".claude", "settings.json"))
-    cfg = _read_json(os.path.join(root, ".kit", "config.json")) or {}
+    root = root or K("ROOT")
+    st = K("_read_json")(os.path.join(root, ".claude", "settings.json"))
+    cfg = K("_read_json")(os.path.join(root, ".kit", "config.json")) or {}
     kit = cfg.get("kit") or {}
     attached = bool(cfg.get("portfolio") or (kit.get("artifact") or {}).get("url")
                     or os.path.isfile(os.path.join(root, "install.py")))
@@ -720,14 +739,14 @@ WEB_ENV_POST = "KIT-web-env"
 
 def web_env(cfg=None):
     """CL39: kit.web_env from .kit/config.json ({} when the project does not manage several repos on the web)."""
-    we = ((cfg if cfg is not None else _kit_config()).get("kit") or {}).get("web_env") or {}
+    we = ((cfg if cfg is not None else K("_kit_config")()).get("kit") or {}).get("web_env") or {}
     return we if we.get("on", True) and we else {}
 
 
 def web_env_call(we, cfg=None):
     """The create_environment call the orchestrator makes once, on the owner's Like (never in chat)."""
-    cfg = cfg if cfg is not None else _kit_config()
-    return {"name": we.get("name") or _slug(cfg.get("project") or "project"), "scope": "personal",
+    cfg = cfg if cfg is not None else K("_kit_config")()
+    return {"name": we.get("name") or K("_slug")(cfg.get("project") or "project"), "scope": "personal",
             "reason": "One environment holding every repo of %s, its hooks installed at user level."
                       % (cfg.get("project") or "the project"),
             "repositories": list(we.get("repos") or []), "setup_script": we.get("setup_script") or "",
@@ -744,7 +763,7 @@ def web_env_state(posts=None, comments=None, cfg=None):
                          "(`environment_id`), its setup script installs the hooks at user level; nobody calls add_repo."
                          % (we["environment_id"], ", ".join(we.get("repos") or [])))
     if posts is None:
-        posts, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"))
+        posts, comments = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"))
     if WEB_ENV_POST not in (posts or {}):
         return "unasked", ("Web environment for %s not created yet: post the question once, `python3 -I .kit/kit.py "
                            "web-env ask` (the owner's Like on it is the go; never ask in chat)."
@@ -759,8 +778,8 @@ def web_env_state(posts=None, comments=None, cfg=None):
 
 def web_env_cmd(action=None, env_id=None):
     """`kit.py web-env [ask] [--id env_...]`. Returns (text, rc)."""
-    p = os.path.join(ROOT, ".kit", "config.json")
-    cfg = _read_json(p) or {}
+    p = os.path.join(K("ROOT"), ".kit", "config.json")
+    cfg = K("_read_json")(p) or {}
     we = web_env(cfg)
     if not we:
         return ("web-env: this project does not manage several repos on the web (kit.web_env is off): "
@@ -788,8 +807,8 @@ def web_env_cmd(action=None, env_id=None):
                 "- scope: personal; this session stays where it is (`switch_session: none`)."]
         doc = {"title": "Create the web environment holding %s?" % ", ".join(call["repositories"]),
                "kind": "question", "column": "question", "status": "open", "from": "kit web-env",
-               "default": "Like: create it", "body": "\n".join(body), "posted_at": _now_z(), "created_at": _now_z()}
-        ok = _board_write("set", "posts", WEB_ENV_POST, doc)
+               "default": "Like: create it", "body": "\n".join(body), "posted_at": K("_now_z")(), "created_at": K("_now_z")()}
+        ok = K("_board_write")("set", "posts", WEB_ENV_POST, doc)
         return ("web-env: question posted as %s (with an Artifact board: `kit.py artifact post %s`); the owner's Like is "
                 "the go." % (WEB_ENV_POST, WEB_ENV_POST) if ok else "web-env: could not write post %s (no board here?)" % WEB_ENV_POST), (0 if ok else 1)
     state, text = web_env_state(cfg=cfg)
@@ -804,7 +823,7 @@ def web_env_cmd(action=None, env_id=None):
 def attach_repo(spec, root=None, clone=True):
     """`kit.py attach <owner/repo>`: the add_repo call to make, a clone next to this project, the register_repo_root
     call, and the repo recorded in .kit/config.json portfolio. Returns (text, rc)."""
-    root = root or ROOT
+    root = root or K("ROOT")
     m_ = re.match(r"^(?:https?://github\.com/)?([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$", spec.strip())
     if not m_:
         return "attach: name the repo as owner/repo (got %r)" % spec, 2
@@ -818,8 +837,7 @@ def attach_repo(spec, root=None, clone=True):
                    "from the kit, commit it, and start a NEW session (a running one never rereads its settings)" % ADD_REPO_RULE)
     if not os.path.isdir(os.path.join(dest, ".git")):
         if clone:
-            r = subprocess.run(["git", "clone", "-q", "https://github.com/%s.git" % gh, dest],
-                               capture_output=True, text=True, timeout=600)
+            r = _common.git("clone", "-q", "https://github.com/%s.git" % gh, dest, cwd=os.getcwd(), timeout=600)
             ok = r.returncode == 0
         else:
             ok = False
@@ -834,7 +852,7 @@ def attach_repo(spec, root=None, clone=True):
     else:
         out.append("clone: %s (already there)" % dest)
     p = os.path.join(root, ".kit", "config.json")
-    cfg = _read_json(p)
+    cfg = K("_read_json")(p)
     if cfg is None:
         return "\n".join(out + ["attach: no .kit/config.json in %s (install the kit first)" % root]), 2
     port = cfg.setdefault("portfolio", [])

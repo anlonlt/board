@@ -18,6 +18,7 @@ from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import resume_cmd as _resume_cmd
 from kitcore import config_sync as _config_sync
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -468,7 +469,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
         if isinstance(cs, dict):
             cs["source_revision"] = inline["trunk"]
             cs["prompt"] = _inline_prompt(cs.get("prompt") or "", rel, inline["text"])
-            K("launch_mark")(pid, cs["prompt"], inline=rel)      # the orchestrator guard lets out this very text and no other
+            _artifact.launch_mark(pid, cs["prompt"], inline=rel)      # the orchestrator guard lets out this very text and no other
     # the post on the Artifact (repos/<id>/posts) and this copy of it: one board update, pinned to the version
     # the last pull saw, so the board shows the launch (the orchestrator guard lets this file through)
     fields = {"status": "in progress", "session_id": res.get("session_id"), "branch": res.get("branch"),

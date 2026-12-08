@@ -14,6 +14,7 @@ from kitcore import redo as _redo
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -172,8 +173,8 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     out = {"ok": True, "post": pid, "data": data}
     if push and K("artifact_here")():
         try:
-            out["post_calls"] = (K("artifact_fields")([(pid, fields, drop)], url=url, token=token)[0] if narrow else
-                                 K("artifact_post")(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
+            out["post_calls"] = (_artifact.artifact_fields([(pid, fields, drop)], url=url, token=token)[0] if narrow else
+                                 _artifact.artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
     return out
@@ -233,7 +234,7 @@ def claim_many(pids, url=None, token=None):
     if done and K("artifact_here")():
         try:
             # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
-            calls = K("artifact_fields")([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
+            calls = _artifact.artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
                                     url=url, token=token)[0]
         except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
             for r in rs:

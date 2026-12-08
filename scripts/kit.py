@@ -129,6 +129,7 @@ from kitcore import sessions as _sessions  # noqa: E402  (P3.4b: a former piece,
 from kitcore import config_sync as _config_sync  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import compact as _compact  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import board_facts as _board_facts  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import artifact as _artifact  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -161,7 +162,6 @@ def configure(path):
 # P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
 PIECES = (
     "board_git",
-    "artifact",
     "posts",
     "steps",
     "index",
@@ -175,7 +175,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

@@ -13,6 +13,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -75,7 +76,7 @@ def memory_replace(winner, loser):
     either side). A lesson leaves its file (the installed .kit/lessons.md keeps its text but `all_lessons` skips it)."""
     if not winner or not loser or winner == loser:
         return {"error": "replace needs two different ids: the one that wins, then the one that goes"}
-    led, mdir = _load_ledger_mod(), K("_resolve_memory_dir")()
+    led, mdir = _load_ledger_mod(), _artifact._resolve_memory_dir()
     ledger_ids = {e["id"] for e in led.load_entries(mdir)} if led else set()
     lessons = {x["id"] for x in _resume_delta.all_lessons()}
     if winner not in ledger_ids | lessons:
@@ -98,7 +99,7 @@ def memory_replace(winner, loser):
         installed = os.path.normpath(p) == os.path.normpath(os.path.join(K("ROOT"), ".kit", "lessons.md")) and not _doctor._is_kit_source_repo(K("ROOT"))
         rest = lines[:i] + lines[j:]
         if not installed and not any(l.strip() for l in rest) and \
-                os.path.realpath(p).startswith(os.path.realpath(K("_resolve_memory_dir")()) + os.sep):
+                os.path.realpath(p).startswith(os.path.realpath(_artifact._resolve_memory_dir()) + os.sep):
             os.remove(p)                                             # a memory file that held only it
         elif not installed:                                          # the kit's update would put it back: the archive hides it
             _write_lines(p, rest)
@@ -154,7 +155,7 @@ def memory_items():
     led = _load_ledger_mod()
     if led:
         out += [dict(i, kind="ledger", source=os.path.relpath(i["source"], K("ROOT")) if i["source"] else "")
-                for i in led.entry_items(led.load_entries(K("_resolve_memory_dir")(), kit_root=K("ROOT")))]
+                for i in led.entry_items(led.load_entries(_artifact._resolve_memory_dir(), kit_root=K("ROOT")))]
     return out
 
 
@@ -166,7 +167,7 @@ def _guide_paths():
            if os.sep + "prompts" + os.sep not in p and os.sep + "posts" + os.sep not in p]
     kit_dir = os.path.join(K("ROOT"), "kit") if _doctor._is_kit_source_repo(K("ROOT")) else os.path.join(K("ROOT"), ".kit")
     ps += glob.glob(os.path.join(kit_dir, "*.md")) + glob.glob(os.path.join(kit_dir, "skills", "**", "*.md"), recursive=True)
-    mdir = K("_resolve_memory_dir")()
+    mdir = _artifact._resolve_memory_dir()
     ps += [p for p in glob.glob(os.path.join(mdir, "**", "*.md"), recursive=True) if os.sep + "archive" + os.sep not in p]
     return sorted(set(ps))
 
@@ -210,7 +211,7 @@ def memory_keep(eid):
         return {"ok": True, "entry": eid, "confirmed": today} if _set_lesson_key(eid, "confirmed", today) else \
             {"error": "%s: its file was not found" % eid}
     led = _load_ledger_mod()
-    return led.keep(K("_resolve_memory_dir")(), eid) if led else {"error": "ledger.py not found"}
+    return led.keep(_artifact._resolve_memory_dir(), eid) if led else {"error": "ledger.py not found"}
 
 
 def memory_review_post(days=None, db_path=None):
@@ -441,7 +442,7 @@ def _launch_workflow():
 def principles_for(role, train=None):
     """The hook point a principles file plugs into (CL32; its format and flow are CL34's): lines of
     <memory>/principles.md whose `scope:` is all, this role, or this train. No file: nothing."""
-    p = os.path.join(K("_resolve_memory_dir")(), "principles.md")
+    p = os.path.join(_artifact._resolve_memory_dir(), "principles.md")
     try:
         with open(p, encoding="utf-8") as fh:
             lines = [l.rstrip() for l in fh if l.strip().startswith(("-", "*"))]
@@ -490,7 +491,7 @@ def scan_fix_commits(since=None, root=None):
     named, unnamed = led.commit_fixes(r.stdout)
     rec = []
     for sha, kind, subject in named:
-        res = led.record_fix(K("_resolve_memory_dir")(), kind, subject, "commit " + sha[:9])
+        res = led.record_fix(_artifact._resolve_memory_dir(), kind, subject, "commit " + sha[:9])
         if res.get("error"):
             return res
         if not res.get("existing"):
@@ -589,7 +590,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "theme_state"):
         return {"error": "ledger.py has no theme states (an old copy)"}
-    mdir, th = K("_resolve_memory_dir")(), led.kind_key(theme)
+    mdir, th = _artifact._resolve_memory_dir(), led.kind_key(theme)
     if not th:
         return {"error": "design needs the kind: `kit.py ledger design \"<kind>\" --post <step>`"}
     if not post:
@@ -646,7 +647,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "route_plan"):
         return {"error": "ledger.py has no routing (an old copy)"}
-    mdir = K("_resolve_memory_dir")()
+    mdir = _artifact._resolve_memory_dir()
     c = led.routing_counter(mdir, now=now)
     if not c["due"] and not force:
         return {"due": "", "themes": [], "line": "route: not due (%d new, 0 repeats, 0 owner rules since %s)"
@@ -751,7 +752,7 @@ def _principle_lines(role, train=None, files=None):
     lines = []
     led = _load_ledger_mod()
     if led is not None:
-        lines.extend(led.format_resume(K("_resolve_memory_dir")(), role, train=train, files=files, kit_root=K("ROOT")))
+        lines.extend(led.format_resume(_artifact._resolve_memory_dir(), role, train=train, files=files, kit_root=K("ROOT")))
     pr = principles_for(role, train)
     if pr:
         lines += ["", "## Principles (scope: all, %s%s)" % (role, (", " + train) if train else "")] + pr

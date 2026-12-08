@@ -20,6 +20,7 @@ from kitcore import launch as _launch
 from kitcore import review as _review
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -300,7 +301,7 @@ def facts_lines(changes, post=None, written=True):
     out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], K("_short")(c["from"], 30) or "-", K("_short")(c["to"], 110),
                                        "" if c["ok"] is not False else " (the board did not take it)") for c in changes]
     if K("artifact_url")():
-        post = post or K("artifact_post")
+        post = post or _artifact.artifact_post
         calls = []
         for c in changes:
             if c["post"] == "-" or c["ok"] is None and not c.get("state"):

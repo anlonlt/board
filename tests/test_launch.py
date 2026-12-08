@@ -135,11 +135,11 @@ class AttachedBoardFromConfig(Base):
         (d / "cl99-launch-me.json").write_text(json.dumps(POST))
         (self.tmp / "art" / "seen.json").write_text(json.dumps({"versions": {
             "repos/board/posts/cl99-launch-me": {"version": 5, "at": time.time()}}}))   # what the hook kept from the reply
-        r = k.artifact_ingest(url=self.url, token=TOKEN)
+        r = k._artifact.artifact_ingest(url=self.url, token=TOKEN)
         self.assertEqual(r["taken"], 1)
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["part"], "CL99")
         self.local("posts/cl99-launch-me", dict(POST, status="in progress"))
-        txt, calls = k.artifact_post("cl99-launch-me", url=self.url, token=TOKEN)
+        txt, calls = k._artifact.artifact_post("cl99-launch-me", url=self.url, token=TOKEN)
         self.assertEqual([(c["action"], c["collection"], c["doc_id"], c.get("if_version")) for c in calls],
                          [("update", "repos/board/posts", "cl99-launch-me", 5)])
         self.assertEqual(calls[0]["url"], ART_URL)

@@ -23,6 +23,7 @@ from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
+from kitcore import artifact as _artifact
 
 
 def my_session_ids(p=None, session=None):
@@ -391,7 +392,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                       "why": "", "ok": False}]
         out.append(K("resume")(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
         out += _board_facts.facts_lines(facts, written=False)
-        st, txt = K("web_env_state")(posts, comments)
+        st, txt = _artifact.web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
         nl = _board_facts.land_lines(posts)
@@ -421,7 +422,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if ml:
             out += ["", ml]
         try:                                          # EM1: the entries no check closes, counted by theme
-            ol = _resume_delta._led_call("open_lines", K("_resolve_memory_dir")(), kit_root=K("ROOT"), steps=_memory.design_steps(db_path), root=K("ROOT")) or []
+            ol = _resume_delta._led_call("open_lines", _artifact._resolve_memory_dir(), kit_root=K("ROOT"), steps=_memory.design_steps(db_path), root=K("ROOT")) or []
         except Exception as e:  # noqa: BLE001 - a broken ledger is said, never hidden
             ol = ["- the ledger's open entries could not be counted: %s" % e]
         if ol:
@@ -429,7 +430,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if then:
             out += ["", "## His rules and decisions with no check yet (plan each check now)"] + then[:8]
         out += _memory._principle_lines("orchestrator")
-        pref = os.path.join(K("_resolve_memory_dir")(), "preferences.md")
+        pref = os.path.join(_artifact._resolve_memory_dir(), "preferences.md")
         if os.path.isfile(pref):
             with open(pref, encoding="utf-8") as fh:
                 out += ["", "## The owner's preferences (%s)" % os.path.relpath(pref, K("ROOT")), fh.read().strip()]

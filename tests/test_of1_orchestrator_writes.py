@@ -95,7 +95,7 @@ class Orch(tbw.Role):
             between()
         w = json.loads(json.dumps(writes[0]))
         for x in ([w] if w["action"] == "update" else w["writes"]):
-            self.case.assertEqual(x["if_version"], kit.OF1_PIN % x["doc_id"])      # the one value it fills in
+            self.case.assertEqual(x["if_version"], kit._artifact.OF1_PIN % x["doc_id"])      # the one value it fills in
             x["if_version"] = versions[x["doc_id"]]
         return self.make(w), w
 

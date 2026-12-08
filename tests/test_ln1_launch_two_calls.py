@@ -123,7 +123,7 @@ class TwoCalls(tl.Base):
         k._launch.launch(pid, url=self.url, token=TOKEN, session_id="session_01PART", recorded=True)
         self.assertEqual(order[-1], ("git", False))
         # the part's container: its base is the older Artifact post (tl.POST), its copy the newer git one
-        txt, calls = k.artifact_post(pid, url=self.url, token=TOKEN)
+        txt, calls = k._artifact.artifact_post(pid, url=self.url, token=TOKEN)
         self.assertEqual([c["action"] for c in calls], ["update"], txt)
         sent = json.loads(Path(calls[0]["file_path"]).read_text())
         for f in ("status", "launched_at", "branch", "session_id"):
@@ -137,7 +137,7 @@ class TwoCalls(tl.Base):
         d = Path(k._art_dir()) / "in" / "repos" / "board" / "posts"
         d.mkdir(parents=True, exist_ok=True)
         (d / (pid + ".json")).write_text(json.dumps(dict(tl.POST, updated_at="2026-11-23T00:00:01Z")))
-        k.artifact_ingest(url=self.url, token=TOKEN)
+        k._artifact.artifact_ingest(url=self.url, token=TOKEN)
         post = self.local("posts/" + pid)["data"]
         self.assertEqual((post["status"], post["session_id"]), ("in progress", "session_01PART"))
         self.assertTrue(post.get("launched_at"))

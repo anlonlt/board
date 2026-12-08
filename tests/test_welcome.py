@@ -79,7 +79,7 @@ class TestWelcomeRender(unittest.TestCase):
         }
         for rt, needles in expectations.items():
             with self.subTest(runtime=rt):
-                text = kit.render_welcome(
+                text = kit._artifact.render_welcome(
                     runtime=rt,
                     project="DemoApp",
                     board_url="http://127.0.0.1:8765",
@@ -114,7 +114,7 @@ class TestWelcomeRender(unittest.TestCase):
 
     def test_unsupported_runtime_raises(self):
         with self.assertRaises(ValueError):
-            kit.render_welcome(runtime="unknown-rt")
+            kit._artifact.render_welcome(runtime="unknown-rt")
 
 
 class TestWelcomePostIntegration(unittest.TestCase):

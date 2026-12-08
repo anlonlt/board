@@ -150,13 +150,13 @@ class Session(unittest.TestCase):
         return not err
 
     def post(self, pid=PID, again=False):
-        txt, calls = kit.artifact_post(pid, url=self.url, token=TOKEN, again=again)
+        txt, calls = kit._artifact.artifact_post(pid, url=self.url, token=TOKEN, again=again)
         return txt, [self.make(c) for c in calls], calls
 
     def read(self):
-        for c in kit.read_calls(url=self.url, token=TOKEN):
+        for c in kit._artifact.read_calls(url=self.url, token=TOKEN):
             self.make(c)
-        return kit.artifact_ingest(url=self.url, token=TOKEN)
+        return kit._artifact.artifact_ingest(url=self.url, token=TOKEN)
 
     def started(self, data):
         """The post on the Artifact (the orchestrator made it) and in git; the session's first read takes it in."""
@@ -210,7 +210,7 @@ class NoSyncLayer(Session):
         and a write; a clash with a post already on the Artifact is refused there and re-read, never overwritten."""
         self.read()
         self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
-        kit.mark_new_post(PID)
+        kit._artifact.mark_new_post(PID)
         txt, ok, calls = self.post()
         self.assertEqual(ok, [True], txt)
         self.assertEqual([(c["action"], c["doc_id"], c.get("if_version")) for c in calls], [("set", PID, None)])
@@ -222,10 +222,10 @@ class NoSyncLayer(Session):
         left = self.art / "in" / "repos" / "board" / "kit_docs" / "_index.json"
         left.parent.mkdir(parents=True)
         left.write_text("{}")
-        self.assertEqual(kit.artifact_ingest(url=self.url, token=TOKEN), {"taken": 0, "merged": 0})
-        self.assertIn("not read in this container", kit.read_due())
+        self.assertEqual(kit._artifact.artifact_ingest(url=self.url, token=TOKEN), {"taken": 0, "merged": 0})
+        self.assertIn("not read in this container", kit._artifact.read_due())
         self.read()                                                                  # an empty board: two empty answers
-        self.assertEqual(kit.read_due(), "")
+        self.assertEqual(kit._artifact.read_due(), "")
 
     def test_I2_pinned_write_after_another_sessions_write_rereads_and_lands(self):
         """I2: the orchestrator wrote my post since my read: my pinned write is refused, the kit re-reads that one

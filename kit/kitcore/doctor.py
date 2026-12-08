@@ -16,6 +16,7 @@ from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
+from kitcore import artifact as _artifact
 
 
 def _is_kit_source_repo(root):
@@ -290,25 +291,25 @@ def doctor(m, db_path=None, fix=False, root=None):
             issues.append("mirror branch is %r, expected %r" % (br, K("BRANCH")))
     else:
         lines.append("mirror: not initialized at %s (run: python3 -I .kit/kit.py init)" % m)
-    need, has = K("add_repo_allowed")(root)
+    need, has = _artifact.add_repo_allowed(root)
     if need:
         if not has and fix:
             s_path = os.path.join(root, ".claude", "settings.json")
             s = _read_json_file(s_path)
             allow = s.setdefault("permissions", {}).setdefault("allow", [])
-            if K("ADD_REPO_RULE") not in allow:
-                allow.append(K("ADD_REPO_RULE"))
+            if _artifact.ADD_REPO_RULE not in allow:
+                allow.append(_artifact.ADD_REPO_RULE)
             os.makedirs(os.path.dirname(s_path), exist_ok=True)
             with open(s_path, "w", encoding="utf-8") as fh:
                 json.dump(s, fh, indent=2, ensure_ascii=False)
                 fh.write("\n")
             has = True
-            lines.append("add_repo: FIXED (added %s to .claude/settings.json)" % K("ADD_REPO_RULE"))
+            lines.append("add_repo: FIXED (added %s to .claude/settings.json)" % _artifact.ADD_REPO_RULE)
         else:
             lines.append("add_repo: %s" % ("allowed" if has else "NOT allowed in .claude/settings.json permissions.allow"))
         if not has:
             issues.append("%s missing from .claude/settings.json permissions.allow: web sessions cannot attach repos "
-                          "(install.py --update or `kit.py doctor --fix` adds it; start a new session after)" % K("ADD_REPO_RULE"))
+                          "(install.py --update or `kit.py doctor --fix` adds it; start a new session after)" % _artifact.ADD_REPO_RULE)
     _doctor_hook_parity(root, issues, lines, fix=fix)
     _doctor_conflicts(root, issues, lines)
     _doctor_portfolio_and_sync(root, issues, lines, fix=fix)

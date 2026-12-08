@@ -148,10 +148,10 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             kit._art_dir = lambda: d                          # never read here: on the web, a read comes first
             with computer():
-                self.assertEqual(kit.stale_copy(), "")
+                self.assertEqual(kit._artifact.stale_copy(), "")
             with mock.patch.dict(os.environ, WEB):
                 os.environ.pop("KIT_STALE_OK", None)
-                self.assertIn("not read in this container", kit.stale_copy())
+                self.assertIn("not read in this container", kit._artifact.stale_copy())
 
     def test_artifact_here_is_none_on_a_computer(self):
         kit = load_kit()
@@ -209,11 +209,11 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
 
     def test_keep_newer_rules(self):
         kit = load_kit()
-        out = kit.keep_newer(ARTIFACT["cl43"], LOCAL["cl43"])
+        out = kit._artifact.keep_newer(ARTIFACT["cl43"], LOCAL["cl43"])
         self.assertEqual((out["status"], out["column"], out["verdict"]), ("complete", "done", "shipped"))
         self.assertEqual(out["only_there"], 1)                  # a field this copy lacks is taken
         newer_there = dict(LOCAL["cl32"], status="in progress", updated_at="2026-11-27T00:00:00Z", note="n")
-        out = kit.keep_newer(newer_there, LOCAL["cl32"])
+        out = kit._artifact.keep_newer(newer_there, LOCAL["cl32"])
         self.assertEqual((out["note"], out["status"]), ("n", "complete"))   # newer there, but a status never lowered
 
     def test_an_older_artifact_loaded_over_a_newer_local_board_changes_nothing(self):
@@ -235,7 +235,7 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
             return {}
 
         with tempfile.TemporaryDirectory() as d:
-            kit._ensure_local_board = lambda url: True
+            kit._artifact._ensure_local_board = lambda url: True
             kit._config_sync._resolve_board_token = lambda t: "t"
             kit._config_sync._board_request = req
             kit._art_dir = lambda: os.path.join(d, "art")
@@ -245,7 +245,7 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
             for did, doc in ARTIFACT.items():
                 write(os.path.join(in_dir, "repos", "board", "posts", did + ".json"), doc)
             kit._art_prefix = lambda: "repos/board/"
-            kit.artifact_ingest(url="http://127.0.0.1:1", in_dir=in_dir)
+            kit._artifact.artifact_ingest(url="http://127.0.0.1:1", in_dir=in_dir)
         for did, doc in LOCAL.items():
             for k, v in doc.items():
                 self.assertEqual(board[did][k], v, "%s.%s went back" % (did, k))

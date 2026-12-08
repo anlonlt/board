@@ -190,7 +190,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
     if dry_run or not plan:
         return {"trains": plan, "written": 0}
     url = url or local_board_url()
-    if not _ensure_local_board(url):
+    if not _artifact._ensure_local_board(url):
         raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
     token = _config_sync._resolve_board_token(token)
     n = 0
@@ -200,7 +200,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
                 n += 1
     out = {"trains": plan, "written": n}
     if artifact_here():
-        out["push"] = artifact_posts([pid for ids in plan.values() for pid in ids], url=url, token=token)[0]   # CB1
+        out["push"] = _artifact.artifact_posts([pid for ids in plan.values() for pid in ids], url=url, token=token)[0]   # CB1
     return out
 
 
@@ -552,7 +552,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("## Attached board %s%s" % (b["id"], (" (%s)" % b["github"]) if b.get("github") else ""))
         out.append("Read from %s." % b["source"] + ("" if b.get("clone") else
                    (" No clone here: %s is not in this session's environment; the orchestrator starts in the one holding "
-                    "every repo (`kit.py web-env`)." % (b.get("github") or b["id"])) if web_env() else
+                    "every repo (`kit.py web-env`)." % (b.get("github") or b["id"])) if _artifact.web_env() else
                    " No clone here: clone %s next to this repo (`kit.py web-env` on the web: one environment holding "
                    "every repo), run resume again." % (b.get("github") or b["id"])))
         lines, n = _board_facts._train_lines(b["posts"], alive, h="###", board=b)

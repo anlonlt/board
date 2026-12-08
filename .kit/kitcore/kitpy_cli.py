@@ -21,7 +21,7 @@ def main(argv=None):
             print("kit.py usage: .kit/usage.py is missing (install.py --update puts it there)")
             return 1
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
-    ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
+    ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, _artifact.WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {
@@ -41,7 +41,7 @@ def main(argv=None):
     elif os.path.exists(os.path.join(ROOT, ".kit", "config.json")):  # an installed kit: <project>/.kit/kit.py
         configure(os.path.join(ROOT, ".kit", "config.json"))
     if a.cmd != "fresh" and not getattr(a, "db", None) and _platform_mod.has("board_io", "artifact_mcp"):
-        board_up("kit.py " + str(a.cmd))
+        _artifact.board_up("kit.py " + str(a.cmd))
     if a.cmd == "fresh":
         sess = a.session
         if not sess and not sys.stdin.isatty():      # a SessionStart line of its own: Claude Code's payload on stdin
@@ -104,21 +104,21 @@ def main(argv=None):
     if a.cmd in _config_sync.STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
         # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
         # the one board read to make (filtered, bounded, to files), and this command again
-        if artifact_here() and _read_files():
+        if artifact_here() and _artifact._read_files():
             with contextlib.suppress(_config_sync.Conflict, OSError, ValueError, urllib.error.URLError):
-                artifact_ingest()
-        why = stale_copy()
+                _artifact.artifact_ingest()
+        why = _artifact.stale_copy()
         if why:
             if a.cmd == "resume" and getattr(a, "role", "") == "part" and getattr(a, "post", None):
                 # a part starts before its board is read here: its task is in git, and how to read the board is in how it works
                 print("\n".join(part_prompt(a.post, {})) + "\n\n## The board here")
             try:
-                calls = read_calls()
+                calls = _artifact.read_calls()
             except Exception:
                 calls = []
             print("READ FIRST: %s. Make these %d ArtifactData call(s), exactly as printed (filtered, to files):\n" % (
                 why, len(calls)))
-            print(calls_text(calls, "this command again (it takes what they saved into the local copy; "
+            print(_artifact.calls_text(calls, "this command again (it takes what they saved into the local copy; "
                                     "KIT_STALE_OK=1 reads the old copy anyway)."), end="")
             return 3
     if a.cmd == "resume":
@@ -131,13 +131,13 @@ def main(argv=None):
                 "- " + x for x in bad) if bad else "every open step agrees with git"))
             return 1 if bad else 0
     if a.cmd == "init":
-        msg = init(m); print(msg)
+        msg = _artifact.init(m); print(msg)
         return 1 if msg.startswith("FAILED") else 0
     if a.cmd == "push":
         r = _common.git("push", "-u", "origin", BRANCH, cwd=m)
         print((r.stdout + r.stderr).strip() or "pushed"); return r.returncode
     if a.cmd == "sync":
-        with _sync_lock(m):
+        with _artifact._sync_lock(m):
             r = _config_sync.sync(m, a.dir, a.at, a.full)
             print("sync %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((a.at,) + r))
             if a.commit:
@@ -159,7 +159,7 @@ def main(argv=None):
         return 0                                   # never blocks the caller on the network; the line says it
     if a.cmd == "sync-db":
         at_val = a.at or _config_sync.zstamp(datetime.now(timezone.utc))
-        with _sync_lock(m):
+        with _artifact._sync_lock(m):
             r = _config_sync.sync_db(m, db_path=a.db, at=at_val, full=a.full, with_blobs=a.with_blobs, no_cards=a.no_cards)
             print("sync-db %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((at_val,) + r))
             if a.commit:
@@ -217,11 +217,11 @@ def main(argv=None):
         print(out)
         return rc
     if a.cmd == "web-env":
-        out, rc = web_env_cmd(a.action, a.env_id)
+        out, rc = _artifact.web_env_cmd(a.action, a.env_id)
         print(out)
         return rc
     if a.cmd == "attach":
-        out, rc = attach_repo(a.repo, clone=not a.no_clone)
+        out, rc = _artifact.attach_repo(a.repo, clone=not a.no_clone)
         print(out)
         return rc
     if a.cmd == "doctor":
@@ -233,7 +233,7 @@ def main(argv=None):
         if led is None:
             print(json.dumps({"error": "ledger.py not found in .kit/ or kit/"}))
             return 1
-        mdir = _resolve_memory_dir()
+        mdir = _artifact._resolve_memory_dir()
         if a.action == "init":
             res = led.init_ledger(mdir)
         elif a.action == "show":
@@ -426,7 +426,7 @@ def main(argv=None):
         if not res.get("error") and a.status == "done" and artifact_here() and not a.db:
             # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
             try:
-                print(artifact_post(a.post)[0], end="")
+                print(_artifact.artifact_post(a.post)[0], end="")
             except Exception as e:  # noqa: BLE001 - said, never silent
                 print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         return 1 if res.get("error") else 0
@@ -465,7 +465,7 @@ def main(argv=None):
         if artifact_here() and not a.db:
             # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
             try:
-                print("\n" + artifact_post(a.post)[0], end="")
+                print("\n" + _artifact.artifact_post(a.post)[0], end="")
             except Exception as e:  # noqa: BLE001 - said, never silent
                 print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         if rc == 0:
@@ -509,16 +509,16 @@ def main(argv=None):
                 if not a.args:
                     print("kit.py artifact post <post id>... [--again]")
                     return 2
-                txt, _ = artifact_posts(a.args, url=a.board_url, token=a.token, again=a.again)   # CB1: one batch
+                txt, _ = _artifact.artifact_posts(a.args, url=a.board_url, token=a.token, again=a.again)   # CB1: one batch
                 print(txt, end="")
                 return 1 if txt.startswith("REFUSED TWICE") else 0
             if a.action == "read":
-                if _read_files():
-                    r = artifact_ingest(url=a.board_url, token=a.token)
+                if _artifact._read_files():
+                    r = _artifact.artifact_ingest(url=a.board_url, token=a.token)
                     print("Read into the local copy: %d taken, %d merged field by field (changed here too)." % (
                         r["taken"], r["merged"]))
                     return 0
-                print(calls_text(read_calls(token=a.token), "`python3 -I .kit/kit.py artifact read` again (it takes "
+                print(_artifact.calls_text(_artifact.read_calls(token=a.token), "`python3 -I .kit/kit.py artifact read` again (it takes "
                                                             "what they saved into the local copy)."), end="")
                 return 0
         except (_config_sync.Conflict, urllib.error.URLError, OSError) as e:
@@ -527,7 +527,7 @@ def main(argv=None):
         return 0
     if a.cmd == "reconcile":
         try:
-            with _sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():
+            with _artifact._sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():
                 r = reconcile(m, url=a.board_url, token=a.token, branch=a.branch, db_path=a.db, push=not a.no_push)
         except (_config_sync.Conflict, urllib.error.URLError, OSError) as e:
             print("reconcile: NOT DONE (%s); the board here is unchanged." % e)
@@ -851,13 +851,13 @@ def main(argv=None):
             return 2
     if a.cmd == "welcome":
         if a.post:
-            res = post_welcome(
+            res = _artifact.post_welcome(
                 runtime=a.runtime, url=a.board_url, token=a.token, project=a.project,
                 memory_dir=a.memory_dir, cmd=a.launcher, talk=a.talk, at=a.at,
             )
             print(json.dumps(res, ensure_ascii=False))
         else:
-            print(render_welcome(
+            print(_artifact.render_welcome(
                 runtime=a.runtime, project=a.project, board_url=a.board_url,
                 memory_dir=a.memory_dir, cmd=a.launcher, talk=a.talk,
             ), end="")

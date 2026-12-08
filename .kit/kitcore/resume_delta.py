@@ -16,6 +16,7 @@ from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -86,7 +87,7 @@ def _resume_sections(m, posts, comments, db_path=None):
     left out (never lose the delta over one)."""
     out = {}
     makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
-              "web_env": lambda: [x for x in [K("web_env_state")(posts, comments)[1]] if x],
+              "web_env": lambda: [x for x in [_artifact.web_env_state(posts, comments)[1]] if x],
               "land": lambda: _board_facts.land_lines(posts),
               "unreached": lambda: _sessions.unreached_lines(posts),
               "loops": lambda: _sessions.loop_lines(posts)[2:],
@@ -285,7 +286,7 @@ def _kit_lessons_paths():
     project's (the memory's lessons/*.md)."""
     out = [p for p in (os.path.join(K("ROOT"), "kit", "lessons.md"), os.path.join(K("ROOT"), ".kit", "lessons.md")) if os.path.isfile(p)]
     out = out[:1]                                    # the kit repo has both (the source and its install): read one
-    out += sorted(glob.glob(os.path.join(K("_resolve_memory_dir")(), "lessons", "*.md")))
+    out += sorted(glob.glob(os.path.join(_artifact._resolve_memory_dir(), "lessons", "*.md")))
     return out
 
 
@@ -331,7 +332,7 @@ def all_lessons():
 
 
 def _lessons_archive():
-    return os.path.join(K("_resolve_memory_dir")(), "archive", "lessons.md")
+    return os.path.join(_artifact._resolve_memory_dir(), "archive", "lessons.md")
 
 
 def archived_lessons():
@@ -403,7 +404,7 @@ def _whole_file_lessons():
     """The memory's lesson files written as one lesson a file (`lessons/<date>-<slug>.md`: symptom, cause, remedy; no
     `## <id>:` heading): each is an entry, its id the file's name, its check a `check:` line in it, its date in its name."""
     out = []
-    for p in sorted(glob.glob(os.path.join(K("_resolve_memory_dir")(), "lessons", "*.md"))):
+    for p in sorted(glob.glob(os.path.join(_artifact._resolve_memory_dir(), "lessons", "*.md"))):
         try:
             with open(p, encoding="utf-8") as fh:
                 text = fh.read()
@@ -426,7 +427,7 @@ def memory_entries():
     led = _memory._load_ledger_mod()
     if led is not None:
         try:
-            rows = led.load_entries(K("_resolve_memory_dir")(), kit_root=K("ROOT"))
+            rows = led.load_entries(_artifact._resolve_memory_dir(), kit_root=K("ROOT"))
         except (OSError, ValueError):
             rows = []
         out += [r for r in rows if _state.parse_status(r).raw == "active" and r.get("kind") in getattr(led, "CHECKED_KINDS", ())]
@@ -454,7 +455,7 @@ def memory_sweep(close=True):
     led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "sweep"):
         return []
-    md = K("_resolve_memory_dir")()
+    md = _artifact._resolve_memory_dir()
     if not os.path.isdir(md):
         return []
     res = led.sweep(md, K("ROOT"), close=close)
@@ -466,7 +467,7 @@ def memory_sweep(close=True):
 def alarm_lines():
     """M10: (first, then) lines for the orchestrator's resume; a broken ledger is said, never hidden."""
     try:
-        r = _led_call("alarm_lines", K("_resolve_memory_dir")(), kit_root=K("ROOT"), steps=_memory.design_steps(), root=K("ROOT"))
+        r = _led_call("alarm_lines", _artifact._resolve_memory_dir(), kit_root=K("ROOT"), steps=_memory.design_steps(), root=K("ROOT"))
     except Exception as e:
         return ["- the ledger's fix kinds and rules could not be read: %s" % e], []
     first, then = r or ([], [])
@@ -479,7 +480,7 @@ def alarm_lines():
 def route_due_lines():
     """EM3: the orchestrator's resume (each Done, a hand-over's first one): one line when the session-end counter asks a
     routing, how this platform runs it (`memory_routing` row); [] when not due. A broken ledger is said."""
-    md = K("_resolve_memory_dir")()
+    md = _artifact._resolve_memory_dir()
     own = os.path.dirname(os.path.dirname(os.path.abspath(K("__file__"))))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return []                            # a test run never reads the real repo's ledger
@@ -502,7 +503,7 @@ def route_due_lines():
 def design_gate(cmd):
     """CL72: `kit.py launch` and `kit.py land` refuse while an item of resume's "First: what keeps coming back" has no
     `kit.py ledger design` entry: '' when none, else the refusal (each item, its ids, the command that records it)."""
-    md = K("_resolve_memory_dir")()
+    md = _artifact._resolve_memory_dir()
     own = os.path.dirname(os.path.dirname(os.path.abspath(K("__file__"))))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return ""                            # a test run never reads the real repo's ledger (its own temp one: yes)
@@ -593,7 +594,7 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
         r = _led_call("check_entry", K("ROOT"), {"id": lid, "check": check}, run=False)
         if r and _state.parse_status(r).raw == "fail":
             return {"error": "--check %s: %s" % (check, r["why"])}
-    d = os.path.join(K("_resolve_memory_dir")(), "lessons")
+    d = os.path.join(_artifact._resolve_memory_dir(), "lessons")
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, "%s.md" % lid)
     body = ["## %s: %s" % (lid, title.strip()), "roles: %s" % ", ".join(roles)]

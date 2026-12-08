@@ -15,6 +15,7 @@ from kitcore import launch as _launch
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
+from kitcore import artifact as _artifact
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -131,7 +132,7 @@ def _redo_off(root=None):
 def _redo_dir(root=None):
     if root is not None and os.path.realpath(root) != os.path.realpath(K("ROOT")):
         return os.path.join(root, ".board", "memory", "redo")
-    return os.path.join(K("_resolve_memory_dir")(), "redo")
+    return os.path.join(_artifact._resolve_memory_dir(), "redo")
 
 
 def _redo_pending_path(root, pid, cmd):

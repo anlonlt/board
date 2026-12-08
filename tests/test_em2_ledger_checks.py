@@ -228,7 +228,7 @@ class D6NoNewStep(unittest.TestCase):
         with mock.patch.object(kit._step_new, "step_new", side_effect=AssertionError("D6: a new step was made")):
             out = kit._redo.redo_raise(root=d)
             self.assertIn("D6", out[0]["error"])
-            with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
+            with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
                 for i in range(3):
                     led.record_fix(m, "platform leak", "leak %d" % i, "s%d" % i)
                 r = kit._memory.plan_design("platform leak", train="green-main")
@@ -321,7 +321,7 @@ class R5FoundBugsFixed(unittest.TestCase):
 
     def test_R5_three_logged_fixes_block_launch_and_logging_never_opens_it(self):
         d, m = tmp_memory(self)
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
             for i in range(3):
                 led.record_fix(m, "silent error", "the push failed without a word (%d)" % i, "s%d" % i)
             gate = kit._resume_delta.design_gate("launch")
@@ -342,7 +342,7 @@ class I8Goal(unittest.TestCase):
     and review-only live entries dropped by at least 80% (from 129)."""
 
     def test_I8_real_ledger_no_unchecked_rule_or_decision_and_review_only_down_80(self):
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=MEM):
             first, then = kit._resume_delta.alarm_lines()
         self.assertEqual([l for l in first + then if "no check" in l or "nothing enforces" in l], [], first + then)
         for e in live():
@@ -358,7 +358,7 @@ class I8Goal(unittest.TestCase):
         led.observe(m, "Every page is phone first", kind="decision", quote="phone first", because="the owner")
         led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything",
                     planned="a-step-that-stalled")     # DY1: only a planned step lets his rule in with no check
-        with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
             first, then = kit._resume_delta.alarm_lines()
         self.assertTrue(any("has no check" in l and "phone first" in l for l in then), then)
         self.assertTrue(any("never ask me to run anything" in l for l in then), then)
