@@ -145,7 +145,7 @@ class TemplatesRenderMatrixTest(unittest.TestCase):
         cfg = sample_config("local")
         for pl in ("web", "cli", "agy", "arena", "generic", "cloud"):
             out = install.render_template("orchestrator.md", cfg, pl)
-            start, cases = kit.guide_parts(out)
+            start, cases = kit._guide.guide_parts(out)
             self.assertEqual(len(re.findall(r"^<!--", out, re.M)), len(start) + len(cases), pl)
             for when, body in start:
                 self.assertTrue(body and set(when) <= {"first", "takeover", "same", "always"}, (pl, when))

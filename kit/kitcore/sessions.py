@@ -16,6 +16,7 @@ from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -432,7 +433,7 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     loop = {"kind": kind or found.get("kind") or "same refusal", "why": why or found.get("why") or "",
             "evidence": [str(x)[:200] for x in (evidence or found.get("evidence") or [])][-6:],
             "at": K("_now_z")(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
-    ck = K("checkpoint")(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
+    ck = _guide.checkpoint(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
                     url=url, token=token) if push is not None else {}
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
     r = loop_write(pid, loop, url=url, token=token)

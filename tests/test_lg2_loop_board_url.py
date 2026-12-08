@@ -91,7 +91,7 @@ class Boards(unittest.TestCase):
             return real(url, path, *a, **k)
         bw = mock.MagicMock(return_value=True)
         with mock.patch.object(kit._config_sync, "_board_request", side_effect=flaky), \
-                mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
+                mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):
             r = kit._sessions.loop_report(PID, kind="cycle", push=True, url=NAMED + "/", root=self.d)
@@ -113,10 +113,10 @@ class Boards(unittest.TestCase):
     def test_stress_I2_down_named_board_is_never_replaced_by_the_config_board_nor_by_the_stamp_fallback(self):
         self.boards(CONFIG)
         bw = mock.MagicMock(return_value=True)
-        with mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
+        with mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):
-            res = kit.checkpoint(post=PID, push=True, stamp=True, url=NAMED)
+            res = kit._guide.checkpoint(post=PID, push=True, stamp=True, url=NAMED)
         self.assertFalse(kit._artifact._ensure_local_board(NAMED + "/"))
         self.started.assert_not_called()
         bw.assert_not_called()
@@ -135,10 +135,10 @@ class Boards(unittest.TestCase):
         kit._artifact._ensure_local_board(CONFIG.replace("127.0.0.1", "localhost") + "/")
         self.started.assert_called_once()
         bw = mock.MagicMock(return_value=True)
-        with mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
+        with mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):
-            res = kit.checkpoint(post=PID, push=True, stamp=True)
+            res = kit._guide.checkpoint(post=PID, push=True, stamp=True)
         bw.assert_called_once()
         self.assertTrue(res.get("stamped"))
 

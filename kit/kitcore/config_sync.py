@@ -16,6 +16,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import compact as _compact
 from kitcore import artifact as _artifact
+from kitcore import guide as _guide
 
 
 def mirror_dir(a):
@@ -546,7 +547,7 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
         db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
         refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always
         if not posts and BOARD_ERRORS and not db_answered and (board is True or refused or _board_known_here(board)):
-            hint = [l for l in K("git_copy_lines")(m or K("ROOT")) if "NO BOARD YET" in l] if not refused else []
+            hint = [l for l in _guide.git_copy_lines(m or K("ROOT")) if "NO BOARD YET" in l] if not refused else []
             out.append("cannot read the board: %s%s" % ("; ".join(dict.fromkeys(BOARD_ERRORS[-2:])),
                                                          (" (%s)" % hint[0][len("git copy: "):]) if hint else ""))
     return out

@@ -18,6 +18,7 @@ from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -93,7 +94,7 @@ def _resume_sections(m, posts, comments, db_path=None):
               "unreached": lambda: _sessions.unreached_lines(posts),
               "loops": lambda: _sessions.loop_lines(posts)[2:],
               "promised": lambda: _sessions.promised_lines(posts, comments)[3:],
-              "git_copy": lambda: ["- " + x for x in K("git_copy_lines")(m, db_path)]}
+              "git_copy": lambda: ["- " + x for x in _guide.git_copy_lines(m, db_path)]}
     for key, _ in RESUME_SECTIONS:
         try:
             out[key] = [str(x) for x in (makers[key]() or []) if str(x).strip()]

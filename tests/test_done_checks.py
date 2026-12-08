@@ -127,7 +127,7 @@ class F40RefusalsCounted(Stubbed):
         elif check == "secrets":
             return mock.patch.object(D, "secrets_in_diff", lambda p, root: ["secrets: a token in a.txt:1; then `git commit --amend`"])
         elif check == "pieces":
-            return mock.patch.object(kit, "pieces_open", lambda p: [{"n": 1, "title": "the second half"}])
+            return mock.patch.object(kit._guide, "pieces_open", lambda p: [{"n": 1, "title": "the second half"}])
         elif check == "report":
             self.post.pop("verdict")
         return mock.patch.dict(os.environ, {})

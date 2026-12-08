@@ -686,13 +686,13 @@ class Bug10AutoCheckpoint(unittest.TestCase):
             try:
                 kit.ROOT = str(p)
                 (p / "a.txt").write_text("changed on main\n")
-                r_main = kit.checkpoint(post="cl44-x", message="nope")
+                r_main = kit._guide.checkpoint(post="cl44-x", message="nope")
                 self.assertFalse(r_main["ok"])
                 self.assertFalse(r_main["committed"])
 
                 g("checkout", "-qb", "cl44")
                 (p / ".env").write_text("SECRET=1\n")
-                r_ck = kit.checkpoint(post="cl44-x", message="piece 1 done")
+                r_ck = kit._guide.checkpoint(post="cl44-x", message="piece 1 done")
                 self.assertTrue(r_ck["ok"] and r_ck["committed"], r_ck)
                 self.assertEqual(r_ck["branch"], "cl44")
                 files = g("show", "--name-only", "--format=", "HEAD").stdout.splitlines()

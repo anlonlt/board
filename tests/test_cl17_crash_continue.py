@@ -83,7 +83,7 @@ class CrashedPartContinues(Base):
         self.sub(1, "done")
         self.sub(2, "doing")
         kw = self.kit_in(wt)
-        ck = kw.checkpoint(post=PID, message="piece 1 done", push=True, stamp=True, url=self.url, token=TOKEN)
+        ck = kw._guide.checkpoint(post=PID, message="piece 1 done", push=True, stamp=True, url=self.url, token=TOKEN)
         self.assertTrue(ck["committed"] and ck["pushed"], ck)
         self.assertEqual(ck["stamped"]["sha"], ck["sha"])
         (wt / "cli.py").write_text("half written\n")              # after the checkpoint: lost with the machine
@@ -161,7 +161,7 @@ class CrashedPartContinues(Base):
         k = self.kit_in(self.repo)
         git(self.repo, "checkout", "-q", "main")
         (self.repo / "x.txt").write_text("x\n")
-        r = k.checkpoint(post=PID, push=True, stamp=True, url=self.url, token=TOKEN)
+        r = k._guide.checkpoint(post=PID, push=True, stamp=True, url=self.url, token=TOKEN)
         self.assertFalse(r["ok"])
         self.assertIn("refusing", r["why"])
         self.assertNotIn("checkpoint", self.post())

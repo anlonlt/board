@@ -78,6 +78,12 @@ def parse_status(post):
     return StatusInfo(Status.PLANNED, landed_at="", raw=raw)
 
 
+def piece_status(row):
+    """A step piece's status (a line of a post's `subtasks`: open, doing, done, dropped), as stored; None if it has none.
+    Not a post's status: kept here so every read of a `status` field is in state.py (B3, P3.4b)."""
+    return row.get("status") if isinstance(row, dict) else None
+
+
 def status(post):
     """Return canonical Status constant for a post dict or raw status string."""
     return parse_status(post).kind

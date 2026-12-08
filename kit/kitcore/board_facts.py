@@ -22,6 +22,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -76,7 +77,7 @@ LAND_HEADING = "Work not on the trunk yet (it lands once its step is complete; a
 
 def land_lines(posts, train=None, skip=None):
     """P3.1a: kitcore.landing.land_lines."""
-    return K("_landing_mod")().land_lines(posts, train=train, skip=skip)
+    return _guide._landing_mod().land_lines(posts, train=train, skip=skip)
 
 
 def _manifest(root):
@@ -332,7 +333,7 @@ def _bg_start(cmd, pid):
 
 def _landing(*args):
     """P3.1a: kitcore.landing's main() in this process (was `.kit/landing.py` in a subprocess)."""
-    la = K("_landing_mod")()
+    la = _guide._landing_mod()
     o, e = io.StringIO(), io.StringIO()
     try:
         with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):

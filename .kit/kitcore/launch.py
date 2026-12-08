@@ -28,6 +28,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -176,7 +177,7 @@ def _continue_worktree(branch, base):
 
 def checklist(p):
     """CL17: a part's checklist is its post's pieces (`kit.py sub`): {done, of, doing, next} or None (no pieces)."""
-    rows = [x for x in K("pieces_of")(p) if _state.parse_status(x).raw != "dropped"]
+    rows = [x for x in _guide.pieces_of(p) if _state.parse_status(x).raw != "dropped"]
     if not rows:
         return None
     doing = [x for x in rows if _state.parse_status(x).raw == "doing"]
@@ -518,7 +519,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             out["worktree"] = wt
             # CL50: the worktree records its step before the session starts: `claude --bg` can run the work in a warm
             # process made for an earlier launch, whose KIT_POST is that launch's; the hooks read this file first
-            K("_write_step")(wt, pid)
+            _guide._write_step(wt, pid)
             k = c.get("kit") or {}
             m = str(model or ((k.get("claude_cli_roles") or {}).get("part") or {}).get("model") or "inherit")
             cmd = ["claude", "--bg", "-n", name, "--permission-mode", K("permission_mode")(k)]
@@ -699,7 +700,7 @@ def lands_after_review():
 
 def landing_steps(posts, git=True):
     """P3.1a: kitcore.landing.landing_steps."""
-    return K("_landing_mod")().landing_steps(posts, git=git)
+    return _guide._landing_mod().landing_steps(posts, git=git)
 
 
 def _git_ok(*a):

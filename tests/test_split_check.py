@@ -33,17 +33,17 @@ SMALL = """Fix the hook:
 
 class SplitCheck(unittest.TestCase):
     def test_unrelated_groups_are_flagged_with_the_groups(self):
-        why = kit.split_check(kit.task_pieces(CL44))
+        why = kit.split_check(kit._guide.task_pieces(CL44))
         self.assertIn("separate groups", why)
         self.assertIn("pieces 7", why); self.assertIn("scripts/device.py", why)     # its own step
         self.assertNotIn("pieces 6", why)                                           # no file: the whole step's
 
     def test_a_focused_step_passes(self):
-        self.assertEqual(kit.split_check(kit.task_pieces(SMALL)), "")
+        self.assertEqual(kit.split_check(kit._guide.task_pieces(SMALL)), "")
 
     def test_too_many_pieces_in_one_file_is_flagged(self):
         many = "\n".join("%d. `kit/hook.py`: fix %d." % (i, i) for i in range(1, 9))
-        self.assertIn("8 pieces", kit.split_check(kit.task_pieces(many)))
+        self.assertIn("8 pieces", kit.split_check(kit._guide.task_pieces(many)))
 
     def test_a_hub_file_alone_does_not_join_everything(self):
         ps = [{"n": i, "title": "t%d" % i, "files": ["scripts/kit.py", f]} for i, f in
@@ -80,11 +80,11 @@ class StepNew(unittest.TestCase):
 
 class OrchestratorSees(unittest.TestCase):
     def test_open_big_steps_are_listed_done_or_kept_ones_not(self):
-        ps = kit.task_pieces(CL44)
+        ps = kit._guide.task_pieces(CL44)
         posts = {"cl44": {"part": "CL44", "status": "in progress", "subtasks": ps},
                  "cl40": {"part": "CL40", "status": "complete", "subtasks": ps},
                  "cl41": {"part": "CL41", "status": "planned", "subtasks": ps, "kept_whole": "why"}}
-        out = "\n".join(kit.split_lines(posts))
+        out = "\n".join(kit._guide.split_lines(posts))
         self.assertIn("`cl44`", out); self.assertNotIn("cl40", out); self.assertNotIn("cl41", out)
 
 

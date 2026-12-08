@@ -51,7 +51,7 @@ class Root(unittest.TestCase):
     def raise_(self, artifact=False):
         sub = lambda pid, t, s="open", **k: self.handed.append((pid, t)) or {"post": pid}  # noqa: E731
         with mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: self.board.get(p)), \
-                mock.patch.object(kit, "subtask", side_effect=sub), \
+                mock.patch.object(kit._guide, "subtask", side_effect=sub), \
                 mock.patch.object(kit, "artifact_here", return_value="https://claude.ai/artifact/x" if artifact else None):
             return kit._redo.redo_raise(root=self.d)
 

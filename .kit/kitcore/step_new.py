@@ -15,6 +15,7 @@ from kitcore import launch as _launch
 from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
+from kitcore import guide as _guide
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -49,7 +50,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_train:
         return {"error": "step %s: %s. (A step that must go on this train anyway: --keep-train \"<why>\".)" % (part, why_train),
                 "train_full": True}
-    why_split = K("split_check")(K("task_pieces")(task))
+    why_split = K("split_check")(_guide.task_pieces(task))
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
@@ -68,8 +69,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         n += 1
     doc = {"title": title, "part": part, "train": train, "column": "info", "status": "planned", "body": task or "", "task": task or "",
            "from": "orchestrator", "planned_by": "orchestrator", "created_at": K("_now_z")()}
-    if K("task_pieces")(task):
-        doc["subtasks"] = K("task_pieces")(task)
+    if _guide.task_pieces(task):
+        doc["subtasks"] = _guide.task_pieces(task)
     if parent:
         doc["parent"] = parent
     if why_split and keep_whole:

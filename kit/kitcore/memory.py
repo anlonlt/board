@@ -15,6 +15,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -354,7 +355,7 @@ def _my_post(posts, post=None):
     names)."""
     if post:
         return post if post in posts else None
-    mine, _ = K("_own_step")()                       # CL50: the worktree's recorded step first; KIT_POST only when it agrees
+    mine, _ = _guide._own_step()                       # CL50: the worktree's recorded step first; KIT_POST only when it agrees
     if mine in posts:
         return mine
     br = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip().lower()
@@ -668,7 +669,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
                  "--check ... --breaks ...` (EM3 routed it here: %s)" % (", ".join(d["ids"][:6]), d["theme"], d["theme"],
                                                                          d["post"], d["why"]))
         try:
-            made = K("subtask")(d["post"], piece, "open", db_path=db_path)
+            made = _guide.subtask(d["post"], piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         pieces.append({"post": d["post"], "theme": d["theme"], "error": made.get("error", "")})

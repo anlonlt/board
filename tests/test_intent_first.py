@@ -228,7 +228,7 @@ class DoneRefuses(unittest.TestCase):
     tests/test_done_checks.py::F24AuditRequired)."""
 
     def test_I1_done_requires_the_audit(self):
-        L = kit._landing_mod()
+        L = kit._guide._landing_mod()
         self.assertIn("audit", L.DONE_CHECKS)
         self.assertFalse(L.audit_recorded({"intent": {"cases": [{"id": "I1"}]}}))
         self.assertTrue(L.audit_recorded({"audit": {"at": "2026-12-08T00:00:00Z"}}))

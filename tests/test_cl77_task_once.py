@@ -108,7 +108,7 @@ def _resume(posts, post=PID, env=None):
     with mock.patch.object(kit._compact, "_load_board_docs", return_value=(json.loads(json.dumps(posts)), {})), \
             mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
             mock.patch.object(kit._resume_cmd, "mark_part_branch"), \
-            mock.patch.object(kit, "pieces_file"), \
+            mock.patch.object(kit._guide, "pieces_file"), \
             mock.patch.dict(os.environ, env, clear=False):
         for k in ("CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "KIT_SESSION_ID", "KIT_POST"):
             if k not in env:
@@ -118,7 +118,7 @@ def _resume(posts, post=PID, env=None):
 
 def _post(**kw):
     p = {"title": "A part reads its task once", "part": "CL99", "train": "cl77-fixture", "status": "in progress",
-         "task": TASK, "subtasks": kit.task_pieces(TASK), "repo": "anlonlt/board"}
+         "task": TASK, "subtasks": kit._guide.task_pieces(TASK), "repo": "anlonlt/board"}
     p.update(kw)
     return p
 
@@ -132,11 +132,11 @@ class TaskOnce(unittest.TestCase):
         self.assertEqual(out.count(kit._index.CIRCLE_HEAD), 1, "what this does differently twice")
         self.assertEqual(out.count("CL99 changes the launch line itself."), 1)
         self.assertIn("the task's numbered lines above: [ ] 1 · [ ] 2 · [ ] 3", out)
-        for piece in kit.task_pieces(TASK):                     # a piece's title is not a second copy of its line
+        for piece in kit._guide.task_pieces(TASK):                     # a piece's title is not a second copy of its line
             self.assertNotIn(". " + piece["title"], out.split("## Its pieces", 1)[1])
 
     def test_stress_I2_added_piece_keeps_title_done_marks_shown(self):
-        rows = kit.task_pieces(TASK)
+        rows = kit._guide.task_pieces(TASK)
         rows[1]["status"] = "done"
         rows.append({"n": 4, "title": "Measure tokens with kit.py usage", "status": "doing"})
         task = TASK.replace("2. Resume prints", "2) Resume prints")    # the ")" numbering is a task line too

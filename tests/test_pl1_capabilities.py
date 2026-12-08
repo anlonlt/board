@@ -191,7 +191,7 @@ class Done(unittest.TestCase):
             mp = Path(d) / "mirror" / "board" / "posts"
             mp.mkdir(parents=True)
             (mp / "p1.json").write_text(json.dumps(dict(post, verdict="an older verdict")))
-            kit.keep = lambda m: ("nothing kept (test)", False)
+            kit._guide.keep = lambda m: ("nothing kept (test)", False)
             with fake_platform(kit, env, ancestor=anc):
                 rc, out = kit._goal_audit.done("p1")
         self.assertEqual(rc, 1, out)

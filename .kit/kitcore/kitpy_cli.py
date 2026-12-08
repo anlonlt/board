@@ -421,7 +421,7 @@ def main(argv=None):
         print(permission_mode())
         return 0
     if a.cmd == "sub":
-        res = subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
+        res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
         if not res.get("error") and a.status == "done" and artifact_here() and not a.db:
             # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
@@ -431,7 +431,7 @@ def main(argv=None):
                 print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, a.post))
         return 1 if res.get("error") else 0
     if a.cmd == "checkpoint":
-        res = checkpoint(post=a.post_id or a.post, message=a.message, push=(a.push or bool(a.post_id)) and not a.no_push,
+        res = _guide.checkpoint(post=a.post_id or a.post, message=a.message, push=(a.push or bool(a.post_id)) and not a.no_push,
                          quiet=a.quiet, on_step_branch=a.on_step_branch, stamp=bool(a.post_id))
         if not a.quiet:
             print(json.dumps(res, ensure_ascii=False))
@@ -641,10 +641,10 @@ def main(argv=None):
         print(json.dumps({"steps": [s for s in got if (not a.post or s["post"] == a.post) and (not a.branch or s["branch"] == a.branch)]}, ensure_ascii=False))
         return 0
     if a.cmd == "guide":
-        print(guide(a.case), end="")
+        print(_guide.guide(a.case), end="")
         return 0
     if a.cmd == "keep":
-        txt, ok = keep(m)
+        txt, ok = _guide.keep(m)
         print(txt)
         return 0 if ok else 1
     if getattr(a, "db", None):
@@ -831,7 +831,7 @@ def main(argv=None):
     if a.cmd == "train":
         lv, only = ("full", a.full) if a.full else ("sections", a.sections) if a.sections is not None else ("brief", ())
         print(_resume_cmd.train_context(m, a.target, zoom=a.zoom, db_path=a.db, as_json=a.as_json, level=lv, only=only,
-                            me=_own_step()[0] or None), end="")
+                            me=_guide._own_step()[0] or None), end="")
         return 0
     if a.cmd == "receive":
         try:

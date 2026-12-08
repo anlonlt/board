@@ -105,7 +105,7 @@ class DoneOnAComputer(unittest.TestCase):
             f = os.path.join(d, "mirror", "board", "posts", "p1.json")
             write(f, dict(post, status="planned"))
             calls = []
-            kit.keep = lambda m, db_path=None: (calls.append(m), write(f, post), ("git copy: kept", True))[2]
+            kit._guide.keep = lambda m, db_path=None: (calls.append(m), write(f, post), ("git copy: kept", True))[2]
             rc, out = kit._goal_audit.done("p1")
             self.assertEqual((rc, len(calls)), (0, 1), out)
 
@@ -114,7 +114,7 @@ class DoneOnAComputer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, computer(), mock.patch.dict(os.environ, GIT_MIRROR):
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
-            kit.keep = lambda m, db_path=None: ("git copy: NOT KEPT (no remote)", False)
+            kit._guide.keep = lambda m, db_path=None: ("git copy: NOT KEPT (no remote)", False)
             rc, out = kit._goal_audit.done("p1")
             self.assertEqual(rc, 1)
             self.assertIn("not in the board's git copy", out)
@@ -125,7 +125,7 @@ class DoneOnAComputer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, computer():
             kit = kit_for_done(post, d)
             write(os.path.join(d, "mirror", "board", "posts", "p1.json"), dict(post, status="planned"))
-            kit.keep = lambda m, db_path=None: self.fail("board_io=local_http: no git copy to keep")
+            kit._guide.keep = lambda m, db_path=None: self.fail("board_io=local_http: no git copy to keep")
             rc, out = kit._goal_audit.done("p1")
             self.assertEqual(rc, 0, out)
 

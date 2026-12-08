@@ -24,6 +24,7 @@ from kitcore import launch as _launch
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -649,7 +650,7 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
 
 def done(pid, db_path=None, root=None):
     """P3.1a: kitcore.landing.done, its 8 checks."""
-    return K("_landing_mod")().done(pid, db_path=db_path, root=root)
+    return _guide._landing_mod().done(pid, db_path=db_path, root=root)
 
 
 def _active_cli(explicit=None):

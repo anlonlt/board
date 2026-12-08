@@ -17,6 +17,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
+from kitcore import guide as _guide
 
 
 def _is_kit_source_repo(root):
@@ -313,7 +314,7 @@ def doctor(m, db_path=None, fix=False, root=None):
     _doctor_hook_parity(root, issues, lines, fix=fix)
     _doctor_conflicts(root, issues, lines)
     _doctor_portfolio_and_sync(root, issues, lines, fix=fix)
-    lines += K("git_copy_lines")(m, db_path, root)
+    lines += _guide.git_copy_lines(m, db_path, root)
     _doctor_prompts(root, issues, lines, db_path)
     g = K("_post_gate")()
     if g and root == os.path.abspath(K("ROOT")):

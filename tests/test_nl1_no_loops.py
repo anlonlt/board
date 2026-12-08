@@ -170,7 +170,7 @@ class Trunk(unittest.TestCase):
 
     def merge(self, side, what):
         """A merge as land makes it: the append files (the ledger) through the kit's own driver, both sides kept."""
-        la = kit._landing_mod("_append_driver_args")
+        la = kit._guide._landing_mod("_append_driver_args")
         la.ROOT = str(self.w)
         r = subprocess.run(["git", "-C", str(self.w)] + la._append_driver_args(str(self.w)) +
                            ["merge", "-q", "--no-edit", "-X", side, what], capture_output=True, text=True, env=ENV)

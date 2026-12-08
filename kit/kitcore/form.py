@@ -9,6 +9,7 @@ from kitcore import goal_audit as _goal_audit
 from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import sessions as _sessions
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -35,7 +36,7 @@ def form(pid, doing="", db_path=None):
             fields["start_commit"] = K("_head_sha")()     # LG3: where the step starts, for done's `breaks: revert`; never moved
         ok = K("_board_write")("update", "posts", pid, fields)
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
-    K("pieces_file")(pid, p)
+    _guide.pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), K("ROOT"))
     if os.path.isfile(path):
         return 0, "\n".join(out + ["%s exists: fill it, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
@@ -146,7 +147,7 @@ def git_copy_has(pid, p, strip, m=None):
         return []
     if strip(K("_read_json")(f)) == strip(p):
         return []
-    txt, ok = K("keep")(m)
+    txt, ok = _guide.keep(m)
     if strip(K("_read_json")(f)) == strip(p):
         return []
     return ["the post is not in the board's git copy yet (%s): `python3 -I .kit/kit.py keep` said: %s; then done again"

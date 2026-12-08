@@ -30,7 +30,7 @@
  "kit/kitcore/kitpy_board_git.py": 8,
  "kit/kitcore/compact.py": 10,
  "kit/kitcore/config_sync.py": 5,
- "kit/kitcore/kitpy_guide.py": 3,
+ "kit/kitcore/guide.py": 3,
  "kit/kitcore/index.py": 3,
  "kit/kitcore/kitpy_posts.py": 1,
  "kit/kitcore/redo.py": 3,

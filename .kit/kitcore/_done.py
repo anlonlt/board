@@ -136,8 +136,8 @@ def done(pid, db_path=None, root=None):
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
         err += _form().git_copy_has(pid, p, strip)
     err += secrets_in_diff(p, root)                                      # 6
-    left = K("pieces_open")(p)                                           # 7
-    pieces = K("pieces_unchecked")(p)
+    left = _guide().pieces_open(p)                                           # 7
+    pieces = _guide().pieces_unchecked(p)
     if left:
         pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (
             "; ".join("%d. %s" % (x["n"], x["title"][:60]) for x in left)[:300],
@@ -391,6 +391,12 @@ def _board_facts():
     """kitcore.board_facts, imported at the call (it imports landing, which imports this module)."""
     from kitcore import board_facts
     return board_facts
+
+
+def _guide():
+    """kitcore.guide, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import guide
+    return guide
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

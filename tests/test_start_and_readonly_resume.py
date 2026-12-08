@@ -122,7 +122,7 @@ class Orchestrator(unittest.TestCase):
         self.patches = [mock.patch.object(kit._compact, "_load_board_docs", return_value=(self.posts, {})),
                         mock.patch.object(kit._index, "_attached_boards", return_value=([], [])),
                         mock.patch.object(kit._index, "resume", return_value="R\n"),
-                        mock.patch.object(kit, "git_copy_lines", return_value=[]),
+                        mock.patch.object(kit._guide, "git_copy_lines", return_value=[]),
                         mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **kw: dict(caps(*a, **kw), leader="local")),
                         mock.patch.object(kit, "_may_write_mirror", return_value=True),
                         mock.patch.object(kit, "leader_claim", self.claim),

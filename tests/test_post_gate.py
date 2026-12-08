@@ -291,9 +291,9 @@ class Live(unittest.TestCase):
     def test_a_numbered_task_is_its_pieces_and_done_waits_for_them(self):
         k = load("kit_pieces", "scripts/kit.py")
         task = "Goal: sums.\n\n1. **Add** the `plus` key. It is blue.\n2. Test it\n3. Say so, e.g. on the page\n\nHolds: none."
-        self.assertEqual([(x["n"], x["title"]) for x in k.task_pieces(task)], [(1, "Add the plus key"), (2, "Test it"), (3, "Say so, e.g. on the page")])
+        self.assertEqual([(x["n"], x["title"]) for x in k._guide.task_pieces(task)], [(1, "Add the plus key"), (2, "Test it"), (3, "Say so, e.g. on the page")])
         for prose in ("1. one only", "2. two\n3. three", "1. a\n1. b", "- a\n- b", "```\n1. a\n2. b\n```", "  1. a\n  2. b", ""):
-            self.assertEqual(k.task_pieces(prose), [], prose)
+            self.assertEqual(k._guide.task_pieces(prose), [], prose)
         r = json.loads(self.run_("kit.py", "step", "new", "--train", "t", "--part", "N1", "--title", "sums", "--task", task).stdout.splitlines()[-1])
         pid = r["post"]
         self.assertEqual(r["pieces"], 3)
@@ -319,16 +319,16 @@ class Live(unittest.TestCase):
         k = load("kit_unchecked", "scripts/kit.py")
         task = ("1. List the connectors with their number of tools\n2. Change one thing at a time (another repository, another environment, "
                 "network off) and say which decides\n3. Answer in this post")
-        p = {"id": "c42", "task": task, "subtasks": [dict(x, status="done") for x in k.task_pieces(task)],
+        p = {"id": "c42", "task": task, "subtasks": [dict(x, status="done") for x in k._guide.task_pieces(task)],
              "not_checked": ["network off, another repository, another environment (stored settings)", "exact tokens for each connector"]}
-        why = k.pieces_unchecked(p)
+        why = k._guide.pieces_unchecked(p)
         self.assertEqual(len(why), 1, why)
         self.assertTrue(why[0].startswith("piece 2 is marked done") and "--status drop --why" in why[0], why)
         p["subtasks"][1]["status"] = "dropped"                                     # said not done, with its reason: passes
-        self.assertEqual(k.pieces_unchecked(p), [])
+        self.assertEqual(k._guide.pieces_unchecked(p), [])
         p["subtasks"][1]["status"] = "done"
         p["not_checked"] = ["the page on a phone", "nothing else"]                 # a limit that is no piece: passes
-        self.assertEqual(k.pieces_unchecked(p), [])
+        self.assertEqual(k._guide.pieces_unchecked(p), [])
 
     def test_what_a_part_does_now_reaches_its_step_with_no_model_call(self):
         task = "Maps.\n\n1. docs/a.md : the sky\n2. Write `docs/b.md`\n3. Check them"
@@ -480,7 +480,7 @@ class Live(unittest.TestCase):
 
     def test_review_cl41_names_and_numbers(self):
         k = load("kit_cl41", "scripts/kit.py")                       # P3.1a: plain_notes (names in the verdict) left done
-        ns = [x["n"] for x in k.pieces_of({"subtasks": [{"title": "a"}, {"title": "b", "n": 1}]})]
+        ns = [x["n"] for x in k._guide.pieces_of({"subtasks": [{"title": "a"}, {"title": "b", "n": 1}]})]
         self.assertEqual(len(set(ns)), 2, ns)                                                                     # never two "1."
 
     def test_every_check_off_once_he_accepted_it(self):
@@ -720,7 +720,7 @@ class NoCompaction(unittest.TestCase):
         spec.loader.exec_module(ins)
         raw = (ROOT / "kit" / "templates" / "orchestrator.md").read_text(encoding="utf-8")
         for pl in ("web", "cli", "agy"):
-            start, _ = kit.guide_parts(ins.render_caps(raw, pl))
+            start, _ = kit._guide.guide_parts(ins.render_caps(raw, pl))
             self.assertFalse([w for w, _ in start if "same" in w], pl)
 
 
@@ -728,7 +728,7 @@ class Told(unittest.TestCase):
     def test_the_level_is_in_resume(self):
         posts = {"p1": {"part": "P1", "title": "t", "train": "T", "status": "planned"}, "_orchestrator": {"session_id": "o"}}
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), mock.patch.object(kit._index, "resume", return_value="R\n"), \
-                mock.patch.object(kit, "git_copy_lines", return_value=[]), mock.patch.object(kit, "_kit_config", return_value=FULL), \
+                mock.patch.object(kit._guide, "git_copy_lines", return_value=[]), mock.patch.object(kit, "_kit_config", return_value=FULL), \
                 mock.patch.object(kit._resume_cmd, "mark_part_branch"):     # CL50: never mark this checkout's .kit/run as part p1's
             for role in ("orchestrator", "part"):
                 self.assertIn("`full_auto`: do it, don't ask", kit._resume_cmd.resume_role("m", role, post="p1"))

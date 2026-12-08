@@ -39,7 +39,7 @@ class Guides(unittest.TestCase):
     def test_every_guide_is_whole_and_every_mark_is_known(self):
         for pl in ("web", "cli", "agy"):
             text = _ins.render_caps(_ORCH_TPL, pl)
-            start, cases = kit.guide_parts(text)
+            start, cases = kit._guide.guide_parts(text)
             self.assertEqual(len(re.findall(r"^<!--", text, re.M)), len(start) + len(cases), pl)     # none malformed
             for when, body in start:
                 self.assertTrue(body and set(when) <= {"first", "takeover", "same", "always"}, (pl, when))
@@ -53,7 +53,7 @@ class Guides(unittest.TestCase):
 
     def test_the_timer_and_the_brief_rule_reach_every_session(self):
         for pl in ("web", "cli", "agy"):
-            start, _ = kit.guide_parts(_ins.render_caps(_ORCH_TPL, pl))
+            start, _ = kit._guide.guide_parts(_ins.render_caps(_ORCH_TPL, pl))
             always = "\n".join(b for w, b in start if "always" in w)
             self.assertIn("Before you answer the owner", always, pl)
             self.assertRegex(always, r"30.min", pl)
@@ -61,7 +61,7 @@ class Guides(unittest.TestCase):
 
 class Situation(unittest.TestCase):
     def sit(self, named, comments, session="me", pl="web"):
-        return kit.situation({"_orchestrator": {"session_id": named}} if named else {}, comments, session, pl)
+        return kit._guide.situation({"_orchestrator": {"session_id": named}} if named else {}, comments, session, pl)
 
     def test_first_takeover_same(self):
         self.assertEqual(self.sit("", {}), ["first"])
@@ -103,7 +103,7 @@ class Project(unittest.TestCase):
 
     def start(self, posts, comments, session="me"):
         with mock.patch.object(kit, "_platform", return_value="web"):
-            return "\n".join(kit.start_lines(posts, comments, session))
+            return "\n".join(kit._guide.start_lines(posts, comments, session))
 
     def test_resume_prints_only_this_situations_start(self):
         first = self.start({}, {})
@@ -125,21 +125,21 @@ class Project(unittest.TestCase):
 
     def test_guide_case(self):
         with mock.patch.object(kit, "_platform", return_value="web"):
-            self.assertIn("THE LIKE TEXT", kit.guide("like"))
-            self.assertNotIn("SETUP", kit.guide("like"))
-            self.assertEqual(kit.guide(), "like: a Like came\n")
+            self.assertIn("THE LIKE TEXT", kit._guide.guide("like"))
+            self.assertNotIn("SETUP", kit._guide.guide("like"))
+            self.assertEqual(kit._guide.guide(), "like: a Like came\n")
 
     def test_the_guide_is_the_platforms(self):
         (self.root / ".kit" / "claude-web").mkdir()
         (self.root / ".kit" / "claude-web" / "orchestrator.md").write_text("web")
-        self.assertTrue(kit.orchestrator_guide("web").endswith("claude-web/orchestrator.md"))
-        self.assertTrue(kit.orchestrator_guide("agy").endswith(".kit/orchestrator.md"))
+        self.assertTrue(kit._guide.orchestrator_guide("web").endswith("claude-web/orchestrator.md"))
+        self.assertTrue(kit._guide.orchestrator_guide("agy").endswith(".kit/orchestrator.md"))
         os.environ["CLAUDE_CODE_REMOTE"] = "true"                     # the config says agy; the session is on the web
         self.assertEqual(kit._platform(), "web")
 
     def test_owner_lines(self):
         for pl, no in (("web", "run a command"), ("cli", "/tmp"), ("agy", "/tmp")):
-            t = "\n".join(kit.owner_lines(pl))
+            t = "\n".join(kit._guide.owner_lines(pl))
             self.assertIn("Like", t)
             self.assertIn(no, t.split("He cannot")[1])
             self.assertIn("sing", t.split("He cannot")[0])
@@ -148,7 +148,7 @@ class Project(unittest.TestCase):
     def test_every_role_but_the_clerk_is_told(self):
         posts = {"p1": {"part": "P1", "title": "t", "train": "T", "status": "planned"}, "_orchestrator": {"session_id": "o"}}
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
-                mock.patch.object(kit._index, "resume", return_value="R\n"), mock.patch.object(kit, "git_copy_lines", return_value=["BEHIND"]):
+                mock.patch.object(kit._index, "resume", return_value="R\n"), mock.patch.object(kit._guide, "git_copy_lines", return_value=["BEHIND"]):
             subprocess.run(["git", "-C", kit.ROOT, "init", "-q"], check=True)          # a part stops where git does not work
             subprocess.run(["git", "-C", kit.ROOT, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
             for role in ("orchestrator", "part", "review"):
@@ -181,17 +181,17 @@ class Project(unittest.TestCase):
         docs = [("posts", "a", {"x": 1}), ("comments", "b", {"y": 1})]
         self.db(docs + [("kit_docs", "z", {})])
         m = self.mirror(docs)
-        self.assertEqual(kit.git_copy_lines(str(m)), [])
+        self.assertEqual(kit._guide.git_copy_lines(str(m)), [])
         (m / "board" / "posts" / "a.json").write_text('{"x": 0}')
         os.remove(str(m / "board" / "comments" / "b.json"))
-        self.assertIn("2 document(s)", "\n".join(kit.git_copy_lines(str(m))))
+        self.assertIn("2 document(s)", "\n".join(kit._guide.git_copy_lines(str(m))))
 
     def test_git_copy_none_and_not_here(self):
-        self.assertEqual(kit.git_copy_lines(str(self.root / "none")), [])                 # no local copy: nothing to say
+        self.assertEqual(kit._guide.git_copy_lines(str(self.root / "none")), [])                 # no local copy: nothing to say
         self.db([("posts", "a", {})])
-        self.assertIn("none in this clone", kit.git_copy_lines(str(self.root / "none"))[0])
+        self.assertIn("none in this clone", kit._guide.git_copy_lines(str(self.root / "none"))[0])
         with mock.patch.object(kit, "attached_board", return_value={"url": "u", "prefix": "repos/x/"}):
-            self.assertEqual(kit.git_copy_lines(str(self.root / "none")), [])             # its host project's to save
+            self.assertEqual(kit._guide.git_copy_lines(str(self.root / "none")), [])             # its host project's to save
 
     def test_unpushed_commits_are_said(self):
         self.db([("posts", "a", {"x": 1})])
@@ -199,16 +199,16 @@ class Project(unittest.TestCase):
         self.git("init", "-q", "-b", kit.BRANCH, cwd=m)
         self.git("add", "-A", cwd=m)
         self.git("commit", "-q", "-m", "1", cwd=m)
-        self.assertEqual(kit.git_copy_lines(str(m)), [])                                   # no remote ref: no guess
+        self.assertEqual(kit._guide.git_copy_lines(str(m)), [])                                   # no remote ref: no guess
         self.git("update-ref", "refs/remotes/origin/" + kit.BRANCH, "HEAD", cwd=m)
-        self.assertEqual(kit.git_copy_lines(str(m)), [])
+        self.assertEqual(kit._guide.git_copy_lines(str(m)), [])
         self.git("commit", "-q", "--allow-empty", "-m", "2", cwd=m)
-        self.assertIn("1 commit(s)", kit.git_copy_lines(str(m))[0])
+        self.assertIn("1 commit(s)", kit._guide.git_copy_lines(str(m))[0])
 
     def test_keep_without_a_board_does_nothing(self):
-        self.assertTrue(kit.keep("m")[1])
+        self.assertTrue(kit._guide.keep("m")[1])
         self.db([])
-        self.assertFalse(kit.keep("m")[1])                                                 # a board and no saver: said
+        self.assertFalse(kit._guide.keep("m")[1])                                                 # a board and no saver: said
 
     def test_a_part_that_continues_is_told(self):
         for p, want in (({"session_id": "s1", "status": "in progress"}, True), ({"session_id": "me", "status": "in progress"}, False),

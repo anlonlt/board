@@ -22,7 +22,7 @@ class SubSendsPost(unittest.TestCase):
     def run_sub(self, status, artifact=True, error=None):
         kit = load()
         sent = []
-        kit.subtask = lambda *a, **k: {"error": error} if error else {"ok": True, "post": "p1"}
+        kit._guide.subtask = lambda *a, **k: {"error": error} if error else {"ok": True, "post": "p1"}
         kit.artifact_here = lambda: artifact
         kit._artifact.artifact_post = lambda pid, **k: (sent.append(pid) or "- `ArtifactData` {\"action\": \"update\"}\n", None)
         out = io.StringIO()

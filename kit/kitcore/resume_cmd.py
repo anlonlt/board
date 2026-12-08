@@ -25,6 +25,7 @@ from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import index as _index
+from kitcore import guide as _guide
 
 
 def my_session_ids(p=None, session=None):
@@ -168,7 +169,7 @@ def mark_part_branch(pid, p):
             json.dump({"branch": cur, "post": pid, "step_branch": str(p.get("branch") or "")}, fh)
     except OSError:
         pass
-    K("_write_step")(K("ROOT"), pid)                       # CL50: the part named its own step: the hooks read it before KIT_POST
+    _guide._write_step(K("ROOT"), pid)                       # CL50: the part named its own step: the hooks read it before KIT_POST
 
 
 def take_last_save(br):
@@ -399,13 +400,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = _board_facts.land_lines(posts)
         if nl:
             out += ["", "## " + _board_facts.LAND_HEADING] + nl
-        gl = K("git_copy_lines")(m, db_path)
+        gl = _guide.git_copy_lines(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
-        out += K("split_lines")(posts) + K("train_lines")(posts) + K("jit_lines")()
-        out += K("start_lines")(posts, comments, session or _sessions.whoami())
+        out += _guide.split_lines(posts) + K("train_lines")(posts) + K("jit_lines")()
+        out += _guide.start_lines(posts, comments, session or _sessions.whoami())
         out += _sessions.inherit_lines(posts) + _sessions.loop_lines(posts) + _sessions.unreached_lines(posts) + _sessions.promised_lines(posts, comments, now=now)
-        out += K("owner_lines")() + K("autonomy_lines")()
+        out += _guide.owner_lines() + _guide.autonomy_lines()
         out += [""] + _memory._launch_workflow()
         out += ["", "## Parts: their context and the save points",
                 "- A part reads only `kit.py resume --role part` (its post, prompt, lessons, tests, how to report); never "
@@ -485,8 +486,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += _sessions.report_lines(pid, p, posts)
         out += held_lines(pid, p, session or _sessions.whoami())
         out += continues_lines(p, session or _sessions.whoami(), pid=pid)
-        out += K("subtask_lines")(dict(p, id=post))
-        out += K("owner_lines")() + K("autonomy_lines")()
+        out += _guide.subtask_lines(dict(p, id=post))
+        out += _guide.owner_lines() + _guide.autonomy_lines()
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += K("part_train_lines")(posts, pid, p)
@@ -566,7 +567,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         ft = K("field_text")("review", "review", p.get("train"))
         out += ["", ft] if ft else []
         out += _sessions.report_lines(pid, p, posts, review=True)
-        out += K("owner_lines")()
+        out += _guide.owner_lines()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
         out += _memory._principle_lines("review", p.get("train"))
     return "\n".join(out) + "\n"

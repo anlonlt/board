@@ -93,14 +93,14 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._resume_delta.alarm_lines = lambda: ([], [])
         self.kit._artifact.web_env_state = lambda p, c: ("", "")
         self.kit._board_facts.land_lines = lambda p: []
-        self.kit.git_copy_lines = lambda m, db_path=None: []
-        self.kit.split_lines = lambda p: []
+        self.kit._guide.git_copy_lines = lambda m, db_path=None: []
+        self.kit._guide.split_lines = lambda p: []
         self.kit.train_lines = lambda p: []
-        self.kit.start_lines = lambda p, c, s: []
+        self.kit._guide.start_lines = lambda p, c, s: []
         self.kit._sessions.inherit_lines = lambda p: []
         self.kit._sessions.unreached_lines = lambda p: []
-        self.kit.owner_lines = lambda: []
-        self.kit.autonomy_lines = lambda: []
+        self.kit._guide.owner_lines = lambda: []
+        self.kit._guide.autonomy_lines = lambda: []
         self.kit._memory._launch_workflow = lambda: []
         self.kit._resume_cmd.audit_lines = lambda: []
         self.kit._resume_delta.lessons_for = lambda r: []
@@ -175,8 +175,8 @@ def _stub_resume(kit, posts=None):
         setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
     kit._resume_delta.alarm_lines = lambda: ([], [])
     kit._artifact.web_env_state = lambda p, c: ("", "")
-    kit.git_copy_lines = lambda m, db_path=None: []
-    kit.start_lines = lambda p, c, s: []
+    kit._guide.git_copy_lines = lambda m, db_path=None: []
+    kit._guide.start_lines = lambda p, c, s: []
     for name in ("owner_lines", "autonomy_lines", "_launch_workflow", "audit_lines", "_refused_lines", "memory_check_text"):
         setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
     kit._resume_delta.lessons_for = lambda r: []

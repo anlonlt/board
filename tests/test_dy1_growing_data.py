@@ -143,7 +143,7 @@ class LoopCauses(unittest.TestCase):
         handed = []
         board = {"ab1-a-step-on-the-board": {"status": "in progress", "title": "a"}}
         with mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: board.get(p)), \
-                mock.patch.object(kit, "subtask", side_effect=lambda t, piece, st, db_path=None: handed.append((t, piece)) or {"ok": True}), \
+                mock.patch.object(kit._guide, "subtask", side_effect=lambda t, piece, st, db_path=None: handed.append((t, piece)) or {"ok": True}), \
                 mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
                 mock.patch.object(kit._sessions, "_owner_write", return_value={"ok": True, "data": {}}), \
                 mock.patch.object(kit, "artifact_here", return_value=False), \
@@ -172,7 +172,7 @@ class LoopCauses(unittest.TestCase):
         posts = w.posts
         with mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
                 mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: posts.get(p)), \
-                mock.patch.object(kit, "subtask", return_value={"ok": True}), \
+                mock.patch.object(kit._guide, "subtask", return_value={"ok": True}), \
                 mock.patch.object(kit, "artifact_here", return_value=False):
             raised = kit._redo.redo_raise(root=d)
         rows, designed = [], []

@@ -16,6 +16,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
+from kitcore import guide as _guide
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -483,7 +484,7 @@ def redo_raise(root=None, db_path=None, train=""):
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
         try:
-            made = K("subtask")(target, piece, "open", db_path=db_path)
+            made = _guide.subtask(target, piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         if made.get("error"):
@@ -659,7 +660,7 @@ def check_carried(root=None, pid=""):
     unlanded commits (a merge of its branch), naming it, before it reaches review."""
     if root is None:
         root = K("ROOT")
-    la = K("_landing_mod")()
+    la = _guide._landing_mod()
     if la is None or not hasattr(la, "carried"):
         return []
     br = _common.git("symbolic-ref", "--short", "-q", "HEAD", cwd=K("ROOT")).stdout.strip()
@@ -718,7 +719,7 @@ def check_trunk_merged(root=None, check="", warn=None):
         # CL92 (owner, 2026-11-30, M15): the file every part appends to (the ledger; map-added retired by MAP6) merges as land merges them,
         # both sides' entries kept: a branch behind the trunk passes when that merge is clean; only a real conflict sends
         # the part back (each refusal used to add a ledger entry, so the next merge conflicted again)
-        la = K("_landing_mod")("_append_driver_args")
+        la = _guide._landing_mod("_append_driver_args")
         if la:
             la.ROOT = root
         extra = la._append_driver_args(d) if la else []

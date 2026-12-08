@@ -183,7 +183,7 @@ class I3(Root):
     to fix it"): the same cause twice goes, once, to the step that hit it, as a piece on its post; never a new step."""
 
     def handed(self):
-        return mock.patch.object(kit, "subtask", side_effect=lambda pid, t, s="open", **k: self.made.append(
+        return mock.patch.object(kit._guide, "subtask", side_effect=lambda pid, t, s="open", **k: self.made.append(
             {"post": pid, "piece": t}) or {"post": pid})
 
     def test_I3_second_redo_of_one_cause_goes_to_the_step_that_hit_it(self):
