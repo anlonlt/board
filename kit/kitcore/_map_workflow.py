@@ -8,8 +8,9 @@ import shutil
 from kitcore._map_code import CODE_EXT, _file_sha, _git, _is_test, _read, _sanitize_url, list_all, load_added
 
 ADDED_REL = ".board/map-added.json"
-# signal: a module's anchors are checked live at every `map --check` and done; CONFIRM_DAYS 14 only lists an entry no
-# step has confirmed in two weeks of steps
+# signal: done's check 6 refuses a step that touched an added entry's anchors without confirming or updating it
+# (carte_entries.sources_in_diff, P3.3c); CONFIRM_DAYS 14 only adds a note for a browser probe nobody confirmed in
+# two weeks of steps, the owner's cadence for a look at a service no script can reach
 CONFIRM_DAYS = 14
 CHECK_KINDS = ("contains", "exists", "run", "probe")
 EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",

@@ -109,5 +109,45 @@ class Commands(unittest.TestCase):
         self.assertIn("kit/kitcore/", r.stdout)
 
 
+def _git(t, *a):
+    import subprocess
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a), cwd=t,
+                   check=True, capture_output=True)
+
+
+class DoneCheckSix(unittest.TestCase):
+    """Done's check 6 (secrets_in_diff) also refuses a step that touched an added entry's anchor and left the entry
+    as it was; confirming it in the same branch clears it. The done-check count stays 11 (rule 3)."""
+
+    def _repo(self, t):
+        _git(t, "init", "-q", "-b", "main")
+        carte_entries.add(_project(t), dict(SVC), [dict(LINK)])
+        _git(t, "add", "-A"); _git(t, "commit", "-q", "-m", "base")
+        _git(t, "checkout", "-q", "-b", "step")
+        with open(os.path.join(t, "deploy.sh"), "a") as fh:
+            fh.write("echo again\n")
+        _git(t, "commit", "-q", "-am", "touch the deploy")
+
+    def test_touching_an_anchor_without_the_entry_is_refused_then_confirm_clears_it(self):
+        from kitcore import _done
+        with tempfile.TemporaryDirectory() as t:
+            self._repo(t)
+            warn = []
+            err = _done.secrets_in_diff({"branch": "step"}, t, warn)
+            self.assertEqual(len(err), 1, err)
+            self.assertIn("svc:deploy", err[0]); self.assertIn("carte confirm", err[0])
+            self.assertTrue(any("not confirmed" in w for w in warn), warn)
+            carte_entries.confirm(t, "svc:deploy", datetime.date.today().isoformat())
+            _git(t, "commit", "-q", "-am", "confirm the deploy")
+            warn = []
+            self.assertEqual(_done.secrets_in_diff({"branch": "step"}, t, warn), [])
+            self.assertFalse(any("svc:deploy" in w for w in warn), warn)
+
+    def test_the_done_check_count_is_still_eleven(self):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import cleanup_metrics
+        self.assertEqual(cleanup_metrics._done_checks(ROOT), 11)
+
+
 if __name__ == "__main__":
     unittest.main()

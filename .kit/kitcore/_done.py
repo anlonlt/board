@@ -96,8 +96,9 @@ def suites_green(p, pid, root, timeout=None):
         return run(w)
 
 
-def secrets_in_diff(p, root):
-    """Check 6: a secret-looking value in a line the branch adds over the trunk."""
+def secrets_in_diff(p, root, warn=None):
+    """Check 6: a secret-looking value in a line the branch adds over the trunk; and (P3.3c) the added sources whose
+    anchors the branch touched without confirming or updating their entry in workflow.md (notes go to `warn`)."""
     t = common.trunk()
     ref = step_ref(p, root) or "HEAD"
     base_ref = "origin/" + t if common.git("rev-parse", "-q", "--verify", "origin/" + t, cwd=root).returncode == 0 else t
@@ -105,7 +106,10 @@ def secrets_in_diff(p, root):
     if not base:
         return []
     hits = L.secret_hits(base, ref, cwd=root)
-    return ["secrets: %s; then %s" % (L.hits_text(hits), _say("git commit --amend"))] if hits else []
+    changed = common.git("diff", "--name-only", base, ref, cwd=root).stdout.split("\n")
+    from kitcore import carte_entries
+    return (["secrets: %s; then %s" % (L.hits_text(hits), _say("git commit --amend"))] if hits else []) + \
+        carte_entries.sources_in_diff(root, changed, warn)
 
 
 def done(pid, db_path=None, root=None):
@@ -135,7 +139,7 @@ def done(pid, db_path=None, root=None):
     if platform.has("board_io", "git_mirror"):          # Appendix B #18: the post's git copy, where git carries the board
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
         err += _form().git_copy_has(pid, p, strip)
-    err += secrets_in_diff(p, root)                                      # 6
+    err += secrets_in_diff(p, root, warn)                                # 6 (and the added sources, P3.3c)
     left = _guide().pieces_open(p)                                           # 7
     pieces = _guide().pieces_unchecked(p)
     if left:

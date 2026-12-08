@@ -292,16 +292,49 @@ def anchors(entry):
     return out
 
 
-def touched_without_update(root, changed):
-    """P3.3c, inside done's diff check: [(entry, files)] for each entry anchored to a changed file, when workflow.md
-    itself did not change in the same diff (the entry was neither confirmed nor updated)."""
-    changed = {c.lstrip("./") for c in changed if c}
-    if workflow_rel(root) in changed:
-        return []
-    ent = load(root)
+def _anchored(entries, changed):
     out = []
-    for e in ent.get("things", []) + ent.get("links", []):
-        hit = sorted(f for f in changed for a in anchors(e) if f == a or fnmatch.fnmatch(f, a))
+    for e in entries:
+        hit = sorted({f for f in changed for a in anchors(e) if f == a or fnmatch.fnmatch(f, a)})
         if hit:
             out.append((entry_name(e), hit))
     return out
+
+
+def touched_without_update(root, changed):
+    """P3.3c, inside done's diff check: [(entry, files)] for each added entry anchored to a changed file, when
+    workflow.md itself did not change in the same diff (the entry was neither confirmed nor updated)."""
+    changed = {c[2:] if c.startswith("./") else c for c in changed if c}
+    if workflow_rel(root) in changed:
+        return []
+    ent = load(root)
+    return _anchored(ent.get("things", []) + ent.get("links", []), changed)
+
+
+def sources_in_diff(root, changed, warn=None, today=None):
+    """P3.3c, folded into done's check 6: a step that touched an added entry's anchors confirms or updates it (an error
+    to fix, naming the command); a discovered source checked only in a browser, its anchor touched, and an added probe
+    unconfirmed past CONFIRM_DAYS are notes (`warn`): the scan re-checks the rest itself."""
+    changed = {c[2:] if c.startswith("./") else c for c in changed if c}
+    errs = ["sources: this step changed %s, which %s is anchored to, and left its entry as it was: `python3 -I .kit/kit.py carte confirm "
+            "%s` (or `carte add` to update it)" % (", ".join(fs[:3]), name, name)
+            for name, fs in touched_without_update(root, changed)]
+    if warn is not None:
+        if workflow_rel(root) not in changed:
+            try:
+                from kitcore._map_workflow import scan_external
+                ext = scan_external(root)
+            except Exception:   # a note, never a refusal: the scan failing says nothing about this step
+                ext = {"things": [], "links": []}
+            added = {t.get("id") for t in load(root).get("things", [])}
+            probes = {t["id"] for t in ext.get("things", []) if (t.get("check") or {}).get("probe") and t["id"] not in added}
+            anchored = {}
+            for ln in ext.get("links", []):
+                for a, b in ((ln.get("from"), ln.get("to")), (ln.get("to"), ln.get("from"))):
+                    if b in probes and isinstance(a, str) and a.startswith("file:") and a[5:] in changed:
+                        anchored.setdefault(b, set()).add(a[5:])
+            warn += ["sources: %s changed, and %s is checked only in a browser: `python3 -I .kit/kit.py carte confirm %s` once it is"
+                     % (", ".join(sorted(fs)[:3]), tid, tid) for tid, fs in sorted(anchored.items())]
+        warn += ["sources: %s not confirmed in %d days (%s): `python3 -I .kit/kit.py carte confirm %s` after the check" % (
+            name, CONFIRM_DAYS, when or "never", name) for name, _probe, when in unconfirmed(root, today=today)]
+    return errs

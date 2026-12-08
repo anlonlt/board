@@ -78,7 +78,7 @@ class Stubbed(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
         for mod, name, f in ((D, "suites_green", lambda p, pid, root, timeout=None: ""),
-                             (D, "secrets_in_diff", lambda p, root: []),
+                             (D, "secrets_in_diff", lambda p, root, warn=None: []),
                              (common, "ensure_full_history", lambda root=None, timeout=900: "")):
             p = mock.patch.object(mod, name, f)
             p.start()
@@ -125,7 +125,7 @@ class F40RefusalsCounted(Stubbed):
             return mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None:
                                      "suites: red on %s's branch (tests/test_a.py): fix them" % pid)
         elif check == "secrets":
-            return mock.patch.object(D, "secrets_in_diff", lambda p, root: ["secrets: a token in a.txt:1; then `git commit --amend`"])
+            return mock.patch.object(D, "secrets_in_diff", lambda p, root, warn=None: ["secrets: a token in a.txt:1; then `git commit --amend`"])
         elif check == "pieces":
             return mock.patch.object(kit._guide, "pieces_open", lambda p: [{"n": 1, "title": "the second half"}])
         elif check == "report":
