@@ -217,7 +217,8 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
-| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the 16 platform-keyed `rule()` calls wait on the owner |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
+| P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1523,6 +1524,30 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     base, green here.
   - **Still open, for the owner:** the 16 `_rule()` calls on the 10 platform-keyed rows (no capability gives them;
     converting them needs new capability axes).
+
+#### P3.4c Every platform rule derived from capabilities (owner, 2026-12-08)
+- **The owner's principle:** a platform is only a name for a set of capability values. A capability value describes a
+  mechanism any platform can share (Codex, Gemini, Antigravity web, ...), never a vendor or a platform. A new platform
+  is one row of `PLATFORM_PROFILES`; every rule follows from its values with no code change.
+- **Why:** after P3.4b, 10 rows of `PLATFORM_RULES` (`launcher`, `memory_routing`, `alive_check`, `task_list`,
+  `reply_format`, the three template rows, `owner_surface`, `hook_runtime`) were still written per platform name. An
+  `agent_runtime` axis was proposed and rejected: it is the platform's name under another label.
+- **New capabilities** (`kitcore/platform.py`, `CAPABILITIES` and each profile):
+  - `spawn`: how a session starts an independent session that outlives the turn: `remote_session`, `local_process`,
+    `subagent`, `none` (`launcher`; the template rows choose their folder from it).
+  - `delegate`: an in-turn helper with its own context that returns a result: `named_agent`, `subagent`, `none`
+    (`memory_routing`). Independent of `spawn`: on the web a part is a new session, the errand a helper in this one.
+  - `child_list`: how a session sees which sessions it started still run (`alive_check`).
+  - `task_store`: where a session keeps its checklist: `runtime_todo`, `runtime_steps`, `kit_cli` (`task_list`).
+  - `message`: how one session reaches another (`reply_format`).
+  - `owner_terminal`: whether the owner can type into the session at the computer (part of `owner_surface`).
+- **Rows:** every row is built by `_cap_row` from the profile. Labels are not capabilities: `welcome_runtime` (the
+  welcome comment's id and the `--runtime` choices) and `hook_runtime` (which hook file set is installed) are the
+  only rows that read the platform's name, declared in `LABEL_ROWS`, and no condition branches on them.
+- **Proof:** every row x platform value is byte-identical before and after (dumped and compared;
+  `test_platform_matrix`'s pinned table unchanged). New `tests/test_capability_rows.py`: every row but the label rows
+  is capability-derived; a hypothetical new profile yields every row with no code change.
+- **Verify on `cli` and `agy`:** `launch`, `resume --brief`, `start`, a `done` report line and the welcome on each.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
