@@ -213,7 +213,7 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
-| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 3 open points below) |
+| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
@@ -1040,11 +1040,14 @@ list gets each deleted file, so consumers lose them on `--update`.
     `kit_map.py` (6) and `map_modules.py` (1): the comment is back and the one moved git timeout is counted under
     `kit/kitcore/_map_code.py`. That removes P3.3's 2 new `limits_audit` refusals.
   - **Open, for the owner (behaviour the plan did not list):**
-    1. `run_other_readers` no longer runs the M4 readers (Power BI, documents, folder) and `_text_of` no longer reads
-       `.docx`: consumer scans lose them. Restore them in `map_scan`, or retire M4 in a line here.
+    1. ~~`run_other_readers` no longer runs the M4 readers (Power BI, documents, folder) and `_text_of` no longer reads
+       `.docx`.~~ Restored (owner, 2026-12-08): the readers are back verbatim in `kitcore/_map_readers.py`,
+       `run_other_readers` and `_text_of` are the originals again, and `tests/test_map_readers.py` is back on
+       `map_scan.build` (13/13; 13 fail without the fix). Its 3 cases on the retired `kit_map.check` stay deleted.
     2. `load_added` exists twice (`map_scan`, `_map_code`) and now reads `.board/map-added.json`, which MAP6 retired.
-    3. The generated `workflow.md` (`_map_render.py`) still tells the reader to run `kit.py map --check-external`;
-       no command runs `check_external` any more.
+    3. ~~The generated cards still named `kit.py map` and `kit.py map --check-external`.~~ Fixed (owner, 2026-12-08):
+       they name step 0, which writes them (`.kit/step0_scan.py --write-workflow`) and reruns their checks
+       (`--check-external`).
   - **Red before P3.3, not by it:** `test_ms1_measured_limits` I8 refuses 24 limits that Phase 1–2 moved without a
     `measured:`/`signal:` source or without moving their baseline row (`kitcore/common.py`, `state.py`, `hooks/*`).
 
