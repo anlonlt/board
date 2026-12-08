@@ -162,6 +162,28 @@ class Tier2(unittest.TestCase):
         self.addCleanup(p.stop)
         self.pr = _probe()
 
+    def test_gh_is_probed_by_a_real_read_not_auth_status(self):
+        """On the web `gh auth status` says "not signed in" while gh works through the proxy: probe a real call."""
+        seen = []
+
+        def run(args, **kw):
+            seen.append(list(args))
+            if args[:2] == ["gh", "auth"]:
+                return _R(1, "You are not logged into any GitHub hosts")
+            return _R(0, '{"resources": {}}')
+        with mock.patch.object(self.pr.shutil, "which", return_value="/usr/bin/gh"), \
+                mock.patch.object(self.pr.subprocess, "run", side_effect=run):
+            self.assertEqual(self.pr._gh_check(), "ok")
+        self.assertTrue(any(a[:2] == ["gh", "api"] for a in seen), seen)
+
+    def test_gh_refused_and_unreachable_are_told_apart(self):
+        with mock.patch.object(self.pr.shutil, "which", return_value="/usr/bin/gh"), \
+                mock.patch.object(self.pr.subprocess, "run", return_value=_R(1, "HTTP 401: Bad credentials")):
+            self.assertTrue(self.pr._gh_check().startswith("refused"))
+        with mock.patch.object(self.pr.shutil, "which", return_value="/usr/bin/gh"), \
+                mock.patch.object(self.pr.subprocess, "run", return_value=_R(1, "dial tcp: lookup api.github.com: no such host")):
+            self.assertEqual(self.pr._gh_check(), self.pr.NOT_CHECKED)
+
     def test_checks_are_cached_per_machine_and_reprobed_on_ask(self):
         calls = []
         with mock.patch.object(self.pr, "_git_push_check", side_effect=lambda r: calls.append(1) or "ok"), \

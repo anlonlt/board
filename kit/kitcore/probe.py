@@ -7,7 +7,7 @@ PLATFORM_PROFILES, and caps() keeps answering from the profile (the local board 
   Tier 1, every session (the SessionStart hook; no network, no tokens): observe(), then tier1() writes
       session_dir(sid)/observed.json and returns one line per mismatch, none when the profile holds.
   Tier 2, cached per machine (`kit.py probe [--reprobe]`; the first run on a machine, after a capability's call failed,
-      or asked): git push access and `gh auth status`, in run_dir()/probe.json; a probe that cannot run says
+      or asked): git push access and a real `gh api` read, in run_dir()/probe.json; a probe that cannot run says
       NOT_CHECKED, never a difference. The tools only the AI can see are recorded with record_tools() (step 0, P5.1b).
   Tier 3, the owner once per new platform: privacy and cost (OWNER_FIELDS), `unconfirmed` until he answers.
 """
@@ -215,14 +215,24 @@ def _git_push_check(root):
     return "refused: " + why[-160:]
 
 
+GH_REFUSED_MARKS = ("401", "403", "bad credentials", "authentication", "not logged", "requires authentication")
+
+
 def _gh_check():
+    """A real read (`gh api rate_limit`): ok | refused: <why> | not checked. Not `gh auth status`: behind a proxy
+    that injects the token (the web), it says "not signed in" while every call works."""
     if not shutil.which("gh"):
         return NOT_CHECKED
     try:
-        r = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, timeout=TIER2_TIMEOUT_S)
+        r = subprocess.run(["gh", "api", "rate_limit"], capture_output=True, text=True, timeout=TIER2_TIMEOUT_S)
     except (OSError, subprocess.SubprocessError):
         return NOT_CHECKED
-    return "ok" if r.returncode == 0 else "not signed in"
+    if r.returncode == 0:
+        return "ok"
+    why = " ".join(((r.stderr or "") + " " + (r.stdout or "")).split())
+    if any(m in why.lower() for m in GH_REFUSED_MARKS):
+        return "refused: " + why[-160:]
+    return NOT_CHECKED                                   # no answer (network, DNS): never "different"
 
 
 def _tier2_compare(declared, checks):
