@@ -94,8 +94,11 @@ class OldRuleGone(unittest.TestCase):
 
     def test_the_guides_teach_the_new_rule(self):
         for rel in ("kit/templates/BOARD.md", "scripts/kit.py"):
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
-                t = fh.read()
+            if rel == "scripts/kit.py":
+                t = load_kit().source_text()                     # P3.4: kit.py and its kitcore pieces
+            else:
+                with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+                    t = fh.read()
             self.assertIn("a mermaid block" if rel == "scripts/kit.py" else "```mermaid", t, rel)      # the form says it to a part
             self.assertIn("never", t, rel)
         with open(os.path.join(ROOT, "kit", "templates", "part.md"), encoding="utf-8") as fh:

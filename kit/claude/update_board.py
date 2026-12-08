@@ -77,6 +77,11 @@ def install_scripts(repo, board_url, project, talk="en", kit=KIT):
             with open(p, "rb") as fi, open(os.path.join(dst, name), "wb") as fo:
                 fo.write(fi.read())
             done.append(name)
+    kc = os.path.join(kit, "kit", "kitcore")           # kit.py's code lives in kitcore (P1.1, P3.4): without it kit.py cannot start
+    if os.path.isdir(kc):
+        shutil.copytree(kc, os.path.join(dst, "kitcore"), dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        done.append("kitcore/")
     cfg_p = os.path.join(dst, "config.json")
     try:
         cfg = json.load(open(cfg_p, encoding="utf-8"))

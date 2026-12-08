@@ -66,7 +66,7 @@ def rebuild(root):
         if _blob(data) != blob:                    # edited and not committed: the project's, kept by an update
             continue
         out[rel] = hashlib.sha256(data).hexdigest()
-    at = _git(root, "log", "-1", "--format=%H %cI", "--", ".kit/kit.py").decode().strip()
+    at = _git(root, "log", "-1", "--format=%H %cI", "--", ".kit/kit.py", ".kit/kitcore").decode()  # P3.4: kit.py's code is in kitcore.strip()
     if at:
         out["_kit_commit"] = at
     out["_rebuilt"] = "from the tree (CL71: the manifest is not in git)"

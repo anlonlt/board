@@ -53,6 +53,7 @@ class Demo(unittest.TestCase):
         self.repo = os.path.join(self.tmp, "demo")
         os.makedirs(os.path.join(self.repo, ".kit"))
         shutil.copy(KIT, os.path.join(self.repo, ".kit", "kit.py"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.repo, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
         with open(os.path.join(self.repo, ".gitignore"), "w") as fh:
             fh.write(".kit/run/\n__pycache__/\n")
         self.write("def add(a, b):\n    return a + b\n\ndef draw():\n    return 'sky:dark'\n")

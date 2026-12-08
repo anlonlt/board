@@ -5,6 +5,7 @@ Run via: python3 -m unittest tests.test_fields -v
 """
 import importlib.util
 import json
+import shutil
 import os
 import subprocess
 import sys
@@ -189,6 +190,7 @@ class Opened(Base):
         (self.d / ".kit" / "config.json").write_text(json.dumps({"project": "D", "kit": {"memory_dir": ".board/memory"}}))
         for rel in ("scripts/kit.py", "kit/ledger.py"):
             (self.d / ".kit" / Path(rel).name).write_text((ROOT / rel).read_text(encoding="utf-8"), encoding="utf-8")
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.d / ".kit" / "kitcore"), dirs_exist_ok=True)   # P3.4
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY"))}
         self.env.update(CLAUDE_PROJECT_DIR=str(self.d), KIT_BOARD_URL="http://127.0.0.1:9")
 

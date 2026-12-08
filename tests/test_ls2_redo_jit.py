@@ -127,6 +127,7 @@ class I3(Base):
     def setup_root(self, counted=True):
         os.makedirs(os.path.join(self.d, ".kit"), exist_ok=True)
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(self.d, ".kit", "kit.py"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.d, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
         if counted:
             self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
                        "why": "", "minutes": 4, "tokens": 40, "at": kit._iso_at(time.time() - 3600)}])

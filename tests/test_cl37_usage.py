@@ -14,6 +14,7 @@ Run via: python3 -m unittest tests.test_cl37_usage -v
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -318,6 +319,7 @@ class TwoRepoSessions(unittest.TestCase):
             fixture(pdir, sid="s-kit", sub=False)
             Path(root, ".kit", "usage.py").write_text(SCRIPT.read_text())
             Path(root, ".kit", "kit.py").write_text((ROOT / "scripts" / "kit.py").read_text())
+            shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(root, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
             env = {k: v for k, v in os.environ.items() if not k.startswith(("KIT_USAGE", "CLAUDE_CODE", "KIT_"))}
             env.update(HOME=home, CLAUDE_CODE_SESSION_ID="s-kit", KIT_USAGE_PUSH="0")
             subprocess.run([sys.executable, "-I", os.path.join(root, ".kit", "kit.py"), "commands", "usage"],

@@ -47,6 +47,7 @@ class Project(unittest.TestCase):
         os.makedirs(os.path.join(self.p, ".kit"))
         os.makedirs(os.path.join(self.p, ".board", "memory"))
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(self.p, ".kit", "kit.py"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.p, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
         shutil.copy(os.path.join(ROOT, "kit", "landing.py"), os.path.join(self.p, ".kit", "landing.py"))
         git(self.p, "init", "-q", "-b", "work")
         with open(os.path.join(self.p, "a.txt"), "w") as fh:

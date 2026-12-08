@@ -86,6 +86,7 @@ class Board(unittest.TestCase):
         (self.d / ".kit").mkdir()
         for rel in ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_token.py", "scripts/kit.py"):
             shutil.copy(str(ROOT / rel), str(self.d / ".kit" / Path(rel).name))
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.d / ".kit" / "kitcore"), dirs_exist_ok=True)   # P3.4
         (self.d / ".kit" / "config.json").write_text(json.dumps({"project": "D", "kit": {"review": {"auto": "off"}}}))
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY"))}
         for a in (["init", "-q", "-b", "main"], ["commit", "-q", "--allow-empty", "-m", "1"]):
