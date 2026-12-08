@@ -258,7 +258,7 @@ class BareLoop(unittest.TestCase):
         with redirect_stdout(buf), \
                 mock.patch.object(kit._sessions, "loop_report", side_effect=AssertionError("a bare call recorded a loop")) as rep, \
                 mock.patch.object(kit._sessions, "_owner_write", side_effect=AssertionError("a bare call wrote")), \
-                mock.patch.object(kit, "_board_request", return_value={"exists": True, "data": {"title": "t"}}), \
+                mock.patch.object(kit._config_sync, "_board_request", return_value={"exists": True, "data": {"title": "t"}}), \
                 mock.patch.object(kit, "ROOT", str(self.tmp)):
             rc = kit.main(["loop", *argv])
         return rc, buf.getvalue(), rep

@@ -22,6 +22,7 @@ from kitcore.landing import K
 from kitcore import form as _form
 from kitcore import launch as _launch
 from kitcore import sessions as _sessions
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -160,7 +161,7 @@ def goal_tests(it, root=None, since=None, branch=""):
 
 
 def _board_addr():
-    u = urllib.parse.urlparse(K("_resolve_board_url")(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")) or "")
+    u = urllib.parse.urlparse(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")) or "")
     host = u.hostname or "127.0.0.1"
     return {"%s:%s" % (h, u.port or 8765) for h in (host, "127.0.0.1", "localhost")} if u.scheme else set()
 

@@ -13,8 +13,8 @@ _slug = _common.slug
 def _get_post(pid, db_path=None):
     """A post's data: from the board server (works from a part's worktree), else the local database."""
     try:
-        r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "doc/posts/" + urllib.parse.quote(pid, safe=""),
-                           token=_resolve_board_token(None))
+        r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "doc/posts/" + urllib.parse.quote(pid, safe=""),
+                           token=_config_sync._resolve_board_token(None))
         if r.get("exists") is not False and isinstance(r.get("data"), dict):
             return r["data"]
     except Exception:
@@ -26,8 +26,8 @@ def _get_post(pid, db_path=None):
 def _get_comment(cid, db_path=None):
     """A comment's data, from the board server or the local database; None when it is not on this board."""
     try:
-        r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "doc/comments/" + urllib.parse.quote(cid, safe=""),
-                           token=_resolve_board_token(None))
+        r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "doc/comments/" + urllib.parse.quote(cid, safe=""),
+                           token=_config_sync._resolve_board_token(None))
         if r.get("exists") is not False and isinstance(r.get("data"), dict):
             return r["data"]
     except Exception:
@@ -62,9 +62,9 @@ def _post_gate():
 def _post_comments(pid, db_path=None):
     """{id: comment} under a post: from the board server (a part's worktree has no database), else the local database."""
     try:
-        r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
+        r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
                            "db/comments?" + urllib.parse.urlencode({"where": json.dumps([["post_id", "==", pid]]), "limit": "500"}),
-                           token=_resolve_board_token(None))
+                           token=_config_sync._resolve_board_token(None))
         if isinstance(r.get("docs"), list):
             return {d["id"]: d.get("data") or {} for d in r["docs"]}
     except Exception:

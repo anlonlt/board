@@ -130,7 +130,7 @@ class Wired(unittest.TestCase):
             with open(os.path.join(d, "board", "posts", pid + ".json"), "w") as fh:
                 json.dump(p, fh)
         no_db = os.path.join(tempfile.gettempdir(), "brief-no-such-board.db")
-        with mock.patch.object(kit, "NAMED_DB", no_db), \
+        with mock.patch.object(kit._config_sync, "NAMED_DB", no_db), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("the brief never writes")):
             out = kit._resume_cmd.resume_brief(d, "orchestrator", db_path=no_db)
             part = kit._resume_cmd.resume_brief(d, "part", post="s1", db_path=no_db)

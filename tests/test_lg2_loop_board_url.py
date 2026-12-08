@@ -47,7 +47,7 @@ class Boards(unittest.TestCase):
         mod = mock.MagicMock(start_board=self.started)
         self.patches = [mock.patch.object(kit, "local_board_url", return_value=CONFIG),
                         mock.patch.object(kit, "artifact_here", return_value=False),
-                        mock.patch.object(kit, "_resolve_board_token", return_value="tok"),
+                        mock.patch.object(kit._config_sync, "_resolve_board_token", return_value="tok"),
                         mock.patch.object(kit.importlib.util, "module_from_spec", return_value=mod),
                         mock.patch.object(kit.importlib.util, "spec_from_file_location", return_value=mock.MagicMock())]
         for p in self.patches:
@@ -62,7 +62,7 @@ class Boards(unittest.TestCase):
 
     def boards(self, *up):
         fb = FakeBoards(up)
-        p = mock.patch.object(kit, "_board_request", side_effect=fb)
+        p = mock.patch.object(kit._config_sync, "_board_request", side_effect=fb)
         p.start()
         self.addCleanup(p.stop)
         return fb
@@ -82,7 +82,7 @@ class Boards(unittest.TestCase):
         # the named board answers the health check, then refuses the post's write: the checkpoint stamp must not
         # fall back to board_cli, which writes the config's board
         fb = self.boards(NAMED, CONFIG)
-        real = kit._board_request.side_effect
+        real = kit._config_sync._board_request.side_effect
 
         def flaky(url, path, *a, **k):
             if path.startswith("doc/posts/") and url.rstrip("/") == NAMED:
@@ -90,7 +90,7 @@ class Boards(unittest.TestCase):
                 raise OSError("connection reset")
             return real(url, path, *a, **k)
         bw = mock.MagicMock(return_value=True)
-        with mock.patch.object(kit, "_board_request", side_effect=flaky), \
+        with mock.patch.object(kit._config_sync, "_board_request", side_effect=flaky), \
                 mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):

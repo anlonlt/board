@@ -122,7 +122,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         disjoint_web = {"part": "W2", "title": "Disjoint web", "status": "planned", "runner": "claude-web", "task": "Edit `docs/unrelated.md`."}
         posts_map = {"a9": local_post, "w1": overlap_web, "w2": disjoint_web}
         self.kit._launch._my_person = lambda u, t: (None, {})
-        self.kit._board_request = lambda url, path, token=None, **kw: (
+        self.kit._config_sync._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map
             else {"exists": False}
@@ -154,7 +154,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         conn.execute("INSERT INTO docs VALUES ('posts', 'w1', 1, ?, '2026-11-27T20:00:00Z')", (json.dumps(post_w),))
         conn.commit()
         conn.close()
-        self.kit.sync_db(self.m, db_path=db, at="2026-11-27T20:00:00Z", full=True, no_cards=True)
+        self.kit._config_sync.sync_db(self.m, db_path=db, at="2026-11-27T20:00:00Z", full=True, no_cards=True)
         # Leader's _trains untouched; web post w1 written
         self.assertEqual(json.loads(Path(self.m, "board", "posts", "_trains.json").read_text()), leader_trains)
         self.assertEqual(json.loads(Path(self.m, "board", "posts", "w1.json").read_text()), post_w)
@@ -280,7 +280,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
     # ---- I3: a crashed local orchestrator's parts stay protected
     def _launch_web(self, pid, posts_map, running):
         self.kit._launch._my_person = lambda u, t: (None, {})
-        self.kit._board_request = lambda url, path, token=None, **kw: (
+        self.kit._config_sync._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map else {"exists": False})
         self.kit._checkout._launch_posts = lambda p: dict(running, **posts_map)

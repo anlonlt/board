@@ -1,15 +1,24 @@
-"""kit.py, piece config_sync (P3.4 option A): configuration, the sync (board -> git), diff, queries, the warm handoff
-(receive / publish). Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
-def configure(path):
-    """--config config/<project>.json: the mirror's branch, path, overlap and the stamps a sync reads by."""
-    global CONFIG, BRANCH, STAMPS, OVERLAP
-    CONFIG = _common.configure(path)
-    BRANCH, STAMPS, OVERLAP = _common.BRANCH, _common.STAMPS, _common.OVERLAP
+"""kitcore.config_sync: the config, the board copy's sync, the startup and stale gates (P3.4b piece 14; was kitpy_config_sync.py)"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timezone
+from kitcore import board_store as _board_store
+from kitcore import common as _common
+from kitcore import resume_cmd as _resume_cmd
+from kitcore import state as _state
+from kitcore.landing import K
 
 
 def mirror_dir(a):
-    mp = CONFIG.get("mirror", {}).get("path")
-    return a.mirror or os.environ.get("KIT_MIRROR") or (os.path.join(ROOT, mp) if mp else os.path.join(os.path.dirname(ROOT), "board-mirror"))
+    mp = K("CONFIG").get("mirror", {}).get("path")
+    return a.mirror or os.environ.get("KIT_MIRROR") or (os.path.join(K("ROOT"), mp) if mp else os.path.join(os.path.dirname(K("ROOT")), "board-mirror"))
 
 
 NAMED_DB = None     # CR-cl16: `--db X` makes X the whole board for that command (no git copy, no worktree)
@@ -18,11 +27,11 @@ NAMED_DB = None     # CR-cl16: `--db X` makes X the whole board for that command
 def board_docs(m, coll):
     """A collection of the board's git copy, or, with no git copy (an Artifact board's local copy), of the local board."""
     if NAMED_DB:
-        posts, comments = _load_board_docs(m, db_path=NAMED_DB)
+        posts, comments = K("_load_board_docs")(m, db_path=NAMED_DB)
         return posts if coll == "posts" else comments
     if os.path.isdir(os.path.join(m, "board", coll)):
         return load_dir(m + "/board", coll)
-    posts, comments = _load_board_docs(m)
+    posts, comments = K("_load_board_docs")(m)
     return posts if coll == "posts" else comments
 
 
@@ -46,8 +55,8 @@ def read_state(m):
 # ---------------------------------------------------------------- sync
 def sync(m, d, at, full=False):
     """Overlay DIR on the copy. Returns (posts written, posts removed, comments new, comments changed, comments removed)."""
-    if _TEST_GUARD:     # CL48: a test run writes a board's git copy under a temp folder only
-        _TEST_GUARD.check_path(m, "to a board's git copy")
+    if K("_TEST_GUARD"):     # CL48: a test run writes a board's git copy under a temp folder only
+        K("_TEST_GUARD").check_path(m, "to a board's git copy")
     posts = load_dir(d, "posts")
     if not posts:
         raise SystemExit("kit sync: %s/posts is empty: the posts must be listed in full at every sync" % d)
@@ -151,7 +160,7 @@ def _doc_time(doc):
     """A document's last write time (updated_at, else created_at) as a comparable UTC string; '' when it has none."""
     if not isinstance(doc, dict):
         return ""
-    return _utc(doc.get("updated_at") or doc.get("created_at") or "") or ""
+    return K("_utc")(doc.get("updated_at") or doc.get("created_at") or "") or ""
 
 
 SYNC_LABEL = "kit-sync"     # BD1: the actor label of a board write that only copies git in (seed, receive, reconcile)
@@ -190,12 +199,12 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
     """Sync directly from the local SQLite board.db (O(delta) when changes log cursor exists, else full).
     no_cards=True skips generated cards (_dashboard, _trains) so subordinate web sessions never overwrite the
     local leader's cards."""
-    if _TEST_GUARD:     # CL48: a test run writes a board's git copy under a temp folder only
-        _TEST_GUARD.check_path(m, "to a board's git copy")
+    if K("_TEST_GUARD"):     # CL48: a test run writes a board's git copy under a temp folder only
+        K("_TEST_GUARD").check_path(m, "to a board's git copy")
     import sqlite3
     import tempfile
 
-    db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     if not os.path.isfile(db):
         raise SystemExit("kit sync-db: %s does not exist" % db)
     now = at or zstamp(datetime.now(timezone.utc))
@@ -327,13 +336,13 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
 
 
 def reads(m, at=None):
-    """The ArtifactData reads one sync needs, as lines (the agent runs them with out_dir)."""
+    """The board-store reads one sync needs, as lines (the agent runs them with out_dir)."""
     st = read_state(m)
     if not st["cursor"]:
         return ["no cursor: bootstrap with a full dump (list posts, list comments: every page), then `kit sync DIR --at <time before the reads> --full`"]
-    since = zstamp(iso(st["cursor"]) - OVERLAP)
+    since = zstamp(iso(st["cursor"]) - K("OVERLAP"))
     out = ["list posts limit 1000 (every page)"]
-    out += ['query comments where [["%s", ">=", "%s"]] limit 1000' % (f, since) for f in STAMPS]
+    out += ['query comments where [["%s", ">=", "%s"]] limit 1000' % (f, since) for f in K("STAMPS")]
     out.append("then: kit sync DIR --at %s" % (at or "<the UTC time taken before these reads>"))
     return out
 
@@ -362,7 +371,7 @@ def diff(m, dump, window=None):
         tagged = []
         for kind, coll, i, k in out:
             doc = docs.get((coll, i), {})
-            race = any(isinstance(doc.get(s), str) and lo <= doc[s] <= hi for s in STAMPS + ("done_at",))
+            race = any(isinstance(doc.get(s), str) and lo <= doc[s] <= hi for s in K("STAMPS") + ("done_at",))
             tagged.append((kind + (" (race)" if race else ""), coll, i, k))
         out = tagged
     return out
@@ -384,7 +393,7 @@ def post(m, pid, head=None):
     if d is None:
         return "no post %s in the copy" % pid
     lines = ["%s · %s · %s%s · part %s · %s · created %s%s" % (
-        pid, d.get("title", ""), d.get("column", "?"), (" (%s)" % d["status"]) if d.get("status") else "",
+        pid, d.get("title", ""), d.get("column", "?"), (" (%s)" % _state.parse_status(d).raw) if _state.parse_status(d).raw else "",
         d.get("part", "?"), d.get("session_id", "?"), (d.get("created_at") or "?")[:16],
         (" · done " + d["done_at"][:16]) if d.get("done_at") else "")]
     if d.get("options"):
@@ -422,7 +431,7 @@ class _Waits:
 
 
 def answer_delay():
-    f = CONFIG.get("fields", {})
+    f = K("CONFIG").get("fields", {})
     return _Waits(f.get("owner", "owner"), f.get("clerk", "clerk"))
 
 
@@ -460,7 +469,7 @@ def since(m, t):
                 rows.append((d[s], "post %s %s (%s) %s" % (i, s.replace("_at", ""), d.get("column"), d.get("title", "")[:70])))
                 break
     for i, c in board_docs(m, "comments").items():
-        s = max((c.get(k) or "") for k in STAMPS)
+        s = max((c.get(k) or "") for k in K("STAMPS"))
         if s >= t:
             what = "👍" if c.get("like") else ("[answer] " + c["answer"]) if c.get("answer") else (c.get("text") or "").replace("\n", " ")[:90]
             rows.append((s, "comment %s on %s from %s: %s" % (i, c.get("post_id"), c.get("from"), what)))
@@ -505,11 +514,11 @@ def _board_known_here(role=None):
     if role == "part":
         return True
     try:
-        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + BRANCH, timeout=30, cwd=ROOT).returncode == 0:
+        if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + K("BRANCH"), timeout=30, cwd=K("ROOT")).returncode == 0:
             return True
-        d = _common.git("rev-parse", "--git-dir", timeout=30, cwd=ROOT).stdout.strip()
-        c = _common.git("rev-parse", "--git-common-dir", timeout=30, cwd=ROOT).stdout.strip()
-        return bool(d and c and os.path.realpath(os.path.join(ROOT, d)) != os.path.realpath(os.path.join(ROOT, c)))
+        d = _common.git("rev-parse", "--git-dir", timeout=30, cwd=K("ROOT")).stdout.strip()
+        c = _common.git("rev-parse", "--git-common-dir", timeout=30, cwd=K("ROOT")).stdout.strip()
+        return bool(d and c and os.path.realpath(os.path.join(K("ROOT"), d)) != os.path.realpath(os.path.join(K("ROOT"), c)))
     except (OSError, subprocess.SubprocessError):
         return True
 
@@ -522,20 +531,20 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
     out = []
     if git:
         try:
-            g = _common.git("rev-parse", "--git-dir", timeout=30, cwd=ROOT)     # a new repository with no commit yet still works
+            g = _common.git("rev-parse", "--git-dir", timeout=30, cwd=K("ROOT"))     # a new repository with no commit yet still works
             if g.returncode != 0:
-                out.append("git does not work in this checkout (%s): %s" % (ROOT, (g.stderr or g.stdout or "").strip()[:300]
+                out.append("git does not work in this checkout (%s): %s" % (K("ROOT"), (g.stderr or g.stdout or "").strip()[:300]
                                                                              or "exit %d" % g.returncode))
         except (OSError, subprocess.SubprocessError) as e:
-            out.append("git does not run here (%s): %s" % (ROOT, e))
+            out.append("git does not run here (%s): %s" % (K("ROOT"), e))
     if board and not db_path:
         del BOARD_ERRORS[:]
-        db = os.path.join(ROOT, ".kit", "board_data", "board.db")
-        posts = _all_posts(None)
+        db = os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+        posts = K("_all_posts")(None)
         db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
         refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always
         if not posts and BOARD_ERRORS and not db_answered and (board is True or refused or _board_known_here(board)):
-            hint = [l for l in git_copy_lines(m or ROOT) if "NO BOARD YET" in l] if not refused else []
+            hint = [l for l in K("git_copy_lines")(m or K("ROOT")) if "NO BOARD YET" in l] if not refused else []
             out.append("cannot read the board: %s%s" % ("; ".join(dict.fromkeys(BOARD_ERRORS[-2:])),
                                                          (" (%s)" % hint[0][len("git copy: "):]) if hint else ""))
     return out
@@ -578,7 +587,6 @@ ACTOR_ENV = _board_store.ACTOR_ENV
 MINE_OPS = _board_store.MINE_OPS
 session_actor = _board_store.session_actor
 change_is_mine = _board_store.change_is_mine
-_board_store.register_hooks(test_guard=_TEST_GUARD)
 
 
 def _board_request(url, path, body=None, token=None, method=None, actor=None):
@@ -656,7 +664,7 @@ def _card_arrives(new, local):
     rows, have = new.get("rows") or [], local.get("rows") or []
     if have and not rows:
         return False
-    kc = _kit_cards_mod()
+    kc = K("_kit_cards_mod")()
     if have and kc is not None and sum(1 for r in rows if isinstance(r, dict) and kc.is_placeholder_row(r)) * 2 > len(rows):
         return False
     return True
@@ -666,7 +674,7 @@ def receive(m, url=None, branch=None, token=None):
     """Fetch origin/<branch>, 3-way check changed board docs against running board server, apply atomically."""
     url = _resolve_board_url(url)
     token = _resolve_board_token(token)
-    branch = branch or BRANCH
+    branch = branch or K("BRANCH")
     if _common.git("check-ref-format", "refs/heads/" + branch, cwd=m).returncode != 0:
         raise Conflict("Invalid branch name: " + branch)
     ref = "refs/remotes/origin/" + branch
@@ -749,7 +757,7 @@ def receive(m, url=None, branch=None, token=None):
     # rebuild bumps the version read above, the 409 batch_conflict on _dashboard a fresh server gave every time)
     writes.extend(cards)
     count = len(writes)
-    _mark_elsewhere([dict(w, new_here=True) for w in new_here])
+    K("_mark_elsewhere")([dict(w, new_here=True) for w in new_here])
     writes.append({"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
                    "data": {"sha": head}, "if_version": receipt["version"]})
     try:
@@ -765,7 +773,7 @@ def publish(m, url=None, db_path=None, branch=None, token=None, at=None):
     """Receive remote changes first, fast-forward mirror, full-export SQLite, normal push, verify tip, advance receipt."""
     url = _resolve_board_url(url)
     token = _resolve_board_token(token)
-    branch = branch or BRANCH
+    branch = branch or K("BRANCH")
     rec = receive(m, url=url, branch=branch, token=token)
     r_ff = _common.git("merge", "--ff-only", "origin/" + branch, cwd=m)
     if r_ff.returncode != 0:

@@ -111,8 +111,8 @@ class Launch(unittest.TestCase):
 
         def req(url, path, *a, **k):
             return me if path == "me" else {"exists": True, "data": dict(post), "version": 1}
-        with mock.patch.multiple(kit, _board_request=req, _resolve_board_token=lambda t: None,
-                                 circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
+        with mock.patch.multiple(kit._config_sync, _board_request=req, _resolve_board_token=lambda t: None), \
+                mock.patch.multiple(kit, circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
                                  attached_board=lambda: None,
                                  _alive_sessions=lambda: set(),
                                  sync_step_prompt=lambda *a, **k: {}), \

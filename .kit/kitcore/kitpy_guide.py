@@ -106,7 +106,7 @@ def autonomy_lines():
 def _board_answers():
     """The board server of this project answers (a part's worktree has no database of its own)."""
     try:
-        return bool(_board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=1", token=_resolve_board_token(None)))
+        return bool(_config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=1", token=_config_sync._resolve_board_token(None)))
     except Exception:
         return False
 
@@ -137,11 +137,11 @@ def git_copy_lines(m, db_path=None, root=None):
         return []
     finally:
         conn.close()
-    there = {(c, i): d for c in ("posts", "comments") for i, d in load_dir(os.path.join(m, "board"), c).items()}
+    there = {(c, i): d for c in ("posts", "comments") for i, d in _config_sync.load_dir(os.path.join(m, "board"), c).items()}
     behind = sum(1 for k, d in here.items() if there.get(k) != d)
     if behind:
         out.append("git copy: %d document(s) here are not in git (last copy %s): `python3 -I .kit/kit.py keep`" % (
-            behind, read_state(m).get("cursor") or "never"))
+            behind, _config_sync.read_state(m).get("cursor") or "never"))
     n = _unpushed(m)
     if n:
         out.append("git copy: %d commit(s) of the board not on the remote: `python3 -I .kit/kit.py keep`" % n)
@@ -319,7 +319,7 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         ck = {"branch": res["branch"], "sha": sha, "at": _now_z(), "pushed": bool(pushed)}
         fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
-            done = _checkout._local_update(url or local_board_url(), _resolve_board_token(token), "posts", post, fields) is not None
+            done = _checkout._local_update(url or local_board_url(), _config_sync._resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
         if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's

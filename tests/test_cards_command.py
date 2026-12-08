@@ -38,7 +38,7 @@ class Cards(unittest.TestCase):
     def run_cards(self, posts):
         sent = []
         with mock.patch.object(kit, "_all_posts", return_value=dict(posts)), \
-                mock.patch.object(kit, "_board_request", side_effect=lambda u, path, body, **k: sent.append(path) or {}):
+                mock.patch.object(kit._config_sync, "_board_request", side_effect=lambda u, path, body, **k: sent.append(path) or {}):
             rc, line = kit.cards(url="http://x", token="t", now=NOW)
         return rc, line, sent
 

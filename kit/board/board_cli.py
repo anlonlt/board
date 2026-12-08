@@ -261,14 +261,14 @@ def _git_copy_under_temp():
     """True when this checkout's git copy of the board (its mirror dir) is under a temp folder (a test's clone)."""
     try:
         k = _kit_mod()
-        return bool(k and _TEST_GUARD and _TEST_GUARD.under_temp(k.mirror_dir(argparse.Namespace(mirror=None))))
+        return bool(k and _TEST_GUARD and _TEST_GUARD.under_temp(getattr(k, "_config_sync", k).mirror_dir(argparse.Namespace(mirror=None))))
     except Exception:  # noqa: BLE001
         return False
 
 
 def git_copy_docs(coll):
     k = _kit_mod()
-    posts, comments = k._load_board_docs(k.mirror_dir(argparse.Namespace(mirror=None)))
+    posts, comments = k._load_board_docs(getattr(k, "_config_sync", k).mirror_dir(argparse.Namespace(mirror=None)))
     return posts if coll == "posts" else comments
 
 

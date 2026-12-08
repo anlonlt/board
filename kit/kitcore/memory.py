@@ -11,6 +11,7 @@ from kitcore import doctor as _doctor
 from kitcore import resume_delta as _resume_delta
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -737,7 +738,7 @@ def _not_his_yes(m, cid, db_path=None):
     c = K("_load_board_docs")(m, db_path=db_path)[1].get(cid)
     if not isinstance(c, dict):
         return "no comment %s on the board's copy here (an Artifact board: pull it first)" % cid
-    if c.get("from") != K("answer_delay")().owner:
+    if c.get("from") != _config_sync.answer_delay().owner:
         return "comment %s is from %r, not the owner" % (cid, c.get("from"))
     said = re.sub(r"^\s*answer\s*:\s*", "", str(c.get("answer") or c.get("text") or ""), flags=re.I).strip()
     if re.match(r"(?:leave them|no|not yet|don't|stop)\b", said, re.I):           # `ledger moves --ask` offers "Leave them"

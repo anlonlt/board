@@ -46,12 +46,13 @@ class Pieces(unittest.TestCase):
                         seen[n.name] = p
 
     def test_a_patch_of_kit_reaches_another_piece(self):
-        # board_docs is in kitpy_config_sync.py, _load_board_docs in kitpy_compact.py: a test patches kit's name
-        with mock.patch.object(kit, "NAMED_DB", "x.db"), \
+        # board_docs is in kitcore/config_sync.py (a module since P3.4b), _load_board_docs in kitpy_compact.py (a piece):
+        # the module reads it through K, so a test's patch of kit's name still reaches it
+        with mock.patch.object(kit._config_sync, "NAMED_DB", "x.db"), \
                 mock.patch.object(kit, "_load_board_docs", return_value=(["P"], ["C"])) as load:
-            self.assertEqual(kit.board_docs("m", "comments"), ["C"])
+            self.assertEqual(kit._config_sync.board_docs("m", "comments"), ["C"])
         load.assert_called_once_with("m", db_path="x.db")
-        self.assertIs(kit.board_docs.__globals__, vars(kit))
+        self.assertIs(kit._config_sync.board_docs.__globals__, vars(kit._config_sync))
         self.assertTrue(kit.__doc__.startswith("kit: a git copy of the board"))
 
     def test_the_move_kept_every_line(self):
@@ -117,6 +118,44 @@ class PiecesMadeModules(unittest.TestCase):
         for m in kit.FROM_PIECES.values():
             with open(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m), encoding="utf-8") as fh:
                 walk(ast.parse(fh.read()), False)
+        self.assertEqual(hits, [])
+
+    def test_no_former_piece_sets_a_kit_global(self):
+        # inside a piece, `global CONFIG` set kit.py's CONFIG; in a module it sets the module's own name and kit.py's
+        # stays as it was (config_sync's configure(), P3.4b: it moved into kit.py, which owns those globals)
+        import ast
+        hits = []
+        for m in kit.FROM_PIECES.values():
+            with open(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m), encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            own = set()
+            for n in tree.body:
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    own.add(n.name)
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, (ast.AnnAssign, ast.AugAssign)) else []):
+                    own |= {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
+            hits += ["%s.py:%d %s" % (m, n.lineno, x) for n in ast.walk(tree) if isinstance(n, ast.Global)
+                     for x in n.names if x not in own]
+        self.assertEqual(hits, [])
+
+    def test_no_piece_left_sets_a_moved_global(self):
+        # the other way round: a piece still in kit.py's namespace that does `global X` for an X a module now owns sets
+        # kit.X, which nothing reads (cli's `global NAMED_DB` after config_sync became a module: `--db` was ignored and
+        # resume read the real board, cl16's leak marker, P3.4b)
+        import ast
+        files = [os.path.join(ROOT, "scripts", "kit.py")] + kit.piece_paths()
+        own, trees = set(), []
+        for f in files:
+            with open(f, encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            trees.append((f, tree))
+            for n in tree.body:
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    own.add(n.name)
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target] if isinstance(n, (ast.AnnAssign, ast.AugAssign)) else []):
+                    own |= {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
+        hits = ["%s:%d %s" % (os.path.basename(f), n.lineno, x) for f, tree in trees for n in ast.walk(tree)
+                if isinstance(n, ast.Global) for x in n.names if x not in own]
         self.assertEqual(hits, [])
 
     def test_every_name_kit_py_reads_is_in_its_namespace(self):

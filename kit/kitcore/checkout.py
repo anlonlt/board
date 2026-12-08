@@ -17,6 +17,7 @@ from kitcore import common as _common
 from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import resume_cmd as _resume_cmd
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -172,12 +173,12 @@ def _trains_mark(trains, pid, post, session, prompt_rel):
 
 def _local_update(url, token, coll, did, fields):
     """Merge fields into a document of the local board (pinned to the version read): the copy the scripts use."""
-    d = K("_board_request")(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
+    d = _config_sync._board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
     if not d.get("exists", True) or not isinstance(d.get("data"), dict):
         return None
     data = dict(d["data"])
     data.update(fields(data) if callable(fields) else fields)
-    K("_board_request")(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": data,
+    _config_sync._board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": data,
                                                  "if_version": d.get("version", 0)}]}, token=token)
     return data
 
@@ -424,7 +425,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     pf = os.path.join(clone, ".kit", "run", "launch-post-%s.json" % K("_slug")(pid, 60))
     os.makedirs(os.path.dirname(pf), exist_ok=True)
     me = _github_url().replace("https://github.com/", "")
-    K("write_doc")(pf, dict(post, consumers=[c.get("github") or c.get("name") for c in _memory.consumers(post.get("consumers"))] +
+    _config_sync.write_doc(pf, dict(post, consumers=[c.get("github") or c.get("name") for c in _memory.consumers(post.get("consumers"))] +
                        ([me] if me and "/" in me and me not in (post.get("consumers") or []) else [])))
     cmd = [sys.executable, "-I", os.path.join(clone, ".kit", "kit.py"), "launch", pid, "--json", "--post-file", pf]
     if session_id:
@@ -479,17 +480,17 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     pulled = K("_read_json")(os.path.join(K("_art_dir")(), "in", "repos", b["id"], "posts", pid + ".json")) or {}
     fp = os.path.join(os.path.abspath(K("_art_dir")()), "out", "repos", b["id"], "posts", pid + ".json")
     os.makedirs(os.path.dirname(fp), exist_ok=True)
-    K("write_doc")(fp, fields)
+    _config_sync.write_doc(fp, fields)
     w = {"action": "update", "url": K("artifact_url")() or "<the Artifact's url>", "collection": _board_store.repo_collection(b["id"]),
          "doc_id": pid, "file_path": fp}
     if isinstance(pulled.get("version"), int):
         w["if_version"] = pulled["version"]
     res["artifact_write"] = w
     try:
-        url, token = K("local_board_url")(), K("_resolve_board_token")(None)
-        cur = K("_board_request")(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])), token=token)
+        url, token = K("local_board_url")(), _config_sync._resolve_board_token(None)
+        cur = _config_sync._board_request(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])), token=token)
         if cur.get("exists"):
-            K("_board_request")(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])),
+            _config_sync._board_request(url, "doc/posts/%s?repo=%s" % (urllib.parse.quote(pid, safe=""), urllib.parse.quote(b["id"])),
                            {"data": dict(cur["data"], **fields)}, token=token, method="PUT")
     except Exception:
         pass

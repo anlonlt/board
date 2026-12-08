@@ -20,13 +20,13 @@ def _all_posts(db_path=None):
     posts, _ = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not posts and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:                                      # a part's worktree (or empty local DB): the board server holds it
-            r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=5000", token=_resolve_board_token(None))
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
         except Exception as e:  # noqa: BLE001 - kept, never swallowed: resume --role part stops on it
             # CL16: no board server here (a fresh clone, another computer): the board's git copy, if there is one
-            posts, _ = _load_board_docs(mirror_dir(argparse.Namespace(mirror=None)))
+            posts, _ = _load_board_docs(_config_sync.mirror_dir(argparse.Namespace(mirror=None)))
             if not posts:
-                BOARD_ERRORS.append("the board server refused or failed: %s" % e)
+                _config_sync.BOARD_ERRORS.append("the board server refused or failed: %s" % e)
     return posts
 
 
@@ -36,11 +36,11 @@ def _all_comments(db_path=None):
     _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:
-            r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
-                               "db/comments?limit=5000", token=_resolve_board_token(None))
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
+                               "db/comments?limit=5000", token=_config_sync._resolve_board_token(None))
             comments = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
         except Exception as e:  # noqa: BLE001
-            BOARD_ERRORS.append("the board server refused or failed: %s" % e)
+            _config_sync.BOARD_ERRORS.append("the board server refused or failed: %s" % e)
     return comments
 
 
@@ -78,8 +78,8 @@ def cards(db_path=None, url=None, token=None, now=None):
         if (posts.get(did) or {}).get("rows") == doc.get("rows"):
             continue
         try:
-            _board_request(_resolve_board_url(url or _kit_config().get("board_url")), "db/posts/" + did, {"data": doc},
-                           token=token or _resolve_board_token(None), method="PUT")
+            _config_sync._board_request(_config_sync._resolve_board_url(url or _kit_config().get("board_url")), "db/posts/" + did, {"data": doc},
+                           token=token or _config_sync._resolve_board_token(None), method="PUT")
             wrote.append(did)
         except Exception as e:  # noqa: BLE001
             return 1, "cards: FAILED writing %s: %s" % (did, e)
@@ -453,8 +453,8 @@ def trains_new(train, goal, db_path=None):
     if not t or not str(goal or "").strip():
         return {"error": "a train needs an id and a goal (--goal \"what is true when it is finished\")"}
     posts = _all_posts(db_path)
-    if not posts and BOARD_ERRORS:
-        return {"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}
+    if not posts and _config_sync.BOARD_ERRORS:
+        return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
     if train_record(posts, t):
         return {"error": "train %s exists: %s" % (t, train_record(posts, t).get("goal"))}
     doc = {"title": "Train %s" % t, "kind": "train", "train": t, "goal": str(goal).strip(), "status": "open",
@@ -468,8 +468,8 @@ def trains_close(train, why="", db_path=None):
     """`kit.py trains close <id> --why "..."`: no new step goes on it; its open steps stay where they are."""
     t = _norm_train(train)
     posts = _all_posts(db_path)
-    if not posts and BOARD_ERRORS:
-        return {"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}
+    if not posts and _config_sync.BOARD_ERRORS:
+        return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
     rec = dict(train_record(posts, t) or {"title": "Train %s" % t, "kind": "train", "train": t, "goal": "",
                                           "column": "info", "created_at": _now_z()})
     rec.update({"status": "closed", "why_closed": str(why or ""), "closed_at": _now_z()})

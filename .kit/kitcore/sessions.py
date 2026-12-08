@@ -13,6 +13,7 @@ from kitcore import platform as _platform_core
 from kitcore import redo as _redo
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -161,7 +162,7 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     Artifact board on the web, the batch too. `narrow` (OF1, the orchestrator's own fields on a part's post): only
     these fields go, pinned to a read made just before (artifact_fields), never the whole post's delta."""
     url = url or K("local_board_url")()
-    token = K("_resolve_board_token")(token)
+    token = _config_sync._resolve_board_token(token)
     try:
         data = _checkout._local_update(url, token, "posts", pid, dict(fields, **{k: None for k in drop}))
     except Exception as e:
@@ -187,7 +188,7 @@ def claim(pid, url=None, token=None):
 def running_posts(url=None, token=None):
     """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
     try:                                              # the board this claim writes (the local server)
-        r = K("_board_request")(url or K("local_board_url")(), "db/posts?limit=5000", token=K("_resolve_board_token")(token))
+        r = _config_sync._board_request(url or K("local_board_url")(), "db/posts?limit=5000", token=_config_sync._resolve_board_token(token))
         posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
     except Exception:  # noqa: BLE001 - no board server: its git copy
         posts = K("_all_posts")()
@@ -207,7 +208,7 @@ def claim_many(pids, url=None, token=None):
     if not pids:
         return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
     url = url or K("local_board_url")()
-    token = K("_resolve_board_token")(token)
+    token = _config_sync._resolve_board_token(token)
     rs = []
     for pid in pids:
         # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the
@@ -249,9 +250,9 @@ def unreached(pid, why="", url=None, token=None):
     """`kit.py unreached <post>`: the part could not reach its owner (the send failed, or no live session matches): its
     post says so (`orchestrator_unreached`), and every orchestrator's resume lists it to claim (CL49)."""
     try:
-        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
+        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         p = d.get("data") if isinstance(d.get("data"), dict) else {}
-        o = K("_board_request")(url or K("local_board_url")(), "doc/posts/_orchestrator", token=K("_resolve_board_token")(token)).get("data")
+        o = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/_orchestrator", token=_config_sync._resolve_board_token(token)).get("data")
     except Exception:
         p, o = {}, None
     o = step_owner(p, {"_orchestrator": o} if isinstance(o, dict) else None)
@@ -335,7 +336,7 @@ def promised_steps(posts, comments, now=None, days=3, author=None):
     out = []
     for at, where, text, who in said:
         try:
-            t = K("iso")(at)
+            t = _config_sync.iso(at)
         except (ValueError, TypeError, AttributeError):
             continue
         if t < since:
@@ -354,7 +355,7 @@ def promised_steps(posts, comments, now=None, days=3, author=None):
                 hit = False
                 for v in steps.values():
                     try:
-                        made = K("iso")(str(v.get("created_at") or ""))
+                        made = _config_sync.iso(str(v.get("created_at") or ""))
                     except (ValueError, TypeError, AttributeError):
                         continue
                     if made >= t - timedelta(minutes=10) and len(words & _promise_words(
@@ -447,7 +448,7 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
         d = K("_read_json")(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
             d["stopped"] = False
-            K("write_doc")(f, d)
+            _config_sync.write_doc(f, d)
     p = (r.get("data") or {}) if r.get("ok") else {}
     o = step_owner(p) if p else {}
     r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
@@ -461,7 +462,7 @@ def loop_decide(pid, decision, note="", url=None, token=None):
     if decision not in LOOP_DECISIONS:
         return {"ok": False, "post": pid, "error": "decide one of %s" % ", ".join(LOOP_DECISIONS)}
     try:
-        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
+        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
@@ -473,7 +474,7 @@ def loop_read(pid, url=None, token=None, root=None):
     """OF1 (orchestrator 6 recorded 4 false loops with a bare `kit.py loop <post>`): a call with neither --kind nor
     --decide is a read. It prints the loop on the post and the one the hook found here, and writes nothing."""
     try:
-        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
+        d = _config_sync._board_request(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_config_sync._resolve_board_token(token))
         cur = (d.get("data") or {}).get("loop") if d.get("exists") else None
     except Exception:  # noqa: BLE001 - no board here: only what the hook found
         cur = None

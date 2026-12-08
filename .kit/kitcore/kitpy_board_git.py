@@ -24,7 +24,7 @@ def _ms_state():
 
 def _ms_save(st):
     os.makedirs(_ms_dir(), exist_ok=True)
-    write_doc(os.path.join(_ms_dir(), "mirror-sync.json"), st)
+    _config_sync.write_doc(os.path.join(_ms_dir(), "mirror-sync.json"), st)
 
 
 def mirror_push_allowed():
@@ -56,15 +56,15 @@ def _merge_json_side(path, ours, theirs):
         return ours if ours is not None else theirs
     parts = path.split("/")
     if len(parts) == 3 and parts[1] in ("posts", "comments"):
-        return theirs if newer_doc(t, o) > 0 else ours
+        return theirs if _config_sync.newer_doc(t, o) > 0 else ours
     if len(parts) == 3 and parts[1] == "seen":
-        return json.dumps(merge_board_seen(o, t), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        return json.dumps(_config_sync.merge_board_seen(o, t), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     if path == "board/sync.json":
         seqs = dict(t.get("db_seqs") or {})
         for k, v in (o.get("db_seqs") or {}).items():
             seqs[k] = max(int(v or 0), int(seqs.get(k) or 0))
         log = {json.dumps(e, sort_keys=True): e for e in (t.get("log") or []) + (o.get("log") or [])}
-        merged = dict(o, db_seqs=seqs, log=sorted(log.values(), key=lambda e: str(e.get("at") or ""))[-SYNC_LOG_KEEP:],
+        merged = dict(o, db_seqs=seqs, log=sorted(log.values(), key=lambda e: str(e.get("at") or ""))[-_config_sync.SYNC_LOG_KEEP:],
                       cursor=max(str(o.get("cursor") or ""), str(t.get("cursor") or "")) or None)
         merged.pop("db_seq", None)
         return json.dumps(merged, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -131,8 +131,8 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
         db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
         with _sync_lock(m):
             if os.path.isfile(db):
-                sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
-                _resume_cmd.commit(m, "kit mirror-sync %s" % zstamp(datetime.now(timezone.utc)), branch=branch)
+                _config_sync.sync_db(m, db_path=db, at=_config_sync.zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
+                _resume_cmd.commit(m, "kit mirror-sync %s" % _config_sync.zstamp(datetime.now(timezone.utc)), branch=branch)
             r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
             if r.returncode != 0:
                 out = (r.stdout + r.stderr).strip()
@@ -188,7 +188,7 @@ def mirror_sync_soon(db_path=None):
     mode = _ms_enabled()
     if not mode or db_path:
         return
-    m = mirror_dir(argparse.Namespace(mirror=None))
+    m = _config_sync.mirror_dir(argparse.Namespace(mirror=None))
     if mode == "inline":
         _ms_record(mirror_sync_now(m), quiet=True)
         return
@@ -215,7 +215,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
     ok, why = mirror_push_allowed()
     if not ok:
         return {"error": "no board server here, and its git copy is not this session's to write: " + why}
-    m = m or mirror_dir(argparse.Namespace(mirror=None))
+    m = m or _config_sync.mirror_dir(argparse.Namespace(mirror=None))
     if not os.path.exists(os.path.join(m, ".git")):
         msg = init(m)
         if not os.path.exists(os.path.join(m, ".git")):
@@ -235,7 +235,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
         now = _now_z()
         doc.setdefault("created_at", old.get("created_at") or now)
         doc["updated_at"] = now
-        write_doc(path, doc)
+        _config_sync.write_doc(path, doc)
         _resume_cmd.commit(m, "kit board (no board server here): %s %s/%s" % ("set" if replace else "update", coll, doc_id))
     _GIT_COPY_CACHE.clear()
     mirror_sync_soon()
@@ -294,7 +294,7 @@ def _git_board_docs(repo, ref):
         return docs
     with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:*") as tf:
         for mem in tf.getmembers():
-            parts = tar_name(mem.name).split("/")
+            parts = _config_sync.tar_name(mem.name).split("/")
             if not mem.isfile() or len(parts) != 3 or parts[1] not in ("posts", "comments", "seen") or not parts[2].endswith(".json"):
                 continue
             try:
@@ -332,8 +332,8 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     with none is the older); on a tie, git's unless this board changed it since its last sync. Read marks are
     merged. Nothing is deleted. Then the git copy is brought up to date and pushed."""
     import sqlite3
-    url = _resolve_board_url(url)
-    token = _resolve_board_token(token)
+    url = _config_sync._resolve_board_url(url)
+    token = _config_sync._resolve_board_token(token)
     branch = branch or BRANCH
     repo = m if os.path.isdir(os.path.join(m, ".git")) or os.path.isfile(os.path.join(m, ".git")) else ROOT
     remote_ref = "refs/remotes/origin/" + branch
@@ -343,8 +343,8 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     has_local = _common.git("rev-parse", "--verify", "--quiet", local_ref, cwd=repo).returncode == 0
     if not has_remote and not has_local:
         return {"status": "no git copy (origin/%s)" % branch, "from_git": 0, "added": 0, "kept_here": 0}
-    remote_head = _git_checked(repo, "rev-parse", remote_ref).strip() if has_remote else ""
-    local_head = _git_checked(repo, "rev-parse", local_ref).strip() if has_local else ""
+    remote_head = _config_sync._git_checked(repo, "rev-parse", remote_ref).strip() if has_remote else ""
+    local_head = _config_sync._git_checked(repo, "rev-parse", local_ref).strip() if has_local else ""
     head = remote_head or local_head
     # CL44 (item 7): read the newest of BOTH origin/<branch> and local <branch>, never origin alone, so unpushed
     # commits on the local mirror branch are preserved and brought onto the board instead of being overwritten.
@@ -354,8 +354,8 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             if k not in remote:
                 remote[k] = (ldata, lgt)
             elif k[0] == "seen":
-                remote[k] = (merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
-            elif newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
+                remote[k] = (_config_sync.merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
+            elif _config_sync.newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
                 remote[k] = (ldata, lgt)
         if not has_remote or _common.git("merge-base", "--is-ancestor", remote_ref, local_ref, cwd=repo).returncode == 0:
             head = local_head
@@ -368,8 +368,8 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
         except sqlite3.Error:
             row = None
         try:
-            since = int((read_state(m).get("db_seqs") or {}).get(row[0] if row else "") or 0) if repo == m else 0
-            mine = changed_here(conn, since)
+            since = int((_config_sync.read_state(m).get("db_seqs") or {}).get(row[0] if row else "") or 0) if repo == m else 0
+            mine = _config_sync.changed_here(conn, since)
         finally:
             conn.close()
     writes, n_git, n_add, n_here = [], 0, 0, 0
@@ -379,16 +379,16 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
         else:
             coll, doc_id = kind, key
         api = "doc/" + "/".join(urllib.parse.quote(x, safe="") for x in coll.split("/") + [doc_id])
-        d = _board_request(url, api, token=token)
+        d = _config_sync._board_request(url, api, token=token)
         local = d["data"] if d.get("exists") else None
         if kind == "seen":
-            new = merge_board_seen(local, data)
+            new = _config_sync.merge_board_seen(local, data)
             if new != local:
                 writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new, "if_version": d["version"]})
             continue
         if local == data:
             continue
-        order = newer_doc(data, local) if local is not None else 1
+        order = _config_sync.newer_doc(data, local) if local is not None else 1
         if local is None:
             n_add += 1
         elif order > 0 or (order == 0 and mine is not None and (kind, key) not in mine):
@@ -407,19 +407,19 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     for w in writes:
         for attempt in (1, 2):
             try:
-                _board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token, actor=SYNC_LABEL)
+                _config_sync._board_request(url, "db/batch", {"writes": [w], "sync": True}, token=token, actor=_config_sync.SYNC_LABEL)
                 break
             except urllib.error.HTTPError as e:
                 if e.code != 409 or attempt == 2:
-                    raise Conflict("The board kept changing under %s/%s; run it again." % (w["collection"], w["doc_id"])) from e
+                    raise _config_sync.Conflict("The board kept changing under %s/%s; run it again." % (w["collection"], w["doc_id"])) from e
                 api = "doc/" + "/".join(urllib.parse.quote(x, safe="") for x in w["collection"].split("/") + [w["doc_id"]])
-                cur = _board_request(url, api, token=token)
+                cur = _config_sync._board_request(url, api, token=token)
                 if w["collection"].startswith("data/users/"):
-                    w["data"] = merge_board_seen(cur.get("data") if cur.get("exists") else None, w["data"])
+                    w["data"] = _config_sync.merge_board_seen(cur.get("data") if cur.get("exists") else None, w["data"])
                 w["if_version"] = cur["version"]
     receipt_key = "mirror-" + branch.encode("utf-8").hex()
-    rc = _board_request(url, "doc/kit-receipts/" + receipt_key, token=token)
-    _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
+    rc = _config_sync._board_request(url, "doc/kit-receipts/" + receipt_key, token=token)
+    _config_sync._board_request(url, "db/batch", {"writes": [{"op": "set", "collection": "kit-receipts", "doc_id": receipt_key,
                                                  "data": {"sha": head}, "if_version": rc.get("version", 0)}]}, token=token)
     pushed = ""
     if repo == m and push:
@@ -428,7 +428,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             _resume_cmd.commit(m, "kit reconcile: this board before taking origin", branch=branch)
         merge_mirror_per_post(m, branch)       # CL16: post by post, the newer wins (was -X ours: git's newer lost)
         if os.path.isfile(db):
-            sync_db(m, db_path=db, at=zstamp(datetime.now(timezone.utc)), full=True)
+            _config_sync.sync_db(m, db_path=db, at=_config_sync.zstamp(datetime.now(timezone.utc)), full=True)
             if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
                 _resume_cmd.commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
         r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
@@ -637,7 +637,7 @@ def _write_leader_doc(m, doc, message, push=True):
     if _TEST_GUARD:
         _TEST_GUARD.check_path(m, "to a board's git copy")
     os.makedirs(os.path.join(m, "board"), exist_ok=True)
-    write_doc(os.path.join(m, LEADER_FILE), doc)
+    _config_sync.write_doc(os.path.join(m, LEADER_FILE), doc)
     pushed, why = False, ""
     if os.path.exists(os.path.join(m, ".git")):
         _common.git("add", LEADER_FILE, cwd=m)

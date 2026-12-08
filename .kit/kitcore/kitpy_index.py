@@ -101,7 +101,7 @@ def _train_key(pid, p):
 
 def _age(stamp, now):
     try:
-        d = now - iso(stamp)
+        d = now - _config_sync.iso(stamp)
     except (ValueError, TypeError, AttributeError):
         return "?"
     h = int(d.total_seconds() // 3600)
@@ -154,7 +154,7 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
         if not isinstance(c, dict) or c.get("from") != owner or not c.get("created_at"):
             continue
         try:
-            if iso(c["created_at"]) < since_t:
+            if _config_sync.iso(c["created_at"]) < since_t:
                 continue
         except ValueError:
             continue
@@ -168,7 +168,7 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
     his.sort()
     out += ["", "## The owner's decisions, last %d days (%d)" % (days, len(his))]
     if len(his) > limit:
-        out.append("(the %d most recent; the rest: `kit.py since %s`)" % (limit, zstamp(since_t)))
+        out.append("(the %d most recent; the rest: `kit.py since %s`)" % (limit, _config_sync.zstamp(since_t)))
     out.extend("- " + line for _, line in his[-limit:])
     if not his:
         out.append("none")
@@ -191,8 +191,8 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
         return {"trains": plan, "written": 0}
     url = url or local_board_url()
     if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)
+        raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
+    token = _config_sync._resolve_board_token(token)
     n = 0
     for t, ids in plan.items():
         for pid in ids:
@@ -366,7 +366,7 @@ def _read_mirror_board(clone):
     import tarfile
     with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:*") as tf:
         for mem in tf.getmembers():
-            parts = tar_name(mem.name).split("/")
+            parts = _config_sync.tar_name(mem.name).split("/")
             if not mem.isfile() or len(parts) != 3 or parts[0] != "board" or parts[1] not in out or not parts[2].endswith(".json"):
                 continue
             try:
@@ -538,7 +538,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     out.append("")
     out.append("## The owner's unanswered comments")
     try:
-        out.append(open_(m))
+        out.append(_config_sync.open_(m))
     except Exception as e:  # the copy may be mid-sync; the orchestrator can rerun `kit.py open`
         out.append("(could not read: %s)" % e)
     try:
@@ -562,7 +562,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("")
         out.append("### The owner's unanswered comments on %s (answer in repos/%s/comments)" % (b["id"], b["id"]))
         try:
-            ol = _open_of(b["comments"], empty=False)
+            ol = _config_sync._open_of(b["comments"], empty=False)
         except Exception as e:
             ol = ["(could not read: %s)" % e]
         out.extend(["[repo %s] %s" % (b["id"], x) for x in ol] or ["nothing of his open on %s" % b["id"]])

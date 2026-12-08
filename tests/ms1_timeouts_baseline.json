@@ -29,7 +29,7 @@
  "kit/kitcore/kitpy_board_facts.py": 6,
  "kit/kitcore/kitpy_board_git.py": 8,
  "kit/kitcore/kitpy_compact.py": 10,
- "kit/kitcore/kitpy_config_sync.py": 5,
+ "kit/kitcore/config_sync.py": 5,
  "kit/kitcore/kitpy_guide.py": 3,
  "kit/kitcore/kitpy_index.py": 3,
  "kit/kitcore/kitpy_posts.py": 1,

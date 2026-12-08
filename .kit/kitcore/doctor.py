@@ -13,6 +13,7 @@ import sys
 from kitcore import common as _common
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import config_sync as _config_sync
 
 
 def _is_kit_source_repo(root):
@@ -280,7 +281,7 @@ def doctor(m, db_path=None, fix=False, root=None):
         lines.append("db: not found at %s" % db)
     if os.path.exists(os.path.join(m, ".git")):
         br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip()
-        st = K("read_state")(m)
+        st = _config_sync.read_state(m)
         last = st.get("last_sync") or "(never)"
         lines.append("mirror: %s (branch %s, last_sync %s)" % (m, br or "?", last))
         if br != K("BRANCH"):
@@ -382,7 +383,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
     # then fall back to _load_board_docs (which reads local SQLite -> mirror worktree -> git board-mirror).
     if db_path is None and not has_local_db and not has_mirror_dir and os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")):
         try:
-            r = K("_board_request")(K("_resolve_board_url")(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")), "db/posts?limit=5000", token=K("_resolve_board_token")(None))
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or [] if not str(d.get("id") or "").startswith("_")}
         except Exception:
             posts = {}

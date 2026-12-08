@@ -96,14 +96,14 @@ class PartRepo(unittest.TestCase):
         self.assertIn("kit.py start --role part --post cl44-x", out)       # and it says what takes the branch
 
     def test_start_takes_the_part_branch_then_prints_the_brief(self):
-        with mock.patch.object(kit, "_startup_guard", return_value=None), \
+        with mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: part CL44\n") as rb:
             rc, out = run_main(["start", "--role", "part", "--post", "cl44-x"])
         self.assertEqual(rc, 0, out)
         self.assertTrue(self.has_saved())                                  # the step's work brought in
         self.assertIn("# Brief: part CL44", out)
         rb.assert_called_once()
-        with mock.patch.object(kit, "_startup_guard", return_value=None), \
+        with mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: part CL44\n"):
             rc, out2 = run_main(["start", "--role", "part", "--post", "cl44-x"])   # a second run is harmless
         self.assertEqual(rc, 0, out2)
@@ -143,7 +143,7 @@ class Orchestrator(unittest.TestCase):
         self.close.assert_not_called()
 
     def test_start_claims_the_lease_then_prints_the_brief(self):
-        with mock.patch.object(kit, "_startup_guard", return_value=None), \
+        with mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._resume_cmd, "resume_brief", return_value="# Brief: orchestrator\n"):
             rc, out = run_main(["start", "--role", "orchestrator"])
         self.assertEqual(rc, 0, out)
@@ -153,7 +153,7 @@ class Orchestrator(unittest.TestCase):
 
     def test_land_closes_the_trains_it_finished_and_renews_the_lease(self):
         with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
-                mock.patch.object(kit, "_startup_guard", return_value=None), \
+                mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit, "_landing", return_value=(0, "LANDED p1")), \
                 mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)), \
                 mock.patch.object(kit, "autoclose_artifact_lines", return_value=[]), \
@@ -164,7 +164,7 @@ class Orchestrator(unittest.TestCase):
         self.assertIn("train `T`", out)
         self.claim.assert_called_once()
         with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
-                mock.patch.object(kit, "_startup_guard", return_value=None), \
+                mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit, "_landing", return_value=(1, "NOT LANDED p1: red")), \
                 mock.patch.object(kit, "record_refusal"), \
                 mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)):

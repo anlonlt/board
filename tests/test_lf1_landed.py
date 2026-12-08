@@ -88,15 +88,15 @@ class I3Bd1OnMain(unittest.TestCase):
     def test_I3_the_newer_copy_is_the_one_with_the_later_updated_at(self):
         old = {"id": "p", "updated_at": "2026-12-01T00:00:00Z", "created_at": "2026-11-01T00:00:00Z"}
         new = {"id": "p", "updated_at": "2026-12-04T00:00:00Z", "created_at": "2026-11-01T00:00:00Z"}
-        self.assertEqual(kit.newer_doc(new, old), 1)
-        self.assertEqual(kit.newer_doc(old, new), -1)
+        self.assertEqual(kit._config_sync.newer_doc(new, old), 1)
+        self.assertEqual(kit._config_sync.newer_doc(old, new), -1)
         self.assertTrue(callable(getattr(kit._form, "parser_commands_src", None)))          # main's side kept too
 
     def test_stress_I3_a_copy_seeded_late_without_its_own_time_is_older(self):
         stamped = {"id": "p", "updated_at": "2020-01-01T00:00:00Z"}
         bare = {"id": "p", "seeded_at": "2026-12-04T23:59:59Z"}                       # no updated_at nor created_at
-        self.assertEqual(kit.newer_doc(stamped, bare), 1)
-        self.assertEqual(kit.newer_doc(bare, stamped), -1)
+        self.assertEqual(kit._config_sync.newer_doc(stamped, bare), 1)
+        self.assertEqual(kit._config_sync.newer_doc(bare, stamped), -1)
 
 
 

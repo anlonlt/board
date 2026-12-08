@@ -357,7 +357,7 @@ class PartAndRelaunchAndPage(unittest.TestCase):
             self.assertEqual(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=lambda p: ("x", [])), [])
         get = lambda pid: ('- `ArtifactData` {"action": "get", "doc_id": "%s"}' % pid, [{}])
         def boom(pid):
-            raise kit.Conflict("no local board")
+            raise kit._config_sync.Conflict("no local board")
         with mock.patch.object(kit, "artifact_url", return_value="https://claude.ai/artifact/X"):
             text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=get))
             self.assertIn("then `python3 -I .kit/kit.py artifact post _train-agy`", text)

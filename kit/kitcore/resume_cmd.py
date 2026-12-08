@@ -20,6 +20,7 @@ from kitcore import resume_delta as _resume_delta
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import sessions as _sessions
+from kitcore import config_sync as _config_sync
 
 
 def my_session_ids(p=None, session=None):
@@ -87,12 +88,12 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
         return []
     g = _common.git("rev-parse", "--verify", "HEAD", cwd=K("ROOT"))
     if g.returncode != 0:
-        raise K("PartStop")("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], K("_sandbox_hint")()))
+        raise _config_sync.PartStop("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], _config_sync._sandbox_hint()))
     posts = K("_load_board_docs")(m, db_path=db_path)[0] or K("_all_posts")(db_path)
     pid = _memory._my_post(posts, post)
     if not pid:
-        raise K("PartStop")("cannot read your post `%s`, so its branch was not taken: %s" % (
-            post or "?", "; ".join(K("BOARD_ERRORS")[-2:]) or "name it with --post (your prompt names it)"))
+        raise _config_sync.PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
+            post or "?", "; ".join(_config_sync.BOARD_ERRORS[-2:]) or "name it with --post (your prompt names it)"))
     took = take_step_branch(dict(posts[pid], id=pid), session=session)
     if db_path is None:                                   # a test's board never marks this clone
         mark_part_branch(pid, posts[pid])
@@ -121,7 +122,7 @@ def _take_branch(p, session=None):
     for x in refs:
         r = _common.git("merge-base", "--is-ancestor", x, "HEAD", cwd=K("ROOT"))
         if r.returncode not in (0, 1):
-            raise K("PartStop")("git could not compare `%s` with this checkout: %s %s" % (x, (r.stderr or "").strip()[:300], K("_sandbox_hint")()))
+            raise _config_sync.PartStop("git could not compare `%s` with this checkout: %s %s" % (x, (r.stderr or "").strip()[:300], _config_sync._sandbox_hint()))
         if r.returncode == 1:
             missing.append(x)
     if not missing:
@@ -326,7 +327,7 @@ def resume_brief(m, role, post=None, db_path=None):
         ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
     except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash
         ready = []
-    return _resume_core.orchestrator(posts, open_comments=K("_open_of")(comments or {}, empty=False), ready=ready)
+    return _resume_core.orchestrator(posts, open_comments=_config_sync._open_of(comments or {}, empty=False), ready=ready)
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
@@ -443,14 +444,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     elif role == "part":
         g = _common.git("rev-parse", "--verify", "HEAD", cwd=K("ROOT"))
         if g.returncode != 0:
-            raise K("PartStop")("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], K("_sandbox_hint")()))
+            raise _config_sync.PartStop("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], _config_sync._sandbox_hint()))
         pid = _memory._my_post(posts, post)
         if not pid:
             if post:
-                why = ("; ".join(K("BOARD_ERRORS")[-2:]) + ". " + K("_sandbox_hint")()) if K("BOARD_ERRORS") else (
+                why = ("; ".join(_config_sync.BOARD_ERRORS[-2:]) + ". " + _config_sync._sandbox_hint()) if _config_sync.BOARD_ERRORS else (
                     "the board answered but holds no post `%s`: load it (`python3 -I .kit/web_takeover.py` where no board "
                     "runs), or ask the orchestrator which post is yours" % post)
-                raise K("PartStop")("cannot read your post `%s`, so you would start without its branch, its saved work and its "
+                raise _config_sync.PartStop("cannot read your post `%s`, so you would start without its branch, its saved work and its "
                                "comments: %s" % (post, why))
             return ("No post found for this session: `kit.py resume --role part --post <your post id>` (your prompt names "
                     "it), or KIT_POST=<id>.\n")

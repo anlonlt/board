@@ -172,7 +172,7 @@ class TestBoardToken(Sandbox):
              "import importlib.util, sys;"
              "s1=importlib.util.spec_from_file_location('bc', sys.argv[1]); m1=importlib.util.module_from_spec(s1); s1.loader.exec_module(m1);"
              "s2=importlib.util.spec_from_file_location('kt', sys.argv[2]); m2=importlib.util.module_from_spec(s2); s2.loader.exec_module(m2);"
-             "print('OK' if (m1.default_token() == sys.argv[3] and m2._resolve_board_token() == sys.argv[3]) else 'MISMATCH')",
+             "print('OK' if (m1.default_token() == sys.argv[3] and m2._config_sync._resolve_board_token() == sys.argv[3]) else 'MISMATCH')",
              os.path.join(wt, ".kit", "board_cli.py"),
              os.path.join(wt, ".kit", "kit.py"),
              mtok],

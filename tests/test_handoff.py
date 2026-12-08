@@ -45,7 +45,7 @@ def api_req(url, path, body=None, token=None, method=None, gate="copy", actor=No
     if token:
         hdr["X-Kit-Token"] = token
     if actor is None:     # CL79: a test's write is this session's own (the id kit.py and board_cli send), unless named
-        actor = kit.session_actor()
+        actor = kit._config_sync.session_actor()
     if actor:
         hdr["X-Kit-Actor"] = actor
     req = urllib.request.Request(
@@ -82,7 +82,7 @@ class Replica:
         self.proc.stdout.close()
 
     def read_in(self):
-        return kit.receive(str(self.mirror), url=self.url, branch="board-mirror", token=TOKEN)
+        return kit._config_sync.receive(str(self.mirror), url=self.url, branch="board-mirror", token=TOKEN)
 
     def write(self, path, data):
         return api_req(self.url, "doc/" + path, {"data": data}, TOKEN, "PUT")
@@ -99,7 +99,7 @@ class Replica:
         )
 
     def publish(self):
-        return kit.publish(
+        return kit._config_sync.publish(
             str(self.mirror),
             url=self.url,
             db_path=str(self.db),
@@ -160,7 +160,7 @@ class TestHandoff(unittest.TestCase):
         b.write("comments/R2", {"post_id": "P1", "text": "Hold until resolved"})
         tip = b.publish()
 
-        with self.assertRaisesRegex(kit.Conflict, "posts/P1.json"):
+        with self.assertRaisesRegex(kit._config_sync.Conflict, "posts/P1.json"):
             a.publish()
 
         self.assertEqual(a.get(receipt), before)
@@ -218,7 +218,7 @@ class TestHandoff(unittest.TestCase):
         git(b.mirror, "add", "-A", "board")
         git(b.mirror, "commit", "-q", "-m", "Hard delete P1")
         git(b.mirror, "push", "origin", "board-mirror")
-        with self.assertRaisesRegex(kit.Conflict, "Hard deletion"):
+        with self.assertRaisesRegex(kit._config_sync.Conflict, "Hard deletion"):
             a.read_in()
         # Local P1 still intact
         self.assertEqual(a.get("posts/P1")["data"]["title"], "Original")
@@ -229,7 +229,7 @@ class TestHandoff(unittest.TestCase):
         git(b.mirror, "merge", "--ff-only", "origin/board-mirror")
         git(b.mirror, "commit", "-q", "--amend", "--allow-empty", "-m", "Rewritten history")
         git(b.mirror, "push", "-q", "--force", "origin", "board-mirror")
-        with self.assertRaisesRegex(kit.Conflict, "not an ancestor|rewritten"):
+        with self.assertRaisesRegex(kit._config_sync.Conflict, "not an ancestor|rewritten"):
             a.read_in()
 
     def test_runtime_neutral_status_message(self):

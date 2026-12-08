@@ -40,7 +40,7 @@ def _same_board(a, b):
 
 def _ensure_local_board(url):
     try:
-        _board_request(url, "health")
+        _config_sync._board_request(url, "health")
         return True
     except Exception:
         pass
@@ -55,7 +55,7 @@ def _ensure_local_board(url):
         spec.loader.exec_module(mod)
         mod.start_board()
     try:
-        _board_request(url, "health")
+        _config_sync._board_request(url, "health")
         return True
     except Exception:
         return False
@@ -92,12 +92,12 @@ def _mark_elsewhere(writes):
     if set(ids) <= have:
         return
     os.makedirs(_art_dir(), exist_ok=True)
-    write_doc(os.path.join(_art_dir(), ELSEWHERE), {"comments": sorted(have | set(ids))})
+    _config_sync.write_doc(os.path.join(_art_dir(), ELSEWHERE), {"comments": sorted(have | set(ids))})
 
 
 def _settled_base(coll, did, strip=lambda d: d):
     """The Artifact's copy as this session last knew it (what it read, or what it wrote and the reply confirmed)."""
-    with contextlib.suppress(Conflict, OSError, ValueError):
+    with contextlib.suppress(_config_sync.Conflict, OSError, ValueError):
         _settle_sent(_board_store.seen_read(_art_dir()))
     return strip(_read_json(_base_path(coll, did)))
 
@@ -129,7 +129,7 @@ def _settle_fields(seen):
         data = _read_json(f) or {}
         base = _read_json(_base_path("posts", did))
         if isinstance(base, dict):
-            write_doc(_base_path("posts", did), _apply_fields(base, data))
+            _config_sync.write_doc(_base_path("posts", did), _apply_fields(base, data))
         os.replace(f, f[:-5] + ".landed")
 
 
@@ -185,8 +185,8 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     here is newer (keep_newer). Each becomes the base. {"taken": n, "merged": n}."""
     url = url or local_board_url()
     if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)
+        raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
+    token = _config_sync._resolve_board_token(token)
     in_dir = in_dir or os.path.join(_art_dir(), "in")
     kc = _board_store
     seen = kc.seen_read(_art_dir())
@@ -206,7 +206,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
                 with contextlib.suppress(OSError):
                     os.remove(landed)
             base = _read_json(_base_path(coll, did))
-            d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
+            d = _config_sync._board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
             local = d["data"] if d.get("exists") else None
             if isinstance(local, dict) and isinstance(base, dict) and local != base:
                 new = _merge_fields(remote, local, base)
@@ -215,10 +215,10 @@ def artifact_ingest(url=None, token=None, in_dir=None):
                 new = keep_newer(remote, local)
                 taken += new != local
             if new != local:
-                _board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
+                _config_sync._board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
                                                              "if_version": d.get("version", 0)}], "sync": True}, token=token)
             os.makedirs(os.path.dirname(_base_path(coll, did)), exist_ok=True)
-            write_doc(_base_path(coll, did), remote)
+            _config_sync.write_doc(_base_path(coll, did), remote)
             stamp = str(remote.get("updated_at" if coll == "posts" else "created_at") or "")[:19]
             if stamp and stamp + "Z" > newest.get(coll, ""):
                 newest[coll] = stamp + "Z"
@@ -234,7 +234,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     seen["read_mark"] = marks
     seen["read_at"] = time.time()
     seen.setdefault("since", _now_z())
-    write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
+    _config_sync.write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
     return {"taken": taken, "merged": merged}
 
 
@@ -242,7 +242,7 @@ def _newest(url, token, coll, field):
     """The newest stamp of the copy's own documents: the cards (`_` ids) are left out, the local server makes and
     stamps them itself when it starts."""
     best = ""
-    for row in (_board_request(url, "db/%s" % coll, token=token).get("docs") or []):
+    for row in (_config_sync._board_request(url, "db/%s" % coll, token=token).get("docs") or []):
         if str(row.get("id") or "").startswith("_") or str((row.get("data") or {}).get("post_id") or "").startswith("_"):
             continue
         v = (row.get("data") or {}).get(field)
@@ -257,7 +257,7 @@ def read_calls(url=None, token=None):
     files (the guard's one rule). The mark is kept in seen.json: the copy's own writes never move it."""
     board = artifact_url()
     url = url or local_board_url()
-    token = _resolve_board_token(token)
+    token = _config_sync._resolve_board_token(token)
     d = os.path.join(_art_dir(), "in")
     kc = _board_store
     seen = kc.seen_read(_art_dir())
@@ -274,7 +274,7 @@ def read_calls(url=None, token=None):
                     "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     seen["read_mark"] = marks
     seen.setdefault("since", _now_z())                # what this copy makes from now on is this session's own
-    write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
+    _config_sync.write_doc(os.path.join(_art_dir(), kc.SEEN), seen)
     return out
 
 
@@ -292,7 +292,7 @@ def read_due():
         cap = 15.0
     try:
         at = float(_board_store.seen_read(_art_dir()).get("read_at") or 0)
-    except (Conflict, OSError, ValueError):
+    except (_config_sync.Conflict, OSError, ValueError):
         at = 0
     if at and (time.time() - at) / 60.0 <= cap:
         return ""
@@ -334,7 +334,7 @@ def mark_new_post(pid):
         kc, base_dir = _board_store, _art_dir()
         seen = kc.seen_read(base_dir)
         seen.setdefault("absent", {})[_art_full("posts", pid)] = time.time()
-        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+        _config_sync.write_doc(os.path.join(base_dir, kc.SEEN), seen)
     except Exception:  # noqa: BLE001 - only a saved read is lost: artifact post then reads first, as before
         pass
 
@@ -356,7 +356,7 @@ def _post_plan(pid, seen, url, token, again=False):
     vrec = seen["versions"].get(key) or {}
     if again and ref:                                 # the owner's or the session's choice: one more re-read
         ref["n"] = 1
-        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+        _config_sync.write_doc(os.path.join(base_dir, kc.SEEN), seen)
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         if int(ref.get("n") or 1) >= 2:
             return {"stop": "REFUSED TWICE: post %s changed on the Artifact again after the re-read (%s). Nothing was "
@@ -367,7 +367,7 @@ def _post_plan(pid, seen, url, token, again=False):
             # changed fields go as an update pinned to it, no re-read round (MAP2 pinned 9 while it was at 17)
             vrec = {"version": int(ref["current"]), "at": time.time()}
             seen["versions"][key] = vrec
-            write_doc(os.path.join(base_dir, kc.SEEN), seen)
+            _config_sync.write_doc(os.path.join(base_dir, kc.SEEN), seen)
     get = {"action": "get", "url": board, "collection": pre + "posts", "doc_id": pid, "out_dir": os.path.join(base_dir, "in")}
     if ref and float(ref.get("at") or 0) > float(vrec.get("at") or 0):
         return {"read": get, "why": "refused"}
@@ -378,9 +378,9 @@ def _post_plan(pid, seen, url, token, again=False):
     if not vrec and not os.path.exists(_base_path("posts", pid)) and absent <= float(ref.get("at") or 0):
         # no version known here (a fresh container): read that one document first, never a blind write it refuses
         return {"read": get, "why": "unknown"}
-    d = _board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
+    d = _config_sync._board_request(url, "doc/posts/%s" % urllib.parse.quote(pid, safe=""), token=token)
     if not d.get("exists"):
-        raise Conflict("no post %s in the local copy" % pid)
+        raise _config_sync.Conflict("no post %s in the local copy" % pid)
     local = d.get("data") or {}
     base = _read_json(_base_path("posts", pid))
     if isinstance(base, dict):
@@ -393,10 +393,10 @@ def _post_plan(pid, seen, url, token, again=False):
         return {"calls": [], "local": local}
     sent = _sent_path("posts", pid)
     os.makedirs(os.path.dirname(sent), exist_ok=True)
-    write_doc(sent, local)
+    _config_sync.write_doc(sent, local)
     f = os.path.join(base_dir, "out", "posts", pid + ".json")
     os.makedirs(os.path.dirname(f), exist_ok=True)
-    write_doc(f, local if delta is None else delta)
+    _config_sync.write_doc(f, local if delta is None else delta)
     c = {"action": "set" if delta is None and not vrec else "update", "url": board, "collection": pre + "posts",
          "doc_id": pid, "file_path": f}
     if vrec.get("version"):
@@ -413,7 +413,7 @@ def _comment_calls(pids, seen, url, token):
     elsewhere = _elsewhere()
     want = set(pids)
     calls = []
-    for row in (_board_request(url, "db/comments", token=token).get("docs") or []):
+    for row in (_config_sync._board_request(url, "db/comments", token=token).get("docs") or []):
         cd, cid = row.get("data") or {}, str(row.get("id") or "")
         if cd.get("post_id") not in want or os.path.exists(_base_path("comments", cid)) or \
                 os.path.exists(_sent_path("comments", cid)) or _art_full("comments", cid) in seen["versions"]:
@@ -424,10 +424,10 @@ def _comment_calls(pids, seen, url, token):
             continue                                   # older than this container's first read: not made here
         sent = _sent_path("comments", cid)
         os.makedirs(os.path.dirname(sent), exist_ok=True)
-        write_doc(sent, cd)
+        _config_sync.write_doc(sent, cd)
         f = os.path.join(base_dir, "out", "comments", cid + ".json")
         os.makedirs(os.path.dirname(f), exist_ok=True)
-        write_doc(f, cd)
+        _config_sync.write_doc(f, cd)
         calls.append({"action": "set", "url": board, "collection": pre + "comments", "doc_id": cid, "file_path": f})
     return calls
 
@@ -487,10 +487,10 @@ def artifact_posts(pids, url=None, token=None, again=False):
     pids = list(dict.fromkeys(p for p in pids if p))
     url = url or local_board_url()
     if not artifact_url():
-        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+        raise _config_sync.Conflict("no Artifact board in this repo's config: the local board is the board")
     if not _ensure_local_board(url):
-        raise Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
-    token = _resolve_board_token(token)
+        raise _config_sync.Conflict("no local board at %s (run `python3 -I .kit/web_takeover.py` first)" % url)
+    token = _config_sync._resolve_board_token(token)
     kc, base_dir = _board_store, _art_dir()
     seen = kc.seen_read(base_dir)
     _settle_sent(seen)
@@ -531,7 +531,7 @@ def artifact_posts(pids, url=None, token=None, again=False):
                            "sends them in one batch (a post the read did not find is then created)." % again_ids))
         for pid, _ in reads:                          # once a read is made after this, a post it did not bring is a create
             seen.setdefault("asked", {})[_art_full("posts", pid)] = time.time()
-        write_doc(os.path.join(base_dir, kc.SEEN), seen)
+        _config_sync.write_doc(os.path.join(base_dir, kc.SEEN), seen)
         sent += rc
     if not calls:
         if not reads and not stops:
@@ -563,7 +563,7 @@ def artifact_fields(items, url=None, token=None):
     (the part's stand), never the local copy's version (stale by minutes). items: [(pid, fields, drop)]. (text, calls)."""
     board, pre, base_dir = artifact_url(), _art_prefix(), _art_dir()
     if not board:
-        raise Conflict("no Artifact board in this repo's config: the local board is the board")
+        raise _config_sync.Conflict("no Artifact board in this repo's config: the local board is the board")
     items = [(pid, dict(f or {}), tuple(d or ())) for pid, f, d in items if pid]
     if not items:
         return "", []
@@ -572,7 +572,7 @@ def artifact_fields(items, url=None, token=None):
         data = dict(fields, **{k: {"__delete__": True} for k in drop})
         f = os.path.join(base_dir, "out", "fields", pid + ".json")
         os.makedirs(os.path.dirname(f), exist_ok=True)
-        write_doc(f, data)
+        _config_sync.write_doc(f, data)
         with contextlib.suppress(OSError):           # landed, it joins the base (_settle_fields): never resent
             os.remove(f[:-5] + ".landed")
         writes.append({"action": "update", "url": board, "collection": pre + "posts", "doc_id": pid, "file_path": f,
@@ -603,7 +603,7 @@ def artifact_fields(items, url=None, token=None):
 
 def _local_doc(url, token, coll, did):
     try:
-        d = _board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
+        d = _config_sync._board_request(url, "doc/%s/%s" % (coll, urllib.parse.quote(did, safe="")), token=token)
     except Exception:  # noqa: BLE001 - no created_at known: that post is read with a `get`
         return None
     return d.get("data") if d.get("exists") else None
@@ -620,7 +620,7 @@ def launch_mark(pid, prompt, inline=None):
             pass
         return
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    write_doc(p, dict({"prompt": prompt, "at": time.time()}, **({"inline": inline} if inline else {})))
+    _config_sync.write_doc(p, dict({"prompt": prompt, "at": time.time()}, **({"inline": inline} if inline else {})))
 
 
 WELCOME_RUNTIMES = _welcome.WELCOME_RUNTIMES
@@ -643,7 +643,7 @@ def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=No
     return _welcome.post_welcome(
         runtime=runtime, url=url, token=token, project=project, memory_dir=memory_dir,
         cmd=cmd, talk=talk, at=at, device_line_fn=device_line, post_gate_fn=_post_gate,
-        request_fn=_board_request,
+        request_fn=_config_sync._board_request,
     )
 
 

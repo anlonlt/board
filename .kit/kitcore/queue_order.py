@@ -14,6 +14,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import launch as _launch
 from kitcore import sessions as _sessions
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -578,7 +579,7 @@ def review_findings(comments, now=None, days=REVIEW_ACT_DAYS):
         if not sug and v not in ("redirect", "stop"):
             continue
         try:
-            if K("iso")(str(c.get("created_at") or "")) < now - timedelta(days=days):
+            if _config_sync.iso(str(c.get("created_at") or "")) < now - timedelta(days=days):
                 continue
         except (ValueError, TypeError, AttributeError):
             continue
@@ -677,9 +678,9 @@ def hold(pid, why="", release=False, url=None, token=None):
     """`kit.py hold <post> --why "..."`: the orchestrator does not launch this start-now step yet, and says why. It is
     recorded on the post (`held`, status "held: <why>", shown on the board, in resume and the queue); `--release` undoes it."""
     url = url or K("local_board_url")()
-    token = K("_resolve_board_token")(token)
+    token = _config_sync._resolve_board_token(token)
     try:
-        d = K("_board_request")(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
+        d = _config_sync._board_request(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
         p = d.get("data") if isinstance(d.get("data"), dict) else None
     except Exception as e:
         return {"ok": False, "post": pid, "error": "cannot read the board at %s: %s" % (url, e)}
@@ -720,8 +721,8 @@ def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
                    key=lambda c: str(c.get("created_at") or ""))[-limit:]
     if notes:
         try:
-            newest = K("iso")(str(notes[-1].get("created_at")))
-            notes = [c for c in notes if (newest - K("iso")(str(c.get("created_at")))).total_seconds() <= hours * 3600]
+            newest = _config_sync.iso(str(notes[-1].get("created_at")))
+            notes = [c for c in notes if (newest - _config_sync.iso(str(c.get("created_at")))).total_seconds() <= hours * 3600]
         except Exception:
             pass
     by_part = {}

@@ -44,7 +44,7 @@ class Board:
 
 class Trains(unittest.TestCase):
     def setUp(self):
-        del kit.BOARD_ERRORS[:]
+        del kit._config_sync.BOARD_ERRORS[:]
 
     def test_a_new_train_needs_its_goal_first(self):
         with Board({}) as b:
@@ -69,7 +69,7 @@ class Trains(unittest.TestCase):
             self.assertNotIn("error", r); self.assertEqual(b.posts[r["post"]]["kept_on_train"], "the last piece of this goal")
 
     def test_an_unreadable_board_is_an_error_not_an_empty_one(self):
-        kit.BOARD_ERRORS.append("the board server refused or failed: HTTP Error 401")
+        kit._config_sync.BOARD_ERRORS.append("the board server refused or failed: HTTP Error 401")
         with Board({}):
             self.assertIn("401", kit.trains_new("agy", "g")["error"])
             self.assertIn("401", kit._step_new.step_new("agy", "A1", "x", task="t")["error"])

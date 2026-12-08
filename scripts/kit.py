@@ -126,6 +126,7 @@ from kitcore import launch as _launch  # noqa: E402  (P3.4b: a former piece, now
 from kitcore import resume_cmd as _resume_cmd  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import redo as _redo  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import sessions as _sessions  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import config_sync as _config_sync  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -136,6 +137,7 @@ _common.register_root_getter(lambda: ROOT)
 _common.register_config_getter(lambda: CONFIG)
 _review.register_config_getter(lambda: _kit_config())
 _landing_core.register_hooks(kit_main=lambda: main, kit_globals=lambda: globals())
+_board_store.register_hooks(test_guard=_TEST_GUARD)   # kit.py's guard; configure() sets kit's globals: both live here (P3.4b)
 _review.register_hooks(
     get_post=lambda: _get_post,
     get_comment=lambda: _get_comment,
@@ -147,11 +149,15 @@ _review.register_hooks(
 )
 
 
-# P3.4 (option A, owner 2026-12-08): the rest of kit.py is in kitcore/kitpy_<piece>.py, run here, in this module's own
-# namespace and in this order, as when it was one file: a test's patch of kit.<name> is seen by every piece. A piece is
-# not a module and is never imported alone; P3.4b turns them into real modules one at a time (option B).
+def configure(path):
+    """--config config/<project>.json: the mirror's branch, path, overlap and the stamps a sync reads by."""
+    global CONFIG, BRANCH, STAMPS, OVERLAP
+    CONFIG = _common.configure(path)
+    BRANCH, STAMPS, OVERLAP = _common.BRANCH, _common.STAMPS, _common.OVERLAP
+
+
+# P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
 PIECES = (
-    "config_sync",
     "board_git",
     "artifact",
     "compact",
@@ -169,7 +175,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

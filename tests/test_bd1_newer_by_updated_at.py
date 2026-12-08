@@ -82,7 +82,7 @@ class Boards(unittest.TestCase):
         b = self.board("B")                      # seeded from git, QU1 still planned there: after A's launch
         self.save(a)                             # the launch reaches git
         git(b.mirror, "pull", "-q", "--ff-only", "origin", "board-mirror")   # B's git copy holds the launch, its board not
-        b.write("posts/B1", {"title": "B's own step", "column": "info", "updated_at": kit.zstamp(kit.datetime.now(kit.timezone.utc))})
+        b.write("posts/B1", {"title": "B's own step", "column": "info", "updated_at": kit._config_sync.zstamp(kit.datetime.now(kit.timezone.utc))})
         self.save(b)                             # B saves its whole board
         self.reconcile(b)                        # and B's web takeover reconciles (sync-db full + commit + push)
         self.update(a, "posts/A2", {"title": "A goes on"})
@@ -145,7 +145,7 @@ class Boards(unittest.TestCase):
         t = json.dumps({"title": "planned"})
         self.assertEqual(json.loads(kit._merge_json_side("board/posts/x.json", o, t))["title"], "launched")
         self.assertEqual(json.loads(kit._merge_json_side("board/posts/x.json", t, o))["title"], "launched")
-        self.assertEqual(kit.newer_doc({"title": "x"}, {"updated_at": "2000-01-01T00:00:00Z"}), -1)
+        self.assertEqual(kit._config_sync.newer_doc({"title": "x"}, {"updated_at": "2000-01-01T00:00:00Z"}), -1)
         # the replay with the stale copy exactly as the 11:07 commits held it: no updated_at at all
         a, _ = self.replay(stale={"title": "The queue", "column": "info", "part": "QU1", "status": "planned"})
         self.assertEqual(a.get("posts/" + QU1)["data"]["status"], "in progress")
@@ -250,8 +250,8 @@ class Boards(unittest.TestCase):
                               {"title": "newer", "updated_at": "2026-12-04T11:00:00Z"})
         self.assertEqual(store.get_doc("posts", "D")["data"]["title"], "newer")
         rows = store.conn.execute("SELECT actor FROM changes WHERE collection='posts' AND doc_id='D'").fetchall()
-        self.assertTrue(rows and all(kit.change_is_sync(a) for (a,) in rows), rows)   # a seed is not a change here
-        self.assertEqual(kit.changed_here(store.conn, 0), set())
+        self.assertTrue(rows and all(kit._config_sync.change_is_sync(a) for (a,) in rows), rows)   # a seed is not a change here
+        self.assertEqual(kit._config_sync.changed_here(store.conn, 0), set())
 
     def test_stress_I5_an_unstamped_copy_committed_later_loses_the_seed(self):
         store = self.diverged({"title": "planned, no stamp"}, {"title": "launched", "updated_at": "2026-12-04T11:00:00Z"})

@@ -13,6 +13,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import sessions as _sessions
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -44,7 +45,7 @@ def _handover_gen(role=None):
 
 def _resume_snapshot(posts, comments, alive=None):
     """What a delta compares: per post its state, per comment who and what, his open comments, the running sessions."""
-    ad = K("answer_delay")()
+    ad = _config_sync.answer_delay()
     ps = {}
     for pid, p in (posts or {}).items():
         if not isinstance(p, dict):
@@ -58,7 +59,7 @@ def _resume_snapshot(posts, comments, alive=None):
                        "his": bool(ad.is_his(c)), "like": bool(c.get("like")), "answer": str(c.get("answer") or ""),
                        "text": (c.get("text") or "").replace("\n", " ")[:100], "board": str(c.get("_board") or "")}
     try:
-        opn = sorted(x.split(" ", 1)[0] for x in K("_open_of")({k: v for k, v in (comments or {}).items()
+        opn = sorted(x.split(" ", 1)[0] for x in _config_sync._open_of({k: v for k, v in (comments or {}).items()
                                                             if isinstance(v, dict)}, empty=False))
     except Exception:  # noqa: BLE001 - a malformed comment never loses the delta
         opn = []

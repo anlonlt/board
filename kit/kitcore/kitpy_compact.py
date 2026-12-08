@@ -540,7 +540,7 @@ def report_metrics(m, db_path=None):
         by_col[col] = by_col.get(col, 0) + 1
         if col == "question" and p.get("created_at"):
             try:
-                age_h = (now_dt - iso(str(p["created_at"]))).total_seconds() / 3600.0
+                age_h = (now_dt - _config_sync.iso(str(p["created_at"]))).total_seconds() / 3600.0
                 if age_h > oldest_q_age_h:
                     oldest_q_age_h, oldest_q_id = age_h, pid
             except ValueError:
@@ -560,7 +560,7 @@ def report_metrics(m, db_path=None):
             if not ts:
                 continue
             try:
-                dt = iso(ts)
+                dt = _config_sync.iso(ts)
             except ValueError:
                 continue
             if c.get("from") in ("owner", "viewer") and not c.get("like"):
@@ -578,7 +578,7 @@ def report_metrics(m, db_path=None):
         idx = min(len(arr) - 1, int(round((len(arr) - 1) * q)))
         return round(arr[idx], 1)
     p50, p95 = pct(waits_min, 0.5), pct(waits_min, 0.95)
-    st = read_state(m)
+    st = _config_sync.read_state(m)
     last_sync = st.get("last_sync") or "(never)"
     lines = [
         "# Board Self-Audit & ROI Report",
@@ -636,7 +636,7 @@ def portfolio_summary(config_path=None, roots=None):
                     else: c_info += 1
                     if col in ("todo", "question") and d.get("created_at"):
                         try:
-                            if (now_dt - iso(str(d["created_at"]))).total_seconds() >= 86400:
+                            if (now_dt - _config_sync.iso(str(d["created_at"]))).total_seconds() >= 86400:
                                 c_age += 1
                         except ValueError:
                             pass
@@ -670,7 +670,7 @@ def _git_copy_docs(m):
 
     def put(coll, did, data):
         tgt = posts if coll == "posts" else comments
-        if did not in tgt or _doc_time(data) > _doc_time(tgt[did]):
+        if did not in tgt or _config_sync._doc_time(data) > _config_sync._doc_time(tgt[did]):
             tgt[did] = data
     try:
         refs = [(r, _git_ref_time(ROOT, r)) for r in ("origin/" + branch, branch)
@@ -684,7 +684,7 @@ def _git_copy_docs(m):
                 info.update(ref=ref, at=at)
             with tarfile.open(fileobj=io.BytesIO(arc.stdout), mode="r:*") as tf:
                 for mem in tf.getmembers():
-                    parts = tar_name(mem.name).split("/")
+                    parts = _config_sync.tar_name(mem.name).split("/")
                     if not mem.isfile() or len(parts) != 3 or parts[0] != "board" or parts[1] not in ("posts", "comments") \
                             or not parts[2].endswith(".json"):
                         continue
@@ -765,7 +765,7 @@ def _load_board_docs(m, db_path=None):
     so a post made elsewhere (web, another computer) is read here before the board server imports it, and nothing is
     lost. With no board.db (a fresh clone), the git copy alone. BOARD_SOURCE says which and how old (CL16)."""
     posts, comments = {}, {}
-    db_path = db_path or NAMED_DB
+    db_path = db_path or _config_sync.NAMED_DB
     db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
     gone = set()
     if os.path.isfile(db):
@@ -790,7 +790,7 @@ def _load_board_docs(m, db_path=None):
                 conn.close()
         except sqlite3.Error as e:                   # M15: a refused read is said (BOARD_ERRORS), never an empty board
             posts, comments = {}, {}
-            BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, ROOT), e))
+            _config_sync.BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, ROOT), e))
     # the project's own git copy is read only for the project's own board: never for an explicit --db, a caller's
     # folder (m other than the configured mirror), the sentinel, or KIT_BOARD_GIT_READ=0 (CR-cl16: a read pointed at
     # a temp folder showed the owner's real comments from origin/board-mirror)
@@ -798,7 +798,7 @@ def _load_board_docs(m, db_path=None):
         and str(os.environ.get("KIT_BOARD_GIT_READ") or "1") != "0"
     if own_board:
         try:
-            own_board = os.path.realpath(str(m)) == os.path.realpath(mirror_dir(argparse.Namespace(mirror=None)))
+            own_board = os.path.realpath(str(m)) == os.path.realpath(_config_sync.mirror_dir(argparse.Namespace(mirror=None)))
         except (OSError, TypeError):
             own_board = False
     if posts or comments:
@@ -812,7 +812,7 @@ def _load_board_docs(m, db_path=None):
             for did, gdoc in src.items():
                 if (coll, did) in gone and did not in tgt:
                     continue                       # deleted on this board: its git copy does not bring it back
-                if did not in tgt or _doc_time(gdoc) > _doc_time(tgt[did]):
+                if did not in tgt or _config_sync._doc_time(gdoc) > _config_sync._doc_time(tgt[did]):
                     newer += 1
                     tgt[did] = gdoc
         if info.get("ref"):

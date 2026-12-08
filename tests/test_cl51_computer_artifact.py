@@ -236,8 +236,8 @@ class LoadKeepsTheNewerCopy(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             kit._ensure_local_board = lambda url: True
-            kit._resolve_board_token = lambda t: "t"
-            kit._board_request = req
+            kit._config_sync._resolve_board_token = lambda t: "t"
+            kit._config_sync._board_request = req
             kit._art_dir = lambda: os.path.join(d, "art")
             kit._load_blobs = lambda url, token, in_dir: (0, [])
             kit._load_attached = lambda url, token, in_dir: {}

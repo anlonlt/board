@@ -163,7 +163,7 @@ class F40RefusalsCounted(Stubbed):
         with mock.patch.object(kit, "_landing", lambda *a: (1, "land p3-x: NOT LANDED: conflict with main in a.txt")), \
                 mock.patch.object(kit, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
                 mock.patch.object(kit._resume_delta, "design_gate", lambda cmd: ""), \
-                mock.patch.object(kit, "_startup_guard", lambda a, m: 0), \
+                mock.patch.object(kit._config_sync, "_startup_guard", lambda a, m: 0), \
                 mock.patch.object(sys, "stdout", new=open(os.devnull, "w")):
             rc = kit.main(["land", PID])
         self.assertEqual(rc, 1)

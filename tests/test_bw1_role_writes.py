@@ -126,7 +126,7 @@ class Role:
         """Comments another session wrote, arriving here as the board server's sync brings them: through git."""
         repo = self.case.git_copy(comments)
         with self:
-            return kit.receive(str(repo), url=self.url, branch="board-mirror", token=TOKEN)
+            return kit._config_sync.receive(str(repo), url=self.url, branch="board-mirror", token=TOKEN)
 
     def reconcile(self, comments):
         repo = self.case.git_copy(comments)

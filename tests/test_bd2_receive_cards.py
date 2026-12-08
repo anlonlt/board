@@ -112,7 +112,7 @@ class Mirror:
                 with_close.close()
 
     def receive(self):
-        return kit.receive(str(self.proj), url=self.url, branch="board-mirror", token=TOKEN)
+        return kit._config_sync.receive(str(self.proj), url=self.url, branch="board-mirror", token=TOKEN)
 
     def doc(self, coll, did):
         return self.store.get_doc(coll, did)
@@ -217,7 +217,7 @@ class TestReceiveDerivedCards(Base):
         self.m.receive()
         self.m.put_local("posts", "s1", post("s1", title="Edited here", at="2026-12-05T00:00:00Z"))
         self.m.commit({"posts/s1": post("s1", title="Edited in git", at="2026-12-05T00:00:01Z")})
-        with self.assertRaisesRegex(kit.Conflict, "Divergent record: board/posts/s1.json"):
+        with self.assertRaisesRegex(kit._config_sync.Conflict, "Divergent record: board/posts/s1.json"):
             self.m.receive()
 
     def test_stress_I5_a_post_named_like_a_card_is_not_a_card(self):
@@ -225,7 +225,7 @@ class TestReceiveDerivedCards(Base):
         self.m.receive()
         self.m.put_local("posts", "_dashboard-old", card("2026-12-05T00:00:00Z", title="here"))
         self.m.commit({"posts/_dashboard-old": card("2026-12-06T00:00:00Z", title="git")})
-        with self.assertRaisesRegex(kit.Conflict, "Divergent record: board/posts/_dashboard-old.json"):
+        with self.assertRaisesRegex(kit._config_sync.Conflict, "Divergent record: board/posts/_dashboard-old.json"):
             self.m.receive()
 
 
@@ -265,14 +265,14 @@ class TestRealMirror(unittest.TestCase):
                 res = m.receive()
                 self.assertEqual(res["status"], "received", res)
                 for pid, doc in posts.items():          # every real post is on the server as git has it
-                    if pid not in kit.DERIVED_CARDS and not doc.get("removed"):
+                    if pid not in kit._config_sync.DERIVED_CARDS and not doc.get("removed"):
                         self.assertEqual(m.doc("posts", pid)["data"], doc, pid)
                 live = ROOT / ".kit" / "run" / "artifact" / "base" / "posts"     # the live board, as this checkout read it
                 ids = []
                 for f in sorted(live.glob("*.json")) if live.is_dir() else []:
                     with open(f, encoding="utf-8") as fh:
                         ids.append(kit._doc_data(json.load(fh)).get("title") and f.stem)
-                shared = [i for i in ids if i and i in posts and i not in kit.DERIVED_CARDS]
+                shared = [i for i in ids if i and i in posts and i not in kit._config_sync.DERIVED_CARDS]
                 for pid in shared:                       # each live post git also carries reached the fresh server
                     self.assertTrue(m.doc("posts", pid)["exists"], pid)
             finally:

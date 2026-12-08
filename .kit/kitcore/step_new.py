@@ -12,6 +12,7 @@ from kitcore import queue_order as _queue_order
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import launch as _launch
+from kitcore import config_sync as _config_sync
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -21,8 +22,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
     board call `artifact_write` names (the orchestrator guard lets that file through)."""
     posts = K("_all_posts")(db_path)
-    if not posts and K("BOARD_ERRORS"):
-        return {"error": "cannot read the board: %s" % K("BOARD_ERRORS")[-1]}
+    if not posts and _config_sync.BOARD_ERRORS:
+        return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
     att, att_posts = K("_step_board")(train, posts, board)
     if att:
         posts = att_posts
@@ -98,7 +99,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if att:
         fp = os.path.join(os.path.abspath(K("_art_dir")()), "out", "repos", att, "posts", pid + ".json")
         os.makedirs(os.path.dirname(fp), exist_ok=True)
-        K("write_doc")(fp, doc)
+        _config_sync.write_doc(fp, doc)
         write = {"action": "set", "url": K("artifact_url")() or str(K("CONFIG").get("board_url") or ""),
                  "collection": _board_store.repo_collection(att), "doc_id": pid, "file_path": fp}
     elif not K("_board_write")("set", "posts", pid, doc):

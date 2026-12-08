@@ -24,6 +24,7 @@ from kitcore import board_store as _board_store
 from kitcore.landing import K
 from kitcore import redo as _redo
 from kitcore import sessions as _sessions
+from kitcore import config_sync as _config_sync
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -38,7 +39,7 @@ def _my_person(url=None, token=None):
     $KIT_PERSON, else the owner."""
     me = {}
     try:
-        me = K("_board_request")(url or K("local_board_url")(), "me", token=K("_resolve_board_token")(token)) or {}
+        me = _config_sync._board_request(url or K("local_board_url")(), "me", token=_config_sync._resolve_board_token(token)) or {}
     except Exception:
         pass
     people = {"owner"} | {str(c.get("id")) for c in me.get("collaborators") or [] if isinstance(c, dict) and c.get("id")}
@@ -103,8 +104,8 @@ def outside_link(pid, url=None, token=None, hours=72):
     write its result come first. {"link": ...} or {"error": ...}."""
     url = url or K("local_board_url")()
     try:
-        r = K("_board_request")(url, "shares", {"post_id": pid, "ttl_hours": hours, "allow_write": True, "max_submissions": 20},
-                           token=K("_resolve_board_token")(token))
+        r = _config_sync._board_request(url, "shares", {"post_id": pid, "ttl_hours": hours, "allow_write": True, "max_submissions": 20},
+                           token=_config_sync._resolve_board_token(token))
     except Exception as e:
         return {"error": "no link: the board at %s did not answer (%s)" % (url, str(e)[:120])}
     base = _public_board_base(url)
@@ -293,7 +294,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     to the board: no write of the orchestrator's); the hook after create_session runs `--session-id <id> --recorded`
     (`recorded`: the local copy and git only, nothing printed to make)."""
     url = url or K("local_board_url")()
-    token = K("_resolve_board_token")(token)
+    token = _config_sync._resolve_board_token(token)
     pl = K("_platform")(cli)
     lmode = K("_rule")("launcher", pl)
     run = _goal_audit._launcher(cli)
@@ -316,7 +317,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         d, post = {"exists": True}, given
     else:
         try:
-            d = K("_board_request")(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
+            d = _config_sync._board_request(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
         except Exception as e:
             d = {"exists": False, "_error": str(e)}
         post = d.get("data") if d.get("exists", True) else None

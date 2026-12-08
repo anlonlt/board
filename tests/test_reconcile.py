@@ -91,7 +91,7 @@ class TestReconcile(unittest.TestCase):
         a.write("posts/Q1", {"title": "Quiet step", "column": "info", "train": "t", "part": "Q1", "status": "in progress",
                              "session_id": "s-quiet", "updated_at": "2026-01-01T00:00:00Z"})
         a.write("posts/Q2", {"title": "Busy step", "column": "info", "train": "t", "part": "Q2", "status": "in progress",
-                             "session_id": "s-busy", "updated_at": kit.zstamp(kit.datetime.now(kit.timezone.utc))})
+                             "session_id": "s-busy", "updated_at": kit._config_sync.zstamp(kit.datetime.now(kit.timezone.utc))})
         out = kit.resume(str(a.mirror), db_path=str(a.db), alive={"s-quiet", "s-busy"})
         q1 = [l for l in out.splitlines() if "`Q1`" in l][0]
         q2 = [l for l in out.splitlines() if "`Q2`" in l][0]

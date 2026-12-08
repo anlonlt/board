@@ -59,7 +59,7 @@ def main(argv=None):
         role = a.role or (os.environ.get("KIT_ROLE") or "").strip().lower() or "orchestrator"
         role = role if role in _resume_delta.ROLES else "orchestrator"
         a.role = role
-        rc = _startup_guard(a, mirror_dir(a))
+        rc = _config_sync._startup_guard(a, _config_sync.mirror_dir(a))
         if rc:
             return rc
         if not a.db:                                       # P3.2c: the fetches resume no longer makes (once a session)
@@ -73,23 +73,23 @@ def main(argv=None):
             if note:
                 print("(%s)" % note)
         try:
-            lines = _resume_cmd.start_setup(mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
-        except PartStop as e:
+            lines = _resume_cmd.start_setup(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
+        except _config_sync.PartStop as e:
             print("STOP: do not start the work. %s" % e)
             return 4
         if lines:
             print("\n".join(lines).rstrip("\n") + "\n")
-        brief = _resume_cmd.resume_brief(mirror_dir(a), role, post=a.post, db_path=a.db)
+        brief = _resume_cmd.resume_brief(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db)
         print(brief, end="")
         if role == "part" and a.post and not a.db:         # P3.2c: CL87's measure, of what a part reads first now
             _resume_cmd.record_first_resume(a.post, brief)
-        dl = _resume_delta.start_delta(mirror_dir(a), role, db_path=a.db, cli=a.cli)
+        dl = _resume_delta.start_delta(_config_sync.mirror_dir(a), role, db_path=a.db, cli=a.cli)
         if dl:
             print("\n" + dl, end="")
         print("\n(the whole: `python3 -I .kit/kit.py resume --role %s%s`)" % (role, " --post %s" % a.post if a.post else ""))
         return 0
     if a.cmd == "resume" and getattr(a, "brief", False):   # P3.2: the baton reads only: no fetch, no stale gate
-        print(_resume_cmd.resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
+        print(_resume_cmd.resume_brief(_config_sync.mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
         return 0
     if a.cmd == "resume" and not getattr(a, "db", None):
         # CL53, P3.2c: before anything else, whether this checkout is on the newest code; resume only looks (`start`
@@ -100,12 +100,12 @@ def main(argv=None):
             lines = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
         if lines:
             print("\n".join(lines) + "\n")
-    m = mirror_dir(a)
-    if a.cmd in STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
+    m = _config_sync.mirror_dir(a)
+    if a.cmd in _config_sync.STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
         # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
         # the one board read to make (filtered, bounded, to files), and this command again
         if artifact_here() and _read_files():
-            with contextlib.suppress(Conflict, OSError, ValueError, urllib.error.URLError):
+            with contextlib.suppress(_config_sync.Conflict, OSError, ValueError, urllib.error.URLError):
                 artifact_ingest()
         why = stale_copy()
         if why:
@@ -122,7 +122,7 @@ def main(argv=None):
                                     "KIT_STALE_OK=1 reads the old copy anyway)."), end="")
             return 3
     if a.cmd == "resume":
-        rc = _startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
+        rc = _config_sync._startup_guard(a, m)                     # M15: no git or no board here is said, and the command stops
         if rc:
             return rc
         if a.check:                                   # RA1: resume's accountability check, read-only
@@ -138,7 +138,7 @@ def main(argv=None):
         print((r.stdout + r.stderr).strip() or "pushed"); return r.returncode
     if a.cmd == "sync":
         with _sync_lock(m):
-            r = sync(m, a.dir, a.at, a.full)
+            r = _config_sync.sync(m, a.dir, a.at, a.full)
             print("sync %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((a.at,) + r))
             if a.commit:
                 print(_resume_cmd.commit(m, "kit sync %s%s" % (a.at, " (full)" if a.full else "")))
@@ -158,9 +158,9 @@ def main(argv=None):
         print("mirror-sync: %s%s" % ("" if res.get("ok") else "NOT DONE: ", res.get("why")))
         return 0                                   # never blocks the caller on the network; the line says it
     if a.cmd == "sync-db":
-        at_val = a.at or zstamp(datetime.now(timezone.utc))
+        at_val = a.at or _config_sync.zstamp(datetime.now(timezone.utc))
         with _sync_lock(m):
-            r = sync_db(m, db_path=a.db, at=at_val, full=a.full, with_blobs=a.with_blobs, no_cards=a.no_cards)
+            r = _config_sync.sync_db(m, db_path=a.db, at=at_val, full=a.full, with_blobs=a.with_blobs, no_cards=a.no_cards)
             print("sync-db %s: posts %d written, %d removed; comments %d new, %d changed, %d removed" % ((at_val,) + r))
             if a.commit:
                 print(_resume_cmd.commit(m, "kit sync-db %s%s" % (at_val, " (full)" if a.full else "")))
@@ -452,7 +452,7 @@ def main(argv=None):
         ft = field_text("report")                         # before its verdict: what a report must be, while it can change
         if ft:
             print(ft + "\n")
-        rc = _startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
+        rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:
             return rc
         if a.bg:
@@ -521,7 +521,7 @@ def main(argv=None):
                 print(calls_text(read_calls(token=a.token), "`python3 -I .kit/kit.py artifact read` again (it takes "
                                                             "what they saved into the local copy)."), end="")
                 return 0
-        except (Conflict, urllib.error.URLError, OSError) as e:
+        except (_config_sync.Conflict, urllib.error.URLError, OSError) as e:
             print("artifact %s: NOT DONE (%s)" % (a.action, e))
             return 1
         return 0
@@ -529,7 +529,7 @@ def main(argv=None):
         try:
             with _sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():
                 r = reconcile(m, url=a.board_url, token=a.token, branch=a.branch, db_path=a.db, push=not a.no_push)
-        except (Conflict, urllib.error.URLError, OSError) as e:
+        except (_config_sync.Conflict, urllib.error.URLError, OSError) as e:
             print("reconcile: NOT DONE (%s); the board here is unchanged." % e)
             return 1
         print("Board vs git: %s; %d from git (newer there), %d new from git, %d kept from here (newer here); %s."
@@ -546,7 +546,7 @@ def main(argv=None):
             print(gate)
             return 1
     if a.cmd in ("launch", "land"):
-        rc = _startup_guard(a, m)                     # M15: after the refusals that need neither git nor the board
+        rc = _config_sync._startup_guard(a, m)                     # M15: after the refusals that need neither git nor the board
         if rc:
             return rc
     if a.cmd == "reviewed":
@@ -629,10 +629,10 @@ def main(argv=None):
             ok = _board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
-        del BOARD_ERRORS[:]
+        del _config_sync.BOARD_ERRORS[:]
         posts = _all_posts(a.db)
-        if not posts and BOARD_ERRORS:                    # M15: end_session reads this: "no step held" is never a guess
-            print(json.dumps({"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}, ensure_ascii=False))
+        if not posts and _config_sync.BOARD_ERRORS:                    # M15: end_session reads this: "no step held" is never a guess
+            print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}, ensure_ascii=False))
             return 1
         got = _launch.landing_steps(posts)
         for s in got:
@@ -648,8 +648,7 @@ def main(argv=None):
         print(txt)
         return 0 if ok else 1
     if getattr(a, "db", None):
-        global NAMED_DB
-        NAMED_DB = a.db                            # CR-cl16: a named database is the whole board for this command
+        _config_sync.NAMED_DB = a.db               # CR-cl16: a named database is the whole board for this command
         os.environ["KIT_BOARD_GIT_READ"] = "0"
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
@@ -677,7 +676,7 @@ def main(argv=None):
             try:
                 txt = (_resume_cmd.resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
                        resume(m, db_path=a.db, cli=a.cli, session=sess))
-            except PartStop as e:
+            except _config_sync.PartStop as e:
                 print("STOP: %s" % e)
                 return 4
             print(_resume_core.full(txt, a.section), end="")
@@ -688,7 +687,7 @@ def main(argv=None):
             try:
                 txt = _resume_cmd.resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess)
                 print(txt, end="")
-            except PartStop as e:
+            except _config_sync.PartStop as e:
                 print("STOP: do not start the work. %s" % e)
                 print("STOP: %s" % e, file=sys.stderr)
                 return 4
@@ -757,7 +756,7 @@ def main(argv=None):
     if a.cmd == "adopt":
         try:
             r = adopt_trains(url=a.board_url if hasattr(a, "board_url") else None, dry_run=a.dry_run, db_path=a.db, m=m)
-        except Conflict as e:
+        except _config_sync.Conflict as e:
             print("adopt: %s" % e, file=sys.stderr)
             return 2
         print(adopt_text(r), end="")
@@ -813,8 +812,8 @@ def main(argv=None):
             res = trains_close(a.train, a.why, db_path=a.db)
         else:
             posts = _all_posts(a.db)
-            if not posts and BOARD_ERRORS:
-                print(json.dumps({"error": "cannot read the board: %s" % BOARD_ERRORS[-1]}))
+            if not posts and _config_sync.BOARD_ERRORS:
+                print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}))
                 return 1
             names = sorted({_norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
             res = {"trains": [{"train": t, "steps": len(train_steps(posts, t)),
@@ -836,18 +835,18 @@ def main(argv=None):
         return 0
     if a.cmd == "receive":
         try:
-            res = receive(m, url=a.board_url, branch=a.branch, token=a.token)
+            res = _config_sync.receive(m, url=a.board_url, branch=a.branch, token=a.token)
             print(json.dumps(res, ensure_ascii=False))
             return 0
-        except Conflict as e:
+        except _config_sync.Conflict as e:
             print("receive conflict: " + str(e), file=sys.stderr)
             return 2
     if a.cmd == "publish":
         try:
-            res = publish(m, url=a.board_url, db_path=a.db, branch=a.branch, token=a.token, at=a.at)
+            res = _config_sync.publish(m, url=a.board_url, db_path=a.db, branch=a.branch, token=a.token, at=a.at)
             print(json.dumps(res, ensure_ascii=False))
             return 0
-        except Conflict as e:
+        except _config_sync.Conflict as e:
             print("publish conflict: " + str(e), file=sys.stderr)
             return 2
     if a.cmd == "welcome":
@@ -864,11 +863,11 @@ def main(argv=None):
             ), end="")
         return 0
     if a.cmd == "diff":
-        ds = diff(m, a.dump, a.window)
+        ds = _config_sync.diff(m, a.dump, a.window)
         for kind, coll, i, k in ds:
             print("%s %s %s%s" % (kind, coll, i, (" ." + k) if k else ""))
         print("%d differences (%d races)" % (len(ds), sum("race" in d[0] for d in ds)))
         return 1 if ds else 0
-    print({"post": lambda: post(m, a.id, a.head), "open": lambda: open_(m, a.since), "since": lambda: since(m, a.t),
-           "session": lambda: session(m, a.post), "reads": lambda: "\n".join(reads(m, a.at))}[a.cmd]())
+    print({"post": lambda: _config_sync.post(m, a.id, a.head), "open": lambda: _config_sync.open_(m, a.since), "since": lambda: _config_sync.since(m, a.t),
+           "session": lambda: _config_sync.session(m, a.post), "reads": lambda: "\n".join(_config_sync.reads(m, a.at))}[a.cmd]())
     return 0

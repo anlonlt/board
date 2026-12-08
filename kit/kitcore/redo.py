@@ -14,6 +14,7 @@ from kitcore import form as _form
 from kitcore import launch as _launch
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import config_sync as _config_sync
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -234,7 +235,7 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
         st["texts"] = (st["texts"] + [re.sub(r"\s+", " ", errs[0])[:160]])[-LOOP_REFUSALS - 1:]
         st["last"] = same
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        K("write_doc")(path, st)
+        _config_sync.write_doc(path, st)
         return st
     except Exception:  # noqa: BLE001
         return None
@@ -623,7 +624,7 @@ def redo_jit_line(cause, root=None, now=None, session=None, days=7, extra=0):
             return ""
         seen[sid] = said + [cause]
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        K("write_doc")(path, seen)
+        _config_sync.write_doc(path, seen)
         n = c["count"] + int(extra or 0)
         return "REDO, again: %s is counted %d time(s) this week (%.0f min, %s tokens; %s)%s. Remedy: %s." % (
             cause, n, c["minutes"], "{:,}".format(c["tokens"]), ", ".join(c["steps"][:3]),

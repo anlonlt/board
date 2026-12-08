@@ -132,7 +132,7 @@ class RefsKeepTheirDot(unittest.TestCase):
         bs_spec = importlib.util.spec_from_file_location("bs_cl30_refs", str(ROOT / "kit" / "board" / "board_server.py"))
         bs = importlib.util.module_from_spec(bs_spec)
         bs_spec.loader.exec_module(bs)
-        for f in (k.tar_name, bs.tar_name, self.kas().tar_name):
+        for f in (k._config_sync.tar_name, bs.tar_name, self.kas().tar_name):
             self.assertEqual(f("./board/posts/a.json"), "board/posts/a.json")
             self.assertEqual(f(".story/x.md"), ".story/x.md")
 
