@@ -220,7 +220,7 @@ Kind: move | change
 | P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | done (to verify by Antigravity) |
 | P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
+| P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | todo |
 | P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
@@ -1229,6 +1229,32 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). `facts` refuses a landed stamp whose commit carries none of the step branch's own patches (`git cherry`), and a
   "built into PX" note whose PX did not build the post's Done-when items. Then every post re-checked once: ls1, st1,
   cl66, bg1 and r9 first; each wrong status corrected, with the reason, on the board.
+- **Delivered (2026-12-08, Claude Code):**
+  - `kitcore/stamps.py` (`check`), called by `follow_facts` (so `kit.py facts`, the queue, launch and land) for every
+    closed post and every "held: built into PX" post. BT2 read only the `landed` field and commit subjects; this reads
+    the branch:
+    - a stamp (the `landed` field or "landed at <sha>" in the status) is false when none of the branch's own commits
+      is in it (ancestry or `git cherry`), its subject does not name the step, under half of the branch's added lines
+      are in its tree (a squash landing keeps them), and it was made before the step's launch or after own commits it
+      does not hold;
+    - a "built into PX" note is unproved when none of the branch's distinctive new functions is on the trunk (the
+      audit's census; `run`, `setup` and test names prove nothing).
+    - Own commits: since the branch left the trunk, after the launch, never another step's checkpoint, a prompt commit,
+      a commit starting with another part or a review, and on a branch not named for the step only commits naming it.
+  - "Done-when items" are measured by that census: a post's Done-when is prose, the functions are what git can count.
+  - Dry run over the 336 posts, refined until no false positive: the first version flagged bt1 (another step's
+    checkpoint on its branch), cl41 and m5 to m8 (other steps' commits on a shared feature branch), two red-* fixes and
+    missed st1 (its stamp predates its launch); each became a test.
+  - **Written on the board (local board, by `kit.py facts`), 7 posts, each with its reason in its status:** ls1 and
+    st1 `stalled` (false stamps: 0 of 5 commits held; st1's stamp made before its launch); bg1, cl66, r9, bl1, ow1
+    `held: not built into PX: 0 of N functions on the trunk` (bl1 was audit 2's too; ow1 is new, the same pattern).
+  - Tests: `tests/test_p31f_stamps.py` (17; without `stamps.py` the file does not import, and both facts cases fail
+    with `board_facts.py` reverted). `bt2::test_stress_I6_goal` (reads the live board) was red until the corrections
+    were written, green after. Scoped, each file alone, pass: p31f, bt1, bt2, ia1, state_truth, landing,
+    landing_features, done_checks, boundaries, kit_pieces, kit_copies_current. `ra1`: 2 red, the same before.
+  - **Open point (orchestrator):** the owner's Artifact board page and the board's git copy (`origin/board-mirror`)
+    do not have the 7 corrections yet. `kit.py facts` prints the 7 `ArtifactData` calls; this session has no
+    ArtifactData tool and may push only its own branch. The next orchestrator `kit.py facts` run sends them.
 
 #### P3.1g BG1: the orchestrator never blocks (owner, 2026-12-08: "Refuse again")
 - The owner chose to restore BG1 over P3.1b's opt-in `--bg`: the orchestrator's long calls (`land`, `done`, test runs)

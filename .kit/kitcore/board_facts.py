@@ -16,6 +16,7 @@ from kitcore import (
     state as _state, steps as _steps,
 )
 from kitcore.landing import K
+from kitcore import stamps as _stamps
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -249,10 +250,20 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
         if not full:
             out.append({"post": "-", "part": "BT2", "from": "", "to": "landed stamps not checked: " + why,
                         "state": "", "why": why, "ok": None})
+    if full and not why:
+        full = history_full(root)                    # P3.1f reads every closed step's branch: never on a cut history
     for pid, p in sorted((posts or {}).items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("_board"):
             continue
-        if not _fact_candidate(p):
+        sf = None
+        if full and (not _fact_candidate(p) or _stamps.BUILT_INTO.match(_state.parse_status(p).raw.strip())):
+            try:                                     # P3.1f: a stamp of another's commit, a "built into" that built nothing
+                sf = _stamps.check(p, pid, root=root)
+            except (OSError, subprocess.SubprocessError):
+                sf = None
+        if sf:
+            f = {"fields": sf["fields"], "state": "stamp", "why": sf["why"]}
+        elif not _fact_candidate(p):
             if not (full and stamped(p)):
                 continue
             try:                                         # BT2: a complete, held or planned post's stamp follows git too
