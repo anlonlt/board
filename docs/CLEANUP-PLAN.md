@@ -212,12 +212,12 @@ Kind: move | change
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
+| P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
-| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
-| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (18 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
+| P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the 16 platform-keyed `rule()` calls wait on the owner |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1486,6 +1486,43 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     work's: `checkout_fresh` 7 (expects `resume` to move the checkout, which P3.2c stopped), `claims_notify` 2,
     `local_leader` 2, `ra1` 2, `cl28` 1, `ln1` 1, `train_and_task_train` 1. The 16 name-keyed `_rule()` calls still
     wait on the owner.
+- **Delivered, fifth run (2026-12-08, Claude Code, web): pieces 19-23, all 23 are real modules; `kit.py` is the
+  loader and `main()` (187 lines).**
+  - **`01c5c9dd1`, 19: `guide`.** B3: a piece row's status (a line of `subtasks`, not a post) is read through the new
+    `state.row_status(row)` (named `piece_status` in this commit, widened at 21). `test_cl17`'s `kw.checkpoint`, a kit
+    loaded under a name `retest.py` does not know, by hand.
+  - **`f43ea9112`, 20: `board_git`.** B1: its four raw `git` calls (the git copy's archive and log, the lease's
+    hash-object and read-tree/update-index) through `common.git()`, no timeout added (`timeout=None`), bytes kept;
+    `fcntl` optional as kit.py had it; B4 comments reworded. `_platform_mod` is an import `rek.py` does not see: six
+    modules import `kitcore.platform` themselves. Found: `test_platform_matrix`'s lint of unrowed platform checks
+    read `scripts/kit.py`'s text (scanned nothing since P3.4; reads `kit.source_text()` now, passes) and its
+    `_ancestor` fixture looked up `kit._platform_mod` with a `getattr` default (silently stopped patching).
+    `board_cli.py`'s git-copy fallback write called a loaded kit's `mirror_write`: now its `_board_git`'s (`cl16`
+    runs that path). `scripts/review/CR-train-board-data-12-which-unsent.py` reads names that exist nowhere
+    (`_art_state`, `_in_read_scope`): broken before, left.
+  - **`68a0f3aef`, 21: `posts`.** B1 four `git apply`/`cat-file` calls; B3 a ledger entry's status through
+    `state.row_status()`; `test_memory_replace`'s loop patch through `kithome.home`.
+  - **`444942226`, 22: `steps`.** B3 train records through `row_status`, the one post status through
+    `parse_status(q).raw`; B4 the closed-train lines matched on `board_store.WRITE_TOOL`. Found: a test that sets a
+    name on a former piece bare (`k._steps.x = ...`) used to set it on its own kit copy; now the module is one for the
+    process and `conftest` gives names back per file only: `test_launch_runtime` (3 red in file order, green alone),
+    `test_local_leader` and `test_cl54_prompt_from_post` now give every former piece's names back per test.
+  - **`c300e27d5`, 23: `cli` → `kitcore/cli_main.py`** (`cli.py` is piece 1's parser). `kit.py` keeps `main(argv)`
+    calling it; `PIECES`, `piece_paths()` and the exec loop are gone. `test_sizes` had checked only pieces: every
+    former piece is now held to 900 lines; `board_facts` (921 since piece 16), `resume_cmd` and `cli_main` pack
+    their kitcore imports, and `board_facts`' "step states (CL28)" section moves to `steps.py`. Found:
+    `test_rule_caps` checked only `kitpy_*.py` (none left): it reads every kitcore module and caught `_done.py`'s
+    `_rule("real_project_run")`, now `platform.real_project_mode()`. `test_kit_pieces`: no piece is left, no
+    `exec` in kit.py, `kit.main` is the entry.
+  - Each piece: every `kit.py --help` and subcommand `--help` byte-identical to the run's start (80 commands);
+    `resume --brief` runs; ledger 33 entries, 0 errors; counts 11 / 14 / 16; limits audit 27 refusals; every test file
+    that patches the moved names (38 to 97 per piece) run one at a time against the parent's clean worktree:
+    nothing newly red. Red on both sides, not this work's: `checkout_fresh` 7, `cl30` 3, `claims_notify` 2,
+    `local_leader` 2 (the lease tests: `resume` no longer claims it since P3.2b), `qu1` 2, `ra1` 2, `sw1` 2, `cl28`,
+    `cl44`, `cl51`, `cl64`, `dy1`, `lf1`, `ln1`, `sw3`, `train_and_task_train` 1 each, `ms1` I8. `lg3` flaked once on a
+    base, green here.
+  - **Still open, for the owner:** the 16 `_rule()` calls on the 10 platform-keyed rows (no capability gives them;
+    converting them needs new capability axes).
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
