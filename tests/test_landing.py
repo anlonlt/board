@@ -173,8 +173,8 @@ class AfterReview(Board):
         self.assertFalse(self.get().get("landed"))
 
     def test_two_that_pass_alone_and_fail_together(self):
-        """P3.1a: land reruns no post check of its own after the merge; the suites its changes touch run on the merged
-        tree (here `kit.land_suites`, the demo's one test) and catch what fails only merged."""
+        """P3.1a: the suites its changes touch run on the merged tree (here `kit.land_suites`, the demo's one test) and
+        catch what fails only merged (P3.1h: the post's own check runs there too, after them)."""
         cfg_p = Path(self.d, ".kit", "config.json")
         cfg = json.loads(cfg_p.read_text())
         cfg["kit"]["land_suites"] = "python3 -c \"import calc; assert calc.add(2, 2) == 4\""

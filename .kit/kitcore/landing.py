@@ -409,6 +409,26 @@ def unshallow(root):
     return common.ensure_full_history(root)
 
 
+def merged_check(s, w, tip, head, pid, br, t):
+    """P3.1h (audit 2 round 2, R2): when the trunk moved (the merge is not the branch's tip), the post's own `check`
+    runs again on the merged tree `w`; red there and green on the branch alone refuses the land. Red on the branch alone
+    too: it cannot run in a bare checkout, said and not a reason to hold it. A `manual:` check is not rerun. ''|refusal"""
+    cmd = str(s.get("check") or "").strip()
+    if not cmd or cmd.lower().startswith("manual:") or head == tip:
+        return ""
+    # signal: the check's own exit decides; check_timeout_s (900 s) only stops a check that hangs
+    lim = int(kit_cfg().get("check_timeout_s") or 900)
+    rc, tail = _check(cmd, w, lim)
+    if not rc:
+        return ""
+    with _Tree(tip) as alone:
+        rc0, _ = _check(cmd, alone, lim)
+    if rc0 == 0:
+        return "land %s: NOT LANDED: its check passes on %s and fails merged with %s (exit %d): %s" % (pid, br, t, rc, tail)
+    print("land %s: its check cannot run in a bare checkout (it fails on %s alone too): not a reason to hold it" % (pid, br))
+    return ""
+
+
 def land(pid):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
     shallow = unshallow(ROOT)
@@ -478,6 +498,9 @@ def land(pid):
             return 1, "land %s: NOT LANDED: %s" % (pid, refused)
         for n in notes:
             print("land %s: %s" % (pid, n))
+        refused = merged_check(s, w, tip, head, pid, br, t)  # P3.1h (R2): its own check, on the two together
+        if refused:
+            return 1, refused
         if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
             return 1, "land %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
     _fetch(t)

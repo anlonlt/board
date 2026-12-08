@@ -222,7 +222,7 @@ Kind: move | change
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | todo |
+| P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
@@ -1283,6 +1283,16 @@ list gets each deleted file, so consumers lose them on `--update`.
   check passes on <branch> and fails merged with <trunk>"; P3.1a dropped it with no reason. A step whose check is not
   a suite (real data, a script) can land broken by the merge. Restore the rerun inside `land`'s "test the merged
   result" step (no new check).
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `kitcore/landing.py`: `merged_check(s, w, tip, head, pid, br, t)`, called in `land` right after `suites_gate`
+    in the merged worktree, before the push (the "test the merged result" step; `done` keeps 8 checks). When the
+    trunk moved (`head != tip`), the post's `check` runs on the merged tree (`_check`, `check_timeout_s`, 900 s); red
+    there and green on the branch alone (a `_Tree` at its tip): "NOT LANDED: its check passes on <branch> and fails
+    merged with <trunk> (exit N): <tail>", nothing pushed. Red alone too: "cannot run in a bare checkout", said, not a
+    hold (as before P3.1a). A `manual:` check is not rerun.
+  - Tests: new `tests/test_p31h_land_rerun.py` (4 cases on real repositories and a real board: refused merged, lands
+    when green merged, bare-checkout note, `manual:` skipped); I1 and I3 fail without the change (I2 and I4 guard
+    against over-refusal and pass either way). `test_landing`'s P3.1a docstring now names the rerun.
 
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:
