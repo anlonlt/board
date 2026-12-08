@@ -66,16 +66,16 @@ class StepNew(unittest.TestCase):
             x.stop()
 
     def test_refused_before_anything_is_written(self):
-        r = kit.step_new("cli", "CL44", "agy gaps", task=CL44)
+        r = kit._step_new.step_new("cli", "CL44", "agy gaps", task=CL44)
         self.assertTrue(r.get("split")); self.assertIn("--keep-whole", r["error"]); self.assertEqual(self.wrote, [])
 
     def test_kept_whole_with_a_reason_is_recorded(self):
-        r = kit.step_new("cli", "CL44", "agy gaps", task=CL44, keep_whole="one live run tests them all")
+        r = kit._step_new.step_new("cli", "CL44", "agy gaps", task=CL44, keep_whole="one live run tests them all")
         self.assertNotIn("error", r)
         self.assertEqual([w for w in self.wrote if w[2] != "_train-cli"][0][3]["kept_whole"], "one live run tests them all")
 
     def test_a_focused_step_is_written(self):
-        self.assertNotIn("error", kit.step_new("cli", "CL45", "hook reply", task=SMALL))
+        self.assertNotIn("error", kit._step_new.step_new("cli", "CL45", "hook reply", task=SMALL))
 
 
 class OrchestratorSees(unittest.TestCase):

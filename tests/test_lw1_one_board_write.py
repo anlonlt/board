@@ -110,7 +110,7 @@ class NewStep(c91.Session):
         self.read()                                           # the container's first read (an empty board)
         self.local("posts", "_trains", {"title": "Trains", "column": "info", "rows": [],
                                         "created_at": "2026-11-01T00:00:00Z"})
-        r = kit.step_new("enforced-memory", "LW9", "A planned step", task="1. do the thing", review=False,
+        r = kit._step_new.step_new("enforced-memory", "LW9", "A planned step", task="1. do the thing", review=False,
                          keep_train="test", keep_whole="test")
         self.assertNotIn("error", r, r)
         return r["post"]

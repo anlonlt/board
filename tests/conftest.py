@@ -74,3 +74,13 @@ def _kitcore_hooks_per_file():
     saved = _snapshot()
     yield
     _restore(saved)
+
+
+@pytest.fixture(autouse=True)
+def _kitcore_hooks_per_test():
+    """A test that loads its own copy of kit.py (test_launch's kit_in) registers that copy's globals with landing: K()
+    then reads the copy's ROOT and board in every later test of the file, where a piece made a module (step_new, ...)
+    used to read its own kit. The registries (not the modules' names: a setUpClass patch stays) are given back per test."""
+    saved = [x for x in _snapshot() if x[1] != "__dict__"]
+    yield
+    _restore(saved)

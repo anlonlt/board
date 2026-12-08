@@ -321,7 +321,7 @@ class Runtime(Base):
         self.local("posts/_trains", TRAINS)
         k._all_posts = lambda db_path=None: {"_trains": TRAINS}
         k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
-        r = k.step_new("cli", "A9", "Launch via kit", task="Use kit.py launch for agy.", keep_train="test")
+        r = k._step_new.step_new("cli", "A9", "Launch via kit", task="Use kit.py launch for agy.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
         self.assertNotIn("invoke_subagent", r["launch"])
@@ -338,7 +338,7 @@ class Runtime(Base):
         self.local("posts/_trains", TRAINS)
         k._all_posts = lambda db_path=None: {"_trains": TRAINS}
         k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
-        r = k.step_new("cli", "A10", "Cross-config agy launch", task="Route through kit.py launch.", keep_train="test")
+        r = k._step_new.step_new("cli", "A10", "Cross-config agy launch", task="Route through kit.py launch.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
         self.assertNotIn("claude --bg", r["launch"])

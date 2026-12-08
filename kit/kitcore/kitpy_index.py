@@ -518,7 +518,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     if alive is None:
         alive = _alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]
-    out += red_main_lines(posts)                      # CL85: before any train
+    out += _step_new.red_main_lines(posts)                      # CL85: before any train
     out += _landing_core.bg_lines(ROOT)               # BG1: each background land or done, once
     lines, n_active = _train_lines(posts, alive)
     out.extend(lines)

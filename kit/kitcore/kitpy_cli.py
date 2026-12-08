@@ -126,7 +126,7 @@ def main(argv=None):
         if rc:
             return rc
         if a.check:                                   # RA1: resume's accountability check, read-only
-            bad = resume_check(_load_board_docs(m, db_path=a.db)[0])
+            bad = _step_new.resume_check(_load_board_docs(m, db_path=a.db)[0])
             print("resume --check: %s" % ("%d line(s) of resume are false against git:\n" % len(bad) + "\n".join(
                 "- " + x for x in bad) if bad else "every open step agrees with git"))
             return 1 if bad else 0
@@ -372,21 +372,21 @@ def main(argv=None):
             if a.task_file:
                 with open(a.task_file, encoding="utf-8") as fh:
                     task = fh.read()
-            res = step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
+            res = _step_new.step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
                            damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone)
         elif a.action == "open":
             res = {"steps": step_open(a.db)}
         elif a.action == "find":
-            res = step_find(a.part or a.post, a.train, db_path=a.db)
+            res = _step_new.step_find(a.part or a.post, a.train, db_path=a.db)
         elif not a.post:
             res = {"error": "step %s needs a post id" % a.action}
         elif a.action == "differs":
             res = step_differs(a.post, a.task, db_path=a.db)
         elif a.action == "start":
-            res = step_start(a.post)
+            res = _step_new.step_start(a.post)
         elif a.action == "drop":
-            res = step_drop(a.post, db_path=a.db)
+            res = _step_new.step_drop(a.post, db_path=a.db)
         elif a.action == "prompt":     # CL54: the prompt generated from the post, committed (agy, a step done by hand)
             p = _get_post(a.post, db_path=a.db)
             res = sync_step_prompt(a.post, p, cli=a.cli) if isinstance(p, dict) else {"error": "no post %s" % a.post}
@@ -555,11 +555,11 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "red":
         if a.list:
-            rows = red_steps(_all_posts(a.db))
+            rows = _step_new.red_steps(_all_posts(a.db))
             print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
             return 0
         if a.green:
-            closed = red_close_green(_all_posts(a.db), a.suite, a.main)
+            closed = _step_new.red_close_green(_all_posts(a.db), a.suite, a.main)
             print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
             return 0
         print("red: only `--list` and `--green` remain (P3.1a): a suite red on main stops `land`, which names it; no step is "

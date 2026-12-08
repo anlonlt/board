@@ -121,7 +121,7 @@ class PromptFromPost(TL.Base):
         k = self.kit_in(repo)
         k._all_posts = lambda db_path=None: {"_trains": TRAINS}
         k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
-        r = k.step_new("cli", "CL98", "Write once", task="Keep the task on the post.", keep_train="test")
+        r = k._step_new.step_new("cli", "CL98", "Write once", task="Keep the task on the post.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertFalse(r["prompt_written"])
         self.assertFalse((repo / "docs" / "prompts" / (r["post"] + ".md")).exists())

@@ -211,7 +211,7 @@ class I4Milestone(unittest.TestCase):
                 mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
                 mock.patch.object(kit, "_step_board", return_value=(None, None)):
             try:
-                kit.step_new("tr", "M1", "a milestone", task="do it", milestone=True, keep_train="a test train")
+                kit._step_new.step_new("tr", "M1", "a milestone", task="do it", milestone=True, keep_train="a test train")
             except Exception:  # noqa: BLE001 (what follows the write needs a board; the write is what is tested)
                 pass
         sets = [a for a in written if a[0] == "set" and a[1] == "posts"]
@@ -231,13 +231,13 @@ class I4Milestone(unittest.TestCase):
         with mock.patch.object(kit, "_all_posts", return_value=posts), \
                 mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
                 mock.patch.object(kit, "_step_board", return_value=(None, None)):
-            res = kit.step_new("tr", "m1", "again", milestone=True)
+            res = kit._step_new.step_new("tr", "m1", "again", milestone=True)
             self.assertTrue(res.get("adopted"))
             self.assertEqual(written, [("update", "posts", "m1-old", {"review_auto": True})])
             posts["m1-old"]["review_auto"] = True
-            kit.step_new("tr", "m1", "again", milestone=True)
+            kit._step_new.step_new("tr", "m1", "again", milestone=True)
             self.assertEqual(len(written), 1, "already one: nothing written")
-            kit.step_new("tr", "m1", "again")
+            kit._step_new.step_new("tr", "m1", "again")
             self.assertEqual(len(written), 1, "without --milestone an adopted step is left as it is")
 
 

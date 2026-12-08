@@ -731,7 +731,7 @@ class LaunchAndStepNewMatrix(Base):
         k = self.kit_in(self.repo)
         for idx, (pl, (env, anc)) in enumerate(PLATFORM_FIXTURES.items(), 1):
             with self.subTest(pl), fake_platform(k, env, ancestor=anc):
-                r = k.step_new("cli", "PM%d" % idx, "matrix check %s" % pl, task="fix scripts/kit.py",
+                r = k._step_new.step_new("cli", "PM%d" % idx, "matrix check %s" % pl, task="fix scripts/kit.py",
                                damage="lost data (owner)")
                 self.assertNotIn("error", r, r)
                 lmode = k.PLATFORM_RULES["launcher"][pl]

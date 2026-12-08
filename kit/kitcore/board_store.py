@@ -196,6 +196,10 @@ def art_key(coll_or_key, cfg=None, repo_root=None):
     return coll_or_key[len(pre):] if pre and coll_or_key.startswith(pre) else coll_or_key
 
 
+# the tool a session sends a board write with, named in the instructions kit prints (B4: the name lives here)
+WRITE_TOOL = "ArtifactData"
+
+
 def repo_collection(board_id, coll="posts"):
     """An attached board's collection on the Artifact: `repos/<board id>/<coll>` (P3.4b: kept here, B4)."""
     return "repos/%s/%s" % (board_id, coll)

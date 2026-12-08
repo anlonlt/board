@@ -67,7 +67,7 @@ def _resume_sections(m, posts, comments, db_path=None):
     """{key: [lines]} of RESUME_SECTIONS as the whole orchestrator resume would print them; a section that fails is
     left out (never lose the delta over one)."""
     out = {}
-    makers = {"red_main": lambda: red_main_lines(posts)[2:],
+    makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
               "web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
               "land": lambda: land_lines(posts),
               "unreached": lambda: unreached_lines(posts),

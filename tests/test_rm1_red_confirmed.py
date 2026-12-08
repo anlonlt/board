@@ -214,7 +214,7 @@ class ClosesItself(unittest.TestCase):
         else:
             subprocess.run(g + ["commit", "-q", "--allow-empty", "-m", "newer main"], check=True)
             subprocess.run(g + ["update-ref", "refs/remotes/origin/main", "HEAD"], check=True)
-        subprocess.run(g + ["notes", "--ref", kit.RED_NOTES_REF, "add", "-m", json.dumps({"passed": {s: 1 for s in passed}}), sha], check=True)
+        subprocess.run(g + ["notes", "--ref", kit._step_new.RED_NOTES_REF, "add", "-m", json.dumps({"passed": {s: 1 for s in passed}}), sha], check=True)
         return d
 
     def test_I5_resume_closes_the_red_step_whose_suite_passed_on_main(self):
@@ -222,22 +222,22 @@ class ClosesItself(unittest.TestCase):
         saved = kit.ROOT
         kit.ROOT = d
         self.addCleanup(lambda: setattr(kit, "ROOT", saved))
-        lines = kit.red_main_lines(self.posts)
+        lines = kit._step_new.red_main_lines(self.posts)
         self.assertTrue(any("closed by itself" in x and "red-b" in x for x in lines), lines)
         self.assertTrue(self.posts["red-b"].get("removed"))
         self.assertEqual([w[2] for w in self.writes], ["red-b"])
         self.assertTrue(any("`red-c`" in x for x in lines), "still red: listed, kept open")
-        again = kit.red_main_lines(self.posts)
+        again = kit._step_new.red_main_lines(self.posts)
         self.assertFalse(any("closed by itself" in x for x in again), "a second resume closes nothing new")
         self.assertEqual(len(self.writes), 1)
 
     def test_stress_I5_a_pass_noted_on_an_older_commit_or_a_lookalike_suite_closes_nothing(self):
         d = self.repo(["tests/test_b.py"], on_main=False)    # noted on a commit that is no longer origin/main
-        self.assertEqual(kit.red_close_green(self.posts, root=d), [])
+        self.assertEqual(kit._step_new.red_close_green(self.posts, root=d), [])
         d2 = self.repo(["tests/test_bb.py", "test_b.py"])
-        self.assertEqual(kit.red_close_green(self.posts, root=d2), [])
+        self.assertEqual(kit._step_new.red_close_green(self.posts, root=d2), [])
         self.assertEqual(self.writes, [])
-        self.assertEqual(kit.red_close_green(self.posts, ["tests/test_c.py"], "abc1234def"), [("red-c", "tests/test_c.py")])
+        self.assertEqual(kit._step_new.red_close_green(self.posts, ["tests/test_c.py"], "abc1234def"), [("red-c", "tests/test_c.py")])
         self.assertIn("abc1234de", self.writes[0][3]["result"])
 
 
@@ -246,16 +246,16 @@ class DropSaysWhatItRuns(unittest.TestCase):
 
     def setUp(self):
         self.said, self.order = [], []
-        self.saved = (kit._all_posts, kit._board_write, kit._suite_green)
+        self.saved = (kit._all_posts, kit._board_write, kit._step_new._suite_green)
         self.post = {"status": "in progress", "session_id": "s1", "red_on_main": "tests/test_cl16_board_in_git.py"}
         kit._all_posts = lambda db_path=None: {"r1": self.post}
         kit._board_write = lambda *a, **k: True
-        kit._suite_green = lambda suite, root=None: self.order.append(("ran", list(self.said))) or False
+        kit._step_new._suite_green = lambda suite, root=None: self.order.append(("ran", list(self.said))) or False
         self.addCleanup(lambda: setattr(kit, "_all_posts", self.saved[0]) or setattr(kit, "_board_write", self.saved[1])
-                        or setattr(kit, "_suite_green", self.saved[2]))
+                        or setattr(kit._step_new, "_suite_green", self.saved[2]))
 
     def test_I6_step_drop_says_it_is_running_the_suite_first(self):
-        r = kit.step_drop("r1", say=self.said.append)
+        r = kit._step_new.step_drop("r1", say=self.said.append)
         self.assertFalse(r["ok"])
         self.assertEqual(len(self.said), 1, self.said)
         self.assertIn("tests/test_cl16_board_in_git.py", self.said[0])
@@ -264,15 +264,15 @@ class DropSaysWhatItRuns(unittest.TestCase):
 
     def test_stress_I6_a_plain_step_or_a_closed_red_step_says_nothing(self):
         self.post.update(status="dropped")
-        kit.step_drop("r1", say=self.said.append)
+        kit._step_new.step_drop("r1", say=self.said.append)
         self.post.clear(); self.post.update(status="planned")
-        kit.step_drop("r1", say=self.said.append)
+        kit._step_new.step_drop("r1", say=self.said.append)
         self.assertEqual((self.said, self.order), ([], []))
 
     def test_stress_I6_the_cli_prints_it_on_stderr(self):
         e = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import kit; kit._all_posts = lambda db_path=None: "
-                            "{'r1': {'status': 'in progress', 'red_on_main': 'tests/test_x.py'}}; kit._suite_green = lambda s, root=None: False; "
-                            "kit.step_drop('r1')" % str(ROOT / "scripts")], capture_output=True, text=True, timeout=60)
+                            "{'r1': {'status': 'in progress', 'red_on_main': 'tests/test_x.py'}}; kit._step_new._suite_green = lambda s, root=None: False; "
+                            "kit._step_new.step_drop('r1')" % str(ROOT / "scripts")], capture_output=True, text=True, timeout=60)
         self.assertIn("rechecking tests/test_x.py", e.stderr)
         self.assertIn("not hung", e.stderr)
 
@@ -322,12 +322,12 @@ class OnTheRealRepo(unittest.TestCase):
 
     def test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record(self):
         posts = kit._all_posts(None)
-        rows = kit.red_steps(posts)
-        sha, passed = kit._main_green(str(ROOT))
+        rows = kit._step_new.red_steps(posts)
+        sha, passed = kit._step_new._main_green(str(ROOT))
         writes, saved = [], kit._board_write
         kit._board_write = lambda *a, **k: writes.append(a) or True
         self.addCleanup(lambda: setattr(kit, "_board_write", saved))
-        closed = kit.red_close_green(posts, root=str(ROOT))
+        closed = kit._step_new.red_close_green(posts, root=str(ROOT))
         self.assertEqual(sorted(c[0] for c in closed), sorted(pid for pid, suite, _ in rows if suite in passed))
         self.assertEqual(len(writes), len(closed), "no write to the board in a test but the stubbed one")
 

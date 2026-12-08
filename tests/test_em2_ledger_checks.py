@@ -211,7 +211,7 @@ class D6NoNewStep(unittest.TestCase):
         self.rows(d, ["step-a", "step-b"])
         handed = []
         # G2F-CL89: the step it goes to is a post of the board (a lost local post is nobody to hand it to)
-        with mock.patch.object(kit, "step_new", side_effect=AssertionError("D6: a new step was made")), \
+        with mock.patch.object(kit._step_new, "step_new", side_effect=AssertionError("D6: a new step was made")), \
                 mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}), \
                 mock.patch.object(kit, "subtask", side_effect=lambda pid, t, s="open", **k: handed.append((pid, t)) or {"post": pid}):
             out = kit.redo_raise(root=d)
@@ -225,7 +225,7 @@ class D6NoNewStep(unittest.TestCase):
     def test_stress_I4_no_step_named_ledger_design_without_post_and_the_alarm_wording(self):
         d, m = tmp_memory(self)
         self.rows(d, ["board", "board"])                         # nobody by name: said, never a step
-        with mock.patch.object(kit, "step_new", side_effect=AssertionError("D6: a new step was made")):
+        with mock.patch.object(kit._step_new, "step_new", side_effect=AssertionError("D6: a new step was made")):
             out = kit.redo_raise(root=d)
             self.assertIn("D6", out[0]["error"])
             with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):

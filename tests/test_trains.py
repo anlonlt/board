@@ -48,10 +48,10 @@ class Trains(unittest.TestCase):
 
     def test_a_new_train_needs_its_goal_first(self):
         with Board({}) as b:
-            r = kit.step_new("agy", "A1", "x", task="one thing")
+            r = kit._step_new.step_new("agy", "A1", "x", task="one thing")
             self.assertIn("trains new agy --goal", r["error"])
             self.assertTrue(kit.trains_new("agy", "agy runs the kit as Claude Code does")["ok"])
-            r = kit.step_new("agy", "A1", "x", task="one thing")
+            r = kit._step_new.step_new("agy", "A1", "x", task="one thing")
             self.assertNotIn("error", r); self.assertEqual(r["train_goal"], "agy runs the kit as Claude Code does")
             self.assertIn("error", kit.trains_new("agy", "again"))          # one record per train
             self.assertIn("error", kit.trains_new("x", ""))                 # no goal, no train
@@ -60,19 +60,19 @@ class Trains(unittest.TestCase):
         with Board(dict(steps("cli", 3), **{"cli-open": {"part": "CL9", "train": "cli", "status": "in progress"}})) as b:
             r = kit.trains_close("cli", "its goal is met")
             self.assertEqual(r["open_steps_kept"], ["CL9"]); self.assertEqual(b.posts["cli-open"]["train"], "cli")
-            self.assertIn("is closed (its goal is met)", kit.step_new("cli", "CL50", "x", task="t")["error"])
+            self.assertIn("is closed (its goal is met)", kit._step_new.step_new("cli", "CL50", "x", task="t")["error"])
 
     def test_a_full_train_is_refused_unless_kept_with_a_reason(self):
         with Board(steps("cli", kit.TRAIN_MAX_STEPS)) as b:
-            self.assertTrue(kit.step_new("cli", "CL50", "x", task="t").get("train_full"))
-            r = kit.step_new("cli", "CL50", "x", task="t", keep_train="the last piece of this goal")
+            self.assertTrue(kit._step_new.step_new("cli", "CL50", "x", task="t").get("train_full"))
+            r = kit._step_new.step_new("cli", "CL50", "x", task="t", keep_train="the last piece of this goal")
             self.assertNotIn("error", r); self.assertEqual(b.posts[r["post"]]["kept_on_train"], "the last piece of this goal")
 
     def test_an_unreadable_board_is_an_error_not_an_empty_one(self):
         kit.BOARD_ERRORS.append("the board server refused or failed: HTTP Error 401")
         with Board({}):
             self.assertIn("401", kit.trains_new("agy", "g")["error"])
-            self.assertIn("401", kit.step_new("agy", "A1", "x", task="t")["error"])
+            self.assertIn("401", kit._step_new.step_new("agy", "A1", "x", task="t")["error"])
 
 
 class OrchestratorSees(unittest.TestCase):

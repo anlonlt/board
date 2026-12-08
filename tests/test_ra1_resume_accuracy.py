@@ -184,7 +184,7 @@ class FalseStamps(Repo):
         off = self.on("w1", "checkpoint(w1-post): saved", AFTER)               # never merged
         p = self.step("W1", landed=off)
         self.assertIs(kit._state.landed(p, "w1-post").stamp, False)
-        self.assertEqual(kit.resume_check({"w1-post": p})[:1],
+        self.assertEqual(kit._step_new.resume_check({"w1-post": p})[:1],
                          ["W1 (`w1-post`): stamped landed at %s, which is not on the trunk" % off[:9]])
         base = self.git("rev-parse", "main")
         r = self.step("R1", landed=base, review_commit=base)                   # the commit its review read
@@ -228,17 +228,17 @@ class RedDated(Repo):
         self.commit("A2: two", LATER)
         self.trunk()
         posts = {"red-b": self.red(LAUNCH)}
-        out = [x for x in kit.red_main_lines(posts, close=False) if "`red-b`" in x]
+        out = [x for x in kit._step_new.red_main_lines(posts, close=False) if "`red-b`" in x]
         self.assertEqual(len(out), 1, out)
         self.assertIn("filed %d h ago" % ((kit._epoch(kit._now_z()) - kit._epoch(LAUNCH)) // 3600), out[0])
         self.assertIn("2 trunk commit(s) since, not rechecked: `kit.py step drop red-b`", out[0])
 
     def test_stress_I5_a_fresh_or_undated_red_entry_has_no_rerun_line(self):
         self.trunk()
-        out = kit.red_main_lines({"red-b": self.red(LATER)}, close=False)
+        out = kit._step_new.red_main_lines({"red-b": self.red(LATER)}, close=False)
         self.assertFalse(any("not rechecked" in x for x in out), out)
         self.assertTrue(any("filed" in x for x in out), out)
-        out = kit.red_main_lines({"red-b": self.red("")}, close=False)
+        out = kit._step_new.red_main_lines({"red-b": self.red("")}, close=False)
         self.assertTrue(any("`red-b`" in x and "filed" not in x for x in out), out)
 
 
@@ -249,9 +249,9 @@ class TheCheck(Repo):
         self.on("x1", "X1: the work", AFTER)
         self.merge("x1", LATER)
         posts = {"x1-post": self.step("X1")}
-        self.assertEqual(kit.resume_check(posts), [])
+        self.assertEqual(kit._step_new.resume_check(posts), [])
         with mock.patch.object(kit._state.Landed, "open", new_callable=mock.PropertyMock, return_value=""):
-            bad = kit.resume_check(posts)                                      # resume as it was: no word of it
+            bad = kit._step_new.resume_check(posts)                                      # resume as it was: no word of it
         self.assertEqual(len(bad), 1, bad)
         self.assertIn("its own work is on the trunk", bad[0])
 
@@ -331,7 +331,7 @@ class LiveBoard(unittest.TestCase):
         kit._state.forget()
         try:
             kit.land_lines(posts)                     # what every resume runs: false stamps undone (in memory here)
-            bad = kit.resume_check(posts)
+            bad = kit._step_new.resume_check(posts)
         finally:
             kit._board_write = saved
         self.assertEqual(bad, [], "\n".join(bad))

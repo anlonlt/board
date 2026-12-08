@@ -81,7 +81,7 @@ class Root(unittest.TestCase):
                    mock.patch.object(kit, "_post_gate", return_value=None),
                    mock.patch.object(kit, "record_refusal", return_value=None),
                    mock.patch.object(kit, "check_trunk_merged", return_value=list(trunk_errors)),
-                   mock.patch.object(kit, "step_new", side_effect=self.fake_step_new)]
+                   mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new)]
         patches += [mock.patch.object(home(n), n, return_value=[]) for n in LISTS]
         for p in patches:
             p.start()
@@ -228,14 +228,14 @@ class I4(Root):
         with open(os.path.join(d, "dead.json"), "w") as fh:
             json.dump({"session_id": "dead", "tokens": {"input_tokens": 700, "output_tokens": 50}}, fh)
         p = {"launched_at": kit._iso_at(time.time() - 1800), "session_id": "dead", "train": "t"}
-        with mock.patch.object(kit, "step_new", side_effect=self.fake_step_new):
+        with mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new):
             r = kit.redo_relaunch(PID, post=p, root=self.d)
         self.assertEqual((r["redone"], r["fault"], r["tokens"]), ("launch", "the kit", 750))
         self.assertAlmostEqual(r["minutes"], 30.0, delta=0.5)
         self.assertEqual(len(self.rows()), 1)
 
     def test_stress_I4_the_orchestrators_why_names_its_fault_and_launch_wires_it(self):
-        with mock.patch.object(kit, "step_new", side_effect=self.fake_step_new):
+        with mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new):
             r = kit.redo_relaunch(PID, post={}, why="launched before its post was on the board: no post x on the board",
                                   root=self.d)
         self.assertEqual(r["fault"], "the orchestrator")

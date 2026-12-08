@@ -153,7 +153,7 @@ class I4CallersSayKeepGoing(unittest.TestCase):
             seen.append(cmd)
             return subprocess.CompletedProcess(cmd, 0, "SUMMARY: 1 passed, 0 failed", "")
         with mock.patch.object(kit.subprocess, "run", fake_run):
-            self.assertTrue(kit._suite_green("tests/test_cl85_red_on_main.py", root=ROOT))
+            self.assertTrue(kit._step_new._suite_green("tests/test_cl85_red_on_main.py", root=ROOT))
         self.assertIn("--keep-going", seen[0])
         self.assertNotIn("--all", seen[0])
         row = next(l for l in kit.source_text().splitlines()      # P3.4: kit.py and its kitcore pieces

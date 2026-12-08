@@ -94,20 +94,20 @@ class StepOnAttachedBoard(unittest.TestCase):
         return pid
 
     def test_board_named(self):
-        res = self.kit.step_new("cli", "CL26", "CL26 a new kit step", task="do it", board="board", db_path=self.db)
+        res = self.kit._step_new.step_new("cli", "CL26", "CL26 a new kit step", task="do it", board="board", db_path=self.db)
         self.check_attached(res, "CL26")
 
     def test_board_found_from_the_trains_posts(self):
-        res = self.kit.step_new("cli", "CL27", "another", db_path=self.db)
+        res = self.kit._step_new.step_new("cli", "CL27", "another", db_path=self.db)
         self.check_attached(res, "CL27")
 
     def test_adopts_the_attached_boards_step(self):
-        res = self.kit.step_new("cli", "CL24", "guard", db_path=self.db)
+        res = self.kit._step_new.step_new("cli", "CL24", "guard", db_path=self.db)
         self.assertEqual((res.get("post"), res.get("adopted"), res.get("board")), ("cl24-guard", True, "board"))
         self.assertEqual(self.host_writes(), [])
 
     def test_host_train_stays_on_the_host(self):
-        res = self.kit.step_new("app", "H2", "next host step", db_path=self.db)
+        res = self.kit._step_new.step_new("app", "H2", "next host step", db_path=self.db)
         self.assertNotIn("board", res)
         self.assertEqual(len(self.host_writes()), 1)
         self.assertEqual(json.loads(self.host_writes()[0])[:3], ["set", "posts", res["post"]])
