@@ -33,6 +33,13 @@ CAPABILITIES = {
     "cards_builder": ("server", "agent"),
     "notify_from": ("server", "hook"),
     "shallow_clone": (True, False),
+    # P3.4c: each value names a mechanism any platform can share, never a vendor or a platform
+    "spawn": ("remote_session", "local_process", "subagent", "none"),       # an independent session that outlives the turn
+    "delegate": ("named_agent", "subagent", "none"),                         # an in-turn helper that returns a result
+    "child_list": ("session_api", "local_registry", "subagent_list", "none"),  # which started sessions still run
+    "task_store": ("runtime_todo", "runtime_steps", "kit_cli"),             # where a session keeps its checklist
+    "message": ("session_api", "local_agents", "conversation", "none"),     # how one session reaches another
+    "owner_terminal": (True, False),                                         # the owner can type into it at the computer
 }
 
 CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
@@ -42,31 +49,37 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git",
         "hooks": True, "leader": "subordinate",
         "cards_builder": "agent", "notify_from": "hook", "shallow_clone": True,
+        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False,
     },
     "cli": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
+        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True,
     },
     "agy": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
+        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True,
     },
     "cloud": {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
     },
     "arena": {
         "host": "hosted_chat", "board_io": "paste_only", "repo_access": "none",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
     },
     "generic": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
     },
 }
 
@@ -87,121 +100,82 @@ def _real_project_mode(c):
 _OWNER_PAGE = "read, look at pictures and documents, play audio, Like, tap an answer, comment under a post"
 _OWNER_ASK = "A question for him is a question post with its options, a default and a deadline: one tap answers it and reaches you."
 
-PLATFORM_RULES = {
-    "artifact_steps": _cap_row(lambda c: c["board_io"] == "artifact_mcp"),
-    "leader_role": _cap_row(lambda c: c["leader"]),
-    "stale_gate": _cap_row(lambda c: c["board_io"] == "artifact_mcp"),
-    "device_cap_gate": _cap_row(lambda c: c["host"] == "local" and c["leader"] == "local"),
-    "real_project_run": _cap_row(_real_project_mode),
-    "cards": _cap_row(lambda c: c["cards_builder"]),
-    "memory_routing": {
-        "web": "agent",
-        "cli": "agent",
-        "agy": "subagent",
-        "cloud": "command",
-        "arena": "command",
-        "generic": "command",
-    },
-    "launcher": {
-        "web": "create_session",
-        "cli": "claude_bg",
-        "agy": "invoke_subagent",
-        "cloud": "self",
-        "arena": "self",
-        "generic": "self",
-    },
-    "reply_format": {
-        "web": "claude_remote",
-        "cli": "claude_cli",
-        "agy": "agy",
-        "cloud": "none",
-        "arena": "none",
-        "generic": "none",
-    },
-    "hook_runtime": {
-        "web": "web",
-        "cli": "cli",
-        "agy": "agy",
-        "cloud": None,
-        "arena": None,
-        "generic": None,
-    },
-    "task_list": {
-        "web": "claude_tasks",
-        "cli": "claude_tasks",
-        "agy": "agy_step",
-        "cloud": "step_cli",
-        "arena": "step_cli",
-        "generic": "step_cli",
-    },
-    "alive_check": {
-        "web": "claude_agents",
-        "cli": "claude_agents",
-        "agy": "subagents",
-        "cloud": "none",
-        "arena": "none",
-        "generic": "none",
-    },
-    "part_template": {
-        "web": ("claude-web/part.md", "claude-cli/part.md", "part.md"),
-        "cli": ("claude-cli/part.md", "part.md", "claude-web/part.md"),
-        "agy": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "cloud": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "arena": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-        "generic": ("part.md", "claude-cli/part.md", "claude-web/part.md"),
-    },
-    "orchestrator_guide": {
-        "web": ("claude-web/orchestrator.md", "claude-cli/takeover.md", "orchestrator.md"),
-        "cli": ("claude-cli/orchestrator.md", "orchestrator.md"),
-        "agy": ("orchestrator.md",),
-        "cloud": ("orchestrator.md",),
-        "arena": ("orchestrator.md",),
-        "generic": ("orchestrator.md",),
-    },
-    "consultant_template": {
-        "web": ("claude-cli/consultant.md", "consultant.md"),
-        "cli": ("claude-cli/consultant.md", "consultant.md"),
-        "agy": ("consultant.md", "claude-cli/consultant.md"),
-        "cloud": ("consultant.md", "claude-cli/consultant.md"),
-        "arena": ("consultant.md", "claude-cli/consultant.md"),
-        "generic": ("consultant.md", "claude-cli/consultant.md"),
-    },
-    "checkout_refetch": _cap_row(lambda c: c["host"] != "cloud_vm"),
-    "welcome_runtime": {
-        "web": "claude",
-        "cli": "claude-cli",
-        "agy": "agy",
-        "cloud": "cloud",
-        "arena": "arena",
-        "generic": "generic",
-    },
-    "owner_surface": {
-        "web": (
-            ["on the board page, usually from his phone: " + _OWNER_PAGE],
-            ["run a command, open a file of this container, attach a repository or approve a tool for you"],
-            _OWNER_ASK,
-        ),
-        "cli": (
-            ["on the board page (this computer, or his phone over his private network): " + _OWNER_PAGE,
-             "type in the orchestrator's terminal, only when he is at the computer"],
-            ["see a path under /tmp or in a part's worktree, or answer in a part's chat"],
-            _OWNER_ASK,
-        ),
-        "agy": (
-            ["on the board page (this computer, or his phone over his private network): " + _OWNER_PAGE,
-             "type in the agy terminal, only when he is at the computer"],
-            ["see a path under /tmp or in a subagent's worktree, or answer in a subagent's chat"],
-            _OWNER_ASK,
-        ),
-        "cloud": (
-            ["on the board page, usually from his phone: " + _OWNER_PAGE],
-            ["run a command, open a file of this cloud machine, attach a repository or answer in this session's chat"],
-            _OWNER_ASK,
-        ),
-        "arena": (["type in this chat while a turn runs; use the embedded board"], [], ""),
-        "generic": (["use the board page"], [], ""),
-    },
+_TEMPLATE_ORDER = {      # which template folder a session reads first follows from how it starts its parts
+    "remote_session": ("claude-web/", "claude-cli/", ""),
+    "local_process": ("claude-cli/", "", "claude-web/"),
 }
+
+
+def _templates(c, name):
+    return tuple(d + name for d in _TEMPLATE_ORDER.get(c["spawn"], ("", "claude-cli/", "claude-web/")))
+
+
+def _orchestrator_guide(c):
+    if c["spawn"] == "remote_session":
+        return ("claude-web/orchestrator.md", "claude-cli/takeover.md", "orchestrator.md")
+    if c["spawn"] == "local_process":
+        return ("claude-cli/orchestrator.md", "orchestrator.md")
+    return ("orchestrator.md",)
+
+
+def _consultant_template(c):
+    if c["spawn"] in ("remote_session", "local_process"):
+        return ("claude-cli/consultant.md", "consultant.md")
+    return ("consultant.md", "claude-cli/consultant.md")
+
+
+def _owner_surface(c):
+    """What the owner can and cannot do from where he is: from the host, the board, how parts start and his terminal."""
+    if c["host"] == "hosted_chat":
+        return (["type in this chat while a turn runs; use the embedded board"], [], "")
+    if c["host"] == "cloud_vm":
+        cannot = ("run a command, open a file of this container, attach a repository or approve a tool for you"
+                  if c["board_io"] == "artifact_mcp" else
+                  "run a command, open a file of this cloud machine, attach a repository or answer in this session's chat")
+        return (["on the board page, usually from his phone: " + _OWNER_PAGE], [cannot], _OWNER_ASK)
+    if c["spawn"] == "none" or not c["owner_terminal"]:
+        return (["use the board page"], [], "")
+    child, term = (("subagent", "the agy terminal") if c["spawn"] == "subagent" else ("part", "the orchestrator's terminal"))
+    return (["on the board page (this computer, or his phone over his private network): " + _OWNER_PAGE,
+             "type in %s, only when he is at the computer" % term],
+            ["see a path under /tmp or in a %s's worktree, or answer in a %s's chat" % (child, child)],
+            _OWNER_ASK)
+
+
+# P3.4c: every behaviour row is a function of a profile's capability values, never of the platform's name
+ROW_FROM_CAPS = {
+    "artifact_steps": lambda c: c["board_io"] == "artifact_mcp",
+    "leader_role": lambda c: c["leader"],
+    "stale_gate": lambda c: c["board_io"] == "artifact_mcp",
+    "device_cap_gate": lambda c: c["host"] == "local" and c["leader"] == "local",
+    "real_project_run": _real_project_mode,
+    "cards": lambda c: c["cards_builder"],
+    "memory_routing": lambda c: {"named_agent": "agent", "subagent": "subagent", "none": "command"}[c["delegate"]],
+    "launcher": lambda c: {"remote_session": "create_session", "local_process": "claude_bg",
+                           "subagent": "invoke_subagent", "none": "self"}[c["spawn"]],
+    "reply_format": lambda c: {"session_api": "claude_remote", "local_agents": "claude_cli", "conversation": "agy",
+                               "none": "none"}[c["message"]],
+    "task_list": lambda c: {"runtime_todo": "claude_tasks", "runtime_steps": "agy_step", "kit_cli": "step_cli"}[c["task_store"]],
+    # both the machine's agent list and the session API are read today through `claude agents` (CL64 adds the web's
+    # recorded list_sessions and heartbeats on top)
+    "alive_check": lambda c: {"session_api": "claude_agents", "local_registry": "claude_agents",
+                              "subagent_list": "subagents", "none": "none"}[c["child_list"]],
+    "part_template": lambda c: _templates(c, "part.md"),
+    "orchestrator_guide": _orchestrator_guide,
+    "consultant_template": _consultant_template,
+    "checkout_refetch": lambda c: c["host"] != "cloud_vm",
+    "owner_surface": _owner_surface,
+}
+
+# Labels, not capabilities: the platform's name used as an identifier, never in a condition.
+_WELCOME_LABEL = {"web": "claude", "cli": "claude-cli"}
+LABEL_ROWS = {
+    "welcome_runtime": lambda pl, c: _WELCOME_LABEL.get(pl, pl),     # the welcome comment's id, `--runtime` choices
+    "hook_runtime": lambda pl, c: pl if c["hooks"] else None,        # which hook file set hook.py installs
+}
+
+PLATFORM_RULES = dict({name: _cap_row(fn) for name, fn in ROW_FROM_CAPS.items()},
+                      **{name: {pl: fn(pl, PLATFORM_PROFILES[pl]) for pl in PLATFORMS} for name, fn in LABEL_ROWS.items()})
 
 _CLOUD_ENV_FLAGS = ("AGY_WEB", "AGY_REMOTE", "KIT_REMOTE")
 _CLOUD_ENV_IDS = ("JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID")

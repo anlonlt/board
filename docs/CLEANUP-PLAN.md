@@ -218,7 +218,7 @@ Kind: move | change
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
-| P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | todo |
+| P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1548,6 +1548,27 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   `test_platform_matrix`'s pinned table unchanged). New `tests/test_capability_rows.py`: every row but the label rows
   is capability-derived; a hypothetical new profile yields every row with no code change.
 - **Verify on `cli` and `agy`:** `launch`, `resume --brief`, `start`, a `done` report line and the welcome on each.
+- **Delivered (2026-12-08, Claude Code, web):**
+  - `kitcore/platform.py`: the six axes in `CAPABILITIES` and in every profile; `ROW_FROM_CAPS` builds 16 rows from a
+    profile, `LABEL_ROWS` the 2 label rows; `PLATFORM_RULES` is built from both. No `_rule()` call changed: each still
+    reads its row, now derived.
+  - **Every row x platform value is identical before and after**, types included (18 rows x 6 platforms compared;
+    `test_platform_matrix`'s pinned literal table unchanged and green).
+  - **`reply_format` is about messaging, not transcripts:** its three readers (`done`'s report line, `sessions`'
+    "Where you report", `step new`'s pause line) choose how one session reaches another, so the axis is `message`
+    (`session_api`, `local_agents`, `conversation`, `none`), not the `transcript` first proposed.
+  - **`child_list` finding:** web and cli do not list live sessions the same way. `claude agents --json` lists the
+    sessions of this machine; on the web a part (`session_...`) is never in it, and CL64 reads the web's recorded
+    `list_sessions` and the posts' heartbeats instead. So web is `session_api` and cli `local_registry`; both still map
+    to today's `alive_check` value `claude_agents`, so on the web that call returns this container's list only (as
+    before). Making web's `alive_check` read its own mechanism is a behaviour change left open.
+  - `tests/test_capability_rows.py` (5 tests, all fail before): the axes are declared and every profile uses a declared
+    value; every row but the label rows is derived; a `codex-like` profile yields every row with no code change; equal
+    profiles give equal rules; the label rows are read only by `guide.situation` for the welcome comment's id.
+  - Scoped files pass; red here and on `0b17f9691` alike: `cl30` 3, `dy1` 1, `train_and_task_train` 1, `sw1` I6 2,
+    `ms1` I8 (27 refusals). Ledger 33 entries, 0 errors; counts unchanged.
+  - **Open:** `guide.situation`'s `was_here` still branches on `web`/`cli` (it reads the session id's shape); it should
+    ask `spawn`/`message`.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
