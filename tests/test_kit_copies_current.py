@@ -87,3 +87,14 @@ class KitCopiesCurrent(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoRetiredHookLeftovers(unittest.TestCase):
+    """The hook configs run only `.kit/hook.py` (unified hooks): a file left in .claude/hooks/kit/ or .agents/hooks/kit/
+    that the kit no longer ships runs nowhere, and `install.py . --update` lists it every time."""
+
+    def test_install_has_nothing_to_remove_or_keep(self):
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "install.py"), ROOT, "--update", "--dry-run"],
+                           capture_output=True, text=True, timeout=120)
+        left = [ln for ln in r.stdout.splitlines() if ln.startswith("removed ") or "the kit no longer ships it" in ln]
+        self.assertEqual(left, [], "retired hook files still tracked: `git rm` them")
