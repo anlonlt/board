@@ -233,6 +233,7 @@ Kind: move | change
 | V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
+| P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
@@ -1424,6 +1425,39 @@ guards took over the project).
   `carte`.
 - **Tests:** `tests/test_step0_architecture.py` on a fixture repo with a planted monolith, hotspot and twin.
 - **Accept:** run on `board` at its pre-cleanup commit `05e7ddea`, it names `scripts/kit.py` as the top problem.
+
+#### P5.1b Step 0 reads the whole project, wherever it lives (owner, 2026-12-08; parallel-safe: `step0_scan.py`, `kit/kitcore/_map_*.py`, `step0/`)
+Built on what step 0 already has, never beside it: `detect_mcp_readers` (`MCP_READER_RULES`: Microsoft 365, Outlook,
+Gmail, Drive, Notion, Linear, found from links and configs), the M9 inventory in `.board/map` + `workflow.md` (runners,
+remotes, services, data sources, browser profiles, secret locations, each with a check or a browser probe), and the M4
+readers (code, Power BI, Markdown/LaTeX/Word, any folder).
+- **What it lacks today:** the connectors are a fixed list guessed from text, not the ones this session has; a found
+  link is named, never read (no Google Doc, Sheet, Drive folder, Claude Project, Notion page reaches a reader);
+  `.xlsx`, PDF and slides are listed by name only; a source nothing can read is silent.
+- **1. Where it lives.** Step 0 asks once ("where does this project live?") and adds what it finds in the repo. Each
+  answer becomes a `source` thing in the M9 inventory (kind, URL or ID, owner, who can read it): `workflow.md` stays
+  the one page with the links to everyone and everything.
+- **2. How each is read, in this order:** (a) a connector this session actually has (the AI lists its own tools; the
+  six rules become a table of URL patterns to connectors, open-ended); (b) an export or API the project already uses
+  (`gh`, `gcloud`, a CLI on the runner list); (c) a browser, as the last resort: Playwright on web, Claude in Chrome
+  on the owner's machine, Antigravity's Chrome on `agy`, with the browser profiles M9 already finds; (d) the owner, in
+  one question naming what to export or share. The steps per kind of source live in one guide (`step0/sources.md`),
+  not in code: the AI fetches, because no script can call a connector.
+- **3. A snapshot the readers run on.** Whatever is fetched lands in `.board/sources/<source>/` in a readable form
+  (Docs → Markdown or `.docx`, Sheets → `.csv`/`.xlsx`, PDF → text, a chat → Markdown), with a `manifest.json`: origin
+  URL or ID, version or modified time, when, by which route, and **what could not be read and why** (a Claude Project
+  is read only in part: from one chat the AI sees its instructions and the files in that chat, never a list of all of
+  them). The M4 readers run on it unchanged; three small readers are added: spreadsheet contents (sheets, headers,
+  row counts, cross-file formulas), PDF text, slides.
+- **4. Back to the source.** Every thing and card keeps its origin link, so the board points at the live file, not
+  the copy; `--check-external` asks "changed since the snapshot?" from the version in the manifest.
+- **Output:** the same as today plus the sources: `workflow.md`, `.board/map`, `architecture.md`, `carte`, the first
+  memory, and the confirmation question listing every gap.
+- **Tests:** a fixture per route (a fake connector export, a fake browser capture, an owner-dropped folder): each
+  reaches the readers, and a source nothing could read shows as a gap in `workflow.md` and the question, never as an
+  empty section.
+- **Accept:** on Harmonize, step 0 lists its Hugging Face store and GitHub as sources with a route each, and every
+  gap is named.
 
 **When Phase 5 starts:** P5.1 is parallel-safe and may run any time after P1.1. P5.2–P5.4 start after P4.4, once the
 rebuilt kit has landed at least 10 real steps with no new self-policing train opened. They change how the
