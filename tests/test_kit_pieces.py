@@ -70,5 +70,32 @@ class Pieces(unittest.TestCase):
         self.assertEqual("\n".join(head + body + tail), old)
 
 
+class PiecesMadeModules(unittest.TestCase):
+    """P3.4b (option B): a piece made a real kitcore module is gone from PIECES, imports alone, and none of its names
+    is patched through `kit` in a test (the byte check above stays pinned to the P3.4 move commit)."""
+
+    def test_each_is_a_module_and_no_longer_a_piece(self):
+        import importlib
+        for piece, m in kit.FROM_PIECES.items():
+            with self.subTest(piece):
+                self.assertNotIn(piece, kit.PIECES)
+                self.assertFalse(os.path.exists(os.path.join(ROOT, "kit", "kitcore", "kitpy_%s.py" % piece)))
+                mod = importlib.import_module("kitcore.%s" % m)
+                self.assertIsNot(vars(mod), vars(kit))
+
+    def test_their_names_are_patched_nowhere_through_kit(self):
+        import re
+        hits = []
+        for m in kit.FROM_PIECES.values():
+            with open(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m), encoding="utf-8") as fh:
+                names = [n.name for n in ast.parse(fh.read()).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+            for f in glob.glob(os.path.join(ROOT, "tests", "*.py")):
+                with open(f, encoding="utf-8") as fh:
+                    text = fh.read()
+                hits += ["%s: %s" % (os.path.basename(f), n) for n in names
+                         if re.search(r"""patch\.object\(\s*(?:self\.)?kit\s*,\s*["']%s["']|kit\.%s\s*=[^=]""" % (n, n), text)]
+        self.assertEqual(hits, [])
+
+
 if __name__ == "__main__":
     unittest.main()

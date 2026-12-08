@@ -1,4 +1,4 @@
-"""kit.py, piece cli (P3.4 option A): the command line's dispatch (main; its parser is kitpy_cli_parser.py). Run by
+"""kit.py, piece cli (P3.4 option A): the command line's dispatch (main; its parser is kitcore/cli.py, P3.4b). Run by
 kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
 def main(argv=None):
     _usage_self()
@@ -21,7 +21,7 @@ def main(argv=None):
             print("kit.py usage: .kit/usage.py is missing (install.py --update puts it there)")
             return 1
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
-    ap = _kit_parser()                      # P3.4: the parser is kitpy_cli_parser.py
+    ap = _cli.kit_parser(ROLES, INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {

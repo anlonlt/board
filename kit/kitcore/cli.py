@@ -1,7 +1,11 @@
-"""kit.py, piece cli_parser (P3.4 option A): the command line's argparse, every command and its arguments; main()
-in kitpy_cli.py parses with it. Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
-def _kit_parser():
-    """kit.py's argparse: every command and its arguments (P3.4: out of main(), which parses and dispatches)."""
+"""kitcore.cli: kit.py's command line, its argparse with every command and its arguments (P3.4b: the first piece of
+kit.py made a real module; main() and its dispatch are still the piece kitpy_cli.py, run in kit.py's namespace)."""
+import argparse
+
+
+def kit_parser(roles, integrated_states, welcome_runtimes):
+    """kit.py's argparse: every command and its arguments (P3.4: out of main(), which parses and dispatches). The three
+    choices lists are kit.py's ROLES, INTEGRATED_STATES and WELCOME_RUNTIMES, handed in by main()."""
     ap = argparse.ArgumentParser(description="kit: the board's git copy and its lookups")
     ap.add_argument("--mirror", help="the copy's worktree (default $KIT_MIRROR, the config's mirror.path, or ../board-mirror)")
     ap.add_argument("--config", help="config/<project>.json (branch, stamps, owner and clerk names)")
@@ -51,7 +55,7 @@ def _kit_parser():
     s.add_argument("--check", dest="design_check", default="", help="design: the check (test:<file>[::Class.test], hook:, refusal:<file>#<text>) on main or the step's branch")
     s.add_argument("--breaks", dest="design_breaks", default="", help="design: a command that breaks what the check guards; the check must then fail")
     s.add_argument("--replaces", default=""); s.add_argument("--subsumes", default="", help="comma-separated observation/rule ids")
-    s.add_argument("--min-cluster", dest="min_cluster", type=int, default=3); s.add_argument("--role", choices=list(ROLES), default=None)
+    s.add_argument("--min-cluster", dest="min_cluster", type=int, default=3); s.add_argument("--role", choices=list(roles), default=None)
     s.add_argument("--widen", action="store_true", help="propose: a scope wider than the rows'")
     s.add_argument("--by", default="", help="confirm: the id of the owner's comment or Like that says yes"); s.add_argument("--db", default=None)
     s.add_argument("--json", dest="as_json", action="store_true")
@@ -95,7 +99,7 @@ def _kit_parser():
     s.add_argument("--dry", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("integrated", help="IA1: where each step stands against the trunk: on it, superseded or missing (with why)")
     s.add_argument("posts", nargs="+"); s.add_argument("--by", default=""); s.add_argument("--ref", default="HEAD")
-    s.add_argument("--state", choices=INTEGRATED_STATES, default=None); s.add_argument("--commit", default="")
+    s.add_argument("--state", choices=integrated_states, default=None); s.add_argument("--commit", default="")
     s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
@@ -116,12 +120,12 @@ def _kit_parser():
     s.add_argument("--session", default=None); s.add_argument("--again", action="store_true")
     s = sp.add_parser("start", help="P3.2b: a session's first command: its setup (a part's step branch, an orchestrator's "
                       "lease), then its brief; a second run is harmless")
-    s.add_argument("--role", choices=list(ROLES), default=None, help="default: KIT_ROLE, else orchestrator")
+    s.add_argument("--role", choices=list(roles), default=None, help="default: KIT_ROLE, else orchestrator")
     s.add_argument("--post", default=None); s.add_argument("--db", default=None)
     s.add_argument("--cli", choices=["agy", "claude"], default=None); s.add_argument("--session", default=None)
     s = sp.add_parser("resume"); s.add_argument("--db", default=None); s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--session", default=None, help="your session id: resume flags an _orchestrator post naming another")
-    s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
+    s.add_argument("--role", choices=list(roles), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
     s.add_argument("--full", action="store_true", help="accepted, no effect: resume is whole and writes nothing (P3.2c; the delta is `start`'s)")
     s.add_argument("--brief", action="store_true", help="P3.2: the baton only (at most 3,000 bytes): a part's brief, or the "
@@ -135,7 +139,7 @@ def _kit_parser():
                       "lessons only a project doc holds")
     s.add_argument("action", nargs="?", choices=["list", "check", "replace", "keep", "review"], default="list")
     s.add_argument("ids", nargs="*", default=[], help="replace: the one that wins, then the one that goes; keep: the one still true")
-    s.add_argument("--role", choices=list(ROLES)); s.add_argument("--files", nargs="*", default=None)
+    s.add_argument("--role", choices=list(roles)); s.add_argument("--files", nargs="*", default=None)
     s.add_argument("--days", type=int, default=None, help="check/review: unconfirmed for more than this (kit.memory.review_days)")
     s.add_argument("--post", action="store_true", help="review: the list as one question post on the board")
     s.add_argument("--ask", action="store_true", help="check: one question post: which one of each pair wins")
@@ -168,7 +172,7 @@ def _kit_parser():
     s = sp.add_parser("cards", help="rebuild \"Where we are\" and the trains if they differ from the posts; one line, "
                       "with the sessions to archive (no agent)")
     s.add_argument("--db", default=None)
-    s.add_argument("--plan", action="store_true", help="print the exact scoped ArtifactData calls for the kit-cards agent")
+    s.add_argument("--plan", action="store_true", help="print the exact scoped Artifact board calls for the kit-cards agent")
     s.add_argument("--out-dir", default=None, help="folder to embed in --plan calls (default: $D)")
     s = sp.add_parser("trains", aliases=["tracks"], help="a train is one goal: new <id> --goal, close <id> --why, or list them")
     s.add_argument("action", nargs="?", choices=["list", "new", "close"], default="list"); s.add_argument("train", nargs="?")
@@ -262,7 +266,7 @@ def _kit_parser():
     s.add_argument("--session-id", default=None, help="web: the review's session, once create_session answered")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s = sp.add_parser("welcome")
-    s.add_argument("--runtime", choices=WELCOME_RUNTIMES, default=None)
+    s.add_argument("--runtime", choices=welcome_runtimes, default=None)
     s.add_argument("--post", action="store_true", help="Post welcome-<runtime>-1 under _orchestrator (idempotent)")
     s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None)

@@ -113,6 +113,7 @@ from kitcore import board_store as _board_store  # noqa: E402
 from kitcore import welcome as _welcome  # noqa: E402
 from kitcore import review as _review  # noqa: E402
 from kitcore import landing as _landing_core  # noqa: E402
+from kitcore import cli as _cli  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -159,7 +160,6 @@ PIECES = (
     "memory",
     "guide",
     "resume",
-    "cli_parser",
     "cli",
 )
 
@@ -169,10 +169,14 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
+FROM_PIECES = {"cli_parser": "cli"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+
+
 def source_text():
-    """kit.py's whole source: this file, then its pieces in load order (what reading scripts/kit.py gave before P3.4)."""
+    """kit.py's whole source: this file, its pieces in load order, then the pieces made modules (P3.4b)."""
     parts = []
-    for f in [os.path.abspath(__file__)] + piece_paths():
+    mods = [os.path.join(_KITCORE_PARENT, "kitcore", "%s.py" % m) for m in FROM_PIECES.values()]
+    for f in [os.path.abspath(__file__)] + piece_paths() + mods:
         with open(f, encoding="utf-8") as fh:
             parts.append(fh.read())
     return "\n".join(parts)

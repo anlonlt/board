@@ -1,15 +1,16 @@
 """A train review's session is recorded on its train, never on the train's newest step post (2026-11-30: three train
 reviews were recorded on q-cl77, cl79 and cl92). Break: print `pid` again in the web start line and
 test_printed_line_names_the_train fails."""
-import glob
 import importlib.util
 import os
 import re
+import sys
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = "\n".join(open(p, encoding="utf-8").read() for p in [os.path.join(ROOT, "scripts", "kit.py")] + sorted(
-    glob.glob(os.path.join(ROOT, "kit", "kitcore", "kitpy_*.py"))))     # P3.4: kit.py and its pieces
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import kit  # noqa: E402
+SRC = kit.source_text()     # P3.4: kit.py and its pieces; P3.4b: and the pieces made modules
 
 
 class TrainReviewRecorded(unittest.TestCase):

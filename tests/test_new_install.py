@@ -13,6 +13,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _kit_source():
+    """scripts/kit.py's whole source, as kit.source_text() reads it (P3.4b: its pieces and the modules they became)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import kit
+    return kit.source_text()
 FLAGS = {"cli": ["--cli", "claude"], "agy": ["--cli", "agy"], "web": ["--runtime", "claude"],
          "arena": ["--runtime", "arena", "--setup-done"], "generic": ["--runtime", "generic", "--setup-done"]}
 ENV = {"cli": {"CLAUDECODE": "1"}, "agy": {"AGY_PID": "1"}, "web": {"CLAUDECODE": "1", "CLAUDE_CODE_REMOTE": "true"},
@@ -68,7 +75,7 @@ class NewInstall(unittest.TestCase):
         return self.run_([".kit/kit.py"] + list(a), cwd)
 
     def test_what_resume_says_is_this_platforms(self):
-        commands = set(re.findall(r'sp\.add_parser\("([\w-]+)"', "\n".join(p.read_text() for p in [ROOT / "scripts" / "kit.py", *(ROOT / "kit" / "kitcore").glob("kitpy_*.py")])))   # P3.4: and its pieces
+        commands = set(re.findall(r'sp\.add_parser\("([\w-]+)"', _kit_source()))   # P3.4: kit.py, its pieces and the pieces made modules (P3.4b)
         for pl in FLAGS:
             with self.subTest(pl):
                 d = self.install(pl)
