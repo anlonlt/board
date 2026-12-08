@@ -754,8 +754,8 @@ def _train_lines(posts, alive, h="##", board=None):
             if "progress" in st:
                 mins = _state.quiet_minutes(p, now=datetime.now(timezone.utc), heartbeat_mins=heartbeat_mins(p))
                 if mins is not None:
-                    if mins >= STALL_MIN and state == "not running":
-                        quiet = " · quiet %d min: stalled" % mins
+                    if state == "not running" and _state.stalled(p, session_state=state, mins=mins)[0]:
+                        quiet = " · quiet %d min: stalled" % mins      # P1.3b's one rule: a session that ended is stalled
                     elif mins >= STALL_MIN and state == "unknown":     # CL64 / P1.3b: single 120-min threshold
                         quiet = " · quiet %d min" % mins
                     elif mins >= STALL_MIN:
