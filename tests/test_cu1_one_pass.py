@@ -40,8 +40,7 @@ class R18Measured(unittest.TestCase):
     and no resume bar may exceed it."""
 
     def source_of(self, name):
-        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
+        lines = kit.source_text().splitlines()     # P3.4: kit.py and its kitcore pieces
         i = next(n for n, ln in enumerate(lines) if ln.startswith(name + " = "))
         k = i
         while k > 0 and lines[k - 1].startswith("#"):

@@ -2277,6 +2277,12 @@ def ref_index(root):
     files = _ls_files(root)
     kit_src = next((p for p in ("scripts/kit.py", ".kit/kit.py") if p in files or os.path.isfile(os.path.join(root, p))), "")
     ksrc = (_read(os.path.join(root, kit_src)) or "") if kit_src else ""
+    if kit_src:  # P3.4: kit.py's commands live in its kitcore pieces (kitpy_*.py) and the modules made from them (cli.py)
+        kdir = os.path.join(root, "kit" if kit_src.startswith("scripts/") else ".kit", "kitcore")
+        if os.path.isdir(kdir):
+            for f in sorted(os.listdir(kdir)):
+                if (f.startswith("kitpy_") and f.endswith(".py")) or f == "cli.py":
+                    ksrc += "\n" + (_read(os.path.join(kdir, f)) or "")
     cmds = set(re.findall(r"add_parser\(\s*[\"']([a-z][a-z0-9_-]*)[\"']", ksrc))
     # a command handed on before the parser (`usage`, CN1's `batch`): `argv[0] == "x"`, as kit.parser_commands_src reads it
     cmds |= set(re.findall(r"argv\[0\]\s*==\s*[\"']([a-z][a-z0-9_-]*)[\"']", ksrc))

@@ -185,7 +185,7 @@ created_at: 2026-11-30T03:54:01Z
 
 ## D6 (decision, active): A problem found in a step's work, a kit bug included, is fixed at once, never only logged and never planned as a new step: by the live session with the most information on it (the step's own, or the one that found it); if none is live, a fresh session on the step that owns it; never a dead conversation messaged, never two sessions paid for one fix
 scope: project
-enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep; code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
+enforced_by: test:tests/test_em2_ledger_checks.py::D6NoNewStep; code:kit/kitcore/kitpy_resume_delta.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_relaunched_part_continues_from_the_checkpoint; test:tests/test_cl17_crash_continue.py::CrashedPartContinues.test_a_running_part_is_not_relaunched
 theme: fix goes to the part that knows
 topic: who fixes a problem found in a step's work
 quote: A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself????
@@ -268,14 +268,14 @@ created_at: 2026-12-04T12:15:30Z
 
 ## R18 (rule, active): resume's 20 KB bar was picked by LR1, not measured; resume needed trimming twice in one day
 scope: project
-enforced_by: code:scripts/kit.py#TOOL_OUTPUT_FITS_CHARS = 30000; test:tests/test_cu1_one_pass.py::R18Measured
+enforced_by: code:kit/kitcore/kitpy_form.py#TOOL_OUTPUT_FITS_CHARS = 30000; test:tests/test_cu1_one_pass.py::R18Measured
 theme: a limit is measured, never guessed; what keeps needing repair is a bug
 quote: Then measure what size actually fits, don't guess. And sometimes that constantly needs a repair is a bug
 source: chat 2026-12-04
 design: cu1-one-pass-main-green-again-the-five-live
 design_at: 2026-12-04T18:09:08Z
 design_check: test:tests/test_cu1_one_pass.py::R18Measured
-design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' scripts/kit.py .kit/kit.py
+design_breaks: sed -i 's/^TOOL_OUTPUT_FITS_CHARS = 30000/TOOL_OUTPUT_FITS_CHARS = 50000/' kit/kitcore/kitpy_form.py .kit/kitcore/kitpy_form.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:35:39Z
 
