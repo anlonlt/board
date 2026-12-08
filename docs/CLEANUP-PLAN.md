@@ -213,6 +213,7 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
+| P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
@@ -1114,6 +1115,26 @@ list gets each deleted file, so consumers lose them on `--update`.
        (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
        those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.
     2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
+
+#### P3.2b `resume` only reads; its three writes move to where they belong
+The owner, 2026-12-08: the brief replaces "run resume" once `resume` writes nothing. Its three writes each belong to
+the moment that calls for them, not to a session reading:
+- **The step's branch** (`take_step_branch`, with `mark_part_branch`): taken where the part's role and post are found
+  and its brief is given: `stage_gate.py`'s first `UserPromptSubmit` (Claude) / `PreInvocation` (agy). Once a session;
+  idempotent.
+- **The leader lease** (`leader_claim`): the same first-prompt path for the orchestrator, and renewed by every `land`
+  and `done` the orchestrator runs (a lease expires: it is renewed by activity, not only at a start).
+- **Train close** (`trains_autoclose`): `land`'s record step. A train closes when its last step lands; a read never
+  changes the board.
+- **`kit.py start [--role R] [--post P]`**: the setup for that role (the branch for a part, the lease for an
+  orchestrator), then the brief. Platforms without hooks (`generic`, Arena) run it as their first line; the hook
+  calls the same command, so there is one code path. A second run is harmless.
+- **Templates and the launch line:** "run `kit.py resume --role …`" as a session's one command becomes `kit.py start
+  --role …`; the hooks that read the launch line accept both forms (sessions launched before).
+- **`resume` (whole, `--brief`, `--role part`) writes none of the three:** a part not on its step's branch is told
+  to run `kit.py start`.
+- Counts (rule 3): no new hook row (stage_gate's rows are reused), no done check, no status function.
+- **Tests:** `tests/test_start_and_readonly_resume.py`, each case failing without the change.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`
