@@ -46,5 +46,105 @@ class AgyWeb(unittest.TestCase):
                 self.assertEqual(kit._board_git._platform(), want)
 
 
+# ------------------------------------------------------------------------------------------------ tier 1, every session
+import json  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
+import time  # noqa: E402
+from unittest import mock  # noqa: E402
+
+
+def _probe():
+    from kitcore import probe
+    return probe
+
+
+class Tier1(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="p34e-t1-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        os.makedirs(os.path.join(self.root, ".git"))
+        self.run_dir = os.path.join(self.root, ".kit", "run")
+        p = mock.patch.dict(os.environ, {"KIT_RUN_DIR": self.run_dir})
+        p.start()
+        self.addCleanup(p.stop)
+
+    def obs(self, **over):
+        o = {"hooks": True, "owner_terminal": False, "agent_bins": [], "git": True, "siblings": {},
+             "local_board": False, "browser": [], "gh": False, "node": False, "mem_mb": 4096}
+        o.update(over)
+        return o
+
+    def test_match_is_silent_and_written(self):
+        pr = _probe()
+        with mock.patch.object(pr, "observe", return_value=self.obs()):
+            rec, lines = pr.tier1(self.root, "s1", platform="web")
+        self.assertEqual(lines, [])
+        with open(os.path.join(self.run_dir, "s", "s1", "observed.json"), encoding="utf-8") as fh:
+            saved = json.load(fh)
+        self.assertEqual(saved["platform"], "web")
+        self.assertEqual(saved["mismatches"], [])
+        self.assertEqual(saved, rec)
+
+    def test_each_mismatch_is_one_line_naming_declared_and_observed(self):
+        pr = _probe()
+        # cloud declares no hooks and no terminal; this session runs in a hook with a terminal
+        with mock.patch.object(pr, "observe", return_value=self.obs(hooks=True, owner_terminal=True)):
+            rec, lines = pr.tier1(self.root, "s2", platform="cloud")
+        caps = {m["capability"] for m in rec["mismatches"]}
+        self.assertEqual(caps, {"hooks", "owner_terminal"})
+        self.assertEqual(len(lines), 2)
+        for ln in lines:
+            self.assertRegex(ln, r"declared .+, observed .+")
+
+    def test_local_process_without_an_agent_binary_is_a_mismatch(self):
+        pr = _probe()
+        with mock.patch.object(pr, "observe", return_value=self.obs(owner_terminal=True, agent_bins=[])):
+            rec, _ = pr.tier1(self.root, "s3", platform="cli")
+        self.assertIn("spawn", {m["capability"] for m in rec["mismatches"]})
+        with mock.patch.object(pr, "observe", return_value=self.obs(owner_terminal=True, agent_bins=["claude"])):
+            rec, _ = pr.tier1(self.root, "s3", platform="cli")
+        self.assertNotIn("spawn", {m["capability"] for m in rec["mismatches"]})
+
+    def test_report_never_replace(self):
+        pr = _probe()
+        before = dict(P.PLATFORM_PROFILES["cloud"])
+        with mock.patch.object(pr, "observe", return_value=self.obs(hooks=True, owner_terminal=True)):
+            pr.tier1(self.root, "s4", platform="cloud")
+        self.assertEqual(P.PLATFORM_PROFILES["cloud"], before)
+        self.assertEqual(P.caps("cloud", probe_local_board=False)["hooks"], False)
+
+    def test_the_real_observation_is_fast(self):
+        pr = _probe()
+        pr.observe(self.root)                      # warm the imports
+        t = time.perf_counter()
+        for _ in range(5):
+            pr.observe(self.root)
+        per = (time.perf_counter() - t) / 5 * 1000
+        self.assertLess(per, pr.TIER1_BUDGET_MS, "%.1f ms" % per)
+
+
+class Tier1InTheHook(unittest.TestCase):
+    """The SessionStart hook runs tier 1 (no new hook row): observed.json in the session folder, a line per mismatch."""
+
+    def test_the_hook_writes_observed_and_says_a_mismatch(self):
+        import subprocess
+        root = tempfile.mkdtemp(prefix="p34e-hook-")
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, ".git"))
+        shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(root, ".kit", "kitcore"))
+        run = os.path.join(root, ".kit", "run")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "AGY", "ANTIGRAVITY", "KIT_"))}
+        env.update({"KIT_RUN_DIR": run, "KIT_PLATFORM": "cloud", "CLAUDE_PROJECT_DIR": root})
+        payload = {"hook_event_name": "SessionStart", "session_id": "hook-s1", "cwd": root, "source": "startup"}
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "stage_gate.py")],
+                           input=json.dumps(payload), capture_output=True, text=True, timeout=60, env=env, cwd=root)
+        with open(os.path.join(run, "s", "hook-s1", "observed.json"), encoding="utf-8") as fh:
+            rec = json.load(fh)
+        self.assertEqual(rec["platform"], "cloud")
+        self.assertIn("hooks", {m["capability"] for m in rec["mismatches"]})      # cloud declares none; this ran in one
+        self.assertIn("CAPABILITY (cloud): hooks declared false, observed true", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
