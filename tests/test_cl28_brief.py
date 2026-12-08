@@ -272,10 +272,10 @@ class CommandIndex(unittest.TestCase):
 
     def test_it_comes_with_the_kits_own_files(self):
         kit = load_kit()
-        k3 = next(x for x in kit.parse_lessons(open(os.path.join(ROOT, "kit", "lessons.md"), encoding="utf-8").read()) if x["id"] == "K3")
+        k3 = next(x for x in kit._resume_delta.parse_lessons(open(os.path.join(ROOT, "kit", "lessons.md"), encoding="utf-8").read()) if x["id"] == "K3")
         for f, want in ((".kit/board_cli.py", True), ("scripts/kit.py", True), ("scripts/new_board_sync.py", True), ("src/app.jsx", False),
                         ("scripts/compte-lignes.cjs", False), ("pipeline/train.py", False)):
-            self.assertEqual(kit._touches(k3["files"], [f]), want, f)
+            self.assertEqual(kit._resume_delta._touches(k3["files"], [f]), want, f)
             with tempfile.TemporaryDirectory() as d:
                 os.makedirs(os.path.join(d, ".kit"))
                 shutil.copy(os.path.join(ROOT, "kit", "lessons.md"), os.path.join(d, ".kit", "lessons.md"))

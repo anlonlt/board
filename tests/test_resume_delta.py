@@ -74,7 +74,7 @@ class Delta(unittest.TestCase):
         self.tmp.cleanup()
 
     def delta(self, session="s-orch", role="orchestrator", full=False, now=T1, alive=frozenset()):
-        return kit.resume_delta(None, role=role, session=session, db_path=self.db, cli="claude", full=full, now=now,
+        return kit._resume_delta.resume_delta(None, role=role, session=session, db_path=self.db, cli="claude", full=full, now=now,
                                 alive=set(alive))
 
     def change(self, posts=None, comments=None):
@@ -179,7 +179,7 @@ class EndToEnd(unittest.TestCase):
 
     def tearDown(self):
         for role in ("orchestrator",):
-            p = kit.resume_state_path(self.sid, role)
+            p = kit._resume_delta.resume_state_path(self.sid, role)
             if os.path.exists(p):
                 os.remove(p)
         self.tmp.cleanup()
@@ -196,11 +196,11 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(second.returncode, 0, second.stderr)
         self.assertNotIn("nothing new since", second.stdout)
         self.assertGreater(len(second.stdout.splitlines()), 20, second.stdout[:500])
-        self.assertFalse(os.path.exists(kit.resume_state_path(self.sid, "orchestrator")))
+        self.assertFalse(os.path.exists(kit._resume_delta.resume_state_path(self.sid, "orchestrator")))
         # M5's delta is `start`'s now: since this role's last start in this clone (a named --db keyed apart)
         with tempfile.TemporaryDirectory() as root, mock.patch.object(kit, "ROOT", root):
-            self.assertIsNone(kit.start_delta(None, "orchestrator", db_path=self.db))          # the first start here
-            again = kit.start_delta(None, "orchestrator", db_path=self.db)
+            self.assertIsNone(kit._resume_delta.start_delta(None, "orchestrator", db_path=self.db))          # the first start here
+            again = kit._resume_delta.start_delta(None, "orchestrator", db_path=self.db)
             self.assertIn("Since the last start", again)
             self.assertIn("nothing new", again)
-            self.assertIsNone(kit.start_delta(None, "part", db_path=self.db))                  # a part has the brief
+            self.assertIsNone(kit._resume_delta.start_delta(None, "part", db_path=self.db))                  # a part has the brief

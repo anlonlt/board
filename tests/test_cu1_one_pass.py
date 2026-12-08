@@ -6,6 +6,7 @@ board copy) is read, never written; every write goes to a throwaway folder.
     python3 -m unittest tests.test_cu1_one_pass -v
 """
 import json
+import functools
 import os
 import re
 import shutil
@@ -61,8 +62,8 @@ class R18Measured(unittest.TestCase):
         bars = []
         for f in ("test_lr1_lean_resume.py",):
             with open(os.path.join(ROOT, "tests", f), encoding="utf-8") as fh:
-                for m in re.finditer(r"assertLess\(len\(out\),\s*(?:kit\.(\w+)|([\d_ +*]+))", fh.read()):
-                    bars.append(getattr(kit, m.group(1)) if m.group(1)          # IA1: a bar read from the code (DY1)
+                for m in re.finditer(r"assertLess\(len\(out\),\s*(?:kit\.([\w.]+)|([\d_ +*]+))", fh.read()):
+                    bars.append(functools.reduce(getattr, m.group(1).split("."), kit) if m.group(1)  # IA1: from the code
                                 else eval(m.group(2).replace("_", "")))   # noqa: S307 - digits and + * only
         self.assertTrue(bars, "the resume bars are found")
         over = [b for b in bars if b > kit._form.TOOL_OUTPUT_FITS_CHARS]

@@ -120,6 +120,7 @@ from kitcore import queue_order as _queue_order  # noqa: E402  (P3.4b: a former 
 from kitcore import goal_audit as _goal_audit  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import form as _form  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import step_new as _step_new  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import resume_delta as _resume_delta  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -156,7 +157,6 @@ PIECES = (
     "launch",
     "board_facts",
     "index",
-    "resume_delta",
     "memory",
     "guide",
     "resume",
@@ -169,7 +169,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

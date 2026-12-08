@@ -158,7 +158,7 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                     "K3": " (its check FAILS: red; not certain)"}.get(x["id"], "")
         with mock.patch.object(led, "check_note", side_effect=note), mock.patch.object(led, "read_checks_cache", return_value={}), \
                 mock.patch.object(K, "_load_ledger_mod", return_value=led):
-            return K._lesson_lines(self.LES)
+            return K._resume_delta._lesson_lines(self.LES)
 
     def test_I3_an_enforced_lesson_prints_only_in_the_count(self):
         out = "\n".join(self.lines())
@@ -179,8 +179,8 @@ class I3EnforcedLeaveResume(unittest.TestCase):
         self.assertIn("+ 1 hook/test-enforced", out)
 
     def test_stress_I3_the_real_orchestrator_resume_prints_no_enforced_lesson_or_rule(self):
-        les = [x for x in K.lessons_for("orchestrator")]
-        out = "\n".join(K._lesson_lines(les))
+        les = [x for x in K._resume_delta.lessons_for("orchestrator")]
+        out = "\n".join(K._resume_delta._lesson_lines(les))
         for x in les:
             if led.is_hook_enforced({"enforced_by": x.get("check")}) and not led.check_note(ROOT, x):
                 self.assertNotIn("**%s**" % x["id"], out)

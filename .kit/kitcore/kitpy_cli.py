@@ -21,7 +21,7 @@ def main(argv=None):
             print("kit.py usage: .kit/usage.py is missing (install.py --update puts it there)")
             return 1
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
-    ap = _cli.kit_parser(ROLES, INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
+    ap = _cli.kit_parser(_resume_delta.ROLES, INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {
@@ -57,7 +57,7 @@ def main(argv=None):
         return 0
     if a.cmd == "start":                                   # P3.2b: the setup resume no longer makes, then the brief
         role = a.role or (os.environ.get("KIT_ROLE") or "").strip().lower() or "orchestrator"
-        role = role if role in ROLES else "orchestrator"
+        role = role if role in _resume_delta.ROLES else "orchestrator"
         a.role = role
         rc = _startup_guard(a, mirror_dir(a))
         if rc:
@@ -83,7 +83,7 @@ def main(argv=None):
         print(brief, end="")
         if role == "part" and a.post and not a.db:         # P3.2c: CL87's measure, of what a part reads first now
             record_first_resume(a.post, brief)
-        dl = start_delta(mirror_dir(a), role, db_path=a.db, cli=a.cli)
+        dl = _resume_delta.start_delta(mirror_dir(a), role, db_path=a.db, cli=a.cli)
         if dl:
             print("\n" + dl, end="")
         print("\n(the whole: `python3 -I .kit/kit.py resume --role %s%s`)" % (role, " --post %s" % a.post if a.post else ""))
@@ -323,7 +323,7 @@ def main(argv=None):
         allp = _all_posts(a.db)
         allc = _all_comments(a.db)
         txt = "\n\n".join(x for x in (_queue_order.unacted_refusal(_queue_order.unacted_reviews(allp, allc, _queue_order.trunk_messages())),
-                                        _queue_order.start_now_refusal(_queue_order.start_now_unlaunched(allp)), design_gate("stop")) if x)
+                                        _queue_order.start_now_refusal(_queue_order.start_now_unlaunched(allp)), _resume_delta.design_gate("stop")) if x)
         print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
         return 1 if txt else 0
     if a.cmd == "acted":
@@ -541,7 +541,7 @@ def main(argv=None):
         print(field_text("ask", "orchestrator"), file=sys.stderr)
         return 1 if res.get("error") else 0
     if a.cmd in ("launch", "land") and not getattr(a, "session_id", None):
-        gate = design_gate(a.cmd)
+        gate = _resume_delta.design_gate(a.cmd)
         if gate:
             print(gate)
             return 1
@@ -697,8 +697,8 @@ def main(argv=None):
         return 0
     if a.cmd == "lessons":
         if a.action == "check":
-            err = lessons_check()
-            res = memory_checks(run=True)
+            err = _resume_delta.lessons_check()
+            res = _resume_delta.memory_checks(run=True)
             bad = [r for r in res if r["status"] == "fail"]
             err += ["%s: its check fails or what it names is gone: %s" % (r["id"], r["why"]) for r in bad]
             odd = [l for l in memory_check_text(a.days) if not l.startswith("REFUSED: ")]
@@ -707,11 +707,11 @@ def main(argv=None):
             for r in res:
                 if r["status"] == "unchecked":
                     print("UNCHECKED: %s since %s: nothing runs it (add `check:` naming its test, hook, refusal or code)" % (r["id"], r["since"]))
-            sw = memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
+            sw = _resume_delta.memory_sweep()                       # SW3: close what is fixed, flag dead names (the tests just ran)
             for line in sw:
                 print(line)
             if res:
-                print(memory_line())
+                print(_resume_delta.memory_line())
             if a.ask:
                 pairs = [c for c in memory_conflicts() if c["kind"] in ("contradiction", "authority")]
                 if pairs:
@@ -743,11 +743,11 @@ def main(argv=None):
                                                    else "never dated", _short(i["text"], 100)) for i in old)
                   or "(nothing unconfirmed for more than %d days)" % days)
             return 0
-        les = lessons_for(a.role, a.files) if a.role else all_lessons()
-        print("\n".join(_lesson_lines(les, a.role, a.enforced)))
+        les = _resume_delta.lessons_for(a.role, a.files) if a.role else _resume_delta.all_lessons()
+        print("\n".join(_resume_delta._lesson_lines(les, a.role, a.enforced)))
         return 0
     if a.cmd == "lesson":
-        res = lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
+        res = _resume_delta.lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
                          replaces=a.replaces)
         print(json.dumps(res, ensure_ascii=False))
         return 1 if res.get("error") else 0

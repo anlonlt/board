@@ -1,5 +1,18 @@
-"""kit.py, piece resume_delta (P3.4 option A): M5: a resume prints only what changed; CL32: resume per role, the
-lessons. Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.resume_delta: the whole resume's sections, what changed since the last start (M5), the lessons and their checks, the design gate (D6)."""
+import fnmatch
+import glob
+import hashlib
+import json
+import os
+import re
+import sys
+from datetime import datetime, timezone
+from kitcore import doctor as _doctor
+from kitcore import step_new as _step_new
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- M5: a resume prints only what changed
 # A session that already ran `resume` gets what changed since its last one (steps, sessions, questions, the owner's
 # comments, other writers), or one line; `--full` prints it whole. The first resume of a session, a hand-over (a new
@@ -16,12 +29,12 @@ RESUME_DELTA_ROLES = (None, "orchestrator")
 
 def resume_state_path(session, role=None):
     sid = re.sub(r"[^A-Za-z0-9._-]", "_", str(session or ""))
-    return os.path.join(ROOT, ".kit", "run", "resume", "%s-%s.json" % (role or "orchestrator", sid)) if sid else ""
+    return os.path.join(K("ROOT"), ".kit", "run", "resume", "%s-%s.json" % (role or "orchestrator", sid)) if sid else ""
 
 
 def _handover_gen(role=None):
     try:
-        with open(os.path.join(ROOT, ".kit", "handover-%s.gen" % (role or "orchestrator")), encoding="utf-8") as fh:
+        with open(os.path.join(K("ROOT"), ".kit", "handover-%s.gen" % (role or "orchestrator")), encoding="utf-8") as fh:
             return fh.read().strip()
     except OSError:
         return ""
@@ -29,7 +42,7 @@ def _handover_gen(role=None):
 
 def _resume_snapshot(posts, comments, alive=None):
     """What a delta compares: per post its state, per comment who and what, his open comments, the running sessions."""
-    ad = answer_delay()
+    ad = K("answer_delay")()
     ps = {}
     for pid, p in (posts or {}).items():
         if not isinstance(p, dict):
@@ -43,7 +56,7 @@ def _resume_snapshot(posts, comments, alive=None):
                        "his": bool(ad.is_his(c)), "like": bool(c.get("like")), "answer": str(c.get("answer") or ""),
                        "text": (c.get("text") or "").replace("\n", " ")[:100], "board": str(c.get("_board") or "")}
     try:
-        opn = sorted(x.split(" ", 1)[0] for x in _open_of({k: v for k, v in (comments or {}).items()
+        opn = sorted(x.split(" ", 1)[0] for x in K("_open_of")({k: v for k, v in (comments or {}).items()
                                                             if isinstance(v, dict)}, empty=False))
     except Exception:  # noqa: BLE001 - a malformed comment never loses the delta
         opn = []
@@ -56,7 +69,7 @@ def _resume_snapshot(posts, comments, alive=None):
 # memory_line (reports, not something to act on), split/start/inherit lines (from posts and comments: covered).
 RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets them)"),
                    ("web_env", "Web environment (several repos)"),
-                   ("land", LAND_HEADING),
+                   ("land", K("LAND_HEADING")),
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
                    ("loops", "Loops: parts stopped, waiting for your decision"),
                    ("promised", "Steps you said you would add, not on the board"),
@@ -68,12 +81,12 @@ def _resume_sections(m, posts, comments, db_path=None):
     left out (never lose the delta over one)."""
     out = {}
     makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
-              "web_env": lambda: [x for x in [web_env_state(posts, comments)[1]] if x],
-              "land": lambda: land_lines(posts),
-              "unreached": lambda: unreached_lines(posts),
-              "loops": lambda: loop_lines(posts)[2:],
-              "promised": lambda: promised_lines(posts, comments)[3:],
-              "git_copy": lambda: ["- " + x for x in git_copy_lines(m, db_path)]}
+              "web_env": lambda: [x for x in [K("web_env_state")(posts, comments)[1]] if x],
+              "land": lambda: K("land_lines")(posts),
+              "unreached": lambda: K("unreached_lines")(posts),
+              "loops": lambda: K("loop_lines")(posts)[2:],
+              "promised": lambda: K("promised_lines")(posts, comments)[3:],
+              "git_copy": lambda: ["- " + x for x in K("git_copy_lines")(m, db_path)]}
     for key, _ in RESUME_SECTIONS:
         try:
             out[key] = [str(x) for x in (makers[key]() or []) if str(x).strip()]
@@ -97,10 +110,10 @@ def resume_section_lines(old, new):
 
 def _resume_docs(m, db_path=None):
     """The host's posts and comments, and each attached board's under `repo:<id>/` (so a change there shows too)."""
-    posts, comments = _load_board_docs(m, db_path=db_path)
+    posts, comments = K("_load_board_docs")(m, db_path=db_path)
     posts, comments = dict(posts or {}), dict(comments or {})
     try:
-        for b in _attached_boards()[0]:
+        for b in K("_attached_boards")()[0]:
             for pid, p in (b.get("posts") or {}).items():
                 posts["repo:%s/%s" % (b["id"], pid)] = dict(p, _board=b["id"])
             for cid, c in (b.get("comments") or {}).items():
@@ -129,7 +142,7 @@ def resume_delta_lines(old, new, since_hhmm, me=None):
         p = b or a
         bucket = qs if _is_q(p) else steps if (p.get("part") or p.get("train")) and not pid.split("/")[-1].startswith("_") else others
         if a is None:
-            bucket.append("- new: %s, %s" % (name(pid, b), b.get("status") or b.get("column") or "open"))
+            bucket.append("- new: %s, %s" % (name(pid, b), _state.parse_status(b).raw or b.get("column") or "open"))
             continue
         if b is None:
             bucket.append("- gone: %s" % name(pid, a))
@@ -186,7 +199,7 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
     now = now or datetime.now(timezone.utc)
     posts, comments = _resume_docs(m, db_path=db_path)
     if alive is None:
-        alive = _alive_sessions() if _rule("alive_check", cli) == "claude_agents" else None
+        alive = K("_alive_sessions")() if K("_rule")("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     if role == "orchestrator":
         snap["sections"] = _resume_sections(m, posts, comments, db_path=db_path)
@@ -223,14 +236,14 @@ def start_delta(m, role, db_path=None, cli=None, now=None, alive=None):
     if role not in RESUME_DELTA_ROLES:
         return None
     key = (role or "orchestrator") + ("-db-" + hashlib.sha1(os.path.abspath(db_path).encode()).hexdigest()[:10] if db_path else "")
-    path = os.path.join(ROOT, ".kit", "run", "resume", "start-%s.json" % key)   # a named --db never touches the board's
+    path = os.path.join(K("ROOT"), ".kit", "run", "resume", "start-%s.json" % key)   # a named --db never touches the board's
     now = now or datetime.now(timezone.utc)
     try:
         posts, comments = _resume_docs(m, db_path=db_path)
     except Exception:  # noqa: BLE001 - a delta never stops a start
         return None
     if alive is None:
-        alive = _alive_sessions() if _rule("alive_check", cli) == "claude_agents" else None
+        alive = K("_alive_sessions")() if K("_rule")("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     try:
         with open(path, encoding="utf-8") as fh:
@@ -265,9 +278,9 @@ REAL_PROJECT_AREAS = ("compact", "install", "resume", "hook", "artifact")
 def _kit_lessons_paths():
     """The kit's own lessons (shipped with the kit: kit/lessons.md here, .kit/lessons.md in a project), then this
     project's (the memory's lessons/*.md)."""
-    out = [p for p in (os.path.join(ROOT, "kit", "lessons.md"), os.path.join(ROOT, ".kit", "lessons.md")) if os.path.isfile(p)]
+    out = [p for p in (os.path.join(K("ROOT"), "kit", "lessons.md"), os.path.join(K("ROOT"), ".kit", "lessons.md")) if os.path.isfile(p)]
     out = out[:1]                                    # the kit repo has both (the source and its install): read one
-    out += sorted(glob.glob(os.path.join(_resolve_memory_dir(), "lessons", "*.md")))
+    out += sorted(glob.glob(os.path.join(K("_resolve_memory_dir")(), "lessons", "*.md")))
     return out
 
 
@@ -305,7 +318,7 @@ def all_lessons():
     for p in _kit_lessons_paths():
         try:
             with open(p, encoding="utf-8") as fh:
-                out += parse_lessons(fh.read(), os.path.relpath(p, ROOT))
+                out += parse_lessons(fh.read(), os.path.relpath(p, K("ROOT")))
         except OSError:
             continue
     gone = {x["id"] for x in archived_lessons() if x.get("replaced_by")}
@@ -313,13 +326,13 @@ def all_lessons():
 
 
 def _lessons_archive():
-    return os.path.join(_resolve_memory_dir(), "archive", "lessons.md")
+    return os.path.join(K("_resolve_memory_dir")(), "archive", "lessons.md")
 
 
 def archived_lessons():
     try:
         with open(_lessons_archive(), encoding="utf-8") as fh:
-            return parse_lessons(fh.read(), os.path.relpath(_lessons_archive(), ROOT))
+            return parse_lessons(fh.read(), os.path.relpath(_lessons_archive(), K("ROOT")))
     except OSError:
         return []
 
@@ -330,7 +343,7 @@ def _touches(globs, files):
 
 def _attaches_repos():
     """This project works on another repo too (one is attached), or it is the kit's own."""
-    return bool(_doctor._is_kit_source_repo(ROOT) or _kit_config().get("portfolio") or os.path.isdir(os.path.join(ROOT, ".kit", "attached")))
+    return bool(_doctor._is_kit_source_repo(K("ROOT")) or K("_kit_config")().get("portfolio") or os.path.isdir(os.path.join(K("ROOT"), ".kit", "attached")))
 
 
 def lessons_for(role, files=None):
@@ -376,7 +389,7 @@ def lessons_check():
 
 def _led_call(name, *args, **kw):
     """A kit/ledger.py function, or None when this install has no ledger (an old copy)."""
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     f = getattr(led, name, None) if led is not None else None
     return f(*args, **kw) if f else None
 
@@ -385,7 +398,7 @@ def _whole_file_lessons():
     """The memory's lesson files written as one lesson a file (`lessons/<date>-<slug>.md`: symptom, cause, remedy; no
     `## <id>:` heading): each is an entry, its id the file's name, its check a `check:` line in it, its date in its name."""
     out = []
-    for p in sorted(glob.glob(os.path.join(_resolve_memory_dir(), "lessons", "*.md"))):
+    for p in sorted(glob.glob(os.path.join(K("_resolve_memory_dir")(), "lessons", "*.md"))):
         try:
             with open(p, encoding="utf-8") as fh:
                 text = fh.read()
@@ -397,7 +410,7 @@ def _whole_file_lessons():
         t = re.search(r"(?m)^#+\s*(.+?)\s*$", text)
         out.append({"id": os.path.splitext(os.path.basename(p))[0], "title": t.group(1) if t else "", "roles": [], "files": [],
                     "from": "", "where": "", "check": m.group(1) if m else "", "text": text.strip(),
-                    "source": os.path.relpath(p, ROOT), "_file": os.path.relpath(p, ROOT)})
+                    "source": os.path.relpath(p, K("ROOT")), "_file": os.path.relpath(p, K("ROOT"))})
     return out
 
 
@@ -405,27 +418,27 @@ def memory_entries():
     """M7: every memory entry a check can hold: the lessons (a heading each, or one a file), and the ledger's live rows
     (fields excepted)."""
     out = list(all_lessons()) + _whole_file_lessons()
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     if led is not None:
         try:
-            rows = led.load_entries(_resolve_memory_dir(), kit_root=ROOT)
+            rows = led.load_entries(K("_resolve_memory_dir")(), kit_root=K("ROOT"))
         except (OSError, ValueError):
             rows = []
-        out += [r for r in rows if r.get("status") == "active" and r.get("kind") in getattr(led, "CHECKED_KINDS", ())]
+        out += [r for r in rows if _state.parse_status(r).raw == "active" and r.get("kind") in getattr(led, "CHECKED_KINDS", ())]
     return out
 
 
 def memory_checks(run=False):
     """[{id, status: ok|fail|unchecked, why, since, checks}] for every memory entry; run=True runs the tests and keeps
     their results (.kit/run/memory-checks.json) for the resume and the hook, which never run one."""
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     if led is None or not hasattr(led, "check_entry"):
         return []
     ents = memory_entries()
-    cache = led.read_checks_cache(ROOT)
-    res = [led.check_entry(ROOT, e, run=run, cache=cache) for e in ents]
+    cache = led.read_checks_cache(K("ROOT"))
+    res = [led.check_entry(K("ROOT"), e, run=run, cache=cache) for e in ents]
     if run:
-        led.write_checks_cache(ROOT, res, {e["id"]: led.entry_check_value(e) or "" for e in ents})
+        led.write_checks_cache(K("ROOT"), res, {e["id"]: led.entry_check_value(e) or "" for e in ents})
     return res
 
 
@@ -433,13 +446,13 @@ def memory_sweep(close=True):
     """SW3: the sweep's lines (kit/ledger.py sweep): live rows fixed in code closed to the archive with their commit,
     dead names in the memory, the hooks' and guides' rules and the workflow file, the unchecked, the come-backs. Never
     the unchecked again here: `lessons check` lists those itself."""
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     if led is None or not hasattr(led, "sweep"):
         return []
-    md = _resolve_memory_dir()
+    md = K("_resolve_memory_dir")()
     if not os.path.isdir(md):
         return []
-    res = led.sweep(md, ROOT, close=close)
+    res = led.sweep(md, K("ROOT"), close=close)
     res["unchecked"] = []
     res["failing"] = []                          # `lessons check` says a failing check as REFUSED already
     return led.sweep_lines(res)
@@ -448,7 +461,7 @@ def memory_sweep(close=True):
 def alarm_lines():
     """M10: (first, then) lines for the orchestrator's resume; a broken ledger is said, never hidden."""
     try:
-        r = _led_call("alarm_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(), root=ROOT)
+        r = _led_call("alarm_lines", K("_resolve_memory_dir")(), kit_root=K("ROOT"), steps=K("design_steps")(), root=K("ROOT"))
     except Exception as e:
         return ["- the ledger's fix kinds and rules could not be read: %s" % e], []
     first, then = r or ([], [])
@@ -461,7 +474,7 @@ def alarm_lines():
 def route_due_lines():
     """EM3: the orchestrator's resume (each Done, a hand-over's first one): one line when the session-end counter asks a
     routing, how this platform runs it (`memory_routing` row); [] when not due. A broken ledger is said."""
-    md = _resolve_memory_dir()
+    md = K("_resolve_memory_dir")()
     own = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return []                            # a test run never reads the real repo's ledger
@@ -471,9 +484,9 @@ def route_due_lines():
         return ["- the memory routing counter could not be read: %s" % e]
     if not due:
         return []
-    how = _rule("memory_routing")
+    how = K("_rule")("memory_routing")
     if how == "agent":
-        return ["- " + ROUTE_AGENT_LINE % due]
+        return ["- " + K("ROUTE_AGENT_LINE") % due]
     if how == "subagent":
         return ["- ROUTE: %s. Route the memory now: invoke_subagent kit-route, \"route the memory\" (it runs `kit.py ledger "
                 "route --apply` and reports one line); never route it yourself." % due]
@@ -484,12 +497,12 @@ def route_due_lines():
 def design_gate(cmd):
     """CL72: `kit.py launch` and `kit.py land` refuse while an item of resume's "First: what keeps coming back" has no
     `kit.py ledger design` entry: '' when none, else the refusal (each item, its ids, the command that records it)."""
-    md = _resolve_memory_dir()
+    md = K("_resolve_memory_dir")()
     own = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return ""                            # a test run never reads the real repo's ledger (its own temp one: yes)
     try:
-        items = _led_call("open_items", md, kit_root=ROOT, steps=design_steps(), root=ROOT) or []
+        items = _led_call("open_items", md, kit_root=K("ROOT"), steps=K("design_steps")(), root=K("ROOT")) or []
     except Exception as e:                   # a broken ledger is said, never hidden; it blocks nothing by itself
         print("(the ledger could not be read for the design gate: %s)" % e, file=sys.stderr)
         return ""
@@ -505,25 +518,25 @@ def design_gate(cmd):
 
 def memory_line():
     """The orchestrator's one line: entries checked, failing, unchecked."""
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     if led is None or not hasattr(led, "memory_line"):
         return ""
-    return led.memory_line(memory_checks(run=False), led.read_checks_cache(ROOT).get("at", ""))
+    return led.memory_line(memory_checks(run=False), led.read_checks_cache(K("ROOT")).get("at", ""))
 
 
 def _doc_only_lessons(les):
     """[(id, doc)] of the lessons a project doc names that the memory does not hold."""
     out = []
     known = {x["id"].lower() for x in les} | {x["from"].split()[-1].lower() for x in les if x["from"]}
-    docs = [p for p in glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)
-            if "%sprompts%s" % (os.sep, os.sep) not in p] + glob.glob(os.path.join(ROOT, "*.md"))
+    docs = [p for p in glob.glob(os.path.join(K("ROOT"), "docs", "**", "*.md"), recursive=True)
+            if "%sprompts%s" % (os.sep, os.sep) not in p] + glob.glob(os.path.join(K("ROOT"), "*.md"))
     for p in sorted(set(docs)):
         try:
             with open(p, encoding="utf-8") as fh:
                 ids = DOC_LESSON.findall(fh.read())
         except (OSError, UnicodeDecodeError):
             continue
-        rel = os.path.relpath(p, ROOT)
+        rel = os.path.relpath(p, K("ROOT"))
         for i in sorted(set(x.lower() for x in ids)):
             if i not in known:
                 out.append((i, rel))
@@ -544,7 +557,7 @@ def _refused_lines():
 def lesson_add(lid, roles, title, text, files=(), frm="", check="", replaces=""):
     res = _lesson_add(lid, roles, title, text, files, frm, check)
     if res.get("ok") and replaces:
-        r = memory_replace(res["lesson"], replaces)
+        r = K("memory_replace")(res["lesson"], replaces)
         res.update({"replaced": r} if r.get("ok") else {"error": r.get("error")})
     return res
 
@@ -565,17 +578,17 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
     why = _led_call("check_error", check)
     if why:
         return {"error": why}
-    proposed = "" if check else (_led_call("propose_check", ROOT, title, text, list(files)) or "")
+    proposed = "" if check else (_led_call("propose_check", K("ROOT"), title, text, list(files)) or "")
     vague = _led_call("vague_remedy", "%s %s" % (title, text), check)
     if vague:
         return {"error": "the remedy is %r: name what keeps the mistake from coming back (a test, a hook, a refusal in a "
                          "command, the code) with --check%s" % (vague, (", e.g. --check \"%s\"" % proposed) if proposed else ""),
                 "proposed_check": proposed}
     if check:
-        r = _led_call("check_entry", ROOT, {"id": lid, "check": check}, run=False)
-        if r and r["status"] == "fail":
+        r = _led_call("check_entry", K("ROOT"), {"id": lid, "check": check}, run=False)
+        if r and _state.parse_status(r).raw == "fail":
             return {"error": "--check %s: %s" % (check, r["why"])}
-    d = os.path.join(_resolve_memory_dir(), "lessons")
+    d = os.path.join(K("_resolve_memory_dir")(), "lessons")
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, "%s.md" % lid)
     body = ["## %s: %s" % (lid, title.strip()), "roles: %s" % ", ".join(roles)]
@@ -589,7 +602,7 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
     body += ["", text.strip(), ""]
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(body))
-    out = {"ok": True, "lesson": lid, "path": os.path.relpath(path, ROOT)}
+    out = {"ok": True, "lesson": lid, "path": os.path.relpath(path, K("ROOT"))}
     if not check:
         out["unchecked"] = ("nothing runs it: it is given to sessions as unchecked. Add its check: a `check:` line under its "
                             "heading%s" % ((", proposed: `check: %s`" % proposed) if proposed else ""))
@@ -608,11 +621,11 @@ def _lesson_lines(les, role=None, enforced=False):
     EM6 (EM5's real-project run: "the count line points at `kit.py lessons`, the command that hides them"): the count line
     names the command that prints them, `kit.py lessons [--role R] --enforced`; with `enforced` every lesson prints."""
     out, quiet = [], []
-    led = _load_ledger_mod()
+    led = K("_load_ledger_mod")()
     note = getattr(led, "check_note", None) if led is not None else None
-    cache = led.read_checks_cache(ROOT) if note else {}
+    cache = led.read_checks_cache(K("ROOT")) if note else {}
     for x in les:
-        why = note(ROOT, x, cache) if note else ""
+        why = note(K("ROOT"), x, cache) if note else ""
         if not enforced and led is not None and not why and led.is_hook_enforced({"enforced_by": x.get("check")}):
             quiet.append(x["id"])
             continue

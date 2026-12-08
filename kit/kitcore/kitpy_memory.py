@@ -18,16 +18,16 @@ def _memory_review_days():
 
 def _lesson_file(lid):
     """(path, lines, start, end) of the file holding lesson `lid`'s section, or None."""
-    for p in _kit_lessons_paths():
+    for p in _resume_delta._kit_lessons_paths():
         try:
             with open(p, encoding="utf-8") as fh:
                 lines = fh.read().split("\n")
         except OSError:
             continue
         for i, line in enumerate(lines):
-            m = LESSON_HEAD.match(line)
+            m = _resume_delta.LESSON_HEAD.match(line)
             if m and m.group(1) == lid:
-                j = next((k for k in range(i + 1, len(lines)) if LESSON_HEAD.match(lines[k])), len(lines))
+                j = next((k for k in range(i + 1, len(lines)) if _resume_delta.LESSON_HEAD.match(lines[k])), len(lines))
                 return p, lines, i, j
     return None
 
@@ -62,7 +62,7 @@ def memory_replace(winner, loser):
         return {"error": "replace needs two different ids: the one that wins, then the one that goes"}
     led, mdir = _load_ledger_mod(), _resolve_memory_dir()
     ledger_ids = {e["id"] for e in led.load_entries(mdir)} if led else set()
-    lessons = {x["id"] for x in all_lessons()}
+    lessons = {x["id"] for x in _resume_delta.all_lessons()}
     if winner not in ledger_ids | lessons:
         return {"error": "%s: no live lesson or ledger entry has that id" % winner}
     if loser in ledger_ids and winner in ledger_ids:
@@ -87,7 +87,7 @@ def memory_replace(winner, loser):
             os.remove(p)                                             # a memory file that held only it
         elif not installed:                                          # the kit's update would put it back: the archive hides it
             _write_lines(p, rest)
-        arch = _lessons_archive()
+        arch = _resume_delta._lessons_archive()
         os.makedirs(os.path.dirname(arch), exist_ok=True)
         old = open(arch, encoding="utf-8").read().rstrip("\n") if os.path.isfile(arch) else \
             "# Lessons archive (replaced, each with its successor)"
@@ -126,7 +126,7 @@ def memory_items():
     """Every live entry of the memory, lessons and ledger rows alike, as {id, text, files, theme, source, confirmed}:
     `confirmed` is its `confirmed:` date, else the date its `from:` names, else the day git last touched its heading."""
     out, blames = [], {}
-    for x in all_lessons():
+    for x in _resume_delta.all_lessons():
         when = x.get("confirmed") or (x["from"] if re.search(r"\d{4}-\d{2}-\d{2}", x.get("from") or "") else "")
         if not when:
             p = os.path.join(ROOT, x["source"])
@@ -167,7 +167,7 @@ def memory_conflicts():
     items = memory_items()
     out = []
     live = {i["id"] for i in items}
-    for x in all_lessons():
+    for x in _resume_delta.all_lessons():
         if x.get("replaces") and x["replaces"] in live:
             out.append({"kind": "still-live", "ids": [x["id"], x["replaces"]],
                         "why": "%s replaces %s, which is still live" % (x["id"], x["replaces"]),
@@ -192,7 +192,7 @@ def memory_stale(days=None):
 def memory_keep(eid):
     """`eid` still holds: a lesson gets `confirmed: <today>`, a ledger row `confirmed_at`."""
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if any(x["id"] == eid for x in all_lessons()):
+    if any(x["id"] == eid for x in _resume_delta.all_lessons()):
         return {"ok": True, "entry": eid, "confirmed": today} if _set_lesson_key(eid, "confirmed", today) else \
             {"error": "%s: its file was not found" % eid}
     led = _load_ledger_mod()
@@ -231,7 +231,7 @@ def memory_review_post(days=None, db_path=None):
 def memory_check_text(days=None):
     """`kit.py lessons check`'s report: refused lessons, then what disagrees (each with the question it asks), then the
     count of entries waiting for a review."""
-    out = ["REFUSED: " + e for e in lessons_check()]
+    out = ["REFUSED: " + e for e in _resume_delta.lessons_check()]
     for c in memory_conflicts():
         label = {"contradiction": "CONTRADICTS", "still-live": "STILL LIVE", "authority": "AUTHORITY", "repeat": "SAID TWICE"}[c["kind"]]
         out.append("%s: %s. %s" % (label, c["why"], c["ask"][:1].upper() + c["ask"][1:]))
@@ -266,7 +266,7 @@ def real_project_areas(root=ROOT, base=None):
         fl = f.lower()
         if fl.startswith("tests/") or fl.startswith("docs/"):
             continue
-        for a in REAL_PROJECT_AREAS:
+        for a in _resume_delta.REAL_PROJECT_AREAS:
             if a in fl:
                 hit.add(a)
     if any(f.endswith("kit.py") for f in files):
@@ -274,7 +274,7 @@ def real_project_areas(root=ROOT, base=None):
                            capture_output=True, text=True)
         for m in re.finditer(r"^@@[^@]*@@\s*def\s+(\w+)|^[+-]\s*def\s+(\w+)", r.stdout, re.M):
             name = (m.group(1) or m.group(2) or "").lower()
-            for a in REAL_PROJECT_AREAS:
+            for a in _resume_delta.REAL_PROJECT_AREAS:
                 if a in name:
                     hit.add(a)
     return sorted(hit)
@@ -395,7 +395,7 @@ def _launch_workflow():
     else:
         lines.append("2. `python3 -I .kit/kit.py launch <post>`: it marks the post and starts `claude --bg` in a worktree "
                      "(the device cap refuses past it: the step waits planned).")
-    if _attaches_repos():
+    if _resume_delta._attaches_repos():
         real_note = (" The session never attaches a repo (CL38): the real-project run on the projects it tests on is yours."
                      if _platform_mod.real_project_mode(pl) == "orchestrator" else "")
         lines.append("3. A step on an attached board (another repo's train, e.g. the kit's `cli`): the same command from here. "
@@ -403,7 +403,7 @@ def _launch_workflow():
                  "says the `git clone`); that clone starts no seeded board and never auto-pushes a board-mirror. A public board is "
                  "cloned read-only, nothing to attach: when its push is refused, the create_session call launch prints carries the "
                  "prompt's text (CL40)." + real_note)
-    if art and (_attaches_repos() or attached_board()):
+    if art and (_resume_delta._attaches_repos() or attached_board()):
         lines.append("4. With an Artifact board (yours or an attached one), make the ArtifactData update launch prints (the post's own pinned write, CL91).")
     if cards_mode == "agent":
         lines.append("5. Cards (`_dashboard`, `_trains`): rebuild with the `kit-cards` agent at each launch and Done.")
@@ -411,7 +411,7 @@ def _launch_workflow():
         lines.append("5. Cards (`_dashboard`, `_trains`): the local board server rebuilds them on each write (`python3 -I .kit/kit.py cards` checks them and lists sessions to archive).")
     lines.append("6. Done%s: `kit.py done <post>` must say OK%s; then %s: %s."
                  % ("" if alone else " comes as a message",
-                    " (a change to compact, install, resume, hooks or artifact needs its real-project dry run)" if _attaches_repos() else "",
+                    " (a change to compact, install, resume, hooks or artifact needs its real-project dry run)" if _resume_delta._attaches_repos() else "",
                     "TaskUpdate completed" if tlist == "claude_tasks" else "`python3 -I .kit/kit.py step complete <post>`",
                     "its review's prompt is written (`.kit/run`), and nothing else here can run it" if alone else "its review starts by itself"))
     return lines[:1] + [re.sub(r"^\d+\.", "%d." % n, x) for n, x in enumerate(lines[1:], 1)]

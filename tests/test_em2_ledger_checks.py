@@ -233,7 +233,7 @@ class D6NoNewStep(unittest.TestCase):
                     led.record_fix(m, "platform leak", "leak %d" % i, "s%d" % i)
                 r = kit.plan_design("platform leak", train="green-main")
                 self.assertIn("REFUSED (D6)", r["error"])
-                first, _ = kit.alarm_lines()
+                first, _ = kit._resume_delta.alarm_lines()
         self.assertTrue(first, "three fixes of one kind are still raised")
         self.assertFalse(any("--train" in l for l in first), first)
         self.assertTrue(any("knows most" in l for l in first), first)
@@ -324,15 +324,15 @@ class R5FoundBugsFixed(unittest.TestCase):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
             for i in range(3):
                 led.record_fix(m, "silent error", "the push failed without a word (%d)" % i, "s%d" % i)
-            gate = kit.design_gate("launch")
+            gate = kit._resume_delta.design_gate("launch")
             self.assertIn("NOT LAUNCH", gate)
             self.assertIn("silent error", gate)
             led.record_fix(m, "silent error", "logged once more", "s9")      # logging it again opens nothing
-            self.assertIn("NOT LAUNCH", kit.design_gate("launch"))
+            self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
             self.assertIn("REFUSED (D6)", kit.plan_design("silent error")["error"])   # nor a new step
             r = kit.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
             self.assertIn("NOT recorded", r.get("error", ""))
-            self.assertIn("NOT LAUNCH", kit.design_gate("launch"))
+            self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
         r5 = live_successor("R5")          # EM5 merged R5 into the one rule of its topic (D6): its check went with it
         self.assertIn("def design_gate(", r5["enforced_by"])
 
@@ -343,7 +343,7 @@ class I8Goal(unittest.TestCase):
 
     def test_I8_real_ledger_no_unchecked_rule_or_decision_and_review_only_down_80(self):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
-            first, then = kit.alarm_lines()
+            first, then = kit._resume_delta.alarm_lines()
         self.assertEqual([l for l in first + then if "no check" in l or "nothing enforces" in l], [], first + then)
         for e in live():
             if e["kind"] in ("rule", "decision"):
@@ -359,7 +359,7 @@ class I8Goal(unittest.TestCase):
         led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything",
                     planned="a-step-that-stalled")     # DY1: only a planned step lets his rule in with no check
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
-            first, then = kit.alarm_lines()
+            first, then = kit._resume_delta.alarm_lines()
         self.assertTrue(any("has no check" in l and "phone first" in l for l in then), then)
         self.assertTrue(any("never ask me to run anything" in l for l in then), then)
 

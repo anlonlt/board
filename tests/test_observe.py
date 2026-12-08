@@ -182,7 +182,7 @@ class I7KitLoop(Temp):
         self.assertIn("read the evidence", text)
         self.assertIn("call at 09:10", text)
         self.assertIn("kit.py loop c-3 --decide", text)
-        self.assertIn(("loops", "Loops: parts stopped, waiting for your decision"), kit.RESUME_SECTIONS)
+        self.assertIn(("loops", "Loops: parts stopped, waiting for your decision"), kit._resume_delta.RESUME_SECTIONS)
         self.assertFalse(kit.loop_decide(self.PID, "retry-forever")["ok"])
 
 

@@ -196,7 +196,7 @@ class I6Goal(unittest.TestCase):
             r = led.check_entry(ROOT, e, run=False)
             self.assertTrue(r["checks"], "%s names no check" % e["id"])
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
-            first, then = kit.alarm_lines()
+            first, then = kit._resume_delta.alarm_lines()
         self.assertEqual([l for l in first + then if "no check" in l or "nothing enforces" in l], [], first + then)
 
     def test_stress_I6_resume_alarms_name_neither_r16_nor_r17(self):
@@ -204,7 +204,7 @@ class I6Goal(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import kit
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=MEM):
-            first, then = kit.alarm_lines()
+            first, then = kit._resume_delta.alarm_lines()
         self.assertEqual([l for l in first + then if "(R16)" in l or "(R17)" in l], [], first + then)
 
 

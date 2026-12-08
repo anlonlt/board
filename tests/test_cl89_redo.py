@@ -19,17 +19,14 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kithome  # noqa: E402
 import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now save_on_stop's)
 
 PID = "cl99-demo-step"
 HOOKS = os.path.join(ROOT, "kit", "hooks")
 def home(name):
-    """The module a kit name lives in: kit.py, or the kitcore module a piece of it became (P3.4b)."""
-    for m in kit.FROM_PIECES.values():
-        mod = getattr(kit, "_" + m)
-        if name in vars(mod):
-            return mod
-    return kit
+    return kithome.home(kit, name)
 
 
 LISTS = ("pieces_unchecked", "pieces_open", "check_real_project", "check_carried", "git_copy_has")   # P3.1a: done's 8 checks

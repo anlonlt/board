@@ -309,8 +309,8 @@ def resume_brief(m, role, post=None, db_path=None):
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
-    if role not in ROLES:
-        return "Unknown role %r: one of %s.\n" % (role, ", ".join(ROLES))
+    if role not in _resume_delta.ROLES:
+        return "Unknown role %r: one of %s.\n" % (role, ", ".join(_resume_delta.ROLES))
     posts, comments = _load_board_docs(m, db_path=db_path)
     posts = posts or _all_posts(db_path)
     comments = comments or _all_comments(db_path)
@@ -353,10 +353,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if ur:                                        # M16: a review's finding nothing acted on comes first
             out += ["## First: review findings nothing acted on (your Stop is refused until each is)"] + \
                 _queue_order.unacted_refusal(ur).splitlines()[1:] + [""]
-        first, then = alarm_lines()
+        first, then = _resume_delta.alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
-        rdl = route_due_lines()
+        rdl = _resume_delta.route_due_lines()
         if rdl:                                       # EM3: the session-end counter asks a routing
             out += ["## Memory: a routing is due (EM3)"] + rdl + [""]
         try:                                          # BT1, P3.2c: the facts read, never written here
@@ -391,12 +391,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         al = audit_lines()
         if al:
             out += ["", "## Kit commands skipped (last 24 h; all of it: `kit.py usage audit --since <time>`)"] + al
-        out += ["", "## Lessons for the orchestrator"] + _lesson_lines(lessons_for("orchestrator"), "orchestrator")
-        ml = memory_line()
+        out += ["", "## Lessons for the orchestrator"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("orchestrator"), "orchestrator")
+        ml = _resume_delta.memory_line()
         if ml:
             out += ["", ml]
         try:                                          # EM1: the entries no check closes, counted by theme
-            ol = _led_call("open_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(db_path), root=ROOT) or []
+            ol = _resume_delta._led_call("open_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(db_path), root=ROOT) or []
         except Exception as e:  # noqa: BLE001 - a broken ledger is said, never hidden
             ol = ["- the ledger's open entries could not be counted: %s" % e]
         if ol:
@@ -408,7 +408,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if os.path.isfile(pref):
             with open(pref, encoding="utf-8") as fh:
                 out += ["", "## The owner's preferences (%s)" % os.path.relpath(pref, ROOT), fh.read().strip()]
-        bad = _refused_lines()
+        bad = _resume_delta._refused_lines()
         if bad:
             out += ["", "## Lessons refused (fix: they reach no role)"] + bad
         try:
@@ -460,7 +460,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += continues_lines(p, session or whoami(), pid=pid)
         out += subtask_lines(dict(p, id=post))
         out += owner_lines() + autonomy_lines()
-        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _lesson_lines(lessons_for("part", files), "part")
+        out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _principle_lines("part", p.get("train"), files=files)
         out += part_train_lines(posts, pid, p)
         qs = train_questions(posts, pid, p) if p.get("train") else []
@@ -481,15 +481,15 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 out.append("- Real project: %s. A change to %s gets a dry run on %s, run by the orchestrator from its session "
                            "(it holds both repos) and written in your post's `real_project`; you never attach a repo (CL38). "
                            "A file of that project you need: the Artifact's `kit_docs` (`ArtifactData get`, doc_id = its "
-                           "path with `/` written `+2F~`), else ask under your post." % (touched, "/".join(REAL_PROJECT_AREAS), cnames))
+                           "path with `/` written `+2F~`), else ask under your post." % (touched, "/".join(_resume_delta.REAL_PROJECT_AREAS), cnames))
             elif _platform_mod.real_project_mode() == "part":
                 out.append("- Real project: %s. A change to %s gets a dry run on %s: run the changed command yourself in a "
                            "scratch local clone or read-only (never push) and write `{\"project\", \"command\", \"output\"}` "
                            "in your post's `real_project` before `kit.py done` (done refuses without it)."
-                           % (touched, "/".join(REAL_PROJECT_AREAS), cnames))
+                           % (touched, "/".join(_resume_delta.REAL_PROJECT_AREAS), cnames))
             else:
                 out.append("- Real project: %s. A change to %s gets a dry run on %s in a local clone (never push), "
-                           "written in your post's `real_project`." % (touched, "/".join(REAL_PROJECT_AREAS), cnames))
+                           "written in your post's `real_project`." % (touched, "/".join(_resume_delta.REAL_PROJECT_AREAS), cnames))
         if lands_after_review():
             out += ["", "## When you are done", "- your branch reaches the trunk once your step is complete (a milestone step: "
                     "after its review says `continue`): `end_session.py` pushes it, never onto the trunk"]
@@ -540,7 +540,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", ft] if ft else []
         out += report_lines(pid, p, posts, review=True)
         out += owner_lines()
-        out += ["", "## Lessons for a review"] + _lesson_lines(lessons_for("review"), "review")
+        out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
         out += _principle_lines("review", p.get("train"))
     return "\n".join(out) + "\n"
 

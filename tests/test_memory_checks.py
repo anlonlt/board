@@ -51,7 +51,7 @@ class Project(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def checks(self, run=True):
-        return {r["id"]: r for r in kit.memory_checks(run=run)}
+        return {r["id"]: r for r in kit._resume_delta.memory_checks(run=run)}
 
     def cli(self, *argv):
         buf = io.StringIO()
@@ -114,12 +114,12 @@ class ChecksRun(Project):
 
 class GivenAsNotCertain(Project):
     def test_resume_lessons_say_unchecked_since_and_failing(self):
-        lines = "\n".join(kit._lesson_lines(kit.lessons_for("part")))
+        lines = "\n".join(kit._resume_delta._lesson_lines(kit._resume_delta.lessons_for("part")))
         self.assertIn("**K4** nothing runs it: Read the guide first. (unchecked since 2026-10-05: nothing runs it, not certain)", lines)
         self.assertNotIn("K1** tested: The text. (", lines)
         (self.root / "tests" / "test_rule.py").write_text(FAILING)
         self.cli("lessons", "check")                                              # the run is kept for the resume
-        lines = "\n".join(kit._lesson_lines(kit.lessons_for("part")))
+        lines = "\n".join(kit._resume_delta._lesson_lines(kit._resume_delta.lessons_for("part")))
         self.assertIn("K1** tested: The text. (its check FAILS:", lines)
 
     def test_the_ledger_rows_in_resume_say_it_too(self):
@@ -154,29 +154,29 @@ class GivenAsNotCertain(Project):
 
 class BeCarefulRefused(Project):
     def test_a_be_careful_remedy_is_refused_and_a_check_proposed(self):
-        r = kit.lesson_add("L1", ["part"], "Rule passes", "Be careful to check the rule before the commit.")
+        r = kit._resume_delta.lesson_add("L1", ["part"], "Rule passes", "Be careful to check the rule before the commit.")
         self.assertIn("error", r)
         self.assertIn("be careful", r["error"].lower())
         self.assertEqual(r["proposed_check"], "test:tests/test_rule.py::T.test_holds")
         self.assertFalse((self.root / ".board" / "memory" / "lessons" / "L1.md").exists())
-        r = kit.lesson_add("L1", ["part"], "Rule passes", "Be careful to check the rule.", check="test:tests/test_rule.py::T.test_holds")
+        r = kit._resume_delta.lesson_add("L1", ["part"], "Rule passes", "Be careful to check the rule.", check="test:tests/test_rule.py::T.test_holds")
         self.assertTrue(r.get("ok"), r)
         self.assertIn("check: test:tests/test_rule.py::T.test_holds", (self.root / r["path"]).read_text())
 
     def test_a_new_lesson_without_check_is_unchecked_with_one_proposed(self):
-        r = kit.lesson_add("L2", ["part"], "The holds rule", "A test named holds keeps it.")
+        r = kit._resume_delta.lesson_add("L2", ["part"], "The holds rule", "A test named holds keeps it.")
         self.assertTrue(r.get("ok"), r)
         self.assertEqual(r["proposed_check"], "test:tests/test_rule.py::T.test_holds")
         self.assertIn("unchecked", r["unchecked"])
 
     def test_a_check_naming_nothing_real_is_refused_at_add(self):
-        r = kit.lesson_add("L3", ["part"], "t", "x", check="code:src/gone.py")
+        r = kit._resume_delta.lesson_add("L3", ["part"], "t", "x", check="code:src/gone.py")
         self.assertIn("no longer exists", r.get("error", ""))
-        self.assertIn("error", kit.lesson_add("L3", ["part"], "t", "x", check="whatever"))
+        self.assertIn("error", kit._resume_delta.lesson_add("L3", ["part"], "t", "x", check="whatever"))
 
     def test_an_existing_be_careful_lesson_is_refused_by_check(self):
         (self.root / ".board" / "memory" / "lessons" / "x.md").write_text("## X1: vague\nroles: part\nPay attention to the board.\n")
-        err = kit.lessons_check()
+        err = kit._resume_delta.lessons_check()
         self.assertTrue(any("X1" in e and "pay attention" in e.lower() for e in err), err)
 
     def test_the_ledger_refuses_it_too(self):
@@ -189,13 +189,13 @@ class BeCarefulRefused(Project):
 class OrchestratorLine(Project):
     def test_one_line_checked_failing_unchecked(self):
         self.cli("lessons", "check")
-        line = kit.memory_line()
+        line = kit._resume_delta.memory_line()
         self.assertTrue(line.startswith("Memory: 4 entries: 3 checked, 0 failing, 1 unchecked"), line)
         (self.root / "src" / "cmd.py").write_text("")
-        self.assertIn("2 failing (K2, K3)", kit.memory_line())
+        self.assertIn("2 failing (K2, K3)", kit._resume_delta.memory_line())
 
     def test_tests_never_run_here_are_said_so(self):
-        self.assertIn("1 whose tests have not run here", kit.memory_line())
+        self.assertIn("1 whose tests have not run here", kit._resume_delta.memory_line())
 
 
 class AProjectLikeHarmonize(unittest.TestCase):
@@ -226,7 +226,7 @@ class AProjectLikeHarmonize(unittest.TestCase):
         return rc, buf.getvalue()
 
     def test_the_kits_lessons_are_not_failed_here_and_the_story_lessons_count(self):
-        r = {x["id"]: x["status"] for x in kit.memory_checks(run=True)}
+        r = {x["id"]: x["status"] for x in kit._resume_delta.memory_checks(run=True)}
         self.assertEqual({k for k, v in r.items() if v == "kit"}, {"K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K9"})   # SW3: K3 has a check now
         self.assertEqual(r["2026-10-03-compact-red"], "ok")
         self.assertEqual(r["2026-11-12-launch-twice"], "unchecked")
@@ -236,7 +236,7 @@ class AProjectLikeHarmonize(unittest.TestCase):
         self.assertIn("UNCHECKED: 2026-11-12-launch-twice since 2026-11-12", out)
         self.assertIn("Memory: 2 entries: 1 checked, 0 failing, 1 unchecked", out)        # the unchecked story lesson (SW3: K3 has a check now)
         self.assertIn("the kit's own 9 checked lessons are run in the kit's repo", out)
-        lines = "\n".join(kit._lesson_lines(kit.lessons_for("part")))
+        lines = "\n".join(kit._resume_delta._lesson_lines(kit._resume_delta.lessons_for("part")))
         self.assertNotIn("FAILS", lines)
 
     def test_a_story_lesson_whose_code_is_gone_fails(self):
@@ -248,7 +248,7 @@ class AProjectLikeHarmonize(unittest.TestCase):
 
 class KitsOwnMemory(unittest.TestCase):
     def test_the_kits_lessons_name_their_checks_and_each_names_something_real(self):
-        les = kit.parse_lessons((ROOT / "kit" / "lessons.md").read_text(), "kit/lessons.md")
+        les = kit._resume_delta.parse_lessons((ROOT / "kit" / "lessons.md").read_text(), "kit/lessons.md")
         checked = [x for x in les if x["check"]]
         self.assertGreaterEqual(len(checked), 8, [x["id"] for x in les if not x["check"]])
         for x in checked:

@@ -186,7 +186,7 @@ class KitSide(Tmp):
             self.addCleanup(p.stop)
 
     def ids(self):
-        return [x["id"] for x in kit.all_lessons()]
+        return [x["id"] for x in kit._resume_delta.all_lessons()]
 
     def test_check_flags_the_pair_and_asks_which_wins(self):
         out = "\n".join(kit.memory_check_text())
@@ -215,13 +215,13 @@ class KitSide(Tmp):
         self.assertEqual(self.ids(), ["K1", "L1"])
 
     def test_lesson_add_with_replaces(self):
-        r = kit.lesson_add("L2", ["part"], "mirror", "Push the mirror only from the orchestrator.", replaces="L1")
+        r = kit._resume_delta.lesson_add("L2", ["part"], "mirror", "Push the mirror only from the orchestrator.", replaces="L1")
         self.assertTrue(r.get("ok"), r)
         self.assertEqual(self.ids(), ["K1", "K2", "L2"])
         self.assertFalse((self.root / ".board" / "memory" / "lessons" / "L1.md").exists())     # its file emptied: gone
 
     def test_a_new_lesson_is_dated_the_day_it_is_written(self):
-        r = kit.lesson_add("L3", ["part"], "fresh", "Run the check.")
+        r = kit._resume_delta.lesson_add("L3", ["part"], "fresh", "Run the check.")
         self.assertTrue(r.get("ok"), r)
         got = {i["id"]: i["confirmed"] for i in kit.memory_items()}
         self.assertEqual(got.get("L3"), datetime.now(timezone.utc).strftime("%Y-%m-%d"))

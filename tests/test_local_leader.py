@@ -12,6 +12,9 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kithome  # noqa: E402
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,7 +90,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit.resume = lambda *a, **kw: "# Resume\n"
         self.kit._attached_boards = lambda: ([], [])
         self.kit._queue_order.stale_handover_lines = lambda p, c: []
-        self.kit.alarm_lines = lambda: ([], [])
+        self.kit._resume_delta.alarm_lines = lambda: ([], [])
         self.kit.web_env_state = lambda p, c: ("", "")
         self.kit.land_lines = lambda p: []
         self.kit.git_copy_lines = lambda m, db_path=None: []
@@ -100,10 +103,10 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit.autonomy_lines = lambda: []
         self.kit._launch_workflow = lambda: []
         self.kit.audit_lines = lambda: []
-        self.kit.lessons_for = lambda r: []
-        self.kit.memory_line = lambda: ""
+        self.kit._resume_delta.lessons_for = lambda r: []
+        self.kit._resume_delta.memory_line = lambda: ""
         self.kit._principle_lines = lambda r: []
-        self.kit._refused_lines = lambda: []
+        self.kit._resume_delta._refused_lines = lambda: []
         self.kit.memory_check_text = lambda: []
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             txt = self.kit.resume_role(self.m, "orchestrator")
@@ -169,15 +172,15 @@ def _stub_resume(kit, posts=None):
     kit.resume = lambda *a, **kw: "# Resume\n"
     kit._attached_boards = lambda: ([], [])
     for name in ("stale_handover_lines", "land_lines", "split_lines", "train_lines", "inherit_lines", "unreached_lines"):
-        setattr(kit, name, lambda *a, **kw: [])
-    kit.alarm_lines = lambda: ([], [])
+        setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
+    kit._resume_delta.alarm_lines = lambda: ([], [])
     kit.web_env_state = lambda p, c: ("", "")
     kit.git_copy_lines = lambda m, db_path=None: []
     kit.start_lines = lambda p, c, s: []
     for name in ("owner_lines", "autonomy_lines", "_launch_workflow", "audit_lines", "_refused_lines", "memory_check_text"):
-        setattr(kit, name, lambda *a, **kw: [])
-    kit.lessons_for = lambda r: []
-    kit.memory_line = lambda: ""
+        setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
+    kit._resume_delta.lessons_for = lambda r: []
+    kit._resume_delta.memory_line = lambda: ""
     kit._principle_lines = lambda r: []
 
 
@@ -246,7 +249,7 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.assertGreater(doc["heartbeat"], fresh["heartbeat"])
         # a part's resume never claims
         os.unlink(self.lf)
-        self.kit.resume_role(self.m, "part", cli="cli", session="part-1") if "part" in self.kit.ROLES else None
+        self.kit.resume_role(self.m, "part", cli="cli", session="part-1") if "part" in self.kit._resume_delta.ROLES else None
         self.assertFalse(os.path.exists(self.lf))
 
     # ---- I2: the web cannot lead

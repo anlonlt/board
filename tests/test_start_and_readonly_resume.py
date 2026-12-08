@@ -152,7 +152,7 @@ class Orchestrator(unittest.TestCase):
         self.assertIn("# Brief: orchestrator", out)
 
     def test_land_closes_the_trains_it_finished_and_renews_the_lease(self):
-        with mock.patch.object(kit, "design_gate", return_value=""), \
+        with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
                 mock.patch.object(kit, "_startup_guard", return_value=None), \
                 mock.patch.object(kit, "_landing", return_value=(0, "LANDED p1")), \
                 mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)), \
@@ -163,7 +163,7 @@ class Orchestrator(unittest.TestCase):
         self.close.assert_called_once()
         self.assertIn("train `T`", out)
         self.claim.assert_called_once()
-        with mock.patch.object(kit, "design_gate", return_value=""), \
+        with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
                 mock.patch.object(kit, "_startup_guard", return_value=None), \
                 mock.patch.object(kit, "_landing", return_value=(1, "NOT LANDED p1: red")), \
                 mock.patch.object(kit, "record_refusal"), \

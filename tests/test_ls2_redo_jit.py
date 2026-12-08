@@ -192,7 +192,7 @@ class I5(Base):
 
     def resume_out(self):
         with mock.patch.object(kit, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
-                mock.patch.object(kit, "alarm_lines", return_value=([], [])), \
+                mock.patch.object(kit._resume_delta, "alarm_lines", return_value=([], [])), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_load_board_docs", return_value=({}, {})):
             try:

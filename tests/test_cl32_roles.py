@@ -139,56 +139,56 @@ class Lessons(unittest.TestCase):
         return [x["id"] for x in les]
 
     def test_roles_and_files(self):
-        self.assertEqual(self.ids(kit.lessons_for("orchestrator")), ["K1"])
-        self.assertEqual(self.ids(kit.lessons_for("part", ["scripts/x.py"])), ["K3"])
-        self.assertEqual(self.ids(kit.lessons_for("part", ["install.py"])), ["K2", "K3"])
-        self.assertEqual(self.ids(kit.lessons_for("clerk")), [])
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1"])
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("part", ["scripts/x.py"])), ["K3"])
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("part", ["install.py"])), ["K2", "K3"])
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("clerk")), [])
 
     def test_a_lesson_on_attached_repos_reaches_only_a_project_with_one(self):
         f = self.root / "kit" / "lessons.md"
         f.write_text(f.read_text() + "\n## K9: theirs\nroles: part, orchestrator\nwhere: attached\nText.\n")
-        self.assertEqual(self.ids(kit.lessons_for("orchestrator")), ["K1"])
-        self.assertNotIn("K9", self.ids(kit.lessons_for("part", [])))
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1"])
+        self.assertNotIn("K9", self.ids(kit._resume_delta.lessons_for("part", [])))
         with mock.patch.object(kit, "_kit_config", lambda *a: {"portfolio": [{"name": "board", "path": "/gone"}]}):
-            self.assertEqual(self.ids(kit.lessons_for("orchestrator")), ["K1", "K9"])
+            self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1", "K9"])
         (self.root / "install.py").write_text("")
         (self.root / "kit" / "hooks").mkdir()
-        self.assertEqual(self.ids(kit.lessons_for("orchestrator")), ["K1", "K9"])          # the kit's own repo
-        shipped = {x["id"]: x["where"] for x in kit.parse_lessons((Path(__file__).resolve().parents[1] / "kit" / "lessons.md").read_text())}
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1", "K9"])          # the kit's own repo
+        shipped = {x["id"]: x["where"] for x in kit._resume_delta.parse_lessons((Path(__file__).resolve().parents[1] / "kit" / "lessons.md").read_text())}
         self.assertEqual({k for k, v in shipped.items() if v == "attached"}, {"K1", "K2", "K6", "K8"})
 
     def test_resume_names_refused_lessons_once_a_doc(self):
         (self.root / "docs").mkdir()
         (self.root / "docs" / "O.md").write_text("".join("### Lesson %d: t\nText.\n" % n for n in range(40, 60)))
         (self.root / ".board" / "memory" / "lessons" / "x.md").write_text("## X1: no roles\nText.\n")
-        out = kit._refused_lines()
+        out = kit._resume_delta._refused_lines()
         self.assertEqual(len(out), 2, out)
         self.assertIn("X1", out[0])
         self.assertIn("20 only in docs/O.md (40, 41,", out[1])
         self.assertLess(len("\n".join(out)), 400)
-        self.assertEqual(len(kit.lessons_check()), 21)                                        # each with its command
+        self.assertEqual(len(kit._resume_delta.lessons_check()), 21)                                        # each with its command
 
     def test_doc_only_lesson_and_untagged_lesson_are_refused(self):
-        self.assertEqual(kit.lessons_check(), [])
+        self.assertEqual(kit._resume_delta.lessons_check(), [])
         (self.root / "docs").mkdir()
         (self.root / "docs" / "ORCHESTRATION.md").write_text("# Orchestration\n\n### Lesson 51a: launch the kit way\nText.\n")
         (self.root / ".board" / "memory" / "lessons" / "x.md").write_text("## X1: no roles\nText.\n")
-        err = kit.lessons_check()
+        err = kit._resume_delta.lessons_check()
         self.assertTrue(any("51a" in e and "docs/ORCHESTRATION.md" in e for e in err), err)
         self.assertTrue(any("X1" in e and "no roles" in e for e in err), err)
-        self.assertIn("error", kit.lesson_add("51a", [], "t", "x"))
-        r = kit.lesson_add("51a", ["orchestrator"], "launch the kit way", "Text.", frm="docs/ORCHESTRATION.md 51a")
+        self.assertIn("error", kit._resume_delta.lesson_add("51a", [], "t", "x"))
+        r = kit._resume_delta.lesson_add("51a", ["orchestrator"], "launch the kit way", "Text.", frm="docs/ORCHESTRATION.md 51a")
         self.assertTrue(r.get("ok"), r)
         (self.root / ".board" / "memory" / "lessons" / "x.md").write_text("## X1: tagged\nroles: clerk\nText.\n")
-        self.assertEqual(kit.lessons_check(), [])
-        self.assertEqual(self.ids(kit.lessons_for("orchestrator")), ["K1", "51a"])
+        self.assertEqual(kit._resume_delta.lessons_check(), [])
+        self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1", "51a"])
 
 
 class O53Gaps(unittest.TestCase):
     def test_lesson_ids_in_list_items_and_mid_line(self):
         text = ("intro\n2. **Lesson 51a:** launch the kit way\nsee **Lesson 32a** and the rule\n### Lesson 35a\n"
                 "a lesson 9 of the course\n")
-        self.assertEqual(sorted(kit.DOC_LESSON.findall(text)), ["32a", "35a", "51a"])
+        self.assertEqual(sorted(kit._resume_delta.DOC_LESSON.findall(text)), ["32a", "35a", "51a"])
 
     def test_attached_post_found_in_the_pull_without_a_server(self):
         with tempfile.TemporaryDirectory() as t:

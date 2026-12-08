@@ -20,6 +20,8 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import kit  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kithome  # noqa: E402
 from kitcore import _done as D  # noqa: E402
 from kitcore import common  # noqa: E402
 from kitcore import landing as L  # noqa: E402
@@ -30,12 +32,7 @@ GOOD = {"title": "x", "branch": "cl99", "audit": {"at": "2026-12-08T00:00:00Z"},
 
 
 def home(name):
-    """The module a kit name lives in: kit.py, or the kitcore module a piece of it became (P3.4b)."""
-    for m in kit.FROM_PIECES.values():
-        mod = getattr(kit, "_" + m)
-        if name in vars(mod):
-            return mod
-    return kit
+    return kithome.home(kit, name)
 
 
 def git(cwd, *a):
@@ -165,7 +162,7 @@ class F40RefusalsCounted(Stubbed):
         got = []
         with mock.patch.object(kit, "_landing", lambda *a: (1, "land p3-x: NOT LANDED: conflict with main in a.txt")), \
                 mock.patch.object(kit, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
-                mock.patch.object(kit, "design_gate", lambda cmd: ""), \
+                mock.patch.object(kit._resume_delta, "design_gate", lambda cmd: ""), \
                 mock.patch.object(kit, "_startup_guard", lambda a, m: 0), \
                 mock.patch.object(sys, "stdout", new=open(os.devnull, "w")):
             rc = kit.main(["land", PID])

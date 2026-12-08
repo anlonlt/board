@@ -168,11 +168,11 @@ class I5CountLineNamesTheFlag(unittest.TestCase):
         self.assertNotIn("lessons a check enforces", full)
 
     def test_stress_I5_every_role_and_no_role(self):
-        self.assertEqual(K.lessons_enforced_cmd(), "python3 -I .kit/kit.py lessons --enforced")
+        self.assertEqual(K._resume_delta.lessons_enforced_cmd(), "python3 -I .kit/kit.py lessons --enforced")
         for role in ("orchestrator", "part", "review"):
-            les = K.lessons_for(role)
-            short = "\n".join(K._lesson_lines(les, role))
-            full = "\n".join(K._lesson_lines(les, role, True))
+            les = K._resume_delta.lessons_for(role)
+            short = "\n".join(K._resume_delta._lesson_lines(les, role))
+            full = "\n".join(K._resume_delta._lesson_lines(les, role, True))
             counted = re.search(r"enforces \(([^)]*)\)", short)
             if counted:
                 self.assertIn("lessons --role %s --enforced" % role, short)
@@ -264,8 +264,8 @@ class I6RealData(unittest.TestCase):
     """I6 [goal]: this repo's real lessons and ledger."""
 
     def test_I6_the_real_part_resume_count_line_points_where_they_are(self):
-        les = K.lessons_for("part", ["scripts/kit.py", "kit/hooks/observe_rules.py"])
-        short = "\n".join(K._lesson_lines(les, "part"))
+        les = K._resume_delta.lessons_for("part", ["scripts/kit.py", "kit/hooks/observe_rules.py"])
+        short = "\n".join(K._resume_delta._lesson_lines(les, "part"))
         m = re.search(r"enforces \(([^)]*)\): not repeated here; `([^`]+)` prints them", short)
         self.assertTrue(m, short)
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py")] + m.group(2).split()[3:],
@@ -277,7 +277,7 @@ class I6RealData(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "lessons", "--role", "review", "--enforced"],
                            cwd=ROOT, capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
-        for x in K.lessons_for("review"):
+        for x in K._resume_delta.lessons_for("review"):
             self.assertIn("**%s**" % x["id"], r.stdout)
 
     def test_stress_I6_no_live_ledger_entry_reads_mangled(self):

@@ -183,7 +183,7 @@ class Seed(unittest.TestCase):
                                             encoding="utf-8")
             with mock.patch.dict(os.environ, {"KIT_STALE_OK": "1"}), \
                     mock.patch.object(kit, "_resolve_memory_dir", return_value=d):
-                first, _ = kit.alarm_lines()
+                first, _ = kit._resume_delta.alarm_lines()
         self.assertTrue(any("git is the one source" in l for l in first), first)
         # M15 (11-30): "never hide an error" is enforced by a test now (R8, R9: tests/test_m15_startup_errors.py): no
         # alarm for it even with its design step taken out, which is what enforcing a rule means

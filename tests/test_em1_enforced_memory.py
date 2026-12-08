@@ -89,7 +89,7 @@ class Repo(unittest.TestCase):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit, "design_steps", return_value=steps), mock.patch.object(kit, "ROOT", str(self.root)), \
                 mock.patch.dict(os.environ, {"KIT_TEST": ""}):
-            return kit.design_gate(cmd)
+            return kit._resume_delta.design_gate(cmd)
 
 
 class I1StalledDesign(Repo):
@@ -226,7 +226,7 @@ class I5OpenByDefault(Repo):
         self.assertIn("- %s: 3 (no check and no design step)" % THEME, lines)
         self.assertIn("- stale copy: 2 (no check and no design step)", lines)
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
-            self.assertIn("stale copy: 2", "\n".join(kit._led_call("open_lines", self.m, steps={}, root=str(self.root))))
+            self.assertIn("stale copy: 2", "\n".join(kit._resume_delta._led_call("open_lines", self.m, steps={}, root=str(self.root))))
 
     def test_stress_I5_review_or_a_missing_check_is_still_open(self):
         led.observe(self.m, "old row", theme="old", enforced_by="review")
