@@ -294,9 +294,9 @@ def _render_step_prompt(pid, doc, cli=None, path=None):
     where = step_where(doc)
     if where and "\n## The task" in text:
         text = text.replace("\n## The task", "\n## Where to work\n%s\n\n## The task" % where, 1)
-    differs = str(doc.get("differs") or "").strip() or (_differs_of({}, path) if path else "")
+    differs = str(doc.get("differs") or "").strip() or (_index._differs_of({}, path) if path else "")
     if differs:
-        text = text.rstrip() + "\n\n" + CIRCLE_HEAD + "\n" + differs + "\n"
+        text = text.rstrip() + "\n\n" + _index.CIRCLE_HEAD + "\n" + differs + "\n"
     return text
 
 
@@ -373,7 +373,7 @@ def prompt_drift(pid, post, root=None):
     if have is None or not want or have == want:
         return None
     return "%s says a task its post %s does not (%s); a prompt is generated from its post at launch, never edited by hand: " \
-           "put the task on the post (or launch again to regenerate the file)" % (rel, pid, _short(have, 80))
+           "put the task on the post (or launch again to regenerate the file)" % (rel, pid, _index._short(have, 80))
 
 
 def sync_step_prompt(pid, post, cli=None, commit=True):
@@ -418,11 +418,11 @@ def _step_board(train, posts, board=None):
     if not board and own:
         return None, None
     try:
-        shown, _ = _attached_boards()
+        shown, _ = _index._attached_boards()
     except Exception:  # an unreadable attached board never blocks a step on this one
         shown = []
     if board:
-        rid = _repo_id(board)
+        rid = _index._repo_id(board)
         b = next((x for x in shown if x["id"] == rid), None)
         return rid, dict((b or {}).get("posts") or {})
     hits = [b for b in shown if any(_norm_train((p or {}).get("train")) == _norm_train(train)
@@ -631,7 +631,7 @@ def part_train_lines(posts, pid, p):
     rec = train_record(posts, tr) or {}
     out = ["", "## Your train %s (%d of %d done)" % (tr, len(done), len(steps))]
     if str(rec.get("goal") or "").strip():
-        out.append("- goal: %s" % _short(rec.get("goal"), 200))
+        out.append("- goal: %s" % _index._short(rec.get("goal"), 200))
     if done:
         out.append("- what they found, when you build on one: `python3 -I .kit/kit.py train %s --zoom %s` (two lines a "
                    "step), `--sections <PART>` (its bars, check, scripts), `--full <PART>` (all of it); never redo one "

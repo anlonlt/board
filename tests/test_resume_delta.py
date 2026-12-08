@@ -64,7 +64,7 @@ class Delta(unittest.TestCase):
         os.makedirs(os.path.join(self.root, ".kit"))
         make_db(self.db, POSTS, COMMENTS)
         self.patches = [mock.patch.object(kit, "ROOT", self.root),
-                        mock.patch.object(kit, "_attached_boards", return_value=([], []))]
+                        mock.patch.object(kit._index, "_attached_boards", return_value=([], []))]
         for p in self.patches:
             p.start()
 

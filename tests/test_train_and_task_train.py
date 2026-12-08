@@ -81,15 +81,15 @@ class TrainAndResume(unittest.TestCase):
         self.assertIn("*Handoff:* use out/model.bin", txt)
 
     def test_resume_lists_active_trains_and_live_sessions(self):
-        out = self.kit.resume(self.tmp, db_path=self.db, alive={"other-session"}, cli="claude")
+        out = self.kit._index.resume(self.tmp, db_path=self.db, alive={"other-session"}, cli="claude")
         self.assertIn("## Train planner (1/3 done)", out)
         self.assertNotIn("Train old", out)  # every step done: not active
         self.assertIn("[~] PL2 `PL2-b` second · in progress · session demo-pl2 (not running)", out)
         self.assertIn("[ ] PL3 `PL3-c` third · planned, not launched", out)
         self.assertIn("Rebuild your task list", out)
-        out2 = self.kit.resume(self.tmp, db_path=self.db, alive={"demo-pl2"}, cli="claude")
+        out2 = self.kit._index.resume(self.tmp, db_path=self.db, alive={"demo-pl2"}, cli="claude")
         self.assertIn("session demo-pl2 (running)", out2)
-        out_agy = self.kit.resume(self.tmp, db_path=self.db, alive={"demo-pl2"}, cli="agy")
+        out_agy = self.kit._index.resume(self.tmp, db_path=self.db, alive={"demo-pl2"}, cli="agy")
         self.assertIn("Resume in agy", out_agy)
         self.assertIn("manage_subagents", out_agy)
         self.assertIn("kit.py step", out_agy)
@@ -173,7 +173,7 @@ class TrainDepths(unittest.TestCase):
         self.assertNotIn("found number 4", out)
 
     def test_every_view_ticks_the_same_steps(self):
-        out = self.kit.resume(self.tmp, db_path=self.db, alive=set())
+        out = self.kit._index.resume(self.tmp, db_path=self.db, alive=set())
         self.assertIn("## Train b (14/15 done)", out)
         self.assertEqual(sum(x.startswith("- [x]") for x in self.view().splitlines()), 14)
         steps = json.loads(self.view(as_json=True))["steps"]
@@ -181,7 +181,7 @@ class TrainDepths(unittest.TestCase):
 
     def test_resume_carries_what_was_found(self):
         # LR1: the orchestrator's resume is a bird's-eye view: no finished step's text, one line pointing to it
-        out = self.kit.resume(self.tmp, db_path=self.db, alive=set())
+        out = self.kit._index.resume(self.tmp, db_path=self.db, alive=set())
         self.assertNotIn("Found so far", out)
         self.assertNotIn("found number 14", out)
         self.assertIn("- history (14 done): `python3 -I .kit/kit.py train b --zoom B15`", out)
@@ -203,8 +203,8 @@ class TrainDepths(unittest.TestCase):
     def gate(self, text=None, **post):
         path = os.path.join(self.tmp, "prompt.md")
         with open(path, "w") as fh:
-            fh.write("the prompt\n" + (("\n" + self.kit.CIRCLE_HEAD + "\n" + text + "\n") if text else ""))
-        return self.kit.circle_gate(self.posts, "b15", dict(self.posts["b15"], **post), path)
+            fh.write("the prompt\n" + (("\n" + self.kit._index.CIRCLE_HEAD + "\n" + text + "\n") if text else ""))
+        return self.kit._index.circle_gate(self.posts, "b15", dict(self.posts["b15"], **post), path)
 
     def test_a_launch_shows_every_conclusion_and_asks_what_differs(self):
         why = self.gate()
@@ -220,7 +220,7 @@ class TrainDepths(unittest.TestCase):
         self.assertIsNone(self.gate(session_id="s"))
         self.assertIsNone(self.gate(launched_at="x"))
         few = {k: self.posts[k] for k in ("b1", "b15")}
-        self.assertIsNone(self.kit.circle_gate(few, "b15", self.posts["b15"], "/nowhere"))
+        self.assertIsNone(self.kit._index.circle_gate(few, "b15", self.posts["b15"], "/nowhere"))
 
 
 class PostFormat(unittest.TestCase):

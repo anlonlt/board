@@ -70,7 +70,7 @@ class TestReconcile(unittest.TestCase):
         self.assertEqual(posts["P1"]["title"], "Done on the web")
 
         # the task list rebuilt from the reconciled board names the web's step
-        out = kit.resume(str(a.mirror), db_path=str(a.db), alive=set())
+        out = kit._index.resume(str(a.mirror), db_path=str(a.db), alive=set())
         self.assertIn("T2", out)
 
         # a second run has nothing to do
@@ -92,12 +92,12 @@ class TestReconcile(unittest.TestCase):
                              "session_id": "s-quiet", "updated_at": "2026-01-01T00:00:00Z"})
         a.write("posts/Q2", {"title": "Busy step", "column": "info", "train": "t", "part": "Q2", "status": "in progress",
                              "session_id": "s-busy", "updated_at": kit._config_sync.zstamp(kit.datetime.now(kit.timezone.utc))})
-        out = kit.resume(str(a.mirror), db_path=str(a.db), alive={"s-quiet", "s-busy"})
+        out = kit._index.resume(str(a.mirror), db_path=str(a.db), alive={"s-quiet", "s-busy"})
         q1 = [l for l in out.splitlines() if "`Q1`" in l][0]
         q2 = [l for l in out.splitlines() if "`Q2`" in l][0]
         self.assertIn("save point", q1)
         self.assertNotIn("quiet", q2)
-        out = kit.resume(str(a.mirror), db_path=str(a.db), alive=set())
+        out = kit._index.resume(str(a.mirror), db_path=str(a.db), alive=set())
         self.assertIn("stalled", [l for l in out.splitlines() if "`Q1`" in l][0])
 
     def test_cli_wiring(self):

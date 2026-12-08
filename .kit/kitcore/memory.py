@@ -14,6 +14,7 @@ from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -224,7 +225,7 @@ def memory_review_post(days=None, db_path=None):
             "leaves the memory unless you say so.\n\n" % (len(old), days)) + "\n".join(
         "- **%s** (%s, %s): %s. Still true: `python3 -I .kit/kit.py lessons keep %s`; replaced: `python3 -I .kit/kit.py "
         "lessons replace <new> %s`" % (i["id"], i["source"] or i["kind"], ("%d days" % i["age"]) if i["age"] is not None
-                                        else "never dated", K("_short")(i["text"], 110), i["id"], i["id"]) for i in old)
+                                        else "never dated", _index._short(i["text"], 110), i["id"], i["id"]) for i in old)
     title = "Memory to review: %d entries unconfirmed for %d+ days" % (len(old), days)
     cur = K("_all_posts")(db_path).get(MEMORY_REVIEW_POST)
     if cur and (_state.parse_status(cur).raw or "open") == "open":

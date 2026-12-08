@@ -24,6 +24,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 def my_session_ids(p=None, session=None):
@@ -213,7 +214,7 @@ def continues_lines(p, session=None, pid=None):
     out = []
     if ref:
         log = K("step_commits")(ref)[1]                        # CL87: one count with _step_location_lines
-        out += (["- its branch `%s` holds:" % br] + ["  - " + K("_short")(x, 110) for x in log]) if log else [
+        out += (["- its branch `%s` holds:" % br] + ["  - " + _index._short(x, 110) for x in log]) if log else [
             "- its branch `%s` holds no commit of its own yet" % br]
     elif "progress" not in _state.parse_status(p).raw:
         return []
@@ -341,7 +342,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     posts = posts or K("_all_posts")(db_path)
     comments = comments or K("_all_comments")(db_path)
     try:
-        for b in K("_attached_boards")()[0]:
+        for b in _index._attached_boards()[0]:
             for pid, p in (b.get("posts") or {}).items():
                 posts.setdefault(pid, dict(p, _board=b["id"]))
     except Exception:
@@ -390,7 +391,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         except Exception as e:  # noqa: BLE001 - said, never hidden
             facts = [{"post": "-", "part": "BT1", "from": "", "to": "the facts were not read: %s" % e, "state": "",
                       "why": "", "ok": False}]
-        out.append(K("resume")(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
+        out.append(_index.resume(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
         out += _board_facts.facts_lines(facts, written=False)
         st, txt = _artifact.web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web
@@ -495,8 +496,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         nl = _board_facts.land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
         if nl:
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
-        if p.get("differs") and K("CIRCLE_HEAD") not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
-            out += ["", K("CIRCLE_HEAD"), str(p["differs"])]
+        if p.get("differs") and _index.CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
+            out += ["", _index.CIRCLE_HEAD, str(p["differs"])]
         out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _memory._test_command()]
         areas = _memory.real_project_areas()
         cons = _memory.consumers(p.get("consumers"))

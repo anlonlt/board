@@ -216,7 +216,8 @@ class PiecesMadeModules(unittest.TestCase):
                 with open(f, encoding="utf-8") as fh:
                     text = fh.read()
                 hits += ["%s: %s" % (os.path.basename(f), n) for n in names
-                         if re.search(r"""patch\.object\(\s*(?:self\.)?kit\s*,\s*["']%s["']|kit\.%s\s*=[^=]""" % (n, n), text)]
+                         if re.search(r"""patch\.object\(\s*(?:self\.)?kit\s*,\s*["']%s["']|kit\.%s\s*=[^=]"""
+                                      r"""|setattr,\s*(?:self\.)?kit\s*,\s*["']%s["']""" % (n, n, n), text)]   # P3.4b: a cleanup put back on kit
                 for m in re.finditer(r"patch\.multiple\(\s*(?:self\.)?kit\s*,(.*?)\)\s*(?:,|:|as)", text, re.S):
                     hits += ["%s: %s (patch.multiple)" % (os.path.basename(f), n) for n in names
                              if re.search(r"\b%s\s*=" % n, m.group(1))]

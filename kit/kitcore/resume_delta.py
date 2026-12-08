@@ -17,6 +17,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -119,7 +120,7 @@ def _resume_docs(m, db_path=None):
     posts, comments = _compact._load_board_docs(m, db_path=db_path)
     posts, comments = dict(posts or {}), dict(comments or {})
     try:
-        for b in K("_attached_boards")()[0]:
+        for b in _index._attached_boards()[0]:
             for pid, p in (b.get("posts") or {}).items():
                 posts["repo:%s/%s" % (b["id"], pid)] = dict(p, _board=b["id"])
             for cid, c in (b.get("comments") or {}).items():

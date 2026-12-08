@@ -245,7 +245,7 @@ class LiveBoard(TwoCalls):
                 self.assertEqual(k._queue_order.order_problem(posts, r["id"]) is None, r["can_start"], r)
         for r in rows:
             self.assertIsNone(k._queue_order.order_problem(posts, r["id"]), r["part"])
-            gate = k.circle_gate(posts, r["id"], posts[r["id"]], "/nonexistent")
+            gate = k._index.circle_gate(posts, r["id"], posts[r["id"]], "/nonexistent")
             if gate:                                                            # its fix is the launch call itself
                 self.assertIn("kit.py launch %s --differs" % r["id"], gate)
         # one of them through the whole web launch with this repo's real config: 2 calls

@@ -234,7 +234,7 @@ class DoneRefuses(unittest.TestCase):
         self.assertTrue(L.audit_recorded({"audit": {"at": "2026-12-08T00:00:00Z"}}))
 
     def test_stress_I1_kit_commands_lists_the_audit(self):
-        out = kit.commands_text("audit")
+        out = kit._index.commands_text("audit")
         self.assertIn("kit.py audit <post>", out)
 
 

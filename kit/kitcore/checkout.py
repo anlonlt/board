@@ -19,6 +19,7 @@ from kitcore import memory as _memory
 from kitcore import resume_cmd as _resume_cmd
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -286,7 +287,7 @@ def _find_attached_post(pid):
     """(board row, post) of a post on an attached board, else (None, None) (CL32: O53's launch from Harmonize found no
     post for a step under repos/board/posts)."""
     try:
-        shown, _ = K("_attached_boards")()
+        shown, _ = _index._attached_boards()
     except Exception:
         shown = []
     for rid in sorted(os.path.basename(d) for d in glob.glob(os.path.join(K("_art_dir")(), "in", "repos", "*"))):
@@ -294,10 +295,10 @@ def _find_attached_post(pid):
         doc = K("_read_json")(f)
         if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc:
             doc = doc["data"]
-        if isinstance(doc, dict) and K("_repo_id")(rid) not in {K("_repo_id")(K("_kit_config")().get("project") or "")}:
-            b = next((x for x in shown if x["id"] == K("_repo_id")(rid)), None)
+        if isinstance(doc, dict) and _index._repo_id(rid) not in {_index._repo_id(K("_kit_config")().get("project") or "")}:
+            b = next((x for x in shown if x["id"] == _index._repo_id(rid)), None)
             if b is None:
-                row = next((r for r in K("_attached_rows")() if r["id"] == K("_repo_id")(rid)), {"id": K("_repo_id")(rid), "name": rid, "github": ""})
+                row = next((r for r in _index._attached_rows() if r["id"] == _index._repo_id(rid)), {"id": _index._repo_id(rid), "name": rid, "github": ""})
                 up = os.path.dirname(K("ROOT"))
                 gh = (row.get("github") or "").split("/")[-1]
                 clone = next((os.path.abspath(c) for c in (row.get("path"), os.path.join(up, gh) if gh else None,
@@ -351,7 +352,7 @@ def _launch_attached(pid, b, post, session_id=None, model=None, web=None, reset=
             os.makedirs(os.path.dirname(mine), exist_ok=True)
             with open(mine, "w", encoding="utf-8") as fh:
                 fh.write(text)
-        why = K("circle_gate")(b.get("posts") or {}, pid, post, mine if os.path.isfile(mine) else os.path.join(clone, rel))
+        why = _index.circle_gate(b.get("posts") or {}, pid, post, mine if os.path.isfile(mine) else os.path.join(clone, rel))
         if why:
             return dict(out, error=why)
     restore = []      # the branch the clone was on: it goes back there whatever happens

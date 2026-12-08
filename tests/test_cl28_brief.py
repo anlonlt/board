@@ -117,14 +117,14 @@ class Adopt(unittest.TestCase):
             written.append(did)
             return posts[did]
         kit._checkout._local_update = upd
-        r = kit.adopt_trains(url="http://x")
+        r = kit._index.adopt_trains(url="http://x")
         self.assertEqual(r["trains"]["HL"], ["HL1-scoreboard-and-audit", "HL3-harmony-model", "HL5-harmony-ai-question",
                                              "HL6-retrain-all"])
         self.assertEqual(posts["VR5-second-run-question"]["train"], "VR")
         self.assertEqual(posts["A3-data"]["train"], "A")
         self.assertNotIn("_orchestrator", written)
-        self.assertEqual(kit.adopt_trains(url="http://x")["written"], 0)  # once: nothing left to adopt
-        out = kit.resume("/nonexistent", alive=set(), cli="claude")
+        self.assertEqual(kit._index.adopt_trains(url="http://x")["written"], 0)  # once: nothing left to adopt
+        out = kit._index.resume("/nonexistent", alive=set(), cli="claude")
         self.assertIn("Train HL (1/4 done)", out)
         self.assertIn("[h] HL6", out)
         self.assertIn("[?] VR5", out)
@@ -139,8 +139,8 @@ class ResumeCarriesWhatTheBriefAdded(unittest.TestCase):
         kit = load_kit()
         posts = {k: dict(v, train="harmony") for k, v in POSTS.items()}
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, COMMENTS)
-        kit._attached_boards = lambda: ([], [])
-        self.out = kit.resume("/nonexistent", alive=set(), cli="claude", session="test-cl28")
+        kit._index._attached_boards = lambda: ([], [])
+        self.out = kit._index.resume("/nonexistent", alive=set(), cli="claude", session="test-cl28")
 
     def section(self, title):
         return self.out.split("## " + title, 1)[1].split("\n## ", 1)[0]
@@ -191,18 +191,18 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
         # CL91: the adopted posts' own pinned writes, never the whole board; CB1: all of them in one `artifact post`
         kit._artifact.artifact_posts = lambda pids, url=None, token=None, again=False: (
             pushed.extend(pids) or "".join("post %s\n" % p for p in pids), [])
-        r = kit.adopt_trains(url="http://127.0.0.1:8766")
+        r = kit._index.adopt_trains(url="http://127.0.0.1:8766")
         self.assertEqual(started, ["http://127.0.0.1:8766"])
         self.assertIn("HL6-retrain-all", pushed)
         self.assertEqual(posts["HL6-retrain-all"]["train"], "HL")
-        self.assertIn("post HL6-retrain-all", kit.adopt_text(r))
+        self.assertIn("post HL6-retrain-all", kit._index.adopt_text(r))
 
     def test_no_board_says_how_instead_of_crashing(self):
         kit = load_kit()
         kit._compact._load_board_docs = lambda m, db_path=None: (json.loads(json.dumps(POSTS)), {})
         kit._artifact._ensure_local_board = lambda url: False
         with self.assertRaises(kit._config_sync.Conflict):
-            kit.adopt_trains(url="http://127.0.0.1:8766")
+            kit._index.adopt_trains(url="http://127.0.0.1:8766")
 
 
 class DoneOnlyWhenOnTheBoard(unittest.TestCase):
@@ -255,7 +255,7 @@ class CommandIndex(unittest.TestCase):
         finally:
             argparse.ArgumentParser.parse_args = orig
         self.assertGreater(len(names), 25)
-        indexed = " ".join(c for _, c, _ in kit.COMMANDS)
+        indexed = " ".join(c for _, c, _ in kit._index.COMMANDS)
         missing = sorted(n for n in names if not re.search(r"\b%s\b" % re.escape(n), indexed))
         self.assertEqual(missing, [])
 

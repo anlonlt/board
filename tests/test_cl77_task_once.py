@@ -106,7 +106,7 @@ class LaunchLine(unittest.TestCase):
 def _resume(posts, post=PID, env=None):
     env = dict(env or {})
     with mock.patch.object(kit._compact, "_load_board_docs", return_value=(json.loads(json.dumps(posts)), {})), \
-            mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
+            mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
             mock.patch.object(kit._resume_cmd, "mark_part_branch"), \
             mock.patch.object(kit, "pieces_file"), \
             mock.patch.dict(os.environ, env, clear=False):
@@ -129,7 +129,7 @@ class TaskOnce(unittest.TestCase):
         for line in TASK.splitlines():
             self.assertEqual(out.count(line), 1, "task line %r printed %d times" % (line, out.count(line)))
         self.assertEqual(out.count("A part reads its task once"), 1, "the title twice")
-        self.assertEqual(out.count(kit.CIRCLE_HEAD), 1, "what this does differently twice")
+        self.assertEqual(out.count(kit._index.CIRCLE_HEAD), 1, "what this does differently twice")
         self.assertEqual(out.count("CL99 changes the launch line itself."), 1)
         self.assertIn("the task's numbered lines above: [ ] 1 · [ ] 2 · [ ] 3", out)
         for piece in kit.task_pieces(TASK):                     # a piece's title is not a second copy of its line

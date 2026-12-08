@@ -280,7 +280,7 @@ class ResumeFlagsDeadPart(unittest.TestCase):
                 conn.execute("INSERT INTO docs VALUES ('posts', ?, 1, ?, '2026-11-23')", (pid, json.dumps(p)))
             conn.commit()
             conn.close()
-            out = k.resume(str(t), db_path=str(db), alive=set())
+            out = k._index.resume(str(t), db_path=str(db), alive=set())
             line = next(x for x in out.splitlines() if "cl99-launch-me" in x)
             self.assertIn("launched, died", line)
             self.assertIn("half-done.py", out)

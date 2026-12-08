@@ -193,7 +193,7 @@ class I5(Base):
     def resume_out(self):
         with mock.patch.object(kit._redo, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
                 mock.patch.object(kit._resume_delta, "alarm_lines", return_value=([], [])), \
-                mock.patch.object(kit, "resume", return_value="# Resume\n"), \
+                mock.patch.object(kit._index, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit._compact, "_load_board_docs", return_value=({}, {})):
             try:
                 return kit._resume_cmd.resume_role(None, "orchestrator", db_path=os.path.join(self.d, "none.db"))
@@ -206,7 +206,7 @@ class I5(Base):
         if out is not None:
             self.assertNotIn("redo this week", out)
         self.assertNotIn("redo_week_lines(", inspect.getsource(kit._resume_cmd.resume_role))
-        self.assertNotIn("redo_week_lines(", inspect.getsource(kit.resume))
+        self.assertNotIn("redo_week_lines(", inspect.getsource(kit._index.resume))
 
     def test_stress_I5_the_week_is_one_flag_away(self):
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "resume", "--help"],

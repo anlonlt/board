@@ -132,7 +132,7 @@ class QueueRank(unittest.TestCase):
         # through `kit.py launch` itself: refused, then --anyway goes on and writes why on the post
         kit._checkout._launch_posts = lambda post: posts
         kit._checkout._prompt_problem = lambda rel: None
-        kit.circle_gate = lambda *a, **k: None
+        kit._index.circle_gate = lambda *a, **k: None
         kit._launch.step_holder = lambda *a, **k: None
         kit._artifact.launch_mark = lambda *a, **k: None
         kit._kit_config = lambda: {}

@@ -115,7 +115,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         for did, d in ATT_COMMENTS.items():
             dump(ind, "repos/board/comments", did, d)
         with self.cfg(), self.root:
-            out = self.kit.resume(self.tmp, db_path=self.db, alive={"someone-else"})
+            out = self.kit._index.resume(self.tmp, db_path=self.db, alive={"someone-else"})
         print("\n--- resume, Artifact mode ---\n" + out)
         self.check(out)
 
@@ -125,7 +125,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         subprocess.run(["git", "init", "-q", clone], check=True)
         make_db(os.path.join(clone, ".kit", "board_data", "board.db"), {"posts": ATT_POSTS, "comments": ATT_COMMENTS})
         with self.cfg([{"name": "board", "github": "anlonlt/board", "path": clone}]), self.root:
-            out = self.kit.resume(self.tmp, db_path=self.db, alive=set())
+            out = self.kit._index.resume(self.tmp, db_path=self.db, alive=set())
         print("\n--- resume, git mode ---\n" + out)
         self.check(out)
         self.assertIn("Read from its clone %s." % clone, out)
@@ -133,7 +133,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
     def test_stale_portfolio_entry_is_named_not_listed(self):
         """A portfolio board with no clone and nothing in the local copy: one line, no empty heading."""
         with self.cfg([{"name": "Board Demo", "path": "/nowhere/board-demo"}]), self.root:
-            out = self.kit.resume(self.tmp, db_path=self.db, alive=set())
+            out = self.kit._index.resume(self.tmp, db_path=self.db, alive=set())
         self.assertNotIn("## Attached board board-demo", out)
         self.assertIn("(Not read: board-demo:", out)
 
@@ -142,7 +142,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         for did, d in ATT_POSTS.items():
             dump(ind, "repos/board/posts", did, d)
         with self.cfg(), self.root, mock.patch.dict(os.environ, {"KIT_CLI": "agy"}):
-            out = self.kit.resume(self.tmp, db_path=self.db)
+            out = self.kit._index.resume(self.tmp, db_path=self.db)
         self.assertIn("Resume in agy:", out)
         self.assertIn("session dead-cl9 (unknown)", out)
         self.assertIn("relaunch", out)
@@ -160,9 +160,9 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
 
     def test_I2_control_still_catches_a_stray_resume_line(self):
         """I2: stripping the intended later lines does not hollow the control: a stray line in resume still fails it."""
-        real = self.kit.resume
-        self.addCleanup(setattr, self.kit, "resume", real)
-        self.kit.resume = lambda *a, **k: real(*a, **k) + "\nstray line nobody asked for"
+        real = self.kit._index.resume
+        self.addCleanup(setattr, self.kit._index, "resume", real)
+        self.kit._index.resume = lambda *a, **k: real(*a, **k) + "\nstray line nobody asked for"
         with self.assertRaises(AssertionError):
             self._control()
 
@@ -181,9 +181,9 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
     def test_stress_I2_a_stray_line_glued_to_the_note_is_still_caught(self):
         """stress I2: green as is, and a stray line put right after the note (where the strip works) still fails it."""
         self._control()
-        real = self.kit.resume
-        self.addCleanup(setattr, self.kit, "resume", real)
-        self.kit.resume = lambda *a, **k: real(*a, **k).replace(self.kit._board_facts.TRAIN_NOTES, self.kit._board_facts.TRAIN_NOTES + " stray")
+        real = self.kit._index.resume
+        self.addCleanup(setattr, self.kit._index, "resume", real)
+        self.kit._index.resume = lambda *a, **k: real(*a, **k).replace(self.kit._board_facts.TRAIN_NOTES, self.kit._board_facts.TRAIN_NOTES + " stray")
         with self.assertRaises(AssertionError):
             self._control()
 
@@ -212,10 +212,10 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         self.kit.device_line = fixed
         # CL28 adds sections of its own to resume (open questions, the owner's recent decisions): the control is about
         # the attached boards leaving the host's output alone, so those sections are left out of the comparison
-        self.addCleanup(setattr, self.kit, "_resume_extras", self.kit._resume_extras)
-        self.kit._resume_extras = lambda *a, **k: []
+        self.addCleanup(setattr, self.kit._index, "_resume_extras", self.kit._index._resume_extras)
+        self.kit._index._resume_extras = lambda *a, **k: []
         # R6 adds the ranked queue the same way
-        self.addCleanup(setattr, self.kit, "_resume_queue", self.kit._queue_order._resume_queue)
+        self.addCleanup(setattr, self.kit._queue_order, "_resume_queue", self.kit._queue_order._resume_queue)
         self.kit._queue_order._resume_queue = lambda *a, **k: []
         posts = {"P1-a": {"title": "one", "part": "P1", "train": "t", "column": "info", "status": "in progress",
                           "session_id": "s1", "created_at": "2099-01-01T00:00:00Z"},
@@ -227,7 +227,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
             for cli in ("claude", "agy"):
                 with self.cfg(), mock.patch.object(old, "_kit_config", return_value={"project": "Harmonize"}):
                     a = old.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
-                    b = self.kit.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
+                    b = self.kit._index.resume(self.tmp, db_path=db, alive={"s1"}, cli=cli)
                 # the import line names the review-due steps since the task list is rebuilt with them too
                 b = b.replace(" ([r] too: completing its task lands it, or starts its review on a milestone step)", "")
                 # CL17: a crashed step is relaunched with its relaunch line, not asked about

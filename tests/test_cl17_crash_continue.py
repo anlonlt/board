@@ -103,7 +103,7 @@ class CrashedPartContinues(Base):
         self.assertEqual(p["checkpoint"]["branch"], "cl99")
         self.assertTrue(p["checkpoint"]["pushed"])
         k = self.kit_in(self.repo)
-        out = k.resume(str(self.tmp), db_path=str(self.board_dir / ".kit" / "board_data" / "board.db"), alive=set())
+        out = k._index.resume(str(self.tmp), db_path=str(self.board_dir / ".kit" / "board_data" / "board.db"), alive=set())
         block = out.split("`%s`" % PID, 1)[1].split("\n- ", 1)[0]
         self.assertIn("not running", block)
         self.assertIn("last checkpoint `%s` on `cl99`" % ck["sha"], block)
@@ -150,7 +150,7 @@ class CrashedPartContinues(Base):
         self.local("posts/cl99-q", {"title": "CL99: keep the old flag?", "column": "question", "status": "open",
                                     "created_at": "2026-11-23T00:02:00Z"})
         k = self.kit_in(self.repo)
-        out = k.resume(str(self.tmp), db_path=str(self.board_dir / ".kit" / "board_data" / "board.db"), alive=set())
+        out = k._index.resume(str(self.tmp), db_path=str(self.board_dir / ".kit" / "board_data" / "board.db"), alive=set())
         block = out.split("`%s`" % PID, 1)[1].split("\n- ", 1)[0]
         self.assertIn("waits on the owner (question `cl99-q` is open)", block)
         self.assertNotIn("--continue", block)

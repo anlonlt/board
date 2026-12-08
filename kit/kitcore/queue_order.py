@@ -15,6 +15,7 @@ from kitcore.landing import K
 from kitcore import launch as _launch
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -424,7 +425,7 @@ def queue_rank(posts, areas=None, modules=None):
     for n, pid in enumerate(order, 1):
         why = []
         if f[pid]["damage"]:
-            why.append("repairs damage (%s)" % K("_short")(f[pid]["damage_why"], 40))
+            why.append("repairs damage (%s)" % _index._short(f[pid]["damage_why"], 40))
         before = [x for x in order[n:] if pid in deps[x]]
         if before:
             why.append("before %s: %s" % (", ".join(f[x]["part"] for x in before[:4]) + (" ..." if len(before) > 4 else ""),
@@ -474,7 +475,7 @@ def _resume_queue(posts):
     running = [ln for ln in rows if " [running] " in ln]     # RED-LR1: a running or held step is already under its
     held = [ln for ln in rows if " [held: " in ln]           # train, and neither is launched from here
     rest = [ln for ln in rows if ln not in running and ln not in held and not re.match(r"\(\d+ more\)$", ln)]
-    out = [K("_short")(ln, 120) for ln in rest[:12]]               # the whole line is in `kit.py queue`
+    out = [_index._short(ln, 120) for ln in rest[:12]]               # the whole line is in `kit.py queue`
     tail = [("%d more" % (len(rest) - 12)) if len(rest) > 12 else "",
             ("%d running and %d held, under their trains" % (len(running), len(held))) if running or held else ""]
     if any(tail):
@@ -584,7 +585,7 @@ def review_findings(comments, now=None, days=REVIEW_ACT_DAYS):
         except (ValueError, TypeError, AttributeError):
             continue
         out.append({"id": str(cid), "post": str(c.get("post_id") or ""), "verdict": v or "?",
-                    "suggestion": sug or K("_short")(c.get("text"), 160), "at": str(c.get("created_at") or "")})
+                    "suggestion": sug or _index._short(c.get("text"), 160), "at": str(c.get("created_at") or "")})
     return sorted(out, key=lambda r: r["at"])
 
 
@@ -635,7 +636,7 @@ def unacted_refusal(rows):
            "landed commit citing them:" % len(rows)]
     for r in rows:
         out.append("- %s on %s (%s, %s): %s" % (r["id"], r["post"], r["verdict"], r["at"][5:16].replace("T", " "),
-                                                K("_short")(r["suggestion"], 140)))
+                                                _index._short(r["suggestion"], 140)))
     out.append("Act on each: a step that cites it (`kit.py step new ... --source <review id>`), a message to its part "
                "recorded with `python3 -I .kit/kit.py acted <review id> --how \"<what you told whom>\"`, or a landed "
                "commit whose message names it. Dropping one is a decision you say: `kit.py acted <review id> --how "
@@ -666,7 +667,7 @@ def start_now_refusal(rows):
     out = ["Before you stop (CL62): the queue says start now and you have neither launched nor held these:"]
     for r in rows:
         out.append("- %s `%s` (place %d, %s): `python3 -I .kit/kit.py launch %s`" % (r["part"], r["id"], r["place"],
-                                                                                  K("_short")(r["why"], 80), r["id"]))
+                                                                                  _index._short(r["why"], 80), r["id"]))
     out.append("Launch each (on the web `launch` prints the one create_session call to make, the launch's last; a step "
                "asked what it does differently: `launch <post> --differs \"<PART>: ...\"`), "
                "or hold it with the reason the owner will read: `python3 -I .kit/kit.py hold <post> --why \"...\"`. "
@@ -773,7 +774,7 @@ def pause_messages(posts, new_pid, areas=None):
             out.append({"post": pid, "part": fr["part"], "session_id": str(r.get("session_id") or ""),
                         "message": "Pause at your next save point (commit and push your branch, update your post): %s repairs "
                                    "damage (%s) and %s. Continue when it is done; `kit.py queue` shows the order."
-                                   % (fn["part"], K("_short")(fn["damage_why"], 50), why)})
+                                   % (fn["part"], _index._short(fn["damage_why"], 50), why)})
     return out
 
 

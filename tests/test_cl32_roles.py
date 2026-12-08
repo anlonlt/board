@@ -197,7 +197,7 @@ class O53Gaps(unittest.TestCase):
             d.mkdir(parents=True)
             (d / "cl33-x.json").write_text(json.dumps({"id": "cl33-x", "version": 3, "data": {"part": "CL33"}}))
             with mock.patch.dict(os.environ, {"KIT_ARTIFACT_DIR": str(art)}), \
-                    mock.patch.object(kit, "_attached_boards", side_effect=RuntimeError("no server")), \
+                    mock.patch.object(kit._index, "_attached_boards", side_effect=RuntimeError("no server")), \
                     mock.patch.object(kit, "ROOT", os.path.join(t, "harmonize")), \
                     mock.patch.object(kit, "_kit_config", return_value={"project": "Harmonize"}):
                 b, p = kit._checkout._find_attached_post("cl33-x")
@@ -301,7 +301,7 @@ class Launch(unittest.TestCase):
 
     def test_attached_post_without_clone_says_how_to_clone(self):
         b = {"id": "board", "github": "anlonlt/board", "clone": None, "posts": {"cl32-x": {"part": "CL32"}}}
-        with mock.patch.object(kit, "_attached_boards", return_value=([b], [])):
+        with mock.patch.object(kit._index, "_attached_boards", return_value=([b], [])):
             self.assertEqual(kit._checkout._find_attached_post("cl32-x")[0]["id"], "board")
             r = kit._checkout._launch_attached("cl32-x", b, b["posts"]["cl32-x"])
         self.assertFalse(r["ok"])
@@ -323,9 +323,9 @@ class Roles(unittest.TestCase):
 
     def run_role(self, role, post=None):
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(json.loads(json.dumps(self.POSTS)), {})), \
-                mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
+                mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit._resume_cmd, "mark_part_branch"), \
-                mock.patch.object(kit, "resume", return_value="# Resume (from the board; nothing else carries over)\n"):
+                mock.patch.object(kit._index, "resume", return_value="# Resume (from the board; nothing else carries over)\n"):
             return kit._resume_cmd.resume_role(None, role, post=post)     # CL50: mark_part_branch would mark this checkout as cl32-x
 
     def test_clerk_gets_routing_and_session_ids_only(self):

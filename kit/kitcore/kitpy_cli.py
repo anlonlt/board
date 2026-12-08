@@ -376,13 +376,13 @@ def main(argv=None):
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
                            damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone)
         elif a.action == "open":
-            res = {"steps": step_open(a.db)}
+            res = {"steps": _index.step_open(a.db)}
         elif a.action == "find":
             res = _step_new.step_find(a.part or a.post, a.train, db_path=a.db)
         elif not a.post:
             res = {"error": "step %s needs a post id" % a.action}
         elif a.action == "differs":
-            res = step_differs(a.post, a.task, db_path=a.db)
+            res = _index.step_differs(a.post, a.task, db_path=a.db)
         elif a.action == "start":
             res = _step_new.step_start(a.post)
         elif a.action == "drop":
@@ -675,7 +675,7 @@ def main(argv=None):
         if getattr(a, "section", None):              # P3.2: one section of the whole resume, never a delta
             try:
                 txt = (_resume_cmd.resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
-                       resume(m, db_path=a.db, cli=a.cli, session=sess))
+                       _index.resume(m, db_path=a.db, cli=a.cli, session=sess))
             except _config_sync.PartStop as e:
                 print("STOP: %s" % e)
                 return 4
@@ -692,7 +692,7 @@ def main(argv=None):
                 print("STOP: %s" % e, file=sys.stderr)
                 return 4
         else:
-            print(resume(m, db_path=a.db, cli=a.cli, session=sess), end="")
+            print(_index.resume(m, db_path=a.db, cli=a.cli, session=sess), end="")
         return 0
     if a.cmd == "lessons":
         if a.action == "check":
@@ -739,7 +739,7 @@ def main(argv=None):
                 return 1 if res.get("error") else 0
             days, old = _memory.memory_stale(a.days)
             print("\n".join("- %s (%s, %s): %s" % (i["id"], i["source"] or i["kind"], ("%d days" % i["age"]) if i["age"] is not None
-                                                   else "never dated", _short(i["text"], 100)) for i in old)
+                                                   else "never dated", _index._short(i["text"], 100)) for i in old)
                   or "(nothing unconfirmed for more than %d days)" % days)
             return 0
         les = _resume_delta.lessons_for(a.role, a.files) if a.role else _resume_delta.all_lessons()
@@ -751,15 +751,15 @@ def main(argv=None):
         print(json.dumps(res, ensure_ascii=False))
         return 1 if res.get("error") else 0
     if a.cmd == "commands":
-        print(commands_text(a.word), end="")
+        print(_index.commands_text(a.word), end="")
         return 0
     if a.cmd == "adopt":
         try:
-            r = adopt_trains(url=a.board_url if hasattr(a, "board_url") else None, dry_run=a.dry_run, db_path=a.db, m=m)
+            r = _index.adopt_trains(url=a.board_url if hasattr(a, "board_url") else None, dry_run=a.dry_run, db_path=a.db, m=m)
         except _config_sync.Conflict as e:
             print("adopt: %s" % e, file=sys.stderr)
             return 2
-        print(adopt_text(r), end="")
+        print(_index.adopt_text(r), end="")
         return 0
     if a.cmd == "handover-mark":
         r = _sessions.handover_mark(a.name, url=a.board_url, token=a.token)

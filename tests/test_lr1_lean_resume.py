@@ -203,7 +203,7 @@ class BirdsEye(unittest.TestCase):
         self.assertIn("goal: shut goal · closed to new steps", text)
         self.assertIn("history (13 done): `python3 -I .kit/kit.py train shut --zoom SH14`", text)
         board = {"id": "other", "clone": None, "branches": {}}
-        with mock.patch.object(kit, "_attached_step_detail", return_value=[]):
+        with mock.patch.object(kit._index, "_attached_step_detail", return_value=[]):
             att = "\n".join(kit._board_facts._train_lines(posts, None, h="###", board=board)[0])
         self.assertNotIn("Found so far", att)
         self.assertNotIn("found shut", att)
@@ -211,8 +211,8 @@ class BirdsEye(unittest.TestCase):
     def test_I4_resume_says_to_look_up_just_in_time_before_answering_or_acting(self):
         posts = steps("lean", 3, open_last=1)
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
-                mock.patch.object(kit, "resume", return_value="# Resume\n"), \
-                mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
+                mock.patch.object(kit._index, "resume", return_value="# Resume\n"), \
+                mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertIn("## Look it up just in time", out)
@@ -226,8 +226,8 @@ class BirdsEye(unittest.TestCase):
         sub = {"active": True, "platform": "cli", "device": "mac", "age_min": 3}
         real_caps = kit._platform_mod.caps
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
-                mock.patch.object(kit, "resume", return_value="# Resume\n"), \
-                mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
+                mock.patch.object(kit._index, "resume", return_value="# Resume\n"), \
+                mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
                                                                                          leader="subordinate")), \
                 mock.patch.object(kit, "read_leader", return_value=sub), \
@@ -279,7 +279,7 @@ class OnTheLiveBoard(unittest.TestCase):
         old = sum(len(ln) + 1 for tr in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
                                          and not k.startswith("_") and q.get("train")} for ln in kit._board_facts.found_so_far(posts, tr))
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
-            out = kit.resume(d, alive=set())
+            out = kit._index.resume(d, alive=set())
         self.assertGreater(old, 10000)                                     # what the finished steps' lists took
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES, "resume's trains and queue on the live board: %d bytes" % len(out))
 
@@ -463,14 +463,14 @@ class SaidOnce(unittest.TestCase):
                  "why": "w" * 300}]
         with mock.patch.object(kit._queue_order, "queue_rank", return_value=rows):
             self.assertGreater(len(kit._queue_order.queue_lines({})[0]), 300)
-            self.assertEqual(kit._queue_order._resume_queue({})[2:], [kit._short(kit._queue_order.queue_lines({})[0], 120)])
+            self.assertEqual(kit._queue_order._resume_queue({})[2:], [kit._index._short(kit._queue_order.queue_lines({})[0], 120)])
         with mock.patch.object(kit._queue_order, "queue_rank", return_value=[]):
             self.assertEqual(kit._queue_order._resume_queue({})[2:], ["No open step."])
 
     def test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once(self):
         d = live_copy(self)
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
-            out = kit.resume(d, alive=set())
+            out = kit._index.resume(d, alive=set())
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES, len(out))
         self.assertLessEqual(out.count("list_sessions says its session failed"), 1)
         self.assertNotIn("confirmed ended", out)
@@ -486,7 +486,7 @@ class SaidOnce(unittest.TestCase):
         with mock.patch.object(kit._compact, "_load_board_docs", side_effect=lambda *a, **k: (dict(real(*a, **k)[0], **extra),
                                                                                       real(*a, **k)[1])), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
-            out = kit.resume(d, alive=set())
+            out = kit._index.resume(d, alive=set())
         self.assertIn("ZZ4", out)
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES + 5 * 400, len(out))     # each new stalled step costs under 400 bytes
 

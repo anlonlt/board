@@ -21,6 +21,7 @@ from kitcore import review as _review
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -296,9 +297,9 @@ def facts_lines(changes, post=None, written=True):
         return []
     if not written:
         return ["", "## The board is behind the facts (what git says; `python3 -I .kit/kit.py facts` writes it)"] + [
-            "- %s `%s`: %s -> %s" % (c["part"], c["post"], K("_short")(c["from"], 30) or "-", K("_short")(c["to"], 110)) for c in changes]
+            "- %s `%s`: %s -> %s" % (c["part"], c["post"], _index._short(c["from"], 30) or "-", _index._short(c["to"], 110)) for c in changes]
     out = ["", "## The board follows the facts (written now, by the kit)"]
-    out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], K("_short")(c["from"], 30) or "-", K("_short")(c["to"], 110),
+    out += ["- %s `%s`: %s -> %s%s" % (c["part"], c["post"], _index._short(c["from"], 30) or "-", _index._short(c["to"], 110),
                                        "" if c["ok"] is not False else " (the board did not take it)") for c in changes]
     if K("artifact_url")():
         post = post or _artifact.artifact_post
@@ -645,7 +646,7 @@ def _step_location_lines(pid, p, skip_wt=None):
     loc = _step_work_locations(pid, p)
     out = []
     for b in loc["branches"][:3]:
-        subj = K("_short")(str(b["subject"] or "").replace("checkpoint(%s): " % pid, "checkpoint: ", 1), 72)   # RED-LR1: the
+        subj = _index._short(str(b["subject"] or "").replace("checkpoint(%s): " % pid, "checkpoint: ", 1), 72)   # RED-LR1: the
         ck = (" · last checkpoint `%s` (%s): %s" % (b["sha"], b["when"], subj)) if b["has_own"] else " · no commits ahead of trunk yet"
         #                                                                     step's id is already on the line above
         out.append("  branch `%s`%s" % (b["ref"], ck))
@@ -714,7 +715,7 @@ def _train_lines(posts, alive, h="##", board=None):
         out.append("%s Train %s (%d/%d done)" % (h, t, len(steps) - len(open_steps), len(steps)))
         rec = K("train_record")(posts, t)
         if rec and str(rec.get("goal") or "").strip():
-            out.append("goal: %s%s" % (K("_short")(rec.get("goal"), 120), " · closed to new steps" if _state.parse_status(rec).raw == "closed" else ""))
+            out.append("goal: %s%s" % (_index._short(rec.get("goal"), 120), " · closed to new steps" if _state.parse_status(rec).raw == "closed" else ""))
         ranked = sorted(open_steps, key=lambda x: _step_rank(x[1]))
         urgent = [x for x in ranked if _step_rank(x[1]) <= 2][:TRAIN_URGENT_SHOWN]
         shown = urgent + [x for x in ranked if _step_rank(x[1]) > 2][:max(0, TRAIN_STEPS_SHOWN - len(urgent))]
@@ -763,13 +764,13 @@ def _train_lines(posts, alive, h="##", board=None):
                 on_trunk = "claimed"                     # RA1: an integration's word git cannot prove (LW1, GT1)
                 quiet = " · %s marked it on the trunk (%s), git shows no commit of its own there: complete it " \
                         "(`kit.py step complete %s`) or continue it" % (it.get("by", "an integration")[:12].upper().split("-")[0],
-                                                                         K("_short")(it.get("why"), 70), pid)
-            out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, K("_short")(p.get("title"), 64),
-                                                  (" · " + K("_short")(st, 70)) if st and st != "planned" else "", who, quiet))
+                                                                         _index._short(it.get("why"), 70), pid)
+            out.append("- %s %s `%s` %s%s%s%s" % (box, p.get("part") or pid, pid, _index._short(p.get("title"), 64),
+                                                  (" · " + _index._short(st, 70)) if st and st != "planned" else "", who, quiet))
             if on_trunk:
                 continue
             if board is not None:
-                out.extend(K("_attached_step_detail")(board, pid, p, "running" not in who or "not running" in who))
+                out.extend(_index._attached_step_detail(board, pid, p, "running" not in who or "not running" in who))
             elif st in ("planned", "in progress") or "progress" in st:
                 loc = _step_location_lines(pid, p)
                 ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
@@ -872,9 +873,9 @@ def review_due(p):
 
 def step_brief(pid, p, width=150):
     """A step in two lines: what it is, what it found and what the next one must know."""
-    found = K("_short")(p.get("verdict") or _compact._first_summary_line(p.get("body")), width)
-    nxt = K("_short")(p.get("handoff"), 110)
-    line = "- %s %s `%s` %s" % (step_box(p), p.get("part") or pid, pid, K("_short")(p.get("title"), 60))
+    found = _index._short(p.get("verdict") or _compact._first_summary_line(p.get("body")), width)
+    nxt = _index._short(p.get("handoff"), 110)
+    line = "- %s %s `%s` %s" % (step_box(p), p.get("part") or pid, pid, _index._short(p.get("title"), 60))
     tail = " · next: ".join(x for x in (found, nxt) if x)
     return line + (("\n  " + tail) if tail else "")
 
@@ -902,7 +903,7 @@ def train_questions(posts, pid, post, limit=8):
         text = "%s %s" % (q.get("title") or "", str(q.get("body") or "")[:1200])
         if same or (wr and wr.search(text)):
             dflt = q.get("default_option") or ""
-            out.append("- `%s` %s%s" % (i, re.sub(r"\s+", " ", str(q.get("title") or i)).strip(), (" · default: " + K("_short")(dflt, 60)) if dflt else ""))
+            out.append("- `%s` %s%s" % (i, re.sub(r"\s+", " ", str(q.get("title") or i)).strip(), (" · default: " + _index._short(dflt, 60)) if dflt else ""))
     return out[:limit] + (["- (%d more: `kit.py resume`)" % (len(out) - limit)] if len(out) > limit else [])
 
 

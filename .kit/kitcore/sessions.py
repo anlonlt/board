@@ -15,6 +15,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -376,7 +377,7 @@ def promised_lines(posts, comments, now=None):
     out = ["", "## Steps you said you would add, not on the board (%d)" % len(rows),
            "(add each with `kit.py step new`, or say under it that it was dropped and why)"]
     for r in rows[-10:]:
-        out.append("- %s, %s (%s): \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], r.get("who") or "?", K("_short")(r["said"], 160)))
+        out.append("- %s, %s (%s): \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], r.get("who") or "?", _index._short(r["said"], 160)))
     return out
 
 

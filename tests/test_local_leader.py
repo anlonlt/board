@@ -87,8 +87,8 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         self.kit._compact._load_board_docs = lambda m, db_path=None: ({}, {})
         self.kit._all_posts = lambda db_path=None: {}
-        self.kit.resume = lambda *a, **kw: "# Resume\n"
-        self.kit._attached_boards = lambda: ([], [])
+        self.kit._index.resume = lambda *a, **kw: "# Resume\n"
+        self.kit._index._attached_boards = lambda: ([], [])
         self.kit._queue_order.stale_handover_lines = lambda p, c: []
         self.kit._resume_delta.alarm_lines = lambda: ([], [])
         self.kit._artifact.web_env_state = lambda p, c: ("", "")
@@ -169,8 +169,8 @@ def _stub_resume(kit, posts=None):
     """resume_role's other sections, stubbed: the lease lines are what these tests read."""
     kit._compact._load_board_docs = lambda m, db_path=None: (dict(posts or {}), {})
     kit._all_posts = lambda db_path=None: dict(posts or {})
-    kit.resume = lambda *a, **kw: "# Resume\n"
-    kit._attached_boards = lambda: ([], [])
+    kit._index.resume = lambda *a, **kw: "# Resume\n"
+    kit._index._attached_boards = lambda: ([], [])
     for name in ("stale_handover_lines", "land_lines", "split_lines", "train_lines", "inherit_lines", "unreached_lines"):
         setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
     kit._resume_delta.alarm_lines = lambda: ([], [])

@@ -27,6 +27,7 @@ from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
+from kitcore import index as _index
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -189,8 +190,8 @@ def checklist_text(p):
     c = checklist(p)
     if not c:
         return ""
-    return "checklist %d/%d done%s%s" % (c["done"], c["of"], (" · doing: %s" % K("_short")(c["doing"], 70)) if c["doing"] else "",
-                                          (" · next: %s" % K("_short")(c["next"], 70)) if c["next"] else "")
+    return "checklist %d/%d done%s%s" % (c["done"], c["of"], (" · doing: %s" % _index._short(c["doing"], 70)) if c["doing"] else "",
+                                          (" · next: %s" % _index._short(c["next"], 70)) if c["next"] else "")
 
 
 def continue_text(p, branch):
@@ -213,7 +214,7 @@ def waits_on_owner(pid, p, posts=None):
         return "its column is %s" % p.get("column")
     st = _state.parse_status(p).raw
     if WAIT_RE.search(st) or p.get("waits_on_owner"):
-        return "its status: %s" % K("_short")(st or "waits_on_owner", 60)
+        return "its status: %s" % _index._short(st or "waits_on_owner", 60)
     part = str(p.get("part") or "")
     for qid, q in (posts or {}).items():
         if qid == pid or not isinstance(q, dict) or q.get("column") != "question" or _state.post_state(q) != "you" or q.get("removed"):
@@ -330,7 +331,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         return {"ok": False, "post": pid, "error": "no post %s on this board%s, nor on an attached board (%s), nor in the "
                 "Artifact's files (.kit/run/artifact/in/repos/<id>/posts): read it with %s `get` (that post, "
                 "`out_dir` .kit/run/artifact/in), then launch again" % (pid, (" (no local board at %s)" % url) if d.get("_error") else "",
-                                              ", ".join(K("_attached_ids")()) or "none attached", _board_store.WRITE_TOOL)}
+                                              ", ".join(_index._attached_ids()) or "none attached", _board_store.WRITE_TOOL)}
     if not runner and session_id:
         runner = "claude-web" if str(session_id).startswith("session_") else str(post.get("runner") or "")
     part = str(post.get("part") or pid)
@@ -340,7 +341,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
         rows = [(q, dd) for q, dd in _board_facts.train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
                 and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
-        bad = K("differs_problem")(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
+        bad = _index.differs_problem(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:
             return {"ok": False, "post": pid, "part": part, "error": "--differs refused (missing: %s). Accepted: a sentence "
                     "that names an earlier step of train %s by its part (%s), or one that starts \"None of them\"; nothing "
@@ -442,7 +443,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if sync.get("error"):
                 return dict(out, ok=False, error=sync["error"])
             out["prompt_sync"] = sync
-        why = _checkout._prompt_problem(rel) or K("circle_gate")(lp, pid, post, os.path.join(K("ROOT"), rel))
+        why = _checkout._prompt_problem(rel) or _index.circle_gate(lp, pid, post, os.path.join(K("ROOT"), rel))
         if why:
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded

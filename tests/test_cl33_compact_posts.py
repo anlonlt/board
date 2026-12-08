@@ -115,11 +115,11 @@ class O54Gaps(unittest.TestCase):
         for pid, v in questions(b).items():
             self.assertNotIn(v.get("part"), ("app", "sync", "orchestrator"))
             self.assertFalse(v.get("train"), v)
-            self.assertEqual(self.kit._train_key(pid, v), "")
+            self.assertEqual(self.kit._index._train_key(pid, v), "")
         # resume: an app question no longer 'blocks' every post with the word app in it
         posts = dict(b.docs)
         posts["HL5-x"] = {"part": "HL5", "column": "info", "status": "in progress", "title": "the app screen"}
-        out = "\n".join(self.kit._resume_extras(posts, {}))
+        out = "\n".join(self.kit._index._resume_extras(posts, {}))
         self.assertNotIn("blocks HL5", out)
 
     def test_post_keeps_the_point_date(self):
@@ -233,7 +233,7 @@ class O54Gaps(unittest.TestCase):
         self.kit._compact.compact_memory(root_dir=self.d, board=b)   # not a git repo: no blame date
         for pid, v in questions(b).items():
             self.assertTrue(v.get("date_unknown"), v)
-        out = "\n".join(self.kit._resume_extras(dict(b.docs), {}))
+        out = "\n".join(self.kit._index._resume_extras(dict(b.docs), {}))
         self.assertIn("date unknown", out)
         self.assertNotIn("0min old", out)
 
@@ -445,7 +445,7 @@ class O54FourthCheck(unittest.TestCase):
 
     def test_resume_names_an_aw_post_once(self):
         self.kit._compact.compact_memory(root_dir=self.d, board=self.board)
-        out = "\n".join(self.kit._resume_extras(dict(self.board.docs), {}))
+        out = "\n".join(self.kit._index._resume_extras(dict(self.board.docs), {}))
         self.assertNotRegex(out, r"- (aw-[\w-]+) `\1`")
         self.assertIn("`aw-", out)
 

@@ -506,7 +506,7 @@ class ResumeMatrix(unittest.TestCase):
                     mock.patch.object(self.kit, "_kit_config", return_value=self.cfg), \
                     mock.patch.object(self.kit, "_art_dir", return_value=str(self.root / "art")), \
                     mock.patch.object(self.kit._board_facts, "_alive_sessions", return_value=set()) as m_alive, \
-                    mock.patch.object(self.kit, "_attached_boards", return_value=([], [])), \
+                    mock.patch.object(self.kit._index, "_attached_boards", return_value=([], [])), \
                     mock.patch.object(self.kit._resume_cmd, "take_step_branch", return_value=[]), \
                     mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):
                 self.assertEqual(self.kit._platform(), pl)
@@ -514,7 +514,7 @@ class ResumeMatrix(unittest.TestCase):
                 stale = self.kit._artifact.stale_copy()
                 self.assertEqual("not read in this container" in stale, self.kit.PLATFORM_RULES["stale_gate"][pl], (pl, stale))
                 # 2. resume() footer & alive check match PLATFORM_RULES['task_list'] and ['alive_check']
-                res = self.kit.resume(str(self.root / "m"), db_path=self.db)
+                res = self.kit._index.resume(str(self.root / "m"), db_path=self.db)
                 self.assertEqual(m_alive.called, self.kit.PLATFORM_RULES["alive_check"][pl] == "claude_agents", pl)
                 tlist = self.kit.PLATFORM_RULES["task_list"][pl]
                 self.assertEqual("TaskCreate" in res, tlist == "claude_tasks", (pl, res))

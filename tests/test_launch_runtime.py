@@ -326,7 +326,7 @@ class Runtime(Base):
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
         self.assertNotIn("invoke_subagent", r["launch"])
         self.assertNotIn("step prompt", r["launch"])
-        res_txt = k.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"), cli="agy")
+        res_txt = k._index.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"), cli="agy")
         self.assertIn("python3 -I .kit/kit.py launch <post> --continue", res_txt)
         self.assertNotIn('continue it with `invoke_subagent(..., Workspace="share")`', res_txt)
 
@@ -343,7 +343,7 @@ class Runtime(Base):
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
         self.assertNotIn("claude --bg", r["launch"])
         self.assertNotIn("invoke_subagent", r["launch"])
-        res_txt = k.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"))
+        res_txt = k._index.resume(str(self.tmp), db_path=str(self.board_dir / "board.db"))
         self.assertIn("python3 -I .kit/kit.py launch <post> --continue", res_txt)
         self.assertNotIn('continue it with `invoke_subagent(..., Workspace="share")`', res_txt)
 
