@@ -1,5 +1,20 @@
-"""kit.py, piece doctor (P3.4 option A): doctor; the queue cards; awaits points and the memory checker. Run by kit.py
-in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.doctor: kit.py doctor (install, hooks, conflicts, forks, sync health), the queue cards, the awaits points and the
+memory checker (P3.4b: a piece of kit.py made a real module; names of kit.py and its pieces are read through landing.K(),
+so a test's patch of kit.<name> is seen)."""
+import glob
+import hashlib
+import importlib
+import json
+import os
+import re
+import shutil
+import sqlite3
+import sys
+from kitcore import common as _common
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 def _is_kit_source_repo(root):
     return os.path.isfile(os.path.join(root, "install.py")) and os.path.isdir(os.path.join(root, "kit", "hooks"))
 
@@ -69,7 +84,7 @@ def _doctor_hook_parity(root, issues, lines, fix=False):
         c_files = {f for f in os.listdir(c_dir) if f.endswith(".py") and f != "test_hooks.py"}
         a_files = {f for f in os.listdir(a_dir) if f.endswith(".py") and f != "test_hooks.py"}
         drifted, fixed = [], []
-        manifest = _manifest(root)
+        manifest = K("_manifest")(root)
         for f in sorted(c_files | a_files):
             cp, ap = os.path.join(c_dir, f), os.path.join(a_dir, f)
             if not os.path.isfile(cp) or not os.path.isfile(ap):
@@ -144,7 +159,7 @@ def _doctor_conflicts(root, issues, lines):
             issues.append("overlapping legacy hooks alongside kit hooks: %s" % "; ".join(overlaps))
     _doctor_forks(root, issues, lines)
     # Archived awaits file still referenced by custom hooks/skills (the kit's own files, in its manifest, are not)
-    manifest = _manifest(root)
+    manifest = K("_manifest")(root)
     for mrel in (".story", os.path.join(".board", "memory")):
         arch = glob.glob(os.path.join(root, mrel, "archive", "awaits*.md"))
         live = glob.glob(os.path.join(root, mrel, "awaits*.md"))
@@ -234,7 +249,7 @@ def _doctor_portfolio_and_sync(root, issues, lines, fix=False):
 
 def doctor(m, db_path=None, fix=False, root=None):
     """Verify SQLite integrity, mirror worktree health, blobs, hook parity, legacy conflicts, and sync health."""
-    root = os.path.abspath(root or ROOT)
+    root = os.path.abspath(root or K("ROOT"))
     issues = []
     lines = []
     db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
@@ -265,43 +280,43 @@ def doctor(m, db_path=None, fix=False, root=None):
         lines.append("db: not found at %s" % db)
     if os.path.exists(os.path.join(m, ".git")):
         br = _common.git("symbolic-ref", "--short", "HEAD", cwd=m).stdout.strip()
-        st = read_state(m)
+        st = K("read_state")(m)
         last = st.get("last_sync") or "(never)"
         lines.append("mirror: %s (branch %s, last_sync %s)" % (m, br or "?", last))
-        if br != BRANCH:
-            issues.append("mirror branch is %r, expected %r" % (br, BRANCH))
+        if br != K("BRANCH"):
+            issues.append("mirror branch is %r, expected %r" % (br, K("BRANCH")))
     else:
         lines.append("mirror: not initialized at %s (run: python3 -I .kit/kit.py init)" % m)
-    need, has = add_repo_allowed(root)
+    need, has = K("add_repo_allowed")(root)
     if need:
         if not has and fix:
             s_path = os.path.join(root, ".claude", "settings.json")
             s = _read_json_file(s_path)
             allow = s.setdefault("permissions", {}).setdefault("allow", [])
-            if ADD_REPO_RULE not in allow:
-                allow.append(ADD_REPO_RULE)
+            if K("ADD_REPO_RULE") not in allow:
+                allow.append(K("ADD_REPO_RULE"))
             os.makedirs(os.path.dirname(s_path), exist_ok=True)
             with open(s_path, "w", encoding="utf-8") as fh:
                 json.dump(s, fh, indent=2, ensure_ascii=False)
                 fh.write("\n")
             has = True
-            lines.append("add_repo: FIXED (added %s to .claude/settings.json)" % ADD_REPO_RULE)
+            lines.append("add_repo: FIXED (added %s to .claude/settings.json)" % K("ADD_REPO_RULE"))
         else:
             lines.append("add_repo: %s" % ("allowed" if has else "NOT allowed in .claude/settings.json permissions.allow"))
         if not has:
             issues.append("%s missing from .claude/settings.json permissions.allow: web sessions cannot attach repos "
-                          "(install.py --update or `kit.py doctor --fix` adds it; start a new session after)" % ADD_REPO_RULE)
+                          "(install.py --update or `kit.py doctor --fix` adds it; start a new session after)" % K("ADD_REPO_RULE"))
     _doctor_hook_parity(root, issues, lines, fix=fix)
     _doctor_conflicts(root, issues, lines)
     _doctor_portfolio_and_sync(root, issues, lines, fix=fix)
-    lines += git_copy_lines(m, db_path, root)
+    lines += K("git_copy_lines")(m, db_path, root)
     _doctor_prompts(root, issues, lines, db_path)
-    g = _post_gate()
-    if g and root == os.path.abspath(ROOT):
-        k = _kit_config().get("kit") or {}
+    g = K("_post_gate")()
+    if g and root == os.path.abspath(K("ROOT")):
+        k = K("_kit_config")().get("kit") or {}
         skipped = str(k.get("survey") or "").startswith("skipped")
-        lines.append("autonomy: %s%s" % (g.autonomy(_kit_config()), " (the default: step 0 was skipped, nobody chose it; `install.py . --update "
-                     "--autonomy full_auto|balanced|gated`)" if skipped and g.autonomy(_kit_config()) == "balanced" else ""))
+        lines.append("autonomy: %s%s" % (g.autonomy(K("_kit_config")()), " (the default: step 0 was skipped, nobody chose it; `install.py . --update "
+                     "--autonomy full_auto|balanced|gated`)" if skipped and g.autonomy(K("_kit_config")()) == "balanced" else ""))
     lines.append("doctor: %s" % ("OK" if not issues else ("%d issue(s): %s" % (len(issues), "; ".join(issues)))))
     return "\n".join(lines), (1 if issues else 0)
 
@@ -310,14 +325,14 @@ def _doctor_prompts(root, issues, lines, db_path=None):
     """CL54: a prompt file that says a task its post does not: an issue for an open step (its next launch would tell the
     part something else), a line for a finished one (history: what it was told then)."""
     try:
-        posts = _all_posts(db_path)
+        posts = K("_all_posts")(db_path)
     except Exception:
         return
     open_, old = [], 0
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("task") or "").strip():
             continue
-        why = prompt_drift(pid, p, root=root)
+        why = K("prompt_drift")(pid, p, root=root)
         if not why:
             continue
         if _state.post_state(p) in ("idle", "running"):
@@ -360,19 +375,19 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
     rf = (runner or "").strip().lower()
     ff = (for_owner or "").strip().lower()
     posts = {}
-    db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     has_local_db = os.path.isfile(db)
     has_mirror_dir = bool(m) and os.path.isdir(os.path.join(m, "board", "posts"))
     # In a worktree with no local board.db and no checked-out mirror dir, prefer the live board server when reachable,
     # then fall back to _load_board_docs (which reads local SQLite -> mirror worktree -> git board-mirror).
-    if db_path is None and not has_local_db and not has_mirror_dir and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
+    if db_path is None and not has_local_db and not has_mirror_dir and os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")):
         try:
-            r = _board_request(_resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=5000", token=_resolve_board_token(None))
+            r = K("_board_request")(K("_resolve_board_url")(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")), "db/posts?limit=5000", token=K("_resolve_board_token")(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or [] if not str(d.get("id") or "").startswith("_")}
         except Exception:
             posts = {}
     if not posts:
-        loaded_posts, _ = _load_board_docs(m, db_path=db_path)
+        loaded_posts, _ = K("_load_board_docs")(m, db_path=db_path)
         posts = {did: doc for did, doc in loaded_posts.items() if not str(did).startswith("_")}
         trains_doc = loaded_posts.get("_trains")
     else:
@@ -399,11 +414,11 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
             continue
         prio = int(d.get("priority") or 3)
         col = str(d.get("column") or "todo")
-        st = str(d.get("status") or "").strip()
+        st = _state.parse_status(d).raw          # B3: status through state.py (the raw text, shown)
         train = str(d.get("train") or "").strip()
         part = str(d.get("part") or "").strip()
         rows.append((prio, pid, pr, pf, col, st, train, part, str(d.get("title") or "(untitled)"), str(d.get("body") or ""),
-                     step_where(d) if pr else ""))
+                     K("step_where")(d) if pr else ""))
     rows.sort(key=lambda x: (x[0], x[1]))
     if not rows:
         who = ("runner=%s" % runner if runner else "") + (" for=%s" % for_owner if for_owner else "")

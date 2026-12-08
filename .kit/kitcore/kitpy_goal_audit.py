@@ -16,7 +16,7 @@ def goal_case_required(root=None):
     path = os.path.join(root or ROOT, ".kit", "config.json")
     if not os.path.isfile(path):
         return False
-    return str(((_read_json_file(path) or {}).get("kit") or {}).get("goal_case", "required")).strip().lower() != "off"
+    return str(((_doctor._read_json_file(path) or {}).get("kit") or {}).get("goal_case", "required")).strip().lower() != "off"
 REAL_PLACES = (".kit/board_data/", ".kit/run/artifact/", ".board/")   # the board's own copies: real, though not in git
 NOT_DATA = (".kit/config.json", ".kit/board_data/token", ".git/")   # what every kit call reads: plumbing, never his data
 NOT_DATA_EXT = (".py", ".pyc", ".js", ".sh")                         # code: running it is not reading data
@@ -340,7 +340,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
             try:
                 r = subprocess.run([sys.executable, "-I", probe, root, out] + ["%s::%s" % t for t in tests], capture_output=True,
                                    text=True, timeout=timeout, cwd=root)
-                seen = _read_json_file(out) or {}
+                seen = _doctor._read_json_file(out) or {}
                 tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
             except (OSError, subprocess.SubprocessError) as e:
                 seen, tail = {}, [str(e)]

@@ -94,7 +94,7 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
     runner = str(p.get("runner") or "").strip().lower()
     if runner not in LAUNCH_RUNNERS:
         return "it is %s's: its card, not a session to launch (`runner`)" % runner
-    person, busy = post_person(p), str(p.get("working_by") or "").strip()
+    person, busy = _doctor.post_person(p), str(p.get("working_by") or "").strip()
     if me:
         if busy and busy != me:
             return "@%s is working on it (`working_by`)" % busy

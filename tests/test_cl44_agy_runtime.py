@@ -94,7 +94,7 @@ class Bug2EmptyBoardDbAndFailedBind(unittest.TestCase):
                 posts, comments = kit._load_board_docs(str(mirror))
                 self.assertIn("p1", posts)
                 self.assertEqual(posts["p1"]["title"], "From mirror")
-                q = kit.queue_cards(str(mirror), runner="agy")
+                q = kit._doctor.queue_cards(str(mirror), runner="agy")
                 self.assertIn("p1", q)
                 self.assertIn("@agy", q)
             finally:
@@ -146,14 +146,14 @@ class Bug3WorktreeMcpQueueAndOfflineInbox(unittest.TestCase):
                 con.execute("INSERT INTO docs VALUES ('posts', ?, 1, ?, '')", (did, json.dumps(doc)))
             con.commit()
             con.close()
-            q = kit.queue_cards(str(p / "no-mirror"), runner="agy", db_path=str(db))
+            q = kit._doctor.queue_cards(str(p / "no-mirror"), runner="agy", db_path=str(db))
             self.assertNotIn("cl43-done", q)
             self.assertIn("cl44-wip", q)
             self.assertIn("cl45-plan", q)
             self.assertIn("[info/in progress]", q)
             self.assertIn("[info/planned]", q)
             # unblocked_only: CL43 (status=complete, column=info) unblocks CL44, while CL44 (in progress) blocks CL45
-            q_unb = kit.queue_cards(str(p / "no-mirror"), runner="agy", db_path=str(db), unblocked_only=True)
+            q_unb = kit._doctor.queue_cards(str(p / "no-mirror"), runner="agy", db_path=str(db), unblocked_only=True)
             self.assertIn("cl44-wip", q_unb)
             self.assertNotIn("cl45-plan", q_unb)
 

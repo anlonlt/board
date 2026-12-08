@@ -47,7 +47,7 @@ def _await_point(lines, mem_rel, fname, today, since=None):
     The workstream is a field, never the part or train: as a part it made pseudo-trains and false 'blocks' (O54)."""
     import hashlib
     s = " ".join(x.strip() for x in lines)
-    m = _AWAIT_POINT.match(s)
+    m = _doctor._AWAIT_POINT.match(s)
     ws = m.group(1).strip() if m else ""
     rest = s[m.end():].strip() if m else s[2:].strip()
     md = _DEFAULT.search(rest)
@@ -284,7 +284,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
     to_move = []  # (kind, file name, summary)
     points = []  # (awaits file, point lines)
     for n in names:
-        blocks = _awaits_points(read(os.path.join(mdir, n)))
+        blocks = _doctor._awaits_points(read(os.path.join(mdir, n)))
         pts = [b for b in blocks if b[0] is not False]
         n_points += len(pts)
         for b in pts:
@@ -376,10 +376,10 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
             if not fn.endswith(".md") or fn == "orchestrator.md":
                 continue
             ws, text = fn[:-3], read(os.path.join(state_dir, fn))
-            step = _next_step(text)
+            step = _doctor._next_step(text)
             if open_points.get(ws):
                 kept_states.append("  - state/%s: %d open awaits point(s)" % (fn, open_points[ws]))
-            elif not _settled(step):
+            elif not _doctor._settled(step):
                 kept_states.append("  - state/%s: next step not settled (%s)" % (fn, (step or "none written")[:70]))
             else:
                 to_move.append(("state", fn, (text.splitlines() or [fn])[0].strip()))
@@ -461,9 +461,9 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
     # Check the plan on a shadow copy: the real tree is touched only once the checker is green
     tmp = tempfile.mkdtemp(prefix="kit-compact-")
     try:
-        _shadow_tree(base, rel_m, tmp)
-        _apply_compaction(os.path.join(tmp, rel_m), ops)
-        cmd = _memory_checker(base, cfg_kit, tmp)
+        _doctor._shadow_tree(base, rel_m, tmp)
+        _doctor._apply_compaction(os.path.join(tmp, rel_m), ops)
+        cmd = _doctor._memory_checker(base, cfg_kit, tmp)
         if cmd:
             try:
                 r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True, timeout=300)
@@ -495,7 +495,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
             return ("compact: %d post(s) or comment(s) are in the board's local copy, not yet on the Artifact; nothing archived. Send "
                     "them: %s; then `kit.py compact` again." % (len(unsent), board.push_hint() or "kit.py artifact post <id>")
                     ) + tail
-    _apply_compaction(mdir, ops)
+    _doctor._apply_compaction(mdir, ops)
     return "compact: archived %d file(s) into %s (updated archive/digest.md)\n%s" % (
         len(to_move), os.path.relpath(os.path.join(mdir, "archive"), base), check) + tail
 

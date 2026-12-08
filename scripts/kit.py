@@ -114,6 +114,7 @@ from kitcore import welcome as _welcome  # noqa: E402
 from kitcore import review as _review  # noqa: E402
 from kitcore import landing as _landing_core  # noqa: E402
 from kitcore import cli as _cli  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import doctor as _doctor  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -143,7 +144,6 @@ PIECES = (
     "board_git",
     "artifact",
     "sessions",
-    "doctor",
     "compact",
     "posts",
     "redo",
@@ -169,7 +169,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

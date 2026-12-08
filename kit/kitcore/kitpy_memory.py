@@ -80,7 +80,7 @@ def memory_replace(winner, loser):
         while section and not section[-1].strip():
             section.pop()
         section.insert(1, "replaced_by: %s" % winner)
-        installed = os.path.normpath(p) == os.path.normpath(os.path.join(ROOT, ".kit", "lessons.md")) and not _is_kit_source_repo(ROOT)
+        installed = os.path.normpath(p) == os.path.normpath(os.path.join(ROOT, ".kit", "lessons.md")) and not _doctor._is_kit_source_repo(ROOT)
         rest = lines[:i] + lines[j:]
         if not installed and not any(l.strip() for l in rest) and \
                 os.path.realpath(p).startswith(os.path.realpath(_resolve_memory_dir()) + os.sep):
@@ -150,7 +150,7 @@ def _guide_paths():
     ps = glob.glob(os.path.join(ROOT, "*.md"))
     ps += [p for p in glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)
            if os.sep + "prompts" + os.sep not in p and os.sep + "posts" + os.sep not in p]
-    kit_dir = os.path.join(ROOT, "kit") if _is_kit_source_repo(ROOT) else os.path.join(ROOT, ".kit")
+    kit_dir = os.path.join(ROOT, "kit") if _doctor._is_kit_source_repo(ROOT) else os.path.join(ROOT, ".kit")
     ps += glob.glob(os.path.join(kit_dir, "*.md")) + glob.glob(os.path.join(kit_dir, "skills", "**", "*.md"), recursive=True)
     mdir = _resolve_memory_dir()
     ps += [p for p in glob.glob(os.path.join(mdir, "**", "*.md"), recursive=True) if os.sep + "archive" + os.sep not in p]

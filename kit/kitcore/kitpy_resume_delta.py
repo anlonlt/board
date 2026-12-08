@@ -330,7 +330,7 @@ def _touches(globs, files):
 
 def _attaches_repos():
     """This project works on another repo too (one is attached), or it is the kit's own."""
-    return bool(_is_kit_source_repo(ROOT) or _kit_config().get("portfolio") or os.path.isdir(os.path.join(ROOT, ".kit", "attached")))
+    return bool(_doctor._is_kit_source_repo(ROOT) or _kit_config().get("portfolio") or os.path.isdir(os.path.join(ROOT, ".kit", "attached")))
 
 
 def lessons_for(role, files=None):

@@ -225,7 +225,7 @@ def main(argv=None):
         print(out)
         return rc
     if a.cmd == "doctor":
-        out, rc = doctor(m, db_path=a.db, fix=a.fix)
+        out, rc = _doctor.doctor(m, db_path=a.db, fix=a.fix)
         print(out)
         return rc
     if a.cmd == "ledger":
@@ -354,11 +354,11 @@ def main(argv=None):
             print(queue_text(posts), end="")
             if fl:
                 print("\n".join(fl))
-            qcards = queue_cards(m, db_path=a.db, unblocked_only=a.unblocked)
+            qcards = _doctor.queue_cards(m, db_path=a.db, unblocked_only=a.unblocked)
             if not qcards.endswith(": 0 open cards"):
                 print("\n# Cards for a runner or a person\n" + qcards)
             return 0
-        print(queue_cards(m, runner=a.runner, for_owner=a.for_owner, db_path=a.db, unblocked_only=a.unblocked))
+        print(_doctor.queue_cards(m, runner=a.runner, for_owner=a.for_owner, db_path=a.db, unblocked_only=a.unblocked))
         return 0
     if a.cmd == "search":
         print(search_all(a.query, db_path=a.db, limit=a.limit))

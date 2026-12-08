@@ -108,9 +108,9 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.d)
         self.applied = []
-        real = getattr(self.kit, "_apply_compaction", None)
+        real = getattr(self.kit._doctor, "_apply_compaction", None)
         if real:
-            self.kit._apply_compaction = lambda mdir, ops: (self.applied.append(mdir), real(mdir, ops))
+            self.kit._doctor._apply_compaction = lambda mdir, ops: (self.applied.append(mdir), real(mdir, ops))
         else:  # an older kit: any move it makes counts as touching the tree
             real_replace = self.kit.os.replace
             self.kit.os.replace = lambda a, b: (self.applied.append(a), real_replace(a, b))

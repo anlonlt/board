@@ -90,13 +90,13 @@ class PromptFromPost(TL.Base):
         self.assertIn("docs/prompts/cl99-launch-me.md says a task its post cl99-launch-me does not", why)
         issues, lines = [], []
         k._all_posts = lambda db_path=None: {"cl99-launch-me": post}
-        k._doctor_prompts(str(repo), issues, lines)
+        k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("prompt differs from its post", issues[0])
         # a finished step is history: a line, never an issue
         k._all_posts = lambda db_path=None: {"cl99-launch-me": dict(post, status="complete", column="done")}
         issues, lines = [], []
-        k._doctor_prompts(str(repo), issues, lines)
+        k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(issues, [])
         self.assertIn("1 finished step(s)", lines[-1])
 
@@ -137,7 +137,7 @@ class PromptFromPost(TL.Base):
         self.local("posts/r9-by-hand", {"title": "Run it by hand", "part": "R9", "train": "cli", "runner": "antigravity",
                                         "column": "todo", "status": "planned", "work_branch": "feat/x", "repo": "anlonlt/board",
                                         "created_at": "2026-11-27T00:00:00Z"})
-        out = k.queue_cards(None, runner="antigravity")
+        out = k._doctor.queue_cards(None, runner="antigravity")
         self.assertIn("r9-by-hand", out)
         self.assertIn("    where: Repo anlonlt/board, branch `feat/x`: `git clone -b feat/x https://github.com/anlonlt/board", out)
 

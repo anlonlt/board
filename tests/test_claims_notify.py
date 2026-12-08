@@ -213,8 +213,8 @@ class Person(unittest.TestCase):
         js = (ROOT / "kit/board/shim.js").read_text(encoding="utf-8")
         self.assertIn('data: { for: sel.value, assignee: "", assigned_to: "" }', js)
         self.assertNotIn("data: { assigned_to:", js)
-        self.assertEqual(kit.post_person({"assigned_to": "alex"}), "alex")
-        self.assertEqual(kit.post_person({"for": "", "assignee": "", "assigned_to": ""}), "")
+        self.assertEqual(kit._doctor.post_person({"assigned_to": "alex"}), "alex")
+        self.assertEqual(kit._doctor.post_person({"for": "", "assignee": "", "assigned_to": ""}), "")
 
     def test_a_finished_post_is_nobodys_current_work(self):
         new, _, err = gate.check_post("P1", {"status": "done"}, {"column": "info", "status": "in progress", "working_by": "alex"})

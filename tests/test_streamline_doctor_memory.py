@@ -328,7 +328,7 @@ class ExtendedDoctor(unittest.TestCase):
         art_out.mkdir(parents=True)
         (art_out / "batch-001.json").write_text("{}")
 
-        out, rc = kit.doctor(str(self.base / "no-mirror"), root=str(self.proj))
+        out, rc = kit._doctor.doctor(str(self.base / "no-mirror"), root=str(self.proj))
         self.assertEqual(rc, 1)
         self.assertIn("hook drift", out)
         self.assertIn("unwired kit guard", out)
@@ -339,7 +339,7 @@ class ExtendedDoctor(unittest.TestCase):
         self.assertIn("missing from .claude/settings.json permissions.allow", out)
 
         # Now run doctor --fix: add_repo, hook drift, and sibling portfolio path are repaired
-        out_fix, _ = kit.doctor(str(self.base / "no-mirror"), fix=True, root=str(self.proj))
+        out_fix, _ = kit._doctor.doctor(str(self.base / "no-mirror"), fix=True, root=str(self.proj))
         self.assertIn("add_repo: FIXED", out_fix)
         self.assertIn("hooks parity: FIXED", out_fix)
         self.assertIn("portfolio: FIXED", out_fix)
@@ -362,7 +362,7 @@ class ExtendedDoctor(unittest.TestCase):
         (self.proj / ".claude" / "settings.json").write_text("{ not json")
         (self.proj / ".kit" / "config.json").write_text(json.dumps({     # an attached repo: add_repo is needed
             "project": "P", "portfolio": [{"name": "o", "path": str(self.base), "github": "o/o"}]}))
-        out, _ = kit.doctor(str(self.base / "no-mirror"), fix=True, root=str(self.proj))
+        out, _ = kit._doctor.doctor(str(self.base / "no-mirror"), fix=True, root=str(self.proj))
         self.assertIn("NOT FIXED 1 file(s) (kit_memory_jit.py)", out)
         self.assertEqual((c.read_text(), a.read_text()), ("# his change\n", "# another\n"))
         self.assertFalse((self.proj / ".agents" / "hooks" / "kit" / "kit_mine.py").exists())

@@ -376,7 +376,7 @@ class Install(unittest.TestCase):
 
         def doctor():
             issues, lines = [], []
-            kit._doctor_hook_parity(str(self.t), issues, lines)
+            kit._doctor._doctor_hook_parity(str(self.t), issues, lines)
             return "; ".join(issues)
         self.assertEqual(doctor(), "")
         s = self.settings()

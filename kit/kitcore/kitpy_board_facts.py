@@ -66,7 +66,7 @@ def _manifest(root):
                 return mod.load(root)
             except Exception:  # noqa: BLE001
                 break
-    return _read_json_file(os.path.join(root, ".kit", "manifest.json"))
+    return _doctor._read_json_file(os.path.join(root, ".kit", "manifest.json"))
 
 
 def reviewed(pid, verdict, review_id, commit=None):
