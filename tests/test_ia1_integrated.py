@@ -99,7 +99,7 @@ class Fixture(unittest.TestCase):
         self.addCleanup(self.r.close)
 
     def state(self, p):
-        return kit.integration_state(p, "HEAD", root=self.r.w)
+        return kit._board_facts.integration_state(p, "HEAD", root=self.r.w)
 
 
 class I1BranchWork(Fixture):
@@ -149,12 +149,12 @@ class I3SaidWhy(Fixture):
         self.assertEqual(self.state({"part": "S3", "integrated": {"state": "missing", "why": " "}})["state"], "left out")
         with mock.patch.object(kit, "_all_posts", return_value={"p": {"part": "S3"}}), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("refused before any write")):
-            ok, txt = kit.integrated_write("p", "IA1", "missing", why="")
+            ok, txt = kit._board_facts.integrated_write("p", "IA1", "missing", why="")
             self.assertFalse(ok)
             self.assertIn("says why", txt)
-            ok, txt = kit.integrated_write("p", "IA1", "on the trunk", commit="0" * 40)
+            ok, txt = kit._board_facts.integrated_write("p", "IA1", "on the trunk", commit="0" * 40)
             self.assertFalse(ok)
-            ok, txt = kit.integrated_write("p", "IA1", "gone", why="x")
+            ok, txt = kit._board_facts.integrated_write("p", "IA1", "gone", why="x")
             self.assertFalse(ok)
 
 
@@ -173,7 +173,7 @@ class I4OldBranch(unittest.TestCase):
             self.skipTest("origin/lw1 is not fetched here (landed and dropped)")
         self.assertEqual(git(ROOT, "rev-list", "--count", tip, "^HEAD").stdout.strip(), "0")
         p = {"part": "LW1", "branch": "lw1", "landed": tip}
-        self.assertEqual(kit.integration_state(p, "HEAD", root=ROOT)["state"], "on the trunk")
+        self.assertEqual(kit._board_facts.integration_state(p, "HEAD", root=ROOT)["state"], "on the trunk")
 
 
 class I6Goal(unittest.TestCase):
@@ -184,7 +184,7 @@ class I6Goal(unittest.TestCase):
         present = [p for p in ALL if p in posts]
         if not present:
             self.skipTest("no local copy of the live board here")
-        rows = kit.integration_report(present, posts, "HEAD", root=ROOT)
+        rows = kit._board_facts.integration_report(present, posts, "HEAD", root=ROOT)
         self.assertEqual([(r["post"], r["why"]) for r in rows if r["state"] == "left out"], [])
         by = {r["post"]: r for r in rows}
         for pid in set(AHEAD) & set(present):                    # each integrated by its own commit, never its old landing

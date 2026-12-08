@@ -15,6 +15,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
+from kitcore import board_facts as _board_facts
 
 
 def _is_kit_source_repo(root):
@@ -86,7 +87,7 @@ def _doctor_hook_parity(root, issues, lines, fix=False):
         c_files = {f for f in os.listdir(c_dir) if f.endswith(".py") and f != "test_hooks.py"}
         a_files = {f for f in os.listdir(a_dir) if f.endswith(".py") and f != "test_hooks.py"}
         drifted, fixed = [], []
-        manifest = K("_manifest")(root)
+        manifest = _board_facts._manifest(root)
         for f in sorted(c_files | a_files):
             cp, ap = os.path.join(c_dir, f), os.path.join(a_dir, f)
             if not os.path.isfile(cp) or not os.path.isfile(ap):
@@ -161,7 +162,7 @@ def _doctor_conflicts(root, issues, lines):
             issues.append("overlapping legacy hooks alongside kit hooks: %s" % "; ".join(overlaps))
     _doctor_forks(root, issues, lines)
     # Archived awaits file still referenced by custom hooks/skills (the kit's own files, in its manifest, are not)
-    manifest = K("_manifest")(root)
+    manifest = _board_facts._manifest(root)
     for mrel in (".story", os.path.join(".board", "memory")):
         arch = glob.glob(os.path.join(root, mrel, "archive", "awaits*.md"))
         live = glob.glob(os.path.join(root, mrel, "awaits*.md"))

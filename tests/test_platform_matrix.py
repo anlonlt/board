@@ -505,7 +505,7 @@ class ResumeMatrix(unittest.TestCase):
             with self.subTest(pl), fake_platform(self.kit, env, ancestor=anc), \
                     mock.patch.object(self.kit, "_kit_config", return_value=self.cfg), \
                     mock.patch.object(self.kit, "_art_dir", return_value=str(self.root / "art")), \
-                    mock.patch.object(self.kit, "_alive_sessions", return_value=set()) as m_alive, \
+                    mock.patch.object(self.kit._board_facts, "_alive_sessions", return_value=set()) as m_alive, \
                     mock.patch.object(self.kit, "_attached_boards", return_value=([], [])), \
                     mock.patch.object(self.kit._resume_cmd, "take_step_branch", return_value=[]), \
                     mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):

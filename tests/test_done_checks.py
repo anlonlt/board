@@ -160,7 +160,7 @@ class F40RefusalsCounted(Stubbed):
 
     def test_F40_a_refused_land_is_counted_by_its_kind(self):
         got = []
-        with mock.patch.object(kit, "_landing", lambda *a: (1, "land p3-x: NOT LANDED: conflict with main in a.txt")), \
+        with mock.patch.object(kit._board_facts, "_landing", lambda *a: (1, "land p3-x: NOT LANDED: conflict with main in a.txt")), \
                 mock.patch.object(kit, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
                 mock.patch.object(kit._resume_delta, "design_gate", lambda cmd: ""), \
                 mock.patch.object(kit._config_sync, "_startup_guard", lambda a, m: 0), \

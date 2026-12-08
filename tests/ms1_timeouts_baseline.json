@@ -26,7 +26,7 @@
  "kit/kitcore/form.py": 1,
  "kit/kitcore/goal_audit.py": 3,
  "kit/kitcore/kitpy_artifact.py": 1,
- "kit/kitcore/kitpy_board_facts.py": 6,
+ "kit/kitcore/board_facts.py": 6,
  "kit/kitcore/kitpy_board_git.py": 8,
  "kit/kitcore/compact.py": 10,
  "kit/kitcore/config_sync.py": 5,

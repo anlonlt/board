@@ -22,6 +22,7 @@ from kitcore.landing import K
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
+from kitcore import board_facts as _board_facts
 
 
 def my_session_ids(p=None, session=None):
@@ -215,12 +216,12 @@ def continues_lines(p, session=None, pid=None):
             "- its branch `%s` holds no commit of its own yet" % br]
     elif "progress" not in _state.parse_status(p).raw:
         return []
-    for line in K("_step_location_lines")(pid or str(p.get("id") or ""), p, skip_wt=K("ROOT")):
+    for line in _board_facts._step_location_lines(pid or str(p.get("id") or ""), p, skip_wt=K("ROOT")):
         s = line.strip()
         if not (ref and (s.startswith("branch `%s`" % br) or s.startswith("branch `origin/%s`" % br))):
             out.append("- " + s)                          # CL87: its own branch is listed above, once
     if br:
-        rc, w = K("_landing")("wip", br)
+        rc, w = _board_facts._landing("wip", br)
         out += [x for x in w.splitlines() if x.startswith("- ")] if rc == 0 else []
     return ["", "## This step names another session (%s): if that is not you, continue its work, never restart it" % prev] + out + [
         "- its post's body says where it stopped; put your own session id on the post first"]
@@ -384,18 +385,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if rdl:                                       # EM3: the session-end counter asks a routing
             out += ["## Memory: a routing is due (EM3)"] + rdl + [""]
         try:                                          # BT1, P3.2c: the facts read, never written here
-            facts = K("follow_facts")(posts, K("_alive_for")(cli) if alive is None else alive, now=now, write=False, deepen=False)
+            facts = _board_facts.follow_facts(posts, _board_facts._alive_for(cli) if alive is None else alive, now=now, write=False, deepen=False)
         except Exception as e:  # noqa: BLE001 - said, never hidden
             facts = [{"post": "-", "part": "BT1", "from": "", "to": "the facts were not read: %s" % e, "state": "",
                       "why": "", "ok": False}]
         out.append(K("resume")(m, db_path=db_path, alive=alive, cli=cli, session=session, now=now).rstrip("\n"))
-        out += K("facts_lines")(facts, written=False)
+        out += _board_facts.facts_lines(facts, written=False)
         st, txt = K("web_env_state")(posts, comments)
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
-        nl = K("land_lines")(posts)
+        nl = _board_facts.land_lines(posts)
         if nl:
-            out += ["", "## " + K("LAND_HEADING")] + nl
+            out += ["", "## " + _board_facts.LAND_HEADING] + nl
         gl = K("git_copy_lines")(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
@@ -487,10 +488,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += K("part_train_lines")(posts, pid, p)
-        qs = K("train_questions")(posts, pid, p) if p.get("train") else []
+        qs = _board_facts.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs
-        nl = K("land_lines")(posts, train=p.get("train"), skip=pid) if p.get("train") else []
+        nl = _board_facts.land_lines(posts, train=p.get("train"), skip=pid) if p.get("train") else []
         if nl:
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
         if p.get("differs") and K("CIRCLE_HEAD") not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
@@ -639,7 +640,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     for pid, p in matched:
         col = str(p.get("column") or "info").lower()
         st = _state.parse_status(p).raw.lower()
-        box = K("step_box")(p)
+        box = _board_facts.step_box(p)
         verdict = str(p.get("verdict") or "").strip() or _compact._first_summary_line(p.get("body"))
         bars = p.get("bars") or []
         artifacts = p.get("artifacts") or []
@@ -728,10 +729,10 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
                  "## Tasklist (brief; `--sections <PART>` the seven fields, `--full <PART>` all of it)"]
         for s in steps_out:
             if me and s["id"] == me:                    # CL77: the own step's second line is its task's first: once
-                lines.append(K("step_brief")(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
+                lines.append(_board_facts.step_brief(s["id"], posts[s["id"]]).split("\n", 1)[0] + (" **← CURRENT**" if s["is_zoom"] else ""))
                 continue
-            lines.append(K("step_brief")(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
-                         and "\n" in K("step_brief")(s["id"], posts[s["id"]]) else K("step_brief")(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
+            lines.append(_board_facts.step_brief(s["id"], posts[s["id"]]) .replace("\n", " **← CURRENT**\n", 1) if s["is_zoom"]
+                         and "\n" in _board_facts.step_brief(s["id"], posts[s["id"]]) else _board_facts.step_brief(s["id"], posts[s["id"]]) + (" **← CURRENT**" if s["is_zoom"] else ""))
         picked = []
     else:
         lines = ["# Train: %s (%d of %d steps · zoom: %s)" % (tq, len(picked), len(steps_out), zoom_pid), "", "## Tasklist (sections)"]

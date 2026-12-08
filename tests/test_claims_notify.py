@@ -53,7 +53,7 @@ def running(**kw):
 class Holder(unittest.TestCase):
     def held(self, p, **kw):
         kw = dict({"me": "owner", "people": {"owner", "alex"}, "alive": set(), "saved": None}, **kw)
-        with mock.patch.object(kit, "_launch_traces", return_value=kw.pop("traces", None)):
+        with mock.patch.object(kit._board_facts, "_launch_traces", return_value=kw.pop("traces", None)):
             return kit._launch.step_holder("P1", p, **kw)
 
     def test_a_free_step_is_free(self):
@@ -114,8 +114,8 @@ class Launch(unittest.TestCase):
         with mock.patch.multiple(kit._config_sync, _board_request=req, _resolve_board_token=lambda t: None), \
                 mock.patch.multiple(kit, circle_gate=lambda *a: None, launch_mark=lambda *a, **k: None,
                                  attached_board=lambda: None,
-                                 _alive_sessions=lambda: set(),
                                  sync_step_prompt=lambda *a, **k: {}), \
+                mock.patch.multiple(kit._board_facts, _alive_sessions=lambda: set()), \
                 mock.patch.object(kit._launch, "_saved_mins", lambda b: None), \
                 mock.patch.multiple(kit._checkout, _prompt_problem=lambda r: None, _launch_posts=lambda p: {},   # P3.4b
                                     _local_update=lambda *a: wrote.append(a[3:]) or {}):      # CL54: no prompt written in the real repo

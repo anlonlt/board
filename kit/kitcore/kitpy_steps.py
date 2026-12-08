@@ -113,7 +113,7 @@ def _device():
         spec.loader.exec_module(mod)
     except Exception:  # a broken probe never blocks the kit
         return None
-    mod.AGENTS = _claude_agents
+    mod.AGENTS = _board_facts._claude_agents
     return mod
 
 
@@ -475,7 +475,7 @@ def trains_close(train, why="", db_path=None):
     rec.update({"status": "closed", "why_closed": str(why or ""), "closed_at": _now_z()})
     if not _board_write("set", "posts", "_train-" + t, rec):
         return {"error": "the board did not take the close of train %s" % t}
-    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if (not _state.is_closed(q))]
+    still = [q.get("part") or pid for pid, q in _board_facts.train_steps(posts, t) if (not _state.is_closed(q))]
     return {"train": t, "ok": True, "closed": True, "open_steps_kept": still}
 
 
@@ -486,7 +486,7 @@ def train_check(posts, train):
     if rec and str(rec.get("status")) == "closed":
         return "train %s is closed (%s): start a train for this goal with `kit.py trains new <id> --goal \"...\"`" % (
             t, rec.get("why_closed") or "its goal is met")
-    steps = train_steps(posts, t)
+    steps = _board_facts.train_steps(posts, t)
     if not steps and not rec:
         return ("train %s does not exist yet: start it with `kit.py trains new %s --goal \"what is true when it is "
                 "finished\"`, then this step" % (t, t))
@@ -512,8 +512,8 @@ def train_close_reason(posts, train, now=None):
     rec = train_record(posts, t)
     if rec and str(rec.get("status")) == "closed":
         return ""
-    steps = train_steps(posts, t)
-    if not steps or [q for _, q in steps if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]:
+    steps = _board_facts.train_steps(posts, t)
+    if not steps or [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q) or review_unjudged(q)]:
         return ""
     return "goal met: its %d step%s done" % (len(steps), "" if len(steps) == 1 else "s")
 
@@ -535,8 +535,8 @@ def train_size_reason(posts, train, now=None):
     rec = train_record(posts, t)
     if rec and str(rec.get("status")) == "closed":
         return ""
-    steps = train_steps(posts, t)
-    opened = [q for _, q in steps if (not _state.is_closed(q)) or review_due(q)]
+    steps = _board_facts.train_steps(posts, t)
+    opened = [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q)]
     if not opened:
         return ""
     first = min((str(q.get("created_at") or "") for _, q in steps if q.get("created_at")), default="")
@@ -564,8 +564,8 @@ def trains_autoclose(posts, now=None, write=None):
         if str(rec0.get("status")) == "closed" and rec0.get("closed_by") == "resume":
             # CR-lr1: a train the kit closed by itself opens again when one of its steps is open or unjudged again (a
             # review's redirect, a step put back): a train closed by hand stays closed
-            back = [q.get("part") or i for i, q in train_steps(posts, t)
-                    if (not _state.is_closed(q)) or review_due(q) or review_unjudged(q)]
+            back = [q.get("part") or i for i, q in _board_facts.train_steps(posts, t)
+                    if (not _state.is_closed(q)) or _board_facts.review_due(q) or review_unjudged(q)]
             if back:
                 rec = {k: v for k, v in rec0.items() if k not in ("why_closed", "closed_at", "closed_by")}
                 rec.update({"status": "open", "reopened_at": now or _now_z(),
@@ -626,7 +626,7 @@ def part_train_lines(posts, pid, p):
     tr = _norm_train(p.get("train") or "")
     if not tr:
         return []
-    steps = train_steps(posts, tr)
+    steps = _board_facts.train_steps(posts, tr)
     done = [q.get("part") or i for i, q in steps if i != pid and _state.post_state(q) == "done"]
     rec = train_record(posts, tr) or {}
     out = ["", "## Your train %s (%d of %d done)" % (tr, len(done), len(steps))]

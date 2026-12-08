@@ -34,7 +34,7 @@ def step(**kw):
 
 def fresh_caches():
     kit._state.forget()
-    kit._HISTORY.clear()
+    kit._board_facts._HISTORY.clear()
 
 
 class Base(unittest.TestCase):
@@ -57,7 +57,7 @@ class Base(unittest.TestCase):
         self.r.close()
 
     def follow(self, posts, alive=frozenset()):
-        return kit.follow_facts(posts, alive=set(alive) if alive is not None else None)
+        return kit._board_facts.follow_facts(posts, alive=set(alive) if alive is not None else None)
 
     def merge(self, br, msg=None):
         git(self.r.w, "merge", "-q", "--no-ff", "-m", msg or ("Merge branch '%s'" % br), "origin/" + br)
@@ -78,11 +78,11 @@ class Held(Base):
         posts = {"s1": step(status="held: waits for the owner's Mac", checkpoint={"sha": tip})}
         ch = self.follow(posts)
         self.assertEqual(kit._state.post_state(posts["s1"]), "done")
-        self.assertTrue(posts["s1"]["status"].startswith(kit.LANDED_STATUS), posts["s1"]["status"])
+        self.assertTrue(posts["s1"]["status"].startswith(kit._board_facts.LANDED_STATUS), posts["s1"]["status"])
         self.assertIn(posts["s1"]["landed"], (tip, m))
         self.assertEqual([c["state"] for c in ch], ["landed"])
         (a, k), = self.writes
-        self.assertEqual(k["env"]["KIT_ACTOR"], kit.LANDED_ACTOR)
+        self.assertEqual(k["env"]["KIT_ACTOR"], kit._board_facts.LANDED_ACTOR)
         self.assertIsNone(GATE.check_proof("s1", dict(posts["s1"]), step(status="held: x")))
 
     def test_stress_I1_a_held_step_whose_branch_is_only_the_trunk_stays_held(self):
@@ -128,10 +128,10 @@ class Stamps(Base):
         other = self.r.commit("memory.txt", "memory: ledger lines from closing S1, S2")      # M19's on 2026-12-03
         self.r.push("main")
         self.r.branch("s1", "S1: work never merged")
-        posts = {"s1": step(status=kit.LANDED_STATUS + other[:9], landed=other)}
+        posts = {"s1": step(status=kit._board_facts.LANDED_STATUS + other[:9], landed=other)}
         ch = self.follow(posts)
         self.assertEqual(posts["s1"]["landed"], "")
-        self.assertTrue(posts["s1"]["status"].startswith(kit.STALLED_STATUS), posts["s1"]["status"])
+        self.assertTrue(posts["s1"]["status"].startswith(kit._board_facts.STALLED_STATUS), posts["s1"]["status"])
         self.assertEqual(len(ch), 1)
 
     def test_stress_I3_a_running_step_stamped_while_its_branch_is_ahead_loses_the_stamp(self):
@@ -167,7 +167,7 @@ class Stamps(Base):
         self.assertFalse(kit._state._names("checkpoint(lr1-post-2): saved", p, "lr1-post", strict=True))
         sq = self.r.commit("sq.txt", "IA1: integrate S1 (a step) from branch s1, squashed")
         self.r.push("main")
-        posts = {"s1": step(status=kit.LANDED_STATUS + sq[:9], landed=sq, branch="",
+        posts = {"s1": step(status=kit._board_facts.LANDED_STATUS + sq[:9], landed=sq, branch="",
                             integrated={"state": "on the trunk", "commit": sq, "by": "ia1"})}
         self.assertTrue(kit._state.landed(posts["s1"], "s1")._holds_own(sq))
         self.follow(posts)
@@ -196,7 +196,7 @@ class Shallow(Base):
         posts = {"s1": step(status="complete", landed=land, checkpoint={"sha": tip})}
         with mock.patch.object(kit, "ROOT", sh):
             fresh_caches()
-            ch = kit.follow_facts(posts, alive=set())
+            ch = kit._board_facts.follow_facts(posts, alive=set())
         self.assertEqual(git(sh, "rev-parse", "--is-shallow-repository").stdout.strip(), "false")
         self.assertEqual(ch, [])
         self.assertEqual(posts["s1"]["landed"], land)
@@ -212,13 +212,13 @@ class Shallow(Base):
         with mock.patch.object(kit, "ROOT", sh):
             fresh_caches()
             self.assertIsNone(kit._state.landed(posts["s1"], "s1").stamp)
-            ch = kit.follow_facts(posts, alive=set())
+            ch = kit._board_facts.follow_facts(posts, alive=set())
         self.assertEqual(posts["s1"]["landed"], land)
         self.assertEqual(posts["s2"]["landed"], pr)
         self.assertEqual(self.writes, [])
         self.assertEqual([c["part"] for c in ch], ["BT2"])
         self.assertIn("landed stamps not checked", ch[0]["to"])
-        self.assertNotIn("ArtifactData", "\n".join(kit.facts_lines(ch)))
+        self.assertNotIn("ArtifactData", "\n".join(kit._board_facts.facts_lines(ch)))
 
 
 class Goal(unittest.TestCase):
@@ -233,7 +233,7 @@ class Goal(unittest.TestCase):
                         mock.patch.object(kit._state, "_stamps", lambda root=None, add="": set())]
         for p in self.patches:
             p.start()
-        full, why = kit.deepen_history()
+        full, why = kit._board_facts.deepen_history()
         if not full:
             self.skipTest(why)
 
@@ -256,7 +256,7 @@ class Goal(unittest.TestCase):
         held = [(pid, (lambda f: (f.commit, f.how or f.why_not))(kit._state.landed(p))) for pid, p in sorted(self.steps().items()) if kit._state.post_state(p) == "held"]
         landed = [(pid, c[:9], how) for pid, (c, how) in held if c]
         self.assertEqual(landed, [], "held yet on the trunk: %s" % landed)
-        changes = [c for c in kit.follow_facts(dict(self.steps()), alive=None, write=False) if c["state"] == "stamp"]
+        changes = [c for c in kit._board_facts.follow_facts(dict(self.steps()), alive=None, write=False) if c["state"] == "stamp"]
         self.assertEqual(changes, [], "the board's stamps the facts still change: %s" % [c["part"] for c in changes])
 
 

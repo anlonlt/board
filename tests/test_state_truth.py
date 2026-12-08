@@ -131,13 +131,13 @@ class StateTruthCharacterization(unittest.TestCase):
         }
         with mock.patch.object(kit._state.Landed, "_fact", lambda self: ("", "no commit", [])), \
                 mock.patch.object(kit._state.Landed, "open", new_callable=mock.PropertyMock, return_value=""), \
-                mock.patch.object(kit, "_step_location_lines", return_value=[]), \
+                mock.patch.object(kit._board_facts, "_step_location_lines", return_value=[]), \
                 mock.patch.object(kit._launch, "relaunch_lines", return_value=[]), \
-                mock.patch.object(kit, "web_record", return_value={}), \
-                mock.patch.object(kit, "session_life", return_value=("unknown", "unknown")), \
-                mock.patch.object(kit, "_launch_traces", return_value=None):
-            fact_u = kit.post_fact(post, alive=None, record={})
-            train_u, _ = kit._train_lines({"st1": post}, alive=None)
+                mock.patch.object(kit._board_facts, "web_record", return_value={}), \
+                mock.patch.object(kit._board_facts, "session_life", return_value=("unknown", "unknown")), \
+                mock.patch.object(kit._board_facts, "_launch_traces", return_value=None):
+            fact_u = kit._board_facts.post_fact(post, alive=None, record={})
+            train_u, _ = kit._board_facts._train_lines({"st1": post}, alive=None)
         self.assertEqual(fact_u.get("state"), "running", "post_fact says running under 120 min")
         self.assertFalse(
             any("quiet 60 min" in ln for ln in train_u),

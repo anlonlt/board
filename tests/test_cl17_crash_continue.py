@@ -140,7 +140,7 @@ class CrashedPartContinues(Base):
         k = self.kit_in(self.repo)
         self.assertTrue(k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False)["ok"])
         self.alive.write_text(json.dumps([{"name": self.post()["session_id"]}]))
-        k._agents["at"] = None                     # `claude agents` is kept 5 s: ask it again
+        k._board_facts._agents["at"] = None                     # `claude agents` is kept 5 s: ask it again
         r = k._launch.launch(PID, url=self.url, token=TOKEN, web=False, gate=False, cont=True)
         self.assertFalse(r["ok"])
         self.assertIn("still runs", r["error"])

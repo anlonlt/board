@@ -25,6 +25,7 @@ from kitcore.landing import K
 from kitcore import redo as _redo
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
+from kitcore import board_facts as _board_facts
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -141,13 +142,13 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
                 % (m, pid)) if m is not None and m < 10 else ""
     if alive is not None and sess in alive:
         return "session %s is running on this computer" % sess
-    state, life = K("session_life")(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
+    state, life = _board_facts.session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
     if state in ("running", "idle"):
         return "session %s is on it (%s)" % (sess, life)
     if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
         return ""                            # list_sessions says it failed: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
-        if alive is not None and not sess.startswith("session_") and K("_launch_traces")(pid, p):
+        if alive is not None and not sess.startswith("session_") and _board_facts._launch_traces(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again
     seen = "no sign of life dated" if quiet is None else "last sign of life %d min ago" % quiet
     return "session %s is on it (%s)%s" % (sess, seen, ": check it with list_sessions" if sess.startswith("session_") else "")
@@ -336,7 +337,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if differs and not session_id and not isinstance(given, dict):
         # LN1: the differs line in the launch call itself; a wording the circle gate refuses is refused here, once
         dtext = re.sub(r"\s+", " ", str(differs)).strip()
-        rows = [(q, dd) for q, dd in K("train_steps")(_checkout._launch_posts(post), post.get("train") or "") if q != pid
+        rows = [(q, dd) for q, dd in _board_facts.train_steps(_checkout._launch_posts(post), post.get("train") or "") if q != pid
                 and _state.post_state(dd) == "done" and (dd.get("verdict") or dd.get("body"))]
         bad = K("differs_problem")(dtext, rows) if rows else (None if len(dtext) >= 30 else "a sentence of at least 30 characters")
         if bad:
@@ -356,12 +357,12 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
     text = K("_launch_text")(rel)
     me, people = _my_person(url, token)
-    alive = K("_alive_sessions")() if (mode == "claude_bg" or K("_rule")("alive_check", pl) == "claude_agents") else None
+    alive = _board_facts._alive_sessions() if (mode == "claude_bg" or K("_rule")("alive_check", pl) == "claude_agents") else None
     if cont and not session_id:                     # CL17: a crashed part continues on its branch, from its post's checklist
         old = str(post.get("session_id") or "")
         if old and old in (alive or ()):
             return dict(out, ok=False, error="%s's session %s still runs: nothing to continue" % (pid, old))
-        state, life = K("session_life")(post, alive) if old else ("", "")
+        state, life = _board_facts.session_life(post, alive) if old else ("", "")
         if state in ("running", "idle") and not anyway:   # CL64: a live web part is not relaunched
             return dict(out, ok=False, error="%s's session %s is alive (%s): nothing to continue; message it instead"
                                              % (pid, old, life))
@@ -445,7 +446,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             return dict(out, ok=False, error=why)
         # R6: launched from the top of the queue; out of order only with the reason recorded
         if not (post.get("launched_at") or take or cont):
-            K("follow_facts")({k: v for k, v in lp.items() if k != pid}, K("_alive_for")(cli))    # BT1: the queue reads the facts
+            _board_facts.follow_facts({k: v for k, v in lp.items() if k != pid}, _board_facts._alive_for(cli))    # BT1: the queue reads the facts
         late = None if (post.get("launched_at") or take or cont) else _queue_order.order_problem(dict(lp, **{pid: post}), pid)
         if late and not anyway:
             return dict(out, ok=False, error="out of order: %s. (Launch it anyway: `kit.py launch %s --anyway \"<why>\"`, "

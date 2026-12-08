@@ -168,14 +168,14 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
 
     def test_I3_reworded_trains_note_keeps_the_control_green(self):
         """I3: the note is stripped by its constant, so a later rewording of TRAIN_NOTES does not redden it again."""
-        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
-        self.kit.TRAIN_NOTES = "Trains: one shared note, said once."
+        self.addCleanup(setattr, self.kit._board_facts, "TRAIN_NOTES", self.kit._board_facts.TRAIN_NOTES)
+        self.kit._board_facts.TRAIN_NOTES = "Trains: one shared note, said once."
         self._control()
 
     def test_stress_I1_trains_note_with_regex_and_newline_characters(self):
         """stress I1: a note made of regex metacharacters and an inner newline is still stripped exactly, nothing more."""
-        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
-        self.kit.TRAIN_NOTES = "(.*)+ [x]? ^$ \\1\n- [ ] P9 `P9-z` fake step line"
+        self.addCleanup(setattr, self.kit._board_facts, "TRAIN_NOTES", self.kit._board_facts.TRAIN_NOTES)
+        self.kit._board_facts.TRAIN_NOTES = "(.*)+ [x]? ^$ \\1\n- [ ] P9 `P9-z` fake step line"
         self._control()
 
     def test_stress_I2_a_stray_line_glued_to_the_note_is_still_caught(self):
@@ -183,14 +183,14 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         self._control()
         real = self.kit.resume
         self.addCleanup(setattr, self.kit, "resume", real)
-        self.kit.resume = lambda *a, **k: real(*a, **k).replace(self.kit.TRAIN_NOTES, self.kit.TRAIN_NOTES + " stray")
+        self.kit.resume = lambda *a, **k: real(*a, **k).replace(self.kit._board_facts.TRAIN_NOTES, self.kit._board_facts.TRAIN_NOTES + " stray")
         with self.assertRaises(AssertionError):
             self._control()
 
     def test_stress_I3_a_one_character_trains_note_is_stripped_alone(self):
         """stress I3: a note of one dot, a string found all over resume, is stripped only as its own paragraph."""
-        self.addCleanup(setattr, self.kit, "TRAIN_NOTES", self.kit.TRAIN_NOTES)
-        self.kit.TRAIN_NOTES = "."
+        self.addCleanup(setattr, self.kit._board_facts, "TRAIN_NOTES", self.kit._board_facts.TRAIN_NOTES)
+        self.kit._board_facts.TRAIN_NOTES = "."
         self._control()
 
     def _control(self):
@@ -238,7 +238,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                 b = b.replace("`python3 -I .kit/kit.py launch <post> --continue` (or `--take` from another runner)",
                               "`invoke_subagent(..., Workspace=\"share\")`")
                 # RED-LR1: what every train's lines share is said once, under the trains
-                b = b.replace("\n\n" + self.kit.TRAIN_NOTES, "")
+                b = b.replace("\n\n" + self.kit._board_facts.TRAIN_NOTES, "")
                 self.assertEqual(a, b, cli)
 
 

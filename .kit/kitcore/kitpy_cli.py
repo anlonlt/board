@@ -21,7 +21,7 @@ def main(argv=None):
             print("kit.py usage: .kit/usage.py is missing (install.py --update puts it there)")
             return 1
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
-    ap = _cli.kit_parser(_resume_delta.ROLES, INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
+    ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {
@@ -299,7 +299,7 @@ def main(argv=None):
             else:
                 body = "\n".join("- **%s** (%s, from %s%s%s): %s" % (e["id"], e["kind"], ", ".join(e["subsumes"]), ("; keeps exactly " + ", ".join(e["keeps"])) if e.get("keeps") else "",
                                   ("; opens at " + e["opens"]) if e.get("opens") else "", e["summary"]) for e in prop)
-                res = ask("Your rules: %d proposed move(s)" % len(prop), "Nothing loads differently until you say yes.\n\n" + body,
+                res = _board_facts.ask("Your rules: %d proposed move(s)" % len(prop), "Nothing loads differently until you say yes.\n\n" + body,
                           ["Leave them", "Yes to all"], "Leave them", a.deadline, needs="direction", priority=3)
         elif a.action == "moves":
             res = {"moves": led.moves(mdir, min_cluster=a.min_cluster)}
@@ -350,7 +350,7 @@ def main(argv=None):
     if a.cmd == "queue":
         if not a.runner and not a.for_owner:          # R6: the steps, ranked, each place with its why
             posts = _all_posts(a.db)
-            fl = facts_lines(follow_facts(posts, _alive_for()))    # BT1: a dead session is never counted running
+            fl = _board_facts.facts_lines(_board_facts.follow_facts(posts, _board_facts._alive_for()))    # BT1: a dead session is never counted running
             print(_queue_order.queue_text(posts), end="")
             if fl:
                 print("\n".join(fl))
@@ -392,10 +392,10 @@ def main(argv=None):
             res = sync_step_prompt(a.post, p, cli=a.cli) if isinstance(p, dict) else {"error": "no post %s" % a.post}
             res["post"] = a.post
         elif a.action == "gate":
-            why = step_gate(a.post, db_path=a.db)
+            why = _board_facts.step_gate(a.post, db_path=a.db)
             res = {"post": a.post, "ok": not why, "why": why}
         else:
-            res = step_complete(a.post, db_path=a.db, cli=a.cli)
+            res = _board_facts.step_complete(a.post, db_path=a.db, cli=a.cli)
         print(json.dumps(res, ensure_ascii=False))
         bad = res.get("error") or res.get("ok") is False
         if not bad and a.action in ("new", "start", "complete", "drop") and not res.get("artifact_write"):
@@ -406,15 +406,15 @@ def main(argv=None):
         return 0
     if a.cmd == "sessions":
         if a.action == "show":
-            rec = web_record()
-            print(json.dumps(rec, indent=1) if rec else "no list_sessions record under %d min old: %s" % (LIFE_MIN, WEB_CHECK))
+            rec = _board_facts.web_record()
+            print(json.dumps(rec, indent=1) if rec else "no list_sessions record under %d min old: %s" % (_board_facts.LIFE_MIN, _board_facts.WEB_CHECK))
             return 0
         try:
             text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
         except OSError as e:
             print("sessions record: cannot read %s (%s): nothing written" % (a.file, e))
             return 1
-        rc, msg = sessions_record(text)
+        rc, msg = _board_facts.sessions_record(text)
         print(msg)
         return rc
     if a.cmd == "permission-mode":
@@ -456,7 +456,7 @@ def main(argv=None):
         if rc:
             return rc
         if a.bg:
-            return _bg_start("done", a.post)
+            return _board_facts._bg_start("done", a.post)
         rc, msg = _goal_audit.done(a.post, db_path=a.db)
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
@@ -536,7 +536,7 @@ def main(argv=None):
               % (r["status"], r["from_git"], r["added"], r["kept_here"], r.get("git", "")))
         return 0
     if a.cmd == "ask":
-        res = ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
+        res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
         print(field_text("ask", "orchestrator"), file=sys.stderr)
         return 1 if res.get("error") else 0
@@ -550,7 +550,7 @@ def main(argv=None):
         if rc:
             return rc
     if a.cmd == "reviewed":
-        r = reviewed(a.post, a.verdict, a.review_id, a.commit)
+        r = _board_facts.reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "red":
@@ -571,7 +571,7 @@ def main(argv=None):
                 print("land --all: NOT LANDED: --said \"<his words>\" (the owner's \"merge everything\") is required: the "
                       "steps that land without their real run are named on the board with them")
                 return 1
-            rc, txt = _landing("land", "--all", "--said", a.said)
+            rc, txt = _board_facts._landing("land", "--all", "--said", a.said)
             print(txt)
             if not rc:
                 print("\n".join(after_land_lines(m)), end="")
@@ -580,8 +580,8 @@ def main(argv=None):
             print("land: name a post, or --all --said \"<his words>\"")
             return 2
         if a.bg:
-            return _bg_start("land", a.post)
-        rc, txt = _landing("land", a.post)
+            return _board_facts._bg_start("land", a.post)
+        rc, txt = _board_facts._landing("land", a.post)
         _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
             record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
@@ -590,7 +590,7 @@ def main(argv=None):
             print("\n".join(after_land_lines(m)), end="")
         return rc
     if a.cmd == "save":
-        rc, txt = _landing("save")
+        rc, txt = _board_facts._landing("save")
         print(txt)
         return rc
     if a.cmd == "facts":                                 # BT2: run at each trunk push, so the board says what git says
@@ -598,19 +598,19 @@ def main(argv=None):
         if not posts:
             print("facts: the board cannot be read here; nothing written")
             return 1
-        ch = follow_facts(posts, _alive_for(), write=not a.dry)
-        print("\n".join(facts_lines(ch) if not a.dry else ["- %s `%s`: %s -> %s" % (c["part"], c["post"], c["from"], c["to"]) for c in ch])
+        ch = _board_facts.follow_facts(posts, _board_facts._alive_for(), write=not a.dry)
+        print("\n".join(_board_facts.facts_lines(ch) if not a.dry else ["- %s `%s`: %s -> %s" % (c["part"], c["post"], c["from"], c["to"]) for c in ch])
               or "facts: the board already says what git says")
         return 1 if any(c["ok"] is False for c in ch) else 0
     if a.cmd == "integrated":                            # IA1: no step left out, each said where it stands
         if a.state:
             rc = 0
             for pid in a.posts:
-                ok, txt = integrated_write(pid, a.by, a.state, a.commit, a.why, a.ref, db_path=a.db)
+                ok, txt = _board_facts.integrated_write(pid, a.by, a.state, a.commit, a.why, a.ref, db_path=a.db)
                 print(txt)
                 rc = rc or (0 if ok else 1)
             return rc
-        rows = integration_report(a.posts, _all_posts(a.db), a.ref)
+        rows = _board_facts.integration_report(a.posts, _all_posts(a.db), a.ref)
         for r in rows:
             print("%-9s %-14s %s %s%s" % (r["part"] or "?", r["state"], (r["commit"] or "-")[:9], r["post"],
                                           (" - " + r["why"]) if r["why"] else ""))
@@ -637,7 +637,7 @@ def main(argv=None):
         got = _launch.landing_steps(posts)
         for s in got:
             if s.get("found"):
-                mark_landed(s)                              # CL71: the step is on the trunk: marked, here too
+                _board_facts.mark_landed(s)                              # CL71: the step is on the trunk: marked, here too
         print(json.dumps({"steps": [s for s in got if (not a.post or s["post"] == a.post) and (not a.branch or s["branch"] == a.branch)]}, ensure_ascii=False))
         return 0
     if a.cmd == "guide":
@@ -717,7 +717,7 @@ def main(argv=None):
                     deadline = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
                     body = "Two live rules that disagree: a session would meet both. Until you choose, both stay, flagged.\n\n" + \
                         "\n".join("- %s. %s" % (c["why"], c["ask"]) for c in pairs)
-                    print(json.dumps(ask("Memory: %d pair(s) disagree, which one wins?" % len(pairs), body,
+                    print(json.dumps(_board_facts.ask("Memory: %d pair(s) disagree, which one wins?" % len(pairs), body,
                                          ["Leave both flagged", "I answer under the post"], "Leave both flagged", deadline,
                                          needs="direction", train="memory", priority=2), ensure_ascii=False))
             return 1 if err or [l for l in odd if not l.startswith("REVIEW:")] or [l for l in sw if l.startswith(("DEAD", "COME BACK"))] else 0
@@ -816,8 +816,8 @@ def main(argv=None):
                 print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}))
                 return 1
             names = sorted({_norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
-            res = {"trains": [{"train": t, "steps": len(train_steps(posts, t)),
-                               "open": sum(1 for _, q in train_steps(posts, t) if (not _state.is_closed(q))),
+            res = {"trains": [{"train": t, "steps": len(_board_facts.train_steps(posts, t)),
+                               "open": sum(1 for _, q in _board_facts.train_steps(posts, t) if (not _state.is_closed(q))),
                                "goal": (train_record(posts, t) or {}).get("goal") or "",
                                "status": (train_record(posts, t) or {}).get("status") or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))

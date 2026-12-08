@@ -71,7 +71,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts.update(steps("odd", 2, status="Complete, landed"))          # a status the kit reads as done, any case
         posts.update(steps("rev", 2))
         w = Writer()
-        with mock.patch.object(kit, "review_due", side_effect=lambda q: q.get("part") == "RE2"):
+        with mock.patch.object(kit._board_facts, "review_due", side_effect=lambda q: q.get("part") == "RE2"):
             got = kit.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual(sorted(t for t, _, _ in got), ["odd"])
         self.assertEqual([d for d, _ in w.calls], ["_train-odd"])
@@ -136,7 +136,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertIn("train `old`: open 10.", named)
         self.assertIn("kit.py trains close", named)
         self.assertIn("is full", kit.train_check(posts, "memory").replace("has 13 steps", "is full"))   # still refused
-        self.assertIn("ME13 `me13-memory`", "\n".join(kit._train_lines(posts, alive=set())[0]))
+        self.assertIn("ME13 `me13-memory`", "\n".join(kit._board_facts._train_lines(posts, alive=set())[0]))
 
     def test_stress_I2_a_big_old_train_with_every_step_done_closes_and_one_open_step_keeps_it(self):
         posts = steps("big", 30, day="2026-11-01")
@@ -176,7 +176,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts = steps("small", 2, open_last=1)
         self.assertEqual(kit.train_close_reason(posts, "small", now=NOW), "")
         self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=Writer()), [])
-        self.assertIn("SM2 `sm2-small`", "\n".join(kit._train_lines(posts, alive=set())[0]))
+        self.assertIn("SM2 `sm2-small`", "\n".join(kit._board_facts._train_lines(posts, alive=set())[0]))
 
 
 class BirdsEye(unittest.TestCase):
@@ -185,7 +185,7 @@ class BirdsEye(unittest.TestCase):
         posts["b15-b"] = {"title": "a new one", "part": "B15", "train": "b", "status": "in progress", "column": "info",
                           "created_at": "2026-12-04T01:00:00Z"}
         posts["_train-b"] = {"kind": "train", "train": "b", "goal": "the b goal in one sentence", "status": "open"}
-        lines, n = kit._train_lines(posts, alive=set())
+        lines, n = kit._board_facts._train_lines(posts, alive=set())
         text = "\n".join(lines)
         self.assertIn("## Train b (14/15 done)", text)
         self.assertIn("goal: the b goal in one sentence", text)
@@ -198,13 +198,13 @@ class BirdsEye(unittest.TestCase):
         posts = steps("fresh", 2, open_last=2)
         posts.update(steps("shut", 14, open_last=1))
         posts["_train-shut"] = {"train": "shut", "goal": "shut goal", "status": "closed"}
-        text = "\n".join(kit._train_lines(posts, alive=set())[0])
+        text = "\n".join(kit._board_facts._train_lines(posts, alive=set())[0])
         self.assertNotIn("history (0", text)                                # nothing done: no history line
         self.assertIn("goal: shut goal · closed to new steps", text)
         self.assertIn("history (13 done): `python3 -I .kit/kit.py train shut --zoom SH14`", text)
         board = {"id": "other", "clone": None, "branches": {}}
         with mock.patch.object(kit, "_attached_step_detail", return_value=[]):
-            att = "\n".join(kit._train_lines(posts, None, h="###", board=board)[0])
+            att = "\n".join(kit._board_facts._train_lines(posts, None, h="###", board=board)[0])
         self.assertNotIn("Found so far", att)
         self.assertNotIn("found shut", att)
 
@@ -259,7 +259,7 @@ class OnTheLiveBoard(unittest.TestCase):
         self.assertGreater(len(posts), 50)
         closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
         for tr, why in closing.items():          # only a train with every step done and judged closes; one it closed
-            steps_ = [q for _, q in kit.train_steps(posts, tr)]   # by itself opens again when a step is not
+            steps_ = [q for _, q in kit._board_facts.train_steps(posts, tr)]   # by itself opens again when a step is not
             unfinished = [q for q in steps_ if (not kit._state.is_closed(q)) or kit.review_unjudged(q)]
             if why.startswith("reopened"):
                 self.assertTrue(unfinished, tr)
@@ -267,9 +267,9 @@ class OnTheLiveBoard(unittest.TestCase):
                 self.assertTrue(why.startswith("goal met"), (tr, why))
                 self.assertFalse(unfinished, tr)
         for tr in ("board-data", "memory", "runners", "takeover", "reviews", "map", "green-main"):
-            if [q for _, q in kit.train_steps(posts, tr) if (not kit._state.is_closed(q))]:
+            if [q for _, q in kit._board_facts.train_steps(posts, tr) if (not kit._state.is_closed(q))]:
                 self.assertNotIn(tr, closing)                                # open steps: never closed by itself
-        text = "\n".join(kit._train_lines(posts, alive=set())[0])
+        text = "\n".join(kit._board_facts._train_lines(posts, alive=set())[0])
         self.assertNotIn("Found so far", text)
         self.assertIn("- history (", text)
 
@@ -277,7 +277,7 @@ class OnTheLiveBoard(unittest.TestCase):
         d = live_copy(self)
         posts, _ = kit._compact._load_board_docs(d)
         old = sum(len(ln) + 1 for tr in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
-                                         and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, tr))
+                                         and not k.startswith("_") and q.get("train")} for ln in kit._board_facts.found_so_far(posts, tr))
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())
         self.assertGreater(old, 10000)                                     # what the finished steps' lists took
@@ -295,9 +295,9 @@ class OnTheLiveBoard(unittest.TestCase):
         self.assertEqual(len(w.calls), len(first))
         self.assertEqual(kit.trains_autoclose(live, now=NOW, write=w), [])          # a second resume writes nothing
         self.assertEqual(len(w.calls), len(first))
-        text = "\n".join(kit._train_lines(posts, alive=set())[0])
+        text = "\n".join(kit._board_facts._train_lines(posts, alive=set())[0])
         old = [ln for t in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
-                            and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, t)]
+                            and not k.startswith("_") and q.get("train")} for ln in kit._board_facts.found_so_far(posts, t)]
         self.assertGreater(sum(map(len, old)), 5000)                               # what the old resume printed
         self.assertFalse([ln for ln in old if ln.startswith("- [x]") and ln in text])
 
@@ -379,9 +379,9 @@ def branch_at(sha):
 
 
 def trains_text(posts, loc, alive=frozenset()):
-    with mock.patch.object(kit, "_step_location_lines", side_effect=loc), \
-            mock.patch.object(kit, "_launch_traces", return_value=None):
-        return "\n".join(kit._train_lines(posts, alive=set(alive))[0])
+    with mock.patch.object(kit._board_facts, "_step_location_lines", side_effect=loc), \
+            mock.patch.object(kit._board_facts, "_launch_traces", return_value=None):
+        return "\n".join(kit._board_facts._train_lines(posts, alive=set(alive))[0])
 
 
 class SaidOnce(unittest.TestCase):

@@ -85,7 +85,7 @@ class Repo(unittest.TestCase):
         return p
 
     def train_line(self, posts, pid):
-        lines, _ = kit._train_lines(posts, {})
+        lines, _ = kit._board_facts._train_lines(posts, {})
         got = [x for x in lines if "`%s`" % pid in x]
         return got, lines
 
@@ -98,7 +98,7 @@ class LaunchedOnTheTrunk(Repo):
         posts = {"ra1-x": self.step("RA1")}
         s = kit._launch.landing_steps(posts)[0]
         self.assertEqual((s["landed"], s["found"]), ("", False), s)
-        self.assertFalse(any("marked landed" in x for x in kit.land_lines(posts)))
+        self.assertFalse(any("marked landed" in x for x in kit._board_facts.land_lines(posts)))
         self.assertEqual(self.writes, [], "nothing stamped")
         self.assertEqual(kit._state.landed(posts["ra1-x"], "ra1-x").open, "")
         self.assertEqual(kit._state.landed(posts["ra1-x"], "ra1-x")._own_commits(prompt, "ra1"), [])
@@ -170,7 +170,7 @@ class FalseStamps(Repo):
         self.on("b2", "B2: receive seeds a fresh server", AFTER)
         self.merge("b2", LATER)
         posts = {"b2-post": self.step("B2", landed=prompt, landed_at=LAUNCH)}
-        out = kit.land_lines(posts)
+        out = kit._board_facts.land_lines(posts)
         self.assertTrue(any("landed stamp (at %s) was false" % prompt[:9] in x and "undone" in x for x in out), out)
         undo = [w for w in self.writes if w[3].get("landed_undone")]
         self.assertEqual(len(undo), 1, self.writes)
@@ -330,7 +330,7 @@ class LiveBoard(unittest.TestCase):
         kit._board_write = lambda *a, **k: writes.append(a) or True
         kit._state.forget()
         try:
-            kit.land_lines(posts)                     # what every resume runs: false stamps undone (in memory here)
+            kit._board_facts.land_lines(posts)                     # what every resume runs: false stamps undone (in memory here)
             bad = kit._step_new.resume_check(posts)
         finally:
             kit._board_write = saved

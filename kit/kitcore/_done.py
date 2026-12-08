@@ -230,18 +230,18 @@ def landing_steps(posts, git=True):
         fact = _state.landed(p, pid)
         if landed and git and not _state.is_complete_status(_state.parse_status(p).raw) and fact.stamp is False:
             undone, landed = landed, ""                  # RA1: a stamp with no commit of the step's own is undone
-            K("unstamp_landed")(pid, p, undone)
+            _board_facts().unstamp_landed(pid, p, undone)
         if landed and git:                               # BT2: complete or not, the stamp land reads is git's word
             fx = fact.restamp                            # (land said "already on the trunk" for RA1, IG1, CL93)
             if fx:
                 undone = landed
                 p.update(fx)
-                K("_board_write")("update", "posts", pid, fx, env={"KIT_ACTOR": K("LANDED_ACTOR")})
+                K("_board_write")("update", "posts", pid, fx, env={"KIT_ACTOR": _board_facts().LANDED_ACTOR})
                 landed = str(p.get("landed") or "")
             if landed and _state.landed(p, pid).off:         # its own work since is not there: land it, whatever the stamp
                 undone, landed = undone or landed, ""
-                if not _state.is_complete_status(_state.parse_status(p).raw) and K("history_full")():
-                    K("unstamp_landed")(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
+                if not _state.is_complete_status(_state.parse_status(p).raw) and _board_facts().history_full():
+                    _board_facts().unstamp_landed(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
         if not landed and git:
             seen = _launch().reviewed_commit(pid, p, seen)
             now_fact = _state.landed(p, pid, seen=seen)
@@ -274,7 +274,7 @@ def land_lines(posts, train=None, skip=None):
             out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
                 s["part"], s["post"], s["undone"][:9]))
         if s.get("found") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
-            K("mark_landed")(s)                           # CL71: on the trunk already, said once and marked
+            _board_facts().mark_landed(s)                           # CL71: on the trunk already, said once and marked
             out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
                 s["part"], s["post"], s["landed"][:9], "; %d newer commit(s) on `%s`, not reviewed" % (len(s["newer"]), s["branch"])
                 if s["newer"] else ""))
@@ -282,7 +282,7 @@ def land_lines(posts, train=None, skip=None):
         if s["landed"] or s["post"] == skip or not (s["held"] or s["ready"]) or (train and nt(posts[s["post"]].get("train")) != nt(train)):
             continue
         out.append("- %s (`%s`) on branch `%s`: %s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
-                                                      "%s: `python3 -I .kit/kit.py land %s`" % (K("ready_label")(posts[s["post"]]), s["post"])))
+                                                      "%s: `python3 -I .kit/kit.py land %s`" % (_board_facts().ready_label(posts[s["post"]]), s["post"])))
     return out
 
 
@@ -385,6 +385,12 @@ def _redo():
     """kitcore.redo, imported at the call (it imports landing, which imports this module)."""
     from kitcore import redo
     return redo
+
+
+def _board_facts():
+    """kitcore.board_facts, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import board_facts
+    return board_facts
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

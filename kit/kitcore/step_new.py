@@ -13,6 +13,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import launch as _launch
 from kitcore import config_sync as _config_sync
+from kitcore import board_facts as _board_facts
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -197,7 +198,7 @@ def resume_check(posts, alive=None):
     commit of the step's own (RA1's own, at its first resume). The truth is read from each branch's own commits, not
     from the stamp resume reads. Red-on-main entries are dated in resume itself (red_age): a rerun is `step drop`."""
     g, tref, out = K("_post_gate")(), _launch._trunk_ref(), []
-    text = "\n".join(K("_train_lines")(posts, alive)[0])
+    text = "\n".join(_board_facts._train_lines(posts, alive)[0])
     shown = {}
     for ln in text.splitlines():
         m = re.match(r"^- \[.\] \S+ `([^`]+)`", ln)

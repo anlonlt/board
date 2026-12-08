@@ -322,7 +322,7 @@ class OneCount(unittest.TestCase):
         n, log = self.run_in_clone(kit.step_commits, "origin/cl99")
         self.assertEqual(n, 2)
         self.assertEqual([x.split(" ", 1)[1] for x in log], ["CL99 work 2", "CL99 work 1"])
-        lines = self.run_in_clone(kit._step_location_lines, PID, _post(branch="cl99"))
+        lines = self.run_in_clone(kit._board_facts._step_location_lines, PID, _post(branch="cl99"))
         self.assertTrue(lines, lines)
         for ln in lines:
             self.assertNotIn("no commits ahead of trunk", ln)

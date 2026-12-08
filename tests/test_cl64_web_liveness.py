@@ -44,21 +44,21 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp()
         self.path = os.path.join(self.d, "web-sessions.json")
-        self.p = mock.patch.object(kit, "web_sessions_path", return_value=self.path)
+        self.p = mock.patch.object(kit._board_facts, "web_sessions_path", return_value=self.path)
         self.p.start()
         self.addCleanup(self.p.stop)
-        quiet = mock.patch.object(kit, "_launch_traces", return_value=None)
+        quiet = mock.patch.object(kit._board_facts, "_launch_traces", return_value=None)
         quiet.start()
         self.addCleanup(quiet.stop)
 
     def record(self, rows, at_mins=0):
-        rc, msg = kit.sessions_record(json.dumps({"sessions": rows}), now=ago(at_mins))
+        rc, msg = kit._board_facts.sessions_record(json.dumps({"sessions": rows}), now=ago(at_mins))
         self.assertEqual(rc, 0, msg)
         return msg
 
     def lines(self, posts, alive=LOCAL):
-        with mock.patch.object(kit, "_step_location_lines", return_value=[]):
-            out, _ = kit._train_lines(posts, alive)
+        with mock.patch.object(kit._board_facts, "_step_location_lines", return_value=[]):
+            out, _ = kit._board_facts._train_lines(posts, alive)
         return {l.split("`")[1]: l for l in out if l.startswith("- [") and "`" in l}, "\n".join(out)
 
     def line_of(self, text, pid):
@@ -87,7 +87,7 @@ class Recorded(Base):
         self.record([{"id": "session_01BBB", "status_bucket": "Review_Ready"},
                      {"id": "session_01ZZZ", "status_bucket": "working"}])
         got, text = self.lines(posts)
-        self.assertIn(kit.WEB_CHECK, got["a-x"], "not on this page of list_sessions: unknown, not dead")
+        self.assertIn(kit._board_facts.WEB_CHECK, got["a-x"], "not on this page of list_sessions: unknown, not dead")
         self.assertIn("web session review_ready", got["b-x"])
         self.assertNotIn("stalled", text)
         self.assertNotIn("not running", text)
@@ -97,10 +97,10 @@ class NoRecord(Base):
     def test_I2_no_record_or_an_old_one_prints_the_check_line(self):
         posts = {"w-x": step("W", "session_01WWW", quiet=900)}
         got, _ = self.lines(posts)
-        self.assertIn(kit.WEB_CHECK, got["w-x"])
-        self.record([{"id": "session_01WWW", "status_bucket": "failed"}], at_mins=kit.LIFE_MIN + 5)
+        self.assertIn(kit._board_facts.WEB_CHECK, got["w-x"])
+        self.record([{"id": "session_01WWW", "status_bucket": "failed"}], at_mins=kit._board_facts.LIFE_MIN + 5)
         got, _ = self.lines(posts)
-        self.assertIn(kit.WEB_CHECK, got["w-x"], "a record older than 30 min is not trusted")
+        self.assertIn(kit._board_facts.WEB_CHECK, got["w-x"], "a record older than 30 min is not trusted")
         self.assertNotIn("stalled", got["w-x"])
 
     def test_stress_I2_an_empty_local_list_never_makes_a_web_part_stalled(self):
@@ -110,7 +110,7 @@ class NoRecord(Base):
             _, text = self.lines(posts, alive=alive)
             self.assertNotIn("stalled", text, alive)
             self.assertNotIn("not running", text, alive)
-            self.assertEqual(text.count(kit.WEB_CHECK), 3)
+            self.assertEqual(text.count(kit._board_facts.WEB_CHECK), 3)
         self.assertEqual(kit._launch.step_holder("a-x", posts["a-x"], alive=set()).count("list_sessions"), 1)
 
 
@@ -129,13 +129,13 @@ class Heartbeat(Base):
         self.assertIn("is on it (wrote", kit._launch.step_holder("h-x", posts["h-x"], alive=set()))
 
     def test_stress_I3_updated_at_is_no_heartbeat_and_an_old_heartbeat_counts_for_nothing(self):
-        posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit.LIFE_MIN + 1)),
+        posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit._board_facts.LIFE_MIN + 1)),
                  "u-x": step("U", "local-uuid-u", quiet=1)}
         self.record([{"id": "session_01OOO", "status_bucket": "failed"}])
         got, _ = self.lines(posts)
         self.assertIn("web session failed", got["o-x"], "the orchestrator's write is not the part's life")
         self.assertIn("(not running)", got["u-x"])
-        self.assertIsNone(kit.heartbeat_mins({"updated_at": ago(1)}))
+        self.assertIsNone(kit._board_facts.heartbeat_mins({"updated_at": ago(1)}))
         crashed = {"c-x": step("C", "board-c1", checkpoint={"sha": "abc", "at": ago(1), "pushed": True})}
         got, _ = self.lines(crashed, alive={"board-other"})
         self.assertIn("(not running)", got["c-x"], "CL17: claude agents says a local part crashed after its checkpoint")
@@ -165,9 +165,9 @@ class RecordCommand(Base):
                     [{"session_id": "session_01A", "status_bucket": "working"}],
                     {"data": [{"id": "session_01A", "status_bucket": "working"}], "has_more": False}):
             os.path.exists(self.path) and os.remove(self.path)
-            rc, msg = kit.sessions_record(json.dumps(doc))
+            rc, msg = kit._board_facts.sessions_record(json.dumps(doc))
             self.assertEqual(rc, 0, msg)
-            self.assertEqual(kit.web_record()["sessions"]["session_01A"]["bucket"], "working")
+            self.assertEqual(kit._board_facts.web_record()["sessions"]["session_01A"]["bucket"], "working")
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "sessions", "record"],
                            input="{not json", capture_output=True, text=True, cwd=self.d)
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -176,15 +176,15 @@ class RecordCommand(Base):
     def test_stress_I5_a_malformed_paste_writes_nothing_and_a_second_page_adds_to_the_first(self):
         for bad in ("", "[]", '{"sessions": "x"}', '[{"id": "cse_1", "status_bucket": "working"}]',
                     '[{"id": "session_01A", "status_bucket": "asleep"}]', "[1, null]"):
-            rc, msg = kit.sessions_record(bad)
+            rc, msg = kit._board_facts.sessions_record(bad)
             self.assertEqual(rc, 1, bad)
             self.assertIn("nothing written", msg)
             self.assertFalse(os.path.exists(self.path), bad)
         self.record([{"id": "session_01P1", "status_bucket": "working"}])
         self.record([{"id": "session_01P2", "status_bucket": "failed"}])
-        self.assertEqual(set(kit.web_record()["sessions"]), {"session_01P1", "session_01P2"})
+        self.assertEqual(set(kit._board_facts.web_record()["sessions"]), {"session_01P1", "session_01P2"})
         self.record([{"id": "session_01P3", "status_bucket": "working"}], at_mins=-1)
-        self.record([{"id": "session_01P4", "status_bucket": "working"}], at_mins=-(kit.LIFE_MIN + 5))
+        self.record([{"id": "session_01P4", "status_bucket": "working"}], at_mins=-(kit._board_facts.LIFE_MIN + 5))
         with open(self.path) as fh:
             self.assertNotIn("session_01P1", json.load(fh)["sessions"], "an old record is replaced, not grown")
 
@@ -194,7 +194,7 @@ class Continue(Base):
         f = os.path.join(self.d, "post.json")
         with open(f, "w") as fh:
             json.dump(post, fh)
-        with mock.patch.object(kit, "_alive_sessions", return_value=set(LOCAL)), \
+        with mock.patch.object(kit._board_facts, "_alive_sessions", return_value=set(LOCAL)), \
                 mock.patch.object(kit._launch, "_my_person", return_value=("owner", {"owner"})), \
                 mock.patch.object(kit, "_launch_text", return_value="prompt"), \
                 mock.patch.object(kit._launch, "nothing_to_continue", return_value="STOP-HERE"):
@@ -276,7 +276,7 @@ class OnTheLiveBoard(Base):
             return
         self.record([{"id": p["session_id"], "status_bucket": "failed"} for p in web.values()])
         _, text = self.lines(posts)
-        dead = [pid for pid, p in web.items() if kit.heartbeat_mins(p) is None or kit.heartbeat_mins(p) >= kit.LIFE_MIN]
+        dead = [pid for pid, p in web.items() if kit._board_facts.heartbeat_mins(p) is None or kit._board_facts.heartbeat_mins(p) >= kit._board_facts.LIFE_MIN]
         for pid in [x for x in dead if "`%s`" % x in text]:      # CU1: a line resume folds away says nothing
             self.assertIn("web session failed", self.line_of(text, pid))
 
@@ -296,7 +296,7 @@ class OnTheLiveBoard(Base):
             _, text = self.lines(posts, alive=alive)
             for pid in [w for w in web if "`%s`" % w in text]:
                 ln = self.line_of(text, pid)
-                self.assertIn(kit.WEB_CHECK, ln)
+                self.assertIn(kit._board_facts.WEB_CHECK, ln)
                 self.assertNotIn("stalled", ln.split("`%s`" % pid, 1)[1].split(" · ", 2)[-1])
 
 

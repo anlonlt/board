@@ -740,7 +740,7 @@ class Bug11ResumeNamesWorkLocations(unittest.TestCase):
             old_root = kit.ROOT
             try:
                 kit.ROOT = str(repo)
-                tl, _ = kit._train_lines(posts, alive=set())
+                tl, _ = kit._board_facts._train_lines(posts, alive=set())
                 txt_tl = "\n".join(tl)
                 self.assertIn("branch `cl44`", txt_tl)
                 self.assertIn("checkpoint(CL44): piece 1 done", txt_tl)

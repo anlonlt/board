@@ -92,6 +92,7 @@ class SessionsAskedOnce(unittest.TestCase):
     def test_resume_and_the_device_line_share_one_answer(self):
         from unittest import mock
         kit = load("kit_once_t", "scripts/kit.py")
+        kit._board_facts._agents.update(at=None, out=None)   # P3.4b: one module per process, its cache too: start empty
         calls, real = [], subprocess.run
 
         def run(cmd, *a, **k):
@@ -100,20 +101,20 @@ class SessionsAskedOnce(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, '[{"name": "x-p1", "sessionId": "s1", "status": "busy"}]', "")
             return real(cmd, *a, **k)
         with mock.patch("subprocess.run", run):
-            self.assertEqual(kit._alive_sessions(), {"x-p1", "s1"})
+            self.assertEqual(kit._board_facts._alive_sessions(), {"x-p1", "s1"})
             self.assertIn("kit_device", type(kit._device()).__name__ + kit._device().__name__)
             kit._device().running_sessions([(1, 450, "claude")])
             self.assertEqual(len(calls), 1)
-            kit._agents["at"] -= 60                                   # an old answer is asked again
-            self.assertEqual(kit._alive_sessions(), {"x-p1", "s1"})
+            kit._board_facts._agents["at"] -= 60                                   # an old answer is asked again
+            self.assertEqual(kit._board_facts._alive_sessions(), {"x-p1", "s1"})
             self.assertEqual(len(calls), 2)
 
     def test_no_claude_is_not_no_session(self):
         from unittest import mock
         kit = load("kit_once_t2", "scripts/kit.py")
         with mock.patch("subprocess.run", side_effect=FileNotFoundError()):
-            self.assertIsNone(kit._alive_sessions())
-            self.assertIsNone(kit._alive_sessions())
+            self.assertIsNone(kit._board_facts._alive_sessions())
+            self.assertIsNone(kit._board_facts._alive_sessions())
 
 
 class SessionsLiveOnly(unittest.TestCase):

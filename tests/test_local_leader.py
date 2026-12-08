@@ -92,7 +92,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._queue_order.stale_handover_lines = lambda p, c: []
         self.kit._resume_delta.alarm_lines = lambda: ([], [])
         self.kit.web_env_state = lambda p, c: ("", "")
-        self.kit.land_lines = lambda p: []
+        self.kit._board_facts.land_lines = lambda p: []
         self.kit.git_copy_lines = lambda m, db_path=None: []
         self.kit.split_lines = lambda p: []
         self.kit.train_lines = lambda p: []

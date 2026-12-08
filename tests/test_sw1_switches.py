@@ -75,16 +75,16 @@ class I1TaskHookLands(unittest.TestCase):
 
     def test_stress_I1_step_complete_lands_inline_and_has_no_background_switch(self):
         landed = []
-        with mock.patch.object(kit, "step_gate", return_value=""), \
+        with mock.patch.object(kit._board_facts, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
-                mock.patch.object(kit, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
-            out = kit.step_complete("s1")
+                mock.patch.object(kit._board_facts, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
+            out = kit._board_facts.step_complete("s1")
         self.assertEqual((landed, out.get("landed"), out.get("landing")), ([("land", "s1")], "land s1: on main", None))
         with self.assertRaises(TypeError):
-            kit.step_complete("s1", land_bg=True)
+            kit._board_facts.step_complete("s1", land_bg=True)
 
 
 # ------------------------------------------------------------------ I2: each text says the real hold
@@ -110,7 +110,7 @@ class I2RealHold(unittest.TestCase):
         with mock.patch.object(kit._launch, "landing_steps", return_value=[{"post": "s1", "part": "P1", "branch": "p1", "found": False,
                                                                     "landed": "", "held": False, "ready": True, "why": ""}]), \
                 mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone"})):
-            line = kit.land_lines({"s1": p})[0]
+            line = kit._board_facts.land_lines({"s1": p})[0]
         self.assertIn("complete (not a milestone step: no review of its own)", line)
         self.assertNotIn("reviewed", line)
 
@@ -119,10 +119,10 @@ class I2RealHold(unittest.TestCase):
         held = self.end_session([{"post": "s2", "held": True, "why": "its review has not said `continue` (it said redirect)"}])
         self.assertEqual(held[1], "its review has not said `continue` (it said redirect)")
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
-            self.assertEqual(kit.ready_label(dict(STEP, review="continue")), "reviewed (continue)")
-            self.assertEqual(kit.ready_label(dict(STEP, review_auto=True)), "complete")
+            self.assertEqual(kit._board_facts.ready_label(dict(STEP, review="continue")), "reviewed (continue)")
+            self.assertEqual(kit._board_facts.ready_label(dict(STEP, review_auto=True)), "complete")
         with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "off"})):
-            self.assertEqual(kit.ready_label(dict(STEP)), "complete (reviews are off)")
+            self.assertEqual(kit._board_facts.ready_label(dict(STEP)), "complete (reviews are off)")
         # the guard no longer refuses a way round a hook that refuses nothing, and says nothing about it
         kg = load("sw1_kg", "kit/hooks/guard.py")
         for c in ("git push --no-verify origin main", "git config core.hooksPath /dev/null"):
@@ -248,13 +248,13 @@ def _probe_review(mode):
     reviews = []
     with mock.patch.object(kit, "_kit_config", return_value=c):
         flags = tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True), dict(STEP, review_auto=False)))
-        with mock.patch.object(kit, "step_gate", return_value=""), \
+        with mock.patch.object(kit._board_facts, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
-                mock.patch.object(kit, "_landing", return_value=(0, "")), \
+                mock.patch.object(kit._board_facts, "_landing", return_value=(0, "")), \
                 mock.patch.object(kit._goal_audit, "review", side_effect=lambda *a, **k: reviews.append(a) or (0, "review started")):
-            kit.step_complete("s1")
+            kit._board_facts.step_complete("s1")
     return flags + (bool(reviews),)
 
 
@@ -449,7 +449,7 @@ class I9Goal(unittest.TestCase):
         with mock.patch.object(kit, "_kit_config", return_value=real):
             for pid, p in posts.items():
                 if isinstance(p, dict) and not pid.startswith("_"):
-                    lab = kit.ready_label(p)
+                    lab = kit._board_facts.ready_label(p)
                     self.assertEqual(lab.startswith("reviewed"), str(p.get("review") or "").lower() == "continue", pid)
 
     def test_stress_I9_the_installed_copies_carry_the_change(self):

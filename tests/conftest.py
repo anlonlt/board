@@ -53,12 +53,18 @@ def _snapshot():
                 mod = None
         if mod is not None:
             saved.append((vars(mod), "__dict__", dict(vars(mod))))
+            # a module-level dict filled in place (a cache: board_facts' _agents, compact's _GIT_COPY_CACHE) is one
+            # for the process too: its contents are given back as well
+            saved += [(v, "__contents__", dict(v)) for v in vars(mod).values() if type(v) is dict]
     return saved
 
 
 def _restore(saved):
     for obj, attr, value in saved:
-        if attr == "__dict__":
+        if attr == "__contents__":
+            obj.clear()
+            obj.update(value)
+        elif attr == "__dict__":
             for k in [k for k in obj if k not in value]:
                 del obj[k]
             obj.update(value)

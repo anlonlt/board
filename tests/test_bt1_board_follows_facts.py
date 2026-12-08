@@ -115,7 +115,7 @@ class Facts(unittest.TestCase):
         self.r.close()
 
     def follow(self, posts, alive=frozenset(), record=None):
-        return kit.follow_facts(posts, alive=set(alive) if alive is not None else None, record=record)
+        return kit._board_facts.follow_facts(posts, alive=set(alive) if alive is not None else None, record=record)
 
     # I1: squashed into another step by an integration
     def test_I1_a_squashed_integration_reads_complete_landed_with_its_commit(self):
@@ -124,13 +124,13 @@ class Facts(unittest.TestCase):
         self.r.push("main")
         posts = {"s1": step(integrated={"state": "on the trunk", "commit": sq, "by": "ia1"})}
         ch = self.follow(posts, alive={"loc-1"})        # even with its session alive: the work is in
-        self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + sq[:9])
+        self.assertEqual(posts["s1"]["status"], kit._board_facts.LANDED_STATUS + sq[:9])
         self.assertEqual(posts["s1"]["landed"], sq)
         self.assertEqual(kit._state.post_state(posts["s1"]), "done")
         self.assertEqual(ch[0]["state"], "landed")
         (a, k), = self.writes
         self.assertEqual(a[:3], ("update", "posts", "s1"))
-        self.assertEqual(k["env"]["KIT_ACTOR"], kit.LANDED_ACTOR)     # no session owns the kit's word
+        self.assertEqual(k["env"]["KIT_ACTOR"], kit._board_facts.LANDED_ACTOR)     # no session owns the kit's word
         self.assertIsNone(GATE.check_proof("s1", dict(step(), **a[3]), step()))   # the gate takes it, no proof
 
     def test_stress_I1_an_integrated_commit_the_trunk_lacks_is_not_landed(self):
@@ -138,7 +138,7 @@ class Facts(unittest.TestCase):
         self.r.branch("step", "work")
         posts = {"s1": step(integrated={"state": "on the trunk", "commit": side, "by": "ia1"})}
         self.follow(posts)                              # session dead
-        self.assertTrue(posts["s1"]["status"].startswith(kit.STALLED_STATUS), posts["s1"]["status"])
+        self.assertTrue(posts["s1"]["status"].startswith(kit._board_facts.STALLED_STATUS), posts["s1"]["status"])
         self.assertIn("branch step", posts["s1"]["status"])
         self.assertNotIn("landed", {k for k, v in posts["s1"].items() if v})
 
@@ -149,7 +149,7 @@ class Facts(unittest.TestCase):
         self.r.push("main")
         posts = {"s1": step(checkpoint={"sha": tip, "at": "2026-01-02T00:00:00Z"})}
         self.follow(posts)
-        self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + tip[:9])
+        self.assertEqual(posts["s1"]["status"], kit._board_facts.LANDED_STATUS + tip[:9])
 
     def test_stress_I2_a_no_ff_merge_naming_the_branch_counts_with_no_stamp_at_all(self):
         m = self.r.branch("step", "work")              # the merged commit: its branch's tip, as landed_on_trunk says
@@ -161,7 +161,7 @@ class Facts(unittest.TestCase):
         git(self.r.w, "fetch", "-q", "--prune", "origin")
         posts = {"s1": step()}
         self.follow(posts)
-        self.assertEqual(posts["s1"]["status"], kit.LANDED_STATUS + m[:9])
+        self.assertEqual(posts["s1"]["status"], kit._board_facts.LANDED_STATUS + m[:9])
 
     def test_stress_I2_a_branch_at_another_step_s_trunk_commit_with_its_own_checkpoint_elsewhere_is_not_landed(self):
         mine = self.r.branch("mine", "unpushed work of its own")       # RED-BOARD-TOKEN on 2026-12-05
@@ -211,12 +211,12 @@ class Facts(unittest.TestCase):
 
     def test_stress_I4_a_quiet_web_part_under_two_hours_is_not_declared_dead(self):
         self.r.branch("step", "work")
-        hb = ago(kit.STALL_MIN - 20)
+        hb = ago(kit._board_facts.STALL_MIN - 20)
         posts = {"s1": step(session_id="session_Z", heartbeat=hb)}
         ch = self.follow(posts, alive=None, record=None)
         self.assertEqual(ch, [])                        # unknown and recent: left in progress, nothing written
         self.assertEqual(posts["s1"]["status"], "in progress")
-        posts["s1"]["heartbeat"] = ago(kit.STALL_MIN + 5)
+        posts["s1"]["heartbeat"] = ago(kit._board_facts.STALL_MIN + 5)
         self.follow(posts, alive=None, record=None)
         self.assertTrue(posts["s1"]["status"].startswith("stalled: no sign of its session"), posts["s1"]["status"])
 
@@ -305,18 +305,18 @@ class Goal(unittest.TestCase):
         self.p.stop()
 
     def test_I8_goal_no_post_left_in_progress_has_its_work_on_the_trunk(self):
-        kit.follow_facts(self.posts, alive=None, write=False)
+        kit._board_facts.follow_facts(self.posts, alive=None, write=False)
         tref = kit._launch._trunk_ref()
         left = [pid for pid, p in self.posts.items() if not pid.startswith("_") and isinstance(p, dict)
                 and kit._state.post_state(p) == "running"
-                and kit.integration_state(p, tref)["state"] == "on the trunk"]
+                and kit._board_facts.integration_state(p, tref)["state"] == "on the trunk"]
         self.assertEqual(left, [], "in progress yet on the trunk: %s" % left)
 
     def test_stress_I8_goal_the_queue_lists_no_dead_session_as_running(self):
-        kit.follow_facts(self.posts, alive=None, write=False)
+        kit._board_facts.follow_facts(self.posts, alive=None, write=False)
         for r in kit._queue_order.queue_rank(self.posts, modules={}):
             if r["running"]:
-                f = kit.post_fact(self.posts[r["id"]], alive=None)
+                f = kit._board_facts.post_fact(self.posts[r["id"]], alive=None)
                 self.assertEqual(f["state"], "running", "%s counted running: %s" % (r["id"], f))
 
 

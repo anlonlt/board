@@ -32,7 +32,7 @@ def circle_gate(posts, pid, post, path):
     builds on and what it does differently. Every earlier conclusion is shown, not the ones a script finds alike: the
     circle this is for (Harmonize's B14 left out what B9 and B12 had found, B16 found it again) shares no words with
     them. A step already started (a relaunch, a continuation) is not asked again."""
-    rows = [(q, d) for q, d in train_steps(posts, post.get("train") or "") if q != pid and _state.post_state(d) == "done"
+    rows = [(q, d) for q, d in _board_facts.train_steps(posts, post.get("train") or "") if q != pid and _state.post_state(d) == "done"
             and (d.get("verdict") or d.get("body"))]
     if len(rows) < 2 or post.get("launched_at") or post.get("session_id"):
         return None
@@ -77,7 +77,7 @@ def step_open(db_path=None):
         for pid, q in sorted(posts.items(), key=lambda x: (str(x[1].get("created_at") or "") if isinstance(x[1], dict) else "", x[0])):
             if pid.startswith("_") or not isinstance(q, dict) or q.get("removed") or not str(q.get("train") or "").strip():
                 continue
-            due = review_due(q)
+            due = _board_facts.review_due(q)
             if _state.post_state(q) in ("idle", "running") or due:
                 out.append({"post": pid, "part": str(q.get("part") or pid), "train": _norm_train(q["train"]), "board": board,
                             "state": "review due" if due else str(q.get("status") or _state.post_state(q)), "title": str(q.get("title") or "")[:80]})
@@ -516,11 +516,11 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     pl = _platform(cli)
     posts, comments = _compact._load_board_docs(m, db_path=db_path)
     if alive is None:
-        alive = _alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]
     out += _step_new.red_main_lines(posts)                      # CL85: before any train
     out += _landing_core.bg_lines(ROOT)               # BG1: each background land or done, once
-    lines, n_active = _train_lines(posts, alive)
+    lines, n_active = _board_facts._train_lines(posts, alive)
     out.extend(lines)
     out.extend(unnamed_open_steps(posts, "\n".join(lines)))
     if not n_active:
@@ -555,7 +555,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                     "every repo (`kit.py web-env`)." % (b.get("github") or b["id"])) if web_env() else
                    " No clone here: clone %s next to this repo (`kit.py web-env` on the web: one environment holding "
                    "every repo), run resume again." % (b.get("github") or b["id"])))
-        lines, n = _train_lines(b["posts"], alive, h="###", board=b)
+        lines, n = _board_facts._train_lines(b["posts"], alive, h="###", board=b)
         out.extend(lines)
         if not n:
             out.append("No train of %s has an open step." % b["id"])
@@ -613,7 +613,7 @@ def unnamed_open_steps(posts, shown):
     for pid, p in sorted((posts or {}).items(), key=lambda kv: (str(kv[1].get("train") or "") if isinstance(kv[1], dict) else "", kv[0])):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("train") or "").strip():
             continue
-        if (_state.post_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
+        if (_state.post_state(p) not in ("done", "closed") or _board_facts.review_due(p)) and "`%s`" % pid not in shown:
             hidden.append(pid)
     return ["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))] if hidden else []
 

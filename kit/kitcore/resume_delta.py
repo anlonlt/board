@@ -15,6 +15,7 @@ from kitcore import memory as _memory
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
+from kitcore import board_facts as _board_facts
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -73,7 +74,7 @@ def _resume_snapshot(posts, comments, alive=None):
 # memory_line (reports, not something to act on), split/start/inherit lines (from posts and comments: covered).
 RESUME_SECTIONS = (("red_main", "Red on main (fix these first: every part meets them)"),
                    ("web_env", "Web environment (several repos)"),
-                   ("land", None),                  # K("LAND_HEADING"), read when printed: never K() at import
+                   ("land", None),                  # _board_facts.LAND_HEADING, read when printed: never K() at import
                    ("unreached", "Parts that could not reach their orchestrator (to claim)"),
                    ("loops", "Loops: parts stopped, waiting for your decision"),
                    ("promised", "Steps you said you would add, not on the board"),
@@ -86,7 +87,7 @@ def _resume_sections(m, posts, comments, db_path=None):
     out = {}
     makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
               "web_env": lambda: [x for x in [K("web_env_state")(posts, comments)[1]] if x],
-              "land": lambda: K("land_lines")(posts),
+              "land": lambda: _board_facts.land_lines(posts),
               "unreached": lambda: _sessions.unreached_lines(posts),
               "loops": lambda: _sessions.loop_lines(posts)[2:],
               "promised": lambda: _sessions.promised_lines(posts, comments)[3:],
@@ -108,7 +109,7 @@ def resume_section_lines(old, new):
     for key, head in RESUME_SECTIONS:
         if key not in os_ or key not in ns or os_[key] == ns[key]:
             continue
-        out += ["", "## %s" % (head or K("LAND_HEADING"))] + (ns[key] or ["- (cleared since)"])
+        out += ["", "## %s" % (head or _board_facts.LAND_HEADING)] + (ns[key] or ["- (cleared since)"])
     return out
 
 
@@ -203,7 +204,7 @@ def resume_delta(m, role=None, session=None, db_path=None, cli=None, full=False,
     now = now or datetime.now(timezone.utc)
     posts, comments = _resume_docs(m, db_path=db_path)
     if alive is None:
-        alive = K("_alive_sessions")() if K("_rule")("alive_check", cli) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if K("_rule")("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     if role == "orchestrator":
         snap["sections"] = _resume_sections(m, posts, comments, db_path=db_path)
@@ -247,7 +248,7 @@ def start_delta(m, role, db_path=None, cli=None, now=None, alive=None):
     except Exception:  # noqa: BLE001 - a delta never stops a start
         return None
     if alive is None:
-        alive = K("_alive_sessions")() if K("_rule")("alive_check", cli) == "claude_agents" else None
+        alive = _board_facts._alive_sessions() if K("_rule")("alive_check", cli) == "claude_agents" else None
     snap = _resume_snapshot(posts, comments, alive)
     try:
         with open(path, encoding="utf-8") as fh:
