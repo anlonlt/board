@@ -141,6 +141,12 @@ def compare(declared, obs):
         diff("owner_terminal", declared.get("owner_terminal"), obs["owner_terminal"])
     if declared.get("spawn") == "local_process" and not obs.get("agent_bins"):
         diff("spawn", "local_process", "no agent command on PATH (%s)" % ", ".join(AGENT_BINS))
+    br = declared.get("browser")
+    if "browser" in obs:                                  # the owner's own Chrome is step 0's to see (record_tools)
+        if br == "none" and obs["browser"]:
+            diff("browser", "none", ", ".join(obs["browser"]))
+        elif br == "headless" and not obs["browser"]:
+            diff("browser", "headless", "no browser or Playwright here")
     repo = declared.get("repo_access")
     if "git" in obs:
         if repo in ("all_local", "attached_git") and not obs["git"]:
@@ -240,12 +246,20 @@ def _tool_evidence():
     }
 
 
+# the tool servers that drive the owner's own, signed-in Chrome (Claude in Chrome); Antigravity's Chrome is added when
+# its verification run names its tools
+USER_CHROME_TOOLS = ("claude-in-chrome",)
+
+
 def _tools_compare(declared, names, complete):
     """The tools only the AI can see, as evidence of a capability: a tool whose value the profile does not declare
     contradicts it; with the complete list, a value the profile declares and no tool shows contradicts it too."""
     ev = _tool_evidence()
     seen = {}
     for n in names or []:
+        if any(mark in str(n) for mark in USER_CHROME_TOOLS):   # a tool server driving the owner's own Chrome
+            seen.setdefault("browser", set()).add("user_chrome")
+            continue
         base = str(n).split("__")[-1]
         if base in ev:
             cap, val = ev[base]

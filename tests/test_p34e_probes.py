@@ -71,7 +71,7 @@ class Tier1(unittest.TestCase):
 
     def obs(self, **over):
         o = {"hooks": True, "owner_terminal": False, "agent_bins": [], "git": True, "siblings": {},
-             "local_board": False, "browser": [], "gh": False, "node": False, "mem_mb": 4096}
+             "local_board": False, "browser": ["playwright"], "gh": False, "node": False, "mem_mb": 4096}
         o.update(over)
         return o
 
@@ -89,7 +89,7 @@ class Tier1(unittest.TestCase):
     def test_each_mismatch_is_one_line_naming_declared_and_observed(self):
         pr = _probe()
         # cloud declares no hooks and no terminal; this session runs in a hook with a terminal
-        with mock.patch.object(pr, "observe", return_value=self.obs(hooks=True, owner_terminal=True)):
+        with mock.patch.object(pr, "observe", return_value=self.obs(hooks=True, owner_terminal=True, browser=[])):
             rec, lines = pr.tier1(self.root, "s2", platform="cloud")
         caps = {m["capability"] for m in rec["mismatches"]}
         self.assertEqual(caps, {"hooks", "owner_terminal"})
@@ -300,6 +300,37 @@ class MismatchPosts(unittest.TestCase):
         main = open(os.path.join(ROOT, "kit", "kitcore", "cli_main.py"), encoding="utf-8").read()
         start = main[main.index('if a.cmd == "start":'):main.index('if a.cmd == "resume" and getattr(a, "brief"')]
         self.assertIn("post_pending(", start)
+
+
+# ------------------------------------------------------------------------------------- R1's browser axis, a capability
+class Browser(unittest.TestCase):
+    def setUp(self):
+        self.pr = _probe()
+
+    def test_browser_is_a_capability_with_r1s_values(self):
+        self.assertEqual(P.CAPABILITIES["browser"], ("none", "headless", "user_chrome"))
+        want = {"web": "headless", "cli": "headless", "agy": "headless", "agy_web": "headless", "arena": "none",
+                "generic": "none", "cloud": "none"}
+        for pl, v in want.items():
+            with self.subTest(pl):
+                self.assertEqual(P.PLATFORM_PROFILES[pl]["browser"], v)
+
+    def test_tier1_compares_what_it_can_see(self):
+        decl = dict(P.PLATFORM_PROFILES["generic"])                      # browser none
+        self.assertIn("browser", {m["capability"] for m in self.pr.compare(decl, {"browser": ["chromium"]})})
+        decl = dict(P.PLATFORM_PROFILES["web"])                          # headless
+        self.assertIn("browser", {m["capability"] for m in self.pr.compare(decl, {"browser": []})})
+        self.assertNotIn("browser", {m["capability"] for m in self.pr.compare(decl, {"browser": ["playwright"]})})
+        decl = dict(decl, browser="user_chrome")                         # the owner's Chrome: only step 0 sees it
+        self.assertNotIn("browser", {m["capability"] for m in self.pr.compare(decl, {"browser": []})})
+
+    def test_step0_records_the_owners_chrome(self):
+        root = tempfile.mkdtemp(prefix="p34e-br-")
+        self.addCleanup(shutil.rmtree, root, True)
+        with mock.patch.dict(os.environ, {"KIT_RUN_DIR": os.path.join(root, "run")}):
+            rec = self.pr.record_tools(root, ["mcp__claude-in-chrome__navigate"], platform="cli")
+        m = {x["capability"]: x for x in rec["mismatches"]}
+        self.assertEqual(m["browser"]["observed"], "user_chrome")
 
 
 if __name__ == "__main__":
