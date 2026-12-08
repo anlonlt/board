@@ -764,6 +764,11 @@ from kitcore._save import (  # noqa: E402
 from kitcore._done import (  # noqa: E402
     DONE_CHECKS,
     audit_recorded,
+    bg_file,
+    bg_lines,
+    bg_record,
+    bg_results,
+    bg_start,
     done,
     land_lines,
     landing_steps,

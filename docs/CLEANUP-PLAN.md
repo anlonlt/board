@@ -211,7 +211,7 @@ Kind: move | change
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
+| P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
@@ -1060,6 +1060,24 @@ list gets each deleted file, so consumers lose them on `--update`.
 - `cl63`: `kit.py launch --take` records the runner on the post.
 - Words: `landing land_message end_session queue_rank launch cl63 bg_step boundaries`, plus a new
   `tests/test_landing_features.py` with one case per step.
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `bg1`: `kit.py land <post> --bg` and `done <post> --bg` start the same command detached (`kitcore._done.bg_start`,
+    `start_new_session`) and return at once; the detached run writes `{cmd, post, rc, ok, text, at}` to
+    `run_dir()/land/<post>.json` (`bg_record`, only when `KIT_BG_RESULT` is set). `kit.py resume` prints them under
+    "Background results (shown once)" and removes each file it showed (`bg_lines`). No task checkbox triggers anything.
+  - `rg1`: `end_session.py` on a step's branch (any step `kit.py landing --branch` names) or in a part's session
+    (`KIT_ROLE=part`) pushes the branch and stops: "it reaches main only through `kit.py land <post>`; nothing merged".
+    `kit.land: at_done` no longer lets end-session merge a step's branch; `test_landing::AtDone` now says so.
+  - `r8`: `queue_rank` reads `blocked_by` (`_unlanded_before`): a prerequisite that is complete but carries no
+    `landed` stamp holds the step ("A has not landed (its blocked_by)"), so `order_problem` refuses its launch (the
+    `--anyway "<why>"` override stays and is recorded). A dropped prerequisite, or a name no post has, holds nothing.
+  - `cl63`: `launch --take` already set the runner of the launching platform; it now also records
+    `taken: {from, session, by, at}` on the post and `taken_from` in its answer.
+  - Tests: new `tests/test_landing_features.py`, one case per step plus the `land --bg` dispatch (5/5; all 5 fail
+    without the change). The scoped words pass (`landing`, `land_message`, `end_session`, `queue_rank`, `launch`,
+    `bg_step`, `boundaries`); `ln1::I6` is red on main (it reads the live board's start-now steps), as before.
+  - Counts (rule 3): done checks 11, status functions 14, hook rows 16, unchanged. `ledger check`: 33 entries, 0 errors
+    (no entry pointed at a deleted test). `limits_audit`: 14 refusals before and after.
 
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:

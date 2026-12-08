@@ -239,9 +239,15 @@ class AfterReview(Board):
 class AtDone(Board):
     conf = dict(Board.conf, land="at_done")
 
-    def test_the_old_way_stays_possible(self):
-        self.assertEqual(self.run_("end_session.py").returncode, 0)
-        self.assertTrue(self.has("new.txt"))
+    def test_a_steps_branch_never_lands_through_end_session(self):
+        # RG1 (P3.1b): `land: at_done` no longer lets end-session merge a step's branch; `kit.py land` is the one way
+        before = self.remote()
+        r = self.run_("end_session.py")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("only through `kit.py land s1`", r.stdout)
+        self.assertEqual(self.remote(), before)
+        self.assertFalse(self.has("new.txt"))
+        self.assertEqual(self.remote("s1"), self.g("rev-parse", "HEAD").stdout.strip())
 
 
 class NoPermission(Board):

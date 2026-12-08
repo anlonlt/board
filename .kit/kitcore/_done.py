@@ -12,8 +12,13 @@ Two more where the platform says so: the real-project run (`real_project_run: pa
 The kit's own helpers (the board, the redo log, the pieces) are kit.py's, read through landing's `K()`: kit.py registers
 its globals, so a test's patch of `kit.x` is the one done sees. They move here in P3.4.
 """
+import glob
+import json
 import os
 import re
+import subprocess
+import sys
+import time
 
 from kitcore import common
 from kitcore import platform
@@ -280,5 +285,75 @@ def land_lines(posts, train=None, skip=None):
                                                       "%s: `python3 -I .kit/kit.py land %s`" % (K("ready_label")(posts[s["post"]]), s["post"])))
     return out
 
+
+
+# BG1: `kit.py land --bg` and `done --bg` run detached, so the orchestrator never waits on a merge or the suites. The
+# result is a file the next `kit.py resume` shows once; nothing is triggered by a task checkbox.
+BG_ENV = "KIT_BG_RESULT"
+
+
+def bg_file(pid, root=None):
+    """run_dir()/land/<post>.json: where a background land or done leaves its result."""
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", str(pid or "")).strip("_") or "step"
+    return os.path.join(common.run_dir(root), "land", safe + ".json")
+
+
+def bg_start(cmd, pid, kit_path, root):
+    """`kit.py <cmd> <post>` again, detached from this session: (process id, result file). An older result for the same
+    post is replaced."""
+    path = bg_file(pid, root)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if os.path.isfile(path):
+        os.remove(path)
+    p = subprocess.Popen([sys.executable, "-I", kit_path, cmd, pid], cwd=root, env=dict(os.environ, **{BG_ENV: path}),
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    return p.pid, path
+
+
+def bg_record(cmd, pid, rc, text):
+    """In the detached run: its result, written where `bg_start` said (nothing when this run is not a background one)."""
+    path = os.environ.get(BG_ENV)
+    if not path:
+        return None
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    row = {"cmd": cmd, "post": pid, "rc": int(rc), "ok": rc == 0, "text": str(text or ""), "process": os.getpid(),
+           "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(row, fh, ensure_ascii=False)
+    os.replace(tmp, path)
+    return path
+
+
+def bg_results(root=None):
+    """Every finished background result, each read once: the file goes once it is read (`resume` says it)."""
+    d = os.path.join(common.run_dir(root), "land")
+    out = []
+    for f in sorted(glob.glob(os.path.join(d, "*.json"))):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                row = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        out.append(row)
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    return out
+
+
+def bg_lines(root=None):
+    """The resume's lines for the background results: one per land or done that finished since the last resume."""
+    rows = bg_results(root)
+    if not rows:
+        return []
+    out = ["", "## Background results (shown once)"]
+    for r in rows:
+        last = [x for x in str(r.get("text") or "").strip().splitlines() if x.strip()][-1:] or ["(no output)"]
+        out.append("- %s %s: %s at %s: %s" % (r.get("cmd"), r.get("post"), "ok" if r.get("ok") else "FAILED (rc %s)" % r.get("rc"),
+                                              r.get("at"), last[0][:200]))
+    return out
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

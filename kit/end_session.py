@@ -7,7 +7,8 @@ Every session starts from the trunk (`kit.main_branch`, default main) and ends o
 and the owner see one history, not a pile of branches. In order, stopping at the first fault (nothing is pushed then):
   1. no uncommitted change (commit by name first);
   2. push this branch (`-u`), with retries;
-  3. unless --branch-only: fetch the trunk, merge it into this branch if it moved (a conflict stops everything: the
+  3. a step's branch (or a part's session) stops here: `kit.py land` is the one way onto the trunk (RG1);
+  4. otherwise, unless --branch-only: fetch the trunk, merge it into this branch if it moved (a conflict stops everything: the
      merge is aborted and the conflicting files are named), then push this branch's HEAD to the trunk, never forced;
      if the trunk moved during the push, again, up to 8 times; then this branch is deleted from origin (every commit
      of it is on the trunk; `kit.keep_branches: true` keeps it).
@@ -115,16 +116,19 @@ def redo_push(code, why):
         pass
 
 
-def waits_for_review(branch):
+def waits_for_review(branch, seen=None):
     """(step, why): the step whose work this branch is, while it is held (not complete yet, a milestone step's review
     not `continue`, a real-project run pending: `why` says which); None: land now. A board that cannot be read holds the
-    branch of a part (its work is on origin either way), never anyone else's. SW1: the reason is the real one."""
+    branch of a part (its work is on origin either way), never anyone else's. SW1: the reason is the real one.
+    `seen` (a list) gets every step of this branch, held or not: RG1 reads it."""
     kit = os.path.join(ROOT, ".kit", "kit.py")
     if not os.path.isfile(kit) or not os.path.isfile(os.path.join(ROOT, ".kit", "landing.py")):
         return None
     try:
         r = subprocess.run([sys.executable, "-I", kit, "landing", "--branch", branch], capture_output=True, text=True, timeout=60, cwd=ROOT)
         got = json.loads(r.stdout)["steps"]
+        if seen is not None:
+            seen.extend(s["post"] for s in got)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as e:
         why = ""                                      # M15: a board it cannot read is said, never a quiet "nothing held"
         try:
@@ -229,13 +233,20 @@ def main(argv=None):
             print("end-session: pushing %s failed; nothing else done" % branch)
             return 1
         print("end-session: %s pushed (%s)" % (branch, git("rev-parse", "--short", "HEAD").stdout.strip()))
-        held = None if branch_only else waits_for_review(branch)
+        steps = []
+        held = None if branch_only else waits_for_review(branch, steps)
         if held:
             print("end-session: %s is not on %s yet: %s is held: %s. It lands once that is resolved (`kit.py land %s`)"
                   % (branch, trunk, held[0], held[1], held[0]))
             return 0
         if branch_only:
             print("end-session: the trunk is not moved (--branch-only, or no standing permission: kit.trunk_push)")
+            return 0
+        if steps or os.environ.get("KIT_ROLE") == "part":
+            # RG1: a step's branch reaches the trunk only through `kit.py land` (its suites run on the merged tree there);
+            # end-session pushes it and stops, whatever `kit.land` says
+            print("end-session: %s is a step's branch: it reaches %s only through `kit.py land %s`; nothing merged"
+                  % (branch, trunk, steps[0] if steps else "<post>"))
             return 0
     for _ in range(8):
         if git("fetch", "-q", "origin", trunk).returncode:

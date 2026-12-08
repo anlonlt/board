@@ -8436,6 +8436,27 @@ def queue_facts(posts, areas=None, modules=None):
     return open_, f, hub
 
 
+def _unlanded_before(q, posts, open_):
+    """R8: the parts this step's `blocked_by` names that are finished but not on the trunk yet (complete, no `landed`
+    stamp). An open prerequisite is ranked by `step_pair`; a closed (dropped) one, or a name no post has, holds nothing."""
+    raw = q.get("blocked_by") if isinstance(q, dict) else None
+    names = [raw] if isinstance(raw, str) else (list(raw) if isinstance(raw, (list, tuple)) else [])
+    out = []
+    for n in (str(x or "").strip() for x in names):
+        if not n:
+            continue
+        ref = (posts or {}).get(n)
+        if ref is None:
+            ref = next((p for p in (posts or {}).values() if isinstance(p, dict)
+                        and str(p.get("part") or "").strip().lower() == n.lower()), None)
+        if not isinstance(ref, dict) or ref.get("removed") or any(ref is x for x in open_.values()):
+            continue
+        if _state.is_complete(ref) and not str(ref.get("landed") or "").strip() and \
+                not str(ref.get("status") or "").startswith(_state.LANDED_STATUS):
+            out.append(str(ref.get("part") or n))
+    return out
+
+
 def queue_rank(posts, areas=None, modules=None):
     """Every open train step, ranked: [{id, part, place, why, running, can_start, waits}] (place 1 is launched first).
     Re-ranked whole at each call: nothing is kept between two rankings."""
@@ -8465,6 +8486,7 @@ def queue_rank(posts, areas=None, modules=None):
     for pid in open_:                          # "every step since 11-24 waits behind it" (CL47): it unblocks them all
         if f[pid]["blocks_all"]:
             waiters[pid] |= set(open_) - {pid}
+    unlanded = {pid: _unlanded_before(open_[pid], posts, open_) for pid in open_}   # R8: done is not landed
     key = lambda pid: (0 if f[pid]["damage"] else 1, -len(waiters[pid]), 0 if f[pid]["bug"] else 1, f[pid]["created"], pid)  # noqa: E731
     order, left = [], set(open_)
     while left:
@@ -8490,6 +8512,7 @@ def queue_rank(posts, areas=None, modules=None):
             why.append("bug before features" if f[pid]["bug"] else "feature, by date (no fact sets it apart)")
         waits = []
         if pid not in running and not f[pid]["held"]:
+            waits += ["%s has not landed (its blocked_by)" % x for x in unlanded[pid]]
             waits += ["%s first (%s)" % (f[x]["part"], deps[pid][x]) for x in deps[pid] if x in open_]
             waits += ["%s %s (shares %s)" % (f[x]["part"], "runs" if x in running else "goes first", clash[pid][x])
                       for x in clash[pid] if x in started]
@@ -10141,6 +10164,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     fields = {"status": "in progress", "session_id": sess, "branch": branch, "working_by": me, "updated_at": now}
     if runner:
         fields["runner"] = runner
+    if take and not session_id:                       # CL63: a takeover sets the step's runner and says whose it was
+        fields["taken"] = {"from": str(post.get("runner") or ""), "session": str(post.get("session_id") or ""),
+                           "by": runner or "", "at": now}
+        out["taken_from"] = fields["taken"]["from"]
     if out.get("out_of_order"):
         fields["launched_out_of_order"] = {"why": str(anyway), "was": out["out_of_order"], "at": now}
         out["launched_out_of_order"] = fields["launched_out_of_order"]
@@ -10608,6 +10635,14 @@ def facts_lines(changes, post=None):
 
 def _alive_for(cli=None):
     return _alive_sessions() if _rule("alive_check", _platform(cli)) == "claude_agents" else None
+
+
+def _bg_start(cmd, pid):
+    """BG1: `kit.py <cmd> <post> --bg`: the same command, detached; said in one line, its result in the next resume."""
+    proc, path = _landing_core.bg_start(cmd, pid, os.path.abspath(__file__), ROOT)
+    print("%s %s: running in the background (process %d); `kit.py resume` shows its result once (%s)" % (
+        cmd, pid, proc, os.path.relpath(path, ROOT)))
+    return 0
 
 
 def _landing(*args):
@@ -11718,6 +11753,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         alive = _alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]
     out += red_main_lines(posts)                      # CL85: before any train
+    out += _landing_core.bg_lines(ROOT)               # BG1: each background land or done, once
     lines, n_active = _train_lines(posts, alive)
     out.extend(lines)
     out.extend(unnamed_open_steps(posts, "\n".join(lines)))
@@ -14675,6 +14711,7 @@ def main(argv=None):
     s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
                    "one without its real run named on the board first (needs --said)")
     s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
+    s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s = sp.add_parser("red", help="the red-on-main steps of old (--list), closed when their suite passes (--green); until P4.2")
     s.add_argument("suite", nargs="*", default=[])
     s.add_argument("--main", default=""); s.add_argument("--list", action="store_true")
@@ -14815,6 +14852,7 @@ def main(argv=None):
     s = sp.add_parser("form", help="a step's result as a file, half filled: fill it, `done` sends and checks it"); s.add_argument("post")
     s.add_argument("--doing", default="", help="turn 1: the step is in progress, in this session's name"); s.add_argument("--db", default=None)
     s = sp.add_parser("done"); s.add_argument("post"); s.add_argument("--db", default=None)
+    s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s = sp.add_parser("audit", help="P2.2 Stage 1: rg hits classed + tests, onto the post before the first code edit")
     s.add_argument("post"); s.add_argument("--query", action="append", default=[]); s.add_argument("--save", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
@@ -15248,7 +15286,10 @@ def main(argv=None):
         rc = _startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:
             return rc
+        if a.bg:
+            return _bg_start("done", a.post)
         rc, msg = done(a.post, db_path=a.db)
+        _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
         if artifact_here() and not a.db:
             # NL1: done sends its own post: its one write is the last thing it prints, never a "post, then done again"
@@ -15365,7 +15406,10 @@ def main(argv=None):
         if not a.post:
             print("land: name a post, or --all --said \"<his words>\"")
             return 2
+        if a.bg:
+            return _bg_start("land", a.post)
         rc, txt = _landing("land", a.post)
+        _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
             record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
         print(txt)
