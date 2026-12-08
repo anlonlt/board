@@ -5,7 +5,7 @@ done's checks, in order; each refusal names one command (Appendix B gives the fa
   1. the post exists                       5. the scoped suites of the step's branch, plus `boundaries`, are green
   2. its audit is recorded (`kit.py audit`) 6. no secret in the branch's diff
   3. this clone has the trunk's whole history 7. every piece is done or dropped
-  4. the branch contains the trunk, and only its own work   8. the report (the form: verdict, bars, not_checked) is filled
+  4. the branch contains the trunk, and only its own work   8. the report (the form: verdict, bars, not_checked) is filled, answers his words and leads in plain words (P3.1c)
 Two more where the platform says so: the real-project run (`real_project_run: part`) and the git copy of the post
 (`board_io=git_mirror`). A refusal is counted by its kind (F40) and remembered by the redo log (R7).
 
@@ -53,6 +53,43 @@ def report_missing(p, pid):
             len(verdict), _say("python3 -I .kit/kit.py form %s" % pid)))
     return out
 
+
+
+def owner_words(pid, p, db_path=None):
+    """Check 8, the owner's words (P3.1c restores CL9b's `check_asked` and `check_his_words`): (errors, notes). Each
+    comment of his that started the step (`sources`) is in `asked`; each `asked` item is named by a bar or a not_checked
+    item ("(asked <id>)") and its quote is in his comment; each comment of his under the post has an answer. A step
+    that proves its own test and misses what he asked is what this refuses."""
+    P = _posts()
+    err, notes = [], []
+    asked = [a if isinstance(a, dict) else {"quote": str(a)} for a in P._as_list(p.get("asked"))]
+    ids = {str(a.get("id") or "") for a in asked}
+    for s in [str(x) for x in P._as_list(p.get("sources"))]:
+        c = P._get_comment(s, db_path=db_path)
+        if c is None:
+            notes.append("source %s: not on this board, not checked" % s)
+        elif c.get("from") == "owner" and s not in ids and not c.get("like"):
+            err.append("asked: his comment %s started this step and nothing answers it: add it under `## asked` in %s and "
+                       "name it in the bar that shows it done (\"... (asked %s)\"): %r" % (
+                           s, _say("python3 -I .kit/kit.py form %s" % pid), s, str(c.get("text") or "")[:80]))
+    said = " \n ".join(str(x) for x in P._as_list(p.get("bars")) + P._as_list(p.get("not_checked")))
+    norm = lambda t: re.sub(r"\s+", " ", str(t or "")).strip().lower()  # noqa: E731
+    for a in asked:
+        cid, quote = str(a.get("id") or "").strip(), str(a.get("quote") or "").strip()
+        if not cid or not quote:
+            err.append("asked: each entry needs his comment's id and his words (`- <id>: <his words>`)")
+            continue
+        if not re.search(r"asked\s+%s\b" % re.escape(cid), said):
+            err.append("asked %s: answered by no bar and no not_checked (name it: \"... (asked %s)\"): %r" % (cid, cid, quote[:80]))
+        c = P._get_comment(cid, db_path=db_path)
+        if c is None:
+            notes.append("asked %s: comment not on this board, the quote is not verified" % cid)
+        elif norm(quote) not in norm(c.get("text")):
+            err.append("asked %s: the quote is not in that comment (copy his words as he wrote them): %r" % (cid, quote[:80]))
+    for i, t in P.unanswered_under(P._post_comments(pid, db_path=db_path)):
+        err.append("his comment %s has no answer: `python3 -I .kit/board_cli.py reply %s --comment-id %s --from %s --text ...`: %r" % (
+            i, pid, i, p.get("part") or "agent", t[:80]))
+    return err, notes
 
 def step_ref(p, root):
     """O12: the ref of the step's own branch here (origin/<branch>, else <branch>), or '' when it names none."""
@@ -149,6 +186,9 @@ def done(pid, db_path=None, root=None):
     err += pieces
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     err += report_missing(p, pid)                                        # 8
+    e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8: his words (P3.1c)
+    err += ["report: " + e for e in e_w + _form().plain_notes(p)]
+    warn += n_w
     if not err:                                                          # 5, last: the slow one
         sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
         if sg:

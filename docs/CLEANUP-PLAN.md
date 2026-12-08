@@ -217,7 +217,7 @@ Kind: move | change
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | todo |
+| P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | done (to verify by Antigravity) |
 | P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | todo |
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | todo |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
@@ -1156,6 +1156,21 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **The lead too** (audit 2 round 2): `plain_notes` (the post's lead in plain words, no file name, hash, command or
   code; DESIGN-PRINCIPLES §9, `form.py:54`) comes back with them; `form._TECH`, `_PRODUCT`, `_MEDIA` have no caller today.
 - **Tests:** one per rule, each failing without it; the ledger entries that named the old checks re-pointed (rule 9).
+- **Delivered (2026-12-08, Claude Code):**
+  - Inside check 8, the report (`done` still has 8 checks): `_done.owner_words` (sources in `asked`; each `asked` item
+    named by a bar or not_checked and its quote in his comment; each comment of his under the post answered) and
+    `form.plain_notes` (the lead and the verdict name no file, hash or `code`, except his own words, links, product
+    names and media). Every refusal reads `report: ...`, so F40 counts it under the report's kind. A comment not on
+    this board is a note, not a refusal, as in CL9b.
+  - Every rule of `6d5437cd0^` kept: the redo log holds 3 refusals of the old rules (hashes and a flag in a verdict),
+    each fixed in 1 to 4 minutes: real catches, no noise. The form's "done refuses a file name, hash, command or
+    `code` here" is true again.
+  - Tests: `tests/test_p31c_owner_words.py` (11; the 7 refusing cases fail without the change, the 4 passing cases
+    guard against over-refusal). No ledger entry named the old checks (none at `6d5437cd0^` either): nothing to
+    re-point. DESIGN-PRINCIPLES §9's check line is true again.
+  - Scoped, each file alone, pass: p31c_owner_words, done_checks, kit_copies_current, kit_pieces, boundaries,
+    platform_matrix, templates_render; the 49 files that run `done`: red before and after, unchanged: cl28, cl44_agy_runtime,
+    cl51, claims_notify, ln1, train_and_task_train. `ledger check`: 33 entries.
 
 #### P3.1d `done` proves a step's check can fail again (audit 2, #5)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The form asks for `breaks`; since P3.1a nothing runs it (cl9, cl9b, lg3), nothing detects a test that proves
