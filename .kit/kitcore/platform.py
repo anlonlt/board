@@ -192,6 +192,10 @@ ROW_FROM_CAPS = {
     "owner_surface": _owner_surface,
     # P3.4d: which of hook.py's hook tables a session installs (its ids, not platform names): the mechanism, and for
     # Claude's settings whether the session tools exist (the web table also guards the session API's tools)
+    # BG1 / P3.1g: the orchestrator's land, done and test runs go to the background where the runtime reads Claude's
+    # settings (its Bash tool has run_in_background and the guard refuses the foreground); elsewhere no runtime gives a
+    # background call with a notification
+    "long_calls": lambda c: "background" if c["hook_format"] == "claude_settings" else "foreground",
     "hook_runtime": lambda c: {"agy_hooks": "agy", "none": None}.get(
         c["hook_format"], "web" if c["message"] == "session_api" else "cli"),
 }

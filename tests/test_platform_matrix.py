@@ -144,6 +144,16 @@ EXPECTED_PLATFORM_RULES = {
         "arena": "none",
         "generic": "none",
     },
+    # BG1 / P3.1g: the orchestrator's land, done and test runs: background where the runtime reads Claude's settings
+    # (run_in_background exists and the guard refuses the foreground: hook.py's web and cli tables)
+    "long_calls": {
+        "web": "background",
+        "cli": "background",
+        "agy": "foreground",
+        "cloud": "foreground",
+        "arena": "foreground",
+        "generic": "foreground",
+    },
     "hook_runtime": {
         "web": "web",
         "cli": "cli",

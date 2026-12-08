@@ -443,6 +443,8 @@ def _launch_workflow():
                     " (a change to compact, install, resume, hooks or artifact needs its real-project dry run)" if _resume_delta._attaches_repos() else "",
                     "TaskUpdate completed" if tlist == "claude_tasks" else "`python3 -I .kit/kit.py step complete <post>`",
                     "its review's prompt is written (`.kit/run`), and nothing else here can run it" if alone else "its review starts by itself"))
+    if _board_git._rule("long_calls", pl) == "background":
+        lines.append("7. " + _guide.BACKGROUND_FORM)
     return lines[:1] + [re.sub(r"^\d+\.", "%d." % n, x) for n, x in enumerate(lines[1:], 1)]
 
 

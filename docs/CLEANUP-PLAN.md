@@ -221,7 +221,7 @@ Kind: move | change
 | P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | todo |
+| P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
@@ -1260,6 +1260,23 @@ list gets each deleted file, so consumers lose them on `--update`.
 - The owner chose to restore BG1 over P3.1b's opt-in `--bg`: the orchestrator's long calls (`land`, `done`, test runs)
   are refused in the foreground and name the `--bg` form; parts are unaffected. Port the refusal from `origin/bg1`
   (7 commits) onto today's guard, tests first.
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `kit/hooks/guard_rules.py`: `_long_call(argv)` and `long_call_refusal(tool_input)` ported from `origin/bg1`
+    (`kit_orchestrator_guard`, now guard.py since P2.1), on the guard's own `segments()` (quotes and comments are
+    read as the shell reads them). Long calls: `kit.py land`, `kit.py done`, `kit.py step complete` without
+    `--land-bg`, `end_session.py`, `run_all_tests.py`, `device.py run --kind tests`, a test suite (unittest, pytest,
+    a `test_*.py` or `test_*.js` script), read from the program run, never from words in an echo, grep or message.
+    `bash_main` refuses one for a Claude Code Bash call that is not `run_in_background: true` (the boolean), and only
+    when `is_orchestrator` says so (the parse first; the role, which reads the transcript, only on a long call); exit
+    2, "REFUSED for the orchestrator: …". The refusal names `run_in_background: true`, and for land and done also
+    P3.1b's `--bg`; `land/done --bg` themselves pass (they return at once). Parts are never refused.
+  - `PLATFORM_RULES["long_calls"]` (kitcore/platform.py), derived from a capability as P3.4c asks:
+    `background` where `hook_format` is `claude_settings` (web, cli: the guard's table reads Bash there), else
+    `foreground`. Where it is `background`, `kit.py guide done` and resume's "How you launch" print the one sentence
+    `guide.BACKGROUND_FORM`. `tests/test_platform_matrix.py` gains the row.
+  - Tests: new `tests/test_p31g_long_calls.py` (11 cases: the refusal, the stress cases of origin/bg1, the guides,
+    the row against hook.py's table, the real `kit/hook.py web|cli PreToolUse` entry for an orchestrator and a part);
+    all 11 fail without the change.
 
 #### P3.1h `land` re-proves a step's own check after the merge (audit 2 round 2, R2)
 - Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). Before P3.1a, `land` reran the post's own `check` on the merged tree when the trunk had moved, and refused "its

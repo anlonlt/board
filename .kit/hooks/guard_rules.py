@@ -569,6 +569,74 @@ def capacity_refusal(command: str, root: str, survey=None, extra: int | None = N
     return None if ok else why
 
 
+# ---- BG1 / P3.1g: the orchestrator never waits in the foreground (the owner, 2026-12-08: "Refuse again") -------------
+LONG_WRAPPERS = {"env", "nohup", "time", "exec", "command", "timeout", "builtin"}
+
+
+def _long_call(argv):
+    """What a command's words run, when it is a long call (BG1), else None: read from the program actually run, never
+    from words in an echo, a grep or a commit message; `--help` passes, and so does P3.1b's detached `land/done --bg`."""
+    words = [w for w in argv if w]
+    while words and (re.match(r"^\w+=", words[0]) or words[0] in LONG_WRAPPERS
+                     or re.match(r"^\d+[smh]?$", words[0]) or words[0].startswith("-") and words[0] != "-m"):
+        words = words[1:]              # VAR=x, env, nohup, time, timeout 600 ... in front of the program
+    if not words or "--help" in words or "-h" in words:
+        return None
+    prog = os.path.basename(words[0])
+    if prog in ("pytest", "py.test"):
+        return "a test suite (pytest)"
+    if prog == "node":
+        js = next((w for w in words[1:] if not w.startswith("-")), "")
+        return "a test suite (%s)" % os.path.basename(js) if re.search(r"(^|/)test_[\w.-]*\.js$", js) else None
+    if prog.endswith(".py"):
+        words, prog = ["python3"] + words, "python3"      # ./scripts/kit.py land X
+    if not PYTHONS.match(prog):
+        return None
+    rest = words[1:]
+    while rest and rest[0].startswith("-") and rest[0] not in ("-m", "-c"):
+        rest = rest[1:]                # -I, -u, -B
+    if not rest or rest[0] == "-c":
+        return None
+    if rest[0] == "-m":
+        mod = rest[1] if len(rest) > 1 else ""
+        return "a test suite (python -m %s)" % mod if mod in ("unittest", "pytest") else None
+    script, args = rest[0], [a for a in rest[1:] if not a.startswith("-")]
+    base = os.path.basename(script)
+    if base == "kit.py":
+        sub = args[0] if args else ""
+        if sub in ("land", "done") and "--bg" not in rest:
+            return "kit.py %s" % sub
+        if sub == "step" and args[1:2] == ["complete"] and "--land-bg" not in rest:
+            return "kit.py step complete (it lands)"
+        return None
+    if base in ("run_all_tests.py", "end_session.py"):
+        return base
+    if base == "device.py" and "run" in args and "tests" in rest:
+        return "a test run (device.py run --kind tests)"
+    if re.match(r"^test_[\w.-]*\.py$", base):
+        return "a test suite (%s)" % base
+    return None
+
+
+def long_call_refusal(ti):
+    """BG1 (the owner, 2026-12-04: "Why isn't everything the orchestrator does run in the background so that it's
+    always available?"): a foreground Bash call that runs a long call is refused with its background form; the same
+    call with run_in_background (the boolean) passes. A shell `&` or nohup is not that form: its output and notification
+    are lost. bash_main asks it for the orchestrator's Claude Code Bash calls only (PLATFORM_RULES long_calls)."""
+    if not isinstance(ti, dict) or ti.get("run_in_background") is True:
+        return None
+    for seg in segments(str(ti.get("command") or "")):
+        what = _long_call(seg)
+        if what:
+            bg = (" (or `%s <post> --bg`: it runs detached and `kit.py resume` shows its result once)" % what
+                  if what in ("kit.py land", "kit.py done") else "")
+            return ("%s runs for minutes: the orchestrator never waits in the foreground (BG1), so the owner and the parts "
+                    "always reach it. Make the same Bash call with `run_in_background: true`%s (not a shell `&` or nohup: "
+                    "their output is lost) and read its result on the notification that comes when it ends; meanwhile "
+                    "answer what arrives." % (what, bg))
+    return None
+
+
 def bash_main(data, claude) -> int:
     """kit_guard's rules 1-12 (destructive gestures, CN1 canary and burst, the device cap) on a Bash/Agent call."""
     g = config(data).get("kit", {}).get("guard", {})
@@ -609,6 +677,10 @@ def bash_main(data, claude) -> int:
             return 2
         print(json.dumps({"decision": "deny", "reason": canary_message(loop)}, ensure_ascii=False))
         return 0
+    slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
+    if slow and is_orchestrator(data):     # BG1 / P3.1g: the parse first, the role (transcript read) only on a long call
+        print("REFUSED for the orchestrator: " + slow, file=sys.stderr)
+        return 2
     full = capacity_refusal(command, project_dir(data)) if not reason else None
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "

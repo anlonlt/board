@@ -45,6 +45,13 @@ def guide_parts(text):
     return start, cases
 
 
+# BG1 / P3.1g: the one sentence the guides print where the orchestrator's long calls run in the background
+BACKGROUND_FORM = ("Never wait in the foreground (BG1): `kit.py land`, `kit.py done`, `kit.py step complete` (without "
+                   "--land-bg), `end_session.py`, `run_all_tests.py` and any test suite run as a Bash call with "
+                   "`run_in_background: true` (`land`/`done` also take `--bg`); read the result on its notification and "
+                   "answer the owner and the parts meanwhile (the guard refuses the foreground).")
+
+
 def guide(case=None):
     p = orchestrator_guide()
     if not p:
@@ -53,7 +60,8 @@ def guide(case=None):
         _, cases = guide_parts(fh.read())
     hit = [c for c in cases if c[0] == str(case or "").strip().lower()]
     if hit:
-        return "# %s\n%s\n" % (hit[0][1], hit[0][2])
+        bg = "\n" + BACKGROUND_FORM if hit[0][0] == "done" and _board_git._rule("long_calls") == "background" else ""
+        return "# %s\n%s%s\n" % (hit[0][1], hit[0][2], bg)
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, K("ROOT"))]) + "\n"
 
 
