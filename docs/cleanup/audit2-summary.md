@@ -26,7 +26,7 @@ Three censuses that start from what existed before the cleanup, not from the pla
 | 14 | `r9`'s branch (11 functions) not cited by P5.4, which builds the same | records | P5.4's entry cites it (done here) |
 | 15 | BG1: the orchestrator's long foreground calls are no longer refused (P3.1b made `--bg` opt-in) | board | owner: refuse again → **P3.1g** |
 | 16 | CL14/CL60: the single "·" closing is advice only, no longer refused at Stop | board | owner, 2026-12-08: advice only (the reason now recorded) |
-| 17 | ST1's stage-trial harness (1,125 lines) only on its branch; its post says complete | board | owner decision |
+| 17 | ST1's stage-trial harness (1,125 lines) only on its branch; its post says complete | board | P3.8 (owner, 2026-12-08: "Restored") |
 | 18 | `map flow` and the memory joints on files, gone for consumer projects too (the reason given covers only the kit) | code | P3.3d (owner, 2026-12-08: "Why isn't it in kit then?": no reason was ever given; restored for every project) |
 | 19 | LG1's part lockout (removed on purpose by P2.4: "it never denies tools") | code | owner, 2026-12-08: notices only |
 

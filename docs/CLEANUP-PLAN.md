@@ -238,6 +238,7 @@ Kind: move | change
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
+| P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | todo |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
@@ -1937,6 +1938,35 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   `templates_render` pass. `page_ux` and `page_body` failed on `ReferenceError: barRow is not defined` in `shim.js`:
   V1b-1 (`ce4cc0bb`) deleted the declaration and kept its use, so every post open threw. The two lines are back
   (verify commit); both suites pass.
+
+#### P3.8 ST1's trial harness restored: fresh sessions compared on tokens and steps followed (owner, 2026-12-08: "Restored")
+- **What was lost (audit 2, #17):** ST1 built a harness that answers the owner's question under `q-ls4…` (2026-12-05):
+  "Have all three been tested on a new session, to compare token cost, and actual following of steps?". It is
+  `scripts/stage_trials.py` (455 lines), `tests/data/st1_arms.patch` (397) and `tests/test_st1_stage_trials.py` (249),
+  only on `origin/st1`. Its post says "complete: landed at 22f79cf6f", which is EM3's commit (P3.1f fixes the stamp).
+  - One trial is a fresh part session on a fixed fixture step (`fx1`). It runs isolated, a rule in code
+    (`isolation_problems`): its own clone with the arm applied, a local bare origin, its own board server and port,
+    `KIT_PLATFORM=cli`, no remote-session variables, and no MCP, Artifact or send tool.
+  - Each trial is measured from its transcript, never from what the session says: tokens in and out, cost, tool calls,
+    turns, minutes, skipped and out-of-order steps, refusals, `done` runs, and whether the fixture's own check passes.
+  - `round N` runs one session per arm in parallel through `kit.py batch` (CN1's canary first); `table` makes the
+    post's table.
+- **Why it cannot be cherry-picked:** it imports `scripts/part_stages.py`, deleted in P2.2. Its arms patch
+  `part_stages.py`, and today's stage enforcement is `stage_gate.py` plus `done`.
+- **Do:** restore it as `scripts/trials.py`, a general harness, with ST1 as its first use.
+  - Keep: `isolation_problems`, `setup`, `run`, `events`, `calls`, `measure`, `table`, `round_`, the fixture step,
+    and the transcript-only rule.
+  - Replace `part_stages.stage_of_command` with the part's step order read from today's sources: the part template's
+    steps and `stage_gate`'s rules (one list, not a copy).
+  - An arm is a patch file plus a name, given on the command line (`--arm NAME=PATCH`). `D` (today's kit, no patch)
+    is always run as the baseline.
+  - ST1's three arms (A: refuse and guide by hook; B: guide only by hook; C: refusals inside the kit commands) are
+    rewritten against `stage_gate.py` and `done` and kept in `tests/data/st1_arms/`.
+  - The kit's index names `scripts/trials.py`. `q-st1` (where trials run: proposed on Antigravity locally, after P2.6)
+    stays the owner's open question: this step builds and tests the harness; it does not spend on a round.
+- **Tests first**, each failing without the change: a trial missing any part of its isolation is refused; `measure` on
+  a recorded fixture transcript gives the expected row (skips, order, cost); each arm patch applies to the trunk;
+  `round` with a stub runner goes through the CN1 canary.
 
 ### Phase 4: memory, scripts, consumers
 
