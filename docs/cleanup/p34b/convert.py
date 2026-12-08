@@ -1,0 +1,134 @@
+"""P3.4b: turn kit piece kitpy_<piece>.py into kitcore/<module>.py.
+- In the module: bare loads of names owned by kit.py / other pieces -> K("name"); stdlib modules imported; kitcore
+  modules (_common, _state, ...) imported directly.
+- In the other pieces: bare loads of the module's names -> _<module>.name.
+- Tests: retest.py, then by hand the forms it does not see: patch.multiple(kit, ...) and kit().name.
+Prints what it did. Usage: convert.py ROOT piece module "docstring"
+"""
+import ast, os, re, sys, glob, builtins
+root, piece, module, doc = sys.argv[1:5]
+kc = os.path.join(root, "kit", "kitcore")
+kitpy_path = os.path.join(root, "scripts", "kit.py")
+kitpy = open(kitpy_path).read()
+pieces = re.findall(r'^    "(\w+)",$', kitpy.split("PIECES = (")[1].split(")")[0], re.M)
+STDLIB = {"argparse","re","glob","fnmatch","importlib","contextlib","hashlib","io","json","os","shutil","tempfile","sqlite3",
+          "subprocess","sys","time","urllib","datetime","timedelta","timezone","fcntl"}
+KITCORE_ALIASES = dict(re.findall(r"^from kitcore import (\w+) as (_\w+)", kitpy, re.M))  # module -> alias
+ALIAS_MOD = {v: k for k, v in KITCORE_ALIASES.items()}
+
+def top_defs(src):
+    out = set()
+    for n in ast.parse(src).body:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)): out.add(n.name)
+        elif isinstance(n, ast.Assign):
+            for t in n.targets:
+                for x in ast.walk(t):
+                    if isinstance(x, ast.Name): out.add(x.id)
+        elif isinstance(n, (ast.AnnAssign, ast.AugAssign)) and isinstance(n.target, ast.Name): out.add(n.target.id)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            for a in n.names: out.add((a.asname or a.name).split(".")[0])
+        elif isinstance(n, (ast.If, ast.Try, ast.With, ast.For)):
+            for x in ast.walk(n):
+                if isinstance(x, (ast.FunctionDef, ast.ClassDef)): out.add(x.name)
+                elif isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store): out.add(x.id)
+    return out
+
+def global_loads(src, wanted):
+    """(lineno, col, end_col, name) of Name loads of `wanted` that resolve to module globals."""
+    tree = ast.parse(src); hits = []
+    def local_names(fn):
+        s = set()
+        a = fn.args
+        for x in a.posonlyargs + a.args + a.kwonlyargs: s.add(x.arg)
+        if a.vararg: s.add(a.vararg.arg)
+        if a.kwarg: s.add(a.kwarg.arg)
+        body = fn.body if isinstance(fn.body, list) else [fn.body]
+        stack = list(body)
+        while stack:
+            n = stack.pop()
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                s.add(n.name); continue
+            if isinstance(n, ast.Lambda): continue
+            if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)): s.add(n.id)
+            if isinstance(n, (ast.Import, ast.ImportFrom)):
+                for al in n.names: s.add((al.asname or al.name).split(".")[0])
+            if isinstance(n, ast.ExceptHandler) and n.name: s.add(n.name)
+            if isinstance(n, ast.Global):
+                for g in n.names: s.discard(g)
+            stack.extend(ast.iter_child_nodes(n))
+        return s
+    def visit(node, scopes):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            if not isinstance(node, ast.Lambda):
+                for d in node.decorator_list: visit(d, scopes)
+            for d in node.args.defaults + [x for x in node.args.kw_defaults if x]: visit(d, scopes)
+            sc = scopes + [local_names(node)]
+            for c in (node.body if isinstance(node.body, list) else [node.body]): visit(c, sc)
+            return
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            tg = set()
+            for g in node.generators:
+                for x in ast.walk(g.target):
+                    if isinstance(x, ast.Name): tg.add(x.id)
+            sc = scopes + [tg]
+            for c in ast.iter_child_nodes(node): visit(c, sc)
+            return
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in wanted:
+            if not any(node.id in s for s in scopes[1:]):
+                hits.append((node.lineno, node.col_offset, node.end_col_offset, node.id))
+        for c in ast.iter_child_nodes(node): visit(c, scopes)
+    visit(tree, [set()])
+    return hits
+
+def apply(src, hits, fmt):
+    lines = src.split("\n")
+    for ln, c, e, name in sorted(hits, key=lambda h: (h[0], -h[1])):
+        l = lines[ln - 1]; assert l[c:e] == name, (ln, l, name)
+        lines[ln - 1] = l[:c] + fmt(name) + l[e:]
+    return "\n".join(lines)
+
+owner = {}
+for n in top_defs(kitpy): owner[n] = "kit.py"
+srcs = {}
+for p in pieces:
+    srcs[p] = open(os.path.join(kc, "kitpy_%s.py" % p)).read()
+    for n in top_defs(srcs[p]): owner[n] = p
+me = srcs[piece]; mine = top_defs(me)
+# 1. the module
+ext = {n for n, o in owner.items() if o != piece} - mine - set(dir(builtins))
+hits = global_loads(me, ext)
+used = {h[3] for h in hits}
+std = sorted(used & STDLIB); kcore = sorted(u for u in used if u in ALIAS_MOD)
+krefs = sorted(used - set(std) - set(kcore))
+body = apply(me, [h for h in hits if h[3] in krefs], lambda n: 'K("%s")' % n)
+tree = ast.parse(body); doc_end = tree.body[0].end_lineno if isinstance(tree.body[0], ast.Expr) else 0
+rest = "\n".join(body.split("\n")[doc_end:]).lstrip("\n")
+imp = []
+for s in std:
+    if s in ("datetime", "timedelta", "timezone"): continue
+    imp.append("import %s" % ("urllib.request\nimport urllib.parse\nimport urllib.error" if s == "urllib" else s))
+dt = [s for s in std if s in ("datetime", "timedelta", "timezone")]
+if dt: imp.append("from datetime import %s" % ", ".join(dt))
+for a in kcore: imp.append("from kitcore import %s as %s" % (ALIAS_MOD[a], a))
+imp.append("from kitcore.landing import K")
+out = '"""%s"""\n%s\n\n\n%s' % (doc, "\n".join(sorted(set(imp), key=lambda x: (x.startswith("from"), x))), rest)
+open(os.path.join(kc, "%s.py" % module), "w").write(out if out.endswith("\n") else out + "\n")
+print("module refs via K:", len(krefs), krefs)
+print("stdlib:", std, "kitcore:", kcore)
+# 2. other pieces
+alias = "_" + module
+for p, s in srcs.items():
+    if p == piece: continue
+    h = global_loads(s, mine - top_defs(s))
+    if h:
+        open(os.path.join(kc, "kitpy_%s.py" % p), "w").write(apply(s, h, lambda n: "%s.%s" % (alias, n)))
+        print("piece %s: %d refs %s" % (p, len(h), sorted({x[3] for x in h})))
+# 3. tests: run retest.py ROOT <module> next (token-based: code only, never strings or comments)
+os.remove(os.path.join(kc, "kitpy_%s.py" % piece))
+k2 = kitpy.replace('    "%s",\n' % piece, "", 1)
+k2 = re.sub(r'FROM_PIECES = \{([^}]*)\}', lambda m: 'FROM_PIECES = {%s, "%s": "%s"}' % (m.group(1), piece, module), k2, count=1)
+mark = "(P3.4b: a former piece, now a module)\n"
+i = k2.rindex(mark) + len(mark)
+k2 = k2[:i] + "from kitcore import %s as %s  # noqa: E402  %s" % (module, alias, mark) + k2[i:]
+open(kitpy_path, "w").write(k2)
+print("kit.py updated")

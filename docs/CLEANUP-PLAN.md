@@ -217,7 +217,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
-| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (1 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (5 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1384,8 +1384,47 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     `_done.py` does) until the piece that owns them is a module too, and kit.py imports the names it hands on to the
     remaining pieces. Next by the census (patched names / names used from other pieces): `doctor` (1 / 16), `queue`
     (5 / 16), `goal_audit` (2 / 33), `checkout` (9 / 23). `cli` (main's dispatch, 189 names) goes last.
-  - **Found, not fixed (P3.4's):** `kit/ledger.py`'s sweep reads the kit's commands from `scripts/kit.py` alone
-    (`add_parser` lines), which since P3.4 hold none; it should read `kit.source_text()` (or `kitcore/cli.py`).
+  - ~~**Found, not fixed (P3.4's):** `kit/ledger.py`'s sweep reads the kit's commands from `scripts/kit.py` alone~~
+    Fixed in `654e2b9b8`: `ref_index` reads the pieces and `cli.py` (74 commands found; `test_ledger_kit_cmds`), D6 and
+    R18 point at the pieces, and `cu1` reads `kit.source_text()`.
+- **Delivered, second run (2026-12-08, Claude Code, web): pieces 2-5, 5 of 23 now real modules.**
+  - **`ded1f3d85` fix, readers of `scripts/kit.py` (P3.4's fallout):** two tests read its text (`ts1` I4 and `cl36`;
+    each now reads `kit.source_text()` and fails when what it guards is removed); eight tests copied `kit.py` into a
+    temp `.kit/` without `kitcore`, so it could not start (`ls2`, `fields`, `m16`, `cl37`, `breaks_cheap`, `rf1`: the
+    6 `rf1` cases red since before P3.1a were this). `kit/claude/update_board.py` installed `kit.py` without
+    `kitcore` (new `test_update_board_kitcore`). `kit_manifest.py` and `usage.py` read the kit's version from the
+    last commit of `.kit/kit.py` alone; they log `.kit/kitcore` too.
+  - **The method, per piece** (tools in `docs/cleanup/p34b/`: `census.py` the counts below, `convert.py` the module,
+    `retest.py` the tests, `mirror.sh` `.kit/`):
+    - the module imports the standard library and the kitcore modules it uses, and reads every name of kit.py and of
+      the remaining pieces through `landing.K("name")`, so a test's patch of `kit.<name>` is still seen;
+    - callers in the pieces read `_<module>.<name>` (kit.py imports the module under that alias), so a test patches
+      `kit._<module>.<name>` and the callers see it; tests are rewritten on tokens (code, never strings), then by hand
+      for `patch.multiple(kit, …)` and `kit().name` (`test_kit_pieces` fails on the first);
+    - a kitcore module owns its boundaries: B1 (`common.git()`), B2 (env through `platform`), B3 (status through
+      `state.parse_status`), B4 (the board's collection through `board_store.repo_collection()`); and a
+      `K("name")` in kitcore that went with a piece fails `test_kit_pieces` (`_done.py` now imports `goal_audit`);
+    - `tests/conftest.py` undoes each file's patches of a former piece's module at the file's end (a module is one
+      for the whole process, where each file used to patch its own copy of `kit`).
+  - **`ecd8b0610`, piece 2: `kitpy_doctor.py` → `kitcore/doctor.py`** (16 names through K; callers compact, cli,
+    goal_audit, memory, board_facts, launch, resume_delta; B3 once).
+  - **`021b48e44`, piece 3: `kitpy_checkout.py` → `kitcore/checkout.py`** (22 names through K; launch alone calls 12
+    of its names; B1 twice, B4 once; the `conftest` restore; the `patch.multiple` guard).
+  - **`5c6b20866`, piece 4: `kitpy_queue.py` → `kitcore/queue_order.py`** (named so it is never the standard library's
+    `queue`; 16 names through K; B3 five times, the text alone, so a status still ignores the column where it did).
+  - **`9ee8718f5`, piece 5: `kitpy_goal_audit.py` → `kitcore/goal_audit.py`** (28 names through K; B1, B2 through the
+    new `platform.env_cli()`, B3 twice; `_done.py`'s `real_run_pending`/`owner_anyway`).
+  - Each piece: ledger 33 entries, 0 errors, its command index non-empty; done checks 11, status functions 14, hook
+    rows 16; limits audit unchanged (17 `NO` rows, ms1 I8 red as before); every failing suite also fails, the same
+    count, on the parent commit (`checkout_fresh` 7, `claims_notify` 2, `local_leader` 2, `qu1` 2, `ra1` 2, `gt2` 2,
+    `sw1` 2, `cl28` 1, `cl62` 1, `cl44` 1, `train_and_task_train` 1, `ln1`, `sw3`).
+  - **What remains, 18 pieces** (census: test patches through `kit` / names used from other pieces / lines):
+    `form` 10/28/476, `step_new` 11/37/305, `launch` 11/65/696, `resume_delta` 11/32/626, `memory` 12/40/733,
+    `redo` 15/33/748, `sessions` 17/34/653, `config_sync` 22/27/789, `compact` 22/36/850, `board_facts`
+    23/47/897, `artifact` 24/39/864, `index` 29/49/620, `guide` 29/33/516, `board_git` 42/52/816, `posts`
+    53/26/707, `steps` 85/40/759, `resume` 9/106/870, `cli` 0/189/874 (last). Suggested next: `form`, `step_new`,
+    `resume_delta`, `memory`. The 16 name-keyed `_rule()` calls still wait on the owner (new capability axes).
+  - **Found, not fixed:** `scripts/kit_mutations.py` reads `scripts/kit.py` alone (broken before; P4.2 deletes it).
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
