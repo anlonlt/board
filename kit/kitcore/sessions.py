@@ -15,6 +15,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
+from kitcore import board_store as _board_store
 from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
@@ -109,6 +110,113 @@ def orchestrator_here():
     return {"orchestrator": addr, "orchestrator_name": name or addr, "orchestrator_device": dev}
 
 
+def board_orchestrator(o):
+    """LS1 (P3.2d): the session that holds the board now, from its `_orchestrator` post. `kit.py claim _orchestrator`
+    writes both `session_id` and `orchestrator`; a claim made before LS1 wrote only `orchestrator` (with `claimed_at`) and
+    left `session_id` on the session it replaced: the claim wins when it is newer than the last hand-over or start."""
+    o = o if isinstance(o, dict) else {}
+    sid, claimed = str(o.get("session_id") or ""), str(o.get("orchestrator") or "")
+    if claimed and o.get("claimed_at") and str(o.get("claimed_at")) >= str(o.get("started_at") or o.get("handed_over_at") or ""):
+        return claimed
+    return sid
+
+
+HANDOVER_HEAD = re.compile(r"^\s*(?:\*\*)?hand[- ]?over\b", re.I)
+
+
+def latest_handover(comments):
+    """LS1: the newest hand-over comment under `_orchestrator` ("Hand-over: ..."), written by an orchestrator (never the
+    owner's words, never the clerk's), as (id, comment), or None."""
+    best = None
+    for cid, c in (comments or {}).items():
+        if not isinstance(c, dict) or c.get("post_id") != "_orchestrator":
+            continue
+        if str(c.get("from") or c.get("author") or "").lower() in ("owner", "you", "", "clerk", "board-clerk"):
+            continue
+        if not HANDOVER_HEAD.match(str(c.get("text") or c.get("body") or "")):
+            continue
+        if best is None or str(c.get("created_at") or "") > str(best[1].get("created_at") or ""):
+            best = (cid, c)
+    return best
+
+
+def takeover_lines(posts, comments, session=None):
+    """LS1: a session taking the board over from another one gets, before anything else, the latest hand-over comment in
+    full and the claim that makes the board its own. Nothing for the session the board already names."""
+    o = (posts or {}).get("_orchestrator")
+    if not isinstance(o, dict):
+        return []
+    holder, me = board_orchestrator(o), str(session or "")
+    if not holder or (me and holder == me):
+        return []
+    out = ["## First: you take over from `%s` (its hand-over, then your claim)" % holder]
+    h = latest_handover(comments)
+    if h:
+        cid, c = h
+        out += ["Its hand-over, %s UTC (comment `%s` under `_orchestrator`), in full:" % (
+            str(c.get("created_at") or "?")[:16].replace("T", " "), cid)]
+        out += ["> " + ln if ln.strip() else ">" for ln in str(c.get("text") or c.get("body") or "").splitlines()]
+        out += ["It is what that session knew; where the board below says otherwise, the board wins (CL62)."]
+    else:
+        out += ["No hand-over comment under `_orchestrator` (the previous session wrote none, or crashed): the board below "
+                "is the whole record."]
+    out += ["Claim the board now: `python3 -I .kit/kit.py claim _orchestrator` (it writes your id as `session_id` on "
+            "`_orchestrator`%s; on an Artifact board it prints that post's one pinned `%s` update: make it as "
+            "printed), and `python3 -I .kit/kit.py address` (CL66: your own address, never another orchestrator's). Then "
+            "post one line under `_orchestrator`: \"Orchestrator <N> took over.\"" % (
+                "" if me else ", which needs your id: `get_session` with no id, then `KIT_SESSION_ID=<id>`",
+                _board_store.WRITE_TOOL)]
+    return out + [""]
+
+
+def address(release=False, url=None, token=None, platform=None):
+    """CL66 (P3.2d): `kit.py address [--release]`: this orchestrator writes (or gives back) its own address on
+    `_orchestrator`, one field per runtime and device (post_gate.address_fields): a takeover replaces only its own
+    runtime's entry, never the other orchestrator's; `session_id` moves to it only when no other live one holds it."""
+    g, me = _posts._post_gate(), orchestrator_here()
+    if not me:
+        return {"ok": False, "error": "no session id here (kit.py whoami prints none): an address needs your own id"}
+    if not g or not hasattr(g, "address_fields"):
+        return {"ok": False, "error": "post_gate.py here has no address_fields: update the kit (install.py . --update)"}
+    url = url or _board_git.local_board_url()
+    token = _config_sync._resolve_board_token(token)
+    pl, now, box = platform or _board_git._platform(), _steps._now_z(), {}
+
+    def fields(data):
+        box["fields"] = g.address_fields(data, me["orchestrator"], pl, me["orchestrator_device"],
+                                         me["orchestrator_name"], now, release=release)
+        return dict(box["fields"], updated_at=now)
+    try:
+        data = _checkout._local_update(url, token, "posts", "_orchestrator", fields)
+    except Exception as e:  # noqa: BLE001 - said, never a guess
+        return {"ok": False, "error": "cannot write the board at %s: %s" % (url, e)}
+    if data is None:
+        return {"ok": False, "error": "no _orchestrator post on this board"}
+    out = {"ok": True, "key": g.address_key(pl, me["orchestrator_device"]), "me": me["orchestrator"], "release": release,
+           "fields": box["fields"], "addresses": g.orchestrator_addresses(data), "session_id": data.get("session_id") or ""}
+    if _board_git.artifact_here():
+        try:
+            out["post_calls"] = _artifact.artifact_fields([("_orchestrator", dict(box["fields"], updated_at=now), ())],
+                                                          url=url, token=token)[0]
+        except Exception as e:  # noqa: BLE001 - written here; the Artifact's write is said
+            out["push_error"] = str(e)
+    return out
+
+
+def address_text(r):
+    if not r.get("ok"):
+        return "address: %s\n" % r.get("error")
+    lines = ["address: %s %s as `%s` on _orchestrator" % (r["me"], "given back" if r["release"] else "written", r["key"]),
+             "- the orchestrators the owner's words go to (a post's own owner first, CL49): " +
+             (", ".join("%s (%s)" % (a["session_id"], a["key"][len("addr_"):]) for a in r["addresses"]) or "none"),
+             "- session_id (older readers): %s" % (r["session_id"] or "none")]
+    if r.get("post_calls"):
+        lines += ["", r["post_calls"].rstrip()]
+    if r.get("push_error"):
+        lines.append("- the Artifact's write was not prepared: %s" % r["push_error"])
+    return "\n".join(lines) + "\n"
+
+
 def step_owner(p, posts=None, review=False):
     """Who a step's part (review=True: its review) reports to: {address, name, device, how}. The post's own record
     (written by `launch`, `review` or `claim`); a post from before CL49 has none: the board's `_orchestrator`."""
@@ -122,8 +230,10 @@ def step_owner(p, posts=None, review=False):
                 "how": "it claimed the step" if p.get("claimed_at") else "it launched the step"}
     o = (posts or {}).get("_orchestrator") if isinstance(posts, dict) else None
     o = o if isinstance(o, dict) else {}
-    sid = str(o.get("session_id") or "")
-    return {"address": sid, "name": sid, "device": str(o.get("device") or ""),
+    sid = board_orchestrator(o)                       # LS1: a newer claim wins over a stale session_id
+    dev = (o.get("orchestrator_device") if sid == str(o.get("orchestrator") or "") and sid != str(o.get("session_id") or "")
+           else o.get("device"))
+    return {"address": sid, "name": sid, "device": str(dev or ""),
             "how": "no owner on the post (launched before CL49): the board's orchestrator" if sid else "nobody named"}
 
 
@@ -225,10 +335,13 @@ def claim_many(pids, url=None, token=None):
         if pid == "_orchestrator":
             # the owner, 2026-12-04: a part whose post names no owner falls back to _orchestrator.session_id; a claim
             # that left it on the retired orchestrator sent QU1's Done there
-            fields["session_id"] = me["orchestrator"]
+            fields.update(session_id=me["orchestrator"], device=me["orchestrator_device"], started_at=now)   # LS1
         r = _owner_write(pid, fields, url=url, token=token, drop=("orchestrator_unreached",), push=False)
         r["fields"] = fields
-        if r.get("ok"):
+        if r.get("ok") and pid == "_orchestrator":
+            r["tell"] = ("the board is yours (`_orchestrator`.session_id = %s): tell the clerk and each running part with no "
+                         "owner on its post your id, one line each." % me["orchestrator"])
+        elif r.get("ok"):
             sid = str(r["data"].get("session_id") or "")
             r["tell"] = ("message the part%s: \"%s on %s claimed post %s: report to it from now on (`kit.py resume --role "
                          "part` names it).\"" % ((" (session `%s`)" % sid) if sid and not sid.startswith("pending") else "",

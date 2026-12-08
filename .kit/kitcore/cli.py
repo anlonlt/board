@@ -219,6 +219,10 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
+    s = sp.add_parser("address", help="CL66: this orchestrator's own address on _orchestrator (one per runtime and device); "
+                      "a takeover replaces only its own; --release gives it back")
+    s.add_argument("--release", action="store_true"); s.add_argument("--board-url", default=None)
+    s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     s = sp.add_parser("handover-mark", help="CL93: handover.py, before its last board sync: this orchestrator leaves; its "
                       "address goes on _orchestrator so the successor's resume (any container, same device) inherits its running parts")
     s.add_argument("--name", default=""); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)

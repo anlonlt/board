@@ -27,7 +27,7 @@
 
 <!-- start: first, takeover -->
 0. The board server: `curl -sf {{BOARD_URL}}/_api/health`; if it does not answer, start `python3 -I .kit/board_server.py --host 127.0.0.1` in the background, then check again.
-1. Write who you are: `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"<your session or name>"}'`.
+1. Write who you are: `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`, one per runtime and computer; another orchestrator's stays).
 
 <!-- start: first -->
 2. **The welcome, once:** `python3 -I .kit/kit.py welcome --runtime generic --post` (idempotent).
@@ -45,7 +45,7 @@
 {{PROJECT}}: you are the orchestrator. **One command is your prompt: `python3 -I .kit/kit.py resume --role orchestrator`: run it and do what it says** (where things stand, your start here, how you launch, the owner's words that wait, what he can do here, your rules). This file is not a reading list: `resume` prints the part of it your situation needs and names the cases below (`python3 -I .kit/kit.py guide <case>`). The board: {{BOARD_URL}}. Talk to the owner in {{TALK}}, on the board, never at length in chat.
 
 <!-- start: first, takeover -->
-1. Check `python3 -I .kit/kit.py leader status --fetch` first: **if a local orchestrator holds a fresh lease**, you are in **subordinate mode** — do NOT overwrite `_orchestrator.session_id`, do NOT rebuild/push `_dashboard`/`_trains`, and do NOT write to the Artifact (paused until local signs out or 0 parts run); launch ONLY unclaimed non-local steps with no file overlap and push updates to git (`origin/board-mirror`) via `web_takeover.py save`. Otherwise (`leader: none` or stale): `get_session` (no id) for your id. `ArtifactData` `get` `posts/_orchestrator` (with `out_dir`), then `update` it with `{session_id: <your id>}` and its `if_version`, and the same on every `_orchestrator` you serve (each attached board's `repos/<id>/posts/_orchestrator` too: the clerk reads the one of the board a comment is on, and a stale id there made it start fresh orchestrators): from now on the clerk sends you the owner's words, the Likes and the taps. Then `echo "$CLAUDE_CODE_SESSION_ID" > /tmp/kit-orchestrator-session`: the hook `observe.py` (its cards part) reminds you to rebuild the cards (step 2) at each Done, P1 post, multi-step train and launch.
+1. Check `python3 -I .kit/kit.py leader status --fetch` first: **if a local orchestrator holds a fresh lease**, you are in **subordinate mode** — do NOT overwrite `_orchestrator.session_id` (your own address, `kit.py address`, is fine: it never replaces the local one's), do NOT rebuild/push `_dashboard`/`_trains`, and do NOT write to the Artifact (paused until local signs out or 0 parts run); launch ONLY unclaimed non-local steps with no file overlap and push updates to git (`origin/board-mirror`) via `web_takeover.py save`. Otherwise (`leader: none` or stale): `get_session` (no id) for your id. `python3 -I .kit/kit.py claim _orchestrator` (resume prints it first, under the hand-over, LS1) and `python3 -I .kit/kit.py address` (CL66: your own address as `addr_web`, never a computer's orchestrator's): each prints `_orchestrator`'s one pinned `ArtifactData` update: make them as printed. Never write `session_id` there by hand. The same on every other `_orchestrator` you serve (each attached board's `repos/<id>/posts/_orchestrator` too: the clerk reads the one of the board a comment is on, and a stale id there made it start fresh orchestrators): from now on the clerk sends you the owner's words, the Likes and the taps. Then `echo "$CLAUDE_CODE_SESSION_ID" > /tmp/kit-orchestrator-session`: the hook `observe.py` (its cards part) reminds you to rebuild the cards (step 2) at each Done, P1 post, multi-step train and launch.
 
 <!-- start: first, takeover -->
 2. The cards "Where we are" and its trains: the `kit-cards` agent (Agent tool, `subagent_type: "kit-cards"`, prompt
@@ -69,7 +69,7 @@
 0. Ensure the local board server is running: `curl -sf {{BOARD_URL}}/_api/health`; if not, start `python3 -I .kit/board_server.py` with `Bash` `run_in_background: true`, then check again.
 
 <!-- start: first, takeover -->
-1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"{{SLUG}}-orchestrator"}'`.
+1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `KIT_SESSION_ID={{SLUG}}-orchestrator python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`, one per runtime and computer; another orchestrator's stays).
 
 <!-- start: first, takeover -->
 2. **The clerk** (if `claude agents --json` shows no running `{{SLUG}}-clerk`): `KIT_ROLE=clerk claude --bg -n {{SLUG}}-clerk --model {{CLI_CLERK_MODEL}} --autocompact {{CLERK_AUTOCOMPACT}} --permission-mode {{CLAUDE_MODE}} "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".
@@ -89,7 +89,7 @@
 0. Ensure the local board server is running: check `curl -sf {{BOARD_URL}}/_api/health`; if not running, start it as a daemon via `run_command` with `CommandLine: "python3 -I .kit/board_server.py"`, `IsDaemon: true`, `WaitMsBeforeAsync: 1000`.
 
 <!-- start: first, takeover -->
-1. Read your conversation ID from `<user_information>`. Run `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"<your conversationId>"}'`: from now on the clerk sends you the owner's words, the Likes and the taps.
+1. Read your conversation ID from `<user_information>`. Run `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch`, then `KIT_SESSION_ID=<your conversationId> python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`; another orchestrator's stays): from now on the clerk sends you the owner's words, the Likes and the taps.
 
 <!-- start: first, takeover -->
 2. The cards "Where we are" and its trains: the board server rebuilds both at each write; `python3 -I .kit/kit.py cards` checks them (rewrites only one that differs) and prints one line with the sessions to archive. No agent: never list the posts yourself. Run it at each launch and each Done.

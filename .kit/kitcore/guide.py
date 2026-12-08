@@ -65,20 +65,28 @@ def guide(case=None):
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, K("ROOT"))]) + "\n"
 
 
+def _sessions():
+    from kitcore import sessions                       # sessions imports guide: read at call time
+    return sessions
+
+
 def situation(posts, comments, session=None, platform=None):
     """What this orchestrator session is: `first` (no welcome of this platform on the board), `takeover` (another session
     holds the board: a successor after a context limit, or the first here of a project running elsewhere), `same` (it
     started already and runs resume again; a compaction never makes one: the hooks hand over before it, save_on_stop.py). A platform has one first and any number of takeovers."""
     pl = platform or _board_git._platform()
     rt = _board_git._rule("welcome_runtime", pl)
-    named = str((posts.get("_orchestrator") or {}).get("session_id") or "")
+    o = posts.get("_orchestrator") if isinstance(posts.get("_orchestrator"), dict) else {}
+    named = _sessions().board_orchestrator(o)          # LS1 (P3.2d): the claim's holder, not a stale session_id
     # a board older than the welcome has none: the session it names says a session of this platform was here
     # P3.4d: the id's shape follows how sessions reach each other: a session API's id, or a local agent's name
     how = _board_git._platform_mod.caps(pl, probe_local_board=False)["message"]
     was_here = {"session_api": named.startswith(("session_", "cse_")), "local_agents": named.endswith("-orchestrator")}.get(how, False)
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
-    if named and session and named == session:
-        return out + ["same"]
+    g = _posts._post_gate()
+    if session and (named == session or (g and hasattr(g, "orchestrator_addresses")
+                                         and session in {a["session_id"] for a in g.orchestrator_addresses(o)})):
+        return out + ["same"]                          # CL66: named already, whatever runtime it was filed under
     return out + (["takeover"] if named or not out else [])
 
 

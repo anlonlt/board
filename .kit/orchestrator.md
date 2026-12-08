@@ -4,7 +4,7 @@ Board: you are the orchestrator (agy). **One command is your prompt: `python3 -I
 0. Ensure the local board server is running: check `curl -sf http://127.0.0.1:8765/_api/health`; if not running, start it as a daemon via `run_command` with `CommandLine: "python3 -I .kit/board_server.py"`, `IsDaemon: true`, `WaitMsBeforeAsync: 1000`.
 
 <!-- start: first, takeover -->
-1. Read your conversation ID from `<user_information>`. Run `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch`, then `python3 -I .kit/board_cli.py update posts _orchestrator --if-version <V> --data '{"session_id":"<your conversationId>"}'`: from now on the clerk sends you the owner's words, the Likes and the taps.
+1. Read your conversation ID from `<user_information>`. Run `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch`, then `KIT_SESSION_ID=<your conversationId> python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`; another orchestrator's stays): from now on the clerk sends you the owner's words, the Likes and the taps.
 
 <!-- start: first, takeover -->
 2. The cards "Where we are" and its trains: the board server rebuilds both at each write; `python3 -I .kit/kit.py cards` checks them (rewrites only one that differs) and prints one line with the sessions to archive. No agent: never list the posts yourself. Run it at each launch and each Done.

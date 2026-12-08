@@ -226,7 +226,7 @@ Kind: move | change
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
-| P3.2d | LS1 and CL66 ported from their unmerged branches | Claude Code | Antigravity | no | todo |
+| P3.2d | LS1 and CL66 ported from their unmerged branches | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | done by Claude Code (owner: finish Phase 3; to verify by Antigravity) |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
@@ -1562,6 +1562,26 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   address; a takeover never erases the other's) were marked done or "built into P3.4"; their branches never merged.
   Port each from its branch (`origin/ls1` or its wip, `origin/cl66`) onto today's modules, tests first; the posts'
   statuses follow P3.1f.
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - LS1 (`origin/ls1`) in `kitcore/sessions.py`: `board_orchestrator(o)` (a claim newer than the last start or
+    hand-over holds the board over a stale `session_id`), `latest_handover(comments)` (the newest "Hand-over" under
+    `_orchestrator` by an orchestrator, never the owner's or the clerk's), `takeover_lines` (the hand-over in full,
+    then `kit.py claim _orchestrator` and `kit.py address`). `resume --role orchestrator` prints it first, before
+    CL62's block, except for a subordinate under an active local lease. `step_owner` and `guide.situation` read the
+    holder; `claim _orchestrator` also writes `device` and `started_at` and says "the board is yours". LS1's I3 (the
+    first own resume whole after `web_takeover.py` ran one) holds since P3.2c: `resume` writes no snapshot, so
+    `resume_delta`'s `KIT_RESUME_NO_SNAPSHOT` was not ported (that function has no caller).
+  - CL66 (`origin/cl66`): `post_gate.address_key/legacy_key/orchestrator_addresses/address_fields/
+    orchestrator_targets` (one `addr_<runtime>[_<device>]` field per orchestrator); `kit.py address [--release]`
+    (`sessions.address`, parser, `COMMANDS`); `board_cli` routes words for "the orchestrator" to the post's owner,
+    else every live address (`target_session_ids`); `usage.orchestrator_sessions` and the hooks'
+    `_named_orchestrator` count every live address; `situation` says `same` for a session under any address. The
+    templates (orchestrator: web, CLI, agy; clerk) use `kit.py address` and `target_session_ids`; `test_install.py`
+    reads them. `.kit/` refreshed (`install.py . --update`).
+  - Tests: new `tests/test_p32d_ls1_cl66.py` (18 cases from both branches' tests, on today's modules); all 18 fail
+    without the change.
+  - Open: the two posts' statuses follow P3.1f once this branch is on `main` (`kit.py facts` there): until then
+    `ls1` stays "stalled" and `cl66` "held: not built into", since their functions are not on the trunk yet.
 
 #### P3.3d `carte flow`: find the leak, with memory's joints, in every project (owner, 2026-12-08)
 - **What was lost (audit 2, #18):** `kit.py map flow <point>` (MAP1, "pour water") started at a thing, followed its

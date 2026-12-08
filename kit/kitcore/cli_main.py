@@ -793,6 +793,9 @@ def main(argv=None):
         if r.get("post_calls"):
             print(r["post_calls"].rstrip())
         return 0
+    if a.cmd == "address":                            # CL66 (P3.2d)
+        r = _sessions.address(release=a.release, url=a.board_url, token=a.token)
+        return print(json.dumps(r, default=str) if a.json else _sessions.address_text(r), end="\n" if a.json else "") or (0 if r.get("ok") else 1)
     if a.cmd in ("claim", "unreached"):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")

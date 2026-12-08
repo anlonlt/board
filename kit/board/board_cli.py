@@ -342,6 +342,12 @@ def _route_thread(call, thread_id):
     post_data = (post_doc.get("data") or {}) if post_exists else {}
     post_sid = str(post_data.get("session_id") or "")
     post_part = str(post_data.get("part") or ("orchestrator" if post_id == "_orchestrator" else post_id))
+    # CL66 (P3.2d): "the orchestrator" is the one that owns this post, else every live orchestrator `_orchestrator` lists
+    g = _gate()
+    orch_data = (orch_doc.get("data") or {}) if orch_doc.get("exists") else {}
+    orch_sids = (g.orchestrator_targets(post_id, post_data, orch_data) if g and hasattr(g, "orchestrator_targets") else []) \
+        or ([orch_sid] if orch_sid else [])
+    orch_target = orch_sids[0] if orch_sids else orch_sid
 
     if c_data.get("like") is True or re.match(r"^\s*\U0001f44d\s+Like:", stripped_text):
         kind = "like"
@@ -349,7 +355,7 @@ def _route_thread(call, thread_id):
         target_desc = ("on comment %s" % liked_cid) if liked_cid else "on the post itself"
         target_role = "orchestrator"
         target_part = "orchestrator"
-        target_sid = orch_sid
+        target_sid = orch_target
         msg = "Like by %s on %s, %s, thread %s, %s" % (person or "the owner", post_id, target_desc, thread_id, created_at)
     elif c_data.get("answer") or re.match(r"^\s*Answer:\s+", stripped_text):
         kind = "answer"
@@ -359,7 +365,7 @@ def _route_thread(call, thread_id):
             ans_val = m_ans.group(1).strip() if m_ans else stripped_text.strip()
         target_role = "orchestrator"
         target_part = "orchestrator"
-        target_sid = orch_sid
+        target_sid = orch_target
         msg = "Answer%s: %s on %s, thread %s, %s" % ((" from " + person) if person else "", ans_val, post_id, thread_id, created_at)
     else:
         kind = "comment"
@@ -391,7 +397,7 @@ def _route_thread(call, thread_id):
             # a reply to a review goes to the orchestrator: the review's session has ended, and acting on it is its job
             target_role = "orchestrator"
             target_part = "orchestrator"
-            target_sid = orch_sid
+            target_sid = orch_target
         else:
             target_role = "part"
             target_part = post_part
@@ -424,6 +430,8 @@ def _route_thread(call, thread_id):
         "target_role": target_role,
         "target_part": target_part,
         "target_session_id": target_sid,
+        # CL66: send the message to each of these (two orchestrators run at once: neither takes the other's words)
+        "target_session_ids": (orch_sids if target_role == "orchestrator" else [target_sid]) if target_sid else [],
         "orchestrator_session_id": orch_sid,
         "post_session_id": post_sid,
         "part": post_part,

@@ -292,9 +292,14 @@ def _named_orchestrator(root, board_mtime):
             got = con.execute("select data from docs where collection='posts' and doc_id='_orchestrator'").fetchone()
         finally:
             con.close()
-        return str((json.loads(got[0]) or {}).get("session_id") or "") if got else ""
+        o = (json.loads(got[0]) or {}) if got else {}
     except Exception:
         return ""
+    # CL66 (P3.2d): every orchestrator it names (its session_id and each live `addr_*` address), so a second
+    # orchestrator's address naming this session makes a cached "not the orchestrator" stale too
+    ids = {str(o.get("session_id") or "")} | {str(v.get("session_id") or "") for k, v in o.items()
+                                              if str(k).startswith("addr_") and isinstance(v, dict) and not v.get("released_at")}
+    return " ".join(sorted(ids - {""}))
 
 
 def role_marks(tp, root, prev=None):

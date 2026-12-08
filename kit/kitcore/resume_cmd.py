@@ -363,6 +363,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             rn = _board_git.local_parts_running(posts)
             out += ["Leader: the local lease lapsed (%sm ago)%s." % (ldr.get("age_min"), (
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
+        if not (lrole == "subordinate" and ldr.get("active")):     # LS1 (P3.2d): the hand-over and the claim, first
+            out += _sessions.takeover_lines(posts, comments, session or _sessions.whoami())
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
