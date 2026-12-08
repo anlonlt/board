@@ -212,6 +212,18 @@ def retire(tok, env=None):
     return True
 
 
+
+def forget(keep=(), env=None):
+    """C14 (owner, 2026-12-08): old tokens stop unlocking the board. Every retired token goes, except those in `keep`
+    (the owner's choice: kept with no expiry). The current token is never retired, so it always works. Returns
+    (forgotten, kept)."""
+    want = {(k or "").strip() for k in keep if (k or "").strip()}
+    old = retired(env)
+    kept = [t for t in old if t in want]
+    if len(kept) != len(old):
+        _write_600(retired_path(env), "\n".join(kept))
+    return len(old) - len(kept), len(kept)
+
 def ensure(root, env=None):
     """The project's token path, holding the machine token. Returns (path, source): "same" (already the machine's),
     "adopted" (the project's own became the machine token: there was none), "machine" (written or rewritten)."""
@@ -249,6 +261,8 @@ def main(argv=None):
     e.add_argument("--quiet", action="store_true")
     r = sub.add_parser("retire", help="keep an old token (read from a file, never an argument) so devices that saved it unlock once")
     r.add_argument("--from-file", required=True)
+    f = sub.add_parser("forget", help="old tokens stop unlocking the board; --keep-file names tokens to keep (one a line, never an argument); prints no token")
+    f.add_argument("--keep-file", default="")
     u = sub.add_parser("use", help="make this project's token the machine's (the one the phone has); prints no token")
     u.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     a = ap.parse_args(argv)
@@ -260,6 +274,14 @@ def main(argv=None):
         return 0
     if a.cmd == "retire":
         print("board token: %s" % ("kept as retired" if retire(_read(a.from_file)) else "already known"))
+        return 0
+    if a.cmd == "forget":
+        keep = []
+        if a.keep_file:
+            with open(a.keep_file, encoding="utf-8") as fh:
+                keep = [x.strip() for x in fh if x.strip()]
+        n, k = forget(keep)
+        print("board token: %d forgotten, %d kept (the current token always works)" % (n, k))
         return 0
     if a.cmd == "use":
         print("board token: this project's is the machine's%s" % ("" if use(a.root) else " (already)"))

@@ -199,6 +199,7 @@ Kind: move | change
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P0.5 | The plan is checked for silent drops: every retire has a reason, every closed row names its source's Done-when | Claude Code | Antigravity | yes | todo |
 | P0.6 | Every ledger check still tests its rule: each entry's `design_breaks` must make its check fail | Claude Code | Antigravity | yes | todo |
+| P0.7 | Old board tokens can be forgotten (`board_token.py forget`; C14) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
 | P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
@@ -523,6 +524,19 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   enforced. A test runs every entry's `design_breaks` and requires its check to fail, then pass again once restored;
   an entry without `design_breaks` is listed. F60 re-pointed to the guard's length rule; D5's clause enforced or
   narrowed by the owner.
+
+#### P0.7 Old board tokens can be forgotten (C14; owner, 2026-12-08: "Yes for the command")
+- **Why:** a board token that was replaced is kept in the machine's `retired_tokens` so a phone that saved it unlocks
+  once and is handed the current one (`board_server.py`, the unlock route). Nothing ever removed one, so anyone who
+  saw an old token in a log, a `?token=` link or a transcript kept owner access. Proposed by a consultant (C14), never
+  taken up (audit 2, #26).
+- **The owner's choice:** a command, no expiry. A token the owner names is kept with no expiry; it is read from a file
+  when the command runs and is never written in the repo.
+- **Delivered (2026-12-08):** `board_token.forget(keep, env)` and `.kit/board_token.py forget [--keep-file F]` (prints
+  counts, never a token). The server reads the list at each unlock, so a forgotten token gets 401 at once. Tests:
+  `tests/test_board_token.py` (2, both failed without the change) and `tests/test_c14_forget_tokens.py` (a running
+  board: forgotten 401, kept 200, current 200). The command index names it. The `.kit/` copies of `board_token.py`
+  and `kitcore/review.py` (left stale by `fc2ad2af2`) are current again.
 
 ### Phase 1: the single-source-of-truth core
 

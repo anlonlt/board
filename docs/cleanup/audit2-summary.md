@@ -39,7 +39,7 @@ Three censuses that start from what existed before the cleanup, not from the pla
 | 23 | The "For you:" / "My suggestion:" highlight in posts and comments | **P4.1d** |
 | 24 | The lead check (`plain_notes`, DESIGN-PRINCIPLES §9) | **P3.1c** extended |
 | 25 | `land`'s retry when origin moves (reason recorded: one merge), the paragraph audit fold, Focus's one-key approve (his no-shortcut rule) | reasons recorded; kept retired |
-| 26 | C14, a retired board token expires or can be revoked: proposed by a consultant, never taken up | not a loss; offered to the owner |
+| 26 | C14, a retired board token expires or can be revoked: proposed by a consultant, never taken up | P0.7, done (owner, 2026-12-08: the command, no expiry) |
 | 27 | DESIGN-PRINCIPLES' stale "Known breaks", `review.start_from_done` dead | fixed directly |
 
 ## The causes

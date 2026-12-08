@@ -266,21 +266,6 @@ def route_verdict(post, verdict):
     }
 
 
-def start_from_done(pid, post, start_fn=None, cfg=None, touched_pillars=None):
-    """CL74 (P1.5b): `done` starts the part's own review when `needs_review(post)` is True
-    and no review has started or completed yet."""
-    p = post if isinstance(post, dict) else {}
-    why = needs_review_reason(p, cfg=cfg, touched_pillars=touched_pillars)
-    if not why:
-        return {"started": False, "reason": "no review needed"}
-    if p.get("review") or p.get("review_id") or p.get("review_started"):
-        return {"started": False, "reason": "review already recorded or started"}
-    if not start_fn:
-        return {"started": False, "reason": why, "review_needed": True}
-    rc, msg = start_fn(pid)
-    return {"started": rc == 0, "reason": why, "rc": rc, "message": msg}
-
-
 def reviewed_commit(pid, post, seen=""):
     """CL71 / CL65: the commit the step's last review read: its post's review_commit, or the `commit` of its newest
     review comment (CR-<post>, CR-<post>-2, ...) when that one is newer (a re-review whose commit never reached the post)."""

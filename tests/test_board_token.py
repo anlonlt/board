@@ -196,6 +196,34 @@ class TestRetiredTokens(Sandbox):
         self.assertFalse(board_token.retire("aphonehasthis", self.env), "kept once")
 
 
+    def test_C14_forget_empties_the_retired_list_but_keeps_what_the_owner_names(self):
+        """C14 (owner, 2026-12-08): a command makes old tokens stop unlocking; a token the owner names is kept, with no
+        expiry. The kept token is read from a file, never an argument, and never printed."""
+        for t in ("leaked1", "phonekeeps", "leaked2"):
+            board_token.retire(t, self.env)
+        self.assertEqual(board_token.forget(keep=["phonekeeps"], env=self.env), (2, 1))
+        self.assertEqual(board_token.retired(self.env), ["phonekeeps"])
+        self.assertEqual(mode(board_token.retired_path(self.env)), 0o600)
+        self.assertEqual(board_token.forget(env=self.env), (1, 0))
+        self.assertEqual(board_token.retired(self.env), [])
+        self.assertEqual(board_token.forget(env=self.env), (0, 0), "nothing to forget is not an error")
+
+    def test_C14_forget_cli_reads_the_kept_token_from_a_file_and_prints_none(self):
+        for t in ("leaked1", "phonekeeps"):
+            board_token.retire(t, self.env)
+        keep = os.path.join(self.d, "keep")
+        with open(keep, "w") as fh:
+            fh.write("phonekeeps\n")
+        env = dict(os.environ, HOME=self.home)
+        env.pop("XDG_CONFIG_HOME", None)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "board", "board_token.py"), "forget",
+                            "--keep-file", keep], capture_output=True, text=True, env=env, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        self.assertEqual(board_token.retired(self.env), ["phonekeeps"])
+        for t in ("leaked1", "phonekeeps"):
+            self.assertNotIn(t, r.stdout + r.stderr, "the CLI printed a token")
+        self.assertIn("1 forgotten, 1 kept", r.stdout)
+
 class TestServedToken(Sandbox):
     """The running server's token reaches every checkout of its repo, and only those (a separate checkout with its
     own token file got 401: CL44's token fallback picked the main checkout's token, not the server's)."""

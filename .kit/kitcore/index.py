@@ -323,6 +323,7 @@ COMMANDS = [
     ("memory", "kit.py ledger show|observe|decide|distil|propose|field|broke|moves|open|confirm|check|init|cluster|route", "3-layer memory ledger: silent scoped observations -> mechanical invariants (hooks) -> owner-confirmed distilled principles; EM3: `cluster` files new entries by theme at every session end, `route [--due|--apply]` sends repeats and his unchecked rules to the live step that owns them (the kit-route agent runs it)"),
     ("setup", "kit.py welcome [--post]", "the welcome post: what the board does and what can run now"),
     ("setup", "install.py <project> [--update]", "install or update the kit in a project (every present runtime)"),
+    ("setup", ".kit/board_token.py forget [--keep-file F]", "C14: old board tokens stop unlocking the board, at once; tokens in F (one a line, never an argument) are kept with no expiry; the current token always works"),
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
     ("measure", "kit.py usage compare --before <kit commit|date> --after <...> [--role part|orchestrator|clerk|review]", "tokens, cost, turns, tool calls, board bytes per role, median and total with n, before vs after a kit change (CL37)"),
     ("measure", "kit.py usage show --commands [--role R] [--transcripts GLOB] / compare ... --commands", "cost per command: each result's size and its carry (tokens x calls after it, cache read price), top commands per role, runs of commands repeated in 3+ sessions as script candidates (M6)"),
