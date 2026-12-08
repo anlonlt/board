@@ -220,6 +220,7 @@ Kind: move | change
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
 | P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
+| P3.4e | The matrix is measured: R1's three probe tiers (every session, cached per machine, the owner once per platform), report never replace; `agy_web` restored | Claude Code | Antigravity on `agy_web`, `agy`, `cli`; a second Claude Code session on `web` | no | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1608,6 +1609,47 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     liveness, the lint's self-test). `test_platform_matrix`'s pinned table updated for web's `alive_check` only.
   - Red here and on `e72af02cc` alike: `cl64` I4 (1), `new_install` (5), `ln1` (red on main). Ledger 0 errors; counts
     unchanged; limits audit 27 refusals.
+
+#### P3.4e The matrix is measured, not only declared: R1's three probe tiers, and `agy_web` restored
+- **Source:** R1's comment "Self-recognition & probe cadence" (2026-12-02, an Antigravity web session,
+  `board/comments/r1-capability-taxonomy-20261202.json`, commit `33bba337d`). The plan's appendix took R1 in as "a
+  capability row `agy_web` (only values, no code)": the probes were dropped without a recorded reason, and the
+  `agy_web` row never reached `PLATFORM_PROFILES` (Antigravity web still detects as `cloud`). Owner, 2026-12-08:
+  bring both back.
+- **Principle:** a platform is only a name for its capability values (P3.4c); the values are measured where they can
+  be, and a difference between what a profile declares and what a session observes is a fact for the owner, never a
+  silent change of behaviour.
+- **`agy_web` restored:**
+  - A seventh profile in `kitcore/platform.py`, values from § 3.3 and R1's matrix (`host: cloud_vm`,
+    `board_io: git_mirror`, `repo_access: attached_git`, `hooks: False`, `leader: worker_only`; the P3.4c/P3.4d
+    capabilities filled from what Antigravity web does).
+  - `detect()` tells it apart from `cloud`: agy markers (`ANTIGRAVITY_*`, `AGY_*`) plus a cloud host or the
+    `jetski_remote_agents*` path marks. Its values are confirmed by the Antigravity web run below, not guessed.
+- **Tier 1, every session, inside the SessionStart hook (target ≤ 20 ms, no network, no tokens):**
+  - Observes: the hook is running (`hooks`), the local board answers (`board_io` local_http, already live), `.git` and
+    the configured sibling clones (`repo_access`), an interactive terminal (`owner_terminal`), agent binaries on PATH
+    (`claude`, `agy`, `codex`, `gemini` → `spawn: local_process`), `chromium`/Playwright, `gh`, `node`, memory.
+  - Writes `session_dir(sid)/observed.json`. Prints nothing when observed matches the profile; one line naming the
+    capability, the declared and the observed value when it does not.
+- **Tier 2, cached per machine (`.kit/run/probe.json`; first boot on a machine or VM, after a capability's call
+  fails, or `kit.py probe --reprobe`; about 1 s):**
+  - Git push access (`git push --dry-run`), `gh auth status`.
+  - Tools only the AI can see (create_session, Agent/named agents, list_sessions, the task tool, the Artifact data
+    tool, Claude in Chrome): recorded by step 0 (P5.1b) from the AI's own tool list, re-checked only on failure.
+  - A probe that cannot run says "not checked", never "different".
+- **Tier 3, the owner once per new platform:** `privacy` (`private` | `shared_public`) and `cost` (`free` | `included` |
+  `metered`). A new platform runs at once on tiers 1 and 2 with `privacy: unconfirmed`; steps marked private wait
+  until the owner confirms.
+- **Report, never replace:** observed values do not override the profile, except facts that are local and certain
+  (the local board answering, as today). Each mismatch becomes one board post for the owner: the profile was wrong,
+  or the matrix lacks a value.
+- **Tests (each fails without its change):** `detect()` on a table of environments including `agy_web`; tier 1 on a
+  fake environment (match → silent; mismatch → one line; under the time budget); tier 2's cache and "not checked";
+  a private step waits on `privacy: unconfirmed`; rule 3 (no new hook row: tier 1 runs in the existing SessionStart
+  hook).
+- **Verify (real runs, one per runtime):** Antigravity web (`agy_web`), Antigravity CLI (`agy`), Claude Code CLI
+  (`cli`), Claude Code web (`web`, a session other than the author's). Each runs a session start and step 0, and
+  reports `observed.json` against its profile, value by value, plus any capability the profile does not mention.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
