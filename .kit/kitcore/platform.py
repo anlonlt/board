@@ -40,6 +40,7 @@ CAPABILITIES = {
     "task_store": ("runtime_todo", "runtime_steps", "kit_cli"),             # where a session keeps its checklist
     "message": ("session_api", "local_agents", "conversation", "none"),     # how one session reaches another
     "owner_terminal": (True, False),                                         # the owner can type into it at the computer
+    "hook_format": ("claude_settings", "agy_hooks", "none"),                 # P3.4d: the hook mechanism the runtime reads
 }
 
 CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
@@ -49,37 +50,37 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git",
         "hooks": True, "leader": "subordinate",
         "cards_builder": "agent", "notify_from": "hook", "shallow_clone": True,
-        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False,
+        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings",
     },
     "cli": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True,
+        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings",
     },
     "agy": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True,
+        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks",
     },
     "cloud": {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none",
     },
     "arena": {
         "host": "hosted_chat", "board_io": "paste_only", "repo_access": "none",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none",
     },
     "generic": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none",
     },
 }
 
@@ -156,22 +157,25 @@ ROW_FROM_CAPS = {
     "reply_format": lambda c: {"session_api": "claude_remote", "local_agents": "claude_cli", "conversation": "agy",
                                "none": "none"}[c["message"]],
     "task_list": lambda c: {"runtime_todo": "claude_tasks", "runtime_steps": "agy_step", "kit_cli": "step_cli"}[c["task_store"]],
-    # both the machine's agent list and the session API are read today through `claude agents` (CL64 adds the web's
-    # recorded list_sessions and heartbeats on top)
-    "alive_check": lambda c: {"session_api": "claude_agents", "local_registry": "claude_agents",
+    # P3.4d: `claude agents` lists this machine's sessions only; a session API's parts are seen through CL64's record of
+    # list_sessions and the posts' heartbeats (`session_record`), which every caller reads when no local list is asked
+    "alive_check": lambda c: {"session_api": "session_record", "local_registry": "claude_agents",
                               "subagent_list": "subagents", "none": "none"}[c["child_list"]],
     "part_template": lambda c: _templates(c, "part.md"),
     "orchestrator_guide": _orchestrator_guide,
     "consultant_template": _consultant_template,
     "checkout_refetch": lambda c: c["host"] != "cloud_vm",
     "owner_surface": _owner_surface,
+    # P3.4d: which of hook.py's hook tables a session installs (its ids, not platform names): the mechanism, and for
+    # Claude's settings whether the session tools exist (the web table also guards the session API's tools)
+    "hook_runtime": lambda c: {"agy_hooks": "agy", "none": None}.get(
+        c["hook_format"], "web" if c["message"] == "session_api" else "cli"),
 }
 
 # Labels, not capabilities: the platform's name used as an identifier, never in a condition.
 _WELCOME_LABEL = {"web": "claude", "cli": "claude-cli"}
 LABEL_ROWS = {
     "welcome_runtime": lambda pl, c: _WELCOME_LABEL.get(pl, pl),     # the welcome comment's id, `--runtime` choices
-    "hook_runtime": lambda pl, c: pl if c["hooks"] else None,        # which hook file set hook.py installs
 }
 
 PLATFORM_RULES = dict({name: _cap_row(fn) for name, fn in ROW_FROM_CAPS.items()},

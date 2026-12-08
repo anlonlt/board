@@ -159,7 +159,7 @@ EXPECTED_PLATFORM_RULES = {
         "generic": "step_cli",
     },
     "alive_check": {
-        "web": "claude_agents",
+        "web": "session_record",          # P3.4d: a web part is seen by CL64's record and heartbeats, not `claude agents`
         "cli": "claude_agents",
         "agy": "subagents",
         "cloud": "none",

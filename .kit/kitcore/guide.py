@@ -65,7 +65,9 @@ def situation(posts, comments, session=None, platform=None):
     rt = _board_git._rule("welcome_runtime", pl)
     named = str((posts.get("_orchestrator") or {}).get("session_id") or "")
     # a board older than the welcome has none: the session it names says a session of this platform was here
-    was_here = {"web": named.startswith(("session_", "cse_")), "cli": named.endswith("-orchestrator")}.get(pl, False)
+    # P3.4d: the id's shape follows how sessions reach each other: a session API's id, or a local agent's name
+    how = _board_git._platform_mod.caps(pl, probe_local_board=False)["message"]
+    was_here = {"session_api": named.startswith(("session_", "cse_")), "local_agents": named.endswith("-orchestrator")}.get(how, False)
     out = [] if was_here or any(re.match(r"welcome-%s-\d+$" % re.escape(rt), str(k)) for k in comments) else ["first"]
     if named and session and named == session:
         return out + ["same"]

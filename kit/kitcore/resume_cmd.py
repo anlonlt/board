@@ -227,7 +227,7 @@ def held_lines(pid, p, session=None):
     sess = str(p.get("session_id") or "")
     if not sess or sess.startswith("pending") or _state.post_state(p) != "running":
         return []
-    web = (_board_git._platform() == "web") or str(session or "").startswith("session_")
+    web = _board_git._platform_mod.has("message", "session_api", _board_git._platform()) or str(session or "").startswith("session_")
     if sess.startswith("session_") == web:
         return []
     mins = [m for m in (_launch._mins_since(p.get("updated_at")), _launch._saved_mins(str(p.get("branch") or "") or _posts._slug(p.get("part") or pid, 24)))

@@ -89,7 +89,7 @@ REVIEW_OWNER_KEYS = ("review_orchestrator", "review_orchestrator_name", "review_
 def my_device():
     """The device this session runs on: `web` for a Claude Code cloud session (send_message reaches it by its id from
     anywhere), else KIT_DEVICE, else the host name."""
-    if _board_git._platform() == "web":
+    if _platform_core.has("message", "session_api", _board_git._platform()):   # reached by its id from anywhere
         return "web"
     if os.environ.get("KIT_DEVICE"):
         return os.environ["KIT_DEVICE"]

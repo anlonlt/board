@@ -657,8 +657,7 @@ def done(pid, db_path=None, root=None):
 
 
 def _active_cli(explicit=None):
-    pl = _board_git._platform(explicit)
-    return "agy" if pl == "agy" else "claude"
+    return "agy" if _kplatform.has("hook_format", "agy_hooks", _board_git._platform(explicit)) else "claude"
 
 
 def _launcher(explicit=None):
@@ -673,7 +672,7 @@ def _launcher(explicit=None):
         return "agy" if have("agy") else ("claude" if have("claude") else None)
     if mode == "claude_bg":
         return "claude" if have("claude") else ("agy" if have("agy") else None)
-    if pl == "arena":
+    if _kplatform.has("host", "hosted_chat", pl):          # a hosted chat has no shell to start one in
         return None
     pref = [explicit, _kplatform.env_cli(), (_posts._kit_config().get("kit") or {}).get("cli")]
     for b in [str(x or "").strip().lower() for x in pref] + ["claude", "agy"]:

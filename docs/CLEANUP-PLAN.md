@@ -219,7 +219,7 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
-| P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | todo |
+| P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1588,6 +1588,26 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   resume start guide index board_facts sessions hook install kit_pieces kit_copies boundaries`.
 - **Verify on `cli` and `agy`:** the hooks installed are the same as before; `resume` shows a live part as live; the
   welcome is said once.
+- **Delivered (2026-12-08, Claude Code, web):**
+  - `kitcore/platform.py`: `hook_format` in `CAPABILITIES` and every profile (`web`/`cli` `claude_settings`, `agy`
+    `agy_hooks`, the rest `none`); `hook_runtime` moved from `LABEL_ROWS` to `ROW_FROM_CAPS`, its values unchanged on
+    all 6 platforms. `LABEL_ROWS` is `welcome_runtime` alone.
+  - **What changes on the web:** `alive_check` is `session_record` there (was `claude_agents`). `resume`, `launch`
+    and the claim checks no longer run `claude agents --json` in a web container (up to 5 s cold, and it saw only the
+    container); a web part's life comes from CL64's `list_sessions` record and the post heartbeats, the path cloud
+    profiles already took. `cli` keeps `claude_agents`; `launch` in `claude_bg` mode still asks it, as before.
+  - `guide.situation`'s `was_here`, `sessions.my_device`, `resume_cmd.held_lines` and `goal_audit`'s `_active_cli`
+    and `_launcher` now ask `message`, `hook_format` or `host`, not a platform's name (values unchanged).
+  - **The B2 lint** (`tests/test_p34d_followups.py`): an AST check over `kit/`, `scripts/` and `install.py` refuses a
+    comparison of `_platform()`/`detect()`/`platform_for()` (or a name bound from one) with a platform's name outside
+    `kitcore/platform.py`. It found those 4 functions; all fixed, so its baseline
+    (`tests/p34d_platform_compare_baseline.json`) is empty and can only stay so. Out of its reach, by design: comparisons
+    of an executable's name (`exe == "agy"`), of install's `runtime` config (`local`/`agy`/`both`), and `hook.py`'s
+    own table ids.
+  - `tests/test_p34d_followups.py`: 9 tests; 7 fail before the change, the 2 others hold what must not change (cli's
+    liveness, the lint's self-test). `test_platform_matrix`'s pinned table updated for web's `alive_check` only.
+  - Red here and on `e72af02cc` alike: `cl64` I4 (1), `new_install` (5), `ln1` (red on main). Ledger 0 errors; counts
+    unchanged; limits audit 27 refusals.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:

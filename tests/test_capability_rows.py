@@ -21,7 +21,7 @@ class EveryRuleFromCapabilities(unittest.TestCase):
                     self.assertIn(prof[ax], vals)
 
     def test_every_row_but_the_labels_is_derived_from_the_profile(self):
-        self.assertEqual(set(P.LABEL_ROWS), {"welcome_runtime", "hook_runtime"})
+        self.assertEqual(set(P.LABEL_ROWS), {"welcome_runtime"})   # P3.4d: hook_runtime is derived
         for name in P.PLATFORM_RULES:
             if name in P.LABEL_ROWS:
                 continue
@@ -33,7 +33,7 @@ class EveryRuleFromCapabilities(unittest.TestCase):
         codex_like = {"host": "local", "board_io": "local_http", "repo_access": "all_local", "hooks": True,
                       "leader": "local", "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
                       "spawn": "local_process", "delegate": "none", "child_list": "none", "task_store": "kit_cli",
-                      "message": "none", "owner_terminal": True}
+                      "message": "none", "owner_terminal": True, "hook_format": "claude_settings"}
         rows = {name: fn(codex_like) for name, fn in P.ROW_FROM_CAPS.items()}
         self.assertEqual(set(rows), set(P.PLATFORM_RULES) - set(P.LABEL_ROWS))
         self.assertEqual(rows["launcher"], "claude_bg")
