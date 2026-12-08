@@ -164,26 +164,26 @@ class I7KitLoop(Temp):
         writes, cks = [], []
         fake_ck = lambda **k: cks.append(k) or {"ok": True, "branch": "lg9", "sha": "abc1234", "pushed": True}  # noqa: E731
         fake_w = lambda pid, f, **k: writes.append((pid, f)) or {"ok": True, "post": pid, "data": {"orchestrator": "session_O"}}  # noqa: E731
-        with mock.patch.object(kit, "checkpoint", side_effect=fake_ck), mock.patch.object(kit, "_owner_write", side_effect=fake_w), \
+        with mock.patch.object(kit, "checkpoint", side_effect=fake_ck), mock.patch.object(kit._sessions, "_owner_write", side_effect=fake_w), \
                 mock.patch.object(kit._redo, "_redo_off", return_value=True):
-            r = kit.loop_report(self.PID, root=self.root)
+            r = kit._sessions.loop_report(self.PID, root=self.root)
         self.assertTrue(cks[0]["push"] and cks[0]["stamp"] and cks[0]["on_step_branch"])
         self.assertEqual(writes[0][1]["loop"]["kind"], "repeat")
         self.assertEqual(writes[0][1]["loop"]["decision"], "pending")
         self.assertEqual(r["send"], "Loop: check post %s" % self.PID)
-        self.assertIn('"Loop: check post %s"' % self.PID, kit.loop_text(r))
+        self.assertIn('"Loop: check post %s"' % self.PID, kit._sessions.loop_text(r))
 
     def test_stress_I7_resume_lists_open_loops_only_and_unknown_kinds_say_read_the_evidence(self):
         lp = {"kind": "something new", "why": "?", "decision": "pending", "evidence": ["call at 09:10"]}
         posts = {"a-1": {"loop": dict(lp, decision="wait")}, "b-2": {"status": "dropped", "loop": lp}, "c-3": {"loop": lp}}
-        text = "\n".join(kit.loop_lines(posts))
+        text = "\n".join(kit._sessions.loop_lines(posts))
         self.assertNotIn("a-1", text)
         self.assertNotIn("b-2", text)
         self.assertIn("read the evidence", text)
         self.assertIn("call at 09:10", text)
         self.assertIn("kit.py loop c-3 --decide", text)
         self.assertIn(("loops", "Loops: parts stopped, waiting for your decision"), kit._resume_delta.RESUME_SECTIONS)
-        self.assertFalse(kit.loop_decide(self.PID, "retry-forever")["ok"])
+        self.assertFalse(kit._sessions.loop_decide(self.PID, "retry-forever")["ok"])
 
 
 if __name__ == "__main__":

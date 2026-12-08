@@ -99,9 +99,9 @@ class StartNowGate(unittest.TestCase):
         post = dict(step("S2", "Second step"), status="planned")
         wrote = []
         kit = self.kit
-        saved = (kit._board_request, kit._owner_write, kit._resolve_board_token)
+        saved = (kit._board_request, kit._sessions._owner_write, kit._resolve_board_token)
         kit._board_request = lambda url, path, token=None, **k: {"data": dict(post)}
-        kit._owner_write = lambda pid, fields, url=None, token=None, drop=(), narrow=False: (
+        kit._sessions._owner_write = lambda pid, fields, url=None, token=None, drop=(), narrow=False: (
             wrote.append((pid, fields, drop)) or {"ok": True, "post": pid, "data": dict(post, **fields)})
         kit._resolve_board_token = lambda t=None: "tok"
         try:
@@ -120,7 +120,7 @@ class StartNowGate(unittest.TestCase):
             self.assertEqual(fields, {"status": "planned"})
             self.assertEqual(set(drop), {"held", "held_prev_status"})
         finally:
-            kit._board_request, kit._owner_write, kit._resolve_board_token = saved
+            kit._board_request, kit._sessions._owner_write, kit._resolve_board_token = saved
 
     def test_the_out_of_order_refusal_stays_and_never_names_a_held_step(self):
         posts = board()      # LN1: s2 really waits (it shares v.py with s1); a step the queue says start now is never refused

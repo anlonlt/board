@@ -244,10 +244,10 @@ class I4Promised(unittest.TestCase):
         comments = {"c1": {"post_id": "_orchestrator", "from": "orchestrator", "created_at": _z(1),
                            "text": "Good catch. I'll add a review-scope step so each review reads only its step's diff."},
                     "c2": {"post_id": "cl79-x", "from": "orchestrator", "created_at": _z(2), "text": "I will plan CL80 next."}}
-        rows = K.promised_steps({}, comments, now=NOW)
+        rows = K._sessions.promised_steps({}, comments, now=NOW)
         self.assertEqual(len(rows), 2)
         self.assertEqual(rows[1]["parts"], ["CL80"])
-        lines = K.promised_lines({}, comments, now=NOW)
+        lines = K._sessions.promised_lines({}, comments, now=NOW)
         self.assertIn("## Steps you said you would add, not on the board (2)", lines)
         self.assertTrue(any("review-scope" in x for x in lines))
 
@@ -258,7 +258,7 @@ class I4Promised(unittest.TestCase):
         posts = {"cl80-a": {"train": "t", "part": "CL80", "title": "intent cases", "created_at": _z(9)},
                  "cl81-b": {"train": "t", "part": "CL81", "title": "A review reads only its step's diff (review scope)",
                             "created_at": _z(5)}}
-        self.assertEqual(K.promised_steps(posts, comments, now=NOW), [])
+        self.assertEqual(K._sessions.promised_steps(posts, comments, now=NOW), [])
 
     def test_stress_I4_not_a_promise_or_not_its_own(self):
         comments = {"q": {"post_id": "x", "from": "orchestrator", "created_at": _z(1), "text": "`I'll add a step` is the old phrasing."},
@@ -266,13 +266,13 @@ class I4Promised(unittest.TestCase):
                     "k": {"post_id": "x", "from": "kit", "created_at": _z(1), "text": "I'll add a step for the map."},
                     "old": {"post_id": "x", "from": "orchestrator", "created_at": "2026-11-20T00:00:00Z", "text": "I'll add a step for X."},
                     "f": {"post_id": "x", "from": "orchestrator", "created_at": _z(3), "text": "Good gap: the ledger drops repeats."}}
-        self.assertEqual(K.promised_steps({}, comments, now=NOW), [])
+        self.assertEqual(K._sessions.promised_steps({}, comments, now=NOW), [])
         # an old step with the same words does not answer a new promise; a removed step does not either
         posts = {"a": {"train": "t", "part": "CL1", "title": "review scope diff only", "created_at": "2026-11-01T00:00:00Z"},
                  "b": {"train": "t", "part": "CL80", "title": "x", "removed": True, "created_at": _z(9)}}
         comments = {"c": {"post_id": "x", "from": "orchestrator", "created_at": _z(1), "text": "I'll write a step: review scope, diff only."},
                     "d": {"post_id": "x", "from": "orchestrator", "created_at": _z(1), "text": "Proposing a step CL80 for it."}}
-        self.assertEqual(len(K.promised_steps(posts, comments, now=NOW)), 2)
+        self.assertEqual(len(K._sessions.promised_steps(posts, comments, now=NOW)), 2)
 
 
 class I5SourceUrl(unittest.TestCase):

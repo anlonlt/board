@@ -8,6 +8,7 @@ from kitcore import common as _common
 from kitcore import goal_audit as _goal_audit
 from kitcore.landing import K
 from kitcore import memory as _memory
+from kitcore import sessions as _sessions
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -29,7 +30,7 @@ def form(pid, doing="", db_path=None):
     out = []
     if doing:
         prj = "%s-%s" % (K("_slug")(K("_kit_config")().get("project") or "project"), K("_slug")(p.get("part") or pid, 24))
-        fields = {"session_id": K("whoami")(prj), "status": "in progress", "body": doing, "started_at": K("_now_z")(), "heartbeat": K("_now_z")()}
+        fields = {"session_id": _sessions.whoami(prj), "status": "in progress", "body": doing, "started_at": K("_now_z")(), "heartbeat": K("_now_z")()}
         if not p.get("start_commit") and K("_head_sha")():
             fields["start_commit"] = K("_head_sha")()     # LG3: where the step starts, for done's `breaks: revert`; never moved
         ok = K("_board_write")("update", "posts", pid, fields)

@@ -121,8 +121,8 @@ class OrchestratorWrites(tbw.RoleWrites):
         self.live.write(PRE + "posts", pid, dict(PART_FIELDS, **fields), merge=True)
 
     def decide(self, o, decision="continue"):
-        with o, mock.patch.object(kit, "orchestrator_here", return_value=dict(ME)):
-            r = kit.loop_decide(PID, decision, note="carry on", url=o.url, token=TOKEN)
+        with o, mock.patch.object(kit._sessions, "orchestrator_here", return_value=dict(ME)):
+            r = kit._sessions.loop_decide(PID, decision, note="carry on", url=o.url, token=TOKEN)
         self.assertTrue(r.get("ok"), r)
         return r
 
@@ -172,8 +172,8 @@ class OrchestratorWrites(tbw.RoleWrites):
         o.read()
         for pid in pids:
             self.part_writes(pid)                                                    # each part wrote since
-        with o, mock.patch.object(kit, "orchestrator_here", return_value=dict(ME)):
-            r = kit.claim_many(pids, url=o.url, token=TOKEN)
+        with o, mock.patch.object(kit._sessions, "orchestrator_here", return_value=dict(ME)):
+            r = kit._sessions.claim_many(pids, url=o.url, token=TOKEN)
         calls = json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"])))
         self.assertEqual([c["action"] for c in calls], ["query", "batch"], r["post_calls"])
         ok, w = o.pair(calls)
@@ -256,8 +256,8 @@ class BareLoop(unittest.TestCase):
     def run_cli(self, *argv):
         buf = io.StringIO()
         with redirect_stdout(buf), \
-                mock.patch.object(kit, "loop_report", side_effect=AssertionError("a bare call recorded a loop")) as rep, \
-                mock.patch.object(kit, "_owner_write", side_effect=AssertionError("a bare call wrote")), \
+                mock.patch.object(kit._sessions, "loop_report", side_effect=AssertionError("a bare call recorded a loop")) as rep, \
+                mock.patch.object(kit._sessions, "_owner_write", side_effect=AssertionError("a bare call wrote")), \
                 mock.patch.object(kit, "_board_request", return_value={"exists": True, "data": {"title": "t"}}), \
                 mock.patch.object(kit, "ROOT", str(self.tmp)):
             rc = kit.main(["loop", *argv])
@@ -276,7 +276,7 @@ class BareLoop(unittest.TestCase):
         rc, out, _ = self.run_cli(PID)
         self.assertEqual(rc, 0, out)
         self.assertIn('--kind "same call"', out)
-        with mock.patch.object(kit, "loop_report", return_value={"ok": True, "post": PID, "loop": {}}) as rep, \
+        with mock.patch.object(kit._sessions, "loop_report", return_value={"ok": True, "post": PID, "loop": {}}) as rep, \
                 redirect_stdout(io.StringIO()):
             kit.main(["loop", PID, "--kind", "same call", "--no-push"])
         self.assertEqual(rep.call_count, 1)                                          # --kind still records

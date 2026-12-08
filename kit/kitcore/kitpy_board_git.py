@@ -672,7 +672,7 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform
         "leader": "local",
         "platform": pl,
         "device": socket.gethostname(),
-        "session_id": str(session_id or whoami() or prev.get("session_id") or ""),
+        "session_id": str(session_id or _sessions.whoami() or prev.get("session_id") or ""),
         "started_at": prev.get("started_at") if prev.get("active") else now_s,
         "heartbeat": now_s,
         "ttl_minutes": _leader_ttl(),
@@ -774,7 +774,7 @@ def leader_turn(m=None, posts=None, session=None, push=True, renew_after_min=10,
     pl = _platform(platform)
     if _platform_mod.caps(pl, probe_local_board=False)["leader"] != "local":
         return {"ok": True, "action": "none", "note": "leader_role is %r here" % _platform_mod.caps(pl, probe_local_board=False)["leader"]}
-    me = str(session or whoami() or "")
+    me = str(session or _sessions.whoami() or "")
     ldr = read_leader(m=m)
     if str(ldr.get("leader") or "") != "local" or (me and str(ldr.get("session_id") or "") != me):
         return {"ok": True, "action": "none", "note": "the lease is not this session's"}

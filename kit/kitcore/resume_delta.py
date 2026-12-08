@@ -12,6 +12,7 @@ from kitcore import step_new as _step_new
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import memory as _memory
+from kitcore import sessions as _sessions
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -84,9 +85,9 @@ def _resume_sections(m, posts, comments, db_path=None):
     makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
               "web_env": lambda: [x for x in [K("web_env_state")(posts, comments)[1]] if x],
               "land": lambda: K("land_lines")(posts),
-              "unreached": lambda: K("unreached_lines")(posts),
-              "loops": lambda: K("loop_lines")(posts)[2:],
-              "promised": lambda: K("promised_lines")(posts, comments)[3:],
+              "unreached": lambda: _sessions.unreached_lines(posts),
+              "loops": lambda: _sessions.loop_lines(posts)[2:],
+              "promised": lambda: _sessions.promised_lines(posts, comments)[3:],
               "git_copy": lambda: ["- " + x for x in K("git_copy_lines")(m, db_path)]}
     for key, _ in RESUME_SECTIONS:
         try:

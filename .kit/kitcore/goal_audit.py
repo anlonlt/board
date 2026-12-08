@@ -21,6 +21,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import form as _form
 from kitcore import launch as _launch
+from kitcore import sessions as _sessions
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -779,8 +780,8 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         return 1, "no %s (reinstall the kit)" % tpl_path
     orch_doc = K("_get_post")("_orchestrator", db_path=db_path) or {}
     # CL49: the review reports to the orchestrator that launched it (this session), unless another claims the step
-    launcher = K("orchestrator_here")()
-    orch_id = launcher.get("orchestrator") or K("step_owner")(K("_get_post")(pid, db_path=db_path) if pid else {},
+    launcher = _sessions.orchestrator_here()
+    orch_id = launcher.get("orchestrator") or _sessions.step_owner(K("_get_post")(pid, db_path=db_path) if pid else {},
                                                          {"_orchestrator": orch_doc}, review=True)["address"] or ("%s-orchestrator" % slug)
     if launcher.get("orchestrator_name") and launcher["orchestrator_name"] != orch_id:
         orch_id = "%s (session name `%s`, device `%s`)" % (orch_id, launcher["orchestrator_name"], launcher["orchestrator_device"])

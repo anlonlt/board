@@ -172,7 +172,7 @@ def main(argv=None):
                 print(res["error"])
                 return 1
         elif a.action == "release":
-            res = leader_release(m, push=not a.no_push, mine=(a.session or whoami() or "") if a.mine else None)
+            res = leader_release(m, push=not a.no_push, mine=(a.session or _sessions.whoami() or "") if a.mine else None)
             if a.mine and not res.get("released"):
                 print("leader: %s" % res.get("note"))
                 return 0
@@ -210,10 +210,10 @@ def main(argv=None):
     if a.cmd == "carte":
         return _memory._carte_cmd(a)
     if a.cmd == "whoami":
-        print(whoami(a.name))
+        print(_sessions.whoami(a.name))
         return 0
     if a.cmd == "branches":
-        out, rc = merged_branches(delete=a.delete)
+        out, rc = _sessions.merged_branches(delete=a.delete)
         print(out)
         return rc
     if a.cmd == "web-env":
@@ -763,12 +763,12 @@ def main(argv=None):
         print(adopt_text(r), end="")
         return 0
     if a.cmd == "handover-mark":
-        r = handover_mark(a.name, url=a.board_url, token=a.token)
+        r = _sessions.handover_mark(a.name, url=a.board_url, token=a.token)
         if not r.get("ok"):
             print("handover-mark: NOT written: %s" % r.get("error"))
             return 1
         print("handover-mark: _orchestrator.%s = %s; the successor's resume inherits its running parts" % (
-            HANDOVER_KEY, json.dumps(r["record"])))
+            _sessions.HANDOVER_KEY, json.dumps(r["record"])))
         if r.get("post_calls"):
             print(r["post_calls"].rstrip())
         return 0
@@ -776,17 +776,17 @@ def main(argv=None):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")
             return 2
-        r = (claim_many(list(a.post) + (running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
-             if a.cmd == "claim" else unreached(a.post, why=a.why, url=a.board_url, token=a.token))
-        print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else owner_text(a.cmd, r), end="")
+        r = (_sessions.claim_many(list(a.post) + (_sessions.running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
+             if a.cmd == "claim" else _sessions.unreached(a.post, why=a.why, url=a.board_url, token=a.token))
+        print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else _sessions.owner_text(a.cmd, r), end="")
         if a.json:
             print()
         return 0 if r.get("ok") else 1
     if a.cmd == "loop":
-        r = (loop_decide(a.post, a.decide, a.note, url=a.board_url, token=a.token) if a.decide else
-             loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token)
-             if a.kind else loop_read(a.post, url=a.board_url, token=a.token))   # OF1: a bare call only reads
-        print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1, default=str) if a.json else loop_text(r), end="")
+        r = (_sessions.loop_decide(a.post, a.decide, a.note, url=a.board_url, token=a.token) if a.decide else
+             _sessions.loop_report(a.post, kind=a.kind, why=a.why, evidence=a.evidence or None, push=not a.no_push, url=a.board_url, token=a.token)
+             if a.kind else _sessions.loop_read(a.post, url=a.board_url, token=a.token))   # OF1: a bare call only reads
+        print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1, default=str) if a.json else _sessions.loop_text(r), end="")
         if a.json:
             print()
         return 0 if r.get("ok") else 1

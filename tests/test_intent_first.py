@@ -287,10 +287,10 @@ class ClaimTheOrchestratorPost(unittest.TestCase):
         def write(pid, fields, **kw):
             seen.update(fields)
             return {"ok": False}
-        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
-            kit.claim("_orchestrator")
+        with mock.patch.object(kit._sessions, "orchestrator_here", return_value=me), mock.patch.object(kit._sessions, "_owner_write", write):
+            kit._sessions.claim("_orchestrator")
         self.assertEqual(seen.get("session_id"), "s-new")
         seen.clear()
-        with mock.patch.object(kit, "orchestrator_here", return_value=me), mock.patch.object(kit, "_owner_write", write):
-            kit.claim("some-step")
+        with mock.patch.object(kit._sessions, "orchestrator_here", return_value=me), mock.patch.object(kit._sessions, "_owner_write", write):
+            kit._sessions.claim("some-step")
         self.assertNotIn("session_id", seen)                 # a step's own session stays its part's

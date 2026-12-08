@@ -125,6 +125,7 @@ from kitcore import memory as _memory  # noqa: E402  (P3.4b: a former piece, now
 from kitcore import launch as _launch  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume_cmd as _resume_cmd  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import redo as _redo  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import sessions as _sessions  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -153,7 +154,6 @@ PIECES = (
     "config_sync",
     "board_git",
     "artifact",
-    "sessions",
     "compact",
     "posts",
     "steps",
@@ -169,7 +169,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

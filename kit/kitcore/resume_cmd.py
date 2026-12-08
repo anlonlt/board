@@ -19,6 +19,7 @@ from kitcore import resume as _resume_core
 from kitcore import resume_delta as _resume_delta
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import sessions as _sessions
 
 
 def my_session_ids(p=None, session=None):
@@ -26,7 +27,7 @@ def my_session_ids(p=None, session=None):
     the remote `cse_<id>`, and the name `kit.py launch` wrote for a CLI part (`<project>-<part>`), which a session
     holds only when launch started it for this very post (KIT_POST). A fresh part found its own id called "another
     session" and was told to continue its work."""
-    ids = {str(session or ""), K("whoami")(), os.environ.get("CLAUDE_CODE_SESSION_ID") or "", os.environ.get("KIT_SESSION_ID") or "",
+    ids = {str(session or ""), _sessions.whoami(), os.environ.get("CLAUDE_CODE_SESSION_ID") or "", os.environ.get("KIT_SESSION_ID") or "",
            _platform_core.remote_session_id()}
     p = p if isinstance(p, dict) else {}
     pid = str(p.get("id") or "")
@@ -397,8 +398,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
         out += K("split_lines")(posts) + K("train_lines")(posts) + K("jit_lines")()
-        out += K("start_lines")(posts, comments, session or K("whoami")())
-        out += K("inherit_lines")(posts) + K("loop_lines")(posts) + K("unreached_lines")(posts) + K("promised_lines")(posts, comments, now=now)
+        out += K("start_lines")(posts, comments, session or _sessions.whoami())
+        out += _sessions.inherit_lines(posts) + _sessions.loop_lines(posts) + _sessions.unreached_lines(posts) + _sessions.promised_lines(posts, comments, now=now)
         out += K("owner_lines")() + K("autonomy_lines")()
         out += [""] + _memory._launch_workflow()
         out += ["", "## Parts: their context and the save points",
@@ -470,15 +471,15 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 out.append("- %s: %s" % (k, "; ".join(map(str, K("_as_list")(p[k])))[:400]))
         if len(out) and out[-1] == "## Your post now":
             out.append("- (nothing yet)")
-        o = K("step_owner")(p, posts)
+        o = _sessions.step_owner(p, posts)
         out.append("- your Done goes to the orchestrator that owns your step, `%s`%s (see Where you report)" % (
             o["address"] or "named by no post yet", (" on `%s`" % o["device"]) if o["device"] else ""))
         if isinstance(p.get("orchestrator_unreached"), dict):
             out.append("- orchestrator_unreached: %s (%s): wait for a claim; a message from the new owner names it" % (
                 p["orchestrator_unreached"].get("at"), p["orchestrator_unreached"].get("why")))
-        out += K("report_lines")(pid, p, posts)
-        out += held_lines(pid, p, session or K("whoami")())
-        out += continues_lines(p, session or K("whoami")(), pid=pid)
+        out += _sessions.report_lines(pid, p, posts)
+        out += held_lines(pid, p, session or _sessions.whoami())
+        out += continues_lines(p, session or _sessions.whoami(), pid=pid)
         out += K("subtask_lines")(dict(p, id=post))
         out += K("owner_lines")() + K("autonomy_lines")()
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
@@ -517,13 +518,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     elif role == "clerk":
         od = posts.get("_orchestrator") or {}
         orch = od.get("session_id") or "(none on _orchestrator)"
-        here = K("orchestrator_here")()   # CL49: the clerk reports to the orchestrator that started it, on its own device
+        here = _sessions.orchestrator_here()   # CL49: the clerk reports to the orchestrator that started it, on its own device
         out += ["# Resume: the clerk (comment routing only)", "",
                 "A comment on a post goes to the session that post names; none or not reachable: to the orchestrator.",
                 "", "## Session ids", "- orchestrator: %s%s" % (orch, (" (device `%s`)" % od["device"]) if od.get("device") else ""),
                 "- reach it on this device (`%s`) only: a row with the same name on another machine, or a stale one, is not it; "
                 "the send fails: reply in the comment's thread \"Not passed: no orchestrator reached\" (`board_cli.py comments reply`) and go on" % (
-                    here.get("orchestrator_device") or K("my_device")())]
+                    here.get("orchestrator_device") or _sessions.my_device())]
         for pid, p in sorted(posts.items()):
             if pid.startswith("_") or not isinstance(p, dict) or not p.get("session_id"):
                 continue
@@ -559,7 +560,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "- Its post says: %s" % (json.dumps(rp, ensure_ascii=False)[:500] if rp else "NO real-project result")]
         ft = K("field_text")("review", "review", p.get("train"))
         out += ["", ft] if ft else []
-        out += K("report_lines")(pid, p, posts, review=True)
+        out += _sessions.report_lines(pid, p, posts, review=True)
         out += K("owner_lines")()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
         out += _memory._principle_lines("review", p.get("train"))

@@ -101,7 +101,7 @@ class Board(Base):
         k = self.seed()
         self.launch_on_laptop(k)
         with as_session(WEB):
-            r = k.claim("cl99-launch-me", url=self.url, token=TOKEN)
+            r = k._sessions.claim("cl99-launch-me", url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         p = self.post()
         self.assertEqual((p["orchestrator"], p["orchestrator_device"]), ("session_web0rch", "web"))
@@ -118,18 +118,18 @@ class Board(Base):
         k = self.seed()
         self.launch_on_laptop(k)
         with as_session({"CLAUDE_CODE_SESSION_ID": "the-part", "KIT_DEVICE": "owners-laptop"}):
-            r = k.unreached("cl99-launch-me", why="SendMessage: no session board-orchestrator on this computer",
+            r = k._sessions.unreached("cl99-launch-me", why="SendMessage: no session board-orchestrator on this computer",
                             url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         u = self.post()["orchestrator_unreached"]
         self.assertEqual((u["to"], u["device"]), ("a1b2-laptop-orch", "owners-laptop"))
-        lines = "\n".join(k.unreached_lines({"cl99-launch-me": self.post()}))
+        lines = "\n".join(k._sessions.unreached_lines({"cl99-launch-me": self.post()}))
         self.assertIn("could not reach `a1b2-laptop-orch` on owners-laptop", lines)
         self.assertIn("kit.py claim cl99-launch-me", lines)
         with as_session(WEB):
-            k.claim("cl99-launch-me", url=self.url, token=TOKEN)
+            k._sessions.claim("cl99-launch-me", url=self.url, token=TOKEN)
         self.assertIsNone(self.post().get("orchestrator_unreached"))
-        self.assertEqual(k.unreached_lines({"cl99-launch-me": self.post()}), [])
+        self.assertEqual(k._sessions.unreached_lines({"cl99-launch-me": self.post()}), [])
 
     def test_a_successor_on_the_same_device_inherits_after_a_hand_over_another_device_never(self):
         k = self.seed()
@@ -144,17 +144,17 @@ class Board(Base):
         ho.record_predecessor("board-orchestrator", env=dict(LAPTOP))      # the hand-over, written by the predecessor
         posts = {"cl99-launch-me": self.post(), "cl98-desk": self.local("posts/cl98-desk")["data"]}
         with as_session({"CLAUDE_CODE_SESSION_ID": "c3-successor", "KIT_DEVICE": "owners-laptop"}):
-            lines = "\n".join(k.inherit_lines(posts, url=self.url, token=TOKEN))
+            lines = "\n".join(k._sessions.inherit_lines(posts, url=self.url, token=TOKEN))
         self.assertIn("`cl99-launch-me`", lines)
         self.assertNotIn("cl98-desk", lines)
         self.assertEqual(self.post()["orchestrator"], "c3-successor")
         self.assertEqual(self.post()["inherited_from"], "a1b2-laptop-orch")
         self.assertEqual(self.local("posts/cl98-desk")["data"]["orchestrator"], "z9-desk-orch")
-        self.assertFalse(os.path.exists(os.path.join(k.ROOT, k.HANDOVER_FROM)))
+        self.assertFalse(os.path.exists(os.path.join(k.ROOT, k._sessions.HANDOVER_FROM)))
         # a hand-over recorded on another device: nothing inherited
         ho.record_predecessor("board-orchestrator", env={"CLAUDE_CODE_SESSION_ID": "z9-desk-orch", "KIT_DEVICE": "desk"})
         with as_session({"CLAUDE_CODE_SESSION_ID": "c3-successor", "KIT_DEVICE": "owners-laptop"}):
-            lines = "\n".join(k.inherit_lines({"cl98-desk": self.local("posts/cl98-desk")["data"]}, url=self.url, token=TOKEN))
+            lines = "\n".join(k._sessions.inherit_lines({"cl98-desk": self.local("posts/cl98-desk")["data"]}, url=self.url, token=TOKEN))
         self.assertIn("nothing inherited", lines)
         self.assertEqual(self.local("posts/cl98-desk")["data"]["orchestrator"], "z9-desk-orch")
 
@@ -166,15 +166,15 @@ class ReviewAndGuides(unittest.TestCase):
     def test_a_review_reports_to_its_launcher_unless_the_step_was_claimed(self):
         p = {"orchestrator": "a1b2-laptop-orch", "orchestrator_device": "owners-laptop",
              "review_orchestrator": "session_rev1", "review_orchestrator_device": "web"}
-        self.assertEqual(self.k.step_owner(p, review=True)["address"], "session_rev1")
-        self.assertEqual(self.k.step_owner(p)["address"], "a1b2-laptop-orch")
+        self.assertEqual(self.k._sessions.step_owner(p, review=True)["address"], "session_rev1")
+        self.assertEqual(self.k._sessions.step_owner(p)["address"], "a1b2-laptop-orch")
         claimed = dict(p, review_orchestrator="session_claimer", claimed_at="2026-11-26T23:00:00Z")   # claim writes both
-        out = "\n".join(self.k.report_lines("cl99", claimed, review=True))
+        out = "\n".join(self.k._sessions.report_lines("cl99", claimed, review=True))
         self.assertIn("`session_claimer`", out)
         self.assertIn("your review", out)
 
     def test_a_post_from_before_cl49_falls_back_to_the_board_orchestrator(self):
-        o = self.k.step_owner({}, {"_orchestrator": {"session_id": "session_now"}})
+        o = self.k._sessions.step_owner({}, {"_orchestrator": {"session_id": "session_now"}})
         self.assertEqual(o["address"], "session_now")
         self.assertIn("before CL49", o["how"])
 

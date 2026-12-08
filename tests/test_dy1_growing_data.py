@@ -145,12 +145,12 @@ class LoopCauses(unittest.TestCase):
         with mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: board.get(p)), \
                 mock.patch.object(kit, "subtask", side_effect=lambda t, piece, st, db_path=None: handed.append((t, piece)) or {"ok": True}), \
                 mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
-                mock.patch.object(kit, "_owner_write", return_value={"ok": True, "data": {}}), \
+                mock.patch.object(kit._sessions, "_owner_write", return_value={"ok": True, "data": {}}), \
                 mock.patch.object(kit, "artifact_here", return_value=False), \
                 mock.patch.object(kit._redo, "_redo_off", return_value=False):
-            first = kit.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
+            first = kit._sessions.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
             self.assertFalse(first.get("raised"))
-            second = kit.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
+            second = kit._sessions.loop_report("ab1-a-step-on-the-board", kind="same refusal", why="done refused 3 times", push=None, root=d)
         self.assertEqual([x.get("post") for x in second.get("raised") or []], ["ab1-a-step-on-the-board"], second)
         self.assertEqual(len(handed), 1)
         self.assertIn("loop: same refusal", handed[0][1])

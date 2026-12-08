@@ -42,7 +42,7 @@ class Handover(Base):
             self.local("posts/" + pid, p)
         k = self.kit_in(repo)
         # the successor's container never had the predecessor's file (CL93's cause)
-        self.assertFalse(os.path.exists(os.path.join(k.ROOT, k.HANDOVER_FROM)))
+        self.assertFalse(os.path.exists(os.path.join(k.ROOT, k._sessions.HANDOVER_FROM)))
         return k
 
     def board(self):
@@ -51,18 +51,18 @@ class Handover(Base):
 
     def hand_over(self, k):
         with as_session(OLD):
-            r = k.handover_mark("board-orchestrator", url=self.url, token=TOKEN)
+            r = k._sessions.handover_mark("board-orchestrator", url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
         return r
 
     def succeed(self, k):
         with as_session(NEW):
-            return "\n".join(k.inherit_lines(self.board(), url=self.url, token=TOKEN))
+            return "\n".join(k._sessions.inherit_lines(self.board(), url=self.url, token=TOKEN))
 
     def where(self, k, pid):
         posts = self.board()
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_part"}):
-            return k.step_owner(posts[pid], posts)
+            return k._sessions.step_owner(posts[pid], posts)
 
     # I1: two claimed parts, a hand-over, a successor in a fresh container: both report to the new id, told once each
     def test_I1_two_claimed_parts_report_to_the_successor_after_a_web_hand_over(self):
@@ -87,8 +87,8 @@ class Handover(Base):
         moves the web parts, and the foreign file takes nothing."""
         k = self.seed({"cl86-desk": owned("CL86", "desk-part", by="z9-desk", dev="desk")})
         self.hand_over(k)
-        os.makedirs(os.path.dirname(os.path.join(k.ROOT, k.HANDOVER_FROM)), exist_ok=True)
-        with open(os.path.join(k.ROOT, k.HANDOVER_FROM), "w", encoding="utf-8") as fh:
+        os.makedirs(os.path.dirname(os.path.join(k.ROOT, k._sessions.HANDOVER_FROM)), exist_ok=True)
+        with open(os.path.join(k.ROOT, k._sessions.HANDOVER_FROM), "w", encoding="utf-8") as fh:
             json.dump({"from": "z9-desk", "device": "desk", "name": "board-orchestrator", "at": "2026-12-04T00:00:00Z"}, fh)
         out = self.succeed(k)
         self.assertIn("nothing inherited", out)
@@ -116,7 +116,7 @@ class Handover(Base):
         posts = self.board()
         posts["_orchestrator"] = dict(posts["_orchestrator"], handover_from=rec)
         with as_session(NEW):
-            out = "\n".join(k.inherit_lines(posts, url=self.url, token=TOKEN))
+            out = "\n".join(k._sessions.inherit_lines(posts, url=self.url, token=TOKEN))
         self.assertNotIn("send_message to", out)
         self.assertIn("none open", out)
 
@@ -164,7 +164,7 @@ class Handover(Base):
         o = self.board()["_orchestrator"]
         self.assertEqual(o["handover_from"]["device"], "web")
         with as_session({"CLAUDE_CODE_SESSION_ID": "c4-laptop", "KIT_DEVICE": "owners-laptop"}):
-            out = "\n".join(k2.inherit_lines(self.board(), url=self.url, token=TOKEN))    # ... read on a laptop
+            out = "\n".join(k2._sessions.inherit_lines(self.board(), url=self.url, token=TOKEN))    # ... read on a laptop
         self.assertIn("nothing inherited", out)
 
     def test_stress_I4_a_stale_record_or_ones_own_takes_nothing(self):
@@ -173,12 +173,12 @@ class Handover(Base):
         posts = self.board()
         posts["_orchestrator"]["handover_from"]["at"] = "2026-01-01T00:00:00Z"
         with as_session(NEW):
-            out = "\n".join(k.inherit_lines(posts, url=self.url, token=TOKEN))
+            out = "\n".join(k._sessions.inherit_lines(posts, url=self.url, token=TOKEN))
         self.assertIn("older than", out)
         self.assertIn("kit.py claim", out)
         self.assertEqual(self.board()["cl91-a"]["orchestrator"], OLD_ID)
         with as_session(OLD):                                             # the outgoing one reads its own record
-            self.assertEqual(k.inherit_lines(self.board(), url=self.url, token=TOKEN), [])
+            self.assertEqual(k._sessions.inherit_lines(self.board(), url=self.url, token=TOKEN), [])
         self.assertEqual(self.board()["cl91-a"]["orchestrator"], OLD_ID)
 
     def test_I1_handover_py_writes_the_board_record_before_its_last_sync(self):
@@ -221,8 +221,8 @@ class LiveBoard(unittest.TestCase):
         posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
         writes = []
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
-                mock.patch.object(k, "_owner_write", side_effect=lambda pid, f, **kw: writes.append((pid, f, kw)) or {"ok": True}):
-            out = "\n".join(k.inherit_lines(posts))
+                mock.patch.object(k._sessions, "_owner_write", side_effect=lambda pid, f, **kw: writes.append((pid, f, kw)) or {"ok": True}):
+            out = "\n".join(k._sessions.inherit_lines(posts))
         moved = {pid for pid, f, _ in writes if pid != "_orchestrator" and f.get("orchestrator") == "session_replay"}
         self.assertTrue(expect, "the live board has no running post of %s to replay" % old)
         self.assertEqual(moved, expect)
@@ -245,8 +245,8 @@ class LiveBoard(unittest.TestCase):
             posts["_orchestrator"] = dict(o, handover_from=rec)
             writes = []
             with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
-                    mock.patch.object(k, "_owner_write", side_effect=lambda pid, f, **kw: writes.append(pid) or {"ok": True}):
-                out = "\n".join(k.inherit_lines(posts))
+                    mock.patch.object(k._sessions, "_owner_write", side_effect=lambda pid, f, **kw: writes.append(pid) or {"ok": True}):
+                out = "\n".join(k._sessions.inherit_lines(posts))
             self.assertEqual(writes, [], rec)
             self.assertNotIn("send_message to", out)
         # the live board plus two finished copies of the outgoing orchestrator's steps: one with its review still owed
@@ -257,8 +257,8 @@ class LiveBoard(unittest.TestCase):
         posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
         got = {}
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
-                mock.patch.object(k, "_owner_write", side_effect=lambda pid, f, **kw: got.update({pid: f}) or {"ok": True}):
-            k.inherit_lines(posts)
+                mock.patch.object(k._sessions, "_owner_write", side_effect=lambda pid, f, **kw: got.update({pid: f}) or {"ok": True}):
+            k._sessions.inherit_lines(posts)
         self.assertEqual(got["zz-owed"].get("review_orchestrator"), "session_replay")
         self.assertNotIn("orchestrator", got["zz-owed"])
         self.assertNotIn("zz-reviewed", got)

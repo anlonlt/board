@@ -13,6 +13,7 @@ from kitcore import common as _common
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import launch as _launch
+from kitcore import sessions as _sessions
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -545,7 +546,7 @@ def start_now_unlaunched(posts, me=None, areas=None, root=None):
     """The queue's [start now] steps that this orchestrator has neither launched nor held: [{id, part, place, why}].
     Launched: running on the board, or `kit.py launch` marked it here (the board copy may lag). Held: `kit.py hold`.
     A step the split on `_orchestrator` gives another orchestrator counts as held for this one."""
-    me = K("orchestrator_here")().get("orchestrator", "") if me is None else me
+    me = _sessions.orchestrator_here().get("orchestrator", "") if me is None else me
     others = split_owners(posts, me)
     out = []
     for r in queue_rank(posts, areas):
@@ -686,16 +687,16 @@ def hold(pid, why="", release=False, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     if release:
         prev = str(p.get("held_prev_status") or "planned")
-        return K("_owner_write")(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
+        return _sessions._owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
     why = re.sub(r"\s+", " ", str(why or "")).strip()
     if len(why) < 8:
         return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
     st = _state.parse_status(p).raw or "planned"
-    fields = {"held": {"why": why[:300], "at": K("_now_z")(), "by": K("orchestrator_here")().get("orchestrator", "")},
+    fields = {"held": {"why": why[:300], "at": K("_now_z")(), "by": _sessions.orchestrator_here().get("orchestrator", "")},
               "status": "held: " + why[:120]}
     if not _state.status(st) == _state.Status.HELD:
         fields["held_prev_status"] = st
-    return K("_owner_write")(pid, fields, url=url, token=token, narrow=True)
+    return _sessions._owner_write(pid, fields, url=url, token=token, narrow=True)
 
 
 HANDOVER_WAIT = re.compile(r"((?:[A-Z]{1,4}\d+[a-z]?)(?:\s*(?:,|and|&|\+)\s*(?:[A-Z]{1,4}\d+[a-z]?))*)\s+(?:still\s+)?"

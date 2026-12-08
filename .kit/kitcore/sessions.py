@@ -1,5 +1,20 @@
-"""kit.py, piece sessions (P3.4 option A): branches swept; whoami, owners, claims; promises, loops, the handover
-marks. Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.sessions: sessions, owners, promises, loops and the hand-over (P3.4b piece 13; was kitpy_sessions.py)"""
+import glob
+import json
+import os
+import re
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from kitcore import checkout as _checkout
+from kitcore import common as _common
+from kitcore import platform as _platform_core
+from kitcore import redo as _redo
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
 KEEP_BRANCHES = ("board-mirror", "kit-usage")
 
@@ -9,19 +24,19 @@ def merged_branches(root=None, delete=False):
     old `part-<post>`), listed; with --delete, removed from origin in one push. The trunk, the board mirror, the usage
     ledger and the branch checked out here are never touched; a branch with a commit not on the trunk is kept and
     named. Returns (text, rc)."""
-    root = root or ROOT
+    root = root or K("ROOT")
 
     def g(*a):
-        return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=300)
-    cfg = _read_json(os.path.join(root, ".kit", "config.json")) or {}
+        return _common.git(*a, cwd=root, timeout=300)
+    cfg = K("_read_json")(os.path.join(root, ".kit", "config.json")) or {}
     trunk = str((cfg.get("kit") or {}).get("main_branch") or "main")
     keep = {trunk, "HEAD", (cfg.get("mirror") or {}).get("branch") or "board-mirror"} | set(KEEP_BRANCHES)
     keep.add(g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
     try:              # a part still at work keeps its branch, even fully merged (it pushes there again)
-        busy = {str(p.get("branch")) for p in _all_posts().values() if isinstance(p, dict) and p.get("branch")
-                and not _state.is_closed(str(p.get("status") or ""))}
-        keep |= busy | {"part-" + _slug(pid, 60) for pid, p in _all_posts().items() if isinstance(p, dict)
-                        and not _state.is_closed(str(p.get("status") or "")) and p.get("branch")}
+        busy = {str(p.get("branch")) for p in K("_all_posts")().values() if isinstance(p, dict) and p.get("branch")
+                and not _state.is_closed(_state.parse_status(p).raw)}
+        keep |= busy | {"part-" + K("_slug")(pid, 60) for pid, p in K("_all_posts")().items() if isinstance(p, dict)
+                        and not _state.is_closed(_state.parse_status(p).raw) and p.get("branch")}
     except Exception:
         pass
     if g("fetch", "-q", "--prune", "origin").returncode:
@@ -49,10 +64,10 @@ def merged_branches(root=None, delete=False):
 
 def whoami(name=""):
     """`kit.py whoami [name]`: the session id a post's session_id names. A Claude Code web session: `session_<id>`
-    (from CLAUDE_CODE_REMOTE_SESSION_ID `cse_<id>`, the id send_message and get_session take); else KIT_SESSION_ID;
+    (from the remote session id `cse_<id>`, platform.remote_session_id(), the id send_message and get_session take); else KIT_SESSION_ID;
     else CLAUDE_CODE_SESSION_ID (a CLI session's real id); else the name given (`claude --bg -n <name>`, no id known);
     else nothing (O55: never a made-up id)."""
-    rid = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""
+    rid = _platform_core.remote_session_id()
     if rid:
         return "session_" + rid.split("_", 1)[1] if rid.startswith("cse_") else rid
     return os.environ.get("KIT_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID") or name or ""
@@ -67,7 +82,7 @@ REVIEW_OWNER_KEYS = ("review_orchestrator", "review_orchestrator_name", "review_
 def my_device():
     """The device this session runs on: `web` for a Claude Code cloud session (send_message reaches it by its id from
     anywhere), else KIT_DEVICE, else the host name."""
-    if _platform() == "web":
+    if K("_platform")() == "web":
         return "web"
     if os.environ.get("KIT_DEVICE"):
         return os.environ["KIT_DEVICE"]
@@ -78,7 +93,7 @@ def my_device():
 def orchestrator_here():
     """This orchestrator's address as a post records it: {orchestrator: its id (whoami), orchestrator_name: the session
     name a CLI SendMessage takes, orchestrator_device}. Empty when no id is known (never a made-up one)."""
-    slug = _slug(_kit_config().get("project") or "project")
+    slug = K("_slug")(K("_kit_config")().get("project") or "project")
     dev = my_device()
     name = "" if dev == "web" else "%s-orchestrator" % slug
     addr = whoami(name)
@@ -113,7 +128,7 @@ def report_lines(pid, p, posts=None, review=False):
         return ["", "## Where you report", "- No orchestrator owns %s and the board names none: `python3 -I .kit/kit.py unreached %s "
                 "--why \"no owner named\"`, then say so in your post; do not wait." % (who, pid), LAST_MESSAGE_LINE]
     dev, here = o["device"], my_device()
-    rfmt = _rule("reply_format")
+    rfmt = K("_rule")("reply_format")
     if dev == "web" or o["address"].startswith(("session_", "cse_")):
         how = "`send_message` (claude-code-remote) with `session_id` `%s`" % o["address"]
     elif rfmt == "agy":
@@ -145,8 +160,8 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     """Merge `fields` into a post of the local board (`drop`: written as null, which reads as absent); with an attached
     Artifact board on the web, the batch too. `narrow` (OF1, the orchestrator's own fields on a part's post): only
     these fields go, pinned to a read made just before (artifact_fields), never the whole post's delta."""
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
+    url = url or K("local_board_url")()
+    token = K("_resolve_board_token")(token)
     try:
         data = _checkout._local_update(url, token, "posts", pid, dict(fields, **{k: None for k in drop}))
     except Exception as e:
@@ -154,10 +169,10 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     if data is None:
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     out = {"ok": True, "post": pid, "data": data}
-    if push and artifact_here():
+    if push and K("artifact_here")():
         try:
-            out["post_calls"] = (artifact_fields([(pid, fields, drop)], url=url, token=token)[0] if narrow else
-                                 artifact_post(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
+            out["post_calls"] = (K("artifact_fields")([(pid, fields, drop)], url=url, token=token)[0] if narrow else
+                                 K("artifact_post")(pid, url=url, token=token)[0])    # CL91: that post's own pinned write
         except Exception as e:
             out["push_error"] = str(e)
     return out
@@ -172,10 +187,10 @@ def claim(pid, url=None, token=None):
 def running_posts(url=None, token=None):
     """CB1: the board's running steps (in progress, not done, held or closed): the ids `claim --all-running` takes."""
     try:                                              # the board this claim writes (the local server)
-        r = _board_request(url or local_board_url(), "db/posts?limit=5000", token=_resolve_board_token(token))
+        r = K("_board_request")(url or K("local_board_url")(), "db/posts?limit=5000", token=K("_resolve_board_token")(token))
         posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
     except Exception:  # noqa: BLE001 - no board server: its git copy
-        posts = _all_posts()
+        posts = K("_all_posts")()
     return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
                   and not p.get("removed") and _state.post_state(p) == "running")
 
@@ -191,13 +206,13 @@ def claim_many(pids, url=None, token=None):
         return {"ok": False, "post": " ".join(pids), "error": err}
     if not pids:
         return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
+    url = url or K("local_board_url")()
+    token = K("_resolve_board_token")(token)
     rs = []
     for pid in pids:
         # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the
         # same updated_at as the Artifact's copy, keep_newer took theirs and the claim was lost, and so was its write
-        now = _now_z()
+        now = K("_now_z")()
         fields = dict(me, claimed_at=now, updated_at=now, review_orchestrator=me["orchestrator"],
                       review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
         if pid == "_orchestrator":
@@ -214,10 +229,10 @@ def claim_many(pids, url=None, token=None):
         rs.append(r)
     done = [r["post"] for r in rs if r.get("ok")]
     calls = ""
-    if done and artifact_here():
+    if done and K("artifact_here")():
         try:
             # CB1: one read, one batch, for all of them; OF1: only the claim's fields, pinned to that fresh read
-            calls = artifact_fields([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
+            calls = K("artifact_fields")([(r["post"], r["fields"], ("orchestrator_unreached",)) for r in rs if r.get("ok")],
                                     url=url, token=token)[0]
         except Exception as e:  # noqa: BLE001 - written here; the post's own write is printed again by hand
             for r in rs:
@@ -234,13 +249,13 @@ def unreached(pid, why="", url=None, token=None):
     """`kit.py unreached <post>`: the part could not reach its owner (the send failed, or no live session matches): its
     post says so (`orchestrator_unreached`), and every orchestrator's resume lists it to claim (CL49)."""
     try:
-        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
         p = d.get("data") if isinstance(d.get("data"), dict) else {}
-        o = _board_request(url or local_board_url(), "doc/posts/_orchestrator", token=_resolve_board_token(token)).get("data")
+        o = K("_board_request")(url or K("local_board_url")(), "doc/posts/_orchestrator", token=K("_resolve_board_token")(token)).get("data")
     except Exception:
         p, o = {}, None
     o = step_owner(p, {"_orchestrator": o} if isinstance(o, dict) else None)
-    note = {"at": _now_z(), "to": o["address"], "device": o["device"], "why": str(why or "the send failed")[:300]}
+    note = {"at": K("_now_z")(), "to": o["address"], "device": o["device"], "why": str(why or "the send failed")[:300]}
     return _owner_write(pid, {"orchestrator_unreached": note}, url=url, token=token)
 
 
@@ -320,7 +335,7 @@ def promised_steps(posts, comments, now=None, days=3, author=None):
     out = []
     for at, where, text, who in said:
         try:
-            t = iso(at)
+            t = K("iso")(at)
         except (ValueError, TypeError, AttributeError):
             continue
         if t < since:
@@ -339,7 +354,7 @@ def promised_steps(posts, comments, now=None, days=3, author=None):
                 hit = False
                 for v in steps.values():
                     try:
-                        made = iso(str(v.get("created_at") or ""))
+                        made = K("iso")(str(v.get("created_at") or ""))
                     except (ValueError, TypeError, AttributeError):
                         continue
                     if made >= t - timedelta(minutes=10) and len(words & _promise_words(
@@ -359,7 +374,7 @@ def promised_lines(posts, comments, now=None):
     out = ["", "## Steps you said you would add, not on the board (%d)" % len(rows),
            "(add each with `kit.py step new`, or say under it that it was dropped and why)"]
     for r in rows[-10:]:
-        out.append("- %s, %s (%s): \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], r.get("who") or "?", _short(r["said"], 160)))
+        out.append("- %s, %s (%s): \"%s\"" % (r["at"][5:16].replace("T", " "), r["where"], r.get("who") or "?", K("_short")(r["said"], 160)))
     return out
 
 
@@ -390,12 +405,12 @@ LOOP_DECISIONS = ("wait", "rebase", "owner", "fix-kit", "continue")
 
 def _loop_found(pid, root=None):
     """The loop the hook found for this step (.kit/run/loop/post-<id>.json), else the kit's own refusal record."""
-    base = root or ROOT
-    d = _read_json(os.path.join(base, ".kit", "run", "loop", "post-%s.json" % re.sub(r"[^\w.-]", "_", pid))) or {}
+    base = root or K("ROOT")
+    d = K("_read_json")(os.path.join(base, ".kit", "run", "loop", "post-%s.json" % re.sub(r"[^\w.-]", "_", pid))) or {}
     if d.get("kind"):
         return d
     for path in sorted(glob.glob(os.path.join(base, ".kit", "run", "redo", re.sub(r"[^A-Za-z0-9._-]", "_", pid) + ".*.json"))):
-        st = _read_json(path) or {}
+        st = K("_read_json")(path) or {}
         if st.get("loop"):
             return {"kind": st.get("loop_kind") or "same refusal", "why": "%s refused %d times" % (st.get("cmd"), st.get("refusals") or 0),
                     "evidence": st.get("texts") or [st.get("text") or ""]}
@@ -413,8 +428,8 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     found = _loop_found(pid, root=root)
     loop = {"kind": kind or found.get("kind") or "same refusal", "why": why or found.get("why") or "",
             "evidence": [str(x)[:200] for x in (evidence or found.get("evidence") or [])][-6:],
-            "at": _now_z(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
-    ck = checkpoint(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
+            "at": K("_now_z")(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
+    ck = K("checkpoint")(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
                     url=url, token=token) if push is not None else {}
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
     r = loop_write(pid, loop, url=url, token=token)
@@ -428,11 +443,11 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
             loop_raised = []
     except Exception:  # noqa: BLE001
         loop_raised = []
-    for f in glob.glob(os.path.join(root or ROOT, ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
-        d = _read_json(f) or {}
+    for f in glob.glob(os.path.join(root or K("ROOT"), ".kit", "run", "loop", "*.json")):   # the hook's stop is lifted: reported
+        d = K("_read_json")(f) or {}
         if d.get("stopped") and (d.get("found") or {}).get("post") == pid:
             d["stopped"] = False
-            write_doc(f, d)
+            K("write_doc")(f, d)
     p = (r.get("data") or {}) if r.get("ok") else {}
     o = step_owner(p) if p else {}
     r.update({"loop": loop, "checkpoint": ck, "send": "Loop: check post %s" % pid, "to": (o or {}).get("address") or p.get("orchestrator")})
@@ -446,11 +461,11 @@ def loop_decide(pid, decision, note="", url=None, token=None):
     if decision not in LOOP_DECISIONS:
         return {"ok": False, "post": pid, "error": "decide one of %s" % ", ".join(LOOP_DECISIONS)}
     try:
-        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
-    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=_now_z())}, url=url,
+    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=K("_now_z")())}, url=url,
                         token=token, narrow=True)     # OF1: the orchestrator's field only, pinned to a fresh read
 
 
@@ -458,7 +473,7 @@ def loop_read(pid, url=None, token=None, root=None):
     """OF1 (orchestrator 6 recorded 4 false loops with a bare `kit.py loop <post>`): a call with neither --kind nor
     --decide is a read. It prints the loop on the post and the one the hook found here, and writes nothing."""
     try:
-        d = _board_request(url or local_board_url(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=_resolve_board_token(token))
+        d = K("_board_request")(url or K("local_board_url")(), "doc/posts/" + urllib.parse.quote(pid, safe=""), token=K("_resolve_board_token")(token))
         cur = (d.get("data") or {}).get("loop") if d.get("exists") else None
     except Exception:  # noqa: BLE001 - no board here: only what the hook found
         cur = None
@@ -542,7 +557,7 @@ def handover_mark(name="", url=None, token=None):
     if not me:
         return {"ok": False, "error": "no session id here (kit.py whoami prints none): nothing to hand over"}
     rec = {"from": me["orchestrator"], "device": me["orchestrator_device"], "name": name or me["orchestrator_name"],
-           "at": _now_z()}
+           "at": K("_now_z")()}
     r = _owner_write("_orchestrator", {HANDOVER_KEY: rec, "updated_at": rec["at"]}, url=url, token=token, narrow=True)
     r["record"] = rec
     return r
@@ -552,7 +567,7 @@ def _handover_records(posts):
     """The hand-overs to inherit from: this container's file (a CLI successor on the same computer) and the board's
     record (any successor, the web's included). [(record, where)]; a record older than HANDOVER_MAX_H is ignored."""
     out = []
-    path = os.path.join(ROOT, HANDOVER_FROM)
+    path = os.path.join(K("ROOT"), HANDOVER_FROM)
     if os.path.isfile(path):
         try:
             with open(path, encoding="utf-8") as fh:
@@ -626,7 +641,7 @@ def inherit_lines(posts, url=None, token=None):
             if m.get("review"):
                 f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
                          review_orchestrator_device=me["orchestrator_device"])
-            now = _now_z()
+            now = K("_now_z")()
             r = _owner_write(pid, dict(f, inherited_from=old, inherited_at=now, owner_told=me["orchestrator"], updated_at=now),
                              url=url, token=token, drop=("orchestrator_unreached",), narrow=True)
             (took if r.get("ok") else failed).append(pid)
@@ -637,11 +652,11 @@ def inherit_lines(posts, url=None, token=None):
         if not failed:
             if where == "file":
                 try:
-                    os.remove(os.path.join(ROOT, HANDOVER_FROM))
+                    os.remove(os.path.join(K("ROOT"), HANDOVER_FROM))
                 except OSError:
                     pass
             # consumed: a second resume (or another session) finds no record; who took it stays on the board
-            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=_now_z())},
+            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=K("_now_z")())},
                          url=url, token=token, drop=(HANDOVER_KEY,), narrow=True)
         out += ["", "## Hand-over: the parts your predecessor owned here are yours",
                 "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",

@@ -24,10 +24,10 @@ class Resume(unittest.TestCase):
         import kit
         for review in (False, True):
             p = {"owner": {"session_id": "session_abc", "device": "web"}}
-            lines = kit.report_lines("cl60-x", p, {}, review=review)
+            lines = kit._sessions.report_lines("cl60-x", p, {}, review=review)
             text = "\n".join(lines)
             self.assertEqual(text.count("next and last chat message is a single"), 1, text)
-        self.assertIn("next and last chat message", "\n".join(kit.report_lines("cl60-x", {}, {})))
+        self.assertIn("next and last chat message", "\n".join(kit._sessions.report_lines("cl60-x", {}, {})))
 
 
 class Replay(unittest.TestCase):

@@ -70,9 +70,9 @@ class Boards(unittest.TestCase):
     # I1: the named board is up: the report and the decision go there, and only there
     def test_I1_loop_report_and_decide_write_only_the_named_board(self):
         fb = self.boards(NAMED, CONFIG)
-        r = kit.loop_report(PID, kind="same call", why="polled 9 times", evidence=["e1"], push=None, url=NAMED, root=self.d)
+        r = kit._sessions.loop_report(PID, kind="same call", why="polled 9 times", evidence=["e1"], push=None, url=NAMED, root=self.d)
         self.assertTrue(r.get("ok"), r)
-        d = kit.loop_decide(PID, "continue", url=NAMED)
+        d = kit._sessions.loop_decide(PID, "continue", url=NAMED)
         self.assertTrue(d.get("ok"), d)
         self.assertEqual(fb.post["loop"]["decision"], "continue")
         self.assertEqual(set(fb.asked), {NAMED})
@@ -94,7 +94,7 @@ class Boards(unittest.TestCase):
                 mock.patch.object(kit, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
                 mock.patch.object(kit, "_board_write", bw):
-            r = kit.loop_report(PID, kind="cycle", push=True, url=NAMED + "/", root=self.d)
+            r = kit._sessions.loop_report(PID, kind="cycle", push=True, url=NAMED + "/", root=self.d)
         self.assertFalse(r.get("ok"))
         bw.assert_not_called()
         self.assertNotIn(CONFIG, fb.asked)
@@ -103,7 +103,7 @@ class Boards(unittest.TestCase):
     # I2: the named board is down: a clear refusal naming it; no other board started or written
     def test_I2_named_board_down_refuses_and_starts_nothing(self):
         fb = self.boards(CONFIG)
-        r = kit.loop_report(PID, kind="same call", push=None, url=NAMED, root=self.d)
+        r = kit._sessions.loop_report(PID, kind="same call", push=None, url=NAMED, root=self.d)
         self.assertFalse(r.get("ok"))
         self.assertIn(NAMED, r.get("error", ""))
         self.assertNotIn(CONFIG, fb.asked)

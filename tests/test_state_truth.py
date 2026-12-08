@@ -52,7 +52,7 @@ class StateTruthCharacterization(unittest.TestCase):
                 },
             }
         }
-        lines = kit.loop_lines(posts)
+        lines = kit._sessions.loop_lines(posts)
         self.assertEqual(lines, [], "A landed step must not also appear as an open loop in resume")
 
     def test_em6_rf1_complete_landed_status_is_recognized_as_complete(self):

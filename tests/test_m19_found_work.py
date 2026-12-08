@@ -121,14 +121,14 @@ class I3Promises(unittest.TestCase):
                     "b": {"post_id": "m16-x", "from": "consultant", "kind": "review", "created_at": _z(4),
                           "text": "Good work. We will plan a step to survey the readers."},
                     "c": {"post_id": "x", "from": "MAP2", "created_at": _z(4, 30), "text": "I'll add MAP9 next."}}
-        rows = K.promised_steps({}, comments, now=NOW)
+        rows = K._sessions.promised_steps({}, comments, now=NOW)
         self.assertEqual(sorted(r["who"] for r in rows), ["MAP2", "consultant", "part"])
-        lines = K.promised_lines({}, comments, now=NOW)
+        lines = K._sessions.promised_lines({}, comments, now=NOW)
         self.assertTrue(any("(part)" in x and "valves" in x for x in lines), lines)
 
     def test_I3_a_part_s_promise_in_its_own_post_is_listed(self):
         posts = {"note-1": {"from": "part", "created_at": _z(3), "title": "MAP2 notes", "body": "I'll write a step for the readers."}}
-        self.assertEqual(len(K.promised_steps(posts, {}, now=NOW)), 1)
+        self.assertEqual(len(K._sessions.promised_steps(posts, {}, now=NOW)), 1)
 
     def test_stress_I3_the_owner_the_kit_and_planned_promises_are_not_listed(self):
         comments = {"o": {"post_id": "x", "from": "owner", "created_at": _z(3), "text": "I will add a step for that myself."},
@@ -137,17 +137,17 @@ class I3Promises(unittest.TestCase):
                     "p": {"post_id": "x", "from": "part", "created_at": _z(3), "text": "I'll add MAP3 for it."},
                     "q": {"post_id": "x", "from": "part", "created_at": _z(3), "text": "`I'll add a step` is the old phrasing."},
                     "old": {"post_id": "x", "from": "part", "created_at": "2026-11-20T00:00:00Z", "text": "I'll add a step for X."}}
-        self.assertEqual(K.promised_steps(POSTS, comments, now=NOW), [])
+        self.assertEqual(K._sessions.promised_steps(POSTS, comments, now=NOW), [])
         # narrowed to one author, as M16 called it
         comments = {"a": {"post_id": "x", "from": "part", "created_at": _z(3), "text": "I'll add a step for the valves."}}
-        self.assertEqual(K.promised_steps({}, comments, now=NOW, author="orchestrator"), [])
+        self.assertEqual(K._sessions.promised_steps({}, comments, now=NOW, author="orchestrator"), [])
 
 
     def test_stress_I3_a_part_s_promise_in_odd_wording_is_listed_with_who(self):
         comments = {"a": {"post_id": "map2-x", "from": "MAP2", "created_at": _z(5),
                           "text": "Valves found.\nNEXT, I WILL QUEUE MAP12"},
                     "b": {"post_id": "map2-x", "from": "review", "created_at": _z(5), "text": "We'd also propose a step: readers for documents."}}
-        rows = K.promised_steps(POSTS, comments, now=NOW)
+        rows = K._sessions.promised_steps(POSTS, comments, now=NOW)
         self.assertEqual(sorted(r["who"] for r in rows), ["MAP2", "review"], rows)
 
 

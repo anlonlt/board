@@ -232,11 +232,11 @@ class Branches(unittest.TestCase):
         self.git("push", "-q", "origin", "cl98")
         self.git("checkout", "-q", "main")
         with unittest.mock.patch.object(kit, "_all_posts", return_value={}):
-            out, rc = kit.merged_branches(str(self.t))
+            out, rc = kit._sessions.merged_branches(str(self.t))
             self.assertEqual(rc, 0, out)
             self.assertIn("fully on main: cl97", out)
             self.assertIn("kept (work not on main): cl98", out)
-            out, rc = kit.merged_branches(str(self.t), delete=True)
+            out, rc = kit._sessions.merged_branches(str(self.t), delete=True)
         self.assertEqual(rc, 0, out)
         heads = subprocess.run(["git", "-C", str(self.remote), "branch"], capture_output=True, text=True).stdout
         self.assertNotIn("cl97", heads)
@@ -249,14 +249,14 @@ class O55Gaps(unittest.TestCase):
 
     def test_whoami_names_the_web_session(self):
         with unittest.mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_01ABC"}):
-            self.assertEqual(kit.whoami("harmonize-cl38"), "session_01ABC")
+            self.assertEqual(kit._sessions.whoami("harmonize-cl38"), "session_01ABC")
         env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID")}
         with unittest.mock.patch.dict(os.environ, dict(env, CLAUDE_CODE_SESSION_ID="3fc98f1b"), clear=True):
-            self.assertEqual(kit.whoami("harmonize-cl38"), "3fc98f1b")          # a real id before the name (O55)
+            self.assertEqual(kit._sessions.whoami("harmonize-cl38"), "3fc98f1b")          # a real id before the name (O55)
         env.pop("CLAUDE_CODE_SESSION_ID", None)
         with unittest.mock.patch.dict(os.environ, env, clear=True):
-            self.assertEqual(kit.whoami("harmonize-cl38"), "harmonize-cl38")
-            self.assertEqual(kit.whoami(), "")                                  # never a made-up id
+            self.assertEqual(kit._sessions.whoami("harmonize-cl38"), "harmonize-cl38")
+            self.assertEqual(kit._sessions.whoami(), "")                                  # never a made-up id
 
     def test_fetch_timeout_refuses(self):
         real = subprocess.run

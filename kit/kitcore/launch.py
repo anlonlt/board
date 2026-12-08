@@ -23,6 +23,7 @@ from kitcore import state as _state
 from kitcore import board_store as _board_store
 from kitcore.landing import K
 from kitcore import redo as _redo
+from kitcore import sessions as _sessions
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -382,7 +383,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 out["redo"]["raised"] = rd["raised"]
             if rd.get("loop"):                    # LG1: said to the orchestrator that launches it, and on the post
                 out["loop"] = rd["loop"]
-                K("_owner_write")(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
+                _sessions._owner_write(pid, {"loop": dict(rd["loop"], decision="pending")}, narrow=True)   # OF1: the orchestrator's field
     if not session_id and not take and not cont:
         if K("_platform_mod").caps(pl, probe_local_board=False)["leader"] == "subordinate":
             # Local-leader precedence (CL82: the leader_role row, not the launch mode): while a local orchestrator's
@@ -544,7 +545,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if out.get("out_of_order"):
         fields["launched_out_of_order"] = {"why": str(anyway), "was": out["out_of_order"], "at": now}
         out["launched_out_of_order"] = fields["launched_out_of_order"]
-    owner = K("orchestrator_here")()       # CL49: the part reports to this session, on this device, unless another claims it
+    owner = _sessions.orchestrator_here()       # CL49: the part reports to this session, on this device, unless another claims it
     if owner:
         fields.update(owner)
         out["orchestrator"] = owner

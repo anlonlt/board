@@ -123,9 +123,9 @@ class ClaimBatch(Session):
                 if line.startswith("- `ArtifactData` ")]
 
     def claim(self, ids):
-        r = kit.claim_many(ids, url=self.url, token=TOKEN)
+        r = kit._sessions.claim_many(ids, url=self.url, token=TOKEN)
         self.assertTrue(r["ok"], r)
-        txt = kit.owner_text("claim", r)
+        txt = kit._sessions.owner_text("claim", r)
         return txt, self.printed(txt)
 
     def live_post(self, pid):
@@ -200,7 +200,7 @@ class ClaimBatch(Session):
             self.local("posts", pid, step(40, status=st, updated_at="2026-11-01T00:00:00Z"))
         self.read()
         self.calls.clear()
-        running = kit.running_posts(self.url, TOKEN)
+        running = kit._sessions.running_posts(self.url, TOKEN)
         self.assertEqual(running, ids)
         txt, calls = self.claim(running)
         self.assertEqual([c["action"] for c in calls], ["query", "batch"], txt)
@@ -210,11 +210,11 @@ class ClaimBatch(Session):
     def test_stress_I2_no_running_step_claims_nothing_and_prints_no_call(self):
         """I2 stress: an empty board: refused with why, no call printed."""
         self.read()
-        self.assertEqual(kit.running_posts(self.url, TOKEN), [])
-        r = kit.claim_many([], url=self.url, token=TOKEN)
+        self.assertEqual(kit._sessions.running_posts(self.url, TOKEN), [])
+        r = kit._sessions.claim_many([], url=self.url, token=TOKEN)
         self.assertFalse(r["ok"])
-        self.assertIn("no post to claim", kit.owner_text("claim", r))
-        self.assertEqual(self.printed(kit.owner_text("claim", r)), [])
+        self.assertIn("no post to claim", kit._sessions.owner_text("claim", r))
+        self.assertEqual(self.printed(kit._sessions.owner_text("claim", r)), [])
 
     # ---- I3: artifact post with several ids; one post unchanged
     def test_I3_artifact_post_several_is_one_batch_and_one_post_stays_one_update(self):
@@ -256,7 +256,7 @@ class ClaimBatch(Session):
         self.assertEqual([c["action"] for c in calls], ["query", "query"], txt)
         self.assertEqual([len(c["query"]["where"][0][2]) for c in calls], [30, 1])
         self.assertEqual(self.run_calls(calls), [True, True])
-        r = kit.claim_many(ids, url=self.url, token=TOKEN)
+        r = kit._sessions.claim_many(ids, url=self.url, token=TOKEN)
         calls = self.printed(r["post_calls"])
         self.assertEqual([c["action"] for c in calls], ["query", "query", "batch"])
         self.assertEqual(len(calls[2]["writes"]), 31)
@@ -328,10 +328,10 @@ class ClaimBatch(Session):
         the board's data is never trimmed and no bar is raised (DY1)."""
         running = sorted(k for k, v in real.items() if kit._state.post_state(v) == "running" and not v.get("removed"))
         if not running:
-            self.assertEqual(kit.running_posts(self.url, TOKEN), [])
+            self.assertEqual(kit._sessions.running_posts(self.url, TOKEN), [])
             return
         self.put_real({k: real[k] for k in running})
-        got = kit.running_posts(self.url, TOKEN)
+        got = kit._sessions.running_posts(self.url, TOKEN)
         self.assertEqual(got, running)
         txt, calls = self.claim(got)
         stamps = {real[k].get("created_at") for k in running if real[k].get("created_at")}
