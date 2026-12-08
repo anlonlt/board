@@ -1880,6 +1880,18 @@ distillation that never ran by itself.
 - **Usage read across sessions:** the memory routing that runs at each Done (`kit-route`) also reads
   `usage.py show --commands` and the waste and loop notices from `observe.jsonl`, and proposes a kit command or a
   ledger entry for any command or waste repeated in 3+ sessions. Today the data is recorded and nothing reads it.
+- **Sessions without hooks get the hooks' jobs as steps (owner, 2026-12-08).** Every automatic job a hook does
+  (the session record and chat log, the capability probe, the save at the end, the loop and waste notices) becomes a
+  step in what a hookless session is given: the "Link for AI" page (`board_server._render_share_brief`) and the
+  templates for `hooks: False` platforms. The form follows the capabilities, never the platform's name:
+  - a shell and a clone: commands (`kit.py start` at the beginning, which runs the probe (P3.2b, P3.4e); an end
+    command that saves and sends the session record);
+  - HTTP only: one POST of the session record to the card's submit address (`mode: "session_record"`);
+  - neither: the session record inside the Markdown block the owner pastes back.
+  A hook reads a transcript for free; a hookless session must write its record, which costs output tokens, so the
+  record holds only what is small and matters: the owner's messages verbatim, the decisions, the result, and the
+  token count if the platform shows it; never its own long replies. The board files the record with the chat logs,
+  so `kit.py find` reaches it.
 - **Tests (each fails without its change):** the log holds the owner's words and the replies and no tool output; a
   planted secret is removed; `find` finds a comment filed under another id, a commit on an unmerged branch and a
   chat-log line, and lists where it looked; the reminder fires on an unquoted decision and not on a quoted one; the
