@@ -229,6 +229,7 @@ Kind: move | change
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
+| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
@@ -1849,6 +1850,38 @@ distillation that never ran by itself.
 - **Delete:** the `kit.py` commands `lesson`/`lessons` (folded into `ledger`), `acted`, `found_work`, and the
   `kit_memory_jit` hook (its job is now in `stage_gate`).
 - Update the memory skill.
+
+#### P4.1b Past chats are searchable everywhere; claims of absence are searched first (owner, 2026-12-08; after P4.1)
+- **Why:** on the web the container goes with the session, so a past chat is reachable only through the session tools:
+  on 2026-12-08 one agent spent its whole context reading 8 past sessions for one discussion and did not finish. On
+  the CLI, Claude Code (`~/.claude/projects/`) and Antigravity (its brain folder) keep transcripts on disk. Twice the
+  same day a session stated an absence it had not searched (R1's probe tiers "never planned"; R2 "never measured"),
+  and LR1's "look it up just in time" (`steps.jit_lines`) was only a printed hint, for the orchestrator, over today's
+  posts and comments.
+- **The chat log, a new output of `usage.py` (no new hook, rule 3; no model call, zero tokens):** at each Stop,
+  `usage.py` already reads the session's transcript and commits to `kit-usage`. It also writes the conversation:
+  the owner's messages verbatim and the assistant's text to the owner verbatim; tool calls and their results left out
+  (git keeps what they changed). One file per session (`chats/<date>-<session>.md`, on `kit-usage` or under
+  `.board/chats/`: the step decides by size), through the same secret scan that guards commits. No summary: a summary
+  needs the model.
+- **`kit.py find <words>`:** one search over the board's posts and comments (current and in git history, comments by
+  their text, not only their post's id), every branch's commits and unmerged branches, the plan and `docs/`, the
+  code, the chat logs, and on the CLI the runtime's own transcript folders. It prints the matching lines with where
+  each came from, and the list of places it searched. `steps.jit_lines` points at it instead of `kit.py search`.
+- **The owner's rule, recorded in the ledger with his words:** before stating that something is absent ("never",
+  "nothing", "no step"), search everywhere and name the places searched; otherwise say "not found in …". It applies
+  to every session and to every subagent's report passed on. Its check: the review flags a claim of absence in a post
+  or report that names no search.
+- **The end-of-turn reminder (inside the existing Stop path):** when an owner message of the turn reads as a decision
+  or a rule and no comment, ledger entry or post written in the turn quotes it, one line says so.
+- **Usage read across sessions:** the memory routing that runs at each Done (`kit-route`) also reads
+  `usage.py show --commands` and the waste and loop notices from `observe.jsonl`, and proposes a kit command or a
+  ledger entry for any command or waste repeated in 3+ sessions. Today the data is recorded and nothing reads it.
+- **Tests (each fails without its change):** the log holds the owner's words and the replies and no tool output; a
+  planted secret is removed; `find` finds a comment filed under another id, a commit on an unmerged branch and a
+  chat-log line, and lists where it looked; the reminder fires on an unquoted decision and not on a quoted one; the
+  routing proposes from a repeated command.
+- **Accept:** on the web, a later session finds a phrase from an earlier session's chat with one `kit.py find` call.
 
 #### P4.2 Scripts and meta-test pruning
 - **Archive to `scripts/archive/`** (not installed, not run):
