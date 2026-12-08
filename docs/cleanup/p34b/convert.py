@@ -128,6 +128,13 @@ def default_hits(src, names):
         raise SystemExit("defaults to convert by hand: %s" % bad)
     return edits, inserts
 
+# __file__ in a piece was kit.py's (it ran in kit's namespace): in the module it is read through K("__file__")
+fhits = global_loads(me, {"__file__"})
+_top = {(n.lineno) for n in ast.parse(me).body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+if any(h[0] in _top for h in fhits):
+    raise SystemExit("__file__ read at import: convert by hand")
+hits = hits + fhits
+krefs = sorted(set(krefs) | ({"__file__"} if fhits else set()))
 dedits, dinserts = default_hits(me, set(krefs))
 dkeys = {(e[0], e[1]) for e in dedits}
 _lines = me.split("\n")

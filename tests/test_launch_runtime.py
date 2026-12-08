@@ -314,7 +314,7 @@ class Runtime(Base):
         repo = self.repo({"project": "Board", "kit": {"runtime": "agy", "cli": "agy"}})
         k = self.kit_in(repo)
         os.environ["ANTIGRAVITY_AGENT"] = "1"
-        wf = "\n".join(k._launch_workflow())
+        wf = "\n".join(k._memory._launch_workflow())
         self.assertIn("python3 -I .kit/kit.py launch <post>", wf)
         self.assertIn("prints the `invoke_subagent` call", wf)
         self.assertNotIn("`step new` prints the `invoke_subagent` call", wf)

@@ -221,7 +221,7 @@ class I5Owner(Mem):
         posts = {"q-ask": {"part": "", "title": "token waste question", "task": "token waste"},
                  "demo-1": {"part": "D1", "title": "token waste demo", "task": "token waste"},
                  "s1": {"part": "S1", "train": "t", "title": "Token waste is said once", "task": "token waste"}}
-        self.assertEqual(sorted(kit.route_steps(posts=posts)), ["s1"])
+        self.assertEqual(sorted(kit._memory.route_steps(posts=posts)), ["s1"])
 
 
 class I6SessionEnd(unittest.TestCase):
@@ -386,7 +386,7 @@ class I8Goal(unittest.TestCase):
         sub = lambda pid, piece, status="open", **k: self.pieces.append((pid, piece)) or {"ok": True}   # noqa: E731
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
                 mock.patch.object(kit, "subtask", side_effect=sub), mock.patch.object(kit, "artifact_here", return_value=False):
-            return kit.memory_route(apply=True, steps=self.steps, now=self.T)
+            return kit._memory.memory_route(apply=True, steps=self.steps, now=self.T)
 
     def owners(self, th):
         return {e.get("design") for e in led.load_entries(self.m) if e.get("status") == "active" and (
@@ -420,7 +420,7 @@ class I8Goal(unittest.TestCase):
         led.record_fix(self.m, "test board on the real port", "a third test bound port 8765", "CL52")
         self.assertEqual(led.cluster(self.m, now=self.T + 120)["due"], "")   # owned by a live step: no repeat
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m):
-            again = kit.memory_route(apply=False, steps=self.steps, now=self.T + 180, force=True)
+            again = kit._memory.memory_route(apply=False, steps=self.steps, now=self.T + 180, force=True)
         acts = {d["theme"]: (d["action"], d["post"]) for d in again["themes"]}
         for th in ("stale board copy", "test board on the real port"):
             self.assertEqual(acts.get(th, ("owned", first[th])), ("owned", first[th]))

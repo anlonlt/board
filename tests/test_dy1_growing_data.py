@@ -80,8 +80,8 @@ class LedgerRefuses(unittest.TestCase):
                                     planned="dy1-features-hold-on-growing-real-data-resum").get("ok"))
         a = argparse.Namespace(post="no-such-step", enforced_by="", quote="his words", source="", scope=None, theme="dy1 p2",
                                because="", rejected="", replaces="", refines="", topic="", db=NO_DB)
-        with mock.patch.object(kit, "design_steps", return_value={}):
-            r = kit.observe_rule(led, m, "planned on a missing step", "rule", a)
+        with mock.patch.object(kit._memory, "design_steps", return_value={}):
+            r = kit._memory.observe_rule(led, m, "planned on a missing step", "rule", a)
         self.assertIn("missing", r.get("error", ""))
 
     def test_I4_the_real_ledger_grown_through_its_write_keeps_every_live_line_checked(self):

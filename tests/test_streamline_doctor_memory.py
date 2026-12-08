@@ -153,9 +153,9 @@ class MemoryLedgerFlow(unittest.TestCase):
         self.assertIn("owner's yes", ledger.confirm_principle(str(self.mdir), pid, "")["error"])
         docs = ({}, {"his": {"from": "owner", "like": True}, "agent": {"from": "cl9"}})
         with mock.patch.object(kit, "_load_board_docs", lambda m, db_path=None: docs):
-            self.assertIsNone(kit._not_his_yes("", "his"))
+            self.assertIsNone(kit._memory._not_his_yes("", "his"))
             for cid, why in (("agent", "not the owner"), ("nope", "no comment"), ("", "--by")):
-                self.assertIn(why, kit._not_his_yes("", cid))
+                self.assertIn(why, kit._memory._not_his_yes("", cid))
         self.assertTrue(ledger.confirm_principle(str(self.mdir), pid, "his")["ok"])
         self.assertEqual(ledger.load_entries(str(self.mdir))[-1]["confirmed_by"], "his")
 

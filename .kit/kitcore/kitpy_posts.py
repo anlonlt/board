@@ -38,7 +38,7 @@ def _get_comment(cid, db_path=None):
 
 def field_text(moment, role="part", train=None):
     """The fields this moment opens, as text ("" when none)."""
-    led = _load_ledger_mod()
+    led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "open_fields"):
         return ""
     try:
@@ -673,7 +673,7 @@ def theme_checked(led, mdir, kind):
 def theme_norm(theme):
     """One spelling per theme: 'Stale-board-copies', 'stale board copie' and 'stale board copy' are one theme. SW1: the
     rule is the ledger's kind_key (one place), so a refusal and the ledger's own counts agree."""
-    led = _load_ledger_mod()
+    led = _memory._load_ledger_mod()
     if led is not None and hasattr(led, "kind_key"):
         return led.kind_key(theme)
     return re.sub(r"\s+", " ", str(theme or "").strip().lower()).strip(" .:;")
@@ -695,7 +695,7 @@ def record_refusal(pid, text, kind=None, root=None):
             if _test_board():                        # RF1: the same rule as the redo log's
                 return None
             mdir = _resolve_memory_dir()
-        led = _load_ledger_mod()
+        led = _memory._load_ledger_mod()
         if led is None or not hasattr(led, "record_fix"):
             return None
         if theme_checked(led, mdir, kind):           # EM2: the refusal is its check working; the redo log counts it

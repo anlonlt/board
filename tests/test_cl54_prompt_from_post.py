@@ -107,7 +107,7 @@ class PromptFromPost(TL.Base):
         text = "\n".join(k.part_prompt("cl99-launch-me", post))
         self.assertIn("3. doctor names a prompt edited by hand", text)       # the post's, not the stale file's
         self.assertNotIn("Board, part CL99.\n", text.split("## How you work")[0][-20:])
-        self.assertEqual(k._acceptance("docs/prompts/cl99-launch-me.md", post), ["Acceptance: the post is the one place"])
+        self.assertEqual(k._memory._acceptance("docs/prompts/cl99-launch-me.md", post), ["Acceptance: the post is the one place"])
 
     def test_a_post_from_before_cl54_keeps_its_file(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})

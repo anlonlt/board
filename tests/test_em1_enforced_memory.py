@@ -82,12 +82,12 @@ class Repo(unittest.TestCase):
 
     def design(self, post, steps, check="", breaks=""):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit, "design_steps", return_value=steps), mock.patch.dict(os.environ, NESTED):
-            return kit.plan_design(THEME, post=post, check=check, breaks=breaks, now=self.now, root=str(self.root))
+                mock.patch.object(kit._memory, "design_steps", return_value=steps), mock.patch.dict(os.environ, NESTED):
+            return kit._memory.plan_design(THEME, post=post, check=check, breaks=breaks, now=self.now, root=str(self.root))
 
     def gate(self, steps, cmd="launch"):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit, "design_steps", return_value=steps), mock.patch.object(kit, "ROOT", str(self.root)), \
+                mock.patch.object(kit._memory, "design_steps", return_value=steps), mock.patch.object(kit, "ROOT", str(self.root)), \
                 mock.patch.dict(os.environ, {"KIT_TEST": ""}):
             return kit._resume_delta.design_gate(cmd)
 
@@ -281,7 +281,7 @@ CL90_BREAK = ON_EITHER % "s/if did not in saved and coll:/if False:/"
 def cl90_step():
     """The board's CL90 (landed, its last own commit 2026-11-30), read from the board when there is one here."""
     try:
-        st = kit.design_steps().get(CL90)
+        st = kit._memory.design_steps().get(CL90)
     except Exception:  # noqa: BLE001 - no board in this copy: the post as the board held it on 2026-12-02
         st = None
     return st or {"complete": True, "active_at": "2026-11-30T03:04:57Z", "branch": "cl90"}
@@ -305,8 +305,8 @@ class I8RealLedger(unittest.TestCase):
 
     def design(self, **kw):
         with mock.patch.object(kit, "_resolve_memory_dir", return_value=self.m), \
-                mock.patch.object(kit, "design_steps", return_value=self.steps), mock.patch.dict(os.environ, NESTED):
-            return kit.plan_design("stale board copy", post=CL90, now=self.now, root=str(ROOT), **kw)
+                mock.patch.object(kit._memory, "design_steps", return_value=self.steps), mock.patch.dict(os.environ, NESTED):
+            return kit._memory.plan_design("stale board copy", post=CL90, now=self.now, root=str(ROOT), **kw)
 
     def stale(self):
         return next((i for i in led.open_items(self.m, steps=self.steps, now=self.now, root=str(ROOT))

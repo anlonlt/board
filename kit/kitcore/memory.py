@@ -1,5 +1,18 @@
-"""kit.py, piece memory (P3.4 option A): M8: replacing and forgetting in memory. Run by kit.py in its own namespace,
-in the order of kit.PIECES; not importable alone."""
+"""kitcore.memory: the memory's review and conflicts, lessons kept and replaced, real-project areas, principles per role, the design check and the routing of the ledger."""
+import glob
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from kitcore import board_store as _board_store
+from kitcore import common as _common
+from kitcore import doctor as _doctor
+from kitcore import resume_delta as _resume_delta
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
 # measured: 2026-12-04, the memory's oldest commit is 2026-12-01 and the repo's 2026-11-26 (git): no entry is 90 days
 # old, so this has fired 0 times; an entry with a check is judged by its check (M7), this lists only the unchecked
@@ -9,7 +22,7 @@ MEMORY_REVIEW_POST = "q-memory-to-review"
 
 
 def _memory_review_days():
-    mem = (_kit_config().get("kit") or {}).get("memory") or {}
+    mem = (K("_kit_config")().get("kit") or {}).get("memory") or {}
     try:
         return int(mem.get("review_days", MEMORY_REVIEW_DAYS))
     except (TypeError, ValueError):
@@ -60,7 +73,7 @@ def memory_replace(winner, loser):
     either side). A lesson leaves its file (the installed .kit/lessons.md keeps its text but `all_lessons` skips it)."""
     if not winner or not loser or winner == loser:
         return {"error": "replace needs two different ids: the one that wins, then the one that goes"}
-    led, mdir = _load_ledger_mod(), _resolve_memory_dir()
+    led, mdir = _load_ledger_mod(), K("_resolve_memory_dir")()
     ledger_ids = {e["id"] for e in led.load_entries(mdir)} if led else set()
     lessons = {x["id"] for x in _resume_delta.all_lessons()}
     if winner not in ledger_ids | lessons:
@@ -80,10 +93,10 @@ def memory_replace(winner, loser):
         while section and not section[-1].strip():
             section.pop()
         section.insert(1, "replaced_by: %s" % winner)
-        installed = os.path.normpath(p) == os.path.normpath(os.path.join(ROOT, ".kit", "lessons.md")) and not _doctor._is_kit_source_repo(ROOT)
+        installed = os.path.normpath(p) == os.path.normpath(os.path.join(K("ROOT"), ".kit", "lessons.md")) and not _doctor._is_kit_source_repo(K("ROOT"))
         rest = lines[:i] + lines[j:]
         if not installed and not any(l.strip() for l in rest) and \
-                os.path.realpath(p).startswith(os.path.realpath(_resolve_memory_dir()) + os.sep):
+                os.path.realpath(p).startswith(os.path.realpath(K("_resolve_memory_dir")()) + os.sep):
             os.remove(p)                                             # a memory file that held only it
         elif not installed:                                          # the kit's update would put it back: the archive hides it
             _write_lines(p, rest)
@@ -108,8 +121,7 @@ def memory_replace(winner, loser):
 
 def _blame_dates(path):
     """{line number: commit date (YYYY-MM-DD)} for a file, from one `git blame`; {} outside git."""
-    r = subprocess.run(["git", "-C", ROOT, "blame", "--line-porcelain", "--", os.path.relpath(path, ROOT)],
-                       capture_output=True, text=True)
+    r = _common.git("blame", "--line-porcelain", "--", os.path.relpath(path, K("ROOT")), cwd=K("ROOT"))
     out, n, when = {}, 0, ""
     for line in r.stdout.splitlines() if r.returncode == 0 else []:
         m = re.match(r"^[0-9a-f]{40} \d+ (\d+)", line)
@@ -129,7 +141,7 @@ def memory_items():
     for x in _resume_delta.all_lessons():
         when = x.get("confirmed") or (x["from"] if re.search(r"\d{4}-\d{2}-\d{2}", x.get("from") or "") else "")
         if not when:
-            p = os.path.join(ROOT, x["source"])
+            p = os.path.join(K("ROOT"), x["source"])
             if p not in blames:
                 blames[p] = _blame_dates(p)
             when = blames[p].get(x.get("line") or 0, "")
@@ -139,20 +151,20 @@ def memory_items():
                     "source": x["source"], "confirmed": when, "kind": "lesson"})
     led = _load_ledger_mod()
     if led:
-        out += [dict(i, kind="ledger", source=os.path.relpath(i["source"], ROOT) if i["source"] else "")
-                for i in led.entry_items(led.load_entries(_resolve_memory_dir(), kit_root=ROOT))]
+        out += [dict(i, kind="ledger", source=os.path.relpath(i["source"], K("ROOT")) if i["source"] else "")
+                for i in led.entry_items(led.load_entries(K("_resolve_memory_dir")(), kit_root=K("ROOT")))]
     return out
 
 
 def _guide_paths():
     """The guides and memory files that may say what ranks first: CLAUDE.md, AGENTS.md and the other top-level .md,
     docs/ (not the prompts), the kit's own guides (kit/ in the kit's repo, .kit/ in a project), the memory's .md."""
-    ps = glob.glob(os.path.join(ROOT, "*.md"))
-    ps += [p for p in glob.glob(os.path.join(ROOT, "docs", "**", "*.md"), recursive=True)
+    ps = glob.glob(os.path.join(K("ROOT"), "*.md"))
+    ps += [p for p in glob.glob(os.path.join(K("ROOT"), "docs", "**", "*.md"), recursive=True)
            if os.sep + "prompts" + os.sep not in p and os.sep + "posts" + os.sep not in p]
-    kit_dir = os.path.join(ROOT, "kit") if _doctor._is_kit_source_repo(ROOT) else os.path.join(ROOT, ".kit")
+    kit_dir = os.path.join(K("ROOT"), "kit") if _doctor._is_kit_source_repo(K("ROOT")) else os.path.join(K("ROOT"), ".kit")
     ps += glob.glob(os.path.join(kit_dir, "*.md")) + glob.glob(os.path.join(kit_dir, "skills", "**", "*.md"), recursive=True)
-    mdir = _resolve_memory_dir()
+    mdir = K("_resolve_memory_dir")()
     ps += [p for p in glob.glob(os.path.join(mdir, "**", "*.md"), recursive=True) if os.sep + "archive" + os.sep not in p]
     return sorted(set(ps))
 
@@ -177,7 +189,7 @@ def memory_conflicts():
                     "where": [c["a_source"], c["b_source"]],
                     "ask": "which one wins? `python3 -I .kit/kit.py lessons replace %s %s` (%s wins) or `... replace %s %s`"
                            % (c["a"], c["b"], c["a"], c["b"], c["a"])})
-    for c in led.authority_conflicts(led.authority_claims(_guide_paths(), root=ROOT)):
+    for c in led.authority_conflicts(led.authority_claims(_guide_paths(), root=K("ROOT"))):
         out.append({"kind": "authority" if c["kind"] == "conflict" else "repeat", "where": c["where"], "why": c["why"],
                     "ask": "which one ranks first? Keep that claim in one file, the others point to it"})
     return out
@@ -196,7 +208,7 @@ def memory_keep(eid):
         return {"ok": True, "entry": eid, "confirmed": today} if _set_lesson_key(eid, "confirmed", today) else \
             {"error": "%s: its file was not found" % eid}
     led = _load_ledger_mod()
-    return led.keep(_resolve_memory_dir(), eid) if led else {"error": "ledger.py not found"}
+    return led.keep(K("_resolve_memory_dir")(), eid) if led else {"error": "ledger.py not found"}
 
 
 def memory_review_post(days=None, db_path=None):
@@ -209,21 +221,21 @@ def memory_review_post(days=None, db_path=None):
             "leaves the memory unless you say so.\n\n" % (len(old), days)) + "\n".join(
         "- **%s** (%s, %s): %s. Still true: `python3 -I .kit/kit.py lessons keep %s`; replaced: `python3 -I .kit/kit.py "
         "lessons replace <new> %s`" % (i["id"], i["source"] or i["kind"], ("%d days" % i["age"]) if i["age"] is not None
-                                        else "never dated", _short(i["text"], 110), i["id"], i["id"]) for i in old)
+                                        else "never dated", K("_short")(i["text"], 110), i["id"], i["id"]) for i in old)
     title = "Memory to review: %d entries unconfirmed for %d+ days" % (len(old), days)
-    cur = _all_posts(db_path).get(MEMORY_REVIEW_POST)
-    if cur and str(cur.get("status") or "open") == "open":
-        ok = _board_write("update", "posts", MEMORY_REVIEW_POST, {"title": title, "body": body, "updated_at": _now_z()})
+    cur = K("_all_posts")(db_path).get(MEMORY_REVIEW_POST)
+    if cur and (_state.parse_status(cur).raw or "open") == "open":
+        ok = K("_board_write")("update", "posts", MEMORY_REVIEW_POST, {"title": title, "body": body, "updated_at": K("_now_z")()})
         return {"ok": ok, "post": MEMORY_REVIEW_POST, "count": len(old), "days": days, "updated": True}
     deadline = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
-    g = _post_gate()
+    g = K("_post_gate")()
     doc = {"title": title, "body": body, "kind": "question", "column": "question", "options": ["Keep them all", "Review each"],
            "default_option": "Keep them all", "deadline": deadline, "status": "open", "priority": 2, "train": "memory",
-           "from": "orchestrator", "created_at": _now_z(), "needs": "direction"}
-    err = g.check_post("q", doc, None, _kit_config())[2] if g else None
+           "from": "orchestrator", "created_at": K("_now_z")(), "needs": "direction"}
+    err = g.check_post("q", doc, None, K("_kit_config")())[2] if g else None
     if err:
         return {"error": err}
-    ok = _board_write("set", "posts", MEMORY_REVIEW_POST, doc)
+    ok = K("_board_write")("set", "posts", MEMORY_REVIEW_POST, doc)
     return {"ok": ok, "post": MEMORY_REVIEW_POST, "count": len(old), "days": days} if ok else \
         {"error": "the board did not take it (is the board server running?)"}
 
@@ -242,24 +254,28 @@ def memory_check_text(days=None):
     return out
 
 
-def _changed_files(root=ROOT, base=None):
+def _changed_files(root=None, base=None):
     """The files this branch changes against the trunk (committed and not)."""
+    if root is None:
+        root = K("ROOT")
     files = set()
     trunk = _common.trunk()
     for ref in ([base] if base else []) + ["origin/" + trunk, trunk, "origin/main", "origin/master", "main"]:
-        r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", ref], capture_output=True, text=True)
+        r = _common.git("merge-base", "HEAD", ref, cwd=root)
         if r.returncode == 0 and r.stdout.strip():
-            d = subprocess.run(["git", "-C", root, "diff", "--name-only", r.stdout.strip()], capture_output=True, text=True)
+            d = _common.git("diff", "--name-only", r.stdout.strip(), cwd=root)
             files.update(x for x in d.stdout.splitlines() if x)
             break
-    st = subprocess.run(["git", "-C", root, "status", "--porcelain"], capture_output=True, text=True).stdout
+    st = _common.git("status", "--porcelain", cwd=root).stdout
     files.update(l[3:].split(" -> ")[-1] for l in st.splitlines() if len(l) > 3)
     return sorted(files)
 
 
-def real_project_areas(root=ROOT, base=None):
+def real_project_areas(root=None, base=None):
     """Which of compact, install, resume, hooks, artifact this branch's change touches: by file (install.py,
     kit/hooks/, kit_artifact_sync.py...) and by the functions its diff of scripts/kit.py changes."""
+    if root is None:
+        root = K("ROOT")
     hit = set()
     files = _changed_files(root, base)
     for f in files:
@@ -270,8 +286,7 @@ def real_project_areas(root=ROOT, base=None):
             if a in fl:
                 hit.add(a)
     if any(f.endswith("kit.py") for f in files):
-        r = subprocess.run(["git", "-C", root, "diff", "-U0", "origin/main", "--", "scripts/kit.py", ".kit/kit.py"],
-                           capture_output=True, text=True)
+        r = _common.git("diff", "-U0", "origin/main", "--", "scripts/kit.py", ".kit/kit.py", cwd=root)
         for m in re.finditer(r"^@@[^@]*@@\s*def\s+(\w+)|^[+-]\s*def\s+(\w+)", r.stdout, re.M):
             name = (m.group(1) or m.group(2) or "").lower()
             for a in _resume_delta.REAL_PROJECT_AREAS:
@@ -280,10 +295,12 @@ def real_project_areas(root=ROOT, base=None):
     return sorted(hit)
 
 
-def check_real_project(p, root=ROOT):
+def check_real_project(p, root=None):
     """A post whose change touches compact, install, resume, hooks or artifact names a dry run on a real project:
     `real_project: {project, command, output}` (or a list of them), the command run in a clone of that project and
     what it printed. Who runs it comes from PLATFORM_RULES['real_project_run']."""
+    if root is None:
+        root = K("ROOT")
     areas = real_project_areas(root)
     if not areas:
         return []
@@ -294,7 +311,7 @@ def check_real_project(p, root=ROOT):
     if good:
         return []
     cons = ", ".join(c.get("github") or c.get("name") for c in consumers()) or "a project that uses the kit"
-    who = _platform_mod.real_project_mode()
+    who = K("_platform_mod").real_project_mode()
     if who == "orchestrator":
         return ["real_project: your change touches %s; the run on a real project (%s) is pending: the orchestrator runs it "
                 "from its session (it holds both repos) and writes {\"project\", \"command\", \"output\"} in the post's "
@@ -312,7 +329,7 @@ def check_real_project(p, root=ROOT):
 def consumers(extra=None):
     """The projects a kit step is tested on (config kit.consumers: [{name, github, check}]), plus `extra` (the project
     that launched it)."""
-    k = _kit_config().get("kit") or {}
+    k = K("_kit_config")().get("kit") or {}
     out, seen = [], set()
     for c in list(k.get("consumers") or []) + list(extra or []):
         if isinstance(c, str):
@@ -332,16 +349,16 @@ def _my_post(posts, post=None):
     names)."""
     if post:
         return post if post in posts else None
-    mine, _ = _own_step()                       # CL50: the worktree's recorded step first; KIT_POST only when it agrees
+    mine, _ = K("_own_step")()                       # CL50: the worktree's recorded step first; KIT_POST only when it agrees
     if mine in posts:
         return mine
-    br = _common.git("branch", "--show-current", cwd=ROOT).stdout.strip().lower()
+    br = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip().lower()
     if not br:
         return None
     hits = [pid for pid, p in posts.items() if isinstance(p, dict) and str(p.get("branch") or "").lower() == br]
     if not hits:
         hits = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_") and (
-            pid.lower() in br or (p.get("part") and re.search(r"(^|[-/_])%s($|[-/_])" % re.escape(_slug(str(p["part"]), 24)), br)))]
+            pid.lower() in br or (p.get("part") and re.search(r"(^|[-/_])%s($|[-/_])" % re.escape(K("_slug")(str(p["part"]), 24)), br)))]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -350,7 +367,7 @@ def _acceptance(rel, post=None):
     text = str((post or {}).get("task") or "").strip()
     if not text:
         try:
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+            with open(os.path.join(K("ROOT"), rel), encoding="utf-8") as fh:
                 text = fh.read()
         except OSError:
             return []
@@ -360,22 +377,22 @@ def _acceptance(rel, post=None):
 
 
 def _test_command():
-    k = _kit_config().get("kit") or {}
+    k = K("_kit_config")().get("kit") or {}
     if k.get("test_command"):
         return str(k["test_command"])
     for c in ("scripts/run_all_tests.py",):
-        if os.path.isfile(os.path.join(ROOT, c)):
+        if os.path.isfile(os.path.join(K("ROOT"), c)):
             return "python3 -I .kit/device.py run --kind tests -- python3 %s --keep-going" % c   # TS1: never --all
     return "(none set: kit.test_command in .kit/config.json; the project's AGENTS.md names its tests)"
 
 
 def _launch_workflow():
     """The orchestrator's launch workflow for its platform (read from PLATFORM_RULES), attached-board steps included."""
-    pl = _platform()
-    lmode = _rule("launcher", pl)
-    tlist = _rule("task_list", pl)
-    art = _platform_mod.has("board_io", "artifact_mcp", pl)
-    cards_mode = _platform_mod.caps(pl, probe_local_board=False)["cards_builder"]
+    pl = K("_platform")()
+    lmode = K("_rule")("launcher", pl)
+    tlist = K("_rule")("task_list", pl)
+    art = K("_platform_mod").has("board_io", "artifact_mcp", pl)
+    cards_mode = K("_platform_mod").caps(pl, probe_local_board=False)["cards_builder"]
     alone = lmode == "self"
     head = {"create_session": "web: Claude Code on the web", "claude_bg": "claude", "invoke_subagent": "agy"}.get(
         lmode, "%s: no session can be started here" % pl)
@@ -397,14 +414,15 @@ def _launch_workflow():
                      "(the device cap refuses past it: the step waits planned).")
     if _resume_delta._attaches_repos():
         real_note = (" The session never attaches a repo (CL38): the real-project run on the projects it tests on is yours."
-                     if _platform_mod.real_project_mode(pl) == "orchestrator" else "")
+                     if K("_platform_mod").real_project_mode(pl) == "orchestrator" else "")
         lines.append("3. A step on an attached board (another repo's train, e.g. the kit's `cli`): the same command from here. "
                  "launch finds the post on that board and runs the launch in that repo's clone next to this one (missing: it "
                  "says the `git clone`); that clone starts no seeded board and never auto-pushes a board-mirror. A public board is "
                  "cloned read-only, nothing to attach: when its push is refused, the create_session call launch prints carries the "
                  "prompt's text (CL40)." + real_note)
-    if art and (_resume_delta._attaches_repos() or attached_board()):
-        lines.append("4. With an Artifact board (yours or an attached one), make the ArtifactData update launch prints (the post's own pinned write, CL91).")
+    if art and (_resume_delta._attaches_repos() or K("attached_board")()):
+        lines.append("4. With an Artifact board (yours or an attached one), make the %s update launch prints (the post's own pinned write, CL91)."
+                     % _board_store.WRITE_TOOL)
     if cards_mode == "agent":
         lines.append("5. Cards (`_dashboard`, `_trains`): rebuild with the `kit-cards` agent at each launch and Done.")
     else:
@@ -420,7 +438,7 @@ def _launch_workflow():
 def principles_for(role, train=None):
     """The hook point a principles file plugs into (CL32; its format and flow are CL34's): lines of
     <memory>/principles.md whose `scope:` is all, this role, or this train. No file: nothing."""
-    p = os.path.join(_resolve_memory_dir(), "principles.md")
+    p = os.path.join(K("_resolve_memory_dir")(), "principles.md")
     try:
         with open(p, encoding="utf-8") as fh:
             lines = [l.rstrip() for l in fh if l.strip().startswith(("-", "*"))]
@@ -438,16 +456,18 @@ def principles_for(role, train=None):
 def _carte_cmd(a):
     """P3.3: `kit.py carte`: one-line-per-module index via kitcore.blueprint (replaces kit.py map)."""
     from kitcore import blueprint
-    out = blueprint.carte(root=a.root or ROOT, include_external=getattr(a, "external", False))
+    out = blueprint.carte(root=a.root or K("ROOT"), include_external=getattr(a, "external", False))
     if out:
         sys.stdout.write(out)
     return 0
 
 
-def scan_fix_commits(since=None, root=ROOT):
+def scan_fix_commits(since=None, root=None):
     """M10: the commits that say which kind of bug they fix (`Fix-kind: <kind>` in the message) go into the ledger, once
     each; {ok, recorded, unnamed}: `unnamed` the commits that say they fix a bug without naming its kind. `since`: a ref
     (default: this branch's own commits, from where it left the trunk)."""
+    if root is None:
+        root = K("ROOT")
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "commit_fixes"):
         return {"error": "ledger.py has no fix kinds (an old copy)"}
@@ -455,19 +475,19 @@ def scan_fix_commits(since=None, root=ROOT):
     if not base:
         trunk = _common.trunk()
         for ref in ("origin/" + trunk, trunk):
-            r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", ref], capture_output=True, text=True)
+            r = _common.git("merge-base", "HEAD", ref, cwd=root)
             if r.returncode == 0 and r.stdout.strip():
                 base = r.stdout.strip()
                 break
     if not base:
         return {"ok": True, "recorded": [], "unnamed": [], "why": "no trunk to start from: --since <ref>"}
-    r = subprocess.run(["git", "-C", root, "log", "--format=%H%x1f%B%x1e", "%s..HEAD" % base], capture_output=True, text=True)
+    r = _common.git("log", "--format=%H%x1f%B%x1e", "%s..HEAD" % base, cwd=root)
     if r.returncode != 0:
         return {"error": "git log %s..HEAD: %s" % (base, (r.stderr or "").strip()[:200])}
     named, unnamed = led.commit_fixes(r.stdout)
     rec = []
     for sha, kind, subject in named:
-        res = led.record_fix(_resolve_memory_dir(), kind, subject, "commit " + sha[:9])
+        res = led.record_fix(K("_resolve_memory_dir")(), kind, subject, "commit " + sha[:9])
         if res.get("error"):
             return res
         if not res.get("existing"):
@@ -478,7 +498,9 @@ def scan_fix_commits(since=None, root=ROOT):
 class _DesignSteps(dict):
     """The board's steps as `ledger.theme_state` reads them, {post: {complete, active_at, branch}}, the git part (the
     last commit on the step's branch) read only for the posts a design names."""
-    def __init__(self, posts, root=ROOT):
+    def __init__(self, posts, root=None):
+        if root is None:
+            root = K("ROOT")
         super().__init__()
         self._posts, self._root = posts or {}, root
 
@@ -491,7 +513,7 @@ class _DesignSteps(dict):
             return default
         pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
         branch = str(p.get("work_branch") or p.get("branch") or pr.get("branch") or "").strip()
-        status = str(p.get("status") or "").strip().lower()
+        status = _state.parse_status(p).raw.lower()
         done = bool(p.get("landed")) or any(status.startswith(x) for x in ("complete", "done", "closed", "landed", "answered"))
         cp = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
         times = [str(cp.get("at") or ""), str(p.get("started_at") or ""), str(p.get("created_at") or "")]
@@ -516,15 +538,15 @@ def design_steps(db_path=None):
     """EM1: the board's steps for the design gate (an empty board: no step is known, so only a design under 24 h is
     pending)."""
     try:
-        return _DesignSteps(_all_posts(db_path))
+        return _DesignSteps(K("_all_posts")(db_path))
     except Exception:  # noqa: BLE001 - no board here: every design step reads as missing
         return _DesignSteps({})
 
 
 def design_check_command(spec):
     """The command `ledger design` proves under a break: the ledger's own run-check of `spec`, from the copy's root."""
-    led_file = next((p for p in (os.path.join(ROOT, ".kit", "ledger.py"), os.path.join(ROOT, "kit", "ledger.py"),
-                                 os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit", "ledger.py"))
+    led_file = next((p for p in (os.path.join(K("ROOT"), ".kit", "ledger.py"), os.path.join(K("ROOT"), "kit", "ledger.py"),
+                                 os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(K("__file__")))), "kit", "ledger.py"))
                      if os.path.isfile(p)), "kit/ledger.py")
     import shlex
     return " ".join(shlex.quote(x) for x in (sys.executable, "-I", "-B", led_file, "run-check", spec))
@@ -532,19 +554,21 @@ def design_check_command(spec):
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs; a design's check is one test or less,
 # and a suite is stopped at 600 s
-def prove_design_check(spec, breaks, branch="", root=ROOT, timeout=900):
+def prove_design_check(spec, breaks, branch="", root=None, timeout=900):
     """EM1: (proof, errors) of a design's check: it exists on main or the step's branch (and a test is one the suites
     run), passes there, and fails once `breaks` is applied, in a throwaway copy (done's machinery). proof: '<sha> <ref>'."""
+    if root is None:
+        root = K("ROOT")
     led = _load_ledger_mod()
     why = led.check_error(spec)
     if why or not led.check_specs(spec):
         return "", [why or "--check names no check: test:<file>[::Class.test], hook:<name>, code:<file>#<text>, refusal:<file>#<text>"]
-    if not _as_command(breaks):
+    if not K("_as_command")(breaks):
         return "", ["--breaks: a command that breaks what the check guards (a manual break proves nothing to a gate)"]
     ref, why = led.where_check(root, spec, branch)
     if ref is None:
         return "", ["--check %s: %s" % (spec, why)]
-    err, notes = prove_check({"check": design_check_command(spec), "breaks": breaks}, root=root, timeout=timeout, ref=ref or None)
+    err, notes = K("prove_check")({"check": design_check_command(spec), "breaks": breaks}, root=root, timeout=timeout, ref=ref or None)
     if err:
         return "", err
     sha = ""
@@ -562,7 +586,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "theme_state"):
         return {"error": "ledger.py has no theme states (an old copy)"}
-    mdir, th = _resolve_memory_dir(), led.kind_key(theme)
+    mdir, th = K("_resolve_memory_dir")(), led.kind_key(theme)
     if not th:
         return {"error": "design needs the kind: `kit.py ledger design \"<kind>\" --post <step>`"}
     if not post:
@@ -575,7 +599,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     if check or breaks:
         if not (check and breaks):
             return {"error": "design: --check and --breaks go together (the check must be seen failing under the break)"}
-        proof, err = prove_design_check(check, breaks, branch=st.get("branch", ""), root=root or ROOT)
+        proof, err = prove_design_check(check, breaks, branch=st.get("branch", ""), root=root or K("ROOT"))
         if err:
             return {"error": "design NOT recorded: %s" % "; ".join(err)}
     elif not made:
@@ -595,7 +619,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
 
 def route_steps(db_path=None, posts=None):
     """EM3: the board's steps as the routing reads them: {post: {complete, active_at, branch, title, task, part}}."""
-    posts = _all_posts(db_path) if posts is None else posts
+    posts = K("_all_posts")(db_path) if posts is None else posts
     ds = _DesignSteps(posts)
     out = {}
     for pid, p in (posts or {}).items():
@@ -619,7 +643,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
     led = _load_ledger_mod()
     if led is None or not hasattr(led, "route_plan"):
         return {"error": "ledger.py has no routing (an old copy)"}
-    mdir = _resolve_memory_dir()
+    mdir = K("_resolve_memory_dir")()
     c = led.routing_counter(mdir, now=now)
     if not c["due"] and not force:
         return {"due": "", "themes": [], "line": "route: not due (%d new, 0 repeats, 0 owner rules since %s)"
@@ -627,7 +651,7 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
     if not c["due"]:
         c["due"] = "forced"
         c["new"] = list(c["new"])
-    plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=ROOT, counter=c)
+    plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=K("ROOT"), counter=c)
     if not apply:
         return plan
     rec = led.mark_routed(mdir, plan, at=(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)) if now else None))
@@ -639,12 +663,12 @@ def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
                  "--check ... --breaks ...` (EM3 routed it here: %s)" % (", ".join(d["ids"][:6]), d["theme"], d["theme"],
                                                                          d["post"], d["why"]))
         try:
-            made = subtask(d["post"], piece, "open", db_path=db_path)
+            made = K("subtask")(d["post"], piece, "open", db_path=db_path)
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         pieces.append({"post": d["post"], "theme": d["theme"], "error": made.get("error", "")})
         try:
-            if not made.get("error") and artifact_here():
+            if not made.get("error") and K("artifact_here")():
                 sends.append("python3 -I .kit/kit.py artifact post %s" % d["post"])
         except Exception:  # noqa: BLE001
             pass
@@ -694,8 +718,8 @@ def observe_rule(led, mdir, summary, kind, a, now=None):
 
 
 def _load_ledger_mod():
-    for d in (os.path.join(ROOT, ".kit"), os.path.join(ROOT, "kit"),
-              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit")):
+    for d in (os.path.join(K("ROOT"), ".kit"), os.path.join(K("ROOT"), "kit"),
+              os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(K("__file__")))), "kit")):
         p = os.path.join(d, "ledger.py")
         if os.path.isfile(p):
             if d not in sys.path:
@@ -709,10 +733,10 @@ def _not_his_yes(m, cid, db_path=None):
     """Why this comment is not the owner's yes to a principle (None: it is his, on the board's copy here)."""
     if not cid:
         return "confirm needs --by <id of the owner's comment or Like that says yes>"
-    c = _load_board_docs(m, db_path=db_path)[1].get(cid)
+    c = K("_load_board_docs")(m, db_path=db_path)[1].get(cid)
     if not isinstance(c, dict):
         return "no comment %s on the board's copy here (an Artifact board: pull it first)" % cid
-    if c.get("from") != answer_delay().owner:
+    if c.get("from") != K("answer_delay")().owner:
         return "comment %s is from %r, not the owner" % (cid, c.get("from"))
     said = re.sub(r"^\s*answer\s*:\s*", "", str(c.get("answer") or c.get("text") or ""), flags=re.I).strip()
     if re.match(r"(?:leave them|no|not yet|don't|stop)\b", said, re.I):           # `ledger moves --ask` offers "Leave them"
@@ -724,7 +748,7 @@ def _principle_lines(role, train=None, files=None):
     lines = []
     led = _load_ledger_mod()
     if led is not None:
-        lines.extend(led.format_resume(_resolve_memory_dir(), role, train=train, files=files, kit_root=ROOT))
+        lines.extend(led.format_resume(K("_resolve_memory_dir")(), role, train=train, files=files, kit_root=K("ROOT")))
     pr = principles_for(role, train)
     if pr:
         lines += ["", "## Principles (scope: all, %s%s)" % (role, (", " + train) if train else "")] + pr

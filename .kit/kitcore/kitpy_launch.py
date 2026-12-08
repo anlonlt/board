@@ -391,7 +391,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                                 (" (%s)" % lk["warning"]) if lk.get("warning") else ""))
             return dict(out, ok=False, error="%s is taken: %s. If that session ended or its person agrees, "
                         "`kit.py launch %s --take`" % (pid, held, pid))
-    cons = consumers(post.get("consumers"))
+    cons = _memory.consumers(post.get("consumers"))
     if cons:     # CL32 / R5 / R4: consumer note follows PLATFORM_RULES['real_project_run']
         rp_who = _platform_mod.real_project_mode(pl)
         if rp_who == "orchestrator":

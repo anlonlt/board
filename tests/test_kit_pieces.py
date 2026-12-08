@@ -83,6 +83,20 @@ class PiecesMadeModules(unittest.TestCase):
                 mod = importlib.import_module("kitcore.%s" % m)
                 self.assertIsNot(vars(mod), vars(kit))
 
+    def test_no_former_piece_reads_its_own___file__(self):
+        # inside a piece, __file__ was kit.py's (scripts/kit.py, .kit/kit.py): the root and the ledger next to it, and
+        # the test guard "never the real repo's ledger" were found from it. In a module it is kitcore/<m>.py: such a
+        # path is read through K("__file__") (memory's ledger lookup and resume_delta's test guard missed it, P3.4b)
+        import ast
+        hits = []
+        for m in kit.FROM_PIECES.values():
+            f = os.path.join(ROOT, "kit", "kitcore", "%s.py" % m)
+            with open(f, encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+            hits += ["%s.py:%d" % (m, n.lineno) for n in ast.walk(tree)
+                     if isinstance(n, ast.Name) and n.id == "__file__" and isinstance(n.ctx, ast.Load)]
+        self.assertEqual(hits, [])
+
     def test_every_K_name_is_in_kits_namespace(self):
         # kitcore reads kit.py's names through landing.K("name"): a name that went with a piece made a module is read
         # from that module instead, or K raises KeyError at the call

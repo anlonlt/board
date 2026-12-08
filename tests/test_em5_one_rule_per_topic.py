@@ -157,7 +157,7 @@ class I3EnforcedLeaveResume(unittest.TestCase):
             return {"K2": " (unchecked since 2026-12-01: nothing runs it, not certain)",
                     "K3": " (its check FAILS: red; not certain)"}.get(x["id"], "")
         with mock.patch.object(led, "check_note", side_effect=note), mock.patch.object(led, "read_checks_cache", return_value={}), \
-                mock.patch.object(K, "_load_ledger_mod", return_value=led):
+                mock.patch.object(K._memory, "_load_ledger_mod", return_value=led):
             return K._resume_delta._lesson_lines(self.LES)
 
     def test_I3_an_enforced_lesson_prints_only_in_the_count(self):

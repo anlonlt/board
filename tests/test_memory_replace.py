@@ -189,28 +189,28 @@ class KitSide(Tmp):
         return [x["id"] for x in kit._resume_delta.all_lessons()]
 
     def test_check_flags_the_pair_and_asks_which_wins(self):
-        out = "\n".join(kit.memory_check_text())
+        out = "\n".join(kit._memory.memory_check_text())
         self.assertIn("CONTRADICTS: both on kit/web_takeover.py: K2 says push, L1 says never push", out)
         self.assertIn("Which one wins? `python3 -I .kit/kit.py lessons replace K2 L1`", out)
         self.assertIn("REVIEW: 1 entries unconfirmed for more than 30 days (K1)", out)
 
     def test_replace_a_lesson_it_leaves_for_the_archive(self):
-        r = kit.memory_replace("L1", "K2")
+        r = kit._memory.memory_replace("L1", "K2")
         self.assertTrue(r.get("ok"), r)
         self.assertEqual(self.ids(), ["K1", "L1"])
         self.assertNotIn("K2", (self.root / "kit" / "lessons.md").read_text())
         arch = (self.root / ".board" / "memory" / "archive" / "lessons.md").read_text()
         self.assertIn("## K2: push the mirror\nreplaced_by: L1\nroles: part", arch)
         self.assertIn("replaces: K2", (self.root / ".board" / "memory" / "lessons" / "L1.md").read_text())
-        self.assertEqual([c for c in kit.memory_conflicts() if c["kind"] == "contradiction"], [])
-        self.assertIn("error", kit.memory_replace("L1", "K9"))
+        self.assertEqual([c for c in kit._memory.memory_conflicts() if c["kind"] == "contradiction"], [])
+        self.assertIn("error", kit._memory.memory_replace("L1", "K9"))
 
     def test_an_installed_kit_lesson_stays_in_its_file_but_is_gone(self):
         (self.root / "kit" / "lessons.md").rename(self.root / "lessons.tmp")
         (self.root / "kit").rmdir()
         (self.root / ".kit").mkdir()
         (self.root / "lessons.tmp").rename(self.root / ".kit" / "lessons.md")
-        self.assertTrue(kit.memory_replace("L1", "K2").get("ok"))
+        self.assertTrue(kit._memory.memory_replace("L1", "K2").get("ok"))
         self.assertIn("K2", (self.root / ".kit" / "lessons.md").read_text())   # the kit's update would put it back
         self.assertEqual(self.ids(), ["K1", "L1"])
 
@@ -223,17 +223,17 @@ class KitSide(Tmp):
     def test_a_new_lesson_is_dated_the_day_it_is_written(self):
         r = kit._resume_delta.lesson_add("L3", ["part"], "fresh", "Run the check.")
         self.assertTrue(r.get("ok"), r)
-        got = {i["id"]: i["confirmed"] for i in kit.memory_items()}
+        got = {i["id"]: i["confirmed"] for i in kit._memory.memory_items()}
         self.assertEqual(got.get("L3"), datetime.now(timezone.utc).strftime("%Y-%m-%d"))
         (self.root / ".board" / "memory" / "lessons" / "L4.md").write_text("## L4: by hand\nroles: part\nText.\n")
-        self.assertEqual({i["id"]: i["confirmed"] for i in kit.memory_items()}["L4"],
+        self.assertEqual({i["id"]: i["confirmed"] for i in kit._memory.memory_items()}["L4"],
                          datetime.now(timezone.utc).strftime("%Y-%m-%d"))                # not committed: the file's day
-        self.assertNotIn("never dated", "\n".join(kit.memory_check_text()))
+        self.assertNotIn("never dated", "\n".join(kit._memory.memory_check_text()))
 
     def test_a_lesson_naming_a_live_one_it_replaces_is_flagged(self):
         f = self.root / ".board" / "memory" / "lessons" / "L1.md"
         f.write_text(f.read_text().replace("roles: part\n", "roles: part\nreplaces: K1\n"))
-        self.assertTrue(any(c["kind"] == "still-live" and c["ids"] == ["L1", "K1"] for c in kit.memory_conflicts()))
+        self.assertTrue(any(c["kind"] == "still-live" and c["ids"] == ["L1", "K1"] for c in kit._memory.memory_conflicts()))
 
     def test_review_goes_to_one_question_post_and_keep_takes_it_off(self):
         writes, posts = [], {}
@@ -244,17 +244,17 @@ class KitSide(Tmp):
             return True
         with mock.patch.object(kit, "_board_write", bw), mock.patch.object(kit, "_all_posts", lambda *a, **k: posts), \
                 mock.patch.object(kit, "_post_gate", lambda: None):
-            r = kit.memory_review_post()
+            r = kit._memory.memory_review_post()
             self.assertEqual((r["post"], r["count"], r["days"]), ("q-memory-to-review", 1, 30))
             doc = posts["q-memory-to-review"]
             self.assertEqual((doc["kind"], doc["default_option"]), ("question", "Keep them all"))
             self.assertIn("**K1**", doc["body"])
             self.assertIn("Nothing leaves the memory unless you say so", doc["body"])
-            self.assertEqual(kit.memory_review_post()["updated"], True)       # updated, never doubled
+            self.assertEqual(kit._memory.memory_review_post()["updated"], True)       # updated, never doubled
             self.assertEqual([w[0] for w in writes], ["set", "update"])
-            self.assertTrue(kit.memory_keep("K1").get("ok"))
-            self.assertEqual(kit.memory_stale()[1], [])
-            self.assertEqual(kit.memory_review_post()["count"], 0)
+            self.assertTrue(kit._memory.memory_keep("K1").get("ok"))
+            self.assertEqual(kit._memory.memory_stale()[1], [])
+            self.assertEqual(kit._memory.memory_review_post()["count"], 0)
         self.assertIn("K1", self.ids())                                         # nothing deleted
 
 

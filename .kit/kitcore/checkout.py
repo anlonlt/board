@@ -15,6 +15,7 @@ import urllib.error
 from kitcore import board_store as _board_store
 from kitcore import common as _common
 from kitcore.landing import K
+from kitcore import memory as _memory
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -422,7 +423,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     pf = os.path.join(clone, ".kit", "run", "launch-post-%s.json" % K("_slug")(pid, 60))
     os.makedirs(os.path.dirname(pf), exist_ok=True)
     me = _github_url().replace("https://github.com/", "")
-    K("write_doc")(pf, dict(post, consumers=[c.get("github") or c.get("name") for c in K("consumers")(post.get("consumers"))] +
+    K("write_doc")(pf, dict(post, consumers=[c.get("github") or c.get("name") for c in _memory.consumers(post.get("consumers"))] +
                        ([me] if me and "/" in me and me not in (post.get("consumers") or []) else [])))
     cmd = [sys.executable, "-I", os.path.join(clone, ".kit", "kit.py"), "launch", pid, "--json", "--post-file", pf]
     if session_id:

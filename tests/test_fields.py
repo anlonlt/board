@@ -175,7 +175,7 @@ class HisYes(unittest.TestCase):
         c = {"y": {"from": "owner", "text": "Answer: Yes to all"}, "n": {"from": "owner", "text": "Answer: Leave them"}, "l": {"from": "owner", "like": True, "text": ""},
              "m": {"from": "owner", "answer": "No, keep R1"}, "a": {"from": "orchestrator", "text": "yes"}}
         with mock.patch.object(kit, "_load_board_docs", return_value=({}, c)):
-            self.assertEqual([i for i in c if kit._not_his_yes("m", i) is None], ["y", "l"])
+            self.assertEqual([i for i in c if kit._memory._not_his_yes("m", i) is None], ["y", "l"])
 
 
 class Opened(Base):

@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from kitcore import common as _common
 from kitcore import goal_audit as _goal_audit
 from kitcore.landing import K
+from kitcore import memory as _memory
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -43,7 +44,7 @@ def form(pid, doing="", db_path=None):
         if c and c.get("from") == "owner" and not c.get("like"):
             asked.append("- %s: %s" % (s, re.sub(r"\s+", " ", str(c.get("text") or "")).strip()))
     ids = " ".join("(asked %s)" % a[2:].split(":")[0] for a in asked)
-    test = K("_test_command")()
+    test = _memory._test_command()
     say = {
         "lead": "<fill: what he must know or do, 1 to 3 sentences in his words: what changed for him; done refuses a file name, hash, command or `code` here and in the verdict>",
         "verdict": "<fill: ONE plain sentence that answers the task, at most 240 characters>",
@@ -83,7 +84,7 @@ def read_form(text):
     if "auto" in f["artifacts"]:                              # the files this branch changes, known when it is sent
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
-            x for x in K("_changed_files")() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
+            x for x in _memory._changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
     if got.get("intent") and not _BLANK.search(got["intent"]):   # CL76: parsed here, judged by `done` (check_intent)

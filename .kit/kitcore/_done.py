@@ -127,7 +127,7 @@ def done(pid, db_path=None, root=None):
         err.append("history: %s: %s" % (shallow, _say("git fetch --unshallow origin")))
     trunk_err = K("check_trunk_merged")(root, p.get("check"), warn) + K("check_carried")(root, pid)   # 4
     err += trunk_err
-    pending_real = K("check_real_project")(p, root=root)               # where the platform says it is the part's job
+    pending_real = _memory().check_real_project(p, root=root)               # where the platform says it is the part's job
     if K("_rule")("real_project_run") == "part":
         err += pending_real
     else:
@@ -367,6 +367,12 @@ def _form():
     """kitcore.form, imported at the call (as _goal_audit: it imports landing, which imports this module)."""
     from kitcore import form
     return form
+
+
+def _memory():
+    """kitcore.memory, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import memory
+    return memory
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

@@ -101,13 +101,13 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit.unreached_lines = lambda p: []
         self.kit.owner_lines = lambda: []
         self.kit.autonomy_lines = lambda: []
-        self.kit._launch_workflow = lambda: []
+        self.kit._memory._launch_workflow = lambda: []
         self.kit.audit_lines = lambda: []
         self.kit._resume_delta.lessons_for = lambda r: []
         self.kit._resume_delta.memory_line = lambda: ""
-        self.kit._principle_lines = lambda r: []
+        self.kit._memory._principle_lines = lambda r: []
         self.kit._resume_delta._refused_lines = lambda: []
-        self.kit.memory_check_text = lambda: []
+        self.kit._memory.memory_check_text = lambda: []
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             txt = self.kit.resume_role(self.m, "orchestrator")
         self.assertIn("Subordinate mode: local orchestrator leads", txt)
@@ -181,7 +181,7 @@ def _stub_resume(kit, posts=None):
         setattr(kithome.home(kit, name), name, lambda *a, **kw: [])
     kit._resume_delta.lessons_for = lambda r: []
     kit._resume_delta.memory_line = lambda: ""
-    kit._principle_lines = lambda r: []
+    kit._memory._principle_lines = lambda r: []
 
 
 def _git(cwd, *a):

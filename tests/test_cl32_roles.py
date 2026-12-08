@@ -254,10 +254,10 @@ class Principles(unittest.TestCase):
             mem = Path(t) / ".board" / "memory"
             mem.mkdir(parents=True)
             with mock.patch.object(kit, "ROOT", t), mock.patch.object(kit, "CONFIG", {}):
-                self.assertEqual(kit.principles_for("part"), [])
+                self.assertEqual(kit._memory.principles_for("part"), [])
                 (mem / "principles.md").write_text("- A (scope: all)\n- B (scope: part)\n- C (scope: cli)\n- D (scope: clerk)\n")
-                self.assertEqual(kit.principles_for("part", "cli"), ["- A (scope: all)", "- B (scope: part)", "- C (scope: cli)"])
-                self.assertEqual(kit.principles_for("clerk"), ["- A (scope: all)", "- D (scope: clerk)"])
+                self.assertEqual(kit._memory.principles_for("part", "cli"), ["- A (scope: all)", "- B (scope: part)", "- C (scope: cli)"])
+                self.assertEqual(kit._memory.principles_for("clerk"), ["- A (scope: all)", "- D (scope: clerk)"])
 
 
 class RealProject(unittest.TestCase):
@@ -280,17 +280,17 @@ class RealProject(unittest.TestCase):
     def test_install_change_needs_a_real_project_result(self):
         root = self.repo("install.py", "print(1)\n")
         with mock.patch.object(kit, "_kit_config", return_value={"kit": {"consumers": [{"github": "anlonlt/harmonize"}]}}):
-            err = kit.check_real_project({"verdict": "v"}, root=root)
+            err = kit._memory.check_real_project({"verdict": "v"}, root=root)
             self.assertEqual(len(err), 1)
             self.assertIn("install", err[0])
             self.assertIn("anlonlt/harmonize", err[0])
             ok = {"real_project": {"project": "anlonlt/harmonize", "command": "python3 -I install.py . --update",
                                    "output": "update: 0 changed"}}
-            self.assertEqual(kit.check_real_project(ok, root=root), [])
+            self.assertEqual(kit._memory.check_real_project(ok, root=root), [])
 
     def test_other_change_needs_none(self):
         root = self.repo("kit/board/strings.en.json", "{}\n")
-        self.assertEqual(kit.check_real_project({}, root=root), [])
+        self.assertEqual(kit._memory.check_real_project({}, root=root), [])
 
 
 class Launch(unittest.TestCase):
@@ -309,7 +309,7 @@ class Launch(unittest.TestCase):
 
     def test_consumers_are_named_in_the_part_prompt(self):
         with mock.patch.object(kit, "_kit_config", return_value={"kit": {"consumers": ["anlonlt/harmonize"]}}):
-            self.assertEqual([c["github"] for c in kit.consumers(["anlonlt/other", "anlonlt/harmonize"])],
+            self.assertEqual([c["github"] for c in kit._memory.consumers(["anlonlt/other", "anlonlt/harmonize"])],
                              ["anlonlt/harmonize", "anlonlt/other"])
 
 

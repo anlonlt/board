@@ -182,7 +182,7 @@ def _doctor_conflicts(root, issues, lines):
 
 def _forks_module(root):
     """kit/forks.py: the project's copy (.kit/forks.py), else the kit's beside this script."""
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = os.path.dirname(os.path.abspath(K("__file__")))
     for p in (os.path.join(root, ".kit", "forks.py"), os.path.join(here, "forks.py"), os.path.join(here, "..", "kit", "forks.py")):
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_forks", p)

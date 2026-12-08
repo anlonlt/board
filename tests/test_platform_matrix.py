@@ -508,7 +508,7 @@ class ResumeMatrix(unittest.TestCase):
                     mock.patch.object(self.kit, "_alive_sessions", return_value=set()) as m_alive, \
                     mock.patch.object(self.kit, "_attached_boards", return_value=([], [])), \
                     mock.patch.object(self.kit, "take_step_branch", return_value=[]), \
-                    mock.patch.object(self.kit, "real_project_areas", return_value=["resume"]):
+                    mock.patch.object(self.kit._memory, "real_project_areas", return_value=["resume"]):
                 self.assertEqual(self.kit._platform(), pl)
                 # 1. STALE gate matches PLATFORM_RULES['stale_gate']
                 stale = self.kit.stale_copy()
@@ -569,8 +569,8 @@ class DoneMatrix(unittest.TestCase):
         kit._form.send_form = lambda pid: []
         kit.attached_board = lambda: dict(ART)
         kit.artifact_url = lambda: ART["url"]
-        kit.real_project_areas = lambda root=None, base=None: ["resume"]
-        kit.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
+        kit._memory.real_project_areas = lambda root=None, base=None: ["resume"]
+        kit._memory.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit.check_trunk_merged = lambda *a, **kw: []
         kit._post_gate = lambda: None
         kit._art_dir = lambda: os.path.join(d, "art")

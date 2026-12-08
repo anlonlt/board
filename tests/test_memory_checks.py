@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, kit  # noqa: E402
 
-led = kit._load_ledger_mod()
+led = kit._memory._load_ledger_mod()
 
 PASSING = "import unittest\n\nclass T(unittest.TestCase):\n    def test_holds(self):\n        self.assertTrue(True)\n"
 FAILING = "import unittest\n\nclass T(unittest.TestCase):\n    def test_holds(self):\n        self.assertTrue(False, 'broken')\n"
@@ -129,7 +129,7 @@ class GivenAsNotCertain(Project):
         self.assertRegex(txt, r"\*\*R1\*\*: Answer in English \(unchecked since \d{4}-\d{2}-\d{2}: nothing runs it, not certain\)")
 
     def test_the_memory_hook_says_it(self):
-        hook = kit._load_ledger_mod  # noqa: F841  (the hook loads the ledger from the project; point it at the kit's)
+        hook = kit._memory._load_ledger_mod  # noqa: F841  (the hook loads the ledger from the project; point it at the kit's)
         import importlib.util
         spec = importlib.util.spec_from_file_location("m7_jit", str(ROOT / "kit" / "hooks" / "kit_memory_jit.py"))
         jit = importlib.util.module_from_spec(spec)

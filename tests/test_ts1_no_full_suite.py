@@ -141,7 +141,7 @@ class I4CallersSayKeepGoing(unittest.TestCase):
         a = rat.argparse.Namespace(all=False, fresh=False, words=[], keep_going="--keep-going" in argv, list=False)
         self.assertEqual(rat.refusal(a, argv), "")
         kit = _load("ts1_kit", os.path.join(ROOT, "scripts", "kit.py"))
-        tc = kit._test_command()
+        tc = kit._memory._test_command()
         self.assertIn("run_all_tests.py --keep-going", tc)
         self.assertNotIn("--all", tc)
 
@@ -257,7 +257,7 @@ class I6GoalOnThisRepo(unittest.TestCase):
         self.assertEqual(bad_runs(rat.__doc__), [], rat.__doc__)
         self.assertIn("--keep-going", rat.__doc__)
         kit = _load("ts1_kit3", os.path.join(ROOT, "scripts", "kit.py"))
-        self.assertEqual(bad_runs(kit._test_command()), [])
+        self.assertEqual(bad_runs(kit._memory._test_command()), [])
         for t in ("python3 scripts/run_all_tests.py --all", "   python3 scripts/run_all_tests.py          # --list: what",
                   "run `python3 scripts/run_all_tests.py` and confirm", "run_all_tests.py [--all] | --clean",
                   "-- python3 scripts/run_all_tests.py (0 failed"):

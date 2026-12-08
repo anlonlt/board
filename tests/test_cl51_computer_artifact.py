@@ -52,7 +52,7 @@ def kit_for_done(post, d):
     kit._form.send_form = lambda pid: []
     kit.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
     kit.artifact_url = lambda: ART["url"]
-    kit.check_real_project = lambda p, root=None: []
+    kit._memory.check_real_project = lambda p, root=None: []
     kit.check_trunk_merged = lambda *a, **kw: []
     kit._post_gate = lambda: None
     kit._art_dir = lambda: os.path.join(d, "art")

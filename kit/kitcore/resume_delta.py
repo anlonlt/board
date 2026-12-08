@@ -11,6 +11,7 @@ from kitcore import doctor as _doctor
 from kitcore import step_new as _step_new
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import memory as _memory
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -389,7 +390,7 @@ def lessons_check():
 
 def _led_call(name, *args, **kw):
     """A kit/ledger.py function, or None when this install has no ledger (an old copy)."""
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     f = getattr(led, name, None) if led is not None else None
     return f(*args, **kw) if f else None
 
@@ -418,7 +419,7 @@ def memory_entries():
     """M7: every memory entry a check can hold: the lessons (a heading each, or one a file), and the ledger's live rows
     (fields excepted)."""
     out = list(all_lessons()) + _whole_file_lessons()
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     if led is not None:
         try:
             rows = led.load_entries(K("_resolve_memory_dir")(), kit_root=K("ROOT"))
@@ -431,7 +432,7 @@ def memory_entries():
 def memory_checks(run=False):
     """[{id, status: ok|fail|unchecked, why, since, checks}] for every memory entry; run=True runs the tests and keeps
     their results (.kit/run/memory-checks.json) for the resume and the hook, which never run one."""
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "check_entry"):
         return []
     ents = memory_entries()
@@ -446,7 +447,7 @@ def memory_sweep(close=True):
     """SW3: the sweep's lines (kit/ledger.py sweep): live rows fixed in code closed to the archive with their commit,
     dead names in the memory, the hooks' and guides' rules and the workflow file, the unchecked, the come-backs. Never
     the unchecked again here: `lessons check` lists those itself."""
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "sweep"):
         return []
     md = K("_resolve_memory_dir")()
@@ -461,7 +462,7 @@ def memory_sweep(close=True):
 def alarm_lines():
     """M10: (first, then) lines for the orchestrator's resume; a broken ledger is said, never hidden."""
     try:
-        r = _led_call("alarm_lines", K("_resolve_memory_dir")(), kit_root=K("ROOT"), steps=K("design_steps")(), root=K("ROOT"))
+        r = _led_call("alarm_lines", K("_resolve_memory_dir")(), kit_root=K("ROOT"), steps=_memory.design_steps(), root=K("ROOT"))
     except Exception as e:
         return ["- the ledger's fix kinds and rules could not be read: %s" % e], []
     first, then = r or ([], [])
@@ -475,7 +476,7 @@ def route_due_lines():
     """EM3: the orchestrator's resume (each Done, a hand-over's first one): one line when the session-end counter asks a
     routing, how this platform runs it (`memory_routing` row); [] when not due. A broken ledger is said."""
     md = K("_resolve_memory_dir")()
-    own = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    own = os.path.dirname(os.path.dirname(os.path.abspath(K("__file__"))))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return []                            # a test run never reads the real repo's ledger
     try:
@@ -486,7 +487,7 @@ def route_due_lines():
         return []
     how = K("_rule")("memory_routing")
     if how == "agent":
-        return ["- " + K("ROUTE_AGENT_LINE") % due]
+        return ["- " + _memory.ROUTE_AGENT_LINE % due]
     if how == "subagent":
         return ["- ROUTE: %s. Route the memory now: invoke_subagent kit-route, \"route the memory\" (it runs `kit.py ledger "
                 "route --apply` and reports one line); never route it yourself." % due]
@@ -498,11 +499,11 @@ def design_gate(cmd):
     """CL72: `kit.py launch` and `kit.py land` refuse while an item of resume's "First: what keeps coming back" has no
     `kit.py ledger design` entry: '' when none, else the refusal (each item, its ids, the command that records it)."""
     md = K("_resolve_memory_dir")()
-    own = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    own = os.path.dirname(os.path.dirname(os.path.abspath(K("__file__"))))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return ""                            # a test run never reads the real repo's ledger (its own temp one: yes)
     try:
-        items = _led_call("open_items", md, kit_root=K("ROOT"), steps=K("design_steps")(), root=K("ROOT")) or []
+        items = _led_call("open_items", md, kit_root=K("ROOT"), steps=_memory.design_steps(), root=K("ROOT")) or []
     except Exception as e:                   # a broken ledger is said, never hidden; it blocks nothing by itself
         print("(the ledger could not be read for the design gate: %s)" % e, file=sys.stderr)
         return ""
@@ -518,7 +519,7 @@ def design_gate(cmd):
 
 def memory_line():
     """The orchestrator's one line: entries checked, failing, unchecked."""
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "memory_line"):
         return ""
     return led.memory_line(memory_checks(run=False), led.read_checks_cache(K("ROOT")).get("at", ""))
@@ -557,7 +558,7 @@ def _refused_lines():
 def lesson_add(lid, roles, title, text, files=(), frm="", check="", replaces=""):
     res = _lesson_add(lid, roles, title, text, files, frm, check)
     if res.get("ok") and replaces:
-        r = K("memory_replace")(res["lesson"], replaces)
+        r = _memory.memory_replace(res["lesson"], replaces)
         res.update({"replaced": r} if r.get("ok") else {"error": r.get("error")})
     return res
 
@@ -621,7 +622,7 @@ def _lesson_lines(les, role=None, enforced=False):
     EM6 (EM5's real-project run: "the count line points at `kit.py lessons`, the command that hides them"): the count line
     names the command that prints them, `kit.py lessons [--role R] --enforced`; with `enforced` every lesson prints."""
     out, quiet = [], []
-    led = K("_load_ledger_mod")()
+    led = _memory._load_ledger_mod()
     note = getattr(led, "check_note", None) if led is not None else None
     cache = led.read_checks_cache(K("ROOT")) if note else {}
     for x in les:

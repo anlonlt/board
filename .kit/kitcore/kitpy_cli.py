@@ -208,7 +208,7 @@ def main(argv=None):
             print("leader: none (single/web mode)")
         return 0
     if a.cmd == "carte":
-        return _carte_cmd(a)
+        return _memory._carte_cmd(a)
     if a.cmd == "whoami":
         print(whoami(a.name))
         return 0
@@ -229,7 +229,7 @@ def main(argv=None):
         print(out)
         return rc
     if a.cmd == "ledger":
-        led = _load_ledger_mod()
+        led = _memory._load_ledger_mod()
         if led is None:
             print(json.dumps({"error": "ledger.py not found in .kit/ or kit/"}))
             return 1
@@ -250,15 +250,15 @@ def main(argv=None):
         elif a.action in ("observe", "decide"):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
-            res = observe_rule(led, mdir, summary, kind, a)
+            res = _memory.observe_rule(led, mdir, summary, kind, a)
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
-            st = design_steps(a.db)
+            st = _memory.design_steps(a.db)
             res = {"fixes": led.fix_kinds(mdir, kit_root=ROOT, steps=st, root=ROOT), "rules": led.owner_rules(mdir, kit_root=ROOT, steps=st, root=ROOT),
                    "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=ROOT)]}
         elif a.action == "scan":
-            res = scan_fix_commits(since=a.since or None)
+            res = _memory.scan_fix_commits(since=a.since or None)
         elif a.action == "cluster":                      # EM3 layer 1: session end, no model call
             res = led.cluster(mdir)
             if not a.as_json:
@@ -267,16 +267,16 @@ def main(argv=None):
         elif a.action == "route":                        # EM3 layer 2: the kit-route agent's command
             if a.due:
                 c = led.routing_counter(mdir)
-                print(ROUTE_AGENT_LINE % c["due"] if c["due"] else "route: not due")
+                print(_memory.ROUTE_AGENT_LINE % c["due"] if c["due"] else "route: not due")
                 return 0 if c["due"] else 1
-            res = memory_route(apply=a.apply, db_path=a.db, force=a.force)
+            res = _memory.memory_route(apply=a.apply, db_path=a.db, force=a.force)
             if not a.as_json:
-                print(route_line(res))
+                print(_memory.route_line(res))
                 for x in res.get("send") or []:
                     print("then: " + x)
                 return 1 if res.get("error") else 0
         elif a.action == "design":
-            res = plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
+            res = _memory.plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
                               breaks=a.design_breaks)
         elif a.action == "distil":
             res = {"clusters": led.distil_candidates(mdir, min_cluster=a.min_cluster)}
@@ -304,7 +304,7 @@ def main(argv=None):
         elif a.action == "moves":
             res = {"moves": led.moves(mdir, min_cluster=a.min_cluster)}
         elif a.action == "confirm":
-            why = _not_his_yes(m, a.by, db_path=a.db)
+            why = _memory._not_his_yes(m, a.by, db_path=a.db)
             res = {"error": why} if why else led.confirm_principle(mdir, a.target or "", a.by, summary=a.summary or None)
         else:   # check
             res = led.check_ledger(mdir, root=ROOT)
@@ -701,7 +701,7 @@ def main(argv=None):
             res = _resume_delta.memory_checks(run=True)
             bad = [r for r in res if r["status"] == "fail"]
             err += ["%s: its check fails or what it names is gone: %s" % (r["id"], r["why"]) for r in bad]
-            odd = [l for l in memory_check_text(a.days) if not l.startswith("REFUSED: ")]
+            odd = [l for l in _memory.memory_check_text(a.days) if not l.startswith("REFUSED: ")]
             print("\n".join(["REFUSED: " + e for e in err] + odd) if err or odd else
                   "OK: every lesson is in the memory, tagged with its roles, every check passes, nothing in it disagrees")
             for r in res:
@@ -713,7 +713,7 @@ def main(argv=None):
             if res:
                 print(_resume_delta.memory_line())
             if a.ask:
-                pairs = [c for c in memory_conflicts() if c["kind"] in ("contradiction", "authority")]
+                pairs = [c for c in _memory.memory_conflicts() if c["kind"] in ("contradiction", "authority")]
                 if pairs:
                     deadline = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
                     body = "Two live rules that disagree: a session would meet both. Until you choose, both stay, flagged.\n\n" + \
@@ -726,19 +726,19 @@ def main(argv=None):
             if len(a.ids) != 2:
                 print(json.dumps({"error": "lessons replace <the one that wins> <the one that goes>"}))
                 return 2
-            res = memory_replace(a.ids[0], a.ids[1])
+            res = _memory.memory_replace(a.ids[0], a.ids[1])
             print(json.dumps(res, ensure_ascii=False))
             return 1 if res.get("error") else 0
         if a.action == "keep":
-            res = [memory_keep(i) for i in a.ids] or [{"error": "lessons keep <id>...: the entries still true"}]
+            res = [_memory.memory_keep(i) for i in a.ids] or [{"error": "lessons keep <id>...: the entries still true"}]
             print(json.dumps(res if len(res) > 1 else res[0], ensure_ascii=False))
             return 1 if any(r.get("error") for r in res) else 0
         if a.action == "review":
             if a.post:
-                res = memory_review_post(a.days, db_path=a.db)
+                res = _memory.memory_review_post(a.days, db_path=a.db)
                 print(json.dumps(res, ensure_ascii=False))
                 return 1 if res.get("error") else 0
-            days, old = memory_stale(a.days)
+            days, old = _memory.memory_stale(a.days)
             print("\n".join("- %s (%s, %s): %s" % (i["id"], i["source"] or i["kind"], ("%d days" % i["age"]) if i["age"] is not None
                                                    else "never dated", _short(i["text"], 100)) for i in old)
                   or "(nothing unconfirmed for more than %d days)" % days)

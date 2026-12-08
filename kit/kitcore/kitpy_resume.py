@@ -67,7 +67,7 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
     if g.returncode != 0:
         raise PartStop("git does not work in this checkout (%s): %s %s" % (ROOT, (g.stderr or g.stdout).strip()[:300], _sandbox_hint()))
     posts = _load_board_docs(m, db_path=db_path)[0] or _all_posts(db_path)
-    pid = _my_post(posts, post)
+    pid = _memory._my_post(posts, post)
     if not pid:
         raise PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
             post or "?", "; ".join(BOARD_ERRORS[-2:]) or "name it with --post (your prompt names it)"))
@@ -283,7 +283,7 @@ def resume_brief(m, role, post=None, db_path=None):
     posts, comments = _load_board_docs(m, db_path=db_path)
     posts = posts or {}
     if role == "part":
-        pid = _my_post(posts, post)
+        pid = _memory._my_post(posts, post)
         if not pid or not isinstance(posts.get(pid), dict):
             return "No post found for this session: `kit.py resume --brief --role part --post <your post id>`.\n"
         p = posts[pid]
@@ -296,7 +296,7 @@ def resume_brief(m, role, post=None, db_path=None):
         except Exception:  # noqa: BLE001 - no carte here: the brief says none
             mods = []
         try:
-            pr = _principle_lines("part", train=p.get("train"), files=sorted(files))
+            pr = _memory._principle_lines("part", train=p.get("train"), files=sorted(files))
         except Exception as e:  # noqa: BLE001 - said, never hidden
             pr = ["the principles could not be read: %s" % e]
         return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr)
@@ -379,7 +379,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += start_lines(posts, comments, session or whoami())
         out += inherit_lines(posts) + loop_lines(posts) + unreached_lines(posts) + promised_lines(posts, comments, now=now)
         out += owner_lines() + autonomy_lines()
-        out += [""] + _launch_workflow()
+        out += [""] + _memory._launch_workflow()
         out += ["", "## Parts: their context and the save points",
                 "- A part reads only `kit.py resume --role part` (its post, prompt, lessons, tests, how to report); never "
                 "paste a reading list into a prompt.",
@@ -396,14 +396,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if ml:
             out += ["", ml]
         try:                                          # EM1: the entries no check closes, counted by theme
-            ol = _resume_delta._led_call("open_lines", _resolve_memory_dir(), kit_root=ROOT, steps=design_steps(db_path), root=ROOT) or []
+            ol = _resume_delta._led_call("open_lines", _resolve_memory_dir(), kit_root=ROOT, steps=_memory.design_steps(db_path), root=ROOT) or []
         except Exception as e:  # noqa: BLE001 - a broken ledger is said, never hidden
             ol = ["- the ledger's open entries could not be counted: %s" % e]
         if ol:
             out += [""] + ol
         if then:
             out += ["", "## His rules and decisions with no check yet (plan each check now)"] + then[:8]
-        out += _principle_lines("orchestrator")
+        out += _memory._principle_lines("orchestrator")
         pref = os.path.join(_resolve_memory_dir(), "preferences.md")
         if os.path.isfile(pref):
             with open(pref, encoding="utf-8") as fh:
@@ -412,7 +412,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if bad:
             out += ["", "## Lessons refused (fix: they reach no role)"] + bad
         try:
-            odd = [l for l in memory_check_text() if not l.startswith("REFUSED: ")]
+            odd = [l for l in _memory.memory_check_text() if not l.startswith("REFUSED: ")]
         except Exception as e:                       # a broken check never stops the orchestrator's resume
             odd = ["- memory check failed: %s" % e]
         if odd:
@@ -422,7 +422,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         g = _common.git("rev-parse", "--verify", "HEAD", cwd=ROOT)
         if g.returncode != 0:
             raise PartStop("git does not work in this checkout (%s): %s %s" % (ROOT, (g.stderr or g.stdout).strip()[:300], _sandbox_hint()))
-        pid = _my_post(posts, post)
+        pid = _memory._my_post(posts, post)
         if not pid:
             if post:
                 why = ("; ".join(BOARD_ERRORS[-2:]) + ". " + _sandbox_hint()) if BOARD_ERRORS else (
@@ -435,7 +435,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
         took = _checkout.branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
-        files = sorted(set(_changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
+        files = sorted(set(_memory._changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _as_list(p.get("artifacts"))})
         prompt = part_prompt(pid, p)
         # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
         named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
@@ -461,7 +461,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += subtask_lines(dict(p, id=post))
         out += owner_lines() + autonomy_lines()
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
-        out += _principle_lines("part", p.get("train"), files=files)
+        out += _memory._principle_lines("part", p.get("train"), files=files)
         out += part_train_lines(posts, pid, p)
         qs = train_questions(posts, pid, p) if p.get("train") else []
         if qs:
@@ -471,9 +471,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
         if p.get("differs") and CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
             out += ["", CIRCLE_HEAD, str(p["differs"])]
-        out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _test_command()]
-        areas = real_project_areas()
-        cons = consumers(p.get("consumers"))
+        out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _memory._test_command()]
+        areas = _memory.real_project_areas()
+        cons = _memory.consumers(p.get("consumers"))
         if areas or cons:
             touched = ("your change touches " + ", ".join(areas)) if areas else "nothing of compact/install/resume/hooks/artifact touched yet"
             cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
@@ -512,7 +512,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "Watch: `python3 -I .kit/board_cli.py comments next --timeout 300` (run_in_background); forward the "
                 "message unchanged; re-arm. Nothing else enters your context."]
     else:   # review
-        pid = post or _my_post(posts, None)
+        pid = post or _memory._my_post(posts, None)
         if not pid or pid not in posts:
             return "Review: name the step: `kit.py resume --role review --post <post id>`.\n"
         p = posts[pid]
@@ -522,11 +522,11 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         for k in ("verdict", "bars", "check", "breaks", "not_checked"):
             if p.get(k):
                 out.append("- %s: %s" % (k, "; ".join(map(str, _as_list(p[k])))[:600]))
-        acc = _acceptance(rel, p)
+        acc = _memory._acceptance(rel, p)
         out += ["", "## Its acceptance conditions (from its post's task)" if str(p.get("task") or "").strip() else
                 "## Its acceptance conditions (from `%s`)" % rel] + (["- " + a for a in acc] or ["- (none written: judge against the task)"])
         rp = p.get("real_project")
-        cons = consumers(p.get("consumers"))
+        cons = _memory.consumers(p.get("consumers"))
         cnames = ", ".join(c["github"] or c["name"] for c in cons) or "a project that uses the kit"
         if _platform_mod.real_project_mode() == "orchestrator":
             how_real = ("from the orchestrator's session (it holds both repos; a launched session cannot attach one), "
@@ -541,7 +541,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += report_lines(pid, p, posts, review=True)
         out += owner_lines()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
-        out += _principle_lines("review", p.get("train"))
+        out += _memory._principle_lines("review", p.get("train"))
     return "\n".join(out) + "\n"
 
 

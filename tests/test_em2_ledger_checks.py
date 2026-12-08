@@ -231,7 +231,7 @@ class D6NoNewStep(unittest.TestCase):
             with mock.patch.object(kit, "_resolve_memory_dir", return_value=m):
                 for i in range(3):
                     led.record_fix(m, "platform leak", "leak %d" % i, "s%d" % i)
-                r = kit.plan_design("platform leak", train="green-main")
+                r = kit._memory.plan_design("platform leak", train="green-main")
                 self.assertIn("REFUSED (D6)", r["error"])
                 first, _ = kit._resume_delta.alarm_lines()
         self.assertTrue(first, "three fixes of one kind are still raised")
@@ -329,8 +329,8 @@ class R5FoundBugsFixed(unittest.TestCase):
             self.assertIn("silent error", gate)
             led.record_fix(m, "silent error", "logged once more", "s9")      # logging it again opens nothing
             self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
-            self.assertIn("REFUSED (D6)", kit.plan_design("silent error")["error"])   # nor a new step
-            r = kit.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
+            self.assertIn("REFUSED (D6)", kit._memory.plan_design("silent error")["error"])   # nor a new step
+            r = kit._memory.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
             self.assertIn("NOT recorded", r.get("error", ""))
             self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
         r5 = live_successor("R5")          # EM5 merged R5 into the one rule of its topic (D6): its check went with it

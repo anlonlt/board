@@ -25,6 +25,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_cl91_no_sync_layer as c91  # noqa: E402
 from test_handoff import ROOT, TOKEN, kit  # noqa: E402
+import kithome  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "kit"))
 import test_guard  # noqa: E402
@@ -59,7 +60,7 @@ class Posts(c91.Session):
             st.enter_context(contextlib.redirect_stdout(out))
             for name, val in (("_startup_guard", 0), ("mirror_sync_soon", None), ("check_trunk_merged", []),
                               ("check_carried", []), ("check_real_project", [])):
-                st.enter_context(mock.patch.object(kit, name, return_value=val))   # done's repo checks: not this test's
+                st.enter_context(mock.patch.object(kithome.home(kit, name), name, return_value=val))   # done's repo checks
             from kitcore import _done, common                # P3.1a: done's other repo checks (history, secrets, suites)
             for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
                 st.enter_context(mock.patch.object(mod, name, return_value=val))
