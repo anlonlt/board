@@ -12,7 +12,7 @@ import time
 from kitcore._map_code import (
     BIG_FILE, CODE_EXT, HTTP_METHODS, MAX_OVERVIEW, PUBLIC_RE, PY_EXT, READERS, SKIP_DIRS,
     STOP_SEGMENTS, TS_EXT, WRITE_METHODS, CSRF_RE, AUTH_RE,
-    _git, _is_test, _is_ui, _read, list_all, list_files, list_unread,
+    _git, _is_test, _is_ui, _read, list_all, list_files, list_unread, load_added, load_added_from,
     next_page_path, next_route_path, read_py, read_ts, strip_ts,
 )
 from kitcore._map_workflow import (
@@ -39,33 +39,6 @@ def workflow_reader(root, all_files, cfg, home_dir=None):
         return None
     r = scan_external(root, all_files=all_files, cfg=cfg, home_dir=home_dir)
     return r if r["things"] else None
-
-
-def load_added(root):
-    """Load optional hand-added external entries from .board/map-added.json if present."""
-    p = os.path.join(root, ".board", "map-added.json")
-    if not os.path.isfile(p):
-        return {"things": [], "links": []}
-    try:
-        return load_added_from(json.load(open(p, encoding="utf-8")))
-    except (OSError, ValueError) as e:
-        return {"things": [], "links": [], "error": str(e)}
-
-
-def load_added_from(d):
-    """load_added's shape from a map-added document already in memory."""
-    things = [t for t in (d.get("things") or []) if isinstance(t, dict)]
-    out = {"things": things, "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
-    for t in things:
-        for ln in t.get("links") or []:
-            if isinstance(ln, dict) and t.get("id"):
-                ln = dict(ln, of=t["id"])
-                if not ln.get("from") and ln.get("to") != t["id"]:
-                    ln["from"] = t["id"]
-                elif not ln.get("to") and ln.get("from") != t["id"]:
-                    ln["to"] = t["id"]
-                out["links"].append(ln)
-    return out
 
 
 def _entry_name(e):

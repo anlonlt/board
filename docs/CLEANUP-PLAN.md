@@ -217,7 +217,7 @@ Kind: move | change
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
-| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
+| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
@@ -1281,7 +1281,10 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
        `.docx`.~~ Restored (owner, 2026-12-08): the readers are back verbatim in `kitcore/_map_readers.py`,
        `run_other_readers` and `_text_of` are the originals again, and `tests/test_map_readers.py` is back on
        `map_scan.build` (13/13; 13 fail without the fix). Its 3 cases on the retired `kit_map.check` stay deleted.
-    2. `load_added` exists twice (`map_scan`, `_map_code`) and now reads `.board/map-added.json`, which MAP6 retired.
+    2. ~~`load_added` exists twice (`map_scan`, `_map_code`).~~ One copy now, in `_map_code` (2026-12-08,
+       `tests/test_map_added_one_copy.py`). It still reads `.board/map-added.json`: this repo has no such file since
+       MAP6, but a consumer project's hand-added external entries (M3/M9) still load from it, so the reader stays
+       until the owner retires hand-added entries or names their new home.
     3. ~~The generated cards still named `kit.py map` and `kit.py map --check-external`.~~ Fixed (owner, 2026-12-08):
        they name step 0, which writes them (`.kit/step0_scan.py --write-workflow`) and reruns their checks
        (`--check-external`).
