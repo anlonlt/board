@@ -219,6 +219,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
+| P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | todo |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
@@ -1297,6 +1298,32 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - Install ends by drawing the first carte and printing one health line (what was read, what could not be). The post's
   own "Done when" list is the acceptance list. **Tests:** a fresh install in a temp project has a carte and a health
   line; each fails without the change.
+
+#### P3.3c Parts keep the carte true again: external entries, their checks and confirmations (owner, 2026-12-08)
+- **What was lost (found 2026-12-08, missed by the first flattening audit):** before P3.3, M3/M9 let a part add what the
+  scanner cannot see (a service, a dashboard, data, a deploy) with `add_external_thing`: each entry needs a check
+  (`contains`+file, `exists`, `run`, or a browser `probe`), no secret, and a link joining it to the rest (MAP5);
+  `confirm_probe` recorded a browser part's confirmation date, and an entry unconfirmed for `CONFIRM_DAYS` (14) was
+  flagged. MAP6 folded `map-added.json` into 14 domain modules (`.board/map/modules/*.json`) that parts updated and
+  `done` checked (`check_map`, `check_reach`). P3.3 (`681f55d00`) deleted the modules, both commands and both checks;
+  `carte` is generated from docstrings only. Left: a reader of the pre-MAP6 `.board/map-added.json` nothing writes,
+  and a `CONFIRM_DAYS` comment naming checks that no longer run.
+- **Home: `workflow.md`** (P5.1b's single page of sources; `write_workflow_md` already keeps custom sections whole).
+  Its section `## Added sources (kit.py carte add)` holds one JSON block of things and links, each with its check and
+  `confirmed` date.
+- **`kit.py carte add`** (`--id --kind --name --check '<json>' [--link '<json>']`) and **`kit.py carte confirm <id>
+  [--date] [--probe]`** restore the two commands on that home, with their rules: a check required, no secret, a thing
+  joined by a link (the MAP5 rule, `unlinked`).
+- **`done` (rule 3: no new check; inside check 6, which already reads the step's diff):** a step whose diff touches an
+  entry's anchors (its check's file, its `file:` links) and not `workflow.md` is refused with the one command that
+  confirms or updates it. Entries unconfirmed past `CONFIRM_DAYS` are listed as notes, never a refusal (as before).
+- **What MAP6's modules held that `carte` cannot generate** is read and given a home, or recorded as not needed, with
+  the reason (their traps and known-false claims, their ask → read entries, their pipes).
+- **Migration:** a `.board/map-added.json`, where one exists, is folded once into `workflow.md`; then the old reader
+  goes, in a commit of its own. This closes the owner's question about hand-added entries.
+- **Tests:** add refuses an entry with no check, a secret, or no link; confirm records a date; an old date is listed;
+  `done`'s diff check refuses an anchored file changed without `workflow.md`; the migration moves every entry; each
+  fails without its change.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
