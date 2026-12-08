@@ -135,6 +135,24 @@ _PRODUCT = re.compile(r"\b(?:Node|Next|Nuxt|Vue|Three|Chart|Express|Ember|Backbo
 _MEDIA = re.compile(r"`[^`\n]+\.(?:wav|mp3|ogg|m4a|flac|mp4|webm|png|jpe?g|gif|svg|webp)`", re.I)
 
 
+
+def plain_notes(p):
+    """P3.1c (CL9b's, restored; DESIGN-PRINCIPLES §9): what in a post's first words is for agents, not for him: errors.
+    A name he used himself (the title, his quoted words), a link's target, a product name and a picture or a sound to
+    open are not."""
+    out = []
+    lead = re.split(r"(?m)^#{1,4} ", str(p.get("body") or ""), maxsplit=1)[0]
+    lead = re.sub(r"(?ms)^\s*```mermaid.*?^\s*```\s*$", "", lead)
+    his = " ".join([str(p.get("title") or "")] + [str(a.get("quote") or "") for a in _posts._as_list(p.get("asked"))
+                                                  if isinstance(a, dict)]).lower()
+    for k, t in (("verdict", str(p.get("verdict") or "")), ("lead", lead)):
+        t = re.sub(r"!\[[^\]]*\]\([^)]*\)|\]\([^)]*\)|https?://\S+", " ", _PRODUCT.sub(" ", _MEDIA.sub(" ", t)))
+        hit = [h for h in dict.fromkeys(_TECH.findall(t)) if h.strip("`").strip().lower() not in his]
+        if hit:
+            out.append("%s: he reads this first, and it names %s: say what that does for him in plain words, the name "
+                       "goes under a heading of the body" % (k, ", ".join(hit)[:120]))
+    return out
+
 def _mirror_path():
     mp = (K("CONFIG").get("mirror") or {}).get("path")
     return os.environ.get("KIT_MIRROR") or (os.path.join(K("ROOT"), mp) if mp else os.path.join(os.path.dirname(K("ROOT")), "board-mirror"))
