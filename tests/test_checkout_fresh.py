@@ -21,7 +21,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_handoff import ROOT, kit  # noqa: E402
 
-WEB_VARS = ("CLAUDE_CODE_REMOTE", "KIT_REMOTE", "AGY_REMOTE", "CLAUDE_CODE_SESSION_ID", "KIT_SESSION_ID")
+WEB_VARS = ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_REMOTE", "AGY_REMOTE", "CLAUDE_CODE_SESSION_ID", "KIT_SESSION_ID")
 
 
 def git(d, *a, env=None):
@@ -184,7 +184,11 @@ class CheckoutFresh(unittest.TestCase):
         Path(self.d, "a.txt").write_text("unsaved\n")
         r = subprocess.run([sys.executable, "-I", os.path.join(self.d, ".kit", "kit.py"), "resume", "--role", "part",
                             "--session", "resume-1"], capture_output=True, text=True, cwd=self.d, env=env, timeout=120)
-        self.assertTrue(r.stdout.startswith("CHECKOUT: branch main is behind: 1 newer commit"), r.stdout[:400])
+        # P3.2c: resume only reads: no fetch, no move; its first line says this session has not fetched and names `start`
+        self.assertTrue(r.stdout.startswith("CHECKOUT: this session has not fetched origin yet"), r.stdout[:400])
+        self.assertIn("kit.py start", r.stdout.splitlines()[0])
+        self.assertEqual(self.head(), newest)
+        self.assertEqual(Path(self.d, "a.txt").read_text(), "unsaved\n")
 
 
 if __name__ == "__main__":
