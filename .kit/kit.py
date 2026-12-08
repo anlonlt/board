@@ -113,6 +113,7 @@ from kitcore import board_store as _board_store  # noqa: E402
 from kitcore import welcome as _welcome  # noqa: E402
 from kitcore import review as _review  # noqa: E402
 from kitcore import landing as _landing_core  # noqa: E402
+from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
 BRANCH = _common.BRANCH
@@ -11836,53 +11837,13 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "TaskUpdate in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its "
                    "relaunch line (`kit.py launch <post> --continue`), within the device cap, without asking; only a step that "
                    "waits on the owner waits for his answer (CL17).")
-    return resume_fit("\n".join(out) + "\n")
+    return "\n".join(out) + "\n"
 
 
-# ---------------------------------------------------------------- DY1: resume fits its budget by itself
-# The owner, 2026-12-04: "they use real data, but they don't actually work with real data, otherwise it would dynamically
-# adjust always without turning red". LR1's bar stays where it is (never raised); as the board grows, resume folds its
-# least useful lines first, section by section, until it fits: a step's detail lines, then goals and history pointers,
-# then long lines cut short, then each item down to its id. An item (a step, a question, a red suite, a comment) is never
-# dropped: each open step and question stays named, so a board whose open items alone pass the bar prints them all.
-# signal: LR1's bar (tests/test_lr1_lean_resume.py I3, R18): the fold aims under it, so the measured largest resume a
-# session worked from (RESUME_MAX_BYTES) is never reached as the board grows
-RESUME_BYTES = 20000                                  # LR1's bar (tests/test_lr1_lean_resume.py I3), R18
-RESUME_FOLD_NOTE = ("(folded to fit %d bytes: the details are a command away: `kit.py train <train>` a train whole, "
-                    "`kit.py post <post>` a step, `kit.py queue` the queue)")
-# least useful first; a section not named here comes before the last three
-_FOLD_ORDER = ("## This device", "## The owner's decisions", "## The queue", "## Attached board", "## Train ",
-               "## Open questions", "## Red on main", "## The owner's unanswered comments")
-_ITEM = re.compile(r"^(?:- |\d+\. |\[repo )")
-
-
-def _fold_rank(head):
-    for i, p in enumerate(_FOLD_ORDER):
-        if head.startswith(p) or head.startswith("#" + p):
-            return i
-    return len(_FOLD_ORDER) - 3.5
-
-
-def _fold_item(line, width):
-    """An item line cut to `width` characters, never inside a `code` span (a post id) and never losing one: the spans
-    past the cut follow it. Width 0: the line up to its first span, then its other spans alone (no prose); its first
-    60 characters when it names none."""
-    spans = [m for m in re.finditer(r"`[^`]+`", line)]
-    if not spans:
-        cut = width or 60
-        return line if len(line) <= cut else line[:cut].rstrip() + "…"
-    if width and len(line) <= max(width, spans[0].end()):
-        return line
-    cut = max(width, spans[0].end()) if width else spans[0].end()
-    while any(m.start() < cut < m.end() for m in spans):
-        cut = next(m.end() for m in spans if m.start() < cut < m.end())
-    rest = [m.group(0) for m in spans if m.start() >= cut]
-    return line[:cut].rstrip() + ("…" if cut < len(line) else "") + ("".join(" " + x for x in rest))
-
-
+# ---------------------------------------------------------------- DY1: every open step stays named
 def unnamed_open_steps(posts, shown):
     """DY1: the open steps the trains' cap (RED-LR1-3) leaves out of `shown`, named by post id in one line: the cap keeps
-    the trains part from growing, this keeps every open step named; resume_fit folds the rest around it."""
+    the trains part from growing, this keeps every open step named."""
     hidden = []
     for pid, p in sorted((posts or {}).items(), key=lambda kv: (str(kv[1].get("train") or "") if isinstance(kv[1], dict) else "", kv[0])):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("train") or "").strip():
@@ -11890,70 +11851,6 @@ def unnamed_open_steps(posts, shown):
         if (_state.post_state(p) not in ("done", "closed") or review_due(p)) and "`%s`" % pid not in shown:
             hidden.append(pid)
     return ["", "- open steps not shown above (%d): %s" % (len(hidden), " ".join("`%s`" % x for x in hidden))] if hidden else []
-
-
-def resume_fit(text, budget=None):
-    """DY1: `text` folded until it fits `budget` bytes (RESUME_BYTES), least useful lines first; items never dropped."""
-    budget = RESUME_BYTES if budget is None else int(budget)
-    size = lambda ls: len(("\n".join(ls) + "\n").encode("utf-8"))  # noqa: E731
-    lines = text.rstrip("\n").split("\n")
-    if size(lines) <= budget:
-        return text
-    note = RESUME_FOLD_NOTE % budget
-    room = budget - len(note.encode("utf-8")) - 2
-    # sections: [head index, end index) by "##"/"###" headings; the text before the first and after the last stays whole
-    heads = [i for i, ln in enumerate(lines) if ln.startswith("## ") or ln.startswith("### ")]
-    if not heads:
-        return text
-    tail = len(lines)
-    while tail > heads[-1] + 1 and not lines[tail - 1].startswith(("- ", "  ")) and not _ITEM.match(lines[tail - 1]):
-        tail -= 1                                      # the closing paragraph after the last section is kept as it is
-    spans = [(h, (heads[k + 1] if k + 1 < len(heads) else tail)) for k, h in enumerate(heads)]
-    order = sorted(range(len(spans)), key=lambda k: (_fold_rank(lines[spans[k][0]]), -k))
-    body = {k: lines[a + 1:b] for k, (a, b) in enumerate(spans)}
-
-    def stage_repeats(ls):                             # what a step's detail says twice: a second checkpoint, no checklist
-        out, seen = [], False
-        for ln in ls:
-            if not ln.startswith("  "):
-                seen = False
-            elif ln.startswith("  no checklist"):
-                continue
-            elif "checkpoint `" in ln:
-                if seen:
-                    continue
-                seen = True
-            out.append(ln)
-        return out
-
-    def stage_history(ls):                             # the done steps' pointer (`kit.py train <t>` gives it)
-        return [ln for ln in ls if not ln.startswith("- history (")]
-
-    def stage_detail(ls):                              # a step's indented detail lines
-        return [ln for ln in ls if not ln.startswith("  ")]
-
-    def stage_goals(ls):
-        return [ln for ln in ls if not ln.startswith("goal: ")]
-
-    def stage_cut(width):
-        return lambda ls: [_fold_item(ln, width) if _ITEM.match(ln) else
-                           (ln[:width].rstrip() + "…" if len(ln) > width else ln) for ln in ls]
-
-    def stage_ids(ls):
-        return [_fold_item(ln, 0) for ln in ls if _ITEM.match(ln) or not ln.strip()]
-
-    def whole():
-        out = lines[:spans[0][0]]
-        for k, (a, _) in enumerate(spans):
-            out += [lines[a]] + body[k]
-        return out + lines[tail:]
-
-    for stage in (stage_repeats, stage_history, stage_detail, stage_goals, stage_cut(140), stage_cut(90), stage_ids):
-        for k in order:
-            body[k] = stage(body[k])
-            if size(whole()) <= room:
-                return "\n".join(whole() + ["", note]) + "\n"
-    return "\n".join(whole() + ["", note]) + "\n"
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -14026,6 +13923,36 @@ def hook_limits_line():
             "`kit.py loop <post>` alone only reads." % n)
 
 
+def resume_brief(m, role, post=None, db_path=None):
+    """P3.2: the baton, under kitcore.resume.BRIEF_BYTES: a part's task, train goal, modules, principles and audit; the
+    orchestrator's questions, the owner's unanswered comments, steps ready to land, held or blocked steps. Reads only."""
+    posts, comments = _load_board_docs(m, db_path=db_path)
+    posts = posts or {}
+    if role == "part":
+        pid = _my_post(posts, post)
+        if not pid or not isinstance(posts.get(pid), dict):
+            return "No post found for this session: `kit.py resume --brief --role part --post <your post id>`.\n"
+        p = posts[pid]
+        rec = train_record(posts, str(p.get("train") or "")) or {}
+        files = _step_file_set(p)
+        keys = {_kit_copy_key(f) for f in files}
+        try:
+            from kitcore import blueprint
+            mods = [r["path"] for r in blueprint.module_index(ROOT) if _kit_copy_key(r["path"]) in keys]
+        except Exception:  # noqa: BLE001 - no carte here: the brief says none
+            mods = []
+        try:
+            pr = _principle_lines("part", train=p.get("train"), files=sorted(files))
+        except Exception as e:  # noqa: BLE001 - said, never hidden
+            pr = ["the principles could not be read: %s" % e]
+        return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr)
+    try:
+        ready = [x["post"] for x in landing_steps(posts, git=False) if x.get("ready")]
+    except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash
+        ready = []
+    return _resume_core.orchestrator(posts, open_comments=_open_of(comments or {}, empty=False), ready=ready)
+
+
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in ROLES:
@@ -14748,6 +14675,9 @@ def main(argv=None):
     s.add_argument("--role", choices=list(ROLES), default=None, help="what that role needs, nothing else (CL32)")
     s.add_argument("--post", default=None, help="--role part|review: the step's post (default: this branch's)")
     s.add_argument("--full", action="store_true", help="the whole resume, not only what changed since this session's last one (M5)")
+    s.add_argument("--brief", action="store_true", help="P3.2: the baton only (at most 3,000 bytes): a part's brief, or the "
+                   "orchestrator's questions, the owner's comments, steps ready to land, held or blocked steps")
+    s.add_argument("--section", default=None, help="P3.2: one ## section of the whole resume (its heading's start)")
     s.add_argument("--redo", action="store_true", help="LS2: first, this week's redo by cause (resume no longer opens with it; "
                    "a repeat of a counted cause is said just in time)")
     s.add_argument("--check", action="store_true", help="RA1: check what resume's trains say against git (each step's own "
@@ -14922,6 +14852,9 @@ def main(argv=None):
         lines, _ = checkout_fresh() if a.again and _rule("checkout_refetch") else checkout_fresh_once(session=sess)
         if lines:
             print("\n".join(lines))
+        return 0
+    if a.cmd == "resume" and getattr(a, "brief", False):   # P3.2: the baton reads only: no fetch, no stale gate
+        print(resume_brief(mirror_dir(a), a.role or "orchestrator", post=a.post, db_path=a.db), end="")
         return 0
     if a.cmd == "resume" and not getattr(a, "db", None):
         # CL53: before anything else, this checkout is on the newest code (or the first line says why not)
@@ -15496,6 +15429,15 @@ def main(argv=None):
         sess = a.session or (os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
                              if os.environ.get("KIT_ROLE") == "orchestrator" else None)
         dsess = sess or a.session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID")
+        if getattr(a, "section", None):              # P3.2: one section of the whole resume, never a delta
+            try:
+                txt = (resume_role(m, a.role, post=a.post, db_path=a.db, cli=a.cli, session=sess) if a.role else
+                       resume(m, db_path=a.db, cli=a.cli, session=sess))
+            except PartStop as e:
+                print("STOP: %s" % e)
+                return 4
+            print(_resume_core.full(txt, a.section), end="")
+            return 0
         delta = resume_delta(m, role=a.role, session=dsess, db_path=a.db, cli=a.cli, full=a.full)
         if delta is not None:
             print(delta, end="")

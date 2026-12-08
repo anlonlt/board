@@ -212,7 +212,7 @@ Kind: move | change
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
+| P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
@@ -1090,6 +1090,29 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **Templates:** line 1 no longer says "run resume"; the brief arrives by itself.
 - **Tests:** rewrite `test_lr1_lean_resume`/`test_red_lr1_lean_resume_3` as one test: brief ≤ 3,000 bytes on the
   fixture board, and every status in it equals `state.status`. Delete `test_ms1::test_I5_the_resume_bar`.
+- **Delivered (2026-12-08, Claude Code, `web`):**
+  - `kit/kitcore/resume.py` (new, 104 lines): `brief` as `orchestrator(posts, open_comments, ready)` and
+    `part(pid, post, train_goal, modules, principles)`, ≤ `BRIEF_BYTES` = 3,000 by construction (5 items a section,
+    the rest counted with the command that shows them; lines cut at 100 characters, the id first), every status
+    `state.status`; `full(text, section)`. `kit.py resume --brief [--role part --post P]` prints it and reads only
+    (no fetch, no stale gate); `kit.py resume --section <heading>` prints one section of the whole resume.
+  - The part's brief arrives by itself: `stage_gate.py` injects it at the first `UserPromptSubmit`/`PreInvocation`,
+    before the Stage 1 line (P2.2's design; `BRIEF_TIMEOUT_S` 12, measured 0.47 s).
+  - Deleted: `resume_fit`, the folding (`_fold_item`, `_fold_rank`, `_FOLD_ORDER`, `RESUME_FOLD_NOTE`) and
+    `RESUME_BYTES`; `resume()` returns its text whole. `RESUME_MAX_BYTES` stays (measured; lr1, cu1 R18 and ms1 I8
+    read it).
+  - Tests: new `tests/test_resume_brief.py` (8: the size and `state.status` test on a 240-post fixture and on 2,000
+    posts, blocked_by, the part brief, `full`, the folding gone, the hook, a folder board; collection fails without
+    the change). Deleted `test_red_lr1_lean_resume_3.py`, `test_ms1::test_I5_the_resume_bar…`, and DY1's
+    `ResumeFits` (it tested the folding). `test_lr1_lean_resume` is kept whole (34 pass): its tests are on train
+    autoclose and the trains view, which stay; only its size bars were the plan's target, and they still hold.
+  - Ledger 33 entries, 0 errors; done checks, status functions, hook rows unchanged; limits audit 24 refusals
+    before and after.
+  - **Open, for the owner:**
+    1. Templates line 1 still says "run resume". A part's `resume --role part` also takes its step branch
+       (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
+       those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.
+    2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`

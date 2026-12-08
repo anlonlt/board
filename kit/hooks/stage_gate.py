@@ -4,7 +4,7 @@
   SessionStart: the project's lines (the board rule, the trunk, the memory, where things stand: `kit.py resume`), the
       say-it-once rule as guidance, and the clone made fresh (`landing.py setup`, `kit.py fresh`).
   UserPromptSubmit (Claude) / PreInvocation (agy): once a session is known to be a part (KIT_POST, its launch prompt,
-      its branch: `task_sync.part_post`), its Stage 1 brief, once. A web part has no KIT_POST and its prompt does not
+      its branch: `task_sync.part_post`), its brief (`kit.py resume --brief`, P3.2) and its Stage 1 line, once. A web part has no KIT_POST and its prompt does not
       exist yet at SessionStart, so the brief waits for it.
   PreToolUse: Stage 1 is a hard block. A part's write to a project file (Edit, Write, NotebookEdit, a Bash command that
       writes one) is refused until its post has `audit.at`, put there by `kit.py audit <post> --save`: the `rg` hits of
@@ -425,8 +425,27 @@ def session_start(data):
     return "\n".join(out)
 
 
+# measured: (P3.2, 2026-12-08) five `kit.py resume --brief --role part` on the kit's own board took 0.46 to 0.47 s, the
+# orchestrator's 0.33 s; 12 s stays inside this event's 20 s in kit/hook.py's table
+BRIEF_TIMEOUT_S = 12
+
+
+def part_brief(root, pid):
+    """P3.2: the part's baton (`kit.py resume --brief --role part`), or "" when it cannot be read (the Stage 1 line says
+    the rest)."""
+    kit = os.path.join(root, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return ""
+    try:
+        r = subprocess.run([sys.executable, "-I", kit, "resume", "--brief", "--role", "part", "--post", pid],
+                           capture_output=True, text=True, timeout=BRIEF_TIMEOUT_S, cwd=root)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def prompt(data, root):
-    """UserPromptSubmit / PreInvocation: a part's Stage 1 brief, once a session."""
+    """UserPromptSubmit / PreInvocation: a part's brief (P3.2) and its Stage 1 line, once a session."""
     path = state_path(root, data)
     st = _load(path)
     if st.get("briefed"):
@@ -436,7 +455,9 @@ def prompt(data, root):
     if pid:
         st["briefed"] = pid
     _save(path, st)
-    return brief(pid) if pid else ""
+    if not pid:
+        return ""
+    return "\n\n".join(x for x in (part_brief(root, pid), brief(pid)) if x)
 
 
 def _resp_text(data):

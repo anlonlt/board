@@ -1,0 +1,104 @@
+"""kitcore.resume: the baton (P3.2): brief(role, post) under BRIEF_BYTES, one fact a line, every status from state."""
+import re
+
+from kitcore import state as _state
+
+# signal: the owner's answer to q-resume-s-size-bar (CLEANUP-PLAN P3.2, 2026-12-07): a brief of at most 3,000 bytes with
+# no folding; the detail is one command away (`kit.py resume --section <heading>`), so the brief only names
+BRIEF_BYTES = 3000
+SHOWN = 5          # items a section names; the rest are counted and one command away (no folding: nothing is cut later)
+WIDTH = 100        # characters a line keeps (an id in backticks first, so a cut never loses it)
+PRINCIPLES = 10    # the principle lines a part sees until P4.1 (`_principle_lines`)
+
+
+def _cut(text, width=WIDTH):
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= width else t[:width - 1].rstrip() + "…"
+
+
+def _steps(posts):
+    for pid, p in sorted((posts or {}).items()):
+        if isinstance(p, dict) and not pid.startswith("_") and not p.get("removed"):
+            yield pid, p
+
+
+def _section(head, items, more):
+    out = ["## %s (%d)" % (head, len(items))]
+    out += items[:SHOWN] or ["- none"]
+    if len(items) > SHOWN:
+        out.append("- %d more: %s" % (len(items) - SHOWN, more))
+    return out
+
+
+def _blocked_by(p, posts):
+    """The prerequisites `blocked_by` names that are not complete yet (a name no post has holds nothing, as in r8)."""
+    out, raw = [], p.get("blocked_by") or ""
+    for b in re.split(r"[,\s]+", " ".join(map(str, raw)) if isinstance(raw, list) else str(raw)):
+        q = (posts or {}).get(b) or next((v for v in (posts or {}).values() if isinstance(v, dict) and b
+                                          and str(v.get("part") or "").strip().lower() == b.lower()), None)
+        if b and isinstance(q, dict) and not _state.is_closed(q):
+            out.append(b)
+    return out
+
+
+def step_line(pid, p, extra=""):
+    """`- `<id>` <state.status> · <title>`: the status is always state's word, never the raw text."""
+    return _cut("- `%s` %s · %s%s" % (pid, _state.status(p), p.get("title") or p.get("part") or pid, extra), WIDTH)
+
+
+def orchestrator(posts, open_comments=(), ready=()):
+    """The orchestrator's brief: questions waiting on the owner, his unanswered comments, steps ready to land, held or
+    blocked steps."""
+    qs = [step_line(pid, p) for pid, p in _steps(posts) if _state.post_state(p) == "you"]
+    cs = ["- " + _cut(c, WIDTH - 2) for c in open_comments]
+    rd = [step_line(pid, posts[pid]) for pid in ready if isinstance((posts or {}).get(pid), dict)]
+    hb = []
+    for pid, p in _steps(posts):
+        if _state.is_closed(p) or _state.post_state(p) == "you":
+            continue
+        bl = _blocked_by(p, posts)
+        if _state.status(p) == _state.Status.HELD or bl:
+            hb.append(step_line(pid, p, (" · waits on " + ", ".join(bl)) if bl else ""))
+    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)"]
+    out += _section("Questions waiting on the owner", qs, "`kit.py resume --role orchestrator --section \"Open questions\"`")
+    out += _section("The owner's unanswered comments", cs, "`kit.py open`")
+    out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
+    out += _section("Held or blocked", hb, "`kit.py queue`")
+    return "\n".join(out) + "\n"
+
+
+def part(pid, p, train_goal="", modules=(), principles=()):
+    """A part's brief: its task, its train's goal, the modules it owns (carte), the principles, its audit's status."""
+    p = p if isinstance(p, dict) else {}
+    a = p.get("audit") if isinstance(p.get("audit"), dict) else {}
+    out = [_cut("# Brief: part %s, post `%s`, train `%s`, status %s" % (
+        p.get("part") or pid, pid, p.get("train") or "-", _state.status(p)), WIDTH + 40)]
+    out.append("task: " + _cut(p.get("task") or p.get("title") or "(none: read your post)", 400))
+    out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
+    out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
+    pr = [ln for ln in principles if str(ln).strip() and not str(ln).startswith("#")][:PRINCIPLES]
+    out += ["principles:"] + ["- " + _cut(str(ln).lstrip("- "), WIDTH) for ln in pr] if pr else ["principles: (none)"]
+    if str(a.get("at") or "").strip():
+        out.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))
+    else:
+        out.append("audit: not saved: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'`, then `--save`" % pid)
+    out.append("detail: `python3 -I .kit/kit.py resume --role part --post %s`" % pid)
+    return "\n".join(out) + "\n"
+
+
+def full(text, section=None):
+    """The whole resume `text`, or its `## <section>` block (a heading that starts with `section`, case ignored)."""
+    if not section:
+        return text
+    want = str(section).strip().lower().lstrip("#").strip()
+    lines, out, on = text.split("\n"), [], False
+    for ln in lines:
+        if ln.startswith("#"):
+            head = ln.lstrip("#").strip().lower()
+            if on and ln.startswith("## "):
+                break
+            if ln.startswith("## ") and head.startswith(want):
+                on = True
+        if on:
+            out.append(ln)
+    return ("\n".join(out).rstrip("\n") + "\n") if out else "No section starts with %r.\n" % section

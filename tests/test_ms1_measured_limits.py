@@ -201,17 +201,6 @@ class I4Guesses(unittest.TestCase):
 
 
 class I5ResumeBar(unittest.TestCase):
-    def test_I5_the_resume_bar_is_a_named_measured_limit_and_the_tests_read_it(self):
-        rep = la.audit(ROOT)
-        bar = [x for x in rep["limits"] if x["name"] == "RESUME_MAX_BYTES"]
-        self.assertEqual(len(bar), 1, "scripts/kit.py names RESUME_MAX_BYTES")
-        self.assertTrue(bar[0]["ok"] and bar[0]["tag"] == "measured", bar[0])
-        self.assertIn("usage ledger", bar[0]["source"])
-        with open(os.path.join(ROOT, "tests", "test_lr1_lean_resume.py")) as fh:
-            lr1 = fh.read()
-        self.assertGreaterEqual(lr1.count("kit.RESUME_MAX_BYTES"), 3)
-        self.assertNotRegex(lr1, r"assertLess\(len\(out\), 20000")
-
     def test_stress_I5_a_test_that_restates_a_limit_s_number_is_refused(self):
         limits = [{"kind": "const", "name": "RESUME_MAX_BYTES", "value": 22008, "ok": True},
                   {"kind": "const", "name": "MAX_LOG", "value": 10000, "ok": True}]

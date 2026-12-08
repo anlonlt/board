@@ -10,7 +10,6 @@ import argparse
 import importlib.util
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -34,7 +33,6 @@ def load_kit():
 
 kit = load_kit()
 MEM = os.path.join(ROOT, ".board", "memory")
-BAR = 20000                                            # LR1's bar, never raised (tests/test_lr1_lean_resume.py I3)
 NO_DB = os.path.join(tempfile.gettempdir(), "dy1-no-such-board.db")   # read the folder's files, never this repo's board
 
 
@@ -42,125 +40,6 @@ def tmpdir(test, prefix="dy1-"):
     d = tempfile.mkdtemp(prefix=prefix)
     test.addCleanup(shutil.rmtree, d, True)
     return d
-
-
-def live_board(test):
-    """The live board's posts and comments, from its git copy (origin/board-mirror)."""
-    d = tmpdir(test)
-    r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
-    if r.returncode != 0:
-        test.skipTest("no git copy of the board here (origin/board-mirror)")
-    subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
-    return kit._load_board_docs(d, db_path=NO_DB)
-
-
-def grown(test, posts, comments, times, new_trains=False):
-    """A folder holding the board `times` over: each post copied under a new id (in its own train, or in a new train per
-    copy), each comment copied onto its post's copy."""
-    d = tmpdir(test)
-    for coll in ("posts", "comments"):
-        os.makedirs(os.path.join(d, "board", coll))
-    put = lambda coll, i, doc: json.dump(doc, open(os.path.join(d, "board", coll, i + ".json"), "w"))  # noqa: E731
-    for k in range(times):
-        sfx = "" if k == 0 else "-g%d" % k
-        for pid, p in posts.items():
-            if not isinstance(p, dict):
-                continue
-            if k == 0:
-                put("posts", pid, p)
-                continue
-            if pid.startswith("_") and not (pid.startswith("_train-") and new_trains):
-                continue
-            q = dict(p)
-            if new_trains and q.get("train"):
-                q["train"] = "%s%s" % (q["train"], sfx)
-            if q.get("part"):
-                q["part"] = "%s%s" % (q["part"], sfx.upper())
-            put("posts", "_train-%s" % q["train"] if pid.startswith("_train-") else pid + sfx, q)
-        for cid, c in comments.items():
-            if isinstance(c, dict):
-                put("comments", cid + sfx, dict(c, post_id=str(c.get("post_id") or "") + (sfx if c.get("post_id") in posts else "")))
-    return d
-
-
-def resume_of(d, budget=None):
-    with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")), \
-            mock.patch.object(kit, "NAMED_DB", NO_DB), \
-            mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
-            mock.patch.object(kit, "RESUME_BYTES", BAR if budget is None else budget):
-        return kit.resume(d, alive=set())
-
-
-SPAN = re.compile(r"`([^`]+)`")
-
-
-def named(text):
-    """Every post id the text names (in a `code` span)."""
-    return set(SPAN.findall(text))
-
-
-def open_items(d):
-    """What resume must name, read from the posts themselves (not from a resume): each open step of a train and each
-    open question."""
-    posts, _ = kit._load_board_docs(d, db_path=NO_DB)
-    out = set()
-    for pid, p in posts.items():
-        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed"):
-            continue                                       # a removed post is no open work
-        st = kit._state.post_state(p)
-        if p.get("train") and st not in ("done", "closed"):
-            out.add(pid)
-        elif p.get("kind") == "question" and st == "you":
-            out.add(pid)
-    return out
-
-
-class ResumeFits(unittest.TestCase):
-    """I1, I5: resume fits its bar by itself as the live board grows; no open step or question is ever dropped."""
-
-    def check_fits(self, d):
-        whole = resume_of(d, budget=10 ** 9)               # nothing folded
-        out = resume_of(d)
-        self.assertLess(len(out.encode("utf-8")), BAR, "resume of a grown board: %d bytes" % len(out.encode("utf-8")))
-        must = open_items(d)
-        self.assertTrue(must)
-        self.assertEqual(sorted(must - named(out)), [], "an open step or question is not named")
-        return whole, out
-
-    def test_I1_the_live_board_three_times_over_prints_under_the_bar_with_every_open_step_and_question(self):
-        posts, comments = live_board(self)
-        d = grown(self, posts, comments, 3)
-        whole, out = self.check_fits(d)
-        self.assertGreater(len(whole), BAR, "the grown board must really pass the bar unfolded")
-        self.assertTrue([p for p in open_items(d) if p.startswith("q-")], "the live board has open questions")
-        self.assertIn("folded to fit", out)
-
-    def test_stress_I1_three_times_the_trains_each_copy_a_train_of_its_own(self):
-        posts, comments = live_board(self)
-        self.check_fits(grown(self, posts, comments, 3, new_trains=True))
-
-    def test_stress_I1_the_live_board_as_it_is_and_doubled_fit_and_a_small_board_is_never_folded(self):
-        posts, comments = live_board(self)
-        for t in (1, 2):
-            self.check_fits(grown(self, posts, comments, t))
-        small = "# Resume\n\n## Train x (0/1 done)\n- [ ] X1 `x1-a` a step\n"
-        self.assertEqual(kit.resume_fit(small), small)
-
-    def test_I5_outside_open_items_alone_past_the_bar_are_all_still_named(self):
-        """[outside] no fold can bring this under the bar without dropping an open step: none is dropped."""
-        posts, comments = live_board(self)
-        d = grown(self, posts, comments, 12, new_trains=True)
-        whole = resume_of(d, budget=10 ** 9)
-        out = resume_of(d)
-        self.assertEqual(sorted(open_items(d) - named(out)), [])
-        self.assertLess(len(out), len(whole), "the fold still shrinks it as far as it can")
-
-    def test_stress_I5_a_fold_never_cuts_inside_an_id(self):
-        line = "- [~] AB1 `ab1-a-very-long-post-id-that-goes-on-and-on-and-on-past-sixty-characters-x` " + "word " * 80
-        text = "# R\n\n## Train t (0/1 done)\ngoal: g\n" + "\n".join([line] * 300) + "\n"
-        out = kit.resume_fit(text, budget=2000)
-        self.assertIn("folded to fit", out)
-        self.assertEqual(out.count("`ab1-a-very-long-post-id-that-goes-on-and-on-and-on-past-sixty-characters-x`"), 300)
 
 
 class LedgerRefuses(unittest.TestCase):
