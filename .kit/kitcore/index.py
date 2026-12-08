@@ -335,6 +335,7 @@ COMMANDS = [
     ("read the code", "kit.py carte [--root DIR] [--external]", "P3.3: generated module index (one line per module: docstring line 1 + public names) from kit/kitcore/, kit/board/, kit/hooks/ with no line cap; for non-Python consumer projects, delegates to kitcore.map_scan"),
     ("tests", "run_all_tests.py --keep-going [words] | --list | --clean [--yes] [--older H]", "the kit's tests a change touches, every one past any failure, each suite in its own temp folder that fails it if anything is left there (CL52); never a full run: --all, a bare --fresh, a run without --keep-going and one that would start every suite are refused (TS1) / the folders past test runs left in the temp folder: a dry run, --yes removes them"),
     ("index", "kit.py commands [word|all]", "the topics / the commands a word finds / every one"),
+    ("index", "kit.py job | track | tracks | item | blueprint | playbook | inspect | inspected | backup", "P3.7 glossary names, each the same command as step, train, trains, sub, carte, ledger, review, reviewed, save"),
 ]
 
 

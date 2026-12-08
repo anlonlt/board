@@ -269,6 +269,7 @@ class TheCheck(Repo):
         os.makedirs(os.path.join(self.d, "scripts"))
         for f in ("kit.py", "test_guard.py"):                       # kit's ROOT: this repo (a test run needs its guard)
             shutil.copy(str(ROOT / ("scripts" if f == "kit.py" else "kit") / f), os.path.join(self.d, "scripts", f))
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(self.d, "kit", "kitcore"))   # P3.4b: kit.py's modules, where it looks
         r = subprocess.run([sys.executable, "-I", os.path.join(self.d, "scripts", "kit.py"), "resume", "--check", "--db", board],
                            cwd=self.d, capture_output=True, text=True, env=dict(os.environ, KIT_TEST="1"))
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -313,7 +314,9 @@ class IntentReadOnTheStepsBranch(Repo):
         self.branch("s1")
         self.code("mine.py", "S1: code before the intent", "2026-01-01T01:10:00Z", branch="s1")
         self.merge("s1", LATER)
-        self.assertEqual(len(self.late(self.post())), 1)
+        # P2.2 (18469d1b1): the intent's date is no longer judged; code before the audit is refused by stage_gate
+        # (tests/test_stage_gate.py) and done's check 2. What this case protects now: no late-code error from the intent.
+        self.assertEqual(self.late(self.post()), [])
 
 
 class LiveBoard(unittest.TestCase):

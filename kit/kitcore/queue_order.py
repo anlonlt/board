@@ -190,6 +190,13 @@ def _q_cmd_known(script, sub, root=None):
                     src = fh.read()
             except OSError:
                 return True
+            if script == "kit.py":                      # P3.4b: kit.py's parsers live in kitcore/cli.py
+                for cli in (os.path.join(root, home, "kitcore", "cli.py"), os.path.join(root, "kit", "kitcore", "cli.py"),
+                            os.path.join(root, ".kit", "kitcore", "cli.py")):
+                    if os.path.isfile(cli):
+                        with open(cli, encoding="utf-8", errors="replace") as fh:
+                            src += "\n" + fh.read()
+                        break
             if "add_parser(" in src:                    # IA1: a parser script: only its parsers and choices are commands
                 q = r"[\"']%s[\"']" % re.escape(sub)
                 return re.search(r"add_parser\(\s*" + q, src) is not None or \
