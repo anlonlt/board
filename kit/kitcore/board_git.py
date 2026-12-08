@@ -814,6 +814,15 @@ def leader_turn(m=None, posts=None, session=None, push=True, renew_after_min=10,
     return dict(leader_release(m, push=push), action="released")
 
 
+def artifact_scope_refusal():
+    """P1.4 Case 6: the Artifact scope refusal `artifact_here` would raise, as text ("" when there is none)."""
+    try:
+        artifact_here()
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
 def artifact_here():
     """CL51 / R5 / Local-leader precedence: the Artifact is Claude Code web's alone (PLATFORM_RULES['artifact_steps']),
     AND is paused while a local orchestrator leads and a local part runs (CL82, the owner's "updated only when no more

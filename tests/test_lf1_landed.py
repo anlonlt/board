@@ -125,11 +125,14 @@ class I5BothOnMain(unittest.TestCase):
             except OSError:
                 pass
         self.assertEqual(marked, [])
-        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "map", "--check",
-                            "test-runner", "hooks-guards", "map", "board-store"], capture_output=True, text=True,
-                           cwd=ROOT, timeout=300)
+        # P3.3 retired `kit.py map --check` for the carte: it still builds, and every added entry keeps its check (P3.3c)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "carte"], capture_output=True,
+                           text=True, cwd=ROOT, timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout[-1500:] + r.stderr[-800:])
-        self.assertRegex(r.stdout, r"(\d+) of \1 anchors resolve")
+        self.assertIn("kitcore", r.stdout)
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import carte_entries
+        self.assertEqual(carte_entries.validate(carte_entries.load(ROOT)), [])
 
 if __name__ == "__main__":
     unittest.main()

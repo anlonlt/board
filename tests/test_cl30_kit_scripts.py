@@ -66,7 +66,7 @@ def project(artifact=True):
     (p / ".kit").mkdir()
     cfg = {"project": "P", "board_url": "http://127.0.0.1:8765", "kit": {"runtime": "local"}}
     if artifact:
-        cfg["kit"]["artifact"] = {"url": ART, "prefix": ""}
+        cfg["kit"]["artifact"] = {"url": ART, "prefix": "", "primary": "p"}   # P1.4 Case 6: no prefix needs the primary repo
     (p / ".kit" / "config.json").write_text(json.dumps(cfg))
     return p
 
@@ -158,7 +158,7 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
         self.art = self.p / ".kit" / "run" / "artifact"
 
     def kit_env(self):
-        env = dict(os.environ, KIT_ARTIFACT_DIR=str(self.art), KIT_ARTIFACT_URL=ART, KIT_ARTIFACT_PREFIX="")
+        env = dict(os.environ, KIT_ARTIFACT_DIR=str(self.art), KIT_ARTIFACT_URL=ART, KIT_ARTIFACT_PREFIX="repos/board/")   # P1.4 Case 6: scoped
         env.pop("KIT_STALE_OK", None)
         return env
 
@@ -176,6 +176,15 @@ class Gap3FreshCopyAndSentChanges(unittest.TestCase):
                            capture_output=True, text=True, env=self.kit_env(), timeout=60)
         self.assertEqual(r.returncode, 3)
         self.assertIn("60 min", r.stdout + r.stderr)
+
+    def test_a_board_out_of_this_repos_scope_is_said_not_a_traceback(self):
+        """P1.4 Case 6's refusal reaches the person as its own words and exit 2, never as a Python traceback."""
+        env = dict(self.kit_env(), KIT_ARTIFACT_PREFIX="")
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--config",
+                            str(self.p / ".kit" / "config.json"), "resume"], capture_output=True, text=True, env=env, timeout=60)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("REFUSED", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
     def test_a_fresh_copy_passes_the_gate(self):
         k = load("kit_cl30_g3", ROOT / "scripts" / "kit.py")

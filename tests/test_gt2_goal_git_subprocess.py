@@ -237,8 +237,9 @@ class I6Goal(unittest.TestCase):
             log = subprocess.run(["git", "-C", c, "log", "--format=%H %s", "-n", "400", head], check=True,
                                  capture_output=True, text=True).stdout
             self.assertGreater(len(log.splitlines()), 1, log)    # its real history, not one commit a test made
-            body = subprocess.run(["git", "-C", c, "cat-file", "-p", head + ":scripts/kit.py"], check=True,
-                                  capture_output=True, text=True).stdout
+            # P3.4/P3.4b moved goal_test into kit/kitcore/goal_audit.py; a trunk from before the move has it in kit.py
+            body = "".join(subprocess.run(["git", "-C", c, "cat-file", "-p", head + ":" + f], capture_output=True,
+                                          text=True).stdout for f in ("kit/kitcore/goal_audit.py", "scripts/kit.py"))
             self.assertIn("def goal_test(", body)
 
     def test_stress_I6_goal_tests_own_probe_counts_it_on_this_repo(self):

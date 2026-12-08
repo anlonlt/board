@@ -126,6 +126,8 @@ def main(argv=None):
     if a.cmd in _config_sync.STALE_GATED and not getattr(a, "db", None):   # --db: a named database, not the Artifact's copy
         # CL91: what the session's reads saved goes into the local copy first; then, if this copy was not read lately,
         # the one board read to make (filtered, bounded, to files), and this command again
+        if _board_git.artifact_scope_refusal():          # P1.4 Case 6: the scope refusal, in its own words, never a traceback
+            return print(_board_git.artifact_scope_refusal(), file=sys.stderr) or 2
         if _board_git.artifact_here() and _artifact._read_files():
             with contextlib.suppress(_config_sync.Conflict, OSError, ValueError, urllib.error.URLError):
                 _artifact.artifact_ingest()
