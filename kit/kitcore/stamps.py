@@ -20,6 +20,7 @@ _DEF = re.compile(r"^\+\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)\s*[(:]", r
 
 
 def _git(root, *a):
+    # signal: local git log and cherry (no network) over one step's commits; the number only cuts a hung git
     return common.git(*a, cwd=root, timeout=120)
 
 

@@ -254,6 +254,7 @@ def ancestor(comm_name):
 def _single_branch_clone(repo_root=None):
     """True when this checkout fetches one branch only (`git clone --single-branch`, what cloud agents make)."""
     try:
+        # signal: a local git config read (no network) that answers at once; the number only cuts a hung git
         r = common.git("config", "--get-all", "remote.origin.fetch", cwd=repo_root or common.root(), timeout=10)
     except Exception:
         return False
@@ -356,6 +357,7 @@ def caps(platform=None, probe_local_board=True):
     if probe_local_board:
         try:
             u = re.match(r"https?://([^/:]+):?(\d*)", _local_board_url())
+            # signal: a probe of the board port on this machine: a live server accepts at once, so no answer reads as no board
             with socket.create_connection((u.group(1), int(u.group(2) or 80)), timeout=0.2):
                 out["local_board"] = True
         except (OSError, ValueError, AttributeError):

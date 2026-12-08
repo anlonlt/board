@@ -301,6 +301,7 @@ def request(url, path, body=None, token=None, method=None, actor=None):
         headers=hdr,
         method=method,
     )
+    # signal: a call to the board server on this machine, which answers at once when up; the number only cuts a hung socket
     with urllib.request.urlopen(req, timeout=15) as res:
         return json.load(res)
 
@@ -314,6 +315,7 @@ def write(cmd, coll, doc_id, data, env=None, repo_root=None):
     try:
         res = subprocess.run(
             [sys.executable, "-I", cli, cmd, coll, doc_id, "--data", json.dumps(data, ensure_ascii=False)],
+            # signal: board_cli.py writes one doc to the local board; a hung write is cut and this function returns False
             capture_output=True, text=True, timeout=20, cwd=r, env=dict(os.environ, **(env or {})),
         )
         return res.returncode == 0

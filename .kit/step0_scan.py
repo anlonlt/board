@@ -482,6 +482,7 @@ def running_cli():
     pid = os.getppid()
     for _ in range(12):
         try:
+            # signal: ps on this machine answers at once; the number only cuts a hung ps
             out = subprocess.run(["ps", "-o", "ppid=,comm=", "-p", str(pid)], capture_output=True, text=True, timeout=3).stdout.split(None, 1)
         except (OSError, subprocess.SubprocessError):
             return None
@@ -951,6 +952,7 @@ def _arch_git(target, *args):
                 sys.path.insert(0, base)
             break
     from kitcore import common as _kc
+    # signal: a local git query (no network) of the scanned repo; the number only cuts a hung git
     r = _kc.git(*args, cwd=target, timeout=30)
     return r.stdout if r.returncode == 0 else ""
 
@@ -1002,6 +1004,7 @@ def _read_repo_files(target, ref=None):
     return files
 
 
+# signal: step 0 reads the repo's recent git log; the number only sets the window the report names in its heading
 def _git_history_stats(target, days=30, ref=None):
     """Return (total_commits, {path: commits}, {path: (added, deleted, commits)}) from git log."""
     rev = ref or "HEAD"
@@ -1069,6 +1072,7 @@ def _seed_module_owners(primary_files):
     return out
 
 
+# signal: the same window as _git_history_stats, named in the report's heading
 def scan_architecture(target_dir, days=30, ref=None):
     """P5.1 mechanical architecture survey (no model call).
 
@@ -1205,6 +1209,7 @@ def render_architecture_md(arch, project_name="project"):
     out = [
         "# Architecture Survey — %s" % project_name,
         "Files: %d code files · median %s lines · %d commits (%dd window)" % (
+            # signal: the window the scan used, stored in arch; 30 is _git_history_stats' own default, shown when absent
             arch.get("total_code_files", 0), arch.get("median_lines", 0), arch.get("total_commits", 0), arch.get("days", 30)),
     ]
     tp = arch.get("top_problem")
@@ -1217,6 +1222,7 @@ def render_architecture_md(arch, project_name="project"):
     if not arch.get("size_outliers"):
         out.append("- none")
     out.append("")
+    # signal: the window the scan used, stored in arch; 30 is _git_history_stats' own default, shown when absent
     out.append("## Hotspots (%dd)" % arch.get("days", 30))
     for x in (arch.get("hotspots") or [])[:4]:
         out.append("- `%s`: %d commits (%d%%)" % (x["path"], x["commits"], int(x["share"] * 100)))
@@ -1243,6 +1249,7 @@ def render_architecture_md(arch, project_name="project"):
     return "\n".join(out[:40]) + "\n"
 
 
+# signal: the same window as _git_history_stats, named in the report's heading
 def write_architecture_md(target_dir, memory_dir=None, days=30, ref=None):
     """Run scan_architecture() and write `<memory_dir>/architecture.md` (<= 40 lines)."""
     target = os.path.abspath(target_dir)

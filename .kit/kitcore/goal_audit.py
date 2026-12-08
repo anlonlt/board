@@ -488,6 +488,8 @@ def merge_all_note(said, pids, db_path=None):
 
 # ---------------------------------------------------------------- the audit: Stage 1 of a part, before its first code edit (P2.2)
 AUDIT_CLASSES = ("change", "helper", "out")
+# signal: the count of hits is always whole on the post; this only caps the list kept beside it, and the rest
+# stay one `rg` away (the audit's query is on the post)
 AUDIT_KEEP = 400                                   # hits kept on the post; the count is always whole
 
 

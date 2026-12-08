@@ -172,7 +172,8 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
 
     def test_launch_and_adopt_send_nothing_from_a_computer(self):
         src = load_kit().source_text()            # P3.4: kit.py and its pieces
-        for marker in ('out["trains"] = tr is not None\n    if artifact_here():', 'out = {"trains": plan, "written": n}\n    if artifact_here():'):
+        for marker in ('out["trains"] = tr is not None\n    if _board_git.artifact_here():',   # P3.4b: a module call
+                       'out = {"trains": plan, "written": n}\n    if _board_git.artifact_here():'):
             self.assertIn(marker, src)
 
     def test_task_train_hook_asks_no_push_on_a_computer(self):

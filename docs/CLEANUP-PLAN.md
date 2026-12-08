@@ -949,6 +949,8 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). LG1 caught 43 of 43 real loops with several kinds; P2.4 kept only the exact repeat. Restore the other kinds
   (cycles, a refused call retried, a trunk chase) inside `observe.py` as one-line notices, measured again on the
   recorded loops; the part lockout stays removed: the owner chose notices only (2026-12-08), recorded as P2.4's reason.
+  The trunk chase's two limits, `TRUNK_MERGES` and `TRUNK_MINUTES` (sourced by `scripts/measure_limits.py`), go back
+  into `tests/test_ms1_measured_limits.py`'s `HEADLINE`, taken out on 2026-12-08 while they are absent.
 
 #### P2.3b The work-in-progress bound, without the race (audit 2 round 2, R4)
 - Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). P2.3 moved the WIP save from every `wip_minutes` (5) to Stop only, to avoid racing the agent's own commits

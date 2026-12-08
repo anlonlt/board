@@ -6,8 +6,11 @@ from kitcore import state as _state
 # signal: the owner's answer to q-resume-s-size-bar (CLEANUP-PLAN P3.2, 2026-12-07): a brief of at most 3,000 bytes with
 # no folding; the detail is one command away (`kit.py resume --section <heading>`), so the brief only names
 BRIEF_BYTES = 3000
+# signal: the brief's 3,000-byte bar (owner, P3.2) decides; the rest of a section is counted and one command away
 SHOWN = 5          # items a section names; the rest are counted and one command away (no folding: nothing is cut later)
+# signal: the brief's 3,000-byte bar (owner, P3.2) decides; a line's id comes first, so a cut never loses it
 WIDTH = 100        # characters a line keeps (an id in backticks first, so a cut never loses it)
+# signal: the brief's 3,000-byte bar (owner, P3.2) decides; the principles file is one command away (P4.1 routes them)
 PRINCIPLES = 10    # the principle lines a part sees until P4.1 (`_principle_lines`)
 
 

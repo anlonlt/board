@@ -328,6 +328,7 @@ def closing_verdict(data):
 
 # ---------------------------------------------------------------- 5, 6: the orchestrator's lease and start-now gate
 
+# signal: the kit command's own exit decides; the number only stops a call that hangs (a Stop hook must end)
 def _kit(root, *args, timeout=60):
     kit = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(kit):

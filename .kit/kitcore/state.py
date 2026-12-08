@@ -30,6 +30,8 @@ class Status:
 VIEW_STATES = ("you", "running", "default", "done", "later")
 
 # Single stall threshold (minutes), unifying post_fact (120) and _train_lines (previously 30).
+# measured: 2026-12-05, the live board's 21 in-progress posts: the one live part (EM3) wrote 22 min ago, the dead ones
+# 498 to 881 min ago; a session with no list to ask (web, no fresh list_sessions record) is dead past this quiet time
 STALL_MIN = 120
 
 _COMPLETE_RE = re.compile(
@@ -226,6 +228,7 @@ def forget():
     _CACHE.clear()
 
 
+# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 def _git(*a, root=None, timeout=60):
     return common.git(*a, cwd=root or common.root(), timeout=timeout)
 
@@ -284,6 +287,7 @@ def _trunk_reads(kind, root=None):
         if kind == "line":
             return set(_git("rev-list", "--first-parent", "-n", "3000", tip, root=root).stdout.split())
         rows = []   # signal: git's own exit decides; the timeout only stops a log that hangs (0.1 s for 1982 commits)
+        # signal: a local git log (no network) of one branch tip; the number only cuts a hung git
         for ln in _git("log", "--no-merges", "--format=%H%x09%ct%x09%s", tip, root=root, timeout=120).stdout.splitlines():
             sha, ct, subj = (ln.split("\t", 2) + ["", ""])[:3]
             if ct.isdigit():

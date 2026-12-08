@@ -44,6 +44,8 @@ def configure(path):
     f, mi = CONFIG.get("fields", {}), CONFIG.get("mirror", {})
     BRANCH = mi.get("branch", BRANCH)
     STAMPS = tuple([f.get("created", "created_at")] + list(f.get("later_stamps", STAMPS[1:])))
+# signal: a sync re-reads from one hour before its cursor; docs are keyed by id, so a re-read doc replaces itself
+# and the overlap only covers a write stamped late by a clock or a slow request
     OVERLAP = timedelta(hours=mi.get("overlap_hours", 1))
     return CONFIG
 
@@ -146,6 +148,7 @@ def short(s, n):
     return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
 
 
+# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     """Single git subprocess wrapper for kitcore modules."""
     target = cwd if cwd is not None else root()
@@ -153,10 +156,12 @@ def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     return subprocess.run(argv, capture_output=True, text=text, check=check, timeout=timeout, **kw)
 
 
+# signal: the unshallow fetch's own exit decides; the number only stops a fetch that stalls, and the message says so
 def ensure_full_history(repo_root=None, timeout=900):
     """TS1: ensure this clone has full git history (unshallow if shallow).
     Returns '' when full or successfully unshallowed, else an error message."""
     target = repo_root or root()
+    # signal: a local git query (no network) that answers at once in a sound repo; the number only cuts a hung one
     r = git("rev-parse", "--is-shallow-repository", cwd=target, timeout=30)
     if r.returncode != 0 or r.stdout.strip() != "true":
         return ""
@@ -164,6 +169,7 @@ def ensure_full_history(repo_root=None, timeout=900):
         f = git("fetch", "-q", "--unshallow", "origin", cwd=target, timeout=timeout)
     except subprocess.TimeoutExpired:
         return "a shallow clone, and `git fetch --unshallow origin` gave no answer in %d s" % timeout
+    # signal: the same local git query after the unshallow fetch; the number only cuts a hung one
     again = git("rev-parse", "--is-shallow-repository", cwd=target, timeout=30)
     if f.returncode == 0 and again.stdout.strip() == "false":
         return ""

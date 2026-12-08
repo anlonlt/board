@@ -243,6 +243,7 @@ def part_ids(*vals):
 
 def _commits_by_part(root):
     """part id -> {file: commits}: each commit's subject names its step (CL26, M16, ST7...); a bulk commit is skipped."""
+    # signal: one local git log (no network) for the memory joints; the number only cuts a hung git
     r = common.git("log", "--no-merges", "--format=%x00%s", "--name-only", "-5000", cwd=root, timeout=60)
     by = {}
     for block in (r.stdout or "").split("\x00")[1:] if r.returncode == 0 else []:

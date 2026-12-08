@@ -322,6 +322,7 @@ def record(pid, verdict, review_id, commit=None):
         if not sha:
             return {"ok": False, "why": "%s is no commit here (fetch it first)" % commit}
     elif br:
+        # signal: a network fetch of one step branch from origin; the number only cuts a stalled fetch
         common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300)
         sha = common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br).stdout.strip()
     fields = {"review": verdict, "review_id": review_id}

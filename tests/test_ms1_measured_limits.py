@@ -266,7 +266,9 @@ class I7Inline(unittest.TestCase):
 
 
 class I8Goal(unittest.TestCase):
-    HEADLINE = ("RESUME_MAX_BYTES", "DEFAULT_MAX_AGE_MIN", "MESSAGE_CEILING", "TRUNK_MERGES", "TRUNK_MINUTES",
+    # DEFAULT_MAX_AGE_MIN went with kit_brief_guard (P2.2); TRUNK_MERGES/TRUNK_MINUTES with kit_loop (P2.4), and come
+    # back here with P2.4b's trunk-chase notice (docs/CLEANUP-PLAN.md P2.4b)
+    HEADLINE = ("RESUME_MAX_BYTES", "MESSAGE_CEILING",
                 "TRAIN_MAX_STEPS", "TRAIN_MAX_DAYS", "DEFAULT_KIT.orchestrator.context_limit_k",
                 "DEFAULT_KIT.limits.message_chars", "kit.orchestrator.context_limit_k")
 

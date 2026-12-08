@@ -231,9 +231,10 @@ class LiveBoard(TwoCalls):
         posts = live_posts()
         self.assertTrue(posts, "the board's git copy (origin/board-mirror) is not fetched")
         k = tl.load_kit("kit_ln1_live")
-        # a throwaway copy where nothing runs: every open step that can start does
+        # a throwaway copy where nothing runs and nothing is held (a hold is the owner's board state, e.g. the cleanup's
+        # freeze, not the code under test): every open step that can start does
         for q in posts.values():
-            if isinstance(q, dict) and k._state.post_state(q) == "running":
+            if isinstance(q, dict) and (k._state.post_state(q) == "running" or k._queue_order.step_hold(q)):
                 q.update(status="planned")
                 for f in ("session_id", "launched_at", "held"):
                     q.pop(f, None)
