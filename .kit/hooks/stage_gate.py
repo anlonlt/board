@@ -2,7 +2,8 @@
 """A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event.
 
   SessionStart: the project's lines (the board rule, the trunk, the memory, where things stand: `kit.py resume`), the
-      say-it-once rule as guidance, and the clone made fresh (`landing.py setup`, `kit.py fresh`).
+      say-it-once rule as guidance, and the clone made fresh (`landing.py setup`, `kit.py fresh`); P3.4e's tier 1, what
+      the session observes of itself against its platform's profile (session folder's observed.json; a line per mismatch).
   UserPromptSubmit (Claude) / PreInvocation (agy): once a session is known to be a part (KIT_POST, its launch prompt,
       its branch: `task_sync.part_post`), its `kit.py start` (its branch and brief, P3.2b) and its Stage 1 line, once; the orchestrator's `start` (its lease and brief). A web part has no KIT_POST and its prompt does not
       exist yet at SessionStart, so the brief waits for it.
@@ -291,6 +292,19 @@ def decide(data, root=None, read=read_post):
 
 # ---------------------------------------------------------------- the other events
 
+def _probe_lines(data, root):
+    """P3.4e tier 1: what this session observes of itself against its platform's profile, written to its session folder;
+    one line per mismatch, none when the profile holds. Never fails the hook."""
+    from sessions import kitcore
+    probe = kitcore(root, "probe")
+    if probe is None:
+        return []
+    try:
+        return probe.tier1(root, _sid(data), in_hook=True)[1]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def session_start(data):
     """The project's lines (was kit_session_start.py) and the say-it-once rule, as guidance."""
     from sessions import inspect_claude_transcript, session_role
@@ -383,6 +397,7 @@ def session_start(data):
         except (OSError, subprocess.SubprocessError):
             pass
     out[:0] = fresh
+    out += _probe_lines(data, root)
     mdir = memory_dir(data)
     mrel = os.path.relpath(mdir, root)
     if os.path.exists(os.path.join(mdir, "workflow.md")):

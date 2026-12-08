@@ -110,6 +110,24 @@ def board_store(root=None):
     return None
 
 
+def kitcore(root, name):
+    """kitcore.<name> (shipped in .kit/kitcore with every board), found as board_store() finds it; None without one."""
+    for base in (
+        os.path.join(root, ".kit") if root else "",
+        os.path.join(root, "kit") if root else "",
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    ):
+        if base and os.path.isfile(os.path.join(base, "kitcore", name + ".py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            try:
+                import importlib
+                return importlib.import_module("kitcore." + name)
+            except Exception:  # noqa: BLE001
+                return None
+    return None
+
+
 def git(root, *a):
     try:
         return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=15).stdout.strip()
