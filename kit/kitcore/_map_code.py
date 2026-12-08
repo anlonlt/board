@@ -12,7 +12,7 @@ import shutil
 import sys
 import time
 
-# signal: `kit.py map <domain>` renders any domain whole on demand; the overview stops at 60 lines so its first read
+# signal: a domain renders whole on demand (the map command went in P3.3; this scanner serves carte); the overview stops at 60 lines so its first read
 # fits one screen
 MAX_OVERVIEW = 60          # lines: one screen
 # measured: 2026-12-04, 15 of 333 code files here are longer than 1500 lines (git ls-files *.py *.js *.html; p90 589):

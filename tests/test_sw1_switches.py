@@ -335,7 +335,8 @@ import argparse  # noqa: E402
 
 TEXT_GLOBS = ("kit/**/*.md", "kit/**/*.py", "kit/**/*.json", "install.py", "README.md", "AGENTS.md", "scripts/kit.py",
               "scripts/step0_scan.py", "docs/KIT-SCRIPTS.md")
-WORDS = getattr(kit, "REACH_WORDS", set())
+from kitcore import reach as _reach  # noqa: E402  (P3.1e: SW2 restored in kitcore/reach.py)
+WORDS = _reach.REACH_WORDS
 
 
 def parser_commands():
@@ -368,9 +369,9 @@ def parser_commands():
 
 
 def missing_commands(text, cap):
-    """SW2: the scan lives in kit.py (done runs it on a step's diff); the test reads every text with it."""
-    scan = getattr(kit, "named_missing_commands", None)
-    assert scan, "kit.py has no named_missing_commands (SW2)"
+    """SW2: the scan lives in kitcore/reach.py (done runs it on a step's diff, P3.1e); the test reads every text with it."""
+    scan = getattr(_reach, "named_missing_commands", None)
+    assert scan, "kitcore.reach has no named_missing_commands (SW2)"
     return [hit for _, hit in scan(text, cap)]
 
 

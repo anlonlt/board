@@ -219,7 +219,7 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | done (to verify by Antigravity) |
 | P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | todo |
+| P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
 | P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | todo |
 | P3.1h | `land` re-proves a step's own check after the merge | Claude Code | Antigravity | no | todo |
@@ -1201,6 +1201,29 @@ list gets each deleted file, so consumers lose them on `--update`.
   texts (README, AGENTS.md, `docs/`, templates) naming no removed command, `install.py` `DEFAULT_KIT` defaults for
   every config key read, and the capability matrix. Restored from `681f55d00^` inside an existing check; `sw1::I6`
   green.
+- **Delivered (2026-12-08, Claude Code):**
+  - `kitcore/reach.py` (SW2's `check_reach` and its readers, from `681f55d00^`, 600 lines), called in check 6 (the
+    branch's diff; still 8 checks, the metric's `done_checks` still 11). Three rules: (1) a command or action added is in
+    the COMMANDS index, one removed is named by no text, a text the step changed names only real commands; (2) a
+    platform table or hook table changed moves the capability matrix rows and the profiles test; (3) a config key read
+    has its one default in `install.py` DEFAULT_KIT, no second literal default, and no guide names a changed default
+    or a removed mode. SW2's fourth rule, the map anchor, stays with P3.3c's carte check.
+  - Adapted to today's layout: the parser is `kitcore/cli.py` plus the argv commands of `cli_main.py` (`batch`,
+    `usage`), the index `kitcore/index.py`, the tables `kitcore/platform.py` and `launch.py`'s CONFIG_MODES. The static
+    parser reader now knows P3.7's aliases (`playbook`, `blueprint`, `tracks`...), and the expected matrix is read by
+    running the matrix test's module-level statements against that side's own `kitcore.platform` (its `agy_web` and
+    `gemini_tasks` columns are built by loops). Config reads through `landing.kit_cfg()` and `K("CONFIG")` count.
+  - First run on this branch found 3 stale texts: `_map_code.py` named the retired `kit.py map` (reworded); two
+    prose uses of ".kit/kit.py loaded" (`loaded` joins REACH_WORDS). The branch now reaches everything.
+  - Tests: `tests/test_p31e_reach.py` (18: SW2's I1, I2, I4, I5 on a today-layout fixture, the static-parser-vs-live
+    case, `done` carrying the refusals, and this branch clean); without `reach.py` the file does not import, and the
+    `done` case fails with `_done.py` alone reverted. `sw1::I6` green (2 cases, red since P3.1a), its scan read from
+    `kitcore.reach`. SW2's I7 on CL91's history is not ported: that history has no `kitcore/cli.py` to read.
+  - Also fixed here: P3.1c and P3.1d had each added an `err +=` statement, so `cleanup_metrics.done_checks` read 13;
+    both now fold into the existing statements (11 again, `test_p33c_carte_entries` green). F24's `design_breaks`
+    re-proved on the new line (6 of 7 fail).
+  - Scoped, each file alone, pass: p31e_reach, sw1_switches, p31c, p31d, p33c_carte_entries, done_checks, boundaries,
+    kit_pieces, kit_copies_current, platform_matrix. The files that run `done`: the same 6 red as before.
 
 #### P3.1f A landed stamp is the step's own work (audit 2, #7)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). `facts` refuses a landed stamp whose commit carries none of the step branch's own patches (`git cherry`), and a

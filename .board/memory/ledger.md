@@ -60,8 +60,8 @@ theme: literal task not intent
 source: CL76
 design: em5-the-nine-repeated-themes-each-get-a-chec
 design_check: test:tests/test_p31d_check_can_fail.py::CheckCanFail
-design_breaks: sed -i 's/^        else:                                                            # 5: the step.s own check can fail (P3.1d)/        elif False:/' kit/kitcore/_done.py .kit/kitcore/_done.py
-design_proved: P3.1d, 6 of 7 cases fail under it (2026-12-08)
+design_breaks: sed -i 's/= (\[\], \[\]) if sg else check_can_fail(/= ([], []) if True else check_can_fail(/' kit/kitcore/_done.py .kit/kitcore/_done.py
+design_proved: P3.1d/P3.1e, 6 of 7 cases fail under it (2026-12-08)
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): The orchestrator's repeated errors are refusals, not memory lines (M16): a guessed post id, a running step not named in after, a real run overwritten, a promised step never written, a session without source_url, another orchestrator's question, a review finding not acted on
