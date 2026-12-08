@@ -37,7 +37,8 @@ class HookFormat(unittest.TestCase):
         self.assertEqual(set(P.LABEL_ROWS), {"welcome_runtime"})
         self.assertIn("hook_runtime", P.ROW_FROM_CAPS)
         self.assertEqual(P.PLATFORM_RULES["hook_runtime"],
-                         {"web": "web", "cli": "cli", "agy": "agy", "cloud": None, "arena": None, "generic": None})
+                         {"web": "web", "cli": "cli", "agy": "agy", "cloud": None, "arena": None, "generic": None,
+                          "agy_web": None})
 
     def test_a_new_platform_with_claude_hooks_and_no_session_api_gets_the_cli_table(self):
         prof = dict(P.PLATFORM_PROFILES["generic"], hooks=True, hook_format="claude_settings")

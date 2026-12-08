@@ -65,17 +65,17 @@ class Detection(unittest.TestCase):
     def test_I1_antigravity_web_devbox_is_a_cloud_vm_with_its_board_in_git(self):
         env = {"ANTIGRAVITY_AGENT": "1", "HOME": "/home/user/jetski_remote_agents_3p_devbox/451bd9de"}
         with fake_platform(self.kit, env, ancestor=None):
-            self.assertEqual(self.kit._board_git._platform(), "cloud")
+            self.assertEqual(self.kit._board_git._platform(), "agy_web")   # P3.4e: its own profile again
             caps = self.kit._board_git._capabilities()
         self.assertEqual((caps["host"], caps["board_io"], caps["repo_access"], caps["hooks"], caps["leader"]),
                          ("cloud_vm", "git_mirror", "attached_git", False, "worker_only"))
         rules = self.kit._board_git.PLATFORM_RULES
-        self.assertFalse(rules["artifact_steps"]["cloud"])          # no ArtifactData tool there: the board is git's
-        self.assertFalse(rules["stale_gate"]["cloud"])
-        self.assertFalse(rules["device_cap_gate"]["cloud"])          # not the owner's computer
-        self.assertEqual(rules["real_project_run"]["cloud"], "orchestrator")   # one repo: the orchestrator runs it
-        self.assertEqual(rules["launcher"]["cloud"], "self")
-        self.assertIsNone(rules["hook_runtime"]["cloud"])
+        self.assertFalse(rules["artifact_steps"]["agy_web"])          # no ArtifactData tool there: the board is git's
+        self.assertFalse(rules["stale_gate"]["agy_web"])
+        self.assertFalse(rules["device_cap_gate"]["agy_web"])          # not the owner's computer
+        self.assertEqual(rules["real_project_run"]["agy_web"], "orchestrator")   # one repo: the orchestrator runs it
+        self.assertEqual(rules["launcher"]["agy_web"], "self")
+        self.assertIsNone(rules["hook_runtime"]["agy_web"])
 
     def test_stress_I1_an_unknown_runtime_in_a_single_branch_clone_is_a_cloud_vm(self):
         one = os.path.join(self.t, "one")

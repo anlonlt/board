@@ -10,15 +10,14 @@ import socket
 from kitcore import common
 
 # Canonical platforms (P1.2 / § 3.3) + backwards-compatible rows.
-PLATFORMS = ("web", "cli", "agy", "cloud", "arena", "generic")
+PLATFORMS = ("web", "cli", "agy", "cloud", "arena", "generic", "agy_web")
 _PLATFORM_ALIASES = {
     "claude": "cli",
     "claude-cli": "cli",
     "claude-web": "web",
     "lmarena": "arena",
-    "antigravity-web": "cloud",
-    "agy-web": "cloud",
-    "agy_web": "cloud",
+    "antigravity-web": "agy_web",          # P3.4e: Antigravity on the web is its own profile again (R1, § 3.3)
+    "agy-web": "agy_web",
     "cloud_vm": "cloud",
     "default": "generic",
 }
@@ -82,7 +81,19 @@ PLATFORM_PROFILES = {
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
         "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none",
     },
+    # P3.4e: Antigravity on the web (its cloud devbox). host, board_io, repo_access, hooks and leader are R1's, seen by
+    # an Antigravity web session (2026-12-02, 33bba337d). The rest keep `cloud`'s values, today's behaviour there, until
+    # a real run measures them (§ 3.3 guessed `invoke_subagent`): tiers 1 and 2 report any difference, never replace.
+    "agy_web": {
+        "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
+        "hooks": False, "leader": "worker_only",
+        "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none",
+    },
 }
+
+# P3.4e: a runtime's label on a host its own profile does not have: agy's markers on a cloud VM are Antigravity web
+_HOST_VARIANTS = {("agy", "cloud_vm"): "agy_web"}
 
 
 def _cap_row(fn):
@@ -287,11 +298,13 @@ def env_cli():
 def platform_for(label, host):
     if PLATFORM_PROFILES[label]["host"] == host:
         return label
+    if (label, host) in _HOST_VARIANTS:
+        return _HOST_VARIANTS[(label, host)]
     return {"cloud_vm": "cloud", "hosted_chat": "arena"}.get(host, "generic")
 
 
 def detect(explicit=None):
-    """web | cli | agy | cloud | arena | generic: the one answer to 'where does this session run'."""
+    """web | cli | agy | cloud | arena | generic | agy_web: the one answer to 'where does this session run'."""
     p = norm_platform(explicit)
     if p:
         return p

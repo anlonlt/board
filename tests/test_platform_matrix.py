@@ -49,8 +49,10 @@ PLATFORM_FIXTURES = {
     "web": ({"CLAUDE_CODE_REMOTE": "true", "CLAUDE_CODE_REMOTE_SESSION_ID": "cse_web01"}, None),
     "cli": ({"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "cli-sess-01", "KIT_DEVICE": "dev-box"}, "claude"),
     "agy": ({"ANTIGRAVITY_AGENT": "1", "ANTIGRAVITY_CONVERSATION_ID": "agy-conv-01", "KIT_DEVICE": "dev-box"}, "agy"),
-    # PL1: Antigravity Web (a cloud devbox): agy's own markers, on a host that is a cloud VM
-    "cloud": ({"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1"}, None),
+    # PL1: a cloud VM with no runtime the kit knows (Jules, Codex cloud)
+    "cloud": ({"JULES_SESSION_ID": "jules-01"}, None),
+    # P3.4e: Antigravity Web (a cloud devbox): agy's own markers, on a host that is a cloud VM
+    "agy_web": ({"ANTIGRAVITY_AGENT": "1", "AGY_WEB": "1"}, None),
     "arena": ({"KIT_EMBED_PREVIEW": "1"}, None),
     "generic": ({}, None),
 }
@@ -244,6 +246,11 @@ EXPECTED_PLATFORM_RULES = {
         "generic": (["use the board page"], [], ""),
     },
 }
+# P3.4e: Antigravity web (`agy_web`) keeps `cloud`'s values, today's behaviour there, until a real run measures them;
+# only its welcome label is its own name
+for _row in EXPECTED_PLATFORM_RULES.values():
+    _row["agy_web"] = _row["cloud"]
+EXPECTED_PLATFORM_RULES["welcome_runtime"]["agy_web"] = "agy_web"
 
 
 def load_mod(name, path):
@@ -391,7 +398,7 @@ class TableContract(unittest.TestCase):
 
     def test_every_row_declares_every_platform(self):
         expected_platforms = set(self.kit._board_git.PLATFORMS)
-        self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic"})
+        self.assertEqual(expected_platforms, {"web", "cli", "agy", "cloud", "arena", "generic", "agy_web"})
         required_rows = {
             "artifact_steps", "stale_gate", "device_cap_gate", "real_project_run",
             "cards", "launcher", "reply_format", "hook_runtime",
