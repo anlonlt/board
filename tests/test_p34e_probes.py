@@ -263,5 +263,44 @@ class Tier3(unittest.TestCase):
         self.assertLess(body.index("private_wait("), body.index("take_step_branch("))
 
 
+# --------------------------------------------------------------------------- a mismatch is one board post for the owner
+class MismatchPosts(unittest.TestCase):
+    def setUp(self):
+        self.pr = _probe()
+        self.rec = {"platform": "cloud", "mismatches": [
+            {"capability": "hooks", "declared": False, "observed": True},
+            {"capability": "owner_terminal", "declared": False, "observed": True}]}
+
+    def test_one_question_per_platform_and_capability_and_never_twice(self):
+        board, written = {}, []
+
+        def write(cmd, coll, pid, doc):
+            written.append(pid)
+            board[pid] = doc
+            return True
+        with mock.patch.object(self.pr, "_board", return_value=(lambda: dict(board), write)):
+            ids = self.pr.post_mismatches([self.rec, dict(self.rec)])          # the same twice: one post each
+            self.assertEqual(sorted(ids), ["cap-cloud-hooks", "cap-cloud-owner_terminal"])
+            self.assertEqual(self.pr.post_mismatches([self.rec]), [])          # already asked: nothing new
+            board["cap-cloud-hooks"]["status"] = "done"                        # settled by the owner: never reopened
+            self.assertEqual(self.pr.post_mismatches([self.rec]), [])
+        doc = board["cap-cloud-owner_terminal"]
+        self.assertEqual((doc["kind"], doc["column"], doc["status"]), ("question", "question", "open"))
+        self.assertIn("default_option", doc)
+        self.assertIn(doc["default_option"], doc["options"])
+        self.assertIn("declared", doc["body"])
+
+    def test_no_board_means_no_post_and_no_error(self):
+        with mock.patch.object(self.pr, "_board", return_value=None):
+            self.assertEqual(self.pr.post_mismatches([self.rec]), [])
+
+    def test_start_and_probe_post_them(self):
+        src = open(os.path.join(ROOT, "kit", "kitcore", "probe.py"), encoding="utf-8").read()
+        self.assertIn("post_mismatches(", src[src.index("def cli("):])
+        main = open(os.path.join(ROOT, "kit", "kitcore", "cli_main.py"), encoding="utf-8").read()
+        start = main[main.index('if a.cmd == "start":'):main.index('if a.cmd == "resume" and getattr(a, "brief"')]
+        self.assertIn("post_pending(", start)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -319,6 +319,9 @@ def cli(a, root):
         print("- tools recorded: %d (%s)" % (len(rec["tools"].get("names") or []),
                                              "the whole list" if rec["tools"].get("complete") else "part of the list"))
     print("\n".join(mismatch_lines(rec)) or "the profile holds")
+    posted = post_mismatches([rec])
+    if posted:
+        print("posted for the owner: %s" % ", ".join(posted))
     return 0
 
 
@@ -354,3 +357,72 @@ def private_wait(post, pl, cfg=None):
         return ""
     return ("this step is private and %s's privacy is %s: it waits until the owner sets "
             "kit.platform_policy.%s.privacy to \"private\" in .kit/config.json (or runs it on a private platform)" % (pl, pv, pl))
+
+
+# ---------------------------------------------------------------- a mismatch is one board post for the owner
+# signal: a question the owner has not answered in a week is still open on the board; its default only says what holds
+MISMATCH_DEADLINE_DAYS = 7
+
+
+def _board():
+    """(read all posts, write one) through kit.py's board, or None where kit.py's board is not loaded."""
+    try:
+        from kitcore import steps as _steps
+        return (lambda: _steps._all_posts(None)), _steps._board_write
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _mismatch_post(pl, m):
+    from datetime import timedelta
+    keep = "Keep the profile as declared (the observation was wrong here)"
+    return {
+        "title": "%s: its profile says %s is %s, a session observed %s" % (pl, m["capability"], json.dumps(m["declared"]),
+                                                                       json.dumps(m["observed"])),
+        "body": ("P3.4e: a session on `%s` observed `%s` = %s; the platform's profile declares %s. The profile stays "
+                 "as declared until you settle it: the profile was wrong (change its value in kitcore/platform.py), the "
+                 "matrix lacks a value or a capability (add it), or the observation was wrong here."
+                 % (pl, m["capability"], json.dumps(m["observed"]), json.dumps(m["declared"]))),
+        "kind": "question", "column": "question", "status": "open", "from": "kit probe",
+        "options": ["The profile was wrong: change it", "The matrix lacks a value or a capability: add it", keep],
+        "default_option": keep,
+        "deadline": (datetime.now(timezone.utc) + timedelta(days=MISMATCH_DEADLINE_DAYS)).strftime("%Y-%m-%d"),
+        "platform": pl, "capability": m["capability"], "declared": m["declared"], "observed": m["observed"],
+        "created_at": _now(),
+    }
+
+
+def post_mismatches(records):
+    """One question post per (platform, capability) a record contradicts, id `cap-<platform>-<capability>`: never a
+    second while one is open, never again once the owner settled it. Returns the ids written."""
+    if not any(r.get("mismatches") for r in records or []):
+        return []                                         # nothing to say: the board is not even read
+    io = _board()
+    if io is None:
+        return []
+    read, write = io
+    try:
+        have = read() or {}
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for rec in records or []:
+        pl = rec.get("platform")
+        for m in rec.get("mismatches") or []:
+            pid = "cap-%s-%s" % (pl, m["capability"])
+            if pid in have or pid in out:
+                continue
+            try:
+                if write("set", "posts", pid, _mismatch_post(pl, m)):
+                    out.append(pid)
+            except Exception:  # noqa: BLE001
+                continue
+    return out
+
+
+def post_pending(root, session=None):
+    """`kit.py start`: the mismatches this session's tier 1 and this machine's tier 2 found, posted for the owner."""
+    recs = [_read(_probe_path(root))]
+    if session:
+        recs.append(_read(os.path.join(common.session_dir(session, root), "observed.json")))
+    return post_mismatches([r for r in recs if r.get("mismatches")])

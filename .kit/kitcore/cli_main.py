@@ -99,6 +99,8 @@ def main(argv=None):
             return 4
         if lines:
             print("\n".join(lines).rstrip("\n") + "\n")
+        if not a.db:                                       # P3.4e: what tier 1 and tier 2 found, posted for the owner
+            _probe.post_pending(K("ROOT"), session=a.session)
         brief = _resume_cmd.resume_brief(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db)
         print(brief, end="")
         if role == "part" and a.post and not a.db:         # P3.2c: CL87's measure, of what a part reads first now
