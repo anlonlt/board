@@ -219,6 +219,7 @@ Kind: move | change
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
+| P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1569,6 +1570,24 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     `ms1` I8 (27 refusals). Ledger 33 entries, 0 errors; counts unchanged.
   - **Open:** `guide.situation`'s `was_here` still branches on `web`/`cli` (it reads the session id's shape); it should
     ask `spawn`/`message`.
+
+#### P3.4d The P3.4c follow-ups (owner, 2026-12-08)
+- **`hook_format`** (new capability): the hook mechanism a runtime reads, `claude_settings`, `agy_hooks` or `none`.
+  `hook_runtime` (which of `hook.py`'s hook tables a session installs) is derived from it and from `message`; it
+  leaves `LABEL_ROWS`, which keeps only `welcome_runtime`, a display label. `hooks` stays, equal to
+  `hook_format != "none"` (a test holds them together).
+- **Web liveness** (a behaviour change): on a profile whose `child_list` is `session_api`, the "is this part alive"
+  check no longer runs `claude agents --json`, which lists only this container's sessions. It reads what already
+  finds web parts (CL64): the recorded `list_sessions` and the posts' heartbeats. `alive_check` gets the value
+  `session_record` there; `cli` keeps `claude_agents`.
+- **`guide.situation`'s `was_here`** asks `message` (a `session_api` id, or a `local_agents` name), not `web`/`cli`.
+- **Lint (B2, P1.2):** a test refuses any comparison of a detected platform (`_platform()`, `detect()`, or a name
+  bound from one) with a platform's name outside `kitcore/platform.py`. The hits it finds are fixed or listed in a
+  baseline that can only shrink.
+- **Tests first**, each failing without its change. Words: `platform_matrix rule_caps capability_rows pl1 launch
+  resume start guide index board_facts sessions hook install kit_pieces kit_copies boundaries`.
+- **Verify on `cli` and `agy`:** the hooks installed are the same as before; `resume` shows a live part as live; the
+  welcome is said once.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
