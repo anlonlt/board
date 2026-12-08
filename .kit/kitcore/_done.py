@@ -2,7 +2,7 @@
 kitcore.landing, which re-exports every name here; import it through kitcore.landing.
 
 done's checks, in order; each refusal names one command (Appendix B gives the fate of every older check):
-  1. the post exists                       5. the scoped suites of the step's branch, plus `boundaries`, are green
+  1. the post exists                       5. the scoped suites of the step's branch, plus `boundaries`, are green; its check fails once `breaks` is applied
   2. its audit is recorded (`kit.py audit`) 6. no secret in the branch's diff
   3. this clone has the trunk's whole history 7. every piece is done or dropped
   4. the branch contains the trunk, and only its own work   8. the report (the form: verdict, bars, not_checked) is filled, answers his words and leads in plain words (P3.1c)
@@ -149,6 +149,26 @@ def secrets_in_diff(p, root, warn=None):
         carte_entries.sources_in_diff(root, changed, warn)
 
 
+
+def check_can_fail(p, pid, root, timeout=None):
+    """Check 5, after the suites (P3.1d restores CL9's prove_check and CL87's hollow tests): (errors, notes). The post's
+    `check` passes on the step's own branch, fails once `breaks` is applied, and no test it printed passes while proving
+    nothing. A `manual:` check is the review's; a post with no check is said, not refused (Appendix B #3)."""
+    from kitcore import hollow
+    raw_check, raw_breaks = str(p.get("check") or "").strip(), str(p.get("breaks") or "").strip()
+    if not raw_check:
+        return [], ["no check on the post: nothing shows the step can fail (`## check` and `## breaks` in %s)" %
+                    _say("python3 -I .kit/kit.py form %s" % pid)]
+    if not raw_breaks:
+        return ["breaks: missing: how to make `check` fail (a command that plants a fault, `revert`, or `manual: <what "
+                "the review does>`) in %s; a check that cannot fail proves nothing" % _say("python3 -I .kit/kit.py form %s" % pid)], []
+
+    def inspect(work, output):
+        bad = hollow.hollow_tests(hollow.test_results(output), work)
+        return ["check: %s passes but proves nothing (%s): make it call the code it is about" % (k, why)
+                for k, why in sorted(bad.items())]
+    return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect)
+
 def done(pid, db_path=None, root=None):
     K = L.K
     kroot = K("ROOT")
@@ -193,6 +213,10 @@ def done(pid, db_path=None, root=None):
         sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
         if sg:
             err.append(sg)
+        else:                                                            # 5: the step's own check can fail (P3.1d)
+            e_c, n_c = check_can_fail(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
+            err += e_c
+            warn += n_c
     g = _posts()._post_gate()
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded

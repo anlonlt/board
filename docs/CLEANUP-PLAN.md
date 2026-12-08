@@ -218,7 +218,7 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | done (to verify by Antigravity) |
-| P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | todo |
+| P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | todo |
 | P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
 | P3.1g | BG1: the orchestrator's long calls refused in the foreground (owner: refuse again) | Claude Code | Antigravity | no | todo |
@@ -1178,6 +1178,23 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Inside an existing `done` check (rule 3): run the step's `breaks` against its check and refuse when the check still
   passes; CL87's detector of tests that cannot fail, restored from `6d5437cd0^`; F24 re-pointed to it, its own
   `design_breaks` proving it. Tests fail without each part.
+- **Delivered (2026-12-08, Claude Code):**
+  - Inside check 5 (still 8 checks), once the scoped suites pass: `_done.check_can_fail` runs the post's `check` on the
+    step's own branch in a throwaway copy (`posts.prove_check`, which nothing called since P3.1a), applies `breaks`,
+    and refuses "check: still passes after breaks", "check: fails before breaks", "breaks: missing" (when a check is
+    given) or a `breaks` that does not apply. A `manual:` check stays the review's (a note).
+  - CL87 restored as `kitcore/hollow.py` (`test_results`, `hollow_tests`, 165 lines, from `6d5437cd0^`): a test the
+    check printed that passes with a `pass` body, only constant assertions, or nothing of the project touched is
+    refused, read in the step's copy (`prove_check(inspect=...)`). Its result key is `result`, not `status` (B3).
+  - Ledger F24 re-pointed: `+ test:tests/test_p31d_check_can_fail.py::CheckCanFail`, with its `design_check`,
+    `design_breaks` (disables the call in `_done.py`) and `design_proved` (6 of 7 cases fail under it).
+    `ledger check`: 33 entries, 0 errors.
+  - Tests: `tests/test_p31d_check_can_fail.py` (7; 6 fail without the change, the seventh guards the order: nothing
+    runs while the suites are red). Scoped, each file alone, pass: p31d, p31c, done_checks, boundaries, kit_pieces,
+    kit_copies_current, platform_matrix; the files that run `done` or `prove_check`: the same 6 red as before.
+  - **Open point (owner):** a post with no `check` is a note, not a refusal: Appendix B #3 kept only "report filled"
+    of `check_done`, so requiring a check would reverse a recorded decision. Say if a step with no check should be
+    refused.
 
 #### P3.1e SW1/SW2's reach checks at `done` (audit 2, #6)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). Deleted in `681f55d00`; P3.3c brought back only the map part. A change must reach: the commands index, the
