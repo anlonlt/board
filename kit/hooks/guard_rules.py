@@ -643,7 +643,8 @@ def bash_main(data, claude) -> int:
 def secrets():
     """landing.SECRETS: what a save never commits, so `git add` of it is refused here first (P2.1)."""
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for p in (os.path.join(here, "landing.py"), os.path.join(here, "..", "kit", "landing.py")):
+    for p in (os.path.join(here, "kitcore", "landing.py"), os.path.join(here, "..", "kit", "kitcore", "landing.py"),   # P3.1a
+              os.path.join(here, "landing.py"), os.path.join(here, "..", "kit", "landing.py")):
         try:
             src = open(p, encoding="utf-8").read()
         except OSError:

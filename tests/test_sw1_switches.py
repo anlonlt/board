@@ -36,6 +36,12 @@ def load(name, rel):
 led = load("sw1_ledger", "kit/ledger.py")
 
 
+def landing_mod():
+    """P3.1a: the landing is kitcore.landing; kit/landing.py only forwards to it."""
+    from kitcore import landing
+    return landing
+
+
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read()
@@ -121,9 +127,9 @@ class I2RealHold(unittest.TestCase):
         kg = load("sw1_kg", "kit/hooks/guard.py")
         for c in ("git push --no-verify origin main", "git config core.hooksPath /dev/null"):
             self.assertIsNone(kg.verdict(c.split()), c)
-        la = load("sw1_la", "kit/landing.py")
+        la = landing_mod()
         self.assertEqual(la.pre_push(["refs/heads/main abc refs/heads/main def"]), (0, ""))
-        for rel in ("kit/hooks/guard_rules.py", "kit/landing.py"):
+        for rel in ("kit/hooks/guard_rules.py", "kit/landing.py", "kit/kitcore/landing.py", "kit/kitcore/_save.py"):
             self.assertNotIn("keeps unreviewed work off the trunk", read(os.path.join(ROOT, rel)), rel)
         self.assertIn("refuses nothing since 854a059d", la.__doc__)
         self.assertNotIn("it lands after its review)", read(os.path.join(ROOT, "scripts", "kit.py")))
@@ -185,7 +191,7 @@ class I3OneDefault(unittest.TestCase):
 
     def test_stress_I3_no_review_read_names_a_default_of_its_own(self):
         hits = []
-        for f in ["scripts/kit.py", "install.py", "kit/landing.py", "kit/end_session.py"] + sorted(glob.glob(os.path.join(ROOT, "kit", "hooks", "*.py"))):
+        for f in ["scripts/kit.py", "install.py", "kit/landing.py", "kit/kitcore/landing.py", "kit/kitcore/_save.py", "kit/end_session.py"] + sorted(glob.glob(os.path.join(ROOT, "kit", "hooks", "*.py"))):
             path = f if os.path.isabs(f) else os.path.join(ROOT, f)
             for n, line in enumerate(open(path, encoding="utf-8"), 1):
                 if REVIEW_READ.search(line):
@@ -280,9 +286,8 @@ def _probe_wip(mode):
         open(os.path.join(work, "a.txt"), "w").write("a\n")
         g("add", "."), g("commit", "-qm", "a"), g("remote", "add", "origin", bare)
         open(os.path.join(work, "a.txt"), "w").write("changed\n")
-        la = load("sw1_la_wip_%s" % mode, "kit/landing.py")
-        la.ROOT = work
-        with mock.patch.dict(os.environ, {"KIT_POST": "", "KIT_NO_REDO": "1"}):
+        la = landing_mod()
+        with mock.patch.object(la, "ROOT", work), mock.patch.dict(os.environ, {"KIT_POST": "", "KIT_NO_REDO": "1"}):
             rc, txt = la.save()
         pushed = bool(g("ls-remote", "--heads", bare, "refs/heads/wip/feat", cwd=work).stdout.strip())
         local = bool(g("rev-parse", "-q", "--verify", "refs/wip/feat").stdout.strip())
@@ -453,7 +458,8 @@ class I9Goal(unittest.TestCase):
         self.assertFalse({"auto_consultant", "park_tangents"} & set(real.get("autonomy") or {}), real.get("autonomy"))
         self.assertIn(kit.review_mode({"kit": real}), kit.CONFIG_MODES["review.auto"])
         # the kit's own repo runs its installed copies (.kit/): a fix only in the source would sleep here
-        for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/ledger.py", ".kit/ledger.py"),
+        for src, inst in (("scripts/kit.py", ".kit/kit.py"), ("kit/landing.py", ".kit/landing.py"), ("kit/kitcore/landing.py", ".kit/kitcore/landing.py"),
+                          ("kit/kitcore/_save.py", ".kit/kitcore/_save.py"), ("kit/ledger.py", ".kit/ledger.py"),
                           ("kit/end_session.py", ".kit/end_session.py"), ("kit/hooks/task_sync.py", ".kit/hooks/task_sync.py"),
                           ("kit/hooks/guard.py", ".kit/hooks/guard.py"), ("kit/hooks/guard_rules.py", ".kit/hooks/guard_rules.py")):
             a, b = os.path.join(ROOT, src), os.path.join(ROOT, inst)

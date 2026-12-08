@@ -37,6 +37,13 @@ def _load(name, path):
     return mod
 
 
+def _landing():
+    """P3.1a: kit/landing.py forwards to kitcore.landing."""
+    sys.path.insert(0, os.path.join(ROOT, "kit")) if os.path.join(ROOT, "kit") not in sys.path else None
+    from kitcore import landing
+    return landing
+
+
 def main_of(argv):
     """(exit code, what it printed): the runner's main in this process, the device queue and any suite start barred
     (a refusal must come before both)."""
@@ -126,7 +133,7 @@ class I3PastEveryFailure(unittest.TestCase):
 
 class I4CallersSayKeepGoing(unittest.TestCase):
     def test_I4_lands_call_passes_the_gate_and_the_parts_command_says_keep_going(self):
-        la = _load("ts1_landing", os.path.join(ROOT, "kit", "landing.py"))
+        la = _landing()
         cmd = la.suites_cmd(ROOT, "HEAD")
         self.assertIn("--since HEAD", cmd)
         self.assertIn("--keep-going", cmd)
@@ -287,7 +294,7 @@ class I7NeverOnAShallowClone(unittest.TestCase):
         self.assertEqual(self.shallow(), "true")
         self.assertEqual(rat.unshallow(self.clone), "")
         self.assertEqual(self.shallow(), "false")
-        la = _load("ts1_landing7", os.path.join(ROOT, "kit", "landing.py"))
+        la = _landing()
         self.assertEqual(la.unshallow(self.clone), "", "a whole clone: land goes on")
 
     def test_stress_I7_a_shallow_clone_that_cannot_be_made_whole_stops_tests_and_land(self):
@@ -307,7 +314,7 @@ class I7NeverOnAShallowClone(unittest.TestCase):
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("shallow clone is forbidden", r.stdout)
         self.assertNotIn("[PASS]", r.stdout)
-        la = _load("ts1_landing7b", os.path.join(ROOT, "kit", "landing.py"))
+        la = _landing()
         with mock.patch.object(la, "ROOT", self.clone), mock.patch.object(la, "steps", side_effect=AssertionError("read the board")):
             rc, txt = la.land("some-step")
         self.assertEqual(rc, 1)

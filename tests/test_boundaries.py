@@ -15,7 +15,6 @@ ROOT = Path(__file__).resolve().parent.parent
 # while P1..P3 migrate them to kitcore.common.git(). Each later PR shrinks this list.
 B1_GIT_SUBPROCESS_ALLOWLIST = {
     "kit/kitcore/common.py",
-    "kit/landing.py",
     "kit/append_merge.py",
     "kit/end_session.py",
     "kit/git_watch.py",
@@ -129,7 +128,7 @@ class BoundaryLintsTest(unittest.TestCase):
         allow = {
             "kit/kitcore/platform.py",
             "kit/handover.py",
-            "kit/landing.py",
+            "kit/kitcore/_save.py",            # P3.1a: moved from kit/landing.py
             "kit/web_takeover.py",
             "kit/board/board_cli.py",
             "scripts/kit.py",

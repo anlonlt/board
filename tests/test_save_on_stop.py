@@ -37,6 +37,7 @@ class Project(unittest.TestCase):
         git(self.t, "init", "-q", "-b", "work", str(self.p))
         (self.p / ".kit").mkdir()
         (self.p / ".kit" / "landing.py").write_bytes((ROOT / "kit" / "landing.py").read_bytes())
+        __import__("shutil").copytree(ROOT / "kit" / "kitcore", self.p / ".kit" / "kitcore")   # P3.1a: landing.py forwards to it
         (self.p / ".kit" / "config.json").write_text(json.dumps({"kit": {"wip": "push"}}))
         (self.p / ".git" / "info" / "exclude").write_text(".kit/\n")
         (self.p / "a.txt").write_text("0\n")

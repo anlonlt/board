@@ -55,6 +55,7 @@ import fnmatch
 import importlib.util
 import contextlib
 import hashlib
+import io
 import json
 import os
 import re
@@ -111,6 +112,7 @@ from kitcore import state as _state  # noqa: E402
 from kitcore import board_store as _board_store  # noqa: E402
 from kitcore import welcome as _welcome  # noqa: E402
 from kitcore import review as _review  # noqa: E402
+from kitcore import landing as _landing_core  # noqa: E402
 
 CONFIG = {}
 BRANCH = _common.BRANCH
@@ -119,6 +121,7 @@ OVERLAP = _common.OVERLAP
 _common.register_root_getter(lambda: ROOT)
 _common.register_config_getter(lambda: CONFIG)
 _review.register_config_getter(lambda: _kit_config())
+_landing_core.register_hooks(kit_main=lambda: main)
 _review.register_hooks(
     get_post=lambda: _get_post,
     get_comment=lambda: _get_comment,
@@ -11146,14 +11149,15 @@ def _alive_for(cli=None):
 
 
 def _landing(*args):
-    p = os.path.join(ROOT, ".kit", "landing.py")
-    if not os.path.isfile(p):
-        return 1, ".kit/landing.py is missing: `install.py . --update`"
+    """P3.1a: kitcore.landing's main() in this process (was `.kit/landing.py` in a subprocess)."""
+    la = _landing_mod()
+    o, e = io.StringIO(), io.StringIO()
     try:
-        r = subprocess.run([sys.executable, "-I", p] + list(args), capture_output=True, text=True, timeout=2400, cwd=ROOT)
-    except (OSError, subprocess.SubprocessError) as e:
-        return 1, "landing: %s" % e
-    return r.returncode, (r.stdout + r.stderr).strip()
+        with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
+            rc = la.main(list(args))
+    except Exception as ex:                              # said, as the subprocess's crash was
+        return 1, "landing: %s" % ex
+    return rc, (o.getvalue() + e.getvalue()).strip()
 
 
 def step_gate(pid, db_path=None):
@@ -14261,23 +14265,10 @@ def _own_step(branch_post=""):
 
 
 def _landing_mod(need=None):
-    """.kit/landing.py as a module (its secret check), or None. `need`: the first copy that has this function (CL92: an
-    older installed copy is passed over for the kit's own)."""
-    for d in (os.path.join(ROOT, ".kit"), os.path.dirname(os.path.abspath(__file__)), os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kit")):
-        f = os.path.join(d, "landing.py")
-        if os.path.isfile(f):
-            try:
-                import importlib.util
-                spec = importlib.util.spec_from_file_location("kit_landing_mod", f)
-                mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(mod)
-                mod.ROOT = ROOT
-                if need and not hasattr(mod, need):
-                    continue
-                return mod
-            except Exception:
-                return None
-    return None
+    """P3.1a: kitcore.landing, working on this ROOT (it was .kit/landing.py loaded from disk; `need` is kept for its
+    callers: the kit's own copy always has every function)."""
+    _landing_core.ROOT = ROOT
+    return _landing_core
 
 
 def _checkpoint_push(br, la=None):

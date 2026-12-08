@@ -23,10 +23,8 @@ import kit  # noqa: E402
 
 
 def _load_landing():
-    spec = importlib.util.spec_from_file_location("kit_landing_cl85", ROOT / "kit" / "landing.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    from kitcore import landing                  # P3.1a: kit/landing.py forwards to kitcore.landing
+    return landing
 
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -240,7 +238,9 @@ class Land(Repo):
     def setUp(self):
         super().setUp()
         self.la = _load_landing()
-        self.la.ROOT = str(self.d)               # no board here: a red-on-main sighting records nothing
+        p = mock.patch.object(self.la, "ROOT", str(self.d))   # no board here: a red-on-main sighting records nothing
+        p.start()
+        self.addCleanup(p.stop)
         self.base = self.git("rev-parse", "HEAD")
 
     def gate(self, s=None):

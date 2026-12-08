@@ -246,17 +246,17 @@ class I5MergeAll(Land):
 
     def test_stress_I5_land_all_lands_nothing_when_the_note_is_refused(self):
         calls = []
-        saved = (landing._fetch, landing.steps, landing.land, landing.subprocess.run)
+        saved = (landing._fetch, landing.steps, landing.land, landing._kit)   # P3.1a: kit.py is called in process (_kit)
         try:
             landing._fetch = lambda *r: True
             landing.steps = lambda *a: [{"post": "a-step", "held_real_only": True, "held": True},
                                         {"post": "b-step", "ready": True}]
             landing.land = lambda pid: calls.append(("land", pid)) or (0, "land %s: on main" % pid)
 
-            def run(cmd, **k):
+            def run(*cmd, **k):
                 calls.append(("note", cmd[-1]))
-                return subprocess.CompletedProcess(cmd, 0, json.dumps({"noted": [{"post": "a-step", "ok": refused}]}), "")
-            landing.subprocess.run = run
+                return 0, json.dumps({"noted": [{"post": "a-step", "ok": refused}]}), ""
+            landing._kit = run
             refused = False
             rc, txt = landing.land_all("merge everything")
             self.assertEqual(rc, 1)
@@ -268,7 +268,7 @@ class I5MergeAll(Land):
             self.assertEqual([c[1] for c in calls[1:]], ["a-step", "b-step"])
             self.assertEqual(landing.land_all("")[0], 1, "his words are required")
         finally:
-            landing._fetch, landing.steps, landing.land, landing.subprocess.run = saved
+            landing._fetch, landing.steps, landing.land, landing._kit = saved
 
 
 class I7GoalOnTheRealBoard(unittest.TestCase):

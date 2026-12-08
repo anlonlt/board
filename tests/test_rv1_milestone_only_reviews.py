@@ -67,15 +67,14 @@ class Gap4OnePerStep(unittest.TestCase):
 
 
 def _landing_mod():
-    spec = importlib.util.spec_from_file_location("rv1_landing", os.path.join(ROOT, "kit", "landing.py"))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
+    sys.path.insert(0, os.path.join(ROOT, "kit")) if os.path.join(ROOT, "kit") not in sys.path else None
+    from kitcore import landing as m                   # P3.1a: kit/landing.py forwards to kitcore.landing
     return m
 
 
 class Gap3Land(unittest.TestCase):
     def test_gap3_land_never_asks_for_a_second_review(self):
-        src = open(os.path.join(ROOT, "kit", "landing.py")).read()
+        src = open(os.path.join(ROOT, "kit", "kitcore", "landing.py")).read()
         self.assertNotIn("review %s --force", src)
         self.assertNotIn("have it reviewed again", src)
 

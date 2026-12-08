@@ -360,12 +360,15 @@ class GitWritesTheBoard(unittest.TestCase):
         self.assertIn("complete: landed at abc", " ".join(str(c) for c in pr.call_args_list))
 
     def test_stress_I8_land_writes_the_board_after_its_merge_and_end_session_after_a_trunk_push_only(self):
-        ld = self.load("landing")
+        from kitcore import landing as ld                       # P3.1a: kit.py runs in process (_kit), not by subprocess
+        kit_calls = []
+        fake_kit = lambda *a, **k: kit_calls.append(" ".join(a)) or (0, "- S1 `s1`: in progress -> complete: landed at abc\n", "")  # noqa: E731
         with mock.patch.object(ld, "ROOT", self.d), mock.patch.object(ld, "kit_cfg", return_value={"keep_branches": True}), \
-                mock.patch.object(ld, "git", return_value=mock.Mock(returncode=0, stdout="", stderr="")):
+                mock.patch.object(ld, "git", return_value=mock.Mock(returncode=0, stdout="", stderr="")), \
+                mock.patch.object(ld, "_kit", side_effect=fake_kit):
             code, txt = ld._record_land("s1", "s1", "main", "a" * 40)
         self.assertEqual(code, 0)
-        self.assertIn("facts", self.calls())
+        self.assertIn("facts", kit_calls)
         self.assertIn("complete: landed at abc", txt)
         src = open(os.path.join(ROOT, "kit", "end_session.py")).read()
         push_ok = src.index("if tp.returncode == 0:")
