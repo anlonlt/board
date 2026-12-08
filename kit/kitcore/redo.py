@@ -18,6 +18,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -60,8 +61,8 @@ def redo_fault(text):
         return "its own"
     if re.search(REDO_FAULT_RX[0][1], t, re.I):
         return "the kit"
-    k = K("refusal_kind")(t)
-    kinds = {K("BOARD_WRITE_REFUSED"): "another step", **REDO_KIND_FAULT}
+    k = _posts.refusal_kind(t)
+    kinds = {_posts.BOARD_WRITE_REFUSED: "another step", **REDO_KIND_FAULT}
     if k in kinds:
         return kinds[k]
     for fault, rx in REDO_FAULT_RX:
@@ -75,7 +76,7 @@ def redo_kind(text):
     m = _REDO_OWN_LABEL.match(str(text or ""))
     if m:
         return m.group(1).lower()
-    k = K("refusal_kind")(text)
+    k = _posts.refusal_kind(text)
     if k:
         return k
     t = str(text or "").strip().splitlines()[0] if str(text or "").strip() else ""
@@ -208,7 +209,7 @@ def _no_progress(sets):
 def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
     """CL89: `cmd` (done, sync, push) was refused for `pid`: remembered (.kit/run/redo), so the run that passes next
     writes the row. The first refusal's cause is the row's cause; later ones are counted. Never fails its caller."""
-    errs = [str(e) for e in K("_as_list")(errors) if str(e).strip()]
+    errs = [str(e) for e in _posts._as_list(errors) if str(e).strip()]
     if not pid or not errs or _redo_off(root):
         return None
     try:
@@ -307,7 +308,7 @@ def redo_relaunch(pid, post=None, why="", root=None, now=None, db_path=None):
     if not pid or _redo_off(root):
         return None
     try:
-        p = post if isinstance(post, dict) else (K("_get_post")(pid, db_path=db_path) or {})
+        p = post if isinstance(post, dict) else (_posts._get_post(pid, db_path=db_path) or {})
         t = float(now if now is not None else time.time())
         since = _ts_of(p.get("launched_at"))
         why = str(why or "").strip() or "the part's session ended before done"
@@ -423,7 +424,7 @@ def _redo_on_board(post, db_path=None, open_only=False):
     if not post:
         return False
     try:
-        p = K("_get_post")(post, db_path=db_path)
+        p = _posts._get_post(post, db_path=db_path)
     except Exception:  # noqa: BLE001
         return False
     if not p:
@@ -458,7 +459,7 @@ def redo_causes(root=None, since=None, db_path=None, board=False):
 
 def _redo_train(pid, db_path=None):
     try:
-        return str((K("_get_post")(pid, db_path=db_path) or {}).get("train") or "")
+        return str((_posts._get_post(pid, db_path=db_path) or {}).get("train") or "")
     except Exception:  # noqa: BLE001
         return ""
 
@@ -745,7 +746,7 @@ def check_trunk_merged(root=None, check="", warn=None):
         if cmd and not cmd.lower().startswith("manual:"):
             # signal: the check's own exit decides; 900 s only stops a check that hangs (a step's check is one suite
             # or less, and a suite is stopped at 600 s)
-            lim = int((K("_kit_config")().get("kit") or {}).get("check_timeout_s") or 900)
+            lim = int((_posts._kit_config().get("kit") or {}).get("check_timeout_s") or 900)
             try:
                 r = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=lim,
                                    env=dict(os.environ, KIT_BREAKS_COPY="1", PYTHONDONTWRITEBYTECODE="1"))

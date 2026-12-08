@@ -20,7 +20,7 @@ def _all_posts(db_path=None):
     posts, _ = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not posts and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:                                      # a part's worktree (or empty local DB): the board server holds it
-            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
         except Exception as e:  # noqa: BLE001 - kept, never swallowed: resume --role part stops on it
             # CL16: no board server here (a fresh clone, another computer): the board's git copy, if there is one
@@ -36,7 +36,7 @@ def _all_comments(db_path=None):
     _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:
-            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")),
                                "db/comments?limit=5000", token=_config_sync._resolve_board_token(None))
             comments = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
         except Exception as e:  # noqa: BLE001
@@ -78,7 +78,7 @@ def cards(db_path=None, url=None, token=None, now=None):
         if (posts.get(did) or {}).get("rows") == doc.get("rows"):
             continue
         try:
-            _config_sync._board_request(_config_sync._resolve_board_url(url or _kit_config().get("board_url")), "db/posts/" + did, {"data": doc},
+            _config_sync._board_request(_config_sync._resolve_board_url(url or _posts._kit_config().get("board_url")), "db/posts/" + did, {"data": doc},
                            token=token or _config_sync._resolve_board_token(None), method="PUT")
             wrote.append(did)
         except Exception as e:  # noqa: BLE001
@@ -132,7 +132,7 @@ def permission_mode(k=None):
     (bypassPermissions) once the owner has accepted that mode himself (Claude Code records it in his settings as
     skipDangerousModePermissionPrompt; the kit never writes it), else auto. The kit's guard hooks and deny rules still apply in
     bypassPermissions (Claude Code's docs). Claude Code refuses it as root; Claude Code on the web ignores it."""
-    k = k if k is not None else (_kit_config().get("kit") or {})
+    k = k if k is not None else (_posts._kit_config().get("kit") or {})
     m = str(os.environ.get("KIT_CLAUDE_PERMISSION_MODE") or k.get("claude_permission_mode") or "best").strip()
     if m != "best":
         return m.rstrip("!")                   # "auto!": auto, kept by --update
@@ -150,7 +150,7 @@ def permission_mode(k=None):
 def _agy_mode_args(k=None):
     """CLI mode flags when launching agy (reviews, etc.): honors KIT_AGY_MODE / kit.agy_mode, and falls back to
     --dangerously-skip-permissions under full_auto (or best) when the cached probe says --mode auto is unavailable."""
-    k = k if k is not None else (_kit_config().get("kit") or {})
+    k = k if k is not None else (_posts._kit_config().get("kit") or {})
     want = str(os.environ.get("KIT_AGY_MODE") or k.get("agy_mode") or "auto").strip()
     if want in ("skip-permissions", "bypass", "dangerously-skip-permissions"):
         return ["--dangerously-skip-permissions"]
@@ -173,7 +173,7 @@ def _agy_mode_args(k=None):
 
 
 def part_list(pid):
-    return "%s-%s" % (_slug(_kit_config().get("project") or "project"), _slug(pid, 60))
+    return "%s-%s" % (_posts._slug(_posts._kit_config().get("project") or "project"), _posts._slug(pid, 60))
 
 
 # CL77: a part's start message names one command and no file: resume prints the task (the file in git is a subset of
@@ -211,9 +211,9 @@ HOW_HEAD = "## How you work"
 
 
 def _fill_part(tpl, pid, doc):
-    c = _kit_config()
-    orch_doc = _get_post("_orchestrator") or {}
-    sources = _as_list(doc.get("sources"))
+    c = _posts._kit_config()
+    orch_doc = _posts._get_post("_orchestrator") or {}
+    sources = _posts._as_list(doc.get("sources"))
     src = ("\n".join("- comment `%s`: read it with `python3 -I .kit/board_cli.py get comments %s --out-dir /tmp/src`" % (x, x)
                       for x in sources) if sources else
            "(none named: the task is the orchestrator's; ask under your post if it is unclear)")
@@ -224,7 +224,7 @@ def _fill_part(tpl, pid, doc):
             "<ORCH_ID>": _sessions.step_owner(doc, {"_orchestrator": orch_doc})["address"] or "<orchestrator conversationId>",
             # CL38: the session_id a part writes is its real session (a web part: `session_<id>`), worked out by the
             # part's own shell at turn 1; the `<project>-<part>` name only where no session id exists (O54/O55)
-            "<SESSION>": "'\"$(python3 -I .kit/kit.py whoami %s-%s)\"'" % (_slug(c.get("project") or "project"), _slug(str(doc.get("part") or pid), 24))}
+            "<SESSION>": "'\"$(python3 -I .kit/kit.py whoami %s-%s)\"'" % (_posts._slug(c.get("project") or "project"), _posts._slug(str(doc.get("part") or pid), 24))}
     for kk, vv in vals.items():
         tpl = tpl.replace(kk, vv)
     return tpl
@@ -255,11 +255,11 @@ def part_prompt(pid, p, cli=None):
 
 
 def _launch_line(part, rel, model=None, cli=None, post=None):
-    c = _kit_config()
+    c = _posts._kit_config()
     k = c.get("kit") or {}
     lmode = _board_git._rule("launcher", cli)
     mode = permission_mode(k)
-    name = "%s-%s" % (_slug(c.get("project") or "project"), _slug(part, 24))
+    name = "%s-%s" % (_posts._slug(c.get("project") or "project"), _posts._slug(part, 24))
     post = post or (os.path.basename(rel)[:-3] if rel and rel.endswith(".md") else None)
     if lmode == "invoke_subagent":
         agy_model = str(model or ((k.get("roles") or {}).get("part") or {}).get("model") or "inherit")
@@ -275,7 +275,7 @@ def _launch_line(part, rel, model=None, cli=None, post=None):
         return "python3 -I .kit/kit.py launch %s%s" % (post, (" --model %s" % model) if model != "inherit" else "")
     gate = "python3 -I .kit/device.py --gate && " if (_board_git._platform_mod.device_cap_gate(cli) and _device() is not None) else ""
     return "%sCLAUDE_CODE_TASK_LIST_ID= KIT_ROLE=part claude --bg -n %s -w %s --permission-mode %s%s \"%s\"" % (
-        gate, name, _slug(part, 24), mode, (" --model %s" % model) if model != "inherit" else "", _launch_text(rel).replace("`", "\\`"))
+        gate, name, _posts._slug(part, 24), mode, (" --model %s" % model) if model != "inherit" else "", _launch_text(rel).replace("`", "\\`"))
 
 
 def _render_step_prompt(pid, doc, cli=None, path=None):
@@ -290,7 +290,7 @@ def _render_step_prompt(pid, doc, cli=None, path=None):
         first, _, rest = head.partition("\n")
         head = ("%s\n\nRun `python3 -I .kit/kit.py resume --role part --post <POST_ID>`: it prints this and how a part works here. "
                 "If it fails or prints STOP, do not start: do what it says.\n%s" % (first, rest))
-    text = _fill_part(head.rstrip() + "\n", pid, dict(doc, sources=_as_list(doc.get("sources"))))
+    text = _fill_part(head.rstrip() + "\n", pid, dict(doc, sources=_posts._as_list(doc.get("sources"))))
     where = step_where(doc)
     if where and "\n## The task" in text:
         text = text.replace("\n## The task", "\n## Where to work\n%s\n\n## The task" % where, 1)

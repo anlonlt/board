@@ -20,6 +20,7 @@ from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -352,7 +353,7 @@ def _touches(globs, files):
 
 def _attaches_repos():
     """This project works on another repo too (one is attached), or it is the kit's own."""
-    return bool(_doctor._is_kit_source_repo(K("ROOT")) or K("_kit_config")().get("portfolio") or os.path.isdir(os.path.join(K("ROOT"), ".kit", "attached")))
+    return bool(_doctor._is_kit_source_repo(K("ROOT")) or _posts._kit_config().get("portfolio") or os.path.isdir(os.path.join(K("ROOT"), ".kit", "attached")))
 
 
 def lessons_for(role, files=None):

@@ -18,6 +18,7 @@ from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -40,7 +41,7 @@ def merged_branches(root=None, delete=False):
     try:              # a part still at work keeps its branch, even fully merged (it pushes there again)
         busy = {str(p.get("branch")) for p in K("_all_posts")().values() if isinstance(p, dict) and p.get("branch")
                 and not _state.is_closed(_state.parse_status(p).raw)}
-        keep |= busy | {"part-" + K("_slug")(pid, 60) for pid, p in K("_all_posts")().items() if isinstance(p, dict)
+        keep |= busy | {"part-" + _posts._slug(pid, 60) for pid, p in K("_all_posts")().items() if isinstance(p, dict)
                         and not _state.is_closed(_state.parse_status(p).raw) and p.get("branch")}
     except Exception:
         pass
@@ -98,7 +99,7 @@ def my_device():
 def orchestrator_here():
     """This orchestrator's address as a post records it: {orchestrator: its id (whoami), orchestrator_name: the session
     name a CLI SendMessage takes, orchestrator_device}. Empty when no id is known (never a made-up one)."""
-    slug = K("_slug")(K("_kit_config")().get("project") or "project")
+    slug = _posts._slug(_posts._kit_config().get("project") or "project")
     dev = my_device()
     name = "" if dev == "web" else "%s-orchestrator" % slug
     addr = whoami(name)

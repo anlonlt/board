@@ -42,7 +42,7 @@ class DoneBranchArtifact(unittest.TestCase):
     def errs(self, branch):
         p = {"verdict": "ok", "bars": ["1 of 1"], "not_checked": ["nothing left unchecked"],
              "artifacts": ["tests/test_new.py"], "branch": branch}
-        err, _ = kit.check_done(p, root=self.tmp.name)
+        err, _ = kit._posts.check_done(p, root=self.tmp.name)
         return [e for e in err if e.startswith("artifacts:")]
 
     def test_file_on_part_branch_counts(self):

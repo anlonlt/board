@@ -47,9 +47,9 @@ class BehindTheTrunk(unittest.TestCase):
 
     def test_I1_a_behind_the_trunk_refusal_adds_no_ledger_line(self):
         d, m = copy_of_real_memory(self)
-        self.assertEqual(kit.refusal_kind(F99), "branch behind the trunk")
+        self.assertEqual(kit._posts.refusal_kind(F99), "branch behind the trunk")
         before = sorted(e["id"] for e in live(m))
-        r = kit.record_refusal("some-step", F99, root=d)
+        r = kit._posts.record_refusal("some-step", F99, root=d)
         self.assertTrue(r and r.get("checked"), r)
         self.assertEqual(sorted(e["id"] for e in live(m)), before, "the refusal wrote a ledger line")
         for e in live(m):
@@ -63,11 +63,11 @@ class BehindTheTrunk(unittest.TestCase):
         texts = [F99, "the trunk moved since you started and done could not merge it in a throwaway copy (boom)",
                  "merge it first: origin/main is ahead", "your check fails merged with origin/main (exit 2)"]
         for i, t in enumerate(texts * 3):
-            kit.record_refusal("step-%d" % i, t, root=d)
+            kit._posts.record_refusal("step-%d" % i, t, root=d)
         self.assertEqual(len(live(m)), before)
         # the guard is the checked entry, not a silent record_refusal: with it gone the same refusal is logged again
-        led.replace(m, "F47", [e["id"] for e in live(m) if kit.theme_norm(e.get("theme")) == "branch behind the trunk"][0])
-        kit.record_refusal("step-x", F99, root=d)
+        led.replace(m, "F47", [e["id"] for e in live(m) if kit._posts.theme_norm(e.get("theme")) == "branch behind the trunk"][0])
+        kit._posts.record_refusal("step-x", F99, root=d)
         new = [e for e in live(m) if e.get("source") == "step-x"]
         self.assertEqual([(e["theme"], e["enforced_by"]) for e in new], [("branch behind the trunk", "open")],
                          "the theme's entry was archived: its refusal must be counted again")
@@ -77,22 +77,22 @@ class CountedKinds(unittest.TestCase):
     def test_I2_each_kind_done_counts_has_one_live_checked_entry(self):
         by = {}
         for e in live(MEM):
-            by.setdefault(kit.theme_norm(e.get("theme")), []).append(e)
-        self.assertIn("branch behind the trunk", kit.DONE_COUNTED_KINDS)
-        for kind in kit.DONE_COUNTED_KINDS:
-            got = by.get(kit.theme_norm(kind), [])
+            by.setdefault(kit._posts.theme_norm(e.get("theme")), []).append(e)
+        self.assertIn("branch behind the trunk", kit._posts.DONE_COUNTED_KINDS)
+        for kind in kit._posts.DONE_COUNTED_KINDS:
+            got = by.get(kit._posts.theme_norm(kind), [])
             self.assertEqual(len(got), 1, (kind, [e["id"] for e in got]))
-            self.assertTrue(kit.theme_checked(led, MEM, kind), "%s: no live entry names its check" % kind)
+            self.assertTrue(kit._posts.theme_checked(led, MEM, kind), "%s: no live entry names its check" % kind)
             r = led.check_entry(ROOT, got[0], run=False)
             self.assertTrue(r["checks"], kind)
             self.assertNotIn("no longer", r["why"], "%s: %s" % (kind, r["why"]))
 
     def test_stress_I2_other_spellings_of_a_counted_kind_find_the_same_entry(self):
-        for kind in kit.DONE_COUNTED_KINDS:
+        for kind in kit._posts.DONE_COUNTED_KINDS:
             for spelt in (kind.title(), kind.replace(" ", "-") + ".", "  %s  " % kind.upper()):
-                e = kit.theme_checked(led, MEM, spelt)
+                e = kit._posts.theme_checked(led, MEM, spelt)
                 self.assertTrue(e, spelt)
-                self.assertEqual(e["id"], kit.theme_checked(led, MEM, kind)["id"], spelt)
+                self.assertEqual(e["id"], kit._posts.theme_checked(led, MEM, kind)["id"], spelt)
 
 
 class Goal(unittest.TestCase):
@@ -109,7 +109,7 @@ class Goal(unittest.TestCase):
             for i in range(3):
                 for t in (F99, "the post is not on the board yet: its local copy differs",
                           "your branch carries another step: cl1"):
-                    kit.record_refusal("stress-%d" % i, t, root=d)
+                    kit._posts.record_refusal("stress-%d" % i, t, root=d)
         bad = [e["id"] for e in live(m) if e["id"] != "F36" and not led.check_specs(e.get("enforced_by"))]
         self.assertEqual(bad, [], "live entries with no check after the refusals")
 

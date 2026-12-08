@@ -93,7 +93,7 @@ class Detection(unittest.TestCase):
     def test_I1_an_attached_board_goes_back_to_git(self):
         cfg = {"kit": {"artifact": dict(ART)}}
         with fake_platform(self.kit, {"AGY_WEB": "1"}, ancestor=None), \
-                mock.patch.object(self.kit, "_kit_config", return_value=cfg):
+                mock.patch.object(self.kit._posts, "_kit_config", return_value=cfg):
             self.assertEqual(self.kit._board_git.mirror_push_allowed(), (True, ""))
 
     def test_I3_known_platforms_keep_their_rows_and_capabilities(self):
@@ -136,13 +136,13 @@ class Detection(unittest.TestCase):
             self.kit.ROOT = os.path.join(self.t, "not-a-repo")
             self.assertEqual(self.kit._board_git._platform(), "generic")
         cfg = {"kit": {"runtime": "antigravity-web", "artifact": dict(ART)}, "board_url": ART["url"]}
-        with fake_platform(self.kit, {}, ancestor="agy"), mock.patch.object(self.kit, "_kit_config", return_value=cfg):
+        with fake_platform(self.kit, {}, ancestor="agy"), mock.patch.object(self.kit._posts, "_kit_config", return_value=cfg):
             self.assertEqual(self.kit._board_git._platform(), "agy")        # never inferred from config
 
     def test_I5_a_review_on_the_vm_never_pushes_the_board(self):
         cfg = {"kit": {"artifact": dict(ART)}}
         with fake_platform(self.kit, {"AGY_WEB": "1", "KIT_ROLE": "review"}, ancestor=None), \
-                mock.patch.object(self.kit, "_kit_config", return_value=cfg):
+                mock.patch.object(self.kit._posts, "_kit_config", return_value=cfg):
             ok, why = self.kit._board_git.mirror_push_allowed()
         self.assertFalse(ok)
         self.assertIn("review", why)

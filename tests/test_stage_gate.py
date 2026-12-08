@@ -56,7 +56,7 @@ class Audit(unittest.TestCase):
         git(self.root, "commit", "-qm", "init")
         self.writes = []
         for p in (mock.patch.object(kit, "ROOT", self.root),
-                  mock.patch.object(kit, "_get_post", lambda pid, db_path=None: {"title": pid}),
+                  mock.patch.object(kit._posts, "_get_post", lambda pid, db_path=None: {"title": pid}),
                   mock.patch.object(kit, "_board_write", lambda *a, **k: self.writes.append(a) or True)):
             p.start()
             self.addCleanup(p.stop)

@@ -1,5 +1,26 @@
-"""kit.py, piece posts (P3.4 option A): the post format and reviews. Run by kit.py in its own namespace, in the order
-of kit.PIECES; not importable alone."""
+"""kitcore.posts: a post's fields, sections, gate and refusals; the kit config; the pair runs (P3.4b piece 21, from kit.py)"""
+import contextlib
+import glob
+import importlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import urllib.request
+import urllib.parse
+import urllib.error
+from kitcore import artifact as _artifact
+from kitcore import common as _common
+from kitcore import compact as _compact
+from kitcore import config_sync as _config_sync
+from kitcore import form as _form
+from kitcore import memory as _memory
+from kitcore import redo as _redo
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- the post format and reviews (Claude Code CLI)
 DENOM = re.compile(r"\d\s*/\s*\d|\bof\b|\bout of\b|\bper\b|\bvs\.?\b|[<>=\u2264\u2265]")
 
@@ -19,7 +40,7 @@ def _get_post(pid, db_path=None):
             return r["data"]
     except Exception:
         pass
-    posts, _ = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    posts, _ = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
     return posts.get(pid)
 
 
@@ -32,7 +53,7 @@ def _get_comment(cid, db_path=None):
             return r["data"]
     except Exception:
         pass
-    _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    _, comments = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
     return comments.get(cid)
 
 
@@ -42,14 +63,14 @@ def field_text(moment, role="part", train=None):
     if led is None or not hasattr(led, "open_fields"):
         return ""
     try:
-        lines = led.field_lines(led.open_fields(_artifact._resolve_memory_dir(), role, moment=moment, kit_root=ROOT, train=train), ROOT)
+        lines = led.field_lines(led.open_fields(_artifact._resolve_memory_dir(), role, moment=moment, kit_root=K("ROOT"), train=train), K("ROOT"))
     except (OSError, ValueError, KeyError):
         return ""
     return "\n".join(lines).strip()
 
 
 def _post_gate():
-    for d in (os.path.join(ROOT, ".kit"), os.path.join(ROOT, "kit", "board")):
+    for d in (os.path.join(K("ROOT"), ".kit"), os.path.join(K("ROOT"), "kit", "board")):
         p = os.path.join(d, "post_gate.py")
         if os.path.isfile(p):
             spec = importlib.util.spec_from_file_location("kit_post_gate", p)
@@ -70,7 +91,7 @@ def _post_comments(pid, db_path=None):
     except Exception:
         pass
     try:
-        _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+        _, comments = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
     except Exception:
         return {}
     return {i: c for i, c in comments.items() if c.get("post_id") == pid}
@@ -123,11 +144,13 @@ def part_docs(root, part):
     return out
 
 
-def check_body_in_post(p, root=ROOT):
+def check_body_in_post(p, root=None):
     """CL36 (the owner, 2026-11-24: "why sessions are writing out documents and linking them inside posts section by
     section instead of keeping everything in a post?"): a part's result lives in its post body; a body that is mostly
     `docs/X.md \u00a7 Section` embeds of a docs file the part wrote is refused. Embeds of files it did not write (the
     kit's guides, an earlier part's report) stay allowed, and so do posts written before this rule (done is not rerun)."""
+    if root is None:
+        root = K("ROOT")
     body = str(p.get("body") or "")
     hits = EMBED_RE.findall(body)
     if not hits:
@@ -163,8 +186,7 @@ def _on_branch(root, branch, path):
         return False
     for ref in ("origin/" + branch, branch):
         try:
-            r = subprocess.run(["git", "-C", root, "cat-file", "-e", "%s:%s" % (ref, path)],
-                               capture_output=True, timeout=10)
+            r = _common.git("cat-file", "-e", "%s:%s" % (ref, path), cwd=root, timeout=10, text=False)
         except Exception:
             return False
         if r.returncode == 0:
@@ -174,8 +196,10 @@ def _on_branch(root, branch, path):
 
 # measured: 2026-12-04, step post bodies run p50 1843, p90 4246 characters (215 posts on the board; measure_limits.py
 # bodies): the nudge goes to the longest tenth
-def check_done(p, root=ROOT, body_max=4246):
+def check_done(p, root=None, body_max=4246):
     """(errors, warnings) of a post against the kit's post format (.kit/BOARD.md § The post format)."""
+    if root is None:
+        root = K("ROOT")
     err, warn = [], []
     verdict = str(p.get("verdict") or "").strip()
     if not verdict:
@@ -274,10 +298,12 @@ def _part_branch(p):
     return "" if br in ("main", "master") else br
 
 
-def _part_ref(p, root=ROOT):
+def _part_ref(p, root=None):
     """The part's branch tip (origin/<branch>, else <branch>) when `done` runs from another checkout (the orchestrator's
     main): the check then runs on the part's work, never on the checker's tree (owner, 2026-11-30: "a part should never
     have to redo stuff"). None when root is on that branch already, or the post names none."""
+    if root is None:
+        root = K("ROOT")
     br = _part_branch(p)
     if not br:
         return None
@@ -314,10 +340,12 @@ def _copy_board_db(root, dst):
 
 
 @contextlib.contextmanager
-def throwaway_copy(root=ROOT, ref=None):
+def throwaway_copy(root=None, ref=None):
     """A copy of the work as it stands (commits, uncommitted edits and new files): a detached git worktree when root
     is a git checkout with a commit, else a plain directory copy. Removed afterwards; root itself is never touched.
     With `ref`, the copy is that commit alone (the part's branch), without root's own edits."""
+    if root is None:
+        root = K("ROOT")
     import tempfile
     tmp = tempfile.mkdtemp(prefix="kit-breaks-")
     dst = os.path.join(tmp, "work")
@@ -331,7 +359,7 @@ def throwaway_copy(root=ROOT, ref=None):
                 raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip()[-300:])
             diff = b"" if ref else _common.git("diff", "HEAD", "--binary", cwd=root, text=False).stdout
             if diff.strip():
-                r = subprocess.run(["git", "-C", dst, "apply", "--whitespace=nowarn", "-"], input=diff, capture_output=True)
+                r = _common.git("apply", "--whitespace=nowarn", "-", cwd=dst, timeout=None, text=False, input=diff)
                 if r.returncode != 0:
                     raise RuntimeError("could not carry uncommitted edits into the copy: "
                                        + r.stderr.decode("utf-8", "replace").strip()[-300:])
@@ -401,8 +429,7 @@ def _revert_merged_in(work, parent, merge):
     if not code:
         return False, "breaks: revert has nothing to revert (the merge %s changed only tests)" % merge[:12]
     diff = _common.git("diff", "--binary", parent, merge, "--", *code, cwd=work, text=False).stdout
-    r = subprocess.run(["git", "-C", work, "apply", "-R", "--3way", "--whitespace=nowarn", "-"], input=diff,
-                       capture_output=True)
+    r = _common.git("apply", "-R", "--3way", "--whitespace=nowarn", "-", cwd=work, timeout=None, text=False, input=diff)
     if r.returncode != 0:
         return False, "breaks: could not revert the merge's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
     return True, "reverted the change merge %s brought (its tests kept)" % merge[:12]
@@ -428,22 +455,23 @@ def _revert_in(work, root, arg=None):
         return False, ("breaks: revert has nothing to revert (no change but tests since %s): commit the step on its branch, "
                        "or write `revert <base>`" % base[:12])
     diff = _common.git("diff", "--cached", "--binary", base, "--", *code, cwd=work, text=False).stdout
-    r = subprocess.run(["git", "-C", work, "apply", "-R", "--index", "--whitespace=nowarn", "-"], input=diff,
-                       capture_output=True)
+    r = _common.git("apply", "-R", "--index", "--whitespace=nowarn", "-", cwd=work, timeout=None, text=False, input=diff)
     if r.returncode != 0:
         return False, "breaks: could not revert the step's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
     return True, "reverted to %s (its tests kept)" % base[:12]
 
 
 def _head_sha(root=None):
-    r = _common.git("rev-parse", "HEAD", cwd=root or ROOT)
+    r = _common.git("rev-parse", "HEAD", cwd=root or K("ROOT"))
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def start_commit(p, root=ROOT):
+def start_commit(p, root=None):
     """LG3: the commit a step started from, for `breaks: revert` on a branch with no merge commit of its own: the
     `start_commit` its first session recorded (a relaunch never moves it), else the parent of its first commit since it
     was launched; None when neither is an ancestor of HEAD other than HEAD itself (nothing of the step to revert)."""
+    if root is None:
+        root = K("ROOT")
     head = _head_sha(root)
     cands = [str(p.get("start_commit") or "").strip()]
     since = min([x for x in (str(p.get("launched_at") or ""), str(p.get("started_at") or "")) if x] or [""])
@@ -452,19 +480,21 @@ def start_commit(p, root=ROOT):
     for c in cands:
         if not c:
             continue
-        full = _common.git("rev-parse", "-q", "--verify", c + "^{commit}", cwd=root or ROOT).stdout.strip()
-        if full and full != head and _common.git("merge-base", "--is-ancestor", full, "HEAD", cwd=root or ROOT).returncode == 0:
+        full = _common.git("rev-parse", "-q", "--verify", c + "^{commit}", cwd=root or K("ROOT")).stdout.strip()
+        if full and full != head and _common.git("merge-base", "--is-ancestor", full, "HEAD", cwd=root or K("ROOT")).returncode == 0:
             return full
     return None
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
 # and a suite is stopped at 600 s
-def prove_check(p, root=ROOT, timeout=900, runs=None, ref=None):
+def prove_check(p, root=None, timeout=900, runs=None, ref=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
     runs with KIT_TESTS_VERBOSE=1 (test runners print each test's name); `runs` gets its whole output, before breaks
     (`before`) and after (`after`), for intent_coverage."""
+    if root is None:
+        root = K("ROOT")
     err, notes = [], []
     runs = {} if runs is None else runs
     verbose = {"KIT_TESTS_VERBOSE": "1"}
@@ -549,7 +579,7 @@ def pair(pid, answer=None, db_path=None, root=None, timeout=900):
     version, as `breaks: revert` does), saved as A and B in random order under .kit/run/pairs/<post>/, the key aside.
     The brief holds his quoted words and the two pictures, nothing else. `answer` scores the reviewer's pick."""
     import secrets
-    root = root or ROOT
+    root = root or K("ROOT")
     d = os.path.join(root, ".kit", "run", "pairs", _slug(pid, 60))
     key_path = os.path.join(d, "key.json")
     if answer:
@@ -560,7 +590,7 @@ def pair(pid, answer=None, db_path=None, root=None, timeout=900):
             return 1, "no pair for %s yet: run `kit.py pair %s` first" % (pid, pid)
         pick = str(answer).strip().upper()
         ok = pick == key.get("new")
-        key.setdefault("answers", []).append({"pick": pick, "right": ok, "at": _now_z()})
+        key.setdefault("answers", []).append({"pick": pick, "right": ok, "at": K("_now_z")()})
         with open(key_path, "w", encoding="utf-8") as fh:
             json.dump(key, fh)
         if ok:
@@ -604,7 +634,7 @@ def pair(pid, answer=None, db_path=None, root=None, timeout=900):
             with open(os.path.join(d, lab + ".png"), "wb") as fh:
                 fh.write(data)
         with open(key_path, "w", encoding="utf-8") as fh:
-            json.dump({"post": pid, "new": new, "old": old, "made_at": _now_z()}, fh)
+            json.dump({"post": pid, "new": new, "old": old, "made_at": K("_now_z")()}, fh)
     except (OSError, RuntimeError) as e:
         return 1, "pair: no throwaway copy of the work: %s" % e
     finally:
@@ -664,7 +694,7 @@ def theme_checked(led, mdir, kind):
     counts each one with its minutes and tokens."""
     k = theme_norm(kind)
     for e in led.load_entries(mdir):
-        if e.get("status") in ("active", "proposed") and k and theme_norm(e.get("theme")) == k \
+        if _state.row_status(e) in ("active", "proposed") and k and theme_norm(e.get("theme")) == k \
                 and led.check_specs(e.get("enforced_by")):
             return e
     return None
@@ -687,7 +717,7 @@ def record_refusal(pid, text, kind=None, root=None):
         return None
     try:
         # Never let a unit test (temp root or temp artifact/mirror dir) pollute the real repo's .board/memory/ledger.md
-        if root is not None and os.path.realpath(root) != os.path.realpath(ROOT):
+        if root is not None and os.path.realpath(root) != os.path.realpath(K("ROOT")):
             mdir = os.path.join(root, ".board", "memory")
             if not os.path.isdir(mdir):
                 return None

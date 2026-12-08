@@ -22,6 +22,7 @@ from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -35,7 +36,7 @@ def checkout_fresh(root=None, trunk=None, fetch=True, move=True, days=None, now=
     itself only when that loses nothing: clean, on the trunk itself, with no commit of its own (CR-cl53). Returns
     (lines, blocked): `blocked` is True when it stays behind and the session has something to do first."""
     root = root or K("ROOT")
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     trunk = trunk or str(k.get("main_branch") or "main")
     days = STALE_BRANCH_DAYS if days is None else days
     now = now or time.time()
@@ -276,7 +277,7 @@ def _prepare_agy_branch(branch, base, reset=False, take=False):
 
 
 def _github_url():
-    c = K("_kit_config")()
+    c = _posts._kit_config()
     gh = str((c.get("kit") or {}).get("github") or c.get("github") or "")
     if gh:
         return gh if gh.startswith("http") else "https://github.com/%s" % gh
@@ -297,7 +298,7 @@ def _find_attached_post(pid):
         doc = _board_git._read_json(f)
         if isinstance(doc, dict) and isinstance(doc.get("data"), dict) and "id" in doc:
             doc = doc["data"]
-        if isinstance(doc, dict) and _index._repo_id(rid) not in {_index._repo_id(K("_kit_config")().get("project") or "")}:
+        if isinstance(doc, dict) and _index._repo_id(rid) not in {_index._repo_id(_posts._kit_config().get("project") or "")}:
             b = next((x for x in shown if x["id"] == _index._repo_id(rid)), None)
             if b is None:
                 row = next((r for r in _index._attached_rows() if r["id"] == _index._repo_id(rid)), {"id": _index._repo_id(rid), "name": rid, "github": ""})
@@ -326,7 +327,7 @@ def _prompt_branch(clone, pid, g):
         if g("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + trunk).returncode == 0 and (
                 not local or g("merge-base", "--is-ancestor", trunk, "origin/" + trunk).returncode == 0):
             return trunk
-    return "part-%s" % K("_slug")(pid, 60)
+    return "part-%s" % _posts._slug(pid, 60)
 
 
 def _launch_attached(pid, b, post, session_id=None, model=None, web=None, reset=False, cli=None, take=False):
@@ -426,7 +427,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
             inline = {"denied": why[:300], "made": made, "text": _read_text(mine),
                       # O57: the session starts from origin/<branch> when it exists (it may hold earlier work), else the trunk
                       "trunk": branch if has else (trunk.split("/", 1)[-1] if trunk.startswith("origin/") else "main")}
-    pf = os.path.join(clone, ".kit", "run", "launch-post-%s.json" % K("_slug")(pid, 60))
+    pf = os.path.join(clone, ".kit", "run", "launch-post-%s.json" % _posts._slug(pid, 60))
     os.makedirs(os.path.dirname(pf), exist_ok=True)
     me = _github_url().replace("https://github.com/", "")
     _config_sync.write_doc(pf, dict(post, consumers=[c.get("github") or c.get("name") for c in _memory.consumers(post.get("consumers"))] +
@@ -523,7 +524,7 @@ def branch_hint(p, pid, session=None):
                 "- if the step was started before, its work is there: find it (`git fetch origin %s`, another clone, the "
                 "orchestrator) before you write anything; a new step: create it with `git checkout -b %s`" % (br, br), ""]
     cur = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip()
-    mine = cur == br or (K("_slug")(str(p.get("part") or ""), 24) or "\0") in cur.lower()
+    mine = cur == br or (_posts._slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()
     lacks = [x for x in refs if _common.git("merge-base", "--is-ancestor", x, "HEAD", cwd=K("ROOT")).returncode == 1]
     if mine and not lacks:
         return []

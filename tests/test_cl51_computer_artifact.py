@@ -48,13 +48,13 @@ def kit_for_done(post, d):
     for k, v in REPORTED.items():
         post.setdefault(k, v)
     kit = load_kit()
-    kit._get_post = lambda pid, db_path=None: post
+    kit._posts._get_post = lambda pid, db_path=None: post
     kit._form.send_form = lambda pid: []
     kit._board_git.attached_board = lambda: dict(ART)                  # the config names an Artifact, as on CL44's computer
     kit._board_git.artifact_url = lambda: ART["url"]
     kit._memory.check_real_project = lambda p, root=None: []
     kit._redo.check_trunk_merged = lambda *a, **kw: []
-    kit._post_gate = lambda: None
+    kit._posts._post_gate = lambda: None
     kit._board_git._art_dir = lambda: os.path.join(d, "art")
     kit.artifact_push = kit.artifact_pull = kit.artifact_load = no_artifact
     kit._form._mirror_path = lambda: os.path.join(d, "mirror")

@@ -17,6 +17,7 @@ from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
 from kitcore import index as _index
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -81,7 +82,7 @@ def _q_areas(q, areas=None):
     """The areas of the map (M1: `map.areas` globs in .kit/config.json) a step's files fall in; without a map, none
     (the shared files alone decide)."""
     if areas is None:
-        areas = ((K("_kit_config")().get("map") or {}).get("areas") or {}) if os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")) else {}
+        areas = ((_posts._kit_config().get("map") or {}).get("areas") or {}) if os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")) else {}
     out = set()
     for f in _q_paths(q):
         for name, globs in (areas or {}).items():
@@ -202,7 +203,7 @@ def _q_commands(q, root=None):
     for m in QUEUE_CMD.finditer(_q_text(q)):
         if _q_cmd_known(m.group(2), m.group(3), root):
             out.add("%s %s" % (m.group(2), m.group(3)))
-    out.update(str(c).strip() for c in K("_as_list")(q.get("commands")) if str(c).strip())
+    out.update(str(c).strip() for c in _posts._as_list(q.get("commands")) if str(c).strip())
     return out
 
 
@@ -251,7 +252,7 @@ def _q_map(q, modules):
         for s_ in (sh if isinstance(sh, list) else [sh] if isinstance(sh, dict) else []):
             if not isinstance(s_, dict) or not s_.get("name"):
                 continue
-            sg = [g for g in K("_as_list")(s_.get("files")) if isinstance(g, str)]
+            sg = [g for g in _posts._as_list(s_.get("files")) if isinstance(g, str)]
             # a path the step names on it (a bare file name only when the glob names that file, not `*.py`), or an
             # anchor of this module the step names whose file is on it
             on = any(fnmatch.fnmatch(f, g) or ("/" not in f and not re.search(r"[*?\[]", os.path.basename(g)) and
@@ -349,7 +350,7 @@ def queue_facts(posts, areas=None, modules=None):
              and str(q.get("train") or "").strip() and (not _state.is_closed(q)) and _q_is_step(q)}
     modules = queue_modules() if modules is None else modules
     f = {pid: step_facts(pid, q, areas, modules) for pid, q in open_.items()}
-    strict = bool(((K("_kit_config")().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
+    strict = bool(((_posts._kit_config().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
         os.path.join(K("ROOT"), ".kit", "config.json")) else False
     count = {}
     for x in f.values():
@@ -536,7 +537,7 @@ def split_owners(posts, me=""):
     for who, items in (sp.items() if isinstance(sp, dict) else []):
         if me and str(who) == str(me):
             continue
-        for x in K("_as_list")(items):
+        for x in _posts._as_list(items):
             out[str(x).strip().lower()] = str(who)
     return out
 
@@ -605,7 +606,7 @@ def unacted_reviews(posts, comments, landed="", now=None, days=REVIEW_ACT_DAYS):
     for pid, p in (posts or {}).items():
         if isinstance(p, dict) and not str(pid).startswith("_") and not p.get("removed"):
             texts.append(" ".join(str(p.get(f) or "") for f in ("title", "task", "body", "damage", "parent")) +
-                         " " + " ".join(str(x) for x in K("_as_list")(p.get("sources")) + K("_as_list")(p.get("after"))))
+                         " " + " ".join(str(x) for x in _posts._as_list(p.get("sources")) + _posts._as_list(p.get("after"))))
     for cid, c in (comments or {}).items():
         if isinstance(c, dict) and str(c.get("from") or "") == "orchestrator":
             texts.append(str(c.get("text") or "") + " " + str(c.get("acted_on") or ""))
@@ -651,10 +652,10 @@ def acted(review_id, how, db_path=None):
     how = str(how or "").strip()
     if not how:
         return {"ok": False, "error": "acted needs --how \"<what you told whom, or dropped: why>\""}
-    c = (K("_all_comments")(db_path) or {}).get(review_id) or K("_get_comment")(review_id) or {}
+    c = (K("_all_comments")(db_path) or {}).get(review_id) or _posts._get_comment(review_id) or {}
     if not c:
         return {"ok": False, "error": "no review comment %s on this board" % review_id}
-    cid = "acted-%s-%s" % (K("_slug")(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
+    cid = "acted-%s-%s" % (_posts._slug(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
     doc = {"post_id": c.get("post_id"), "from": "orchestrator", "text": "Acted on %s: %s" % (review_id, how),
            "acted_on": review_id, "reply_to": review_id, "created_at": K("_now_z")()}
     ok = K("_board_write")("set", "comments", cid, doc)

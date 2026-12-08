@@ -79,7 +79,7 @@ class I1TaskHookLands(unittest.TestCase):
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP)}), \
                 mock.patch.object(kit, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
-                mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
+                mock.patch.object(kit._posts, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
                 mock.patch.object(kit._board_facts, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
             out = kit._board_facts.step_complete("s1")
         self.assertEqual((landed, out.get("landed"), out.get("landing")), ([("land", "s1")], "land s1: on main", None))
@@ -109,7 +109,7 @@ class I2RealHold(unittest.TestCase):
         p = dict(STEP)
         with mock.patch.object(kit._launch, "landing_steps", return_value=[{"post": "s1", "part": "P1", "branch": "p1", "found": False,
                                                                     "landed": "", "held": False, "ready": True, "why": ""}]), \
-                mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone"})):
+                mock.patch.object(kit._posts, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone"})):
             line = kit._board_facts.land_lines({"s1": p})[0]
         self.assertIn("complete (not a milestone step: no review of its own)", line)
         self.assertNotIn("reviewed", line)
@@ -118,10 +118,10 @@ class I2RealHold(unittest.TestCase):
         self.assertIsNone(self.end_session([{"post": "s1", "held": False, "why": ""}]))
         held = self.end_session([{"post": "s2", "held": True, "why": "its review has not said `continue` (it said redirect)"}])
         self.assertEqual(held[1], "its review has not said `continue` (it said redirect)")
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
             self.assertEqual(kit._board_facts.ready_label(dict(STEP, review="continue")), "reviewed (continue)")
             self.assertEqual(kit._board_facts.ready_label(dict(STEP, review_auto=True)), "complete")
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "off"})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"auto": "off"})):
             self.assertEqual(kit._board_facts.ready_label(dict(STEP)), "complete (reviews are off)")
         # the guard no longer refuses a way round a hook that refuses nothing, and says nothing about it
         kg = load("sw1_kg", "kit/hooks/guard.py")
@@ -141,7 +141,7 @@ REVIEW_READ = re.compile(r"""\.get\(\s*["']auto["']\s*,\s*["'](all|milestone|off
 
 class I3OneDefault(unittest.TestCase):
     def test_I3_a_config_without_auto_gets_the_one_default(self):
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"train_every": 4})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"train_every": 4})):
             self.assertEqual(kit._launch.review_mode(), "milestone")
             self.assertFalse(kit._launch._step_needs_review(dict(STEP)))
             self.assertTrue(kit._launch._step_needs_review(dict(STEP, review_auto=True)))
@@ -197,9 +197,9 @@ class I3OneDefault(unittest.TestCase):
                 if REVIEW_READ.search(line):
                     hits.append("%s:%d" % (os.path.relpath(path, ROOT), n))
         self.assertEqual(hits, [], "a review mode read with its own default: use kit.review_mode()")
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "Bogus"})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"auto": "Bogus"})):
             self.assertEqual(kit._launch.review_mode(), "milestone", "an unknown mode is the default, never 'all'")
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": " OFF "})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"auto": " OFF "})):
             self.assertEqual(kit._launch.review_mode(), "off")
 
 
@@ -222,7 +222,7 @@ class I4Milestone(unittest.TestCase):
             ktt.on_create(tmpdir(self), {"tasks": {}}, {"subject": "M1 x", "metadata": {"train": "tr", "part": "M1", "review": True}},
                           {"task": {"id": "1"}})
         self.assertIn("--milestone", calls[0])
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(review={"auto": "milestone"})):
             self.assertTrue(kit._launch._step_needs_review(sets[0][3]))
 
     def test_stress_I4_an_existing_step_is_made_a_milestone_once(self):
@@ -246,7 +246,7 @@ def _probe_review(mode):
     """(needs review for a plain step, for a milestone step, for a step with review: false, review started at complete)"""
     c = cfg(trunk_push=True, review={"auto": mode, "train_every": 0})
     reviews = []
-    with mock.patch.object(kit, "_kit_config", return_value=c):
+    with mock.patch.object(kit._posts, "_kit_config", return_value=c):
         flags = tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True), dict(STEP, review_auto=False)))
         with mock.patch.object(kit._board_facts, "step_gate", return_value=""), \
                 mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
@@ -262,13 +262,13 @@ def _probe_land(mode):
     """(lands after review, an incomplete step with a proof is held)"""
     c = cfg(trunk_push=True, land=mode, review={"auto": "milestone"})
     p = dict(STEP, status="in progress")
-    with mock.patch.object(kit, "_kit_config", return_value=c), mock.patch.object(kit._goal_audit, "real_run_pending", return_value=False):
+    with mock.patch.object(kit._posts, "_kit_config", return_value=c), mock.patch.object(kit._goal_audit, "real_run_pending", return_value=False):
         s = kit._launch.landing_steps({"s1": p}, git=False)
     return (_lands(c), s[0]["held"])
 
 
 def _lands(c):
-    with mock.patch.object(kit, "_kit_config", return_value=c):
+    with mock.patch.object(kit._posts, "_kit_config", return_value=c):
         return kit._launch.lands_after_review()
 
 
@@ -323,7 +323,7 @@ class I5EveryMode(unittest.TestCase):
         rv = [EXPECT["review.auto"][m] for m in kit._launch.REVIEW_MODES]
         self.assertEqual(len(set(rv)), len(rv))
         # the milestone default really is reached by a config that names no mode
-        with mock.patch.object(kit, "_kit_config", return_value=cfg(trunk_push=True)):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=cfg(trunk_push=True)):
             self.assertEqual(tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True))), (False, True))
         # every value install writes is a mode the code knows
         ins = load("sw1_install", "install.py")
@@ -409,7 +409,7 @@ class I8Themes(unittest.TestCase):
         for a, b in (("Stale-board-copies", "stale board copy"), ("platform leaks", "platform leak"),
                      ("conflict_with_the_trunk", "conflict with the trunk")):
             self.assertEqual(led.kind_key(a), led.kind_key(b), (a, b))
-        self.assertEqual(kit.theme_norm("Stale-board-copies"), led.kind_key("stale board copy"))
+        self.assertEqual(kit._posts.theme_norm("Stale-board-copies"), led.kind_key("stale board copy"))
         src = read(os.path.join(ROOT, "kit", "ledger.py"))
         self.assertNotIn('--train <train>`', src, "D6: a kind goes back to a step: --post")
         self.assertIn('ledger design \\"%s\\" --post <step>', src)
@@ -436,7 +436,7 @@ class I9Goal(unittest.TestCase):
     def test_I9_the_real_config_texts_and_board_say_the_real_state(self):
         real = json.loads(read(os.path.join(ROOT, ".kit", "config.json")))
         named = ((real.get("kit") or {}).get("review") or {}).get("auto")
-        with mock.patch.object(kit, "_kit_config", return_value=real):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=real):
             self.assertEqual(kit._launch.review_mode(), named or kit._launch.REVIEW_AUTO_DEFAULT)
         self.assertIn(kit._launch.review_mode(real), kit._launch.REVIEW_MODES)
         # the real guide names the default the code has
@@ -446,7 +446,7 @@ class I9Goal(unittest.TestCase):
         for f in glob.glob(os.path.join(ROOT, ".kit", "run", "artifact", "base", "posts", "*.json")):
             d = json.loads(read(f))
             posts[os.path.basename(f)[:-5]] = d.get("data", d)
-        with mock.patch.object(kit, "_kit_config", return_value=real):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=real):
             for pid, p in posts.items():
                 if isinstance(p, dict) and not pid.startswith("_"):
                     lab = kit._board_facts.ready_label(p)

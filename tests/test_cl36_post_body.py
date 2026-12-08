@@ -48,7 +48,7 @@ class BodyInPost(unittest.TestCase):
         with open(os.path.join(self.root, "docs", name), "w") as fh:
             fh.write(REPORT)
         p = dict(BASE, part=part, body=body)
-        return [e for e in self.kit.check_done(p, root=self.root)[0] if "CL36" in e]
+        return [e for e in self.kit._posts.check_done(p, root=self.root)[0] if "CL36" in e]
 
     def test_refuses_a_body_of_section_embeds(self):
         body = ("The memory flow, one design.\n\n## What\n\n`docs/CL9.md § What`\n\n## Why\n\n`docs/CL9.md § Why`\n\n"

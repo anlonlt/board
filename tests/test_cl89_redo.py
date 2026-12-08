@@ -69,14 +69,14 @@ class Root(unittest.TestCase):
     def done(self, trunk_errors):
         """`kit.done` with every check stubbed except the trunk's, which says `trunk_errors`: the redo wiring is real."""
         from kitcore import _done, common
-        patches = [mock.patch.object(kit, "_get_post", return_value=dict(DONE_POST)),
+        patches = [mock.patch.object(kit._posts, "_get_post", return_value=dict(DONE_POST)),
                    mock.patch.object(kit._form, "send_form", return_value=[]),
                    mock.patch.object(kit._board_git, "artifact_here", return_value=False),
                    mock.patch.object(common, "ensure_full_history", return_value=""),
                    mock.patch.object(_done, "secrets_in_diff", return_value=[]),
                    mock.patch.object(_done, "suites_green", return_value=""),
-                   mock.patch.object(kit, "_post_gate", return_value=None),
-                   mock.patch.object(kit, "record_refusal", return_value=None),
+                   mock.patch.object(kit._posts, "_post_gate", return_value=None),
+                   mock.patch.object(kit._posts, "record_refusal", return_value=None),
                    mock.patch.object(kit._redo, "check_trunk_merged", return_value=list(trunk_errors)),
                    mock.patch.object(kit._step_new, "step_new", side_effect=self.fake_step_new)]
         patches += [mock.patch.object(home(n), n, return_value=[]) for n in LISTS]

@@ -201,7 +201,7 @@ class FalseAlarms(unittest.TestCase):
         self.assertIn("`git checkout -b %s`" % NOBRANCH, out)
 
     def test_I4_fresh_cli_launch_name_is_its_own(self):
-        name = "%s-%s" % (kit._slug(kit._kit_config().get("project") or "project"), kit._slug("CL99", 24))
+        name = "%s-%s" % (kit._posts._slug(kit._posts._kit_config().get("project") or "project"), kit._posts._slug("CL99", 24))
         out = _resume({PID: _post(session_id=name, branch=NOBRANCH)},
                       env={"CLAUDE_CODE_SESSION_ID": "0f0f-real-uuid", "KIT_POST": PID})
         self.assertNotIn(WARN_SESSION, out)
@@ -219,7 +219,7 @@ class FalseAlarms(unittest.TestCase):
         self.assertIn(WARN_BRANCH, out)
         self.assertNotIn(WARN_SESSION, out)
         # the CLI launch name without KIT_POST (a session started by hand) is not proof it is this one
-        name = "%s-%s" % (kit._slug(kit._kit_config().get("project") or "project"), kit._slug("CL99", 24))
+        name = "%s-%s" % (kit._posts._slug(kit._posts._kit_config().get("project") or "project"), kit._posts._slug("CL99", 24))
         out = _resume({PID: _post(session_id=name, branch=NOBRANCH)}, env={"CLAUDE_CODE_SESSION_ID": "0f0f-real-uuid"})
         self.assertIn(WARN_SESSION, out)
         self.assertIn(WARN_BRANCH, out)

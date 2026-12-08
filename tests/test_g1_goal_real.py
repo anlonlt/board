@@ -180,12 +180,12 @@ class Land(unittest.TestCase):
     def setUp(self):
         self.comments = {}
         self.writes = []
-        self._pc, self._bw = kit._post_comments, kit._board_write
-        kit._post_comments = lambda pid, db_path=None: dict(self.comments)
+        self._pc, self._bw = kit._posts._post_comments, kit._board_write
+        kit._posts._post_comments = lambda pid, db_path=None: dict(self.comments)
         kit._board_write = lambda *a, **k: self.writes.append(a) or True
 
     def tearDown(self):
-        kit._post_comments, kit._board_write = self._pc, self._bw
+        kit._posts._post_comments, kit._board_write = self._pc, self._bw
 
     def held(self, p):
         s = kit._launch.landing_steps({"x1-step": p}, git=False)
@@ -283,9 +283,9 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
     def test_I7_the_real_landed_steps_with_their_run_owed_would_be_held(self):
         owed = kit._goal_audit.landed_without_real(self.posts)
         self.assertTrue(owed, "the live board has landed steps whose real-project run is pending (the audit counted 30)")
-        saved = kit._post_comments
+        saved = kit._posts._post_comments
         try:
-            kit._post_comments = lambda pid, db_path=None: {}
+            kit._posts._post_comments = lambda pid, db_path=None: {}
             again = {pid: dict(self.posts[pid], landed="", landed_at="", status="complete", review="continue",
                                proof=dict(self.posts[pid].get("proof") or {}, needs_real=True, branch="b-" + pid))
                      for pid in owed}
@@ -293,7 +293,7 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
                 with self.subTest(post=s["post"]):
                     self.assertTrue(s["held"] and "real-project run is pending" in s["why"], s)
         finally:
-            kit._post_comments = saved
+            kit._posts._post_comments = saved
 
     def test_stress_I7_a_landed_step_with_its_run_written_is_not_named(self):
         done = [pid for pid, p in self.posts.items() if isinstance(p, dict) and p.get("landed") and isinstance(

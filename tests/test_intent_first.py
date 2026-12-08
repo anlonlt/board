@@ -274,7 +274,7 @@ class FirstCodeOnThePartsBranch(unittest.TestCase):
 
     def test_from_main_the_parts_own_first_commit_counts(self):
         p = {"_id": "ls1-x", "branch": "ls1", "started_at": "2026-12-04T11:05:00Z"}
-        self.assertEqual(kit._part_ref(p, self.d), "ls1")
+        self.assertEqual(kit._posts._part_ref(p, self.d), "ls1")
 
 
 class ClaimTheOrchestratorPost(unittest.TestCase):

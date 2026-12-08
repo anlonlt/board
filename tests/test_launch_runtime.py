@@ -284,7 +284,7 @@ class Runtime(Base):
         line_model = k._launch_line("A2", "docs/prompts/a2-test-step.md", model="pro", cli="agy")
         self.assertEqual(line_model, "python3 -I .kit/kit.py launch a2-test-step --model pro")
         # Configured kit.roles.part.model is preserved when non-inherit
-        with mock.patch.object(k, "_kit_config", return_value={
+        with mock.patch.object(k._posts, "_kit_config", return_value={
             "project": "Board", "kit": {"runtime": "agy", "cli": "agy", "roles": {"part": {"model": "pro"}}},
         }):
             self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md", cli="agy"),

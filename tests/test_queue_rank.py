@@ -135,7 +135,7 @@ class QueueRank(unittest.TestCase):
         kit._index.circle_gate = lambda *a, **k: None
         kit._launch.step_holder = lambda *a, **k: None
         kit._artifact.launch_mark = lambda *a, **k: None
-        kit._kit_config = lambda: {}
+        kit._posts._kit_config = lambda: {}
         with tempfile.TemporaryDirectory() as d:
             pf = os.path.join(d, "f.json")
             with open(pf, "w") as fh:

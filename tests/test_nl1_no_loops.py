@@ -185,7 +185,7 @@ class Trunk(unittest.TestCase):
     def judge(self, branch, check=""):
         git(self.w, "checkout", "-q", branch)
         warn = []
-        with mock.patch.object(kit, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
+        with mock.patch.object(kit._posts, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
             err = kit._redo.check_trunk_merged(root=str(self.w), check=check, warn=warn)
         return err, warn
 

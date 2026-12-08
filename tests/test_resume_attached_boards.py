@@ -94,7 +94,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         c = {"project": "Harmonize", "fields": {"owner": "owner", "clerk": "clerk"}}
         if portfolio is not None:
             c["portfolio"] = portfolio
-        return mock.patch.object(self.kit, "_kit_config", return_value=c)
+        return mock.patch.object(self.kit._posts, "_kit_config", return_value=c)
 
     def check(self, out):
         self.assertNotIn("No train has an open step.\n\n## Attached", out)

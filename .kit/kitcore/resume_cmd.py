@@ -28,6 +28,7 @@ from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 def my_session_ids(p=None, session=None):
@@ -40,7 +41,7 @@ def my_session_ids(p=None, session=None):
     p = p if isinstance(p, dict) else {}
     pid = str(p.get("id") or "")
     if p.get("part") and pid and os.environ.get("KIT_POST") == pid:
-        ids.add("%s-%s" % (K("_slug")(K("_kit_config")().get("project") or "project"), K("_slug")(str(p["part"]), 24)))
+        ids.add("%s-%s" % (_posts._slug(_posts._kit_config().get("project") or "project"), _posts._slug(str(p["part"]), 24)))
     return {x for x in ids if x}
 
 
@@ -61,7 +62,7 @@ def take_step_branch(p, session=None):
     lines = _take_branch(p, session=session)
     br = str(p.get("branch") or "")
     cur = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip()
-    if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (K("_slug")(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
+    if br and not any(x.startswith("## FIRST") for x in lines) and (cur == br or (_posts._slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()):
         try:
             lines += take_last_save(br)
         except (OSError, ValueError, subprocess.SubprocessError):
@@ -140,7 +141,7 @@ def _take_branch(p, session=None):
                         "- run `git merge --no-edit %s` (commit or stash your changes first) before anything else; "
                         "never redo what it holds" % ref, ""]
     cur = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip()
-    mine = cur == br or (K("_slug")(str(p.get("part") or ""), 24) or "\0") in cur.lower()
+    mine = cur == br or (_posts._slug(str(p.get("part") or ""), 24) or "\0") in cur.lower()
     if not mine:
         return stop("this checkout is on `%s`, not the part's own branch, so nothing was changed here" % (cur or "a detached HEAD"))
     if _common.git("status", "--porcelain", "--untracked-files=no", cwd=K("ROOT")).stdout.strip():
@@ -242,7 +243,7 @@ def held_lines(pid, p, session=None):
     web = (_board_git._platform() == "web") or str(session or "").startswith("session_")
     if sess.startswith("session_") == web:
         return []
-    mins = [m for m in (_launch._mins_since(p.get("updated_at")), _launch._saved_mins(str(p.get("branch") or "") or K("_slug")(p.get("part") or pid, 24)))
+    mins = [m for m in (_launch._mins_since(p.get("updated_at")), _launch._saved_mins(str(p.get("branch") or "") or _posts._slug(p.get("part") or pid, 24)))
             if m is not None]
     if not mins or min(mins) >= _launch.CLAIM_MIN:
         return []
@@ -299,7 +300,7 @@ def hook_limits_line():
     orchestrator's first command."""
     try:
         # signal: the message guard's own cap (kit.limits.message_chars) is what a message meets; the line never says more than 200
-        n = min(int((K("_kit_config")().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
+        n = min(int((_posts._kit_config().get("kit") or {}).get("limits", {}).get("message_chars") or 200), 200)
     except Exception:  # noqa: BLE001
         n = 200
     return ("Hook limits (each refused, never retried by trial): a send_message is at most %d characters (a pointer to a post, no table or code block); an "
@@ -465,7 +466,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         p = posts[pid]
         rel = "docs/prompts/%s.md" % pid
         took = _checkout.branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
-        files = sorted(set(_memory._changed_files()) | {str(a).split(" §")[0].strip("` ") for a in K("_as_list")(p.get("artifacts"))})
+        files = sorted(set(_memory._changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _posts._as_list(p.get("artifacts"))})
         prompt = K("part_prompt")(pid, p)
         # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
         named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
@@ -476,7 +477,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 ""] + prompt + ["", "## Your post now"]
         for k in ("verdict", "bars", "check", "handoff"):
             if p.get(k):
-                out.append("- %s: %s" % (k, "; ".join(map(str, K("_as_list")(p[k])))[:400]))
+                out.append("- %s: %s" % (k, "; ".join(map(str, _posts._as_list(p[k])))[:400]))
         if len(out) and out[-1] == "## Your post now":
             out.append("- (nothing yet)")
         o = _sessions.step_owner(p, posts)
@@ -551,7 +552,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "%s · train `%s`" % (p.get("title") or pid, p.get("train") or "?"), "", "## The step"]
         for k in ("verdict", "bars", "check", "breaks", "not_checked"):
             if p.get(k):
-                out.append("- %s: %s" % (k, "; ".join(map(str, K("_as_list")(p[k])))[:600]))
+                out.append("- %s: %s" % (k, "; ".join(map(str, _posts._as_list(p[k])))[:600]))
         acc = _memory._acceptance(rel, p)
         out += ["", "## Its acceptance conditions (from its post's task)" if str(p.get("task") or "").strip() else
                 "## Its acceptance conditions (from `%s`)" % rel] + (["- " + a for a in acc] or ["- (none written: judge against the task)"])
@@ -566,7 +567,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## The real-project check",
                 "- Rerun its `check`, then its claim on a real project: %s, %s" % (cnames, how_real),
                 "- Its post says: %s" % (json.dumps(rp, ensure_ascii=False)[:500] if rp else "NO real-project result")]
-        ft = K("field_text")("review", "review", p.get("train"))
+        ft = _posts.field_text("review", "review", p.get("train"))
         out += ["", ft] if ft else []
         out += _sessions.report_lines(pid, p, posts, review=True)
         out += _guide.owner_lines()
@@ -720,7 +721,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
             out += ["# %s `%s` %s %s" % (s["part"], s["id"], s["box"], s["title"])]
             for k in ("status", "verdict", "bars", "artifacts", "issues", "not_checked", "check", "breaks", "handoff", "differs",
                       "parent", "branch", "session_id"):
-                v = [str(x) for x in K("_as_list")(q.get(k)) if str(x).strip()]
+                v = [str(x) for x in _posts._as_list(q.get(k)) if str(x).strip()]
                 if v:
                     out.append("- %s: %s" % (k, "; ".join(v)))
             out += ["", str(q.get("body") or "").strip(), ""]

@@ -133,6 +133,7 @@ from kitcore import artifact as _artifact  # noqa: E402  (P3.4b: a former piece,
 from kitcore import index as _index  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import guide as _guide  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import board_git as _board_git  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import posts as _posts  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -141,16 +142,16 @@ STAMPS = _common.STAMPS
 OVERLAP = _common.OVERLAP
 _common.register_root_getter(lambda: ROOT)
 _common.register_config_getter(lambda: CONFIG)
-_review.register_config_getter(lambda: _kit_config())
+_review.register_config_getter(lambda: _posts._kit_config())
 _landing_core.register_hooks(kit_main=lambda: main, kit_globals=lambda: globals())
 _board_store.register_hooks(test_guard=_TEST_GUARD)   # kit.py's guard; configure() sets kit's globals: both live here (P3.4b)
 _review.register_hooks(
-    get_post=lambda: _get_post,
-    get_comment=lambda: _get_comment,
-    post_comments=lambda: _post_comments,
+    get_post=lambda: _posts._get_post,
+    get_comment=lambda: _posts._get_comment,
+    post_comments=lambda: _posts._post_comments,
     board_write=lambda: _board_write,
-    record_refusal=lambda: record_refusal,
-    refusal_kind=lambda: refusal_kind,
+    record_refusal=lambda: _posts.record_refusal,
+    refusal_kind=lambda: _posts.refusal_kind,
     needs_review=lambda: _launch._step_needs_review,
 )
 
@@ -164,7 +165,6 @@ def configure(path):
 
 # P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
 PIECES = (
-    "posts",
     "steps",
     "cli",
 )
@@ -175,7 +175,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git", "posts": "posts"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

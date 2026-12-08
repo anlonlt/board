@@ -18,6 +18,7 @@ from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -29,7 +30,7 @@ MEMORY_REVIEW_POST = "q-memory-to-review"
 
 
 def _memory_review_days():
-    mem = (K("_kit_config")().get("kit") or {}).get("memory") or {}
+    mem = (_posts._kit_config().get("kit") or {}).get("memory") or {}
     try:
         return int(mem.get("review_days", MEMORY_REVIEW_DAYS))
     except (TypeError, ValueError):
@@ -235,11 +236,11 @@ def memory_review_post(days=None, db_path=None):
         ok = K("_board_write")("update", "posts", MEMORY_REVIEW_POST, {"title": title, "body": body, "updated_at": K("_now_z")()})
         return {"ok": ok, "post": MEMORY_REVIEW_POST, "count": len(old), "days": days, "updated": True}
     deadline = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     doc = {"title": title, "body": body, "kind": "question", "column": "question", "options": ["Keep them all", "Review each"],
            "default_option": "Keep them all", "deadline": deadline, "status": "open", "priority": 2, "train": "memory",
            "from": "orchestrator", "created_at": K("_now_z")(), "needs": "direction"}
-    err = g.check_post("q", doc, None, K("_kit_config")())[2] if g else None
+    err = g.check_post("q", doc, None, _posts._kit_config())[2] if g else None
     if err:
         return {"error": err}
     ok = K("_board_write")("set", "posts", MEMORY_REVIEW_POST, doc)
@@ -337,7 +338,7 @@ def check_real_project(p, root=None):
 def consumers(extra=None):
     """The projects a kit step is tested on (config kit.consumers: [{name, github, check}]), plus `extra` (the project
     that launched it)."""
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     out, seen = [], set()
     for c in list(k.get("consumers") or []) + list(extra or []):
         if isinstance(c, str):
@@ -366,7 +367,7 @@ def _my_post(posts, post=None):
     hits = [pid for pid, p in posts.items() if isinstance(p, dict) and str(p.get("branch") or "").lower() == br]
     if not hits:
         hits = [pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_") and (
-            pid.lower() in br or (p.get("part") and re.search(r"(^|[-/_])%s($|[-/_])" % re.escape(K("_slug")(str(p["part"]), 24)), br)))]
+            pid.lower() in br or (p.get("part") and re.search(r"(^|[-/_])%s($|[-/_])" % re.escape(_posts._slug(str(p["part"]), 24)), br)))]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -385,7 +386,7 @@ def _acceptance(rel, post=None):
 
 
 def _test_command():
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     if k.get("test_command"):
         return str(k["test_command"])
     for c in ("scripts/run_all_tests.py",):
@@ -571,12 +572,12 @@ def prove_design_check(spec, breaks, branch="", root=None, timeout=900):
     why = led.check_error(spec)
     if why or not led.check_specs(spec):
         return "", [why or "--check names no check: test:<file>[::Class.test], hook:<name>, code:<file>#<text>, refusal:<file>#<text>"]
-    if not K("_as_command")(breaks):
+    if not _posts._as_command(breaks):
         return "", ["--breaks: a command that breaks what the check guards (a manual break proves nothing to a gate)"]
     ref, why = led.where_check(root, spec, branch)
     if ref is None:
         return "", ["--check %s: %s" % (spec, why)]
-    err, notes = K("prove_check")({"check": design_check_command(spec), "breaks": breaks}, root=root, timeout=timeout, ref=ref or None)
+    err, notes = _posts.prove_check({"check": design_check_command(spec), "breaks": breaks}, root=root, timeout=timeout, ref=ref or None)
     if err:
         return "", err
     sha = ""

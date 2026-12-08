@@ -18,6 +18,7 @@ from kitcore import compact as _compact
 from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
+from kitcore import posts as _posts
 
 
 def _is_kit_source_repo(root):
@@ -316,12 +317,12 @@ def doctor(m, db_path=None, fix=False, root=None):
     _doctor_portfolio_and_sync(root, issues, lines, fix=fix)
     lines += _guide.git_copy_lines(m, db_path, root)
     _doctor_prompts(root, issues, lines, db_path)
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     if g and root == os.path.abspath(K("ROOT")):
-        k = K("_kit_config")().get("kit") or {}
+        k = _posts._kit_config().get("kit") or {}
         skipped = str(k.get("survey") or "").startswith("skipped")
-        lines.append("autonomy: %s%s" % (g.autonomy(K("_kit_config")()), " (the default: step 0 was skipped, nobody chose it; `install.py . --update "
-                     "--autonomy full_auto|balanced|gated`)" if skipped and g.autonomy(K("_kit_config")()) == "balanced" else ""))
+        lines.append("autonomy: %s%s" % (g.autonomy(_posts._kit_config()), " (the default: step 0 was skipped, nobody chose it; `install.py . --update "
+                     "--autonomy full_auto|balanced|gated`)" if skipped and g.autonomy(_posts._kit_config()) == "balanced" else ""))
     lines.append("doctor: %s" % ("OK" if not issues else ("%d issue(s): %s" % (len(issues), "; ".join(issues)))))
     return "\n".join(lines), (1 if issues else 0)
 
@@ -387,7 +388,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
     # then fall back to _load_board_docs (which reads local SQLite -> mirror worktree -> git board-mirror).
     if db_path is None and not has_local_db and not has_mirror_dir and os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")):
         try:
-            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
+            r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or [] if not str(d.get("id") or "").startswith("_")}
         except Exception:
             posts = {}

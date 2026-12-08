@@ -36,7 +36,7 @@ def git(cwd, *a, env=None):
 
 class Guarded(unittest.TestCase):
     def setUp(self):
-        if not hasattr(kit, "start_commit") or not hasattr(kit._redo, "redo_refused"):
+        if not hasattr(kit._posts, "start_commit") or not hasattr(kit._redo, "redo_refused"):
             self.fail("no LG3 rules here")
 
 
@@ -114,11 +114,11 @@ class I4BreaksFilled(Temp):
 
     def test_I4_a_web_part_with_a_bare_revert_gets_the_commit_it_started_from(self):
         r = self.repo()
-        err, notes = kit.prove_check(self.post(start_commit=self.start), root=r)
+        err, notes = kit._posts.prove_check(self.post(start_commit=self.start), root=r)
         self.assertEqual(err, [], err)
         self.assertTrue(any("filled by the kit" in n and self.start[:12] in n for n in notes), notes)
         # no recorded start: found from its launch time
-        err, notes = kit.prove_check(self.post(launched_at="2026-12-04T10:30:00Z"), root=r)
+        err, notes = kit._posts.prove_check(self.post(launched_at="2026-12-04T10:30:00Z"), root=r)
         self.assertEqual(err, [], err)
         self.assertTrue(any(self.start[:12] in n for n in notes), notes)
 
@@ -126,20 +126,20 @@ class I4BreaksFilled(Temp):
         r = self.repo()
         # relaunched after its first commit: started_at is late, the recorded start still covers fix.txt
         p = self.post(start_commit=self.start, started_at="2026-12-04T11:30:00Z")
-        err, notes = kit.prove_check(p, root=r)
+        err, notes = kit._posts.prove_check(p, root=r)
         self.assertEqual(err, [], err)
-        self.assertEqual(kit.start_commit(p, root=r), self.start)
+        self.assertEqual(kit._posts.start_commit(p, root=r), self.start)
         # launched_at (first launch) wins over a later started_at when nothing was recorded
-        self.assertEqual(kit.start_commit(self.post(launched_at="2026-12-04T10:30:00Z", started_at="2026-12-04T11:30:00Z"),
+        self.assertEqual(kit._posts.start_commit(self.post(launched_at="2026-12-04T10:30:00Z", started_at="2026-12-04T11:30:00Z"),
                                           root=r), self.start)
         # a start that is HEAD itself (nothing to revert) or not in this history is never used
         head = git(r, "rev-parse", "HEAD").stdout.strip()
-        self.assertIsNone(kit.start_commit(self.post(start_commit=head), root=r))
-        self.assertIsNone(kit.start_commit(self.post(start_commit="deadbeefdeadbeef"), root=r))
+        self.assertIsNone(kit._posts.start_commit(self.post(start_commit=head), root=r))
+        self.assertIsNone(kit._posts.start_commit(self.post(start_commit="deadbeefdeadbeef"), root=r))
         # form --doing records the start once and never overwrites it
         for had, expect in (({}, True), ({"start_commit": self.start}, False)):
             seen = []
-            with mock.patch.object(kit, "_get_post", return_value=dict({"part": "LG9"}, **had)), \
+            with mock.patch.object(kit._posts, "_get_post", return_value=dict({"part": "LG9"}, **had)), \
                     mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: seen.append(a[3]) or True), \
                     mock.patch.object(kit._guide, "pieces_file", return_value=None), \
                     mock.patch.object(kit._form, "form_path", return_value=os.path.join(self.d, "f.md")):

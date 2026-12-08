@@ -24,6 +24,7 @@ led = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(led)
 sys.path.insert(0, str(ROOT / "scripts"))
 import kit  # noqa: E402
+import kithome  # noqa: E402
 
 
 def item(i, text, files=(), theme="", confirmed=""):
@@ -181,7 +182,7 @@ class KitSide(Tmp):
             "Never push the board mirror from a part.\n" % today)
         self.cfg = {"kit": {"memory": {"review_days": 30}}}
         for k, v in (("ROOT", str(self.root)), ("CONFIG", {}), ("_kit_config", lambda *a: self.cfg)):
-            p = mock.patch.object(kit, k, v)
+            p = mock.patch.object(kithome.home(kit, k), k, v)      # P3.4b: _kit_config is kitcore.posts'
             p.start()
             self.addCleanup(p.stop)
 
@@ -243,7 +244,7 @@ class KitSide(Tmp):
             posts[pid] = dict(posts.get(pid) or {}, **data)
             return True
         with mock.patch.object(kit, "_board_write", bw), mock.patch.object(kit, "_all_posts", lambda *a, **k: posts), \
-                mock.patch.object(kit, "_post_gate", lambda: None):
+                mock.patch.object(kit._posts, "_post_gate", lambda: None):
             r = kit._memory.memory_review_post()
             self.assertEqual((r["post"], r["count"], r["days"]), ("q-memory-to-review", 1, 30))
             doc = posts["q-memory-to-review"]

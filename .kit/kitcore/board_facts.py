@@ -24,6 +24,7 @@ from kitcore import artifact as _artifact
 from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -147,7 +148,7 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
     commit that is in `ref`; "superseded" and "missing" need a reason. Returns (ok, text)."""
     if state not in INTEGRATED_STATES:
         return False, "state is one of: %s" % ", ".join(INTEGRATED_STATES)
-    p = K("_all_posts")(db_path).get(pid) or K("_get_post")(pid, db_path=db_path)
+    p = K("_all_posts")(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
     if not p:
         return False, "%s: no such post on the board" % pid
     if state == "on the trunk":
@@ -197,7 +198,7 @@ STALLED_STATUS = _state.STALLED_STATUS
 def _fact_candidate(p):
     """A launched step whose status the facts decide: in progress, or stalled (by the kit or by hand)."""
     st = _state.parse_status(p).raw.lower()
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     is_step = g.is_step(p) if g is not None else bool(p.get("train") and p.get("part"))
     return is_step and not p.get("removed") and (_state.post_state(p) in ("running", "held") or st.startswith("stalled"))
 
@@ -247,7 +248,7 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
     P3.2c: write=False, deepen=False is resume's read: the facts in `posts` only, and a shallow clone is said, not
     deepened (`kit.py facts`, the queue, launch and land write them)."""
     out = []
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     stamped = lambda q: bool(q.get("landed")) and not q.get("removed") and (   # noqa: E731
         g.is_step(q) if g is not None else bool(q.get("train") and q.get("part")))
     full, why = True, ""
@@ -347,11 +348,11 @@ def _landing(*args):
 def step_gate(pid, db_path=None):
     """Why this step cannot be completed yet, or "": the proof `kit.py done` left is for the post as it is, and no word of
     his under it waits. Cheap: nothing is rerun (the part's own machine ran the check and its break)."""
-    p = K("_all_posts")(db_path).get(pid) or K("_get_post")(pid, db_path=db_path)
+    p = K("_all_posts")(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
     if not p:
         return ("no post %s on this board (a step of an attached board is completed in its own clone, or by its part's `done` and the "
                 "%s update of its post)" % (pid, _board_store.WRITE_TOOL))
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     if g is None:
         return ".kit/post_gate.py is missing, so nothing can say this step is proved: `install.py . --update`"
     if not g.is_step(p) or _state.is_complete_status(_state.parse_status(p).raw):                 # complete already (an older step): its review may still be due
@@ -361,7 +362,7 @@ def step_gate(pid, db_path=None):
     if not g.proved(p):
         return ("%s: `python3 -I .kit/kit.py done %s` must say OK first, where the work is (its part runs it); %s" % (
             pid, pid, "the post changed since it did" if p.get("proof") else "it never did"))
-    left = K("unanswered_under")(K("_post_comments")(pid, db_path=db_path))
+    left = _posts.unanswered_under(_posts._post_comments(pid, db_path=db_path))
     if left:
         return "%s: %d comment(s) of his under it have no answer: %s" % (pid, len(left), "; ".join("%s %r" % (i, t[:60]) for i, t in left[:3]))
     return ""
@@ -369,7 +370,7 @@ def step_gate(pid, db_path=None):
 
 def ask(title, body="", options=(), default="", deadline="", needs="", about="", train="", priority=1, db_path=None):
     """One question post, in his lane, whole: what he chooses between, what happens if he does not answer, and by when."""
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     if len(options) < 2 or default not in options:
         return {"error": "a question has at least two --option, and a --default that is one of them"}
     if not deadline:
@@ -381,11 +382,11 @@ def ask(title, body="", options=(), default="", deadline="", needs="", about="",
         doc["train"] = train
     if needs:
         doc["needs"] = needs
-    err = g.check_post("q", doc, None, K("_kit_config")())[2] if g else None
+    err = g.check_post("q", doc, None, _posts._kit_config())[2] if g else None
     if err:
         return {"error": err}
     posts, n = K("_all_posts")(db_path), 2
-    pid = base = "q-" + K("_slug")(title, 40)
+    pid = base = "q-" + _posts._slug(title, 40)
     while pid in posts:
         pid, n = "%s-%d" % (base, n), n + 1
     return {"post": pid, "ok": True} if K("_board_write")("set", "posts", pid, doc) else {"error": "the board did not take it (is the board server running?)"}
@@ -410,7 +411,7 @@ def step_complete(pid, db_path=None, cli=None):
     out = {"post": pid, "ok": K("_board_write")("update", "posts", pid, fields), "reviews": []}
     if out["ok"] and _launch.lands_after_review() and not _launch._step_needs_review(before):
         out["landed"] = _landing("land", pid)[1]
-    rv = (K("_kit_config")().get("kit") or {}).get("review") or {}
+    rv = (_posts._kit_config().get("kit") or {}).get("review") or {}
     if _launch.review_mode() == "off":
         return out
     posts = K("_all_posts")(db_path)
@@ -580,7 +581,7 @@ def _step_work_locations(pid, p):
     """CL44 (item 11): find where a step's work actually lives: matching local/remote branches, last checkpoint commit,
     and any worktree (including agy subagent worktrees) holding uncommitted changes for this step."""
     trunk = _common.trunk()
-    part_slug = K("_slug")(str(p.get("part") or ""), 24)
+    part_slug = _posts._slug(str(p.get("part") or ""), 24)
     named_br = str(p.get("branch") or "").strip()
     pat = re.compile(r"(^|[-/_])%s($|[-/_])" % re.escape(part_slug), re.I) if len(part_slug) >= 2 else None
 
@@ -666,7 +667,7 @@ def _step_location_lines(pid, p, skip_wt=None):
 def _launch_traces(pid, p):
     """What a launched part leaves behind (CL13): its branch, its worktree (and what is uncommitted there), its
     transcript. None when it left nothing (never launched)."""
-    branch = str(p.get("branch") or "") or K("_slug")(p.get("part") or pid, 24)
+    branch = str(p.get("branch") or "") or _posts._slug(p.get("part") or pid, 24)
     found, out = [], {}
     try:
         if _common.git("rev-parse", "--verify", "--quiet", "refs/heads/" + branch, timeout=10, cwd=K("ROOT")).returncode == 0:

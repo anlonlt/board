@@ -290,7 +290,7 @@ def main(argv=None):
         elif a.action == "broke":
             res = led.broke(mdir, a.target or "", a.source)
         elif a.action == "open":
-            print(field_text(a.moment or a.target or "", a.role or "part") or "(no field opens then)")
+            print(_posts.field_text(a.moment or a.target or "", a.role or "part") or "(no field opens then)")
             return 0
         elif a.action == "moves" and a.ask:
             prop = [e for e in led.load_entries(mdir) if e["status"] == "proposed" and e["kind"] in ("principle", "field")]
@@ -388,7 +388,7 @@ def main(argv=None):
         elif a.action == "drop":
             res = _step_new.step_drop(a.post, db_path=a.db)
         elif a.action == "prompt":     # CL54: the prompt generated from the post, committed (agy, a step done by hand)
-            p = _get_post(a.post, db_path=a.db)
+            p = _posts._get_post(a.post, db_path=a.db)
             res = sync_step_prompt(a.post, p, cli=a.cli) if isinstance(p, dict) else {"error": "no post %s" % a.post}
             res["post"] = a.post
         elif a.action == "gate":
@@ -402,7 +402,7 @@ def main(argv=None):
             _board_git.mirror_sync_soon(db_path=a.db)         # CL16: the git copy follows every step change
         return 1 if bad else 0
     if a.cmd == "sections":
-        print(sections(db_path=a.db))
+        print(_posts.sections(db_path=a.db))
         return 0
     if a.cmd == "sessions":
         if a.action == "show":
@@ -449,7 +449,7 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "done":
-        ft = field_text("report")                         # before its verdict: what a report must be, while it can change
+        ft = _posts.field_text("report")                         # before its verdict: what a report must be, while it can change
         if ft:
             print(ft + "\n")
         rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
@@ -472,7 +472,7 @@ def main(argv=None):
             _board_git.mirror_sync_soon(db_path=a.db)         # CL16
         return rc
     if a.cmd == "pair":
-        rc, msg = pair(a.post, answer=a.answer, db_path=a.db)
+        rc, msg = _posts.pair(a.post, answer=a.answer, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "review":
@@ -538,7 +538,7 @@ def main(argv=None):
     if a.cmd == "ask":
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
-        print(field_text("ask", "orchestrator"), file=sys.stderr)
+        print(_posts.field_text("ask", "orchestrator"), file=sys.stderr)
         return 1 if res.get("error") else 0
     if a.cmd in ("launch", "land") and not getattr(a, "session_id", None):
         gate = _resume_delta.design_gate(a.cmd)
@@ -584,7 +584,7 @@ def main(argv=None):
         rc, txt = _board_facts._landing("land", a.post)
         _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
-            record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
+            _posts.record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
         print(txt)
         if not rc:
             print("\n".join(after_land_lines(m)), end="")
@@ -625,7 +625,7 @@ def main(argv=None):
             return 0
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _now_z()}
-            fields.update(_goal_audit.landed_without_real_fields(a.post, _get_post(a.post, db_path=a.db) or {}))
+            fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
             ok = _board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
@@ -795,7 +795,7 @@ def main(argv=None):
         r = _launch.launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,
                    differs=a.differs, recorded=a.recorded)
-        print(field_text("launch", "orchestrator"), file=sys.stderr)
+        print(_posts.field_text("launch", "orchestrator"), file=sys.stderr)
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else _launch.launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":

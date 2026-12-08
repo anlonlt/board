@@ -180,7 +180,7 @@ class ReviewAndGuides(unittest.TestCase):
 
     def test_the_review_prompt_names_its_launcher(self):
         tmp = Path(self.k.ROOT)
-        with as_session(LAPTOP), mock.patch.object(self.k, "_get_post", side_effect=lambda pid, db_path=None:
+        with as_session(LAPTOP), mock.patch.object(self.k._posts, "_get_post", side_effect=lambda pid, db_path=None:
                                                       {"session_id": "session_web0rch"} if pid == "_orchestrator" else
                                                       {"part": "CL99", "train": "cli", "review_auto": True}):
             rc, txt = self.k._goal_audit.review("cl99-launch-me", dry_run=True, cli="claude")

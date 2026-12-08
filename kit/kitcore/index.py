@@ -20,6 +20,7 @@ from kitcore import step_new as _step_new
 from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- the circle check: a step says what it does differently
@@ -405,7 +406,7 @@ def _read_mirror_board(clone):
 def _attached_rows():
     """Which boards are attached to this one, without reading them: [{id, name, github, path}], from the config's
     portfolio, the Artifact's kit_repos/_index and the repos/<id>/ folders a pull saved in the local copy's in/."""
-    cfg = K("_kit_config")()
+    cfg = _posts._kit_config()
     me = {_repo_id(cfg.get("project") or os.path.basename(K("ROOT")))}
     rows = []
     for item in cfg.get("portfolio") or []:
@@ -604,7 +605,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    + (" Each step belongs to a board: this one (\"%s\") or the attached board named in its heading; "
                       "an attached board's step is planned, updated and continued in that board's clone (its relaunch "
                       "line), and a reply to the owner's comment there goes to repos/<id>/comments."
-                      % _repo_id(K("_kit_config")().get("project") or os.path.basename(K("ROOT"))) if boards else ""))
+                      % _repo_id(_posts._kit_config().get("project") or os.path.basename(K("ROOT"))) if boards else ""))
     elif tlist == "step_cli":
         out.append("Manage steps with `python3 -I .kit/kit.py step new|start|complete|drop` (the train IS your task list; "
                    "no session can be started here): do the next open step yourself on a branch of its own.")
@@ -615,7 +616,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its relaunch "
                    "line (`kit.py launch <post> --continue`; an attached board's step from its own clone), within the device "
                    "cap, without asking; only a step that waits on the owner waits for his answer (CL17)."
-                   % (_repo_id(K("_kit_config")().get("project") or os.path.basename(K("ROOT")))))
+                   % (_repo_id(_posts._kit_config().get("project") or os.path.basename(K("ROOT")))))
     else:
         out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: completing its task lands it, or starts its review on a milestone step), subject \"<PART> <title>\", metadata "
                    "{\"train\": \"<train>\", \"part\": \"<PART>\"} (the existing post is adopted, not duplicated); "

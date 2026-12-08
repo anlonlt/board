@@ -315,7 +315,7 @@ class OneCount(unittest.TestCase):
 
     def run_in_clone(self, fn, *a, **kw):
         with mock.patch.object(kit, "ROOT", str(self.clone)), \
-                mock.patch.object(kit, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
+                mock.patch.object(kit._posts, "_kit_config", return_value={"kit": {"main_branch": "main"}}):
             return fn(*a, **kw)
 
     def test_I5_no_local_main_the_count_matches_the_list(self):

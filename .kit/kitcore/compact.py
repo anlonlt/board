@@ -15,6 +15,7 @@ from kitcore import doctor as _doctor
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- CL33: open work goes to the board before it leaves memory
@@ -109,7 +110,7 @@ def _await_point(lines, mem_rel, fname, today, since=None):
         doc["options"] = [default, "Something else (reply under this post)"]
     if overdue:
         doc["overdue"] = True
-    pid = "aw-%s-%s" % (K("_slug")(ws or "point", 16), K("_slug")(text, 32))
+    pid = "aw-%s-%s" % (_posts._slug(ws or "point", 16), _posts._slug(text, 32))
     return pid, doc, s
 
 
@@ -164,7 +165,7 @@ def _issue_post(fn, text, mem_rel):
         doc["created_at"] = m.group(1) + "T00:00:00Z"
     else:
         doc["date_unknown"] = True
-    return "issue-%s" % K("_slug")(fn[:-3], 48), doc
+    return "issue-%s" % _posts._slug(fn[:-3], 48), doc
 
 
 def _is_open_question(pid, p):

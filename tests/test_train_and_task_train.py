@@ -239,10 +239,10 @@ class PostFormat(unittest.TestCase):
         return p
 
     def test_a_good_post_passes(self):
-        self.assertEqual(self.kit.check_done(self.good(), root=self.root), ([], []))
+        self.assertEqual(self.kit._posts.check_done(self.good(), root=self.root), ([], []))
 
     def test_each_rule(self):
-        err, warn = self.kit.check_done(self.good(verdict="", not_checked=[], bars=[], artifacts=["out/missing.png"],
+        err, warn = self.kit._posts.check_done(self.good(verdict="", not_checked=[], bars=[], artifacts=["out/missing.png"],
                                                   body="x" * 1600), root=self.root)
         text = " | ".join(err)
         for what in ("verdict: missing", "not_checked: missing", "bars: missing", "out/missing.png does not exist"):
@@ -250,21 +250,21 @@ class PostFormat(unittest.TestCase):
         # a long body is the result itself, on the board: a nudge, never an error
         self.assertNotIn("body", text)
         self.assertIn("body: 1600 characters", " ".join(warn))
-        err, warn = self.kit.check_done(self.good(bars=["it works", "41 takes"], check=""), root=self.root)
+        err, warn = self.kit._posts.check_done(self.good(bars=["it works", "41 takes"], check=""), root=self.root)
         self.assertIn("has no number", " ".join(err))
         self.assertIn("no denominator", " ".join(warn))
         self.assertIn("check: missing", " ".join(err))
-        self.assertEqual(self.kit.check_done(self.good(bars=["none: a design step, nothing measured"], check="manual: read it against his words", breaks="manual: drop one"),
+        self.assertEqual(self.kit._posts.check_done(self.good(bars=["none: a design step, nothing measured"], check="manual: read it against his words", breaks="manual: drop one"),
                                              root=self.root)[0], [])
-        self.assertIn("240", " ".join(self.kit.check_done(self.good(verdict="v" * 300), root=self.root)[0]))
+        self.assertIn("240", " ".join(self.kit._posts.check_done(self.good(verdict="v" * 300), root=self.root)[0]))
 
     def test_a_body_that_repeats_its_doc_is_flagged(self):
         lines = ["line %d of the report, long enough to count as a real sentence here" % i for i in range(4)]
         with open(os.path.join(self.root, "out", "report.md"), "w") as fh:
             fh.write("# Report\n" + "\n".join(lines) + "\n")
-        _, warn = self.kit.check_done(self.good(body="See `out/report.md § Report`.\n" + "\n".join(lines[:3])), root=self.root)
+        _, warn = self.kit._posts.check_done(self.good(body="See `out/report.md § Report`.\n" + "\n".join(lines[:3])), root=self.root)
         self.assertIn("3 lines repeat out/report.md", " ".join(warn))
-        _, warn = self.kit.check_done(self.good(body="See `out/report.md § Report`."), root=self.root)
+        _, warn = self.kit._posts.check_done(self.good(body="See `out/report.md § Report`."), root=self.root)
         self.assertNotIn("repeat", " ".join(warn))
 
     def test_review_prompt_is_filled_and_started_once(self):

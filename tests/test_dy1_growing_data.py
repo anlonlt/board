@@ -142,7 +142,7 @@ class LoopCauses(unittest.TestCase):
         os.makedirs(redo)
         handed = []
         board = {"ab1-a-step-on-the-board": {"status": "in progress", "title": "a"}}
-        with mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: board.get(p)), \
+        with mock.patch.object(kit._posts, "_get_post", side_effect=lambda p, db_path=None: board.get(p)), \
                 mock.patch.object(kit._guide, "subtask", side_effect=lambda t, piece, st, db_path=None: handed.append((t, piece)) or {"ok": True}), \
                 mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
                 mock.patch.object(kit._sessions, "_owner_write", return_value={"ok": True, "data": {}}), \
@@ -171,7 +171,7 @@ class LoopCauses(unittest.TestCase):
                 open(os.path.join(redo, f), "w").write(text + ("" if text.endswith("\n") else "\n") + text)
         posts = w.posts
         with mock.patch.object(kit._redo, "_redo_dir", side_effect=lambda root=None: redo), \
-                mock.patch.object(kit, "_get_post", side_effect=lambda p, db_path=None: posts.get(p)), \
+                mock.patch.object(kit._posts, "_get_post", side_effect=lambda p, db_path=None: posts.get(p)), \
                 mock.patch.object(kit._guide, "subtask", return_value={"ok": True}), \
                 mock.patch.object(kit._board_git, "artifact_here", return_value=False):
             raised = kit._redo.redo_raise(root=d)

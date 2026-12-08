@@ -78,9 +78,10 @@ def parse_status(post):
     return StatusInfo(Status.PLANNED, landed_at="", raw=raw)
 
 
-def piece_status(row):
-    """A step piece's status (a line of a post's `subtasks`: open, doing, done, dropped), as stored; None if it has none.
-    Not a post's status: kept here so every read of a `status` field is in state.py (B3, P3.4b)."""
+def row_status(row):
+    """The stored status of a row that is not a post: a step's piece (a line of its `subtasks`: open, doing, done,
+    dropped) or a ledger entry (active, proposed, ...); None if it has none. Kept here so every read of a `status`
+    field is in state.py (B3, P3.4b)."""
     return row.get("status") if isinstance(row, dict) else None
 
 

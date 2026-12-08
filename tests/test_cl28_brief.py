@@ -218,7 +218,7 @@ class DoneOnlyWhenOnTheBoard(unittest.TestCase):
     def test_done_refuses_a_post_the_artifact_has_not_got(self):
         kit = load_kit()
         post = {"title": "x", "status": "complete", "verdict": "v"}
-        kit._get_post = lambda pid, db_path=None: post
+        kit._posts._get_post = lambda pid, db_path=None: post
         kit._board_git.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
         kit._board_git.artifact_url = lambda: "https://claude.ai/artifact/X"
         with tempfile.TemporaryDirectory() as d:

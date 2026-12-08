@@ -31,6 +31,7 @@ from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -81,7 +82,7 @@ def _saved_mins(branch):
 def _public_board_base(url):
     """The board's address from outside this computer: $KIT_FUNNEL_URL, `kit.funnel_url`, the Tailscale funnel that
     points at this board's port, else the board's own address ('' when none)."""
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     got = str(os.environ.get("KIT_FUNNEL_URL") or k.get("funnel_url") or "").rstrip("/")
     if got:
         return got
@@ -353,9 +354,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             _checkout._local_update(url, token, "posts", pid, {"differs": dtext})
             post = dict(post, differs=dtext)
     branch = str(post.get("branch") or "").strip() if (session_id or take or cont) else ""
-    branch = branch or K("_slug")(part, 24)
-    c = K("_kit_config")()
-    name = "%s-%s" % (K("_slug")(c.get("project") or "project"), K("_slug")(part, 24))
+    branch = branch or _posts._slug(part, 24)
+    c = _posts._kit_config()
+    name = "%s-%s" % (_posts._slug(c.get("project") or "project"), _posts._slug(part, 24))
     out = {"ok": True, "post": pid, "part": part, "branch": branch, "web": web, "prompt": rel}
     if runner:
         out["runner"] = runner

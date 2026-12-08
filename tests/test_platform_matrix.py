@@ -344,7 +344,7 @@ class PlatformDetection(unittest.TestCase):
             {"board_url": "http://127.0.0.1:8765", "kit": {"runtime": "local", "cli": "agy"}},
         ]
         for cfg in traps:
-            with mock.patch.object(self.kit, "_kit_config", return_value=cfg), \
+            with mock.patch.object(self.kit._posts, "_kit_config", return_value=cfg), \
                     mock.patch.object(self.kit, "CONFIG", cfg):
                 # Clean env + no matching parent process -> always "generic", regardless of config
                 with fake_platform(self.kit, {}, ancestor=None):
@@ -503,7 +503,7 @@ class ResumeMatrix(unittest.TestCase):
     def test_resume_stale_and_roles_match_table_on_every_platform(self):
         for pl, (env, anc) in PLATFORM_FIXTURES.items():
             with self.subTest(pl), fake_platform(self.kit, env, ancestor=anc), \
-                    mock.patch.object(self.kit, "_kit_config", return_value=self.cfg), \
+                    mock.patch.object(self.kit._posts, "_kit_config", return_value=self.cfg), \
                     mock.patch.object(self.kit._board_git, "_art_dir", return_value=str(self.root / "art")), \
                     mock.patch.object(self.kit._board_facts, "_alive_sessions", return_value=set()) as m_alive, \
                     mock.patch.object(self.kit._index, "_attached_boards", return_value=([], [])), \
@@ -565,14 +565,14 @@ class DoneMatrix(unittest.TestCase):
         for k, v in REPORTED.items():
             post.setdefault(k, v)
         kit = load_mod("kit_pm_done", KIT_PATH)
-        kit._get_post = lambda pid, db_path=None: post
+        kit._posts._get_post = lambda pid, db_path=None: post
         kit._form.send_form = lambda pid: []
         kit._board_git.attached_board = lambda: dict(ART)
         kit._board_git.artifact_url = lambda: ART["url"]
         kit._memory.real_project_areas = lambda root=None, base=None: ["resume"]
         kit._memory.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
         kit._redo.check_trunk_merged = lambda *a, **kw: []
-        kit._post_gate = lambda: None
+        kit._posts._post_gate = lambda: None
         kit._board_git._art_dir = lambda: os.path.join(d, "art")
         kit._form._mirror_path = lambda: os.path.join(d, "mirror")
         return kit

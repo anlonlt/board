@@ -22,20 +22,20 @@ STEP = {"part": "X1", "train": "t", "status": "complete"}
 
 
 def _review(post, **kw):
-    with mock.patch.object(kit, "_kit_config", return_value=CFG), \
-         mock.patch.object(kit, "_get_post", return_value=post):
+    with mock.patch.object(kit._posts, "_kit_config", return_value=CFG), \
+         mock.patch.object(kit._posts, "_get_post", return_value=post):
         return kit._goal_audit.review("x1-step", **kw)
 
 
 class Gap1TrainReview(unittest.TestCase):
     def test_gap1_train_review_is_never_started(self):
-        with mock.patch.object(kit, "_kit_config", return_value=CFG):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=CFG):
             rc, msg = kit._goal_audit.review(None, train="t")
         self.assertEqual(rc, 1)
         self.assertIn("NOT STARTED", msg)
 
     def test_gap1_train_review_refused_even_forced(self):
-        with mock.patch.object(kit, "_kit_config", return_value=CFG):
+        with mock.patch.object(kit._posts, "_kit_config", return_value=CFG):
             rc, msg = kit._goal_audit.review(None, train="t", force=True)
         self.assertEqual(rc, 1)
 

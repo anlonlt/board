@@ -72,9 +72,9 @@ class I1Themes(unittest.TestCase):
         by = {}
         for e in live():
             if e.get("theme"):
-                by.setdefault(kit.theme_norm(e["theme"]), []).append(e["id"])
+                by.setdefault(kit._posts.theme_norm(e["theme"]), []).append(e["id"])
         for th in THEMES:
-            self.assertEqual(len(by.get(kit.theme_norm(th), [])), 1, (th, by.get(kit.theme_norm(th))))
+            self.assertEqual(len(by.get(kit._posts.theme_norm(th), [])), 1, (th, by.get(kit._posts.theme_norm(th))))
         dup = {k: v for k, v in by.items() if len(v) > 1}
         self.assertEqual(dup, {}, "two live entries on one theme")
         for e in live():
@@ -90,14 +90,14 @@ class I1Themes(unittest.TestCase):
         stale = "the post is not on the board yet (https://claude.ai/artifact/x): its local copy differs"
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("KIT_NO_LEDGER", None)
-            kit.record_refusal("s1", stale, root=d)               # nothing checks the theme yet: one line
+            kit._posts.record_refusal("s1", stale, root=d)               # nothing checks the theme yet: one line
             self.assertEqual([e["theme"] for e in live(m)], ["stale board copy"])
             led.observe(m, "A post changed only locally is refused", theme="stale board copies", kind="rule",
                         enforced_by="refusal:scripts/kit.py#the post is not on the board yet")
             for s in ("s2", "s3", "s4"):                          # plural theme spelling, three other steps
-                kit.record_refusal(s, stale, root=d)
+                kit._posts.record_refusal(s, stale, root=d)
             self.assertEqual(len(live(m)), 2, [e["id"] for e in live(m)])
-            kit.record_refusal("s5", "the trunk moved since you started and merging it conflicts in x.py", root=d)
+            kit._posts.record_refusal("s5", "the trunk moved since you started and merging it conflicts in x.py", root=d)
             self.assertEqual(len(live(m)), 3, "an unchecked theme still counts its fix")
 
 
@@ -212,14 +212,14 @@ class D6NoNewStep(unittest.TestCase):
         handed = []
         # G2F-CL89: the step it goes to is a post of the board (a lost local post is nobody to hand it to)
         with mock.patch.object(kit._step_new, "step_new", side_effect=AssertionError("D6: a new step was made")), \
-                mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}), \
+                mock.patch.object(kit._posts, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}), \
                 mock.patch.object(kit._guide, "subtask", side_effect=lambda pid, t, s="open", **k: handed.append((pid, t)) or {"post": pid}):
             out = kit._redo.redo_raise(root=d)
         self.assertEqual([(o["post"], o.get("handed")) for o in out], [("step-b", True)])
         self.assertEqual(handed[0][0], "step-b")
         self.assertIn("never a third redo", handed[0][1])
         with mock.patch.object(kit._guide, "subtask", side_effect=AssertionError("handed twice")), \
-                mock.patch.object(kit, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}):
+                mock.patch.object(kit._posts, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}):
             self.assertEqual(kit._redo.redo_raise(root=d), [], "once handed, never again")
 
     def test_stress_I4_no_step_named_ledger_design_without_post_and_the_alarm_wording(self):

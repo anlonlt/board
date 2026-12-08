@@ -26,6 +26,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import compact as _compact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -164,7 +165,7 @@ def goal_tests(it, root=None, since=None, branch=""):
 
 
 def _board_addr():
-    u = urllib.parse.urlparse(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")) or "")
+    u = urllib.parse.urlparse(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")) or "")
     host = u.hostname or "127.0.0.1"
     return {"%s:%s" % (h, u.port or 8765) for h in (host, "127.0.0.1", "localhost")} if u.scheme else set()
 
@@ -345,12 +346,12 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     """`kit.py goal-test <post>`: (exit code, result) of running the step's [goal] case's tests with an audit hook, and
     whether they read real data. Recorded on the post as `goal_test` {case, tests, pass, real, fixtures, at, commit}."""
     root = root or K("ROOT")
-    p = p if p is not None else K("_get_post")(pid, db_path=db_path)
+    p = p if p is not None else _posts._get_post(pid, db_path=db_path)
     if not p:
         return 1, {"pass": False, "why": "no post %s on the board" % pid}
     it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
     since = p.get("started_at") or p.get("launched_at")
-    found = goal_tests(it, root, since=since, branch=K("_part_branch")(p))
+    found = goal_tests(it, root, since=since, branch=_posts._part_branch(p))
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>` under `## intent` in the form, then `kit.py done %s`" % pid}
@@ -374,7 +375,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
                 tail = (r.stdout + r.stderr).strip().splitlines()[-6:]
             except (OSError, subprocess.SubprocessError) as e:
                 seen, tail = {}, [str(e)]
-        real, fix = classify_data(root, seen, base=_goal_base(root, since, K("_part_branch")(p)))
+        real, fix = classify_data(root, seen, base=_goal_base(root, since, _posts._part_branch(p)))
         row.update({"ran": seen.get("run", 0), "tests_pass": bool(seen.get("ok")), "real": real[:20], "fixtures": fix[:20]})
         if not seen.get("ok"):
             row.update({"pass": False, "why": "its tests did not pass: %s" % " | ".join(tail)[:400]})
@@ -443,7 +444,7 @@ def owner_anyway(pid, p, comments=None):
         return la
     if comments is None:
         try:
-            comments = K("_post_comments")(pid)
+            comments = _posts._post_comments(pid)
         except Exception:  # noqa: BLE001
             comments = {}
     for i, c in sorted(comments.items(), key=lambda kv: str(kv[1].get("created_at") or "")):
@@ -462,7 +463,7 @@ def landed_without_real_fields(pid, p, comments=None):
 
 def landed_without_real(posts):
     """G1: the steps on the trunk whose real-project run is still owed (the audit orch-audit-real-20261201, live)."""
-    g = K("_post_gate")()
+    g = _posts._post_gate()
     return sorted(pid for pid, p in posts.items() if isinstance(p, dict) and not pid.startswith("_") and p.get("landed")
                   and (g is None or g.is_step(p)) and real_run_pending(p))
 
@@ -635,7 +636,7 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
             len(new), len(gone), first[0], first[1].strip()[:60]))
     if err:
         return 1, "audit refused:\n" + "\n".join("  " + e for e in err)
-    p = K("_get_post")(pid, db_path=db_path)
+    p = _posts._get_post(pid, db_path=db_path)
     if not p:
         return 1, "no post %s on the board" % pid
     classes = {c: sum(1 for h in hits if h[2] == c) for c in AUDIT_CLASSES}
@@ -673,7 +674,7 @@ def _launcher(explicit=None):
         return "claude" if have("claude") else ("agy" if have("agy") else None)
     if pl == "arena":
         return None
-    pref = [explicit, _kplatform.env_cli(), (K("_kit_config")().get("kit") or {}).get("cli")]
+    pref = [explicit, _kplatform.env_cli(), (_posts._kit_config().get("kit") or {}).get("cli")]
     for b in [str(x or "").strip().lower() for x in pref] + ["claude", "agy"]:
         if b in ("agy", "claude") and have(b):
             return b
@@ -718,25 +719,25 @@ def _review_branch(name, rel, text, bases):
 def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=None):
     """Write a review prompt and start it as a background session (Claude Code CLI or agy): a step review
     (pid) or a whole-train review (train). Idempotent: a review already started is not started again."""
-    c = K("_kit_config")()
+    c = _posts._kit_config()
     k = c.get("kit") or {}
     pl = _board_git._platform(cli)
-    slug = K("_slug")(c.get("project") or "project")
+    slug = _posts._slug(c.get("project") or "project")
     if train and not pid:   # the owner, 2026-12-04: milestone reviews are the only reviews; no train cross-review
         return 1, ("NOT STARTED: no train cross-review (the owner, 2026-12-04: the milestone review is the only review); "
                    "train %s" % train)
     if train and not pid:
         posts, _ = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
         steps = sorted([(str(p.get("created_at") or ""), i) for i, p in posts.items()
-                        if not p.get("removed") and K("_slug")(p.get("train") or "").replace("p-", "", 1) == K("_slug")(train).replace("p-", "", 1)])
+                        if not p.get("removed") and _posts._slug(p.get("train") or "").replace("p-", "", 1) == _posts._slug(train).replace("p-", "", 1)])
         done_n = sum(1 for _, i in steps if _state.parse_status(posts[i]).raw == "complete" or posts[i].get("column") == "done")
         pid = steps[-1][1] if steps else "_orchestrator"
-        rid = "CR-train-%s-%d" % (K("_slug")(train, 24), done_n)
+        rid = "CR-train-%s-%d" % (_posts._slug(train, 24), done_n)
         part, project = "the whole train", train
         scope = ("This is a CROSS REVIEW of the whole train `%s` (%d steps complete): read every step, then answer the three "
                  "questions for the train as a whole; your comment goes under its latest post `%s`." % (train, done_n, pid))
     else:
-        p = K("_get_post")(pid, db_path=db_path) or {}
+        p = _posts._get_post(pid, db_path=db_path) or {}
         if not _launch._step_needs_review(p, c):   # the owner, 2026-12-04: only a milestone step is reviewed, --force or not
             return 1, ("NOT STARTED: %s is not a milestone step: only milestone steps get a review (the owner, "
                        "2026-12-04)" % pid)
@@ -760,14 +761,14 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                 p = dict(p, review_commit=tip)
         if br and _launch.lands_after_review():
             scope += (" Its work is on branch `%s`%s, not on the trunk: read and run it there (`git fetch origin %s && git worktree add "
-                      "/tmp/review-%s origin/%s`)." % (br, (" at %s" % str(p["review_commit"])[:9]) if p.get("review_commit") else "", br, K("_slug")(pid, 30), br))
+                      "/tmp/review-%s origin/%s`)." % (br, (" at %s" % str(p["review_commit"])[:9]) if p.get("review_commit") else "", br, _posts._slug(pid, 30), br))
     if force:
         # a second review of the same step is a new review: its own id and comment, the first one kept
         base, n = rid, 2
         while os.path.exists(os.path.join(K("ROOT"), ".kit", "run", rid + ".md")):
             rid = "%s-%d" % (base, n)
             n += 1
-    session = "%s-review-%s" % (slug, K("_slug")(rid[3:], 30))
+    session = "%s-review-%s" % (slug, _posts._slug(rid[3:], 30))
     # a dry run shows what an explicitly named CLI would run (nothing runs, so its binary need not be here)
     run = cli if (dry_run and cli in ("agy", "claude")) else _launcher(cli)
     # the guide of the runtime that runs the review (PLATFORM_RULES['consultant_template'])
@@ -782,10 +783,10 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
             break
     if tpl is None:
         return 1, "no %s (reinstall the kit)" % tpl_path
-    orch_doc = K("_get_post")("_orchestrator", db_path=db_path) or {}
+    orch_doc = _posts._get_post("_orchestrator", db_path=db_path) or {}
     # CL49: the review reports to the orchestrator that launched it (this session), unless another claims the step
     launcher = _sessions.orchestrator_here()
-    orch_id = launcher.get("orchestrator") or _sessions.step_owner(K("_get_post")(pid, db_path=db_path) if pid else {},
+    orch_id = launcher.get("orchestrator") or _sessions.step_owner(_posts._get_post(pid, db_path=db_path) if pid else {},
                                                          {"_orchestrator": orch_doc}, review=True)["address"] or ("%s-orchestrator" % slug)
     if launcher.get("orchestrator_name") and launcher["orchestrator_name"] != orch_id:
         orch_id = "%s (session name `%s`, device `%s`)" % (orch_id, launcher["orchestrator_name"], launcher["orchestrator_device"])
@@ -804,7 +805,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         rel, rev = "docs/prompts/%s.md" % rid, ""
         if not dry_run:
             rev = _review_branch("review-" + re.sub(r"[^A-Za-z0-9_.-]+", "-", pid if pid and not train else rid)[:60], rel, tpl,
-                                 [str((K("_get_post")(pid, db_path=db_path) or {}).get("review_commit") or ""), "HEAD"])
+                                 [str((_posts._get_post(pid, db_path=db_path) or {}).get("review_commit") or ""), "HEAD"])
             if not rev and not os.environ.get("KIT_NO_LAUNCH"):
                 return 1, ("review %s NOT STARTED: its prompt could not be pushed to a branch of origin, and a web session reads only what "
                            "is there (push access?): `kit.py review %s --force` again" % (rid, pid or "--train %s" % train))

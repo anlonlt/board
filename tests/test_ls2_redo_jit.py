@@ -129,7 +129,7 @@ class I3(Base):
         shutil.copy(os.path.join(ROOT, "scripts", "kit.py"), os.path.join(self.d, ".kit", "kit.py"))
         shutil.copytree(os.path.join(ROOT, "kit", "kitcore"), os.path.join(self.d, ".kit", "kitcore"), dirs_exist_ok=True)  # P3.4
         if counted:
-            self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
+            self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit._posts.BOARD_WRITE_REFUSED,
                        "why": "", "minutes": 4, "tokens": 40, "at": kit._redo._iso_at(time.time() - 3600)}])
         env = dict(os.environ, KIT_PLATFORM="web", KIT_ARTIFACT_URL="https://claude.ai/artifact/X",
                    KIT_ARTIFACT_DIR=os.path.join(self.d, "art"))
@@ -153,7 +153,7 @@ class I3(Base):
         out = self.hook(self.d, env)
         self.assertIn("BOARD: post cl99-step was refused twice", out)
         self.assertNotIn("REDO, again", out)
-        self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit.BOARD_WRITE_REFUSED,
+        self.log([{"step": "earlier", "redone": "sync", "fault": "another step", "kind": kit._posts.BOARD_WRITE_REFUSED,
                    "why": "", "minutes": 4, "tokens": 40, "at": kit._redo._iso_at(time.time() - 3600)}])
         self.assertIn("is counted 1 time(s)", self.hook(self.d, env), "counted now: the next retry says it")
         self.assertNotIn("REDO, again", self.hook(self.d, env))

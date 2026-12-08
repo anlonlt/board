@@ -17,6 +17,7 @@ from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -63,7 +64,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
                              "it" if len(named) == 1 else "them", " ".join("--after %s" % r["part"] for r in named),
                              "it" if len(named) == 1 else "them"), "after_missing": named}
     title = re.sub(r"^\s*%s\b[\s:.-]*" % re.escape(part), "", title or part, flags=re.I) or title or part
-    base = "%s-%s" % (K("_slug")(part, 12), K("_slug")(title))
+    base = "%s-%s" % (_posts._slug(part, 12), _posts._slug(title))
     pid, n = base, 2
     while pid in posts:
         pid = "%s-%d" % (base, n)
@@ -200,7 +201,7 @@ def resume_check(posts, alive=None):
     GT1, LW1 were called stalled), a step shown on the trunk with no commit of its own there, a landed stamp holding no
     commit of the step's own (RA1's own, at its first resume). The truth is read from each branch's own commits, not
     from the stamp resume reads. Red-on-main entries are dated in resume itself (red_age): a rerun is `step drop`."""
-    g, tref, out = K("_post_gate")(), _launch._trunk_ref(), []
+    g, tref, out = _posts._post_gate(), _launch._trunk_ref(), []
     text = "\n".join(_board_facts._train_lines(posts, alive)[0])
     shown = {}
     for ln in text.splitlines():

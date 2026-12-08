@@ -14,6 +14,7 @@ from kitcore import launch as _launch
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- one prompt: resume prints what this session needs
@@ -104,10 +105,10 @@ def start_lines(posts, comments, session=None):
 
 def owner_lines(platform=None):
     """What the owner can do where he is (PLATFORM_RULES['owner_surface']), then the project's own (kit.owner_can, kit.owner_cannot)."""
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     can, cannot, how = _board_git._rule("owner_surface", platform)
-    can = list(can) + [str(x) for x in K("_as_list")(k.get("owner_can"))]
-    cannot = list(cannot) + [str(x) for x in K("_as_list")(k.get("owner_cannot"))]
+    can = list(can) + [str(x) for x in _posts._as_list(k.get("owner_can"))]
+    cannot = list(cannot) + [str(x) for x in _posts._as_list(k.get("owner_cannot"))]
     out = ["", "## What the owner can do here", "- He can: " + "; ".join(can) + "."]
     if cannot:
         out.append("- He cannot: " + "; ".join(cannot) + ". Never ask him to.")
@@ -115,14 +116,14 @@ def owner_lines(platform=None):
 
 
 def autonomy_lines():
-    g = K("_post_gate")()
-    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(K("_kit_config")()) if g else []
+    g = _posts._post_gate()
+    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config()) if g else []
 
 
 def _board_answers():
     """The board server of this project answers (a part's worktree has no database of its own)."""
     try:
-        return bool(_config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or K("_kit_config")().get("board_url")), "db/posts?limit=1", token=_config_sync._resolve_board_token(None)))
+        return bool(_config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")), "db/posts?limit=1", token=_config_sync._resolve_board_token(None)))
     except Exception:
         return False
 
@@ -213,7 +214,7 @@ def task_pieces(text):
 
 def pieces_of(p):
     """A step's pieces, each with the number that names it (kept for good: a piece that goes never renumbers the others)."""
-    rows = [dict(x) for x in K("_as_list")(p.get("subtasks")) if isinstance(x, dict) and x.get("title")]
+    rows = [dict(x) for x in _posts._as_list(p.get("subtasks")) if isinstance(x, dict) and x.get("title")]
     used = {x["n"] for x in rows if isinstance(x.get("n"), int) and x["n"] > 0}
     for i, x in enumerate(rows):
         if not (isinstance(x.get("n"), int) and x["n"] > 0):
@@ -224,7 +225,7 @@ def pieces_of(p):
 
 
 def pieces_open(p):
-    return [x for x in pieces_of(p) if _state.piece_status(x) not in ("done", "dropped")]
+    return [x for x in pieces_of(p) if _state.row_status(x) not in ("done", "dropped")]
 
 
 _PLAIN_WORDS = set("""that this with from what when where which while each every their there them they then than your have here
@@ -244,10 +245,10 @@ def pieces_unchecked(p):
     lines = {int(n): t for n, t in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", task)}
     out = []
     for x in pieces_of(p):
-        if _state.piece_status(x) != "done":
+        if _state.row_status(x) != "done":
             continue
         mine = _words(lines.get(x["n"]) if x.get("from") == "task" and lines.get(x["n"]) else x.get("title"))
-        for nc in K("_as_list")(p.get("not_checked")):
+        for nc in _posts._as_list(p.get("not_checked")):
             both = mine & _words(nc)
             if len(both) >= 3 and len(both) >= 0.4 * len(mine):
                 out.append("piece %d is marked done, but not_checked says %r (both name: %s). Do it, or say it is not done: "
@@ -267,7 +268,7 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
         names = [re.sub(r"\s+", " ", " ".join(names)).strip()[:120]]
     if not all(names) or not names or status not in SUB_STATES + ("drop",):
         return {"error": "a piece has a number or a title, and a status: %s or drop" % ", ".join(SUB_STATES)}
-    p = K("_get_post")(pid, db_path=db_path)
+    p = _posts._get_post(pid, db_path=db_path)
     if not p:
         return {"error": "no post %s on the board" % pid}
     rows = pieces_of(p)
@@ -287,7 +288,7 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
                 rows = [x for x in rows if x is not hit]
         elif hit:
             # a piece named again by a session that takes over is not undone by it; the task's words for a piece stay
-            hit.update(title=hit["title"] if fixed or t.isdigit() else t, status=_state.piece_status(hit) if status == "open" else status)
+            hit.update(title=hit["title"] if fixed or t.isdigit() else t, status=_state.row_status(hit) if status == "open" else status)
         elif known and any(x.get("from") == "task" for x in rows):
             continue
         elif len(rows) >= 30:
@@ -295,15 +296,15 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
         else:
             rows.append({"n": max([x["n"] for x in rows] + [0]) + 1, "title": t, "status": status})
     beat = {"heartbeat": K("_now_z")()} if status in ("doing", "done") else {}   # CL64: the part marks its own pieces
-    if rows != K("_as_list")(p.get("subtasks")) and not K("_board_write")("update", "posts", pid, dict({"subtasks": rows}, **beat)):
+    if rows != _posts._as_list(p.get("subtasks")) and not K("_board_write")("update", "posts", pid, dict({"subtasks": rows}, **beat)):
         return {"error": "the board did not take it (is the board server running?)"}
-    res = {"post": pid, "done": sum(_state.piece_status(x) == "done" for x in rows), "of": len([x for x in rows if _state.piece_status(x) != "dropped"])}
+    res = {"post": pid, "done": sum(_state.row_status(x) == "done" for x in rows), "of": len([x for x in rows if _state.row_status(x) != "dropped"])}
     # CL44 (item 10): auto-checkpoint on the step's own branch when a piece is finished so progress is committed in git.
     if (status == "done" and db_path is None and os.environ.get("KIT_AUTO_CHECKPOINT") != "0"
-            and (K("_kit_config")().get("kit") or {}).get("auto_checkpoint", True) is not False):
+            and (_posts._kit_config().get("kit") or {}).get("auto_checkpoint", True) is not False):
         cur_br = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip()
         named_br = str(p.get("branch") or "").strip()
-        part_slug = K("_slug")(str(p.get("part") or ""), 24)
+        part_slug = _posts._slug(str(p.get("part") or ""), 24)
         on_mine = bool(cur_br) and (
             (named_br and cur_br == named_br)
             or (len(part_slug) >= 2 and re.search(r"(^|[-/_])%s($|[-/_])" % re.escape(part_slug), cur_br, re.I))
@@ -356,7 +357,7 @@ def _git_in_progress(cwd=None):
 
 
 def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False):
-    cfg = K("_kit_config")()
+    cfg = _posts._kit_config()
     k = cfg.get("kit") or {}
     trunk = str(k.get("main_branch") or "main")
     br = _common.git("branch", "--show-current", cwd=K("ROOT")).stdout.strip()
@@ -515,14 +516,14 @@ def subtask_lines(p, taking_over=False, task_shown=True):
         return []
     pieces_file(str(p.get("id") or ""), p)
     pid = p.get("id") or "<post>"
-    n = [_state.piece_status(x) for x in rows]
+    n = [_state.row_status(x) for x in rows]
     mark = {"done": "x", "doing": "~", "dropped": "-"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
     task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
     from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
     if from_task:
-        out.append("- the task's numbered lines above: " + " · ".join("[%s] %d" % (mark.get(_state.piece_status(x), " "), x["n"]) for x in from_task))
-    out += ["- [%s] %d. %s" % (mark.get(_state.piece_status(x), " "), x["n"], x["title"]) for x in rows if x not in from_task]
+        out.append("- the task's numbered lines above: " + " · ".join("[%s] %d" % (mark.get(_state.row_status(x), " "), x["n"]) for x in from_task))
+    out += ["- [%s] %d. %s" % (mark.get(_state.row_status(x), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
                    "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "

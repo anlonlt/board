@@ -149,7 +149,7 @@ class Lessons(unittest.TestCase):
         f.write_text(f.read_text() + "\n## K9: theirs\nroles: part, orchestrator\nwhere: attached\nText.\n")
         self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1"])
         self.assertNotIn("K9", self.ids(kit._resume_delta.lessons_for("part", [])))
-        with mock.patch.object(kit, "_kit_config", lambda *a: {"portfolio": [{"name": "board", "path": "/gone"}]}):
+        with mock.patch.object(kit._posts, "_kit_config", lambda *a: {"portfolio": [{"name": "board", "path": "/gone"}]}):
             self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1", "K9"])
         (self.root / "install.py").write_text("")
         (self.root / "kit" / "hooks").mkdir()
@@ -199,7 +199,7 @@ class O53Gaps(unittest.TestCase):
             with mock.patch.dict(os.environ, {"KIT_ARTIFACT_DIR": str(art)}), \
                     mock.patch.object(kit._index, "_attached_boards", side_effect=RuntimeError("no server")), \
                     mock.patch.object(kit, "ROOT", os.path.join(t, "harmonize")), \
-                    mock.patch.object(kit, "_kit_config", return_value={"project": "Harmonize"}):
+                    mock.patch.object(kit._posts, "_kit_config", return_value={"project": "Harmonize"}):
                 b, p = kit._checkout._find_attached_post("cl33-x")
                 r = kit._launch.launch("cl33-x", url="http://127.0.0.1:9", web=True)
             self.assertEqual((b["id"], p["part"]), ("board", "CL33"))
@@ -208,7 +208,7 @@ class O53Gaps(unittest.TestCase):
 
     def test_web_is_claude_code_whatever_the_project_cli(self):
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE": "true"}), \
-                mock.patch.object(kit, "_kit_config", return_value={"kit": {"cli": "agy"}}):
+                mock.patch.object(kit._posts, "_kit_config", return_value={"kit": {"cli": "agy"}}):
             self.assertEqual(kit._goal_audit._active_cli(), "claude")
             self.assertTrue(kit._launch_line("CL33", "docs/prompts/cl33-x.md").startswith("python3 -I .kit/kit.py launch"))
 
@@ -279,7 +279,7 @@ class RealProject(unittest.TestCase):
 
     def test_install_change_needs_a_real_project_result(self):
         root = self.repo("install.py", "print(1)\n")
-        with mock.patch.object(kit, "_kit_config", return_value={"kit": {"consumers": [{"github": "anlonlt/harmonize"}]}}):
+        with mock.patch.object(kit._posts, "_kit_config", return_value={"kit": {"consumers": [{"github": "anlonlt/harmonize"}]}}):
             err = kit._memory.check_real_project({"verdict": "v"}, root=root)
             self.assertEqual(len(err), 1)
             self.assertIn("install", err[0])
@@ -308,7 +308,7 @@ class Launch(unittest.TestCase):
         self.assertIn("git clone https://github.com/anlonlt/board", r["error"])
 
     def test_consumers_are_named_in_the_part_prompt(self):
-        with mock.patch.object(kit, "_kit_config", return_value={"kit": {"consumers": ["anlonlt/harmonize"]}}):
+        with mock.patch.object(kit._posts, "_kit_config", return_value={"kit": {"consumers": ["anlonlt/harmonize"]}}):
             self.assertEqual([c["github"] for c in kit._memory.consumers(["anlonlt/other", "anlonlt/harmonize"])],
                              ["anlonlt/harmonize", "anlonlt/other"])
 

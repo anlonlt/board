@@ -166,7 +166,7 @@ class Orchestrator(unittest.TestCase):
         with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
                 mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._board_facts, "_landing", return_value=(1, "NOT LANDED p1: red")), \
-                mock.patch.object(kit, "record_refusal"), \
+                mock.patch.object(kit._posts, "record_refusal"), \
                 mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)):
             rc, out = run_main(["land", "p1"])
         self.assertEqual(rc, 1, out)

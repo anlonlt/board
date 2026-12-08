@@ -152,7 +152,7 @@ class F40RefusalsCounted(Stubbed):
         with self.refuse("trunk"):
             self.done()
         self.assertEqual(len(self.counted), 1, self.counted)
-        self.assertIn(kit.refusal_kind(self.counted[0]), kit.DONE_COUNTED_KINDS)
+        self.assertIn(kit._posts.refusal_kind(self.counted[0]), kit._posts.DONE_COUNTED_KINDS)
         self.counted = []
         with self.refuse("secrets"):
             self.done()
@@ -161,14 +161,14 @@ class F40RefusalsCounted(Stubbed):
     def test_F40_a_refused_land_is_counted_by_its_kind(self):
         got = []
         with mock.patch.object(kit._board_facts, "_landing", lambda *a: (1, "land p3-x: NOT LANDED: conflict with main in a.txt")), \
-                mock.patch.object(kit, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
+                mock.patch.object(kit._posts, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
                 mock.patch.object(kit._resume_delta, "design_gate", lambda cmd: ""), \
                 mock.patch.object(kit._config_sync, "_startup_guard", lambda a, m: 0), \
                 mock.patch.object(sys, "stdout", new=open(os.devnull, "w")):
             rc = kit.main(["land", PID])
         self.assertEqual(rc, 1)
         self.assertEqual([g[0] for g in got], [PID])
-        self.assertEqual(kit.refusal_kind(got[0][1]), "conflict with the trunk")
+        self.assertEqual(kit._posts.refusal_kind(got[0][1]), "conflict with the trunk")
 
 
 class O12SuitesOnTheStepsBranch(unittest.TestCase):

@@ -41,17 +41,17 @@ class DoneRunsPartBranch(unittest.TestCase):
         return {"check": "test -f fix.txt", "breaks": "rm fix.txt", "branch": branch}
 
     def test_check_runs_on_the_branch(self):
-        err, notes = kit.prove_check(self.post("cl99"), root=self.r)
+        err, notes = kit._posts.prove_check(self.post("cl99"), root=self.r)
         self.assertEqual(err, [], err)
         self.assertTrue(any("cl99" in n for n in notes), notes)
 
     def test_without_a_branch_it_still_checks_this_checkout(self):
-        err, _ = kit.prove_check(self.post(""), root=self.r)
+        err, _ = kit._posts.prove_check(self.post(""), root=self.r)
         self.assertTrue(err and "fails before breaks" in err[0], err)
 
     def test_on_the_branch_itself_no_switch(self):
         git(self.r, "checkout", "-q", "cl99")
-        self.assertIsNone(kit._part_ref(self.post("cl99"), root=self.r))
+        self.assertIsNone(kit._posts._part_ref(self.post("cl99"), root=self.r))
 
     def test_a_merged_branch_is_checked_on_the_trunk_with_its_later_fixes(self):
         """MAP5, 2026-12-03: origin/map5, merged and 83 commits behind main, failed a test main had fixed since."""
@@ -59,9 +59,9 @@ class DoneRunsPartBranch(unittest.TestCase):
         open(os.path.join(self.r, "later.txt"), "w").write("trunk fix")
         git(self.r, "add", "later.txt")
         git(self.r, "commit", "-q", "-m", "trunk fix after the merge")
-        self.assertIsNone(kit._part_ref(self.post("cl99"), root=self.r))
+        self.assertIsNone(kit._posts._part_ref(self.post("cl99"), root=self.r))
         p = dict(self.post("cl99"), check="test -f fix.txt && test -f later.txt", breaks="rm later.txt")
-        err, _ = kit.prove_check(p, root=self.r)
+        err, _ = kit._posts.prove_check(p, root=self.r)
         self.assertEqual(err, [], err)
 
     def test_a_merged_branch_breaks_by_reverting_only_its_own_merge(self):
@@ -71,11 +71,11 @@ class DoneRunsPartBranch(unittest.TestCase):
         git(self.r, "add", "later.txt")
         git(self.r, "commit", "-q", "-m", "trunk fix after the merge")
         p = dict(self.post("cl99"), check="test -f fix.txt", breaks="revert")
-        err, notes = kit.prove_check(p, root=self.r)
+        err, notes = kit._posts.prove_check(p, root=self.r)
         self.assertEqual(err, [], err)
         self.assertTrue(any("merged into it" in n for n in notes), notes)
         p2 = dict(p, check="test -f later.txt")  # the trunk's own later file survives the revert: check keeps passing
-        err2, _ = kit.prove_check(p2, root=self.r)
+        err2, _ = kit._posts.prove_check(p2, root=self.r)
         self.assertTrue(any("still passes after breaks" in e for e in err2), err2)
 
     def test_a_branch_merged_without_its_own_merge_commit_says_so(self):
@@ -83,7 +83,7 @@ class DoneRunsPartBranch(unittest.TestCase):
         revert that undoes nothing."""
         git(self.r, "merge", "-q", "--ff-only", "cl99")
         p = dict(self.post("cl99"), breaks="revert")
-        err, _ = kit.prove_check(p, root=self.r)
+        err, _ = kit._posts.prove_check(p, root=self.r)
         self.assertTrue(err and "no merge commit of its own" in err[0], err)
 
     def test_the_copy_holds_the_local_board_so_a_goal_test_reads_it(self):
@@ -92,7 +92,7 @@ class DoneRunsPartBranch(unittest.TestCase):
         os.makedirs(os.path.join(self.r, ".kit", "board_data"))
         c = sqlite3.connect(os.path.join(self.r, ".kit", "board_data", "board.db"))
         c.execute("create table docs (doc_id text)"); c.execute("insert into docs values ('cl81')"); c.commit(); c.close()
-        with kit.throwaway_copy(self.r) as w:
+        with kit._posts.throwaway_copy(self.r) as w:
             c = sqlite3.connect(os.path.join(w, ".kit", "board_data", "board.db"))
             self.assertEqual(c.execute("select doc_id from docs").fetchall(), [("cl81",)])
             c.close()

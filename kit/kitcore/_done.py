@@ -113,12 +113,12 @@ def done(pid, db_path=None, root=None):
     kroot = K("ROOT")
     rroot = None if (root is None or root == kroot) else root
     root = root or kroot
-    p = K("_get_post")(pid, db_path=db_path)
+    p = _posts()._get_post(pid, db_path=db_path)
     if not p:                                                            # 1
         _redo().redo_refused(pid, "done", ["no post %s on the board" % pid], root=rroot)
         return 1, "NOT READY: no post %s on the board" % pid
     form_err = _form().send_form(pid)                    # the form is the report: onto the post first (its errors: check 8)
-    p = K("_get_post")(pid, db_path=db_path) or p
+    p = _posts()._get_post(pid, db_path=db_path) or p
     err, warn = [], []
     if not audit_recorded(p):                                            # 2
         err.append("audit: none on the post: %s, then `--save`" % _say("python3 -I .kit/kit.py audit %s --query '<rg pattern>'" % pid))
@@ -146,10 +146,10 @@ def done(pid, db_path=None, root=None):
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     err += report_missing(p, pid)                                        # 8
     if not err:                                                          # 5, last: the slow one
-        sg = suites_green(p, pid, root, timeout=int((K("_kit_config")().get("kit") or {}).get("check_timeout_s") or 0) or None)
+        sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
         if sg:
             err.append(sg)
-    g = K("_post_gate")()
+    g = _posts()._post_gate()
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded
         head = gr("rev-parse", "--short", "HEAD").stdout.strip()
@@ -159,8 +159,8 @@ def done(pid, db_path=None, root=None):
                                                                    "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
             warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
     for e in err:                                                        # F40: each kind of refusal is counted, by itself
-        if K("refusal_kind")(e) in K("DONE_COUNTED_KINDS"):
-            K("record_refusal")(pid, e, root=root)
+        if _posts().refusal_kind(e) in _posts().DONE_COUNTED_KINDS:
+            _posts().record_refusal(pid, e, root=root)
     if err:                                                              # R7: a refused done is remembered; a pass logs the redo
         st = _redo().redo_refused(pid, "done", err, root=rroot)
         if st and int(st.get("refusals") or 0) >= 2:
@@ -200,7 +200,7 @@ def landing_steps(posts, git=True):
     branch: which may reach the trunk, and why one may not yet."""
     K = L.K
     _state = L.state
-    g, hold, out = K("_post_gate")(), _launch().lands_after_review(), []
+    g, hold, out = _posts()._post_gate(), _launch().lands_after_review(), []
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
             continue
@@ -403,6 +403,12 @@ def _board_git():
     """kitcore.board_git, imported at the call (it imports landing, which imports this module)."""
     from kitcore import board_git
     return board_git
+
+
+def _posts():
+    """kitcore.posts, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import posts
+    return posts
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

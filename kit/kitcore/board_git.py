@@ -204,7 +204,7 @@ def _ms_enabled():
         return "inline" if v == "inline" else "bg"
     if os.environ.get("KIT_TEST"):                 # a test run turns it on by name only (KIT_MIRROR_SYNC=inline)
         return ""
-    if (K("_kit_config")().get("mirror") or {}).get("auto") is False:
+    if (_posts._kit_config().get("mirror") or {}).get("auto") is False:
         return ""
     return "bg"
 
@@ -469,6 +469,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
 # platform declares a row in PLATFORM_RULES and reads it via _rule(name, platform); tests/test_platform_matrix.py
 # checks resume, done, launch and step new under all five platforms against this table and refuses un-rowed checks.
 from kitcore import platform as _platform_mod  # noqa: E402
+from kitcore import posts as _posts
 
 PLATFORMS = _platform_mod.PLATFORMS
 _PLATFORM_ALIASES = _platform_mod._PLATFORM_ALIASES
@@ -529,11 +530,11 @@ def _step_file_set(p):
         s = s[2:] if s.startswith("./") else s     # CL82: never lstrip("./"), which made `.kit/kit.py` `kit/kit.py`
         if s:
             out.add(s)
-    for f in K("_as_list")(p.get("files")) + K("_as_list")(p.get("artifacts")):
+    for f in _posts._as_list(p.get("files")) + _posts._as_list(p.get("artifacts")):
         keep(f)
-    for st in K("_as_list")(p.get("subtasks")):
+    for st in _posts._as_list(p.get("subtasks")):
         if isinstance(st, dict):
-            for f in K("_as_list")(st.get("files")):
+            for f in _posts._as_list(st.get("files")):
                 keep(f)
     for fld in ("task", "body", "differs"):
         for m in _OVERLAP_FILE_RE.findall(str(p.get(fld) or "")):
@@ -557,7 +558,7 @@ def _step_file_overlap(a, b):
 
 def _leader_ttl():
     try:
-        return max(5, int((K("_kit_config")().get("kit") or {}).get("leader_ttl_min") or LEADER_TTL_MIN))
+        return max(5, int((_posts._kit_config().get("kit") or {}).get("leader_ttl_min") or LEADER_TTL_MIN))
     except (TypeError, ValueError):
         return LEADER_TTL_MIN
 

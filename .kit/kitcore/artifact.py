@@ -19,6 +19,7 @@ from kitcore import welcome as _welcome
 from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- CL91: the Artifact without the sync layer
@@ -304,7 +305,7 @@ def read_due():
     Gated by PLATFORM_RULES['stale_gate']; $KIT_STALE_OK=1 reads the copy anyway."""
     if not _platform_mod.has("board_io", "artifact_mcp") or not _board_git.artifact_here() or os.environ.get("KIT_STALE_OK"):
         return ""
-    k = K("_kit_config")().get("kit") or {}
+    k = _posts._kit_config().get("kit") or {}
     try:
         # measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093
         # timestamps; measure_limits.py board_gaps): an Artifact copy older than 15 minutes has most likely missed a change
@@ -656,14 +657,14 @@ _runtime_setup_line = _welcome._runtime_setup_line
 def render_welcome(runtime=None, project=None, board_url=None, memory_dir=None, cmd=None, talk=None):
     return _welcome.render_welcome(
         runtime=runtime, project=project, board_url=board_url, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, device_line_fn=K("device_line"), post_gate_fn=K("_post_gate"),
+        cmd=cmd, talk=talk, device_line_fn=K("device_line"), post_gate_fn=_posts._post_gate,
     )
 
 
 def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=None, cmd=None, talk=None, at=None):
     return _welcome.post_welcome(
         runtime=runtime, url=url, token=token, project=project, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, at=at, device_line_fn=K("device_line"), post_gate_fn=K("_post_gate"),
+        cmd=cmd, talk=talk, at=at, device_line_fn=K("device_line"), post_gate_fn=_posts._post_gate,
         request_fn=_config_sync._board_request,
     )
 
@@ -741,14 +742,14 @@ WEB_ENV_POST = "KIT-web-env"
 
 def web_env(cfg=None):
     """CL39: kit.web_env from .kit/config.json ({} when the project does not manage several repos on the web)."""
-    we = ((cfg if cfg is not None else K("_kit_config")()).get("kit") or {}).get("web_env") or {}
+    we = ((cfg if cfg is not None else _posts._kit_config()).get("kit") or {}).get("web_env") or {}
     return we if we.get("on", True) and we else {}
 
 
 def web_env_call(we, cfg=None):
     """The create_environment call the orchestrator makes once, on the owner's Like (never in chat)."""
-    cfg = cfg if cfg is not None else K("_kit_config")()
-    return {"name": we.get("name") or K("_slug")(cfg.get("project") or "project"), "scope": "personal",
+    cfg = cfg if cfg is not None else _posts._kit_config()
+    return {"name": we.get("name") or _posts._slug(cfg.get("project") or "project"), "scope": "personal",
             "reason": "One environment holding every repo of %s, its hooks installed at user level."
                       % (cfg.get("project") or "the project"),
             "repositories": list(we.get("repos") or []), "setup_script": we.get("setup_script") or "",

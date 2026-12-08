@@ -11,6 +11,7 @@ from kitcore import memory as _memory
 from kitcore import sessions as _sessions
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import posts as _posts
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -26,15 +27,15 @@ def form_path(pid):
 def form(pid, doing="", db_path=None):
     """`kit.py form <post>`: the step's result as a file with what the kit knows filled in; `kit.py done <post>` sends and
     checks it. `doing`: the step is in progress, in this session's name (turn 1). An existing form is never overwritten."""
-    p = K("_get_post")(pid, db_path=db_path)
+    p = _posts._get_post(pid, db_path=db_path)
     if not p:
         return 1, "no post %s on the board" % pid
     out = []
     if doing:
-        prj = "%s-%s" % (K("_slug")(K("_kit_config")().get("project") or "project"), K("_slug")(p.get("part") or pid, 24))
+        prj = "%s-%s" % (_posts._slug(_posts._kit_config().get("project") or "project"), _posts._slug(p.get("part") or pid, 24))
         fields = {"session_id": _sessions.whoami(prj), "status": "in progress", "body": doing, "started_at": K("_now_z")(), "heartbeat": K("_now_z")()}
-        if not p.get("start_commit") and K("_head_sha")():
-            fields["start_commit"] = K("_head_sha")()     # LG3: where the step starts, for done's `breaks: revert`; never moved
+        if not p.get("start_commit") and _posts._head_sha():
+            fields["start_commit"] = _posts._head_sha()     # LG3: where the step starts, for done's `breaks: revert`; never moved
         ok = K("_board_write")("update", "posts", pid, fields)
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
     _guide.pieces_file(pid, p)
@@ -42,8 +43,8 @@ def form(pid, doing="", db_path=None):
     if os.path.isfile(path):
         return 0, "\n".join(out + ["%s exists: fill it, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
     asked = []
-    for s in [str(x) for x in K("_as_list")(p.get("sources"))]:
-        c = K("_get_comment")(s, db_path=db_path)
+    for s in [str(x) for x in _posts._as_list(p.get("sources"))]:
+        c = _posts._get_comment(s, db_path=db_path)
         if c and c.get("from") == "owner" and not c.get("like"):
             asked.append("- %s: %s" % (s, re.sub(r"\s+", " ", str(c.get("text") or "")).strip()))
     ids = " ".join("(asked %s)" % a[2:].split(":")[0] for a in asked)
@@ -120,7 +121,7 @@ def send_form(pid):
     if err:
         return err
     if f.get("intent"):
-        f["intent"] = stamp_intent(f["intent"], (K("_get_post")(pid) or {}).get("intent"))
+        f["intent"] = stamp_intent(f["intent"], (_posts._get_post(pid) or {}).get("intent"))
     if not K("_board_write")("update", "posts", pid, f):
         return ["form: the board did not take it (is the board server running?)"]
     with open(path + ".sent", "w", encoding="utf-8") as fh:
@@ -451,7 +452,7 @@ def check_intent(p, root=None, code_at=None):
 
 
 def _intent_cases(it):
-    return [c for c in K("_as_list")((it or {}).get("cases")) if isinstance(c, dict) and c.get("id")]
+    return [c for c in _posts._as_list((it or {}).get("cases")) if isinstance(c, dict) and c.get("id")]
 
 
 # ---------------------------------------------------------------- CL80: a case counts when its named test RUNS
