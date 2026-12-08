@@ -214,6 +214,7 @@ Kind: move | change
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 2 open points below) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
+| P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | todo |
@@ -1168,6 +1169,30 @@ the moment that calls for them, not to a session reading:
     `cl32::Principles` and `done_checks::F24/F40` fail; alone they pass.
   - Not moved (still written by `resume`, outside the three): the CL53 `checkout_fresh_once` fetch and fast-forward,
     the board's git copy fetch, BT1 `follow_facts`, `record_first_resume`, the M5 delta snapshot.
+
+#### P3.2c `resume` writes nothing at all
+The owner, 2026-12-08: after P3.2b, `resume` still wrote five things (P3.2b's Delivered block lists them). Each moves
+to the moment it is about; `resume` then only reads, whatever its form (`resume`, `--role`, `--brief`, `--section`).
+- **The checkout's fetch and move** (CL53 `checkout_fresh_once`): `kit.py start` (once a session, before the setup)
+  and SessionStart's `fresh`, which already makes it on hooked platforms. `resume` looks at the origin ref this clone
+  has (`checkout_look`: no fetch, no move, no mark), and when this session has not fetched yet its first line says so
+  and names `kit.py start`.
+- **The board's git copy fetch** (CL16 `fetch_board_copy`): `start` and SessionStart's `fresh` (`start_fetch_board`,
+  now when this clone has no local board, else at most every 5 minutes). `resume` reads the copy that is here; its
+  source line already says how old it is, and with no board here it names `kit.py start`. `train` keeps its fetch.
+- **The facts' board writes** (BT1 `follow_facts`): written where the facts are made and already written: `kit.py
+  facts` (run at each trunk push), the queue, launch, land. `resume` applies them to what it shows (`write=False`) and
+  says "the board is behind the facts" with the command; a shallow clone is said, not deepened (`deepen=False`: the
+  unshallow fetch is `facts`'s).
+- **The first-resume record** (CL87 `record_first_resume`): `start`, measuring what a part reads first now (the brief).
+- **M5's delta snapshot**: `start`. `resume` cannot keep a "last one" without writing, so it is whole every time
+  (`--full` accepted, no effect); `start` prints, after the brief, what changed since this role's last start in this
+  clone (`start_delta`; keyed apart for a named `--db`). Whole-resume sections are left out of it: they take 12.7 s on
+  this 336-post board, past the first-prompt hook's 12 s. The repeated short read is `resume --brief`.
+- Counts (rule 3): no hook row, done check or status function added. Ledger (rule 9): no entry points at these writes.
+- **Tests:** `tests/test_start_and_readonly_resume.py::ReadOnly` runs the real `.kit/kit.py` in a throwaway project
+  whose origin moved and whose board has a step a dead session left: every resume form, both roles, leaves git's refs,
+  HEAD, worktree and shallow file, the board database, the board server (every write recorded) and run_dir unchanged.
 
 #### P3.3 `carte.py`; the map retired
 - `kit.py carte` prints one line per module (docstring line 1 + public names) generated from `kitcore/`, `kit/board/`
