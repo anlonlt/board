@@ -97,7 +97,7 @@ class NewInstall(unittest.TestCase):
 
     def test_a_step_gets_its_platforms_prompt(self):
         code = ("import importlib.util as u; s=u.spec_from_file_location('k','.kit/kit.py'); k=u.module_from_spec(s); s.loader.exec_module(k); "
-                "print(k._write_step_prompt('p1', {'part':'P1','title':'one','train':'t','body':'x'}, []))")
+                "print(k._steps._write_step_prompt('p1', {'part':'P1','title':'one','train':'t','body':'x'}, []))")
         for pl in ("cli", "agy", "web", "generic"):
             with self.subTest(pl):
                 d = self.install(pl)
@@ -105,7 +105,7 @@ class NewInstall(unittest.TestCase):
                 f = d / "docs" / "prompts" / "p1.md"
                 self.assertTrue(f.is_file(), r.stdout + r.stderr)
                 self.assertLess(len(f.read_text()), 600)                                     # the task and his words; how a part works is the kit's
-                text = self.run_(["-c", code.split("print(")[0] + "print('\\n'.join(k.part_prompt('p1', {'part':'P1','title':'one','train':'t','body':'x'})))"]).stdout
+                text = self.run_(["-c", code.split("print(")[0] + "print('\\n'.join(k._steps.part_prompt('p1', {'part':'P1','title':'one','train':'t','body':'x'})))"]).stdout
                 self.assertEqual(text.count("## The task"), 1)
                 self.assertNotIn("Run `python3 -I .kit/kit.py resume --role part", text)     # it is what printed this
                 self.assertEqual("`python3 -I .kit/kit.py artifact post " in text, pl == "web", pl)   # CL91: the post's own write
@@ -118,7 +118,7 @@ class NewInstall(unittest.TestCase):
         (d / "a.js").write_text("1\n")
         self.git("add", "a.js")
         self.git("commit", "-qm", "a")
-        r = self.run_(["-c", "import importlib.util as u; s=u.spec_from_file_location('k','.kit/kit.py'); k=u.module_from_spec(s); s.loader.exec_module(k); print(k._changed_files())"])
+        r = self.run_(["-c", "import importlib.util as u; s=u.spec_from_file_location('k','.kit/kit.py'); k=u.module_from_spec(s); s.loader.exec_module(k); print(k._memory._changed_files())"])
         self.assertEqual(r.stdout.strip(), "['a.js']", r.stderr)
 
     def test_a_part_prompt_names_no_missing_section(self):

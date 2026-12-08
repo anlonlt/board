@@ -231,32 +231,37 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         Path(self.lf).write_text(json.dumps(doc))
         return doc
 
-    # ---- I1: a CLI resume claims, a later resume renews
-    def test_I1_cli_resume_writes_fresh_lease(self):
+    # ---- I1: a CLI `start` claims, a later `start` renews; `resume` only reads (P3.2b/P3.2c, the owner's choice)
+    def start(self, role, cli, session):
+        return "\n".join(self.kit._resume_cmd.start_setup(self.m, role, cli=cli, session=session))
+
+    def test_I1_cli_start_writes_fresh_lease(self):
         _stub_resume(self.kit)
         self.assertFalse(os.path.exists(self.lf))
-        txt = self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.assertFalse(os.path.exists(self.lf), "resume writes nothing (P3.2c)")
+        txt = self.start("orchestrator", "cli", "cli-orch")
         doc = self.lease()
         self.assertEqual((doc["leader"], doc["platform"], doc["session_id"]), ("local", "cli", "cli-orch"))
         self.assertTrue(self.kit._board_git.read_leader(self.m)["active"])
         self.assertIn("Leader: local, this orchestrator", txt)
         # agy alike: the same row, no template step
         os.unlink(self.lf)
-        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="agy", session="agy-orch")
+        self.start("orchestrator", "agy", "agy-orch")
         self.assertEqual(self.lease()["platform"], "agy")
 
-    def test_stress_I1_expired_lease_renewed_by_resume(self):
+    def test_stress_I1_expired_lease_renewed_by_start(self):
         _stub_resume(self.kit)
         old = self.write_lease(180)
         self.assertFalse(self.kit._board_git.read_leader(self.m)["active"])
-        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.start("orchestrator", "cli", "cli-orch")
         doc = self.lease()
         self.assertNotEqual(doc["heartbeat"], old["heartbeat"])
         self.assertNotEqual(doc["started_at"], old["started_at"])      # a new lease period, not the lapsed one's
         self.assertTrue(self.kit._board_git.read_leader(self.m)["active"])
         # renewing a fresh lease keeps its start, moves its heartbeat
         fresh = self.write_lease(30)
-        self.kit._resume_cmd.resume_role(self.m, "orchestrator", cli="cli", session="cli-orch")
+        self.start("orchestrator", "cli", "cli-orch")
         doc = self.lease()
         self.assertEqual(doc["started_at"], fresh["started_at"])
         self.assertGreater(doc["heartbeat"], fresh["heartbeat"])
