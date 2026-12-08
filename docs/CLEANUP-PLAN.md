@@ -219,7 +219,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
-| P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | todo |
+| P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
@@ -1324,6 +1324,34 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
 - **Tests:** add refuses an entry with no check, a secret, or no link; confirm records a date; an old date is listed;
   `done`'s diff check refuses an anchored file changed without `workflow.md`; the migration moves every entry; each
   fails without its change.
+- **Delivered (2026-12-08, Claude Code, web; `0354a92f2`, `b17bbfb91`, `8c795a670`, `0f47bb759`):**
+  - `kitcore/carte_entries.py`: the section `## Added sources (kit.py carte add)` in `<memory_dir>/workflow.md`, one
+    JSON block; `add` (a check, no secret, MAP5's `unlinked`: no link, or a `file:` end that is not there, is
+    refused and nothing is written), `confirm`, `unconfirmed`, `sources_in_diff`. `kit.py carte add|confirm` call it
+    (refusals exit 1). The map's build, `check_external` and `scan_external` read the entries from there;
+    `write_workflow_md` keeps the section, `--force` included.
+  - `done`: `secrets_in_diff(p, root, warn)` also returns, for each added entry whose anchors the step's diff touched
+    while `workflow.md` did not change, a refusal naming `carte confirm <id>`. Notes (`warn`): a discovered
+    browser-only source whose anchor file changed, and an added probe unconfirmed past 14 days. Discovered sources
+    with a script check refuse nothing: the scan re-runs their checks. Done checks still 11. The `CONFIRM_DAYS`
+    comment now names this check.
+  - MAP6's modules: their 17 traps and 5 false claims are in `.board/carte-notes.md`, which `kit.py carte` prints.
+    `tests/test_p33c_carte_notes.py` checks that every guard exists or says "none now". Four say it:
+    `test_map6_modules` ×2, `test_intent_run`, and `test_dy1_growing_data::ResumeFits`, which P3.2 removed.
+    Not carried over: their ask → read entries and pipes. The generated carte, `kit.py find` and the tests answer
+    those, and a hand-kept copy goes stale.
+  - Migration: nothing to move. No `map-added.json` exists here or in harmonize. Its last copy (deleted in
+    `a7c5deda1`, 46 things) held internal rule anchors, which MAP6 had already turned into modules; its one external
+    page is found by the scan (`service:claude-artifact`). The modules held no external things.
+    `load_added`/`load_added_from`/`ADDED_REL` were removed in a commit of their own. `test_map_added_one_copy` now
+    checks that they are gone.
+  - Checks: `tests/test_p33c_carte_entries.py` (12) and `test_p33c_carte_notes.py` (2) both fail without their change.
+    The scoped words (map, carte, step0, done_checks, boundaries, kit_copies, kit_pieces, glossary,
+    cleanup_metrics) are green except reds that are the same on the previous commit's clean worktree:
+    `test_qu1_queue_map` I6 ×2 and `test_cl51_computer_artifact` launch/adopt.
+    Two `test_done_checks` stubs now take `warn`. The ledger has 33 entries and 0 errors. The limits audit has
+    27 refusals before and after. `.kit/` is mirrored. Install had kept three copies on a stale record; they were
+    identical to their sources and are now copied.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
