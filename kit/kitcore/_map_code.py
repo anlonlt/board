@@ -6,7 +6,6 @@ import datetime
 import fnmatch
 import glob
 import hashlib
-import json
 import os
 import re
 import shutil
@@ -65,32 +64,6 @@ def _read_bytes(path):
 
 def _file_sha(root, p):
     return hashlib.sha1(_read_bytes(os.path.join(root, p))).hexdigest()[:16]
-
-
-def load_added_from(d):
-    things = [t for t in (d.get("things") or []) if isinstance(t, dict)]
-    out = {"things": things, "links": [ln for ln in (d.get("links") or []) if isinstance(ln, dict)]}
-    for t in things:
-        for ln in t.get("links") or []:
-            if isinstance(ln, dict) and t.get("id"):
-                ln = dict(ln, of=t["id"])
-                if not ln.get("from") and ln.get("to") != t["id"]:
-                    ln["from"] = t["id"]
-                elif not ln.get("to") and ln.get("from") != t["id"]:
-                    ln["to"] = t["id"]
-                out["links"].append(ln)
-    return out
-
-
-def load_added(root):
-    p = os.path.join(root, ".board", "map-added.json")
-    if not os.path.isfile(p):
-        return {"things": [], "links": []}
-    try:
-        with open(p, encoding="utf-8") as fh:
-            return load_added_from(json.load(fh))
-    except (OSError, ValueError) as e:
-        return {"things": [], "links": [], "error": str(e)}
 
 
 def _sha(text):

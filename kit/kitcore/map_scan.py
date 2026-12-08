@@ -12,11 +12,11 @@ import time
 from kitcore._map_code import (
     BIG_FILE, CODE_EXT, HTTP_METHODS, MAX_OVERVIEW, PUBLIC_RE, PY_EXT, READERS, SKIP_DIRS,
     STOP_SEGMENTS, TS_EXT, WRITE_METHODS, CSRF_RE, AUTH_RE,
-    _git, _is_test, _is_ui, _read, list_all, list_files, list_unread, load_added, load_added_from,
+    _git, _is_test, _is_ui, _read, list_all, list_files, list_unread,
     next_page_path, next_route_path, read_py, read_ts, strip_ts,
 )
 from kitcore._map_workflow import (
-    ADDED_REL, CHECK_KINDS, CONFIRM_DAYS, EXTERNAL_KINDS,
+    CHECK_KINDS, CONFIRM_DAYS, EXTERNAL_KINDS,
     _contains_secret_value, _expand_home, _sanitize_url, scan_external,
 )
 from kitcore import carte_entries
