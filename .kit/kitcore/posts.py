@@ -19,6 +19,7 @@ from kitcore import memory as _memory
 from kitcore import redo as _redo
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- the post format and reviews (Claude Code CLI)
@@ -590,7 +591,7 @@ def pair(pid, answer=None, db_path=None, root=None, timeout=900):
             return 1, "no pair for %s yet: run `kit.py pair %s` first" % (pid, pid)
         pick = str(answer).strip().upper()
         ok = pick == key.get("new")
-        key.setdefault("answers", []).append({"pick": pick, "right": ok, "at": K("_now_z")()})
+        key.setdefault("answers", []).append({"pick": pick, "right": ok, "at": _steps._now_z()})
         with open(key_path, "w", encoding="utf-8") as fh:
             json.dump(key, fh)
         if ok:
@@ -634,7 +635,7 @@ def pair(pid, answer=None, db_path=None, root=None, timeout=900):
             with open(os.path.join(d, lab + ".png"), "wb") as fh:
                 fh.write(data)
         with open(key_path, "w", encoding="utf-8") as fh:
-            json.dump({"post": pid, "new": new, "old": old, "made_at": K("_now_z")()}, fh)
+            json.dump({"post": pid, "new": new, "old": old, "made_at": _steps._now_z()}, fh)
     except (OSError, RuntimeError) as e:
         return 1, "pair: no throwaway copy of the work: %s" % e
     finally:

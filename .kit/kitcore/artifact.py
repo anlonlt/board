@@ -20,6 +20,7 @@ from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- CL91: the Artifact without the sync layer
@@ -255,7 +256,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             marks[coll] = stamp
     seen["read_mark"] = marks
     seen["read_at"] = time.time()
-    seen.setdefault("since", K("_now_z")())
+    seen.setdefault("since", _steps._now_z())
     _config_sync.write_doc(os.path.join(_board_git._art_dir(), kc.SEEN), seen)
     return {"taken": taken, "merged": merged}
 
@@ -295,7 +296,7 @@ def read_calls(url=None, token=None):
         out.append({"action": "query", "url": board, "collection": _board_git._art_prefix() + coll,
                     "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     seen["read_mark"] = marks
-    seen.setdefault("since", K("_now_z")())                # what this copy makes from now on is this session's own
+    seen.setdefault("since", _steps._now_z())                # what this copy makes from now on is this session's own
     _config_sync.write_doc(os.path.join(_board_git._art_dir(), kc.SEEN), seen)
     return out
 
@@ -657,14 +658,14 @@ _runtime_setup_line = _welcome._runtime_setup_line
 def render_welcome(runtime=None, project=None, board_url=None, memory_dir=None, cmd=None, talk=None):
     return _welcome.render_welcome(
         runtime=runtime, project=project, board_url=board_url, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, device_line_fn=K("device_line"), post_gate_fn=_posts._post_gate,
+        cmd=cmd, talk=talk, device_line_fn=_steps.device_line, post_gate_fn=_posts._post_gate,
     )
 
 
 def post_welcome(runtime=None, url=None, token=None, project=None, memory_dir=None, cmd=None, talk=None, at=None):
     return _welcome.post_welcome(
         runtime=runtime, url=url, token=token, project=project, memory_dir=memory_dir,
-        cmd=cmd, talk=talk, at=at, device_line_fn=K("device_line"), post_gate_fn=_posts._post_gate,
+        cmd=cmd, talk=talk, at=at, device_line_fn=_steps.device_line, post_gate_fn=_posts._post_gate,
         request_fn=_config_sync._board_request,
     )
 
@@ -810,8 +811,8 @@ def web_env_cmd(action=None, env_id=None):
                 "- scope: personal; this session stays where it is (`switch_session: none`)."]
         doc = {"title": "Create the web environment holding %s?" % ", ".join(call["repositories"]),
                "kind": "question", "column": "question", "status": "open", "from": "kit web-env",
-               "default": "Like: create it", "body": "\n".join(body), "posted_at": K("_now_z")(), "created_at": K("_now_z")()}
-        ok = K("_board_write")("set", "posts", WEB_ENV_POST, doc)
+               "default": "Like: create it", "body": "\n".join(body), "posted_at": _steps._now_z(), "created_at": _steps._now_z()}
+        ok = _steps._board_write("set", "posts", WEB_ENV_POST, doc)
         return ("web-env: question posted as %s (with an Artifact board: `kit.py artifact post %s`); the owner's Like is "
                 "the go." % (WEB_ENV_POST, WEB_ENV_POST) if ok else "web-env: could not write post %s (no board here?)" % WEB_ENV_POST), (0 if ok else 1)
     state, text = web_env_state(cfg=cfg)

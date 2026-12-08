@@ -37,16 +37,16 @@ class Cards(unittest.TestCase):
 
     def run_cards(self, posts):
         sent = []
-        with mock.patch.object(kit, "_all_posts", return_value=dict(posts)), \
+        with mock.patch.object(kit._steps, "_all_posts", return_value=dict(posts)), \
                 mock.patch.object(kit._config_sync, "_board_request", side_effect=lambda u, path, body, **k: sent.append(path) or {}):
-            rc, line = kit.cards(url="http://x", token="t", now=NOW)
+            rc, line = kit._steps.cards(url="http://x", token="t", now=NOW)
         return rc, line, sent
 
     def test_stale_cards_are_rewritten_then_left_alone(self):
         rc, line, sent = self.run_cards(POSTS)
         self.assertEqual(rc, 0, line)
         self.assertEqual(sent, ["db/posts/_dashboard", "db/posts/_trains"])
-        kc = kit._kit_cards_mod()
+        kc = kit._steps._kit_cards_mod()
         real = dict(POSTS)
         dash = kc.build(NOW, board=dict(real)); trains = kc.build_trains(dict(real), dash["rows"], NOW)
         for r in dash["rows"]:
@@ -65,7 +65,7 @@ class Cards(unittest.TestCase):
 
     def test_cli_main_cards_does_not_shadow_function(self):
         """Regression: kit.main(['cards']) must not raise UnboundLocalError from local `cards` in queue branch."""
-        with mock.patch.object(kit, "cards", return_value=(0, "cards: 1 rows, trains 1 (already current); to archive: none")) as m:
+        with mock.patch.object(kit._steps, "cards", return_value=(0, "cards: 1 rows, trains 1 (already current); to archive: none")) as m:
             rc = kit.main(["cards"])
         self.assertEqual(rc, 0)
         m.assert_called_once()

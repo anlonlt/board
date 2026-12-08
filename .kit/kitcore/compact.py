@@ -16,6 +16,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- CL33: open work goes to the board before it leaves memory
@@ -36,13 +37,13 @@ class _LocalBoard:
         self.artifact = bool(_board_git.artifact_here())
 
     def posts(self):
-        return K("_all_posts")(self.db_path)
+        return _steps._all_posts(self.db_path)
 
     def write(self, pid, doc):
-        return K("_board_write")("set", "posts", pid, doc)
+        return _steps._board_write("set", "posts", pid, doc)
 
     def comment(self, cid, doc):
-        return K("_board_write")("set", "comments", cid, doc)
+        return _steps._board_write("set", "comments", cid, doc)
 
     def has_comment(self, cid):
         return cid in _load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=self.db_path)[1]
@@ -92,7 +93,7 @@ def _await_point(lines, mem_rel, fname, today, since=None):
         body += ["", "Written: date unknown (no commit dates this line in this clone)."]
     body += ["", "The point as written in `%s/%s` (archived by `kit.py compact`; answer here):" % (mem_rel, fname),
              "", "> " + s]
-    now = K("_now_z")()
+    now = _steps._now_z()
     title = text or s
     if len(title) > 200:
         title = title[:200].rsplit(" ", 1)[0]
@@ -158,8 +159,8 @@ def _issue_post(fn, text, mem_rel):
     rest = "\n".join(lines[1:]).strip()
     doc = {"title": title, "kind": "issue", "column": "todo", "status": "open",
            "body": rest + "\n\nFrom `%s/issues/%s`, archived by `kit.py compact`." % (mem_rel, fn),
-           "source": "%s/issues/%s" % (mem_rel, fn), "from": "kit compact", "created_at": K("_now_z")(),
-           "posted_at": K("_now_z")()}
+           "source": "%s/issues/%s" % (mem_rel, fn), "from": "kit compact", "created_at": _steps._now_z(),
+           "posted_at": _steps._now_z()}
     m = re.search(r"^status:\s*open\W+(\d{4}-\d\d-\d\d)", text, re.I | re.M)   # the date the issue was opened
     if m:
         doc["created_at"] = m.group(1) + "T00:00:00Z"
@@ -345,7 +346,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
                 if doc.get("overdue"):
                     note += ["", "**OVERDUE**: the default applies."]
                 notes.append(("cmt-%s" % doc["source_key"], {"post_id": hit, "text": "\n".join(note),
-                                                             "from": "kit compact", "created_at": K("_now_z")(),
+                                                             "from": "kit compact", "created_at": _steps._now_z(),
                                                              "delivered": False, "read": False}))
                 continue
             base_id, k = pid, 2

@@ -153,7 +153,7 @@ def done(pid, db_path=None, root=None):
     if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded
         head = gr("rev-parse", "--short", "HEAD").stdout.strip()
-        if not K("_board_write")("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": K("_now_z")(), "commit": head,
+        if not _steps()._board_write("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": _steps()._now_z(), "commit": head,
                                                                    "sha": gr("rev-parse", "HEAD").stdout.strip(),
                                                                    "branch": gr("symbolic-ref", "--short", "-q", "HEAD").stdout.strip(),
                                                                    "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
@@ -236,7 +236,7 @@ def landing_steps(posts, git=True):
             if fx:
                 undone = landed
                 p.update(fx)
-                K("_board_write")("update", "posts", pid, fx, env={"KIT_ACTOR": _board_facts().LANDED_ACTOR})
+                _steps()._board_write("update", "posts", pid, fx, env={"KIT_ACTOR": _board_facts().LANDED_ACTOR})
                 landed = str(p.get("landed") or "")
             if landed and _state.landed(p, pid).off:         # its own work since is not there: land it, whatever the stamp
                 undone, landed = undone or landed, ""
@@ -267,7 +267,7 @@ def landing_steps(posts, git=True):
 def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     K = L.K
-    nt = K("_norm_train")
+    nt = _steps()._norm_train
     out = []
     for s in _launch().landing_steps(posts):
         if s.get("undone") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
@@ -409,6 +409,12 @@ def _posts():
     """kitcore.posts, imported at the call (it imports landing, which imports this module)."""
     from kitcore import posts
     return posts
+
+
+def _steps():
+    """kitcore.steps, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import steps
+    return steps
 
 
 from kitcore import landing as L  # noqa: E402  (last: landing re-exports these names, so either imports first)

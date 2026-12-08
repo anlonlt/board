@@ -19,6 +19,7 @@ from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -231,19 +232,19 @@ def memory_review_post(days=None, db_path=None):
         "lessons replace <new> %s`" % (i["id"], i["source"] or i["kind"], ("%d days" % i["age"]) if i["age"] is not None
                                         else "never dated", _index._short(i["text"], 110), i["id"], i["id"]) for i in old)
     title = "Memory to review: %d entries unconfirmed for %d+ days" % (len(old), days)
-    cur = K("_all_posts")(db_path).get(MEMORY_REVIEW_POST)
+    cur = _steps._all_posts(db_path).get(MEMORY_REVIEW_POST)
     if cur and (_state.parse_status(cur).raw or "open") == "open":
-        ok = K("_board_write")("update", "posts", MEMORY_REVIEW_POST, {"title": title, "body": body, "updated_at": K("_now_z")()})
+        ok = _steps._board_write("update", "posts", MEMORY_REVIEW_POST, {"title": title, "body": body, "updated_at": _steps._now_z()})
         return {"ok": ok, "post": MEMORY_REVIEW_POST, "count": len(old), "days": days, "updated": True}
     deadline = (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%d")
     g = _posts._post_gate()
     doc = {"title": title, "body": body, "kind": "question", "column": "question", "options": ["Keep them all", "Review each"],
            "default_option": "Keep them all", "deadline": deadline, "status": "open", "priority": 2, "train": "memory",
-           "from": "orchestrator", "created_at": K("_now_z")(), "needs": "direction"}
+           "from": "orchestrator", "created_at": _steps._now_z(), "needs": "direction"}
     err = g.check_post("q", doc, None, _posts._kit_config())[2] if g else None
     if err:
         return {"error": err}
-    ok = K("_board_write")("set", "posts", MEMORY_REVIEW_POST, doc)
+    ok = _steps._board_write("set", "posts", MEMORY_REVIEW_POST, doc)
     return {"ok": ok, "post": MEMORY_REVIEW_POST, "count": len(old), "days": days} if ok else \
         {"error": "the board did not take it (is the board server running?)"}
 
@@ -547,7 +548,7 @@ def design_steps(db_path=None):
     """EM1: the board's steps for the design gate (an empty board: no step is known, so only a design under 24 h is
     pending)."""
     try:
-        return _DesignSteps(K("_all_posts")(db_path))
+        return _DesignSteps(_steps._all_posts(db_path))
     except Exception:  # noqa: BLE001 - no board here: every design step reads as missing
         return _DesignSteps({})
 
@@ -628,7 +629,7 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
 
 def route_steps(db_path=None, posts=None):
     """EM3: the board's steps as the routing reads them: {post: {complete, active_at, branch, title, task, part}}."""
-    posts = K("_all_posts")(db_path) if posts is None else posts
+    posts = _steps._all_posts(db_path) if posts is None else posts
     ds = _DesignSteps(posts)
     out = {}
     for pid, p in (posts or {}).items():

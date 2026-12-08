@@ -193,9 +193,9 @@ class ClosesItself(unittest.TestCase):
     """I5 (board side): an open red step whose suite has passed on main's commit closes itself at resume."""
 
     def setUp(self):
-        self.writes, self.saved = [], kit._board_write
-        kit._board_write = lambda *a, **k: self.writes.append(a) or True
-        self.addCleanup(lambda: setattr(kit, "_board_write", self.saved))
+        self.writes, self.saved = [], kit._steps._board_write
+        kit._steps._board_write = lambda *a, **k: self.writes.append(a) or True
+        self.addCleanup(lambda: setattr(kit._steps, "_board_write", self.saved))
         self.posts = {
             "red-b": {"title": "Red on main: tests/test_b.py", "red_on_main": "tests/test_b.py", "status": "in progress",
                       "created_at": "2026-12-04T08:00:00Z"},
@@ -246,12 +246,12 @@ class DropSaysWhatItRuns(unittest.TestCase):
 
     def setUp(self):
         self.said, self.order = [], []
-        self.saved = (kit._all_posts, kit._board_write, kit._step_new._suite_green)
+        self.saved = (kit._steps._all_posts, kit._steps._board_write, kit._step_new._suite_green)
         self.post = {"status": "in progress", "session_id": "s1", "red_on_main": "tests/test_cl16_board_in_git.py"}
-        kit._all_posts = lambda db_path=None: {"r1": self.post}
-        kit._board_write = lambda *a, **k: True
+        kit._steps._all_posts = lambda db_path=None: {"r1": self.post}
+        kit._steps._board_write = lambda *a, **k: True
         kit._step_new._suite_green = lambda suite, root=None: self.order.append(("ran", list(self.said))) or False
-        self.addCleanup(lambda: setattr(kit, "_all_posts", self.saved[0]) or setattr(kit, "_board_write", self.saved[1])
+        self.addCleanup(lambda: setattr(kit._steps, "_all_posts", self.saved[0]) or setattr(kit._steps, "_board_write", self.saved[1])
                         or setattr(kit._step_new, "_suite_green", self.saved[2]))
 
     def test_I6_step_drop_says_it_is_running_the_suite_first(self):
@@ -270,7 +270,7 @@ class DropSaysWhatItRuns(unittest.TestCase):
         self.assertEqual((self.said, self.order), ([], []))
 
     def test_stress_I6_the_cli_prints_it_on_stderr(self):
-        e = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import kit; kit._all_posts = lambda db_path=None: "
+        e = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import kit; kit._steps._all_posts = lambda db_path=None: "
                             "{'r1': {'status': 'in progress', 'red_on_main': 'tests/test_x.py'}}; kit._step_new._suite_green = lambda s, root=None: False; "
                             "kit._step_new.step_drop('r1')" % str(ROOT / "scripts")], capture_output=True, text=True, timeout=60)
         self.assertIn("rechecking tests/test_x.py", e.stderr)
@@ -321,12 +321,12 @@ class OnTheRealRepo(unittest.TestCase):
         self.assertEqual(check.runs, [(name, False)])
 
     def test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record(self):
-        posts = kit._all_posts(None)
+        posts = kit._steps._all_posts(None)
         rows = kit._step_new.red_steps(posts)
         sha, passed = kit._step_new._main_green(str(ROOT))
-        writes, saved = [], kit._board_write
-        kit._board_write = lambda *a, **k: writes.append(a) or True
-        self.addCleanup(lambda: setattr(kit, "_board_write", saved))
+        writes, saved = [], kit._steps._board_write
+        kit._steps._board_write = lambda *a, **k: writes.append(a) or True
+        self.addCleanup(lambda: setattr(kit._steps, "_board_write", saved))
         closed = kit._step_new.red_close_green(posts, root=str(ROOT))
         self.assertEqual(sorted(c[0] for c in closed), sorted(pid for pid, suite, _ in rows if suite in passed))
         self.assertEqual(len(writes), len(closed), "no write to the board in a test but the stubbed one")

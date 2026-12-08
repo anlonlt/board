@@ -19,6 +19,7 @@ from kitcore import board_facts as _board_facts
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 def _is_kit_source_repo(root):
@@ -331,14 +332,14 @@ def _doctor_prompts(root, issues, lines, db_path=None):
     """CL54: a prompt file that says a task its post does not: an issue for an open step (its next launch would tell the
     part something else), a line for a finished one (history: what it was told then)."""
     try:
-        posts = K("_all_posts")(db_path)
+        posts = _steps._all_posts(db_path)
     except Exception:
         return
     open_, old = [], 0
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("task") or "").strip():
             continue
-        why = K("prompt_drift")(pid, p, root=root)
+        why = _steps.prompt_drift(pid, p, root=root)
         if not why:
             continue
         if _state.post_state(p) in ("idle", "running"):
@@ -424,7 +425,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
         train = str(d.get("train") or "").strip()
         part = str(d.get("part") or "").strip()
         rows.append((prio, pid, pr, pf, col, st, train, part, str(d.get("title") or "(untitled)"), str(d.get("body") or ""),
-                     K("step_where")(d) if pr else ""))
+                     _steps.step_where(d) if pr else ""))
     rows.sort(key=lambda x: (x[0], x[1]))
     if not rows:
         who = ("runner=%s" % runner if runner else "") + (" for=%s" % for_owner if for_owner else "")

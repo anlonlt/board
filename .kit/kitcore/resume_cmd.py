@@ -29,6 +29,7 @@ from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 def my_session_ids(p=None, session=None):
@@ -97,7 +98,7 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
     g = _common.git("rev-parse", "--verify", "HEAD", cwd=K("ROOT"))
     if g.returncode != 0:
         raise _config_sync.PartStop("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], _config_sync._sandbox_hint()))
-    posts = _compact._load_board_docs(m, db_path=db_path)[0] or K("_all_posts")(db_path)
+    posts = _compact._load_board_docs(m, db_path=db_path)[0] or _steps._all_posts(db_path)
     pid = _memory._my_post(posts, post)
     if not pid:
         raise _config_sync.PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
@@ -217,7 +218,7 @@ def continues_lines(p, session=None, pid=None):
     ref = next((x for x in ("origin/" + br, br) if br and have(x)), "")
     out = []
     if ref:
-        log = K("step_commits")(ref)[1]                        # CL87: one count with _step_location_lines
+        log = _steps.step_commits(ref)[1]                        # CL87: one count with _step_location_lines
         out += (["- its branch `%s` holds:" % br] + ["  - " + _index._short(x, 110) for x in log]) if log else [
             "- its branch `%s` holds no commit of its own yet" % br]
     elif "progress" not in _state.parse_status(p).raw:
@@ -272,14 +273,14 @@ def record_first_resume(pid, text, posts=None, write=None):
     the orchestrator reads CL77's trial off the board. Returns the record written, or None."""
     if posts is None:
         try:
-            posts = K("_all_posts")()
+            posts = _steps._all_posts()
         except Exception:  # noqa: BLE001 - a measure never stops a resume
             return None
     p = posts.get(pid)
     if not isinstance(p, dict) or p.get("first_resume"):
         return None
     rec = first_resume_record(text)
-    (write or (lambda d: K("_board_write")("update", "posts", pid, d)))({"first_resume": rec})
+    (write or (lambda d: _steps._board_write("update", "posts", pid, d)))({"first_resume": rec})
     return rec
 
 
@@ -318,7 +319,7 @@ def resume_brief(m, role, post=None, db_path=None):
         if not pid or not isinstance(posts.get(pid), dict):
             return "No post found for this session: `kit.py resume --brief --role part --post <your post id>`.\n"
         p = posts[pid]
-        rec = K("train_record")(posts, str(p.get("train") or "")) or {}
+        rec = _steps.train_record(posts, str(p.get("train") or "")) or {}
         files = _board_git._step_file_set(p)
         keys = {_board_git._kit_copy_key(f) for f in files}
         try:
@@ -343,8 +344,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     if role not in _resume_delta.ROLES:
         return "Unknown role %r: one of %s.\n" % (role, ", ".join(_resume_delta.ROLES))
     posts, comments = _compact._load_board_docs(m, db_path=db_path)
-    posts = posts or K("_all_posts")(db_path)
-    comments = comments or K("_all_comments")(db_path)
+    posts = posts or _steps._all_posts(db_path)
+    comments = comments or _steps._all_comments(db_path)
     try:
         for b in _index._attached_boards()[0]:
             for pid, p in (b.get("posts") or {}).items():
@@ -406,7 +407,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         gl = _guide.git_copy_lines(m, db_path)
         if gl:
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
-        out += _guide.split_lines(posts) + K("train_lines")(posts) + K("jit_lines")()
+        out += _guide.split_lines(posts) + _steps.train_lines(posts) + _steps.jit_lines()
         out += _guide.start_lines(posts, comments, session or _sessions.whoami())
         out += _sessions.inherit_lines(posts) + _sessions.loop_lines(posts) + _sessions.unreached_lines(posts) + _sessions.promised_lines(posts, comments, now=now)
         out += _guide.owner_lines() + _guide.autonomy_lines()
@@ -467,7 +468,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         rel = "docs/prompts/%s.md" % pid
         took = _checkout.branch_hint(dict(p, id=pid), pid, session=session)   # P3.2b: read only; `kit.py start` takes the branch
         files = sorted(set(_memory._changed_files()) | {str(a).split(" §")[0].strip("` ") for a in _posts._as_list(p.get("artifacts"))})
-        prompt = K("part_prompt")(pid, p)
+        prompt = _steps.part_prompt(pid, p)
         # CL77: the prompt's own first line names the title and train already: the header says only what it lacks
         named = bool(prompt) and str(p.get("title") or pid) in prompt[0].split("\n", 1)[0]
         out += took + ["# Resume: part %s (post `%s`)" % (p.get("part") or pid, pid),
@@ -493,7 +494,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += _guide.owner_lines() + _guide.autonomy_lines()
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
-        out += K("part_train_lines")(posts, pid, p)
+        out += _steps.part_train_lines(posts, pid, p)
         qs = _board_facts.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs

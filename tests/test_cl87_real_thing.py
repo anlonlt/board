@@ -268,10 +268,10 @@ def git(cwd, *a):
 class BranchLines(unittest.TestCase):
     def test_I4_where_to_work_and_first_line_name_the_steps_branch(self):
         post = _post(branch="cl99", work_branch="orch-0aa1", session_id="session_01FRESH")
-        where = kit.step_where(post)
+        where = kit._steps.step_where(post)
         self.assertIn("`cl99`", where)
         self.assertNotIn("orch-0aa1", where)
-        prompt = kit._render_step_prompt(PID, post) or ""
+        prompt = kit._steps._render_step_prompt(PID, post) or ""
         if "## Where to work" in prompt:
             self.assertNotIn("orch-0aa1", prompt.split("## Where to work", 1)[1].split("## ", 1)[0])
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_01FRESH"}):
@@ -280,10 +280,10 @@ class BranchLines(unittest.TestCase):
 
     def test_stress_I4_branch_only_planned_from_or_none(self):
         # no branch of its own yet: the branch it was planned from is still where to work
-        self.assertIn("`orch-0aa1`", kit.step_where(_post(work_branch="orch-0aa1")))
-        self.assertEqual(kit.step_where(_post()), "")
+        self.assertIn("`orch-0aa1`", kit._steps.step_where(_post(work_branch="orch-0aa1")))
+        self.assertEqual(kit._steps.step_where(_post()), "")
         # a branch with spaces around it, and an orch- work_branch: the step's branch wins, trimmed
-        w = kit.step_where(_post(branch="  cl99  ", work_branch="orch-0aa1"))
+        w = kit._steps.step_where(_post(branch="  cl99  ", work_branch="orch-0aa1"))
         self.assertIn("`cl99`", w)
         self.assertNotIn("orch-", w)
 
@@ -319,7 +319,7 @@ class OneCount(unittest.TestCase):
             return fn(*a, **kw)
 
     def test_I5_no_local_main_the_count_matches_the_list(self):
-        n, log = self.run_in_clone(kit.step_commits, "origin/cl99")
+        n, log = self.run_in_clone(kit._steps.step_commits, "origin/cl99")
         self.assertEqual(n, 2)
         self.assertEqual([x.split(" ", 1)[1] for x in log], ["CL99 work 2", "CL99 work 1"])
         lines = self.run_in_clone(kit._board_facts._step_location_lines, PID, _post(branch="cl99"))
@@ -337,7 +337,7 @@ class OneCount(unittest.TestCase):
         self.assertEqual(out.count("branch `origin/cl99`"), 0, out)     # its branch is listed once, above
         # a branch truly at the trunk says so, and only then
         git(self.clone, "branch", "-q", "cl98", "origin/main")
-        self.assertEqual(self.run_in_clone(kit.step_commits, "cl98")[0], 0)
+        self.assertEqual(self.run_in_clone(kit._steps.step_commits, "cl98")[0], 0)
 
 
 # ---- 2. the first resume's measure ---------------------------------------------------------------------------

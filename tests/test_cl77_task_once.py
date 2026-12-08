@@ -52,12 +52,12 @@ def part_of_every_hook(prompt):
             "task_train": tt.group(1) if tt else None,
             "say_it_once": bool(say_once.LAUNCH_RE.match(prompt)),
             "usage": (um.group(1) or um.group(2)) if um else None,
-            "kit": kit.launch_post(prompt)}
+            "kit": kit._steps.launch_post(prompt)}
 
 
 class LaunchLine(unittest.TestCase):
     def test_I1_launch_names_only_resume_and_every_hook_reads_it(self):
-        text = kit._launch_text("docs/prompts/%s.md" % PID)
+        text = kit._steps._launch_text("docs/prompts/%s.md" % PID)
         self.assertNotIn(".md", text)
         self.assertNotIn("docs/prompts", text)
         self.assertIn("python3 -I .kit/kit.py start --role part --post %s" % PID, text)   # P3.2b: start, not resume
@@ -65,14 +65,14 @@ class LaunchLine(unittest.TestCase):
                                                     "say_it_once": True, "usage": PID, "kit": PID})
         # the CLI launch line carries the same text (backticks escaped for the shell), no file either
         with mock.patch.object(kit._board_git, "_rule", side_effect=lambda k, cli=None: "claude_bg" if k == "launcher" else ()):
-            line = kit._launch_line("CL99", PID, cli="cli")        # the bare `claude --bg` line (no post to launch)
+            line = kit._steps._launch_line("CL99", PID, cli="cli")        # the bare `claude --bg` line (no post to launch)
         self.assertNotIn("docs/prompts", line)
         self.assertIn("start --role part --post %s" % PID, line)
         self.assertEqual(usage.classify({"branch": "cl99", "first_prompt": text})[1], "CL99")
 
     def test_stress_I1_extra_words_kept_lookalikes_refused(self):
         # the web launch appends a sentence; the hooks still find the post
-        text = kit._launch_text(PID) + " Never attach a repo: the real-project run is the orchestrator's."
+        text = kit._steps._launch_text(PID) + " Never attach a repo: the real-project run is the orchestrator's."
         got = part_of_every_hook(text)
         self.assertEqual((got["board_guard"], got["orchestrator_guard"], got["task_train"], got["kit"]), (PID,) * 4)
         self.assertTrue(got["say_it_once"])
@@ -82,7 +82,7 @@ class LaunchLine(unittest.TestCase):
                      "Please run `python3 -I .kit/kit.py resume --role part --post %s`" % PID):
             self.assertIsNone(board_guard.PART_PROMPT.match(fake), fake)
             self.assertIsNone(orch_guard.part_of(fake), fake)
-            self.assertIsNone(kit.launch_post(fake), fake)
+            self.assertIsNone(kit._steps.launch_post(fake), fake)
         # the inline fallback (the board could not be pushed) keeps the extra words, drops the launch line
         inl = kit._checkout._inline_prompt(text, "docs/prompts/%s.md" % PID, "BODY")
         self.assertIn("Never attach a repo", inl)
@@ -97,7 +97,7 @@ class LaunchLine(unittest.TestCase):
     def test_stress_I5_old_form_quoted_or_short(self):
         for old in ("Your prompt is docs/prompts/%s.md: read it and do it." % PID,
                     "Your prompt is `docs/prompts/%s.md`: read it and do it." % PID):
-            self.assertEqual(kit.launch_post(old), PID, old)
+            self.assertEqual(kit._steps.launch_post(old), PID, old)
             self.assertTrue(task_train.PART_OPEN.match(old), old)
             self.assertEqual(usage.PART_PROMPT.search(old).group(1), PID)
         self.assertEqual(orch_guard.part_of("Your prompt is docs/prompts/%s.md: read it and do it." % PID), PID)

@@ -18,6 +18,7 @@ from kitcore import config_sync as _config_sync
 from kitcore import index as _index
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
@@ -652,13 +653,13 @@ def acted(review_id, how, db_path=None):
     how = str(how or "").strip()
     if not how:
         return {"ok": False, "error": "acted needs --how \"<what you told whom, or dropped: why>\""}
-    c = (K("_all_comments")(db_path) or {}).get(review_id) or _posts._get_comment(review_id) or {}
+    c = (_steps._all_comments(db_path) or {}).get(review_id) or _posts._get_comment(review_id) or {}
     if not c:
         return {"ok": False, "error": "no review comment %s on this board" % review_id}
     cid = "acted-%s-%s" % (_posts._slug(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
     doc = {"post_id": c.get("post_id"), "from": "orchestrator", "text": "Acted on %s: %s" % (review_id, how),
-           "acted_on": review_id, "reply_to": review_id, "created_at": K("_now_z")()}
-    ok = K("_board_write")("set", "comments", cid, doc)
+           "acted_on": review_id, "reply_to": review_id, "created_at": _steps._now_z()}
+    ok = _steps._board_write("set", "comments", cid, doc)
     return {"ok": bool(ok), "comment": cid, "post": c.get("post_id"), "review": review_id}
 
 
@@ -696,7 +697,7 @@ def hold(pid, why="", release=False, url=None, token=None):
     if len(why) < 8:
         return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
     st = _state.parse_status(p).raw or "planned"
-    fields = {"held": {"why": why[:300], "at": K("_now_z")(), "by": _sessions.orchestrator_here().get("orchestrator", "")},
+    fields = {"held": {"why": why[:300], "at": _steps._now_z(), "by": _sessions.orchestrator_here().get("orchestrator", "")},
               "status": "held: " + why[:120]}
     if not _state.status(st) == _state.Status.HELD:
         fields["held_prev_status"] = st

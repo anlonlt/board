@@ -196,7 +196,7 @@ class NoSyncLayer(Session):
         self.local("comments", "old-c", {"post_id": PID, "text": "from git", "created_at": "2026-10-01T00:00:00Z"})
         self.read()                                                                  # an empty board: nothing new
         self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
-        self.local("comments", "reply-1", {"post_id": PID, "text": "mine", "created_at": kit._now_z()})
+        self.local("comments", "reply-1", {"post_id": PID, "text": "mine", "created_at": kit._steps._now_z()})
         txt, ok, calls = self.post()
         self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("get", PID)], txt)   # read first, never blind
         txt, ok, calls = self.post()

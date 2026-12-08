@@ -24,6 +24,14 @@ TASK1 = "Make the launch write the prompt.\n1. step new writes the post only\n2.
 TASK2 = TASK1 + "\n3. doctor names a prompt edited by hand"
 
 
+def _keep_names(tc, k):
+    """P3.4b: kit's former pieces (kit.FROM_PIECES) are each one module for the process, where a test used to set
+    names on its own copy of kit: the names a test sets on them are given back when the test ends."""
+    for mod in [getattr(k, "_" + m) for m in k.FROM_PIECES.values()]:
+        saved = dict(vars(mod))
+        tc.addCleanup(lambda mod=mod, saved=saved: [setattr(mod, n, v) for n, v in saved.items() if vars(mod).get(n) is not v])
+
+
 class PromptFromPost(TL.Base):
     fake_claude = TL.Launch.fake_claude
 
@@ -82,19 +90,20 @@ class PromptFromPost(TL.Base):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
         post = self.local("posts/cl99-launch-me")["data"]
-        self.assertTrue(k.sync_step_prompt("cl99-launch-me", post)["commit"])
-        self.assertIsNone(k.prompt_drift("cl99-launch-me", post))
+        self.assertTrue(k._steps.sync_step_prompt("cl99-launch-me", post)["commit"])
+        self.assertIsNone(k._steps.prompt_drift("cl99-launch-me", post))
         path = repo / "docs" / "prompts" / "cl99-launch-me.md"
         path.write_text(path.read_text().replace("2. launch generates the prompt", "2. launch generates it\n4. a hand-added item"))
-        why = k.prompt_drift("cl99-launch-me", post)
+        why = k._steps.prompt_drift("cl99-launch-me", post)
         self.assertIn("docs/prompts/cl99-launch-me.md says a task its post cl99-launch-me does not", why)
         issues, lines = [], []
-        k._all_posts = lambda db_path=None: {"cl99-launch-me": post}
+        _keep_names(self, k)
+        k._steps._all_posts = lambda db_path=None: {"cl99-launch-me": post}
         k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("prompt differs from its post", issues[0])
         # a finished step is history: a line, never an issue
-        k._all_posts = lambda db_path=None: {"cl99-launch-me": dict(post, status="complete", column="done")}
+        k._steps._all_posts = lambda db_path=None: {"cl99-launch-me": dict(post, status="complete", column="done")}
         issues, lines = [], []
         k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(issues, [])
@@ -104,7 +113,7 @@ class PromptFromPost(TL.Base):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
         post = dict(self.local("posts/cl99-launch-me")["data"], task=TASK2 + "\nAcceptance: the post is the one place")
-        text = "\n".join(k.part_prompt("cl99-launch-me", post))
+        text = "\n".join(k._steps.part_prompt("cl99-launch-me", post))
         self.assertIn("3. doctor names a prompt edited by hand", text)       # the post's, not the stale file's
         self.assertNotIn("Board, part CL99.\n", text.split("## How you work")[0][-20:])
         self.assertEqual(k._memory._acceptance("docs/prompts/cl99-launch-me.md", post), ["Acceptance: the post is the one place"])
@@ -112,15 +121,16 @@ class PromptFromPost(TL.Base):
     def test_a_post_from_before_cl54_keeps_its_file(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
-        r = k.sync_step_prompt("cl99-launch-me", dict(POST))                # no task on the post
+        r = k._steps.sync_step_prompt("cl99-launch-me", dict(POST))                # no task on the post
         self.assertFalse(r["written"])
         self.assertEqual(self.prompt(repo), "Board, part CL99.\n")
 
     def test_step_new_writes_the_post_only_with_where_to_work(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local", "github": "anlonlt/board"}})
         k = self.kit_in(repo)
-        k._all_posts = lambda db_path=None: {"_trains": TRAINS}
-        k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
+        _keep_names(self, k)
+        k._steps._all_posts = lambda db_path=None: {"_trains": TRAINS}
+        k._steps._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
         r = k._step_new.step_new("cli", "CL98", "Write once", task="Keep the task on the post.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertFalse(r["prompt_written"])
@@ -129,7 +139,7 @@ class PromptFromPost(TL.Base):
         self.assertEqual((p["work_branch"], p["repo"]), ("work", "anlonlt/board"))
         self.assertIn("kit.py launch %s" % r["post"], r["launch"])
         # a runner card a platform started by hand reads where first (R1/R2 said "clone the repo" with no branch)
-        self.assertIn("git clone -b work https://github.com/anlonlt/board", k.step_where(p))
+        self.assertIn("git clone -b work https://github.com/anlonlt/board", k._steps.step_where(p))
 
     def test_the_queue_says_where_a_runner_card_works(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})

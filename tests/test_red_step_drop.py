@@ -15,10 +15,10 @@ class RedStepDrop(unittest.TestCase):
     def setUp(self):
         self.writes = []
         self.post = {"status": "in progress", "session_id": "s1", "red_on_main": "tests/test_x.py"}
-        self.saved = (kit._all_posts, kit._board_write, kit._step_new._suite_green)
-        kit._all_posts = lambda db_path=None: {"r1": self.post}
-        kit._board_write = lambda *a, **k: self.writes.append(a) or True
-        self.addCleanup(lambda: setattr(kit, "_all_posts", self.saved[0]) or setattr(kit, "_board_write", self.saved[1])
+        self.saved = (kit._steps._all_posts, kit._steps._board_write, kit._step_new._suite_green)
+        kit._steps._all_posts = lambda db_path=None: {"r1": self.post}
+        kit._steps._board_write = lambda *a, **k: self.writes.append(a) or True
+        self.addCleanup(lambda: setattr(kit._steps, "_all_posts", self.saved[0]) or setattr(kit._steps, "_board_write", self.saved[1])
                         or setattr(kit._step_new, "_suite_green", self.saved[2]))
 
     def test_a_started_red_step_whose_suite_is_green_is_dropped(self):

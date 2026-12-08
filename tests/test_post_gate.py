@@ -492,14 +492,14 @@ class Live(unittest.TestCase):
             real = getattr(os, "geteuid", None)
             os.geteuid = lambda: 1000                                                              # a web container runs as root
             try:
-                self.assertEqual(k.permission_mode({}), "auto")                                   # not accepted by him: auto
+                self.assertEqual(k._steps.permission_mode({}), "auto")                                   # not accepted by him: auto
                 Path(home, "settings.json").write_text(json.dumps({"skipDangerousModePermissionPrompt": True}))
-                self.assertEqual(k.permission_mode({}), "bypassPermissions")
+                self.assertEqual(k._steps.permission_mode({}), "bypassPermissions")
                 os.geteuid = lambda: 0
-                self.assertEqual(k.permission_mode({}), "auto")                                   # Claude Code refuses bypass as root
+                self.assertEqual(k._steps.permission_mode({}), "auto")                                   # Claude Code refuses bypass as root
                 os.geteuid = lambda: 1000
-                self.assertEqual(k.permission_mode({"claude_permission_mode": "auto!"}), "auto")   # his choice, kept
-                self.assertEqual(k.permission_mode({"claude_permission_mode": "acceptEdits"}), "acceptEdits")
+                self.assertEqual(k._steps.permission_mode({"claude_permission_mode": "auto!"}), "auto")   # his choice, kept
+                self.assertEqual(k._steps.permission_mode({"claude_permission_mode": "acceptEdits"}), "acceptEdits")
             finally:
                 if real is None:
                     del os.geteuid

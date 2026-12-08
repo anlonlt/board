@@ -19,6 +19,7 @@ from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- CL89: the redo log
@@ -495,7 +496,7 @@ def redo_raise(root=None, db_path=None, train=""):
         d = _redo_dir(root)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": K("_now_z")()}, sort_keys=True) + "\n")
+            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": _steps._now_z()}, sort_keys=True) + "\n")
         hand = {"cause": c["cause"], "post": target, "handed": True}
         try:
             if _board_git.artifact_here():                    # G2F-CL89: a piece on the local copy only is not on the board
@@ -518,7 +519,7 @@ def redo_link(cause, post, root=None, db_path=None):
         return {"error": "post %r is not a live post of the board (held, dropped, or only on a local copy)" % post}
     d = _redo_dir(root)
     os.makedirs(d, exist_ok=True)
-    row = {"cause": cause, "post": post, "linked": True, "at": K("_now_z")()}
+    row = {"cause": cause, "post": post, "linked": True, "at": _steps._now_z()}
     with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row, sort_keys=True) + "\n")
     return row
@@ -528,7 +529,7 @@ def _redo_post_for(post, db_path=None):
     """The step a branch name or post id means: a post id as given; a branch, the post whose branch it is."""
     post = str(post or "").strip()
     try:
-        posts = K("_all_posts")(db_path) or {}
+        posts = _steps._all_posts(db_path) or {}
     except Exception:  # noqa: BLE001
         posts = {}
     if post in posts:
@@ -670,7 +671,7 @@ def check_carried(root=None, pid=""):
         return []
     try:
         la.ROOT = root
-        found = la.carried(_common.git("rev-parse", "HEAD", cwd=K("ROOT")).stdout.strip(), br, pid, _launch.landing_steps(K("_all_posts")()))
+        found = la.carried(_common.git("rev-parse", "HEAD", cwd=K("ROOT")).stdout.strip(), br, pid, _launch.landing_steps(_steps._all_posts()))
     except Exception:  # noqa: BLE001
         return []
     return [la.carried_text(found, br, pid)] if found else []

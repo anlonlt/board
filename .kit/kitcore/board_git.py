@@ -181,7 +181,7 @@ def _ms_record(res, quiet=False):
     """Keep the result; say a failure once (the same cause again stays quiet until it clears)."""
     st = _ms_state()
     prev = st.get("last_error") or ""
-    now = K("_now_z")()
+    now = _steps._now_z()
     if res.get("ok"):
         st.update(last_ok_at=now, last_error="", pending=False)
         if res.get("pushed"):
@@ -258,7 +258,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
                 old = {}
         doc = dict(data) if replace else dict(old, **data)
         doc = {k: v for k, v in doc.items() if not (isinstance(v, dict) and v.get("__delete__") is True)}
-        now = K("_now_z")()
+        now = _steps._now_z()
         doc.setdefault("created_at", old.get("created_at") or now)
         doc["updated_at"] = now
         _config_sync.write_doc(path, doc)
@@ -298,7 +298,7 @@ def mirror_sync_worker(m):
             res = mirror_sync_now(m)
             line = _ms_record(res, quiet=True)
             if line:
-                print("%s %s" % (K("_now_z")(), line), flush=True)
+                print("%s %s" % (_steps._now_z(), line), flush=True)
             if not res.get("ok"):
                 break                              # retried at the next change or the final sync, said once
     finally:
@@ -470,6 +470,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
 # checks resume, done, launch and step new under all five platforms against this table and refuses un-rowed checks.
 from kitcore import platform as _platform_mod  # noqa: E402
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 PLATFORMS = _platform_mod.PLATFORMS
 _PLATFORM_ALIASES = _platform_mod._PLATFORM_ALIASES
@@ -694,7 +695,7 @@ def leader_claim(m=None, session_id=None, active_parts=None, push=True, platform
                 "error": "leader claim refused: this session runs on %s, whose leader_role is %r, not \"local\": only a "
                          "computer's orchestrator (CLI or agy) leads the board" % (pl, _platform_mod.caps(pl, probe_local_board=False)["leader"])}
     prev = read_leader(m=m)
-    now_s = K("_now_z")()
+    now_s = _steps._now_z()
     doc = {
         "leader": "local",
         "platform": pl,
@@ -720,7 +721,7 @@ def leader_release(m=None, push=True, mine=None):
     if mine is not None and (str(prev.get("leader") or "") != "local" or str(prev.get("session_id") or "") != str(mine)):
         return dict(prev, ok=True, released=False, pushed=False,
                     note="not released: the lease is %s's, not this session's" % (prev.get("session_id") or "nobody"))
-    now_s = K("_now_z")()
+    now_s = _steps._now_z()
     doc = {
         "leader": "none",
         "released_at": now_s,
@@ -746,7 +747,7 @@ def _leader_posts(m=None, posts=None):
     if posts is not None:
         return posts
     try:
-        got = K("_all_posts")()
+        got = _steps._all_posts()
     except Exception:  # noqa: BLE001 - the mirror's files below
         got = {}
     if not got:
@@ -787,7 +788,7 @@ def leader_synced(m=None, sig="", push=True):
     recorded (synced_for), so the next start does not reconcile again for it."""
     prev = read_leader(m=m)
     doc = {k: v for k, v in prev.items() if k not in ("active", "stale", "age_min")}
-    doc.update(artifact_sync_due=False, artifact_synced_at=K("_now_z")(), synced_for=sig)
+    doc.update(artifact_sync_due=False, artifact_synced_at=_steps._now_z(), synced_for=sig)
     pushed = _write_leader_doc(m, doc, "leader: Artifact synced (%s)" % (sig or "?"), push=push)
     return dict(doc, ok=True, pushed=pushed, push_error=LEADER_PUSH_WHY[0] if push else "")
 

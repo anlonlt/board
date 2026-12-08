@@ -233,11 +233,11 @@ class RoleWrites(unittest.TestCase):
     def test_I2_a_comment_another_role_wrote_that_came_through_git_is_never_sent(self):
         review = self.role("review")
         self.started(review)
-        acted = {"post_id": PID, "from": "orchestrator", "text": "Acted on CR-x", "created_at": kit._now_z()}
+        acted = {"post_id": PID, "from": "orchestrator", "text": "Acted on CR-x", "created_at": kit._steps._now_z()}
         self.live.write(PRE + "comments", "acted-x", dict(acted))                   # the orchestrator wrote it there
         self.assertEqual(review.receive({"acted-x": acted})["applied"], 1)         # the server's sync brings it here
         review.local("comments", "CR-mine", {"post_id": PID, "from": "consultant", "text": "continue",
-                                             "created_at": kit._now_z()}, sync=False)
+                                             "created_at": kit._steps._now_z()}, sync=False)
         review.change(review_verdict="continue")
         txt, ok, calls = review.post()
         self.assertEqual(ok, [True, True], txt)
@@ -249,7 +249,7 @@ class RoleWrites(unittest.TestCase):
         it carries the very second of one made here."""
         part = self.role("part")
         self.started(part)
-        now = kit._now_z()
+        now = kit._steps._now_z()
         theirs = {"post_id": PID, "from": "orchestrator", "text": "theirs", "created_at": now}
         part.local("comments", "mine", {"post_id": PID, "from": "part", "text": "mine", "created_at": now}, sync=False)
         part.reconcile({"theirs": theirs})
@@ -262,7 +262,7 @@ class RoleWrites(unittest.TestCase):
     def test_I3_a_refused_comment_create_is_never_sent_again(self):
         part = self.role("part")
         self.started(part)
-        c = {"post_id": PID, "from": "part", "text": "mine", "created_at": kit._now_z()}
+        c = {"post_id": PID, "from": "part", "text": "mine", "created_at": kit._steps._now_z()}
         part.local("comments", "dup", dict(c), sync=False)
         self.live.write(PRE + "comments", "dup", dict(c))                           # already there (a lost reply)
         txt, ok, calls = part.post()
@@ -275,7 +275,7 @@ class RoleWrites(unittest.TestCase):
     def test_stress_I3_changed_here_after_its_refusal_still_never_resent(self):
         part = self.role("part")
         self.started(part)
-        c = {"post_id": PID, "from": "part", "text": "mine", "created_at": kit._now_z()}
+        c = {"post_id": PID, "from": "part", "text": "mine", "created_at": kit._steps._now_z()}
         part.local("comments", "dup", dict(c), sync=False)
         self.live.write(PRE + "comments", "dup", dict(c))
         part.post()
@@ -359,7 +359,7 @@ class RoleWrites(unittest.TestCase):
         self.other_writes(acted=acted["text"][:80])                                # 14: the orchestrator's note
         self.live.write(PRE + "comments", "acted-cr", dict(acted))
         review.receive({"acted-cr": dict(acted, post_id=PID)})                      # its note arrives here through git
-        review.local("comments", "CR-2", dict(cr, post_id=PID, created_at=kit._now_z()), sync=False)
+        review.local("comments", "CR-2", dict(cr, post_id=PID, created_at=kit._steps._now_z()), sync=False)
         review.change(verdict="continue")
         txt, ok, calls = review.post()
         self.assertEqual(calls[0].get("if_version"), 12)
@@ -384,13 +384,13 @@ class RoleWrites(unittest.TestCase):
         cr = self._real("board/comments/CR-lr1-resume-is-a-bird-s-eye-view-the-rest-is-2.json")
         review = self.role("review", post=lr1)
         self.started(review, post=lr1)
-        note = dict(acted, post_id=PID, created_at=kit._now_z())
+        note = dict(acted, post_id=PID, created_at=kit._steps._now_z())
         self.other_writes(fix_commit="LR1's own fix")
         self.other_writes(acted=note["text"][:80])
         self.live.write(PRE + "comments", "acted-cr", dict(note))
         review.reconcile({"acted-cr": note})
         self.assertEqual(review.get("comments", "acted-cr")["from"], "orchestrator")
-        review.local("comments", "CR-2", dict(cr, post_id=PID, created_at=kit._now_z()), sync=False)
+        review.local("comments", "CR-2", dict(cr, post_id=PID, created_at=kit._steps._now_z()), sync=False)
         review.change(verdict=cr.get("verdict") or "continue")
         for _ in range(3):
             review.post()

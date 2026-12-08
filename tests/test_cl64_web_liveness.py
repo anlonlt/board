@@ -196,7 +196,7 @@ class Continue(Base):
             json.dump(post, fh)
         with mock.patch.object(kit._board_facts, "_alive_sessions", return_value=set(LOCAL)), \
                 mock.patch.object(kit._launch, "_my_person", return_value=("owner", {"owner"})), \
-                mock.patch.object(kit, "_launch_text", return_value="prompt"), \
+                mock.patch.object(kit._steps, "_launch_text", return_value="prompt"), \
                 mock.patch.object(kit._launch, "nothing_to_continue", return_value="STOP-HERE"):
             return kit._launch.launch("c-x", post_file=f, web=False, gate=False, cont=True)
 

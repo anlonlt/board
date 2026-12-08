@@ -104,7 +104,7 @@ class Facts(unittest.TestCase):
                         mock.patch.object(kit._posts, "_post_gate", return_value=GATE),
                         mock.patch.object(kit._posts, "_kit_config", return_value={}),
                         mock.patch.object(kit._board_git, "artifact_url", return_value=""),
-                        mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append((a, k)) or True)]
+                        mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: self.writes.append((a, k)) or True)]
         for p in self.patches:
             p.start()
 
@@ -179,7 +179,7 @@ class Facts(unittest.TestCase):
     def test_I3_a_dead_session_reads_stalled_with_its_branch_and_the_queue_offers_it(self):
         tip = self.r.branch("step", "work")
         posts = {"s1": step(checkpoint={"sha": tip, "at": "2026-01-02T00:00:00Z"}),
-                 "s2": step(part="S2", branch="s2", session_id="loc-2", heartbeat=kit._now_z())}
+                 "s2": step(part="S2", branch="s2", session_id="loc-2", heartbeat=kit._steps._now_z())}
         before = {r["id"]: r["running"] for r in kit._queue_order.queue_rank(posts, modules={})}
         self.assertTrue(before["s1"])                  # the lie this step removes
         self.follow(posts, alive={"loc-2"})
@@ -194,7 +194,7 @@ class Facts(unittest.TestCase):
 
     def test_stress_I3_a_web_session_the_record_says_failed_reads_stalled(self):
         self.r.branch("step", "work")
-        rec = {"at": kit._now_z(), "sessions": {"session_X": {"bucket": "failed"}}}
+        rec = {"at": kit._steps._now_z(), "sessions": {"session_X": {"bucket": "failed"}}}
         posts = {"s1": step(session_id="session_X", heartbeat=ago(45))}      # quiet 45 min, and the record says failed
         self.follow(posts, alive=None, record=rec)
         self.assertTrue(posts["s1"]["status"].startswith("stalled: its session ended"), posts["s1"]["status"])
@@ -204,7 +204,7 @@ class Facts(unittest.TestCase):
     # I4: a stalled step whose session comes back
     def test_I4_a_stalled_step_whose_part_writes_again_reads_in_progress(self):
         self.r.branch("step", "work")
-        posts = {"s1": step(status="stalled: its session ended", session_id="session_Y", heartbeat=kit._now_z())}
+        posts = {"s1": step(status="stalled: its session ended", session_id="session_Y", heartbeat=kit._steps._now_z())}
         self.follow(posts, alive=None, record=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
         self.assertEqual(kit._state.post_state(posts["s1"]), "running")
@@ -225,7 +225,7 @@ class Facts(unittest.TestCase):
         pc = self.r.commit("docs.txt", "prompt(S1): generated from post s1")
         self.r.push("main")
         self.r.branch("step")                          # launched: its branch is the trunk's tip
-        posts = {"s1": step(landed=pc, heartbeat=kit._now_z(), session_id="session_N")}
+        posts = {"s1": step(landed=pc, heartbeat=kit._steps._now_z(), session_id="session_N")}
         ch = self.follow(posts, alive=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
         self.assertEqual(posts["s1"]["landed"], "")     # BT1's own launch stamp: cleared
@@ -236,7 +236,7 @@ class Facts(unittest.TestCase):
     def test_stress_I5_a_branch_at_a_trunk_commit_older_than_the_post_is_not_its_work(self):
         old = self.r.head()                             # made before the post: not the step's
         self.r.branch("step")
-        posts = {"s1": step(created_at="2999-01-01T00:00:00Z", checkpoint={"sha": old}, heartbeat=kit._now_z(),
+        posts = {"s1": step(created_at="2999-01-01T00:00:00Z", checkpoint={"sha": old}, heartbeat=kit._steps._now_z(),
                             session_id="session_N")}
         self.follow(posts, alive=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
@@ -248,7 +248,7 @@ class Facts(unittest.TestCase):
         git(self.r.w, "merge", "-q", "--ff-only", "step")
         self.r.push("main")
         self.r.branch("step", "work 2", base="step")
-        posts = {"s1": step(landed=first, heartbeat=kit._now_z(), session_id="session_E")}
+        posts = {"s1": step(landed=first, heartbeat=kit._steps._now_z(), session_id="session_E")}
         self.follow(posts, alive=None)
         self.assertEqual(posts["s1"]["status"], "in progress")
         self.assertEqual(kit._state.post_state(posts["s1"]), "running")
@@ -298,7 +298,7 @@ class Goal(unittest.TestCase):
         if not self.posts:
             self.skipTest("no copy of the live board in this checkout")
         kit._state.forget()
-        self.p = mock.patch.object(kit, "_board_write", side_effect=AssertionError("the goal test writes nothing"))
+        self.p = mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("the goal test writes nothing"))
         self.p.start()
 
     def tearDown(self):

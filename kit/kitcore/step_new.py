@@ -18,6 +18,7 @@ from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
@@ -26,33 +27,33 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
     board call `artifact_write` names (the orchestrator guard lets that file through)."""
-    posts = K("_all_posts")(db_path)
+    posts = _steps._all_posts(db_path)
     if not posts and _config_sync.BOARD_ERRORS:
         return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
-    att, att_posts = K("_step_board")(train, posts, board)
+    att, att_posts = _steps._step_board(train, posts, board)
     if att:
         posts = att_posts
     found = None
     for pid, p in posts.items():
         if pid.startswith("_") or p.get("removed"):
             continue
-        if K("_norm_train")(p.get("train")) == K("_norm_train")(train) and str(p.get("part") or "").strip().lower() == part.lower():
+        if _steps._norm_train(p.get("train")) == _steps._norm_train(train) and str(p.get("part") or "").strip().lower() == part.lower():
             if found is None or str(p.get("created_at") or "") > str(posts[found].get("created_at") or ""):
                 found = pid
     if found and milestone and not att and posts[found].get("review_auto") is not True:
-        K("_board_write")("update", "posts", found, {"review_auto": True})   # SW1: an existing step made a milestone
+        _steps._board_write("update", "posts", found, {"review_auto": True})   # SW1: an existing step made a milestone
     if found:
         rel = "docs/prompts/%s.md" % found      # CL54: written from the post at launch
         res = {"post": found, "adopted": True, "prompt": rel, "prompt_written": False,
-               "launch": K("_launch_line")(part, rel, model, cli=cli)}
+               "launch": _steps._launch_line(part, rel, model, cli=cli)}
         if att:
             res["board"] = att
         return res
-    why_train = K("train_check")(posts, train) if not keep_train else ""
+    why_train = _steps.train_check(posts, train) if not keep_train else ""
     if why_train:
         return {"error": "step %s: %s. (A step that must go on this train anyway: --keep-train \"<why>\".)" % (part, why_train),
                 "train_full": True}
-    why_split = K("split_check")(_guide.task_pieces(task))
+    why_split = _steps.split_check(_guide.task_pieces(task))
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
@@ -70,7 +71,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         pid = "%s-%d" % (base, n)
         n += 1
     doc = {"title": title, "part": part, "train": train, "column": "info", "status": "planned", "body": task or "", "task": task or "",
-           "from": "orchestrator", "planned_by": "orchestrator", "created_at": K("_now_z")()}
+           "from": "orchestrator", "planned_by": "orchestrator", "created_at": _steps._now_z()}
     if _guide.task_pieces(task):
         doc["subtasks"] = _guide.task_pieces(task)
     if parent:
@@ -107,16 +108,16 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         _config_sync.write_doc(fp, doc)
         write = {"action": "set", "url": _board_git.artifact_url() or str(K("CONFIG").get("board_url") or ""),
                  "collection": _board_store.repo_collection(att), "doc_id": pid, "file_path": fp}
-    elif not K("_board_write")("set", "posts", pid, doc):
+    elif not _steps._board_write("set", "posts", pid, doc):
         return {"error": "the board did not take step %s (is the board server running?)" % part}
     elif _board_git.artifact_here():
         _artifact.mark_new_post(pid)
     # CL54: the task is written once, on the post; `kit.py launch` generates docs/prompts/<pid>.md from it and commits it
     rel, made = "docs/prompts/%s.md" % pid, False
-    rec = K("train_record")(posts, train)
+    rec = _steps.train_record(posts, train)
     res = {"post": pid, "adopted": False, "pieces": len(doc.get("subtasks") or []), "prompt": rel, "prompt_written": made,
            "train_goal": (rec or {}).get("goal") or "(none written: `kit.py trains new`)",
-           "launch": K("_launch_line")(part, rel, model, cli=cli) if rel else None}
+           "launch": _steps._launch_line(part, rel, model, cli=cli) if rel else None}
     # R6: the new step against every open one: the whole queue re-ranked, and the running steps it would undo told to pause
     ranked = dict(posts, **{pid: doc})
     res["queue"] = _queue_order.queue_lines(ranked, limit=12)
@@ -188,7 +189,7 @@ def red_close_green(posts, suites=None, sha="", root=None):
             continue
         fields = {"removed": True, "status": "dropped",
                   "result": "Closed by itself: %s passed on main%s (RM1)." % (suite, (" at %s" % sha[:9]) if sha else "")}
-        if K("_board_write")("update", "posts", pid, fields):
+        if _steps._board_write("update", "posts", pid, fields):
             p.update(fields)
             closed.append((pid, suite))
     return closed
@@ -214,7 +215,7 @@ def resume_check(posts, alive=None):
         st = _state.parse_status(p).raw.lower()
         if _state.post_state(p) in ("done", "closed", "held") or not ("progress" in st or st == "planned"):
             continue
-        part, br, stamp = p.get("part") or pid, K("step_branch")(p), str(p.get("landed") or "")
+        part, br, stamp = p.get("part") or pid, _steps.step_branch(p), str(p.get("landed") or "")
         fact = _state.landed(p, pid)
         if stamp and fact.stamp is False:
             out.append("%s (`%s`): stamped landed at %s, which %s" % (part, pid, stamp[:9], "holds no commit of its own"
@@ -271,16 +272,16 @@ def red_main_lines(posts, close=True):
 def step_find(part, train=None, db_path=None):
     """The post of a step by its part (and train): how a task finds its step again without the session that made it."""
     part = str(part or "").strip().lower()
-    hits = [x for x in [(pid, q) for pid, q in K("_all_posts")(db_path).items() if not pid.startswith("_") and not q.get("removed")]
+    hits = [x for x in [(pid, q) for pid, q in _steps._all_posts(db_path).items() if not pid.startswith("_") and not q.get("removed")]
             if part and str(x[1].get("train") or "").strip() and str(x[1].get("part") or "").strip().lower() == part
-            and (not train or K("_norm_train")(x[1].get("train")) == K("_norm_train")(train))]
+            and (not train or _steps._norm_train(x[1].get("train")) == _steps._norm_train(train))]
     if len(hits) != 1:
         return {"error": "%d steps with part %s%s" % (len(hits), part, (" on train %s" % train) if train else "")}
-    return {"post": hits[0][0], "train": K("_norm_train")(hits[0][1]["train"])}
+    return {"post": hits[0][0], "train": _steps._norm_train(hits[0][1]["train"])}
 
 
 def step_start(pid):
-    return {"post": pid, "ok": K("_board_write")("update", "posts", pid, {"status": "in progress"})}
+    return {"post": pid, "ok": _steps._board_write("update", "posts", pid, {"status": "in progress"})}
 
 
 # signal: the suite's own pass or fail decides the drop; 1800 s is the test runner's own cap for one suite run alone
@@ -301,7 +302,7 @@ def _suite_green(suite, root=None):
 
 
 def step_drop(pid, db_path=None, root=None, say=None):
-    p = K("_all_posts")(db_path).get(pid) or {}
+    p = _steps._all_posts(db_path).get(pid) or {}
     suite = str(p.get("red_on_main") or "").strip()
     if suite and not _state.is_closed(_state.parse_status(p).raw):
         # the owner, 2026-12-04: an open post is read at every resume; a red-on-main step whose suite is green again
@@ -313,12 +314,12 @@ def step_drop(pid, db_path=None, root=None, say=None):
             suite, head or "this checkout", SUITE_RECHECK_S))
         if not _suite_green(suite, root):
             return {"post": pid, "ok": False, "why": "kept: %s is not green here yet" % suite}
-        return {"post": pid, "ok": K("_board_write")("update", "posts", pid, {
+        return {"post": pid, "ok": _steps._board_write("update", "posts", pid, {
             "removed": True, "status": "dropped", "result": "Dropped: %s is green again on %s." % (suite, head)})}
     st = _state.parse_status(p).raw
     unstarted = st == "planned" or (st.startswith("held") and str(p.get("held_prev_status") or "") == "planned")
     if not unstarted or p.get("session_id"):        # a held step that never ran is dropped like a planned one
         return {"post": pid, "ok": False, "why": "kept: a part already started it"}
-    return {"post": pid, "ok": K("_board_write")("update", "posts", pid, {"removed": True})}
+    return {"post": pid, "ok": _steps._board_write("update", "posts", pid, {"removed": True})}
 
 

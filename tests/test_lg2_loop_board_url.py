@@ -93,7 +93,7 @@ class Boards(unittest.TestCase):
         with mock.patch.object(kit._config_sync, "_board_request", side_effect=flaky), \
                 mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
-                mock.patch.object(kit, "_board_write", bw):
+                mock.patch.object(kit._steps, "_board_write", bw):
             r = kit._sessions.loop_report(PID, kind="cycle", push=True, url=NAMED + "/", root=self.d)
         self.assertFalse(r.get("ok"))
         bw.assert_not_called()
@@ -115,7 +115,7 @@ class Boards(unittest.TestCase):
         bw = mock.MagicMock(return_value=True)
         with mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
-                mock.patch.object(kit, "_board_write", bw):
+                mock.patch.object(kit._steps, "_board_write", bw):
             res = kit._guide.checkpoint(post=PID, push=True, stamp=True, url=NAMED)
         self.assertFalse(kit._artifact._ensure_local_board(NAMED + "/"))
         self.started.assert_not_called()
@@ -137,7 +137,7 @@ class Boards(unittest.TestCase):
         bw = mock.MagicMock(return_value=True)
         with mock.patch.object(kit._guide, "_checkpoint_commit", return_value={"ok": True, "branch": "lg9", "sha": "abc1234",
                                                                          "committed": True, "pushed": True}), \
-                mock.patch.object(kit, "_board_write", bw):
+                mock.patch.object(kit._steps, "_board_write", bw):
             res = kit._guide.checkpoint(post=PID, push=True, stamp=True)
         bw.assert_called_once()
         self.assertTrue(res.get("stamped"))

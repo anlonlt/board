@@ -33,31 +33,31 @@ SMALL = """Fix the hook:
 
 class SplitCheck(unittest.TestCase):
     def test_unrelated_groups_are_flagged_with_the_groups(self):
-        why = kit.split_check(kit._guide.task_pieces(CL44))
+        why = kit._steps.split_check(kit._guide.task_pieces(CL44))
         self.assertIn("separate groups", why)
         self.assertIn("pieces 7", why); self.assertIn("scripts/device.py", why)     # its own step
         self.assertNotIn("pieces 6", why)                                           # no file: the whole step's
 
     def test_a_focused_step_passes(self):
-        self.assertEqual(kit.split_check(kit._guide.task_pieces(SMALL)), "")
+        self.assertEqual(kit._steps.split_check(kit._guide.task_pieces(SMALL)), "")
 
     def test_too_many_pieces_in_one_file_is_flagged(self):
         many = "\n".join("%d. `kit/hook.py`: fix %d." % (i, i) for i in range(1, 9))
-        self.assertIn("8 pieces", kit.split_check(kit._guide.task_pieces(many)))
+        self.assertIn("8 pieces", kit._steps.split_check(kit._guide.task_pieces(many)))
 
     def test_a_hub_file_alone_does_not_join_everything(self):
         ps = [{"n": i, "title": "t%d" % i, "files": ["scripts/kit.py", f]} for i, f in
               enumerate(["a.py", "b.py", "c.py", "d.py"], 1)]
-        groups, hub = kit.split_groups(ps)
+        groups, hub = kit._steps.split_groups(ps)
         self.assertEqual(hub, {"scripts/kit.py"}); self.assertEqual(len(groups), 4)
 
 
 class StepNew(unittest.TestCase):
     def setUp(self):
         self.wrote = []
-        self.p = [mock.patch.object(kit, "_all_posts", return_value={"_train-cli": {"kind": "train", "train": "cli", "goal": "g", "status": "open"}}),
-                  mock.patch.object(kit, "_board_write", side_effect=lambda *a: self.wrote.append(a) or True),
-                  mock.patch.object(kit, "_write_step_prompt", return_value=("docs/prompts/x.md", True))]
+        self.p = [mock.patch.object(kit._steps, "_all_posts", return_value={"_train-cli": {"kind": "train", "train": "cli", "goal": "g", "status": "open"}}),
+                  mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a: self.wrote.append(a) or True),
+                  mock.patch.object(kit._steps, "_write_step_prompt", return_value=("docs/prompts/x.md", True))]
         for x in self.p:
             x.start()
 

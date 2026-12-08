@@ -187,13 +187,13 @@ class Runtime(Base):
         os.environ["CLAUDECODE"] = "1"                             # caller is CLI, but explicitly passes --cli agy
         os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
         fake_dev_full = mock.Mock(survey=lambda: {}, gate=lambda s: (False, "RAM full"))
-        with mock.patch.object(k, "_device", return_value=fake_dev_full):
+        with mock.patch.object(k._steps, "_device", return_value=fake_dev_full):
             blocked = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
         self.assertFalse(blocked["ok"])
         self.assertIn("device cap", blocked["error"])
         self.assertEqual(self.local("posts/cl99-launch-me")["data"]["runner"], "claude-web")
         fake_dev_ok = mock.Mock(survey=lambda: {}, gate=lambda s: (True, ""))
-        with mock.patch.object(k, "_device", return_value=fake_dev_ok):
+        with mock.patch.object(k._steps, "_device", return_value=fake_dev_ok):
             r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, cli="agy", gate=True)
         self.assertTrue(r["ok"], r)
         self.assertEqual(r["runner"], "agy")
@@ -258,7 +258,7 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["CLAUDECODE"] = "1"
         os.environ["PATH"] = tool_dir(self.tmp, "agy", "claude")
-        with mock.patch.object(k, "_device", return_value=None):
+        with mock.patch.object(k._steps, "_device", return_value=None):
             import io
             buf = io.StringIO()
             with mock.patch.object(sys, "stdout", buf):
@@ -276,18 +276,18 @@ class Runtime(Base):
         repo = self.repo({"project": "Board", "kit": {"runtime": "agy", "cli": "agy"}})
         k = self.kit_in(repo)
         os.environ["ANTIGRAVITY_AGENT"] = "1"
-        line = k._launch_line("A2", "docs/prompts/a2-test-step.md")
+        line = k._steps._launch_line("A2", "docs/prompts/a2-test-step.md")
         self.assertEqual(line, "python3 -I .kit/kit.py launch a2-test-step")
         self.assertNotIn("invoke_subagent", line)
         self.assertNotIn("step prompt", line)
         # Explicit model flag and explicit cli="agy" both route through kit.py launch
-        line_model = k._launch_line("A2", "docs/prompts/a2-test-step.md", model="pro", cli="agy")
+        line_model = k._steps._launch_line("A2", "docs/prompts/a2-test-step.md", model="pro", cli="agy")
         self.assertEqual(line_model, "python3 -I .kit/kit.py launch a2-test-step --model pro")
         # Configured kit.roles.part.model is preserved when non-inherit
         with mock.patch.object(k._posts, "_kit_config", return_value={
             "project": "Board", "kit": {"runtime": "agy", "cli": "agy", "roles": {"part": {"model": "pro"}}},
         }):
-            self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md", cli="agy"),
+            self.assertEqual(k._steps._launch_line("A2", "docs/prompts/a2-test-step.md", cli="agy"),
                              "python3 -I .kit/kit.py launch a2-test-step --model pro")
 
     def test_stress_I1_launch_line_agy_edge_cases_and_config_override(self):
@@ -296,16 +296,16 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["ANTIGRAVITY_AGENT"] = "1"
         # agy runtime wins even when config names claude-cli
-        self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md"),
+        self.assertEqual(k._steps._launch_line("A2", "docs/prompts/a2-test-step.md"),
                          "python3 -I .kit/kit.py launch a2-test-step")
         # explicit model="inherit" never emits redundant --model inherit
-        self.assertEqual(k._launch_line("A2", "docs/prompts/a2-test-step.md", model="inherit", cli="agy"),
+        self.assertEqual(k._steps._launch_line("A2", "docs/prompts/a2-test-step.md", model="inherit", cli="agy"),
                          "python3 -I .kit/kit.py launch a2-test-step")
         # explicit post= works even when rel does not end with .md
-        self.assertEqual(k._launch_line("A2", "no-post", cli="agy", post="a2-explicit-id"),
+        self.assertEqual(k._steps._launch_line("A2", "no-post", cli="agy", post="a2-explicit-id"),
                          "python3 -I .kit/kit.py launch a2-explicit-id")
         # Without any derivable post id, falls back to invoke_subagent(...)
-        fallback = k._launch_line("A2", "no-post", cli="agy")
+        fallback = k._steps._launch_line("A2", "no-post", cli="agy")
         self.assertIn("invoke_subagent(", fallback)
         self.assertIn('Workspace="share"', fallback)
 
@@ -319,8 +319,11 @@ class Runtime(Base):
         self.assertIn("prints the `invoke_subagent` call", wf)
         self.assertNotIn("`step new` prints the `invoke_subagent` call", wf)
         self.local("posts/_trains", TRAINS)
-        k._all_posts = lambda db_path=None: {"_trains": TRAINS}
-        k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
+        for name, f in (("_all_posts", lambda db_path=None: {"_trains": TRAINS}),      # kitcore.steps is one module
+                        ("_board_write", lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True))):
+            p = mock.patch.object(k._steps, name, f)                                    # for the process (P3.4b):
+            p.start()                                                                   # given back after this test
+            self.addCleanup(p.stop)
         r = k._step_new.step_new("cli", "A9", "Launch via kit", task="Use kit.py launch for agy.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])
@@ -336,8 +339,11 @@ class Runtime(Base):
         k = self.kit_in(repo)
         os.environ["ANTIGRAVITY_AGENT"] = "1"
         self.local("posts/_trains", TRAINS)
-        k._all_posts = lambda db_path=None: {"_trains": TRAINS}
-        k._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
+        for name, f in (("_all_posts", lambda db_path=None: {"_trains": TRAINS}),      # kitcore.steps is one module
+                        ("_board_write", lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True))):
+            p = mock.patch.object(k._steps, name, f)                                    # for the process (P3.4b):
+            p.start()                                                                   # given back after this test
+            self.addCleanup(p.stop)
         r = k._step_new.step_new("cli", "A10", "Cross-config agy launch", task="Route through kit.py launch.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertEqual(r["launch"], "python3 -I .kit/kit.py launch %s" % r["post"])

@@ -1,5 +1,27 @@
-"""kit.py, piece steps (P3.4 option A): steps: the train is the task list. Run by kit.py in its own namespace, in the
-order of kit.PIECES; not importable alone."""
+"""kitcore.steps: steps and trains on the board: the step board, prompts, trains, cards, splits (P3.4b piece 22, from kit.py)"""
+import argparse
+import importlib
+import json
+import os
+import re
+from datetime import datetime, timezone
+from kitcore import artifact as _artifact
+from kitcore import board_facts as _board_facts
+from kitcore import board_git as _board_git
+from kitcore import board_store as _board_store
+from kitcore import checkout as _checkout
+from kitcore import common as _common
+from kitcore import compact as _compact
+from kitcore import config_sync as _config_sync
+from kitcore import index as _index
+from kitcore import launch as _launch
+from kitcore import posts as _posts
+from kitcore import resume_cmd as _resume_cmd
+from kitcore import sessions as _sessions
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- steps: the train is the task list (any CLI)
 _now_z = _common.now_z
 
@@ -10,15 +32,15 @@ def _norm_train(t):
 
 
 def _board_write(cmd, coll, doc_id, data, env=None):
-    return _board_store.write(cmd, coll, doc_id, data, env=env, repo_root=ROOT)
+    return _board_store.write(cmd, coll, doc_id, data, env=env, repo_root=K("ROOT"))
 
 
 _board_store.register_hooks(board_write=lambda: _board_write)
 
 
 def _all_posts(db_path=None):
-    posts, _ = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
-    if not posts and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
+    posts, _ = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
+    if not posts and not db_path and os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")):
         try:                                      # a part's worktree (or empty local DB): the board server holds it
             r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
@@ -33,8 +55,8 @@ def _all_posts(db_path=None):
 def _all_comments(db_path=None):
     """The board's comments: the local copy, else (a part's worktree, an empty local DB) the board server, as
     `_all_posts` reads posts."""
-    _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
-    if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
+    _, comments = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
+    if not comments and not db_path and os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")):
         try:
             r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _posts._kit_config().get("board_url")),
                                "db/comments?limit=5000", token=_config_sync._resolve_board_token(None))
@@ -46,13 +68,13 @@ def _all_comments(db_path=None):
 
 def _kit_cards_mod():
     """kit_cards (.kit/kit_cards.py, kit/board/kit_cards.py in the kit's own repo); None if missing."""
-    here = os.path.dirname(os.path.abspath(__file__))
+    here = os.path.dirname(os.path.abspath(K("__file__")))
     for path in (os.path.join(here, "kit_cards.py"), os.path.join(here, "..", "kit", "board", "kit_cards.py")):
         if os.path.isfile(path):
             spec = importlib.util.spec_from_file_location("kit_cards_cmd", path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            mod.ROOT = ROOT
+            mod.ROOT = K("ROOT")
             return mod
     return None
 
@@ -84,7 +106,7 @@ def cards(db_path=None, url=None, token=None, now=None):
         except Exception as e:  # noqa: BLE001
             return 1, "cards: FAILED writing %s: %s" % (did, e)
     try:
-        done = set(open(os.path.join(ROOT, ".kit", "archived.txt"), encoding="utf-8").read().split())
+        done = set(open(os.path.join(K("ROOT"), ".kit", "archived.txt"), encoding="utf-8").read().split())
     except OSError:
         done = set()
     todo = []
@@ -98,13 +120,13 @@ def cards(db_path=None, url=None, token=None, now=None):
 
 
 def cards_plan(out_dir=None):
-    """P1.4: print and record the exact scoped ArtifactData calls for the kit-cards agent (`kit.py cards --plan`)."""
-    return _board_store.cards_plan(out_dir=out_dir, repo_root=ROOT)
+    """P1.4: print and record the exact scoped board-tool calls for the kit-cards agent (`kit.py cards --plan`)."""
+    return _board_store.cards_plan(out_dir=out_dir, repo_root=K("ROOT"))
 
 
 def _device():
     """.kit/device.py (scripts/device.py in the kit's own repo): the device's session cap (CL15); None if missing."""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "device.py")
+    path = os.path.join(os.path.dirname(os.path.abspath(K("__file__"))), "device.py")
     if not os.path.isfile(path):
         return None
     spec = importlib.util.spec_from_file_location("kit_device", path)
@@ -198,7 +220,7 @@ def launch_post(text):
 
 def _part_template(cli=None):
     """This platform's part prompt (PLATFORM_RULES['part_template']): its text, or None."""
-    kit_dir = os.path.join(ROOT, ".kit")
+    kit_dir = os.path.join(K("ROOT"), ".kit")
     for rel in _board_git._rule("part_template", cli):
         cand = os.path.join(kit_dir, rel)
         if os.path.isfile(cand):
@@ -234,7 +256,7 @@ def part_prompt(pid, p, cli=None):
     """What a part starts from: its task (docs/prompts/<pid>.md, in git) and how a part works on this platform (the kit's, never
     copied into the file). A file from before 2026-11-25 holds both."""
     rel = "docs/prompts/%s.md" % pid
-    path, tpl = os.path.join(ROOT, rel), _part_template(cli)
+    path, tpl = os.path.join(K("ROOT"), rel), _part_template(cli)
     task = ""
     if str(p.get("task") or "").strip():       # CL54: the post is where the task is written; the file is its copy
         task = (_render_step_prompt(pid, p, cli=cli, path=path if os.path.isfile(path) else None) or "").strip()
@@ -313,8 +335,8 @@ def step_commits(ref, n=6):
     and resume said "no commits ahead of trunk" under the list of them."""
     tref = _launch._trunk_ref()
     base = ["^" + tref] if _launch._git_ok("rev-parse", "-q", "--verify", tref + "^{commit}") else []
-    count = _common.git("rev-list", "--count", ref, *base, timeout=10, cwd=ROOT).stdout.strip()
-    log = _common.git("log", "--format=%h %s", "-%d" % n, ref, *base, cwd=ROOT).stdout.strip().splitlines()
+    count = _common.git("rev-list", "--count", ref, *base, timeout=10, cwd=K("ROOT")).stdout.strip()
+    log = _common.git("log", "--format=%h %s", "-%d" % n, ref, *base, cwd=K("ROOT")).stdout.strip().splitlines()
     return (int(count) if count.isdigit() else len(log)), log
 
 
@@ -337,7 +359,7 @@ def _write_step_prompt(pid, doc, sources, cli=None):
     """docs/prompts/<pid>.md written from the post (the step's task and his words); how a part works is the kit's
     (part_prompt prints it). Never overwrites one that exists: a launch regenerates it (sync_step_prompt)."""
     rel = "docs/prompts/%s.md" % pid
-    path = os.path.join(ROOT, rel)
+    path = os.path.join(K("ROOT"), rel)
     if os.path.exists(path):
         return rel, False
     text = _render_step_prompt(pid, dict(doc, sources=list(sources)), cli=cli)
@@ -365,7 +387,7 @@ def prompt_drift(pid, post, root=None):
     no launch has regenerated it yet."""
     rel = "docs/prompts/%s.md" % pid
     try:
-        with open(os.path.join(root or ROOT, rel), encoding="utf-8") as fh:
+        with open(os.path.join(root or K("ROOT"), rel), encoding="utf-8") as fh:
             have = _prompt_task(fh.read())
     except OSError:
         return None
@@ -381,7 +403,7 @@ def sync_step_prompt(pid, post, cli=None, commit=True):
     or differs: the record of what each part was told stays in git, each version its own commit. Returns {rel, written,
     commit, regenerated} or {rel, error}."""
     rel = "docs/prompts/%s.md" % pid
-    path = os.path.join(ROOT, rel)
+    path = os.path.join(K("ROOT"), rel)
     res = {"rel": rel, "written": False, "commit": None, "regenerated": False}
     if os.path.isfile(path) and not str(post.get("task") or "").strip():
         return res        # a post from before CL54 that holds no task: its file is the task, kept as it is
@@ -396,15 +418,15 @@ def sync_step_prompt(pid, post, cli=None, commit=True):
         res.update(written=True, regenerated=cur is not None)
     if not commit:
         return res
-    tracked = _common.git("ls-files", "--error-unmatch", rel, cwd=ROOT).returncode == 0
-    if tracked and _common.git("diff", "--quiet", "HEAD", "--", rel, cwd=ROOT).returncode == 0:
+    tracked = _common.git("ls-files", "--error-unmatch", rel, cwd=K("ROOT")).returncode == 0
+    if tracked and _common.git("diff", "--quiet", "HEAD", "--", rel, cwd=K("ROOT")).returncode == 0:
         return res
-    _common.git("add", "--", rel, cwd=ROOT)
+    _common.git("add", "--", rel, cwd=K("ROOT"))
     msg = "prompt(%s): %s from post %s" % (str(post.get("part") or pid), "regenerated, the post changed" if tracked else "generated", pid)
-    r = _common.git("commit", "-q", "--no-verify", "-m", msg, "--", rel, cwd=ROOT)
+    r = _common.git("commit", "-q", "--no-verify", "-m", msg, "--", rel, cwd=K("ROOT"))
     if r.returncode != 0:
         return dict(res, error="could not commit %s: %s" % (rel, (r.stderr or r.stdout).strip()[:300]))
-    res["commit"] = _common.git("rev-parse", "--short", "HEAD", cwd=ROOT).stdout.strip()
+    res["commit"] = _common.git("rev-parse", "--short", "HEAD", cwd=K("ROOT")).stdout.strip()
     res["regenerated"] = tracked
     return res
 
@@ -483,7 +505,7 @@ def train_check(posts, train):
     """Why a new step may not go on this train ("" when it may): closed, or already as long as a train gets."""
     t = _norm_train(train)
     rec = train_record(posts, t)
-    if rec and str(rec.get("status")) == "closed":
+    if rec and str(_state.row_status(rec)) == "closed":
         return "train %s is closed (%s): start a train for this goal with `kit.py trains new <id> --goal \"...\"`" % (
             t, rec.get("why_closed") or "its goal is met")
     steps = _board_facts.train_steps(posts, t)
@@ -510,7 +532,7 @@ def train_close_reason(posts, train, now=None):
     12 of 16, board-data with 2 steps open, was a gap): `train_lines` names it, the orchestrator decides."""
     t = _norm_train(train)
     rec = train_record(posts, t)
-    if rec and str(rec.get("status")) == "closed":
+    if rec and str(_state.row_status(rec)) == "closed":
         return ""
     steps = _board_facts.train_steps(posts, t)
     if not steps or [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q) or review_unjudged(q)]:
@@ -533,7 +555,7 @@ def train_size_reason(posts, train, now=None):
     with steps still open. Said in resume, never acted on by itself."""
     t = _norm_train(train)
     rec = train_record(posts, t)
-    if rec and str(rec.get("status")) == "closed":
+    if rec and str(_state.row_status(rec)) == "closed":
         return ""
     steps = _board_facts.train_steps(posts, t)
     opened = [q for _, q in steps if (not _state.is_closed(q)) or _board_facts.review_due(q)]
@@ -561,7 +583,7 @@ def trains_autoclose(posts, now=None, write=None):
     done = []
     for t in names:
         rec0 = train_record(posts, t) or {}
-        if str(rec0.get("status")) == "closed" and rec0.get("closed_by") == "resume":
+        if str(_state.row_status(rec0)) == "closed" and rec0.get("closed_by") == "resume":
             # CR-lr1: a train the kit closed by itself opens again when one of its steps is open or unjudged again (a
             # review's redirect, a step put back): a train closed by hand stays closed
             back = [q.get("part") or i for i, q in _board_facts.train_steps(posts, t)
@@ -666,7 +688,7 @@ def autoclose_artifact_lines(closed, post=None):
         except Exception as e:  # noqa: BLE001 - said, never hidden
             out.append("- `_train-%s`: no write printed (%s): `python3 -I .kit/kit.py artifact post _train-%s`" % (t, e, t))
             continue
-        got = [ln for ln in str(text).splitlines() if ln.startswith("- `ArtifactData`")]
+        got = [ln for ln in str(text).splitlines() if ln.startswith("- `%s`" % _board_store.WRITE_TOOL)]
         out += got
         if any('"action": "get"' in ln for ln in got):
             out.append("  then `python3 -I .kit/kit.py artifact post _train-%s`: it prints the write pinned to what it read" % t)
@@ -687,7 +709,7 @@ def train_lines(posts, now=None):
             out.append("- train `%s`: %s: drop or finish its open steps (it then closes by itself), or close it "
                        "(`kit.py trains close %s --why ...`) and start one train per goal still open" % (t, why, t))
     for pid, q in sorted(posts.items()):
-        if pid.startswith("_") or not isinstance(q, dict) or "progress" not in str(q.get("status") or "").lower():
+        if pid.startswith("_") or not isinstance(q, dict) or "progress" not in _state.parse_status(q).raw.lower():
             continue
         h = age_h(q.get("updated_at") or q.get("started_at") or q.get("created_at"))
         on = _state.landed(q, pid).open if h is not None and h > STALE_STEP_HOURS else ""

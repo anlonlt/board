@@ -52,7 +52,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts = steps("agy", 2)
         posts["_train-agy"] = {"kind": "train", "train": "agy", "goal": "agy runs the kit", "status": "open"}
         w = Writer()
-        got = kit.trains_autoclose(posts, now=NOW, write=w)
+        got = kit._steps.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual([(t, ok) for t, _, ok in got], [("agy", True)])
         self.assertEqual(w.calls[0][0], "_train-agy")
         rec = w.calls[0][1]
@@ -60,7 +60,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(rec["goal"], "agy runs the kit")              # the goal is kept, only the status changes
         self.assertIn("goal met: its 2 steps done", rec["why_closed"])
         self.assertEqual(posts["_train-agy"]["status"], "closed")     # this resume already sees it closed
-        text = "\n".join(kit.autoclose_lines(got))
+        text = "\n".join(kit._steps.autoclose_lines(got))
         self.assertIn("## Trains closed (or opened again) by themselves", text)
         self.assertIn("train `agy`: goal met", text)
 
@@ -72,7 +72,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts.update(steps("rev", 2))
         w = Writer()
         with mock.patch.object(kit._board_facts, "review_due", side_effect=lambda q: q.get("part") == "RE2"):
-            got = kit.trains_autoclose(posts, now=NOW, write=w)
+            got = kit._steps.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual(sorted(t for t, _, _ in got), ["odd"])
         self.assertEqual([d for d, _ in w.calls], ["_train-odd"])
 
@@ -81,21 +81,21 @@ class TrainsCloseByThemselves(unittest.TestCase):
         posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "column": "info",
                            "created_at": "2026-12-04T06:00:00Z", "review_started": "2026-12-04T08:12:46Z"}}
         w = Writer()
-        self.assertEqual(kit.train_close_reason(posts, "lean-resume", now=NOW), "")
-        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(kit._steps.train_close_reason(posts, "lean-resume", now=NOW), "")
+        self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=w), [])
         self.assertEqual(w.calls, [])
         posts["lr1-x"]["review"] = "continue"                                # judged: now its goal is met
-        self.assertIn("goal met", kit.train_close_reason(posts, "lean-resume", now=NOW))
+        self.assertIn("goal met", kit._steps.train_close_reason(posts, "lean-resume", now=NOW))
 
     def test_stress_I11_a_redirect_a_review_id_alone_or_an_old_cr_marker_keeps_it_open(self):
         base = {"part": "Z1", "train": "z", "status": "complete", "created_at": "2026-12-04T06:00:00Z"}
         for extra in ({"review": "redirect", "review_id": "CR-z"}, {"review_id": "CR-z"}, {"review": "CR-z1"},
                       {"review": "Redirect", "review_started": "x"}):
             posts = {"z1": dict(base, **extra)}
-            self.assertEqual(kit.train_close_reason(posts, "z", now=NOW), "", extra)
+            self.assertEqual(kit._steps.train_close_reason(posts, "z", now=NOW), "", extra)
         for extra in ({"review": "continue", "review_id": "CR-z", "review_started": "x"}, {"review": "stop", "review_id": "CR-z"}, {}):
             posts = {"z1": dict(base, **extra)}
-            self.assertIn("goal met", kit.train_close_reason(posts, "z", now=NOW), extra)
+            self.assertIn("goal met", kit._steps.train_close_reason(posts, "z", now=NOW), extra)
 
     def test_I11_a_train_closed_by_itself_opens_again_when_its_review_redirects(self):
         posts = {"lr1-x": {"part": "LR1", "train": "lean-resume", "status": "complete", "created_at": "2026-12-04T06:00:00Z",
@@ -103,79 +103,79 @@ class TrainsCloseByThemselves(unittest.TestCase):
                  "_train-lean-resume": {"train": "lean-resume", "goal": "g", "status": "closed", "closed_by": "resume",
                                         "why_closed": "by itself: goal met: its 1 step done", "closed_at": "2026-12-04T08:13:00Z"}}
         w = Writer()
-        got = kit.trains_autoclose(posts, now=NOW, write=w)
+        got = kit._steps.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual([(t, ok) for t, _, ok in got], [("lean-resume", True)])
         rec = w.calls[0][1]
         self.assertEqual(rec["status"], "open")
         self.assertNotIn("closed_by", rec)
         self.assertIn("LR1", rec["why_reopened"])
-        self.assertEqual(kit.train_check(posts, "lean-resume"), "")       # a step can go on it again
-        self.assertIn("reopened", "\n".join(kit.autoclose_lines(got)))
+        self.assertEqual(kit._steps.train_check(posts, "lean-resume"), "")       # a step can go on it again
+        self.assertIn("reopened", "\n".join(kit._steps.autoclose_lines(got)))
 
     def test_stress_I11_a_train_closed_by_hand_stays_closed_and_a_reopened_one_is_not_rewritten(self):
         posts = {"c1": {"part": "C1", "train": "cli", "status": "planned", "created_at": "2026-11-20T00:00:00Z"},
                  "_train-cli": {"train": "cli", "status": "closed", "why_closed": "its goal was met"}}
         w = Writer()
-        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=w), [])
         self.assertEqual(w.calls, [])
         posts2 = {"a1": {"part": "A1", "train": "a", "status": "planned", "created_at": "2026-12-04T00:00:00Z"},
                   "_train-a": {"train": "a", "status": "closed", "closed_by": "resume"}}
-        kit.trains_autoclose(posts2, now=NOW, write=w)
+        kit._steps.trains_autoclose(posts2, now=NOW, write=w)
         self.assertEqual(len(w.calls), 1)
-        self.assertEqual(kit.trains_autoclose(posts2, now=NOW, write=w), [])  # open now: nothing more to write
+        self.assertEqual(kit._steps.trains_autoclose(posts2, now=NOW, write=w), [])  # open now: nothing more to write
         self.assertEqual(len(w.calls), 1)
 
     def test_I2_a_train_past_its_size_or_age_with_open_steps_does_not_close_and_is_named(self):
         posts = steps("memory", 13, open_last=1, day="2026-12-03")
         posts.update(steps("old", 3, open_last=1, day="2026-11-24"))
         w = Writer()
-        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=w), [])
         self.assertEqual(w.calls, [])
-        named = "\n".join(kit.train_lines(posts, now=NOW))
+        named = "\n".join(kit._steps.train_lines(posts, now=NOW))
         self.assertIn("train `memory`: 13 steps (at most 12); 1 open", named)
         self.assertIn("train `old`: open 10.", named)
         self.assertIn("kit.py trains close", named)
-        self.assertIn("is full", kit.train_check(posts, "memory").replace("has 13 steps", "is full"))   # still refused
+        self.assertIn("is full", kit._steps.train_check(posts, "memory").replace("has 13 steps", "is full"))   # still refused
         self.assertIn("ME13 `me13-memory`", "\n".join(kit._board_facts._train_lines(posts, alive=set())[0]))
 
     def test_stress_I2_a_big_old_train_with_every_step_done_closes_and_one_open_step_keeps_it(self):
         posts = steps("big", 30, day="2026-11-01")
-        self.assertEqual(kit.train_close_reason(posts, "big", now=NOW), "goal met: its 30 steps done")
-        self.assertEqual(kit.train_size_reason(posts, "big", now=NOW), "")         # nothing open: nothing to name
+        self.assertEqual(kit._steps.train_close_reason(posts, "big", now=NOW), "goal met: its 30 steps done")
+        self.assertEqual(kit._steps.train_size_reason(posts, "big", now=NOW), "")         # nothing open: nothing to name
         posts["bi30-big"]["status"] = "in progress"
-        self.assertEqual(kit.train_close_reason(posts, "big", now=NOW), "")
-        self.assertIn("30 steps", kit.train_size_reason(posts, "big", now=NOW))
+        self.assertEqual(kit._steps.train_close_reason(posts, "big", now=NOW), "")
+        self.assertIn("30 steps", kit._steps.train_size_reason(posts, "big", now=NOW))
         posts2 = steps("shut", 13, open_last=1)
         posts2["_train-shut"] = {"train": "shut", "status": "closed", "why_closed": "by hand"}
-        self.assertEqual(kit.train_close_reason(posts2, "shut", now=NOW), "")
-        self.assertEqual(kit.train_size_reason(posts2, "shut", now=NOW), "")       # closed by hand: named no more
+        self.assertEqual(kit._steps.train_close_reason(posts2, "shut", now=NOW), "")
+        self.assertEqual(kit._steps.train_size_reason(posts2, "shut", now=NOW), "")       # closed by hand: named no more
 
     def test_I5_a_closed_train_is_written_once_and_a_train_without_a_record_gets_one(self):
         posts = steps("release", 5)
         w = Writer()
-        kit.trains_autoclose(posts, now=NOW, write=w)
+        kit._steps.trains_autoclose(posts, now=NOW, write=w)
         self.assertEqual(len(w.calls), 1)
         rec = w.calls[0][1]
         self.assertEqual((rec["kind"], rec["train"], rec["status"], rec["closed_by"]), ("train", "release", "closed", "resume"))
-        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=w), [])
+        self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=w), [])
         self.assertEqual(len(w.calls), 1)
 
     def test_stress_I5_a_refused_write_says_so_and_is_tried_again(self):
         posts = steps("cn", 1)
         bad = Writer(ok=False)
-        got = kit.trains_autoclose(posts, now=NOW, write=bad)
+        got = kit._steps.trains_autoclose(posts, now=NOW, write=bad)
         self.assertEqual(got[0][2], False)
         self.assertNotIn("_train-cn", posts)                                # not marked closed when the board refused
-        text = "\n".join(kit.autoclose_lines(got))
+        text = "\n".join(kit._steps.autoclose_lines(got))
         self.assertIn("NOT written", text)
         self.assertIn("kit.py trains close cn", text)
         good = Writer()
-        self.assertEqual([t for t, _, ok in kit.trains_autoclose(posts, now=NOW, write=good) if ok], ["cn"])
+        self.assertEqual([t for t, _, ok in kit._steps.trains_autoclose(posts, now=NOW, write=good) if ok], ["cn"])
 
     def test_I6_outside_a_young_small_train_with_a_forgotten_open_step_stays_open(self):
         posts = steps("small", 2, open_last=1)
-        self.assertEqual(kit.train_close_reason(posts, "small", now=NOW), "")
-        self.assertEqual(kit.trains_autoclose(posts, now=NOW, write=Writer()), [])
+        self.assertEqual(kit._steps.train_close_reason(posts, "small", now=NOW), "")
+        self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=Writer()), [])
         self.assertIn("SM2 `sm2-small`", "\n".join(kit._board_facts._train_lines(posts, alive=set())[0]))
 
 
@@ -213,7 +213,7 @@ class BirdsEye(unittest.TestCase):
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit._index, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit._index, "_attached_boards", return_value=([], [])), \
-                mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+                mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertIn("## Look it up just in time", out)
         self.assertIn("kit.py search <his words>", out)
@@ -231,7 +231,7 @@ class BirdsEye(unittest.TestCase):
                 mock.patch.object(kit._board_git._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
                                                                                          leader="subordinate")), \
                 mock.patch.object(kit._board_git, "read_leader", return_value=sub), \
-                mock.patch.object(kit, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
+                mock.patch.object(kit._steps, "trains_autoclose", side_effect=AssertionError("a subordinate writes no train")):
             out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertNotIn("Trains closed (or opened again)", out)
         self.assertIn("## Look it up just in time", out)
@@ -257,10 +257,10 @@ class OnTheLiveBoard(unittest.TestCase):
         subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
         posts, _ = kit._compact._load_board_docs(d)
         self.assertGreater(len(posts), 50)
-        closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
+        closing = {t: why for t, why, _ in kit._steps.trains_autoclose(dict(posts), now=NOW, write=Writer())}
         for tr, why in closing.items():          # only a train with every step done and judged closes; one it closed
             steps_ = [q for _, q in kit._board_facts.train_steps(posts, tr)]   # by itself opens again when a step is not
-            unfinished = [q for q in steps_ if (not kit._state.is_closed(q)) or kit.review_unjudged(q)]
+            unfinished = [q for q in steps_ if (not kit._state.is_closed(q)) or kit._steps.review_unjudged(q)]
             if why.startswith("reopened"):
                 self.assertTrue(unfinished, tr)
             else:
@@ -276,9 +276,9 @@ class OnTheLiveBoard(unittest.TestCase):
     def test_I3_size_bar_the_train_part_of_resume_on_the_live_board_is_under_20_kb(self):
         d = live_copy(self)
         posts, _ = kit._compact._load_board_docs(d)
-        old = sum(len(ln) + 1 for tr in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
+        old = sum(len(ln) + 1 for tr in {kit._steps._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
                                          and not k.startswith("_") and q.get("train")} for ln in kit._board_facts.found_so_far(posts, tr))
-        with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+        with mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._index.resume(d, alive=set())
         self.assertGreater(old, 10000)                                     # what the finished steps' lists took
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES, "resume's trains and queue on the live board: %d bytes" % len(out))
@@ -291,12 +291,12 @@ class OnTheLiveBoard(unittest.TestCase):
         posts, _ = kit._compact._load_board_docs(d)
         live = dict(posts)
         w = Writer()
-        first = kit.trains_autoclose(live, now=NOW, write=w)
+        first = kit._steps.trains_autoclose(live, now=NOW, write=w)
         self.assertEqual(len(w.calls), len(first))
-        self.assertEqual(kit.trains_autoclose(live, now=NOW, write=w), [])          # a second resume writes nothing
+        self.assertEqual(kit._steps.trains_autoclose(live, now=NOW, write=w), [])          # a second resume writes nothing
         self.assertEqual(len(w.calls), len(first))
         text = "\n".join(kit._board_facts._train_lines(posts, alive=set())[0])
-        old = [ln for t in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
+        old = [ln for t in {kit._steps._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
                             and not k.startswith("_") and q.get("train")} for ln in kit._board_facts.found_so_far(posts, t)]
         self.assertGreater(sum(map(len, old)), 5000)                               # what the old resume printed
         self.assertFalse([ln for ln in old if ln.startswith("- [x]") and ln in text])
@@ -307,7 +307,7 @@ class PartAndRelaunchAndPage(unittest.TestCase):
         posts = steps("b", 14)
         posts["b15-b"] = {"title": "new", "part": "B15", "train": "b", "status": "in progress", "created_at": "2026-12-04T05:00:00Z"}
         posts["_train-b"] = {"train": "b", "goal": "the b goal", "status": "open"}
-        text = "\n".join(kit.part_train_lines(posts, "b15-b", posts["b15-b"]))
+        text = "\n".join(kit._steps.part_train_lines(posts, "b15-b", posts["b15-b"]))
         self.assertIn("## Your train b (14 of 15 done)", text)
         self.assertIn("- goal: the b goal", text)
         self.assertIn("`python3 -I .kit/kit.py train b --zoom B15`", text)
@@ -316,14 +316,14 @@ class PartAndRelaunchAndPage(unittest.TestCase):
         self.assertLess(len(text), 600)
 
     def test_stress_I8_no_train_a_lone_step_and_twenty_done_steps(self):
-        self.assertEqual(kit.part_train_lines({}, "x", {"part": "X1"}), [])
+        self.assertEqual(kit._steps.part_train_lines({}, "x", {"part": "X1"}), [])
         lone = {"l1-x": {"part": "L1", "train": "lone", "status": "planned"}}
-        text = "\n".join(kit.part_train_lines(lone, "l1-x", lone["l1-x"]))
+        text = "\n".join(kit._steps.part_train_lines(lone, "l1-x", lone["l1-x"]))
         self.assertIn("(0 of 1 done)", text)
         self.assertNotIn("what they found", text)
         many = steps("m", 40)
         many["m41-m"] = {"part": "M41", "train": "m", "status": "planned"}
-        text = "\n".join(kit.part_train_lines(many, "m41-m", many["m41-m"]))
+        text = "\n".join(kit._steps.part_train_lines(many, "m41-m", many["m41-m"]))
         self.assertLess(len(text), 700)                                      # 40 done steps: still a few lines
         self.assertIn("M40", text)
         self.assertNotIn("M28,", text)                                       # only the last twelve are named
@@ -347,21 +347,21 @@ class PartAndRelaunchAndPage(unittest.TestCase):
         call = '- `ArtifactData` {"action": "update", "doc_id": "_train-%s"}'
         fake = lambda pid: ("# Your post\n\n" + call % pid[7:] + "\n\nThen: nothing", [{}])
         with mock.patch.object(kit._board_git, "artifact_url", return_value="https://claude.ai/artifact/X"):
-            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True), ("cn", "goal met", False)], post=fake))
+            text = "\n".join(kit._steps.autoclose_artifact_lines([("agy", "goal met", True), ("cn", "goal met", False)], post=fake))
         self.assertIn("## Send the closed trains to the board page", text)
         self.assertIn('"doc_id": "_train-agy"', text)
         self.assertNotIn("_train-cn", text)                                  # not written locally: nothing to send
 
     def test_stress_I10_no_artifact_a_get_first_and_a_refusal(self):
         with mock.patch.object(kit._board_git, "artifact_url", return_value=""):
-            self.assertEqual(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=lambda p: ("x", [])), [])
+            self.assertEqual(kit._steps.autoclose_artifact_lines([("agy", "goal met", True)], post=lambda p: ("x", [])), [])
         get = lambda pid: ('- `ArtifactData` {"action": "get", "doc_id": "%s"}' % pid, [{}])
         def boom(pid):
             raise kit._config_sync.Conflict("no local board")
         with mock.patch.object(kit._board_git, "artifact_url", return_value="https://claude.ai/artifact/X"):
-            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=get))
+            text = "\n".join(kit._steps.autoclose_artifact_lines([("agy", "goal met", True)], post=get))
             self.assertIn("then `python3 -I .kit/kit.py artifact post _train-agy`", text)
-            text = "\n".join(kit.autoclose_artifact_lines([("agy", "goal met", True)], post=boom))
+            text = "\n".join(kit._steps.autoclose_artifact_lines([("agy", "goal met", True)], post=boom))
             self.assertIn("no write printed (no local board)", text)
 
 
@@ -469,7 +469,7 @@ class SaidOnce(unittest.TestCase):
 
     def test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once(self):
         d = live_copy(self)
-        with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+        with mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._index.resume(d, alive=set())
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES, len(out))
         self.assertLessEqual(out.count("list_sessions says its session failed"), 1)
@@ -485,7 +485,7 @@ class SaidOnce(unittest.TestCase):
         real = kit._compact._load_board_docs
         with mock.patch.object(kit._compact, "_load_board_docs", side_effect=lambda *a, **k: (dict(real(*a, **k)[0], **extra),
                                                                                       real(*a, **k)[1])), \
-                mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
+                mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._index.resume(d, alive=set())
         self.assertIn("ZZ4", out)
         self.assertLess(len(out), kit._resume_delta.RESUME_MAX_BYTES + 5 * 400, len(out))     # each new stalled step costs under 400 bytes

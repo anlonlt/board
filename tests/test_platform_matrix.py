@@ -765,7 +765,7 @@ class LaunchAndStepNewMatrix(Base):
             path_dir = str(self.bindir_claude) if pl == "cli" else (str(self.bindir_agy) if pl == "agy" else str(self.bindir_empty))
             with self.subTest(pl), fake_platform(k, dict(env, PATH=path_dir), ancestor=anc), \
                     mock.patch.object(k._artifact, "artifact_post", side_effect=fake_push), \
-                    mock.patch.object(k, "_device", return_value=None):
+                    mock.patch.object(k._steps, "_device", return_value=None):
                 r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=True, reset=True, anyway="matrix test")
                 lmode = k._board_git.PLATFORM_RULES["launcher"][pl]
                 art = k._board_git.PLATFORM_RULES["artifact_steps"][pl]
@@ -812,7 +812,7 @@ class LaunchAndStepNewMatrix(Base):
         env, anc = PLATFORM_FIXTURES["agy"]
         # Even with `claude` on PATH, agy without `agy` refuses loudly and never spawns `claude --bg`
         with fake_platform(k, dict(env, PATH=str(self.bindir_claude)), ancestor=anc), \
-                mock.patch.object(k, "_device", return_value=None):
+                mock.patch.object(k._steps, "_device", return_value=None):
             r = k._launch.launch(pid, url=self.url, token=TOKEN, gate=False, reset=True, anyway="matrix test")
         self.assertFalse(r["ok"], r)
         self.assertIn("NOT STARTED", r["error"])

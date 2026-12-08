@@ -15,6 +15,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- one prompt: resume prints what this session needs
@@ -79,7 +80,7 @@ def split_lines(posts):
             continue
         if _state.is_closed(p):
             continue
-        why = K("split_check")(p.get("subtasks"))
+        why = _steps.split_check(p.get("subtasks"))
         if why:
             out.append("- `%s` (%s): %s" % (pid, p.get("part") or pid, why.replace("\n", "\n  ")))
     return ["", "## Steps that are several steps (split them: `kit.py step new` per group, then trim the step)"] + out if out else []
@@ -295,8 +296,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
             return {"error": "%s has 30 pieces: a step that needs more is several steps" % pid}
         else:
             rows.append({"n": max([x["n"] for x in rows] + [0]) + 1, "title": t, "status": status})
-    beat = {"heartbeat": K("_now_z")()} if status in ("doing", "done") else {}   # CL64: the part marks its own pieces
-    if rows != _posts._as_list(p.get("subtasks")) and not K("_board_write")("update", "posts", pid, dict({"subtasks": rows}, **beat)):
+    beat = {"heartbeat": _steps._now_z()} if status in ("doing", "done") else {}   # CL64: the part marks its own pieces
+    if rows != _posts._as_list(p.get("subtasks")) and not _steps._board_write("update", "posts", pid, dict({"subtasks": rows}, **beat)):
         return {"error": "the board did not take it (is the board server running?)"}
     res = {"post": pid, "done": sum(_state.row_status(x) == "done" for x in rows), "of": len([x for x in rows if _state.row_status(x) != "dropped"])}
     # CL44 (item 10): auto-checkpoint on the step's own branch when a piece is finished so progress is committed in git.
@@ -333,14 +334,14 @@ def checkpoint(post=None, message=None, push=False, quiet=False, on_step_branch=
         pushed = res.get("pushed")
         if pushed is None and not res.get("committed"):          # a clean tree: is this commit on origin already?
             pushed = _common.git("branch", "-r", "--contains", "HEAD", "--list", "origin/" + res["branch"], cwd=K("ROOT")).stdout.strip() != ""
-        ck = {"branch": res["branch"], "sha": sha, "at": K("_now_z")(), "pushed": bool(pushed)}
+        ck = {"branch": res["branch"], "sha": sha, "at": _steps._now_z(), "pushed": bool(pushed)}
         fields = {"checkpoint": ck, "branch": res["branch"], "updated_at": ck["at"], "heartbeat": ck["at"]}
         try:
             done = _checkout._local_update(url or _board_git.local_board_url(), _config_sync._resolve_board_token(token), "posts", post, fields) is not None
         except Exception:
             done = False
         if not done and not url:       # LG2: a board named by the caller is the only one written, never the config's
-            done = K("_board_write")("update", "posts", post, fields)
+            done = _steps._board_write("update", "posts", post, fields)
         res = dict(res, stamped=ck if done else False)
     return res
 

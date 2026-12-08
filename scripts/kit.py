@@ -134,6 +134,7 @@ from kitcore import index as _index  # noqa: E402  (P3.4b: a former piece, now a
 from kitcore import guide as _guide  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import board_git as _board_git  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import posts as _posts  # noqa: E402  (P3.4b: a former piece, now a module)
+from kitcore import steps as _steps  # noqa: E402  (P3.4b: a former piece, now a module)
 from kitcore import resume as _resume_core  # noqa: E402
 
 CONFIG = {}
@@ -149,7 +150,7 @@ _review.register_hooks(
     get_post=lambda: _posts._get_post,
     get_comment=lambda: _posts._get_comment,
     post_comments=lambda: _posts._post_comments,
-    board_write=lambda: _board_write,
+    board_write=lambda: _steps._board_write,
     record_refusal=lambda: _posts.record_refusal,
     refusal_kind=lambda: _posts.refusal_kind,
     needs_review=lambda: _launch._step_needs_review,
@@ -165,7 +166,6 @@ def configure(path):
 
 # P3.4: the pieces left (kitcore/kitpy_<piece>.py) run here, in kit.py's namespace and order, until P3.4b makes each a module
 PIECES = (
-    "steps",
     "cli",
 )
 
@@ -175,7 +175,7 @@ def piece_paths(kitcore_parent=None):
     return [os.path.join(kitcore_parent or _KITCORE_PARENT, "kitcore", "kitpy_%s.py" % p) for p in PIECES]
 
 
-FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git", "posts": "posts"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
+FROM_PIECES = {"cli_parser": "cli", "doctor": "doctor", "checkout": "checkout", "queue": "queue_order", "goal_audit": "goal_audit", "form": "form", "step_new": "step_new", "resume_delta": "resume_delta", "memory": "memory", "launch": "launch", "resume": "resume_cmd", "redo": "redo", "sessions": "sessions", "config_sync": "config_sync", "compact": "compact", "board_facts": "board_facts", "artifact": "artifact", "index": "index", "guide": "guide", "board_git": "board_git", "posts": "posts", "steps": "steps"}   # P3.4b: piece -> the real kitcore module it became (still kit.py's source)
 
 
 def source_text():

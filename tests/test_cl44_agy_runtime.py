@@ -423,13 +423,13 @@ class Bug5KitUpAgyModeHandling(unittest.TestCase):
             old_mode = os.environ.pop("KIT_AGY_MODE", None)
             os.environ["KIT_AGY_MODE_CACHE"] = str(cache)
             try:
-                self.assertEqual(kit._agy_mode_args({"agy_mode": "skip-permissions"}), ["--dangerously-skip-permissions"])
-                self.assertEqual(kit._agy_mode_args({"agy_mode": "accept-edits"}), ["--mode", "accept-edits"])
-                self.assertEqual(kit._agy_mode_args({"agy_mode": "interactive"}), [])
-                self.assertEqual(kit._agy_mode_args({"autonomy": {"level": "full_auto"}}), ["--mode", "auto"])
+                self.assertEqual(kit._steps._agy_mode_args({"agy_mode": "skip-permissions"}), ["--dangerously-skip-permissions"])
+                self.assertEqual(kit._steps._agy_mode_args({"agy_mode": "accept-edits"}), ["--mode", "accept-edits"])
+                self.assertEqual(kit._steps._agy_mode_args({"agy_mode": "interactive"}), [])
+                self.assertEqual(kit._steps._agy_mode_args({"autonomy": {"level": "full_auto"}}), ["--mode", "auto"])
                 cache.write_text(json.dumps({"state": "unavailable", "at": 0}))
-                self.assertEqual(kit._agy_mode_args({"autonomy": {"level": "full_auto"}}), ["--dangerously-skip-permissions"])
-                self.assertEqual(kit._agy_mode_args({}), ["--mode", "auto"])
+                self.assertEqual(kit._steps._agy_mode_args({"autonomy": {"level": "full_auto"}}), ["--dangerously-skip-permissions"])
+                self.assertEqual(kit._steps._agy_mode_args({}), ["--mode", "auto"])
             finally:
                 if old_cache is None:
                     os.environ.pop("KIT_AGY_MODE_CACHE", None)

@@ -315,16 +315,16 @@ class PostFormat(unittest.TestCase):
             with open(os.path.join(ROOT, "kit", "templates", "part.md")) as src, \
                     open(os.path.join(root, ".kit", "part.md"), "w") as dst:
                 dst.write(_ins.render_caps(src.read(), "agy").replace("{{PROJECT}}", "Demo").replace("{{TALK}}", "English"))
-            rel, made = self.kit._write_step_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner", "body": "do it"}, [], cli="agy")
+            rel, made = self.kit._steps._write_step_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner", "body": "do it"}, [], cli="agy")
             self.assertTrue(made)
-            ptxt = "\n".join(self.kit.part_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner"}, cli="agy"))
+            ptxt = "\n".join(self.kit._steps.part_prompt("pl9-agy", {"part": "PL9", "title": "agy step", "train": "planner"}, cli="agy"))
             self.assertIn("do it", ptxt)
             self.assertIn("conversationId", ptxt)
             self.assertIn("send_message", ptxt)
             self.assertIn("device.py run", ptxt)
-            launch_a = self.kit._launch_line("PL9", rel, cli="agy")
+            launch_a = self.kit._steps._launch_line("PL9", rel, cli="agy")
             self.assertEqual(launch_a, "python3 -I .kit/kit.py launch pl9-agy")
-            self.assertIn("invoke_subagent", self.kit._launch_line("PL9", "no-post", cli="agy"))
+            self.assertIn("invoke_subagent", self.kit._steps._launch_line("PL9", "no-post", cli="agy"))
         finally:
             self.kit.ROOT = old_root
             if old_env is None:

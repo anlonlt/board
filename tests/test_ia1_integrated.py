@@ -147,8 +147,8 @@ class I3SaidWhy(Fixture):
 
     def test_stress_I3_a_mark_with_no_reason_is_refused_and_reads_left_out(self):
         self.assertEqual(self.state({"part": "S3", "integrated": {"state": "missing", "why": " "}})["state"], "left out")
-        with mock.patch.object(kit, "_all_posts", return_value={"p": {"part": "S3"}}), \
-                mock.patch.object(kit, "_board_write", side_effect=AssertionError("refused before any write")):
+        with mock.patch.object(kit._steps, "_all_posts", return_value={"p": {"part": "S3"}}), \
+                mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("refused before any write")):
             ok, txt = kit._board_facts.integrated_write("p", "IA1", "missing", why="")
             self.assertFalse(ok)
             self.assertIn("says why", txt)

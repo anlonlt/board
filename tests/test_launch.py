@@ -256,7 +256,7 @@ class Launch(Base):
     def test_launch_line_on_the_web_names_the_launch_command(self):
         os.environ["CLAUDE_CODE_REMOTE"] = "true"
         k = load_kit()
-        self.assertIn("kit.py launch", k._launch_line("CL99", "docs/prompts/cl99-launch-me.md", post="cl99-launch-me"))
+        self.assertIn("kit.py launch", k._steps._launch_line("CL99", "docs/prompts/cl99-launch-me.md", post="cl99-launch-me"))
 
 
 class ResumeFlagsDeadPart(unittest.TestCase):

@@ -102,8 +102,8 @@ class SessionsAskedOnce(unittest.TestCase):
             return real(cmd, *a, **k)
         with mock.patch("subprocess.run", run):
             self.assertEqual(kit._board_facts._alive_sessions(), {"x-p1", "s1"})
-            self.assertIn("kit_device", type(kit._device()).__name__ + kit._device().__name__)
-            kit._device().running_sessions([(1, 450, "claude")])
+            self.assertIn("kit_device", type(kit._steps._device()).__name__ + kit._steps._device().__name__)
+            kit._steps._device().running_sessions([(1, 450, "claude")])
             self.assertEqual(len(calls), 1)
             kit._board_facts._agents["at"] -= 60                                   # an old answer is asked again
             self.assertEqual(kit._board_facts._alive_sessions(), {"x-p1", "s1"})

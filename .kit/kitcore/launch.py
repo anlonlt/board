@@ -32,6 +32,7 @@ from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # The runners `kit.py launch` starts itself; any other (lmarena, claude-chrome, owner...) takes the step as its card.
@@ -349,7 +350,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if bad:
             return {"ok": False, "post": pid, "part": part, "error": "--differs refused (missing: %s). Accepted: a sentence "
                     "that names an earlier step of train %s by its part (%s), or one that starts \"None of them\"; nothing "
-                    "was launched" % (bad, K("_norm_train")(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
+                    "was launched" % (bad, _steps._norm_train(post.get("train")), ", ".join(str(dd.get("part") or q) for q, dd in rows[-6:]) or "none done")}
         if str(post.get("differs") or "").strip() != dtext:
             _checkout._local_update(url, token, "posts", pid, {"differs": dtext})
             post = dict(post, differs=dtext)
@@ -361,7 +362,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     if runner:
         out["runner"] = runner
     base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
-    text = K("_launch_text")(rel)
+    text = _steps._launch_text(rel)
     me, people = _my_person(url, token)
     alive = _board_facts._alive_sessions() if (mode == "claude_bg" or _board_git._rule("alive_check", pl) == "claude_agents") else None
     if cont and not session_id:                     # CL17: a crashed part continues on its branch, from its post's checklist
@@ -443,7 +444,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         lp = _checkout._launch_posts(post)
         if not isinstance(given, dict) and not os.environ.get("KIT_ATTACHED_CLONE"):
             # CL54: the prompt is generated from the post as it is now and committed (a new commit when the post changed)
-            sync = K("sync_step_prompt")(pid, post, cli=cli)
+            sync = _steps.sync_step_prompt(pid, post, cli=cli)
             if sync.get("error"):
                 return dict(out, ok=False, error=sync["error"])
             out["prompt_sync"] = sync
@@ -488,10 +489,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         elif mode == "invoke_subagent":
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
-                            "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
-            if gate and _platform_mod.device_cap_gate(pl) and K("_device")() is not None:
+                            "; an agy orchestrator starts a part with: %s" % _steps._launch_line(part, rel, model, cli="agy")))
+            if gate and _platform_mod.device_cap_gate(pl) and _steps._device() is not None:
                 try:
-                    ok, why = K("_device")().gate(K("_device")().survey())
+                    ok, why = _steps._device().gate(_steps._device().survey())
                 except Exception:
                     ok, why = True, ""
                 if not ok:
@@ -508,10 +509,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         elif mode == "claude_bg":
             if not shutil.which("claude"):             # CL26 / R5: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
-                            "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
-            if gate and _platform_mod.device_cap_gate(pl) and K("_device")() is not None:
+                            "; an agy orchestrator starts a part with: %s" % _steps._launch_line(part, rel, model, cli="agy")))
+            if gate and _platform_mod.device_cap_gate(pl) and _steps._device() is not None:
                 try:
-                    ok, why = K("_device")().gate(K("_device")().survey())
+                    ok, why = _steps._device().gate(_steps._device().survey())
                 except Exception:
                     ok, why = True, ""
                 if not ok:
@@ -525,7 +526,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             _guide._write_step(wt, pid)
             k = c.get("kit") or {}
             m = str(model or ((k.get("claude_cli_roles") or {}).get("part") or {}).get("model") or "inherit")
-            cmd = ["claude", "--bg", "-n", name, "--permission-mode", K("permission_mode")(k)]
+            cmd = ["claude", "--bg", "-n", name, "--permission-mode", _steps.permission_mode(k)]
             if m != "inherit":
                 cmd += ["--model", m]
             cmd.append(text)
@@ -533,7 +534,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 # its own task list, named after its step (the orchestrator's is in this environment): a session that
                 # replaces it on this computer opens the same one
                 r = subprocess.run(cmd, cwd=wt, capture_output=True, text=True, timeout=120,
-                                   env=dict(os.environ, KIT_ROLE="part", KIT_POST=pid, CLAUDE_CODE_TASK_LIST_ID=K("part_list")(pid)))
+                                   env=dict(os.environ, KIT_ROLE="part", KIT_POST=pid, CLAUDE_CODE_TASK_LIST_ID=_steps.part_list(pid)))
             except (OSError, subprocess.SubprocessError) as e:
                 return dict(out, ok=False, error="could not start claude: %s" % e)
             if r.returncode != 0:
@@ -541,8 +542,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             sess = name
         else:
             return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
-                        "; an agy orchestrator starts a part with: %s" % K("_launch_line")(part, rel, model, cli="agy")))
-    now = K("_now_z")()
+                        "; an agy orchestrator starts a part with: %s" % _steps._launch_line(part, rel, model, cli="agy")))
+    now = _steps._now_z()
     fields = {"status": "in progress", "session_id": sess, "branch": branch, "working_by": me, "updated_at": now}
     if runner:
         fields["runner"] = runner

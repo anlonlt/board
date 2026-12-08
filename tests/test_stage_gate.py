@@ -57,7 +57,7 @@ class Audit(unittest.TestCase):
         self.writes = []
         for p in (mock.patch.object(kit, "ROOT", self.root),
                   mock.patch.object(kit._posts, "_get_post", lambda pid, db_path=None: {"title": pid}),
-                  mock.patch.object(kit, "_board_write", lambda *a, **k: self.writes.append(a) or True)):
+                  mock.patch.object(kit._steps, "_board_write", lambda *a, **k: self.writes.append(a) or True)):
             p.start()
             self.addCleanup(p.stop)
 

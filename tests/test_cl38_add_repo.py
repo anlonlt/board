@@ -231,7 +231,7 @@ class Branches(unittest.TestCase):
         self.commit("open-work")
         self.git("push", "-q", "origin", "cl98")
         self.git("checkout", "-q", "main")
-        with unittest.mock.patch.object(kit, "_all_posts", return_value={}):
+        with unittest.mock.patch.object(kit._steps, "_all_posts", return_value={}):
             out, rc = kit._sessions.merged_branches(str(self.t))
             self.assertEqual(rc, 0, out)
             self.assertIn("fully on main: cl97", out)

@@ -19,6 +19,7 @@ from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- CL38: branches fully on the trunk, swept
@@ -39,9 +40,9 @@ def merged_branches(root=None, delete=False):
     keep = {trunk, "HEAD", (cfg.get("mirror") or {}).get("branch") or "board-mirror"} | set(KEEP_BRANCHES)
     keep.add(g("rev-parse", "--abbrev-ref", "HEAD").stdout.strip())
     try:              # a part still at work keeps its branch, even fully merged (it pushes there again)
-        busy = {str(p.get("branch")) for p in K("_all_posts")().values() if isinstance(p, dict) and p.get("branch")
+        busy = {str(p.get("branch")) for p in _steps._all_posts().values() if isinstance(p, dict) and p.get("branch")
                 and not _state.is_closed(_state.parse_status(p).raw)}
-        keep |= busy | {"part-" + _posts._slug(pid, 60) for pid, p in K("_all_posts")().items() if isinstance(p, dict)
+        keep |= busy | {"part-" + _posts._slug(pid, 60) for pid, p in _steps._all_posts().items() if isinstance(p, dict)
                         and not _state.is_closed(_state.parse_status(p).raw) and p.get("branch")}
     except Exception:
         pass
@@ -196,7 +197,7 @@ def running_posts(url=None, token=None):
         r = _config_sync._board_request(url or _board_git.local_board_url(), "db/posts?limit=5000", token=_config_sync._resolve_board_token(token))
         posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
     except Exception:  # noqa: BLE001 - no board server: its git copy
-        posts = K("_all_posts")()
+        posts = _steps._all_posts()
     return sorted(pid for pid, p in (posts or {}).items() if isinstance(p, dict) and not str(pid).startswith("_")
                   and not p.get("removed") and _state.post_state(p) == "running")
 
@@ -218,7 +219,7 @@ def claim_many(pids, url=None, token=None):
     for pid in pids:
         # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the
         # same updated_at as the Artifact's copy, keep_newer took theirs and the claim was lost, and so was its write
-        now = K("_now_z")()
+        now = _steps._now_z()
         fields = dict(me, claimed_at=now, updated_at=now, review_orchestrator=me["orchestrator"],
                       review_orchestrator_name=me["orchestrator_name"], review_orchestrator_device=me["orchestrator_device"])
         if pid == "_orchestrator":
@@ -261,7 +262,7 @@ def unreached(pid, why="", url=None, token=None):
     except Exception:
         p, o = {}, None
     o = step_owner(p, {"_orchestrator": o} if isinstance(o, dict) else None)
-    note = {"at": K("_now_z")(), "to": o["address"], "device": o["device"], "why": str(why or "the send failed")[:300]}
+    note = {"at": _steps._now_z(), "to": o["address"], "device": o["device"], "why": str(why or "the send failed")[:300]}
     return _owner_write(pid, {"orchestrator_unreached": note}, url=url, token=token)
 
 
@@ -434,7 +435,7 @@ def loop_report(pid, kind="", why="", evidence=None, push=True, url=None, token=
     found = _loop_found(pid, root=root)
     loop = {"kind": kind or found.get("kind") or "same refusal", "why": why or found.get("why") or "",
             "evidence": [str(x)[:200] for x in (evidence or found.get("evidence") or [])][-6:],
-            "at": K("_now_z")(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
+            "at": _steps._now_z(), "session": os.environ.get("CLAUDE_SESSION_ID") or found.get("session") or "", "decision": "pending"}
     ck = _guide.checkpoint(post=pid, message="LG1 loop stop: %s" % loop["kind"], push=push, quiet=True, on_step_branch=True, stamp=True,
                     url=url, token=token) if push is not None else {}
     loop["checkpoint"] = {k: ck.get(k) for k in ("branch", "sha", "pushed") if ck.get(k) is not None}
@@ -471,7 +472,7 @@ def loop_decide(pid, decision, note="", url=None, token=None):
         cur = (d.get("data") or {}).get("loop") or {}
     except Exception:
         cur = {}
-    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=K("_now_z")())}, url=url,
+    return _owner_write(pid, {"loop": dict(cur, decision=decision, note=str(note)[:300], decided_at=_steps._now_z())}, url=url,
                         token=token, narrow=True)     # OF1: the orchestrator's field only, pinned to a fresh read
 
 
@@ -563,7 +564,7 @@ def handover_mark(name="", url=None, token=None):
     if not me:
         return {"ok": False, "error": "no session id here (kit.py whoami prints none): nothing to hand over"}
     rec = {"from": me["orchestrator"], "device": me["orchestrator_device"], "name": name or me["orchestrator_name"],
-           "at": K("_now_z")()}
+           "at": _steps._now_z()}
     r = _owner_write("_orchestrator", {HANDOVER_KEY: rec, "updated_at": rec["at"]}, url=url, token=token, narrow=True)
     r["record"] = rec
     return r
@@ -647,7 +648,7 @@ def inherit_lines(posts, url=None, token=None):
             if m.get("review"):
                 f.update(review_orchestrator=me["orchestrator"], review_orchestrator_name=me["orchestrator_name"],
                          review_orchestrator_device=me["orchestrator_device"])
-            now = K("_now_z")()
+            now = _steps._now_z()
             r = _owner_write(pid, dict(f, inherited_from=old, inherited_at=now, owner_told=me["orchestrator"], updated_at=now),
                              url=url, token=token, drop=("orchestrator_unreached",), narrow=True)
             (took if r.get("ok") else failed).append(pid)
@@ -662,7 +663,7 @@ def inherit_lines(posts, url=None, token=None):
                 except OSError:
                     pass
             # consumed: a second resume (or another session) finds no record; who took it stays on the board
-            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=K("_now_z")())},
+            _owner_write("_orchestrator", {"handover_taken": dict(h, by=me["orchestrator"], taken_at=_steps._now_z())},
                          url=url, token=token, drop=(HANDOVER_KEY,), narrow=True)
         out += ["", "## Hand-over: the parts your predecessor owned here are yours",
                 "- from `%s` on `%s`: %s%s" % (old, dev, ", ".join("`%s`" % x for x in took) or "none open",

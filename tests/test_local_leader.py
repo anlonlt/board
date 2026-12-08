@@ -22,6 +22,14 @@ sys.path.insert(0, str(ROOT / "tests"))
 import temp_cleanup  # noqa: E402,F401
 
 
+def _keep_names(tc, k):
+    """P3.4b: kit's former pieces (kit.FROM_PIECES) are each one module for the process, where a test used to set
+    names on its own copy of kit: the names a test sets on them are given back when the test ends."""
+    for mod in [getattr(k, "_" + m) for m in k.FROM_PIECES.values()]:
+        saved = dict(vars(mod))
+        tc.addCleanup(lambda mod=mod, saved=saved: [setattr(mod, n, v) for n, v in saved.items() if vars(mod).get(n) is not v])
+
+
 def load_mod(name, path):
     spec = importlib.util.spec_from_file_location(name, str(path))
     mod = importlib.util.module_from_spec(spec)
@@ -37,6 +45,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         os.makedirs(os.path.join(self.m, "board", "posts"), exist_ok=True)
         os.makedirs(os.path.join(self.m, "board", "comments"), exist_ok=True)
         self.kit = load_mod("kit_leader_test", ROOT / "scripts" / "kit.py")
+        _keep_names(self, self.kit)
         self.kit._form._mirror_path = lambda: self.m
         self.kit._TEST_GUARD = None
 
@@ -62,9 +71,10 @@ class LocalLeaderWorkflow(unittest.TestCase):
 
     def test_web_artifact_here_paused_while_local_part_runs_and_resumes_on_release(self):
         art = {"url": "https://claude.ai/artifact/TEST123", "prefix": "repos/board/"}
+        _keep_names(self, self.kit)
         self.kit._board_git.attached_board = lambda: dict(art)
         posts = {"c1": {"part": "C1", "status": "in progress", "runner": "claude-cli"}}
-        self.kit._all_posts = lambda db_path=None: posts
+        self.kit._steps._all_posts = lambda db_path=None: posts
         # Active local lease + a running local part pauses Artifact writes on web
         self.kit._board_git.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
@@ -85,8 +95,9 @@ class LocalLeaderWorkflow(unittest.TestCase):
 
     def test_web_resume_shows_subordinate_banner_when_local_leads(self):
         self.kit._board_git.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
+        _keep_names(self, self.kit)
         self.kit._compact._load_board_docs = lambda m, db_path=None: ({}, {})
-        self.kit._all_posts = lambda db_path=None: {}
+        self.kit._steps._all_posts = lambda db_path=None: {}
         self.kit._index.resume = lambda *a, **kw: "# Resume\n"
         self.kit._index._attached_boards = lambda: ([], [])
         self.kit._queue_order.stale_handover_lines = lambda p, c: []
@@ -95,7 +106,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._board_facts.land_lines = lambda p: []
         self.kit._guide.git_copy_lines = lambda m, db_path=None: []
         self.kit._guide.split_lines = lambda p: []
-        self.kit.train_lines = lambda p: []
+        self.kit._steps.train_lines = lambda p: []
         self.kit._guide.start_lines = lambda p, c, s: []
         self.kit._sessions.inherit_lines = lambda p: []
         self.kit._sessions.unreached_lines = lambda p: []
@@ -121,6 +132,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         overlap_web = {"part": "W1", "title": "Overlap web", "status": "planned", "runner": "claude-web", "task": "Also edit `scripts/kit.py`."}
         disjoint_web = {"part": "W2", "title": "Disjoint web", "status": "planned", "runner": "claude-web", "task": "Edit `docs/unrelated.md`."}
         posts_map = {"a9": local_post, "w1": overlap_web, "w2": disjoint_web}
+        _keep_names(self, self.kit)
         self.kit._launch._my_person = lambda u, t: (None, {})
         self.kit._config_sync._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
@@ -137,7 +149,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
             self.assertIn("shares files", r2["error"])
             self.assertIn("scripts/kit.py", r2["error"])
             # Disjoint unclaimed web step passes the local-leader guard and reaches prompt sync
-            self.kit.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
+            self.kit._steps.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
             r3 = self.kit._launch.launch("w2", web=True, post_file=None)
             self.assertEqual(r3.get("error"), "reached_prompt_sync")
 
@@ -168,7 +180,7 @@ def _iso(dt):
 def _stub_resume(kit, posts=None):
     """resume_role's other sections, stubbed: the lease lines are what these tests read."""
     kit._compact._load_board_docs = lambda m, db_path=None: (dict(posts or {}), {})
-    kit._all_posts = lambda db_path=None: dict(posts or {})
+    kit._steps._all_posts = lambda db_path=None: dict(posts or {})
     kit._index.resume = lambda *a, **kw: "# Resume\n"
     kit._index._attached_boards = lambda: ([], [])
     for name in ("stale_handover_lines", "land_lines", "split_lines", "train_lines", "inherit_lines", "unreached_lines"):
@@ -203,9 +215,10 @@ class CL82LocalLeaderLeads(unittest.TestCase):
         self.m = os.path.join(self.d, "mirror")
         os.makedirs(os.path.join(self.m, "board", "posts"), exist_ok=True)
         self.kit = load_mod("kit_cl82_test", ROOT / "scripts" / "kit.py")
+        _keep_names(self, self.kit)
         self.kit._form._mirror_path = lambda: self.m
         self.kit._TEST_GUARD = None
-        self.kit._all_posts = lambda db_path=None: {}
+        self.kit._steps._all_posts = lambda db_path=None: {}
         self.lf = os.path.join(self.m, "board", "leader.json")
 
     def lease(self):
@@ -279,12 +292,13 @@ class CL82LocalLeaderLeads(unittest.TestCase):
 
     # ---- I3: a crashed local orchestrator's parts stay protected
     def _launch_web(self, pid, posts_map, running):
+        _keep_names(self, self.kit)
         self.kit._launch._my_person = lambda u, t: (None, {})
         self.kit._config_sync._board_request = lambda url, path, token=None, **kw: (
             {"exists": True, "data": posts_map[path.split("/")[-1]]}
             if path.startswith("doc/posts/") and path.split("/")[-1] in posts_map else {"exists": False})
         self.kit._checkout._launch_posts = lambda p: dict(running, **posts_map)
-        self.kit.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
+        self.kit._steps.sync_step_prompt = lambda *a, **kw: {"error": "reached_prompt_sync"}
         with mock.patch.dict(os.environ, {"KIT_PLATFORM": "web"}, clear=False):
             return self.kit._launch.launch(pid, web=True, post_file=None)
 

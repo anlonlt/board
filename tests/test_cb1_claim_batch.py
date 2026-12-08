@@ -236,8 +236,8 @@ class ClaimBatch(Session):
         is refused alone (never sent again) while the batch lands; a comment from git is never sent."""
         ids = self.seed(2)
         self.local("comments", "old-c", {"post_id": ids[0], "text": "from git", "created_at": "2026-10-01T00:00:00Z"})
-        self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._now_z()})
-        self.local("comments", "my-2", {"post_id": ids[1], "text": "mine too", "created_at": kit._now_z()})
+        self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._steps._now_z()})
+        self.local("comments", "my-2", {"post_id": ids[1], "text": "mine too", "created_at": kit._steps._now_z()})
         self.live.write(PRE + "comments", "my-2", {"post_id": ids[1], "text": "there already"})
         txt, calls = self.claim(ids)
         self.assertEqual([(c["action"], c.get("doc_id")) for c in calls],
@@ -294,7 +294,7 @@ class ClaimBatch(Session):
         """I5 stress: a post refused again after the re-read stops with why (nothing sent for it, no loop); the
         comment made here under the other post lands on the first try, the refused batch never holds it back."""
         ids = self.seed(2)
-        self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._now_z()})
+        self.local("comments", "my-1", {"post_id": ids[0], "text": "mine", "created_at": kit._steps._now_z()})
         self.live.write(PRE + "posts", ids[1], {"lead": "theirs"}, merge=True)
         _, calls = self.claim(ids)
         self.assertEqual([c["action"] for c in calls], ["query", "batch", "set"])

@@ -23,6 +23,7 @@ from kitcore import index as _index
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- launch (CL13): a launched part is always on the board
@@ -149,7 +150,7 @@ def _trains_mark(trains, pid, post, session, prompt_rel):
     rows = [dict(r) for r in (trains.get("rows") or []) if isinstance(r, dict)]
     by = {str(r.get("part")): r for r in rows}
     part = str(post.get("part") or pid)
-    root = "P-" + K("_norm_train")(post.get("train") or "") if str(post.get("train") or "").strip() else ""
+    root = "P-" + _steps._norm_train(post.get("train") or "") if str(post.get("train") or "").strip() else ""
     if root and root not in by:
         by[root] = {"part": root, "parent": "", "also": [], "children": [], "post": "", "prompt": "", "session": "",
                     "state": "idle", "store": []}
@@ -172,7 +173,7 @@ def _trains_mark(trains, pid, post, session, prompt_rel):
             par["state"] = "running"                     # a root runs while one of its parts does (kit_cards rule)
     out = dict(trains)
     out["rows"] = rows
-    out["updated_at"] = K("_now_z")()
+    out["updated_at"] = _steps._now_z()
     return out
 
 
@@ -350,7 +351,7 @@ def _launch_attached(pid, b, post, session_id=None, model=None, web=None, reset=
     branch = _prompt_branch(clone, pid, g)
     if not session_id:
         has_task = bool(str(post.get("task") or "").strip()) or not os.path.isfile(mine)
-        text = K("_render_step_prompt")(pid, post, cli=cli, path=mine if os.path.isfile(mine) else None) if has_task else None
+        text = _steps._render_step_prompt(pid, post, cli=cli, path=mine if os.path.isfile(mine) else None) if has_task else None
         if text is not None and (not os.path.isfile(mine) or _read_text(mine) != text):   # CL54: from the post as it is now
             os.makedirs(os.path.dirname(mine), exist_ok=True)
             with open(mine, "w", encoding="utf-8") as fh:
@@ -477,7 +478,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     # the post on the Artifact (repos/<id>/posts) and this copy of it: one board update, pinned to the version
     # the last pull saw, so the board shows the launch (the orchestrator guard lets this file through)
     fields = {"status": "in progress", "session_id": res.get("session_id"), "branch": res.get("branch"),
-              "updated_at": K("_now_z")()}
+              "updated_at": _steps._now_z()}
     if res.get("runner"):
         fields["runner"] = res["runner"]
     if not post.get("launched_at"):
@@ -505,7 +506,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
 def _launch_posts(post):
     """The posts the circle check reads: the board's copy here (none: nothing to show, the launch goes on)."""
     try:
-        return K("_all_posts")()
+        return _steps._all_posts()
     except Exception:
         return {}
 

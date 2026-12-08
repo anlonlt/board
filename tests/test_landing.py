@@ -540,7 +540,7 @@ class CarriedOnRealHistory(unittest.TestCase):
     def setUp(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import kit as K
-        post = (K._all_posts() or {}).get(self.POST)
+        post = (K._steps._all_posts() or {}).get(self.POST)
         if not isinstance(post, dict):
             self.skipTest("no board here, or CL81's post is not on it (no local copy, no board server)")
         self.a = str(post.get("landed") or (post.get("proof") or {}).get("sha") or "")

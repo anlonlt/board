@@ -126,7 +126,7 @@ class Orchestrator(unittest.TestCase):
                         mock.patch.object(kit._board_git._platform_mod, "caps", side_effect=lambda *a, **kw: dict(caps(*a, **kw), leader="local")),
                         mock.patch.object(kit._board_git, "_may_write_mirror", return_value=True),
                         mock.patch.object(kit._board_git, "leader_claim", self.claim),
-                        mock.patch.object(kit, "trains_autoclose", self.close)]
+                        mock.patch.object(kit._steps, "trains_autoclose", self.close)]
         for p in self.patches:
             p.start()
 
@@ -155,8 +155,8 @@ class Orchestrator(unittest.TestCase):
         with mock.patch.object(kit._resume_delta, "design_gate", return_value=""), \
                 mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._board_facts, "_landing", return_value=(0, "LANDED p1")), \
-                mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)), \
-                mock.patch.object(kit, "autoclose_artifact_lines", return_value=[]), \
+                mock.patch.object(kit._steps, "_all_posts", return_value=dict(self.posts)), \
+                mock.patch.object(kit._steps, "autoclose_artifact_lines", return_value=[]), \
                 mock.patch.dict(os.environ, {"KIT_ROLE": "orchestrator"}):
             rc, out = run_main(["land", "p1"])
         self.assertEqual(rc, 0, out)
@@ -167,7 +167,7 @@ class Orchestrator(unittest.TestCase):
                 mock.patch.object(kit._config_sync, "_startup_guard", return_value=None), \
                 mock.patch.object(kit._board_facts, "_landing", return_value=(1, "NOT LANDED p1: red")), \
                 mock.patch.object(kit._posts, "record_refusal"), \
-                mock.patch.object(kit, "_all_posts", return_value=dict(self.posts)):
+                mock.patch.object(kit._steps, "_all_posts", return_value=dict(self.posts)):
             rc, out = run_main(["land", "p1"])
         self.assertEqual(rc, 1, out)
         self.close.assert_called_once()                                   # a refused land closes nothing more
@@ -212,11 +212,11 @@ class Hook(unittest.TestCase):
 
 class LaunchLine(unittest.TestCase):
     def test_the_launch_line_names_start_and_both_forms_are_read(self):
-        line = kit._launch_text("cl44-x")
+        line = kit._steps._launch_text("cl44-x")
         self.assertIn("kit.py start --role part --post cl44-x", line)
-        self.assertEqual(kit.launch_post(line), "cl44-x")
+        self.assertEqual(kit._steps.launch_post(line), "cl44-x")
         old = "Your prompt is printed by `python3 -I .kit/kit.py resume --role part --post cl44-x`: run it and do it."
-        self.assertEqual(kit.launch_post(old), "cl44-x")              # sessions launched before
+        self.assertEqual(kit._steps.launch_post(old), "cl44-x")              # sessions launched before
         import guard_rules
         import observe_rules
         for t in (line, old):

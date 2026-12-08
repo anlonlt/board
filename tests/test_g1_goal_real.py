@@ -135,7 +135,7 @@ class I2FixtureRefused(Repo):
         found, and its own fixture is still a fixture, judged from the commits since the step started."""
         import time
         time.sleep(1.1)
-        since = kit._now_z()
+        since = kit._steps._now_z()
         time.sleep(1.1)
         self.add("tests/fixtures/posts.json", '{"step": 1}')
         self.add("tests/test_goal.py", TEST_READS % "tests/fixtures/posts.json")
@@ -180,12 +180,12 @@ class Land(unittest.TestCase):
     def setUp(self):
         self.comments = {}
         self.writes = []
-        self._pc, self._bw = kit._posts._post_comments, kit._board_write
+        self._pc, self._bw = kit._posts._post_comments, kit._steps._board_write
         kit._posts._post_comments = lambda pid, db_path=None: dict(self.comments)
-        kit._board_write = lambda *a, **k: self.writes.append(a) or True
+        kit._steps._board_write = lambda *a, **k: self.writes.append(a) or True
 
     def tearDown(self):
-        kit._posts._post_comments, kit._board_write = self._pc, self._bw
+        kit._posts._post_comments, kit._steps._board_write = self._pc, self._bw
 
     def held(self, p):
         s = kit._launch.landing_steps({"x1-step": p}, git=False)
@@ -276,7 +276,7 @@ class I7GoalOnTheRealBoard(unittest.TestCase):
     have held each one."""
 
     def setUp(self):
-        self.posts = kit._all_posts()
+        self.posts = kit._steps._all_posts()
         if not self.posts:
             self.skipTest("no board here (no local copy, no board server): the goal case runs where the board is")
 

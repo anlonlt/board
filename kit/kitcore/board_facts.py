@@ -25,6 +25,7 @@ from kitcore import index as _index
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- BT2: only the step's own work lands it, held or not
@@ -148,7 +149,7 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
     commit that is in `ref`; "superseded" and "missing" need a reason. Returns (ok, text)."""
     if state not in INTEGRATED_STATES:
         return False, "state is one of: %s" % ", ".join(INTEGRATED_STATES)
-    p = K("_all_posts")(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
+    p = _steps._all_posts(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
     if not p:
         return False, "%s: no such post on the board" % pid
     if state == "on the trunk":
@@ -158,28 +159,28 @@ def integrated_write(pid, by, state, commit="", why="", ref="HEAD", db_path=None
         commit = _common.git("rev-parse", commit, cwd=K("ROOT")).stdout.strip() or commit
     elif not str(why or "").strip():
         return False, "%s: a step marked %s says why (--why)" % (pid, state)
-    doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": K("_now_z")()}}
-    ok = K("_board_write")("update", "posts", pid, doc)
+    doc = {"integrated": {"by": by, "state": state, "commit": commit, "why": str(why or "").strip(), "at": _steps._now_z()}}
+    ok = _steps._board_write("update", "posts", pid, doc)
     return ok, "%s: %s%s%s" % (pid, state, (" at " + commit[:9]) if commit else "", (" (%s)" % why) if why else "")
 
 
 def unstamp_landed(pid, p, sha):
     """RA1: a false landed stamp taken off the post (and off `p`, so the rest of this read sees it open), with what it
     said kept as `landed_undone`. Written under no session's id, as mark_landed writes the stamp (CL90)."""
-    fields = {"landed": "", "landed_at": "", "landed_undone": {"sha": sha, "at": K("_now_z")(),
+    fields = {"landed": "", "landed_at": "", "landed_undone": {"sha": sha, "at": _steps._now_z(),
                                                                "why": "no commit of the step's own on the trunk (RA1)"}}
     p.update(fields)
-    return K("_board_write")("update", "posts", pid, fields, env={"KIT_ACTOR": LANDED_ACTOR})
+    return _steps._board_write("update", "posts", pid, fields, env={"KIT_ACTOR": LANDED_ACTOR})
 
 
 def mark_landed(s):
     """CL71: a step found on the trunk is stamped landed. CL90: a read command (resume, landing) does it, so it is
     written under no session's id (LANDED_ACTOR): the changes log never makes the session that read the board own the
     post, and its Stop never waits on a stamp it did not mean to write (CR-train-board-data-12)."""
-    fields = {"landed": s["landed"], "landed_at": K("_now_z")()}
+    fields = {"landed": s["landed"], "landed_at": _steps._now_z()}
     if s.get("newer"):
         fields["landed_newer"] = [c[:9] for c in s["newer"]]
-    return K("_board_write")("update", "posts", s["post"], fields, env={"KIT_ACTOR": LANDED_ACTOR})
+    return _steps._board_write("update", "posts", s["post"], fields, env={"KIT_ACTOR": LANDED_ACTOR})
 
 
 # ---------------------------------------------------------------- the board follows the facts (BT1)
@@ -213,7 +214,7 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
     fields = {}
     if commit:
         if not (st.lower().startswith("complete") and str(p.get("landed") or "") == commit):
-            fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": K("_now_z")(),
+            fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": _steps._now_z(),
                       "landed_by": "kit: the work is on the trunk (%s)" % how}
         return {"state": "landed", "commit": commit, "why": how, "fields": fields}
     if _state.post_state(p) == "held":                   # BT2: a held step lands on its own work, else it stays held
@@ -225,7 +226,7 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
     life, label = session_life(p, alive, record=record, now=now)
     quiet = heartbeat_mins(p, now)
     if quiet is None:
-        quiet = _mins_since_at(p.get("launched_at") or p.get("started_at") or p.get("created_at"), now or K("_now_z")())
+        quiet = _mins_since_at(p.get("launched_at") or p.get("started_at") or p.get("created_at"), now or _steps._now_z())
     dead, quiet, reason = _state.stalled(p, now=now, session_state=life, mins=quiet)
     if dead:
         br = str(p.get("branch") or "").strip()
@@ -235,7 +236,7 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
         why = "%s (%s)" % (reason, label)
         if not st.lower().startswith("stalled"):
             fields.update(status=STALLED_STATUS + why + "; " + work)
-            fields["stalled_at"] = K("_now_z")()
+            fields["stalled_at"] = _steps._now_z()
         return {"state": "stalled", "commit": "", "why": why, "fields": fields}
     if not st.lower().startswith(("in progress", "in-progress")):
         fields.update(status="in progress")
@@ -286,7 +287,7 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
                 " (its landed stamp held none of its own work: cleared)"
         elif to == old and f["fields"].get("landed") == "":
             to += " (its landed stamp named the trunk's prompt commit, no work of its own: cleared)"
-        ok = K("_board_write")("update", "posts", pid, f["fields"], env={"KIT_ACTOR": LANDED_ACTOR}) if write else None
+        ok = _steps._board_write("update", "posts", pid, f["fields"], env={"KIT_ACTOR": LANDED_ACTOR}) if write else None
         out.append({"post": pid, "part": str(p.get("part") or pid), "from": old, "to": to,
                     "state": f["state"], "why": f["why"], "ok": ok})
     return out
@@ -348,7 +349,7 @@ def _landing(*args):
 def step_gate(pid, db_path=None):
     """Why this step cannot be completed yet, or "": the proof `kit.py done` left is for the post as it is, and no word of
     his under it waits. Cheap: nothing is rerun (the part's own machine ran the check and its break)."""
-    p = K("_all_posts")(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
+    p = _steps._all_posts(db_path).get(pid) or _posts._get_post(pid, db_path=db_path)
     if not p:
         return ("no post %s on this board (a step of an attached board is completed in its own clone, or by its part's `done` and the "
                 "%s update of its post)" % (pid, _board_store.WRITE_TOOL))
@@ -377,7 +378,7 @@ def ask(title, body="", options=(), default="", deadline="", needs="", about="",
         return {"error": "a question has a --deadline (a date or time): then its default applies"}
     doc = {"title": title, "body": (body or title) + ("\n\nAbout `%s`." % about if about else ""), "kind": "question", "column": "question",
            "options": list(options), "default_option": default, "deadline": deadline, "status": "open", "priority": int(priority),
-           "from": "orchestrator", "created_at": K("_now_z")()}
+           "from": "orchestrator", "created_at": _steps._now_z()}
     if train:
         doc["train"] = train
     if needs:
@@ -385,11 +386,11 @@ def ask(title, body="", options=(), default="", deadline="", needs="", about="",
     err = g.check_post("q", doc, None, _posts._kit_config())[2] if g else None
     if err:
         return {"error": err}
-    posts, n = K("_all_posts")(db_path), 2
+    posts, n = _steps._all_posts(db_path), 2
     pid = base = "q-" + _posts._slug(title, 40)
     while pid in posts:
         pid, n = "%s-%d" % (base, n), n + 1
-    return {"post": pid, "ok": True} if K("_board_write")("set", "posts", pid, doc) else {"error": "the board did not take it (is the board server running?)"}
+    return {"post": pid, "ok": True} if _steps._board_write("set", "posts", pid, doc) else {"error": "the board did not take it (is the board server running?)"}
 
 
 def step_complete(pid, db_path=None, cli=None):
@@ -400,31 +401,31 @@ def step_complete(pid, db_path=None, cli=None):
     why = step_gate(pid, db_path=db_path)
     if why:
         return {"post": pid, "ok": False, "why": why, "reviews": []}
-    fields = {"status": "complete", "completed_at": K("_now_z")()}
-    before = K("_all_posts")(db_path).get(pid) or {}
+    fields = {"status": "complete", "completed_at": _steps._now_z()}
+    before = _steps._all_posts(db_path).get(pid) or {}
     br = str((before.get("proof") or {}).get("branch") or before.get("branch") or "")
     if br and _launch.lands_after_review():                          # what the review reads, so nothing after it lands unread
         _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), cwd=K("ROOT"))
         tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=K("ROOT")).stdout.strip()
         if tip:
             fields["review_commit"] = tip
-    out = {"post": pid, "ok": K("_board_write")("update", "posts", pid, fields), "reviews": []}
+    out = {"post": pid, "ok": _steps._board_write("update", "posts", pid, fields), "reviews": []}
     if out["ok"] and _launch.lands_after_review() and not _launch._step_needs_review(before):
         out["landed"] = _landing("land", pid)[1]
     rv = (_posts._kit_config().get("kit") or {}).get("review") or {}
     if _launch.review_mode() == "off":
         return out
-    posts = K("_all_posts")(db_path)
+    posts = _steps._all_posts(db_path)
     p = posts.get(pid) or {}
     if _launch._step_needs_review(p) and not (p.get("review") or p.get("review_id") or p.get("review_started")):
         rc, msg = _goal_audit.review(pid, db_path=db_path, cli=cli)
         out["reviews"].append(msg)
         if rc == 0 and "NOT STARTED" not in msg and "already started" not in msg and not os.environ.get("KIT_NO_LAUNCH"):
-            K("_board_write")("update", "posts", pid, {"review_started": K("_now_z")()})    # on the post: the next orchestrator sees it
+            _steps._board_write("update", "posts", pid, {"review_started": _steps._now_z()})    # on the post: the next orchestrator sees it
     # signal: 0 is off: the owner, 2026-12-04 (RV1), only milestone reviews, one per step, no train cross-review
     train, every = p.get("train"), int(rv.get("train_every") or 0)
     if train and every > 0:
-        n = sum(1 for q in posts.values() if not q.get("removed") and K("_norm_train")(q.get("train")) == K("_norm_train")(train)
+        n = sum(1 for q in posts.values() if not q.get("removed") and _steps._norm_train(q.get("train")) == _steps._norm_train(train)
                 and (_state.parse_status(q).raw == "complete" or q.get("column") == "done"))
         if n and n % every == 0:
             rc, msg = _goal_audit.review(None, train=str(train), db_path=db_path, cli=cli)
@@ -504,7 +505,7 @@ def sessions_record(text, now=None):
     if not got:
         return 1, "sessions record: %d row(s), none with a session_ id and a status_bucket (%s): nothing written" % (
             bad, "/".join(WEB_BUCKETS))
-    rec = {"at": now or K("_now_z")(), "sessions": got}
+    rec = {"at": now or _steps._now_z(), "sessions": got}
     path = web_sessions_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -541,14 +542,14 @@ def web_record(now=None):
             rec = json.load(fh)
     except (OSError, ValueError):
         return None
-    age = _mins_since_at(rec.get("at"), now or K("_now_z")()) if isinstance(rec, dict) else None
+    age = _mins_since_at(rec.get("at"), now or _steps._now_z()) if isinstance(rec, dict) else None
     return rec if age is not None and age < LIFE_MIN and isinstance(rec.get("sessions"), dict) else None
 
 
 def heartbeat_mins(p, now=None):
     """Minutes since the part itself last wrote (its heartbeat, its checkpoint), None: never."""
     ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
-    ms = [_mins_since_at(t, now or K("_now_z")()) for t in (p.get("heartbeat"), ck.get("at")) if t]
+    ms = [_mins_since_at(t, now or _steps._now_z()) for t in (p.get("heartbeat"), ck.get("at")) if t]
     ms = [m for m in ms if m is not None]
     return min(ms) if ms else None
 
@@ -610,7 +611,7 @@ def _step_work_locations(pid, p):
                 continue
             seen_br.add(short_br)
             # Only report last checkpoint if the branch has at least one commit beyond trunk (or is the named branch)
-            has_own = K("step_commits")(ref, 1)[0] > 0                 # CL87: the same count continues_lines lists
+            has_own = _steps.step_commits(ref, 1)[0] > 0                 # CL87: the same count continues_lines lists
             if has_own or (named_br and short_br == named_br):
                 branches.append({"ref": ref, "branch": short_br, "sha": sha, "when": when[:16].replace("T", " "),
                                  "subject": subj[:80], "has_own": has_own})
@@ -716,7 +717,7 @@ def _train_lines(posts, alive, h="##", board=None):
         out = []
         out.append("")
         out.append("%s Train %s (%d/%d done)" % (h, t, len(steps) - len(open_steps), len(steps)))
-        rec = K("train_record")(posts, t)
+        rec = _steps.train_record(posts, t)
         if rec and str(rec.get("goal") or "").strip():
             out.append("goal: %s%s" % (_index._short(rec.get("goal"), 120), " · closed to new steps" if _state.parse_status(rec).raw == "closed" else ""))
         ranked = sorted(open_steps, key=lambda x: _step_rank(x[1]))
@@ -886,7 +887,7 @@ def step_brief(pid, p, width=150):
 def train_steps(posts, train):
     """[(id, post)] of a train's steps, oldest first."""
     rows = [(pid, q) for pid, q in posts.items() if not pid.startswith("_") and isinstance(q, dict) and not q.get("removed")
-            and str(q.get("train") or "").strip() and K("_norm_train")(q.get("train")) == K("_norm_train")(train)]
+            and str(q.get("train") or "").strip() and _steps._norm_train(q.get("train")) == _steps._norm_train(train)]
     return sorted(rows, key=lambda x: (str(x[1].get("created_at") or ""), x[0]))
 
 
@@ -902,7 +903,7 @@ def train_questions(posts, pid, post, limit=8):
     for i, q in sorted(posts.items()):
         if i == pid or i.startswith("_") or not isinstance(q, dict) or q.get("removed") or q.get("column") != "question" or _state.post_state(q) != "you":
             continue
-        same = str(q.get("train") or "").strip() and K("_norm_train")(q["train"]) == K("_norm_train")(post.get("train") or "")
+        same = str(q.get("train") or "").strip() and _steps._norm_train(q["train"]) == _steps._norm_train(post.get("train") or "")
         text = "%s %s" % (q.get("title") or "", str(q.get("body") or "")[:1200])
         if same or (wr and wr.search(text)):
             dflt = q.get("default_option") or ""
@@ -918,7 +919,7 @@ def found_so_far(posts, train, skip=None, last=8):
         return []
     out = [step_brief(pid, q) for pid, q in rows[-last:]]
     if len(rows) > last:
-        out.append("- (%d earlier: `python3 -I .kit/kit.py train %s --brief`)" % (len(rows) - last, K("_norm_train")(train)))
+        out.append("- (%d earlier: `python3 -I .kit/kit.py train %s --brief`)" % (len(rows) - last, _steps._norm_train(train)))
     return out
 
 

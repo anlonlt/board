@@ -111,7 +111,7 @@ def main(argv=None):
         if why:
             if a.cmd == "resume" and getattr(a, "role", "") == "part" and getattr(a, "post", None):
                 # a part starts before its board is read here: its task is in git, and how to read the board is in how it works
-                print("\n".join(part_prompt(a.post, {})) + "\n\n## The board here")
+                print("\n".join(_steps.part_prompt(a.post, {})) + "\n\n## The board here")
             try:
                 calls = _artifact.read_calls()
             except Exception:
@@ -320,8 +320,8 @@ def main(argv=None):
         print(_compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
         return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
-        allp = _all_posts(a.db)
-        allc = _all_comments(a.db)
+        allp = _steps._all_posts(a.db)
+        allc = _steps._all_comments(a.db)
         txt = "\n\n".join(x for x in (_queue_order.unacted_refusal(_queue_order.unacted_reviews(allp, allc, _queue_order.trunk_messages())),
                                         _queue_order.start_now_refusal(_queue_order.start_now_unlaunched(allp)), _resume_delta.design_gate("stop")) if x)
         print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
@@ -349,7 +349,7 @@ def main(argv=None):
         return 0
     if a.cmd == "queue":
         if not a.runner and not a.for_owner:          # R6: the steps, ranked, each place with its why
-            posts = _all_posts(a.db)
+            posts = _steps._all_posts(a.db)
             fl = _board_facts.facts_lines(_board_facts.follow_facts(posts, _board_facts._alive_for()))    # BT1: a dead session is never counted running
             print(_queue_order.queue_text(posts), end="")
             if fl:
@@ -389,7 +389,7 @@ def main(argv=None):
             res = _step_new.step_drop(a.post, db_path=a.db)
         elif a.action == "prompt":     # CL54: the prompt generated from the post, committed (agy, a step done by hand)
             p = _posts._get_post(a.post, db_path=a.db)
-            res = sync_step_prompt(a.post, p, cli=a.cli) if isinstance(p, dict) else {"error": "no post %s" % a.post}
+            res = _steps.sync_step_prompt(a.post, p, cli=a.cli) if isinstance(p, dict) else {"error": "no post %s" % a.post}
             res["post"] = a.post
         elif a.action == "gate":
             why = _board_facts.step_gate(a.post, db_path=a.db)
@@ -418,7 +418,7 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "permission-mode":
-        print(permission_mode())
+        print(_steps.permission_mode())
         return 0
     if a.cmd == "sub":
         res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
@@ -483,7 +483,7 @@ def main(argv=None):
             # a train review's session goes on its train's post (_train-<train>), never on a step's post (2026-11-30: three
             # train reviews were recorded on the train's newest post)
             target = a.post if a.post and not a.train else "_train-" + a.train
-            ok = _board_write("update", "posts", target, {"review_started": _now_z(), "review_session": a.session_id})
+            ok = _steps._board_write("update", "posts", target, {"review_started": _steps._now_z(), "review_session": a.session_id})
             print("review of %s: %s" % (target, "started (session %s)" % a.session_id if ok else "NOT RECORDED: the board did not take it"))
             return 0 if ok else 1
         rc, msg = _goal_audit.review(a.post, train=a.train, dry_run=a.dry_run, force=a.force, db_path=a.db, cli=a.cli)
@@ -555,11 +555,11 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "red":
         if a.list:
-            rows = _step_new.red_steps(_all_posts(a.db))
+            rows = _step_new.red_steps(_steps._all_posts(a.db))
             print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
             return 0
         if a.green:
-            closed = _step_new.red_close_green(_all_posts(a.db), a.suite, a.main)
+            closed = _step_new.red_close_green(_steps._all_posts(a.db), a.suite, a.main)
             print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
             return 0
         print("red: only `--list` and `--green` remain (P3.1a): a suite red on main stops `land`, which names it; no step is "
@@ -574,7 +574,7 @@ def main(argv=None):
             rc, txt = _board_facts._landing("land", "--all", "--said", a.said)
             print(txt)
             if not rc:
-                print("\n".join(after_land_lines(m)), end="")
+                print("\n".join(_steps.after_land_lines(m)), end="")
             return rc
         if not a.post:
             print("land: name a post, or --all --said \"<his words>\"")
@@ -587,14 +587,14 @@ def main(argv=None):
             _posts.record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
         print(txt)
         if not rc:
-            print("\n".join(after_land_lines(m)), end="")
+            print("\n".join(_steps.after_land_lines(m)), end="")
         return rc
     if a.cmd == "save":
         rc, txt = _board_facts._landing("save")
         print(txt)
         return rc
     if a.cmd == "facts":                                 # BT2: run at each trunk push, so the board says what git says
-        posts = _all_posts(a.db)
+        posts = _steps._all_posts(a.db)
         if not posts:
             print("facts: the board cannot be read here; nothing written")
             return 1
@@ -610,7 +610,7 @@ def main(argv=None):
                 print(txt)
                 rc = rc or (0 if ok else 1)
             return rc
-        rows = _board_facts.integration_report(a.posts, _all_posts(a.db), a.ref)
+        rows = _board_facts.integration_report(a.posts, _steps._all_posts(a.db), a.ref)
         for r in rows:
             print("%-9s %-14s %s %s%s" % (r["part"] or "?", r["state"], (r["commit"] or "-")[:9], r["post"],
                                           (" - " + r["why"]) if r["why"] else ""))
@@ -620,17 +620,17 @@ def main(argv=None):
         return 1 if left else 0
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
-            got = [s for s in _launch.landing_steps(_all_posts(a.db)) if s.get("held_real_only")]
+            got = [s for s in _launch.landing_steps(_steps._all_posts(a.db)) if s.get("held_real_only")]
             print(json.dumps({"noted": _goal_audit.merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
             return 0
         if a.mark and a.post:
-            fields = {"landed": a.mark, "landed_at": _now_z()}
+            fields = {"landed": a.mark, "landed_at": _steps._now_z()}
             fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
-            ok = _board_write("update", "posts", a.post, fields)
+            ok = _steps._board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
             return 0 if ok else 1
         del _config_sync.BOARD_ERRORS[:]
-        posts = _all_posts(a.db)
+        posts = _steps._all_posts(a.db)
         if not posts and _config_sync.BOARD_ERRORS:                    # M15: end_session reads this: "no step held" is never a guess
             print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}, ensure_ascii=False))
             return 1
@@ -800,30 +800,30 @@ def main(argv=None):
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":
         if getattr(a, "plan", False):
-            rc, line = cards_plan(out_dir=getattr(a, "out_dir", None))
+            rc, line = _steps.cards_plan(out_dir=getattr(a, "out_dir", None))
         else:
-            rc, line = cards(db_path=a.db)
+            rc, line = _steps.cards(db_path=a.db)
         print(line)
         return rc
     if a.cmd == "trains":
         if a.action == "new":
-            res = trains_new(a.train, a.goal, db_path=a.db)
+            res = _steps.trains_new(a.train, a.goal, db_path=a.db)
         elif a.action == "close":
-            res = trains_close(a.train, a.why, db_path=a.db)
+            res = _steps.trains_close(a.train, a.why, db_path=a.db)
         else:
-            posts = _all_posts(a.db)
+            posts = _steps._all_posts(a.db)
             if not posts and _config_sync.BOARD_ERRORS:
                 print(json.dumps({"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}))
                 return 1
-            names = sorted({_norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
+            names = sorted({_steps._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict) and str(q.get("train") or "").strip()})
             res = {"trains": [{"train": t, "steps": len(_board_facts.train_steps(posts, t)),
                                "open": sum(1 for _, q in _board_facts.train_steps(posts, t) if (not _state.is_closed(q))),
-                               "goal": (train_record(posts, t) or {}).get("goal") or "",
-                               "status": (train_record(posts, t) or {}).get("status") or "open (no record)"} for t in names]}
+                               "goal": (_steps.train_record(posts, t) or {}).get("goal") or "",
+                               "status": (_steps.train_record(posts, t) or {}).get("status") or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 1 if res.get("error") else 0
     if a.cmd == "capacity":
-        d = _device()
+        d = _steps._device()
         if d is None:
             print("no .kit/device.py: reinstall the kit", file=sys.stderr)
             return 2

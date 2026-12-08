@@ -218,7 +218,7 @@ class LiveBoard(unittest.TestCase):
                   and k._state.post_state(p) not in ("done", "closed")}
         done_owned = {pid for pid, p in posts.items() if not pid.startswith("_") and isinstance(p, dict)
                       and p.get("orchestrator") == old and k._state.post_state(p) in ("done", "closed")}
-        posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
+        posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._steps._now_z()})
         writes = []
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
                 mock.patch.object(k._sessions, "_owner_write", side_effect=lambda pid, f, **kw: writes.append((pid, f, kw)) or {"ok": True}):
@@ -240,7 +240,7 @@ class LiveBoard(unittest.TestCase):
         posts = self.posts()
         o = posts.get("_orchestrator") or {}
         old = str(o.get("session_id") or "")
-        for rec in ({"from": old, "device": "owners-laptop", "name": old, "at": k._now_z()},
+        for rec in ({"from": old, "device": "owners-laptop", "name": old, "at": k._steps._now_z()},
                     {"from": old, "device": "web", "name": old, "at": "2026-11-01T00:00:00Z"}):
             posts["_orchestrator"] = dict(o, handover_from=rec)
             writes = []
@@ -254,7 +254,7 @@ class LiveBoard(unittest.TestCase):
         posts["zz-owed"] = dict(POST, status="done", column="done", orchestrator=old, orchestrator_device="web",
                                 review_orchestrator=old, review_orchestrator_device="web", session_id="session_owed")
         posts["zz-reviewed"] = dict(posts["zz-owed"], review="continue", session_id="session_rev")
-        posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._now_z()})
+        posts["_orchestrator"] = dict(o, handover_from={"from": old, "device": "web", "name": old, "at": k._steps._now_z()})
         got = {}
         with as_session({"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_replay"}), \
                 mock.patch.object(k._sessions, "_owner_write", side_effect=lambda pid, f, **kw: got.update({pid: f}) or {"ok": True}):

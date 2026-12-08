@@ -12,6 +12,7 @@ from kitcore import sessions as _sessions
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- the form: a step's result, filled in and sent by `done`
@@ -33,10 +34,10 @@ def form(pid, doing="", db_path=None):
     out = []
     if doing:
         prj = "%s-%s" % (_posts._slug(_posts._kit_config().get("project") or "project"), _posts._slug(p.get("part") or pid, 24))
-        fields = {"session_id": _sessions.whoami(prj), "status": "in progress", "body": doing, "started_at": K("_now_z")(), "heartbeat": K("_now_z")()}
+        fields = {"session_id": _sessions.whoami(prj), "status": "in progress", "body": doing, "started_at": _steps._now_z(), "heartbeat": _steps._now_z()}
         if not p.get("start_commit") and _posts._head_sha():
             fields["start_commit"] = _posts._head_sha()     # LG3: where the step starts, for done's `breaks: revert`; never moved
-        ok = K("_board_write")("update", "posts", pid, fields)
+        ok = _steps._board_write("update", "posts", pid, fields)
         out.append("post: in progress, yours" if ok else "post: NOT updated (is the board server running?)")
     _guide.pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), K("ROOT"))
@@ -122,7 +123,7 @@ def send_form(pid):
         return err
     if f.get("intent"):
         f["intent"] = stamp_intent(f["intent"], (_posts._get_post(pid) or {}).get("intent"))
-    if not K("_board_write")("update", "posts", pid, f):
+    if not _steps._board_write("update", "posts", pid, f):
         return ["form: the board did not take it (is the board server running?)"]
     with open(path + ".sent", "w", encoding="utf-8") as fh:
         fh.write(key)
@@ -320,10 +321,10 @@ def stamp_intent(new, old):
     old = old if isinstance(old, dict) else {}
     keep = lambda d: {k: d.get(k) for k in ("goal", "cases", "real")}  # noqa: E731
     out = dict(new)
-    out["at"] = old.get("at") or K("_now_z")()
+    out["at"] = old.get("at") or _steps._now_z()
     out["updated_at"] = old.get("updated_at") or out["at"]
     if old and keep(old) != keep(new):
-        out["updated_at"] = K("_now_z")()
+        out["updated_at"] = _steps._now_z()
     return out
 
 

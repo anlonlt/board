@@ -208,8 +208,8 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         # differed by 1 MB off the web (on the web it prints nothing, which hid the flake)
         fixed = lambda *a, **k: "Device: fixed for this comparison."  # noqa: E731
         old.device_line = fixed
-        self.addCleanup(setattr, self.kit, "device_line", self.kit.device_line)
-        self.kit.device_line = fixed
+        self.addCleanup(setattr, self.kit._steps, "device_line", self.kit._steps.device_line)
+        self.kit._steps.device_line = fixed
         # CL28 adds sections of its own to resume (open questions, the owner's recent decisions): the control is about
         # the attached boards leaving the host's output alone, so those sections are left out of the comparison
         self.addCleanup(setattr, self.kit._index, "_resume_extras", self.kit._index._resume_extras)

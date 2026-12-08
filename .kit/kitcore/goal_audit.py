@@ -27,6 +27,7 @@ from kitcore import compact as _compact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -355,7 +356,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
     if not found:
         return 1, {"pass": False, "why": "no case marked [goal] in the post's intent: `- I<n> [goal]: <his goal, tested on "
                                           "real data>` under `## intent` in the form, then `kit.py done %s`" % pid}
-    res = {"at": K("_now_z")(), "commit": _common.git("rev-parse", "--short", "HEAD", cwd=root or K("ROOT")).stdout.strip(), "cases": {}}
+    res = {"at": _steps._now_z(), "commit": _common.git("rev-parse", "--short", "HEAD", cwd=root or K("ROOT")).stdout.strip(), "cases": {}}
     ok = True
     for cid, tests in sorted(found.items()):
         row = {"tests": [n for _, n in tests]}
@@ -391,7 +392,7 @@ def goal_test(pid, root=None, p=None, db_path=None, record=True, timeout=900):
         res["cases"][cid] = row
     res["pass"] = ok
     if record and pid:
-        if not K("_board_write")("update", "posts", pid, {"goal_test": dict(res)}):
+        if not _steps._board_write("update", "posts", pid, {"goal_test": dict(res)}):
             res["record"] = "the board did not take it (is the board server running?)"
         else:
             res["recorded"] = True
@@ -458,7 +459,7 @@ def landed_without_real_fields(pid, p, comments=None):
     merge-all record), or `unknown` (landed by hand, past the kit)."""
     if not real_run_pending(p):
         return {}
-    return {"landed_without_real": owner_anyway(pid, p, comments) or {"by": "unknown", "at": K("_now_z")()}}
+    return {"landed_without_real": owner_anyway(pid, p, comments) or {"by": "unknown", "at": _steps._now_z()}}
 
 
 def landed_without_real(posts):
@@ -473,14 +474,14 @@ def merge_all_note(said, pids, db_path=None):
     the board (a comment under its post) and the leave recorded on it, his words with it."""
     out = []
     for pid in pids:
-        rec = {"by": "merge-all", "said": str(said)[:300], "at": K("_now_z")()}
+        rec = {"by": "merge-all", "said": str(said)[:300], "at": _steps._now_z()}
         cid = "g1-merge-all-%s-%s" % (re.sub(r"[^0-9]", "", rec["at"])[:14], hashlib.sha1(pid.encode()).hexdigest()[:6])
-        c_ok = K("_board_write")("set", "comments", cid, {
+        c_ok = _steps._board_write("set", "comments", cid, {
             "post_id": pid, "from": "orchestrator", "created_at": rec["at"], "kind": "note",
             "text": "Landing without its real-project run: the owner asked to merge everything (\"%s\"). It is still owed: "
                     "run it and write `real_project` on this post." % rec["said"][:200]})
         rec["comment"] = cid
-        p_ok = K("_board_write")("update", "posts", pid, {"land_anyway": rec})
+        p_ok = _steps._board_write("update", "posts", pid, {"land_anyway": rec})
         out.append({"post": pid, "ok": bool(c_ok and p_ok), "comment": cid})
     return out
 
@@ -642,8 +643,8 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
     classes = {c: sum(1 for h in hits if h[2] == c) for c in AUDIT_CLASSES}
     rec = {"queries": queries, "hits": len(hits), "classes": classes,
            "changes": ["%s:%d" % (p_, n) for p_, n, c, _ in hits if c == "change"][:AUDIT_KEEP],
-           "tests": [n + (" [cross-entry]" if c else "") for n, c in tests], "at": K("_now_z")()}
-    if not K("_board_write")("update", "posts", pid, {"audit": rec}):
+           "tests": [n + (" [cross-entry]" if c else "") for n, c in tests], "at": _steps._now_z()}
+    if not _steps._board_write("update", "posts", pid, {"audit": rec}):
         return 1, "audit: the board did not take it (is the board server running?)"
     return 0, "audit: on post %s (%d hits: %d change, %d helper, %d out; %d tests). Code edits are open." % (
         pid, len(hits), classes["change"], classes["helper"], classes["out"], len(tests))
@@ -757,7 +758,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
             # CL71: a review started again reads the branch as it is now: that commit is what it lands (CL57's third review)
             _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300, cwd=K("ROOT"))
             tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % br, cwd=K("ROOT")).stdout.strip()
-            if tip and tip != p.get("review_commit") and K("_board_write")("update", "posts", pid, {"review_commit": tip}):
+            if tip and tip != p.get("review_commit") and _steps._board_write("update", "posts", pid, {"review_commit": tip}):
                 p = dict(p, review_commit=tip)
         if br and _launch.lands_after_review():
             scope += (" Its work is on branch `%s`%s, not on the trunk: read and run it there (`git fetch origin %s && git worktree add "
@@ -818,11 +819,11 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
                  % (rid, os.path.relpath(out, K("ROOT")), json.dumps(call, ensure_ascii=False),
                     ("--train %s" % train) if train else pid))   # a train review is recorded on its train, never a step's post
     elif run == "agy":
-        cmd = ["agy"] + K("_agy_mode_args")(k) + ["-p", text]
+        cmd = ["agy"] + _steps._agy_mode_args(k) + ["-p", text]
     elif run is None:
         start = None
     else:
-        mode = K("permission_mode")(k)
+        mode = _steps.permission_mode(k)
         model = ((k.get("claude_cli_roles") or {}).get("consultant") or {}).get("model") or "opus"
         cmd = ["claude", "--bg", "-n", session, "--permission-mode", mode]
         if model != "inherit":
@@ -837,7 +838,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
     if os.environ.get("KIT_NO_LAUNCH"):
         return 0, "review %s prompt written (KIT_NO_LAUNCH: not started)" % rid
     if launcher and pid and not pid.startswith("_"):     # CL49: who this review reports to, on the step's post
-        K("_board_write")("update", "posts", pid, {"review_orchestrator": launcher["orchestrator"],
+        _steps._board_write("update", "posts", pid, {"review_orchestrator": launcher["orchestrator"],
                                               "review_orchestrator_name": launcher["orchestrator_name"],
                                               "review_orchestrator_device": launcher["orchestrator_device"]})
     if run == "web":

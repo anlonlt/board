@@ -76,8 +76,8 @@ class I1TaskHookLands(unittest.TestCase):
     def test_stress_I1_step_complete_lands_inline_and_has_no_background_switch(self):
         landed = []
         with mock.patch.object(kit._board_facts, "step_gate", return_value=""), \
-                mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP)}), \
-                mock.patch.object(kit, "_board_write", return_value=True), \
+                mock.patch.object(kit._steps, "_all_posts", return_value={"s1": dict(STEP)}), \
+                mock.patch.object(kit._steps, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit._posts, "_kit_config", return_value=cfg(trunk_push=True, review={"auto": "milestone", "train_every": 0})), \
                 mock.patch.object(kit._board_facts, "_landing", side_effect=lambda *a: landed.append(a) or (0, "land s1: on main")):
@@ -207,9 +207,9 @@ class I3OneDefault(unittest.TestCase):
 class I4Milestone(unittest.TestCase):
     def test_I4_step_new_milestone_marks_the_post_and_the_hook_passes_it(self):
         written = []
-        with mock.patch.object(kit, "_all_posts", return_value={"x": {"title": "x"}}), \
-                mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
-                mock.patch.object(kit, "_step_board", return_value=(None, None)):
+        with mock.patch.object(kit._steps, "_all_posts", return_value={"x": {"title": "x"}}), \
+                mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
+                mock.patch.object(kit._steps, "_step_board", return_value=(None, None)):
             try:
                 kit._step_new.step_new("tr", "M1", "a milestone", task="do it", milestone=True, keep_train="a test train")
             except Exception:  # noqa: BLE001 (what follows the write needs a board; the write is what is tested)
@@ -228,9 +228,9 @@ class I4Milestone(unittest.TestCase):
     def test_stress_I4_an_existing_step_is_made_a_milestone_once(self):
         written = []
         posts = {"m1-old": {"title": "old", "train": "tr", "part": "M1", "created_at": "2026-01-01"}}
-        with mock.patch.object(kit, "_all_posts", return_value=posts), \
-                mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
-                mock.patch.object(kit, "_step_board", return_value=(None, None)):
+        with mock.patch.object(kit._steps, "_all_posts", return_value=posts), \
+                mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: written.append(a) or True), \
+                mock.patch.object(kit._steps, "_step_board", return_value=(None, None)):
             res = kit._step_new.step_new("tr", "m1", "again", milestone=True)
             self.assertTrue(res.get("adopted"))
             self.assertEqual(written, [("update", "posts", "m1-old", {"review_auto": True})])
@@ -249,8 +249,8 @@ def _probe_review(mode):
     with mock.patch.object(kit._posts, "_kit_config", return_value=c):
         flags = tuple(kit._launch._step_needs_review(p) for p in (dict(STEP), dict(STEP, review_auto=True), dict(STEP, review_auto=False)))
         with mock.patch.object(kit._board_facts, "step_gate", return_value=""), \
-                mock.patch.object(kit, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
-                mock.patch.object(kit, "_board_write", return_value=True), \
+                mock.patch.object(kit._steps, "_all_posts", return_value={"s1": dict(STEP, review_auto=True)}), \
+                mock.patch.object(kit._steps, "_board_write", return_value=True), \
                 mock.patch.object(kit._common, "git", return_value=mock.Mock(stdout="")), \
                 mock.patch.object(kit._board_facts, "_landing", return_value=(0, "")), \
                 mock.patch.object(kit._goal_audit, "review", side_effect=lambda *a, **k: reviews.append(a) or (0, "review started")):

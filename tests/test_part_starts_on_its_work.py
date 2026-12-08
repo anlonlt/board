@@ -93,7 +93,7 @@ class ResumeStopsWhenItCannotSee(unittest.TestCase):
     def run_resume(self, root, posts=None, err=None):
         args = ["resume", "--role", "part", "--post", "cl44-x"]
         with mock.patch.object(kit, "ROOT", root), mock.patch.object(kit._compact, "_load_board_docs", return_value=({}, {})), \
-                mock.patch.object(kit, "_all_posts", side_effect=lambda *a, **k: (kit._config_sync.BOARD_ERRORS.append(err) if err else None) or dict(posts or {})), \
+                mock.patch.object(kit._steps, "_all_posts", side_effect=lambda *a, **k: (kit._config_sync.BOARD_ERRORS.append(err) if err else None) or dict(posts or {})), \
                 mock.patch.object(kit._artifact, "stale_copy", return_value=""), mock.patch.object(kit._index, "_attached_boards", return_value=([], [])):
             import io, contextlib
             o, e = io.StringIO(), io.StringIO()

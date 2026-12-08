@@ -18,6 +18,7 @@ from kitcore import compact as _compact
 from kitcore import artifact as _artifact
 from kitcore import guide as _guide
 from kitcore import board_git as _board_git
+from kitcore import steps as _steps
 
 
 def mirror_dir(a):
@@ -544,7 +545,7 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
     if board and not db_path:
         del BOARD_ERRORS[:]
         db = os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
-        posts = K("_all_posts")(None)
+        posts = _steps._all_posts(None)
         db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
         refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always
         if not posts and BOARD_ERRORS and not db_answered and (board is True or refused or _board_known_here(board)):
@@ -668,7 +669,7 @@ def _card_arrives(new, local):
     rows, have = new.get("rows") or [], local.get("rows") or []
     if have and not rows:
         return False
-    kc = K("_kit_cards_mod")()
+    kc = _steps._kit_cards_mod()
     if have and kc is not None and sum(1 for r in rows if isinstance(r, dict) and kc.is_placeholder_row(r)) * 2 > len(rows):
         return False
     return True

@@ -46,7 +46,7 @@ class Base(unittest.TestCase):
                         mock.patch.object(kit._posts, "_post_gate", return_value=GATE),
                         mock.patch.object(kit._posts, "_kit_config", return_value={}),
                         mock.patch.object(kit._board_git, "artifact_url", return_value=""),
-                        mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append((a, k)) or True)]
+                        mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: self.writes.append((a, k)) or True)]
         for p in self.patches:
             p.start()
 
@@ -229,7 +229,7 @@ class Goal(unittest.TestCase):
         if not self.posts:
             self.skipTest("no copy of the live board in this checkout")
         fresh_caches()
-        self.patches = [mock.patch.object(kit, "_board_write", side_effect=AssertionError("the goal test writes nothing")),
+        self.patches = [mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("the goal test writes nothing")),
                         mock.patch.object(kit._state, "_stamps", lambda root=None, add="": set())]
         for p in self.patches:
             p.start()
@@ -305,7 +305,7 @@ class LandTodayReal(unittest.TestCase):
         self.writes = []
         self.patches = [mock.patch.object(kit._state, "_trunk_ref", lambda root=None: full),
                         mock.patch.object(kit._state, "_stamps", lambda root=None, add="": set()),
-                        mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: self.writes.append(a) or True)]
+                        mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: self.writes.append(a) or True)]
         for p in self.patches:
             p.start()
 

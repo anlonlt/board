@@ -231,7 +231,7 @@ class OrchestratorWrites(tbw.RoleWrites):
         o = self.orch(real)
         self.started(o, post=real)
         for _ in range(12):                                                          # the part's minute-by-minute writes
-            self.live.write(PRE + "posts", PID, {"checkpoint": {"branch": "lg1", "at": kit._now_z()}}, merge=True)
+            self.live.write(PRE + "posts", PID, {"checkpoint": {"branch": "lg1", "at": kit._steps._now_z()}}, merge=True)
         r = self.decide(o)
         ok, w = o.pair(json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"]))))
         self.assertTrue(ok)

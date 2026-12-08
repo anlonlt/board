@@ -21,6 +21,7 @@ from kitcore.landing import K
 from kitcore import board_git as _board_git
 from kitcore import platform as _platform_mod
 from kitcore import posts as _posts
+from kitcore import steps as _steps
 
 
 # ---------------------------------------------------------------- the circle check: a step says what it does differently
@@ -65,7 +66,7 @@ def circle_gate(posts, pid, post, path):
     return ("train %s has already found:\n%s\nBefore this step starts, say which of these it builds on and what it does differently "
             "(missing: %s): `python3 -I .kit/kit.py launch %s --differs \"<PART>: ...\"` (it goes on the post and launches, one call). If it "
             "repeats one of them, do not launch it." % (
-                K("_norm_train")(post.get("train")), "\n".join("- %s: %s" % (d.get("part") or q, _short(
+                _steps._norm_train(post.get("train")), "\n".join("- %s: %s" % (d.get("part") or q, _short(
                     d.get("verdict") or _compact._first_summary_line(d.get("body")), 130)) for q, d in rows), why, pid))
 
 
@@ -76,7 +77,7 @@ def step_differs(pid, text, db_path=None):
     rel = "docs/prompts/%s.md" % pid
     path = os.path.join(K("ROOT"), rel)
     res = {"post": pid, "prompt": None}
-    on_post = pid in K("_all_posts")(db_path) and K("_board_write")("update", "posts", pid, {"differs": text})
+    on_post = pid in _steps._all_posts(db_path) and _steps._board_write("update", "posts", pid, {"differs": text})
     if on_post:          # CL54: written once, on the post; the launch regenerates the prompt with it
         return dict(res, ok=True, next="launch it: the prompt is generated from the post")
     if os.path.isfile(path):
@@ -102,9 +103,9 @@ def step_open(db_path=None):
                 continue
             due = _board_facts.review_due(q)
             if _state.post_state(q) in ("idle", "running") or due:
-                out.append({"post": pid, "part": str(q.get("part") or pid), "train": K("_norm_train")(q["train"]), "board": board,
+                out.append({"post": pid, "part": str(q.get("part") or pid), "train": _steps._norm_train(q["train"]), "board": board,
                             "state": "review due" if due else str(_state.parse_status(q).raw or _state.post_state(q)), "title": str(q.get("title") or "")[:80]})
-    add(K("_all_posts")(db_path), "")
+    add(_steps._all_posts(db_path), "")
     if not db_path:
         try:
             for b in _attached_boards():
@@ -522,7 +523,7 @@ def _attached_step_detail(board, pid, p, stopped):
         has = bool(board.get("clone")) and os.path.exists(os.path.join(board["clone"], prompt))
         where = "in %s's clone (%s)" % (board["id"], board["clone"]) if board.get("clone") else "in a clone of %s" % (board.get("github") or board["id"])
         if has or brs:
-            out.append("  relaunch %s: %s" % (where, K("_launch_line")(part or pid, prompt) if has else
+            out.append("  relaunch %s: %s" % (where, _steps._launch_line(part or pid, prompt) if has else
                        "continue from branch `%s` (no prompt file %s there)" % (brs[0], prompt)))
         elif p.get("session_id"):
             out.append("  relaunch %s: no prompt file and no branch for it; ask its orchestrator or the owner" % where)
@@ -550,7 +551,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     else:
         out += _queue_order._resume_queue(posts)
     out.extend(_resume_extras(posts, comments, now=now, session=session))
-    dl = K("device_line")()
+    dl = _steps.device_line()
     if dl:
         out.append("")
         out.append("## This device")

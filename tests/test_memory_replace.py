@@ -243,7 +243,7 @@ class KitSide(Tmp):
             writes.append((cmd, pid, data))
             posts[pid] = dict(posts.get(pid) or {}, **data)
             return True
-        with mock.patch.object(kit, "_board_write", bw), mock.patch.object(kit, "_all_posts", lambda *a, **k: posts), \
+        with mock.patch.object(kit._steps, "_board_write", bw), mock.patch.object(kit._steps, "_all_posts", lambda *a, **k: posts), \
                 mock.patch.object(kit._posts, "_post_gate", lambda: None):
             r = kit._memory.memory_review_post()
             self.assertEqual((r["post"], r["count"], r["days"]), ("q-memory-to-review", 1, 30))

@@ -37,15 +37,15 @@ class Repo(unittest.TestCase):
         shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(self.d, ".kit", "kitcore"))   # installed beside it
         self.git("init", "-q", "-b", "main")
         self.commit("base", T0)
-        self.saved = (kit.ROOT, kit._board_write)
+        self.saved = (kit.ROOT, kit._steps._board_write)
         self.writes = []
         kit.ROOT = self.d
-        kit._board_write = lambda *a, **k: self.writes.append(a) or True
+        kit._steps._board_write = lambda *a, **k: self.writes.append(a) or True
         kit._state.forget()
         self.addCleanup(self.restore)
 
     def restore(self):
-        kit.ROOT, kit._board_write = self.saved
+        kit.ROOT, kit._steps._board_write = self.saved
         kit._state.forget()
 
     def git(self, *a, date=None):
@@ -133,7 +133,7 @@ class LandedButOpen(Repo):
         text = "\n".join(lines)
         self.assertNotIn("stalled", text)
         self.assertEqual(len([x for x in lines if "x1-post" in x]), 1, "no relaunch or location lines under it: %s" % lines)
-        stale = "\n".join(kit.train_lines(posts, now="2026-02-01T00:00:00Z"))
+        stale = "\n".join(kit._steps.train_lines(posts, now="2026-02-01T00:00:00Z"))
         self.assertIn("its work is on the trunk", stale)
         self.assertNotIn("is its session alive", stale)
 
@@ -230,7 +230,7 @@ class RedDated(Repo):
         posts = {"red-b": self.red(LAUNCH)}
         out = [x for x in kit._step_new.red_main_lines(posts, close=False) if "`red-b`" in x]
         self.assertEqual(len(out), 1, out)
-        self.assertIn("filed %d h ago" % ((kit._launch._epoch(kit._now_z()) - kit._launch._epoch(LAUNCH)) // 3600), out[0])
+        self.assertIn("filed %d h ago" % ((kit._launch._epoch(kit._steps._now_z()) - kit._launch._epoch(LAUNCH)) // 3600), out[0])
         self.assertIn("2 trunk commit(s) since, not rechecked: `kit.py step drop red-b`", out[0])
 
     def test_stress_I5_a_fresh_or_undated_red_entry_has_no_rerun_line(self):
@@ -323,17 +323,17 @@ class LiveBoard(unittest.TestCase):
         no false stamp. Nothing is written to the real board."""
         if not kit._launch._git_ok("rev-parse", "-q", "--verify", "refs/remotes/origin/main"):
             self.skipTest("no origin/main in this clone")
-        posts = kit._all_posts()
+        posts = kit._steps._all_posts()
         if not any(isinstance(p, dict) and p.get("part") for p in posts.values()):
             self.skipTest("no board copy here")
-        saved, writes = kit._board_write, []
-        kit._board_write = lambda *a, **k: writes.append(a) or True
+        saved, writes = kit._steps._board_write, []
+        kit._steps._board_write = lambda *a, **k: writes.append(a) or True
         kit._state.forget()
         try:
             kit._board_facts.land_lines(posts)                     # what every resume runs: false stamps undone (in memory here)
             bad = kit._step_new.resume_check(posts)
         finally:
-            kit._board_write = saved
+            kit._steps._board_write = saved
         self.assertEqual(bad, [], "\n".join(bad))
         self.assertTrue(all(w[1] == "posts" for w in writes))
 

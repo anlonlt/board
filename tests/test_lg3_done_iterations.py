@@ -140,7 +140,7 @@ class I4BreaksFilled(Temp):
         for had, expect in (({}, True), ({"start_commit": self.start}, False)):
             seen = []
             with mock.patch.object(kit._posts, "_get_post", return_value=dict({"part": "LG9"}, **had)), \
-                    mock.patch.object(kit, "_board_write", side_effect=lambda *a, **k: seen.append(a[3]) or True), \
+                    mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a, **k: seen.append(a[3]) or True), \
                     mock.patch.object(kit._guide, "pieces_file", return_value=None), \
                     mock.patch.object(kit._form, "form_path", return_value=os.path.join(self.d, "f.md")):
                 open(os.path.join(self.d, "f.md"), "w").write("x")

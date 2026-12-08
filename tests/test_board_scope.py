@@ -108,7 +108,7 @@ class BoardScopeTest(unittest.TestCase):
             with mock.patch.object(kit, "ROOT", d):
                 with self.assertRaises(ValueError):
                     kit._board_git.attached_board()
-                rc, msg = kit.cards_plan(out_dir=d)
+                rc, msg = kit._steps.cards_plan(out_dir=d)
                 self.assertEqual(rc, 2)
                 self.assertIn("REFUSED", msg)
             self.assertIsNotNone(guard.scope_verdict({"action": "set", "collection": "posts", "doc_id": "x", "data": {}}, d))
@@ -212,7 +212,7 @@ class BoardScopeTest(unittest.TestCase):
             self.assertIn("REFUSED", r2.stderr)
 
     def test_cards_plan_in_this_repo_scopes_all_calls_to_repos_board(self):
-        rc, txt = kit.cards_plan(out_dir="/tmp/demo-cards")
+        rc, txt = kit._steps.cards_plan(out_dir="/tmp/demo-cards")
         self.assertEqual(rc, 0, txt)
         self.assertIn('"collection": "repos/board/posts"', txt)
         self.assertNotIn('"collection": "posts"', txt)
