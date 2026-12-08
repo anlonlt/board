@@ -1,0 +1,36 @@
+# Carte notes: what the generated carte cannot say
+
+P3.3c (owner, 2026-12-08): MAP6's domain modules held two things no docstring generates: traps (a symptom a part
+will meet, its cause, the check that now guards it) and claims a part must not believe. P3.3 deleted the modules;
+they are kept here, and `kit.py carte` prints this file after the index. A trap's guard is a test that exists
+(`tests/test_p33c_carte_notes.py` reads each), or "none now" with the guard it had.
+Not carried over, on purpose: the modules' entries (ask → read) and pipes; the generated carte (docstrings), `kit.py
+find` (P4.1b) and the tests answer those, and a hand-kept copy went stale a commit later (MAP6's own first trap).
+
+## Traps
+
+- **artifact-board:** a refused board write is sent again with the same stale version, over and over (LR1's reviewer pinned 12, the post at 14). *Cause:* a refusal is a tool error: Claude Code runs PostToolUseFailure, not PostToolUse, so seen.json never learned it; and the live text 'no longer at version 12 ... now at version 14' was parsed as 12. *Guard:* `test:tests/test_bw1_role_writes.py::RoleWrites`.
+- **artifact-board:** a session sends another role's comment as its own create (no version) and it is refused. *Cause:* a comment the board server took from git (reconcile every 15 s) had no read base and was newer than the first read. *Guard:* `test:tests/test_bw1_role_writes.py::RoleWrites`.
+- **artifact-board:** a kit command fails because the board server stopped (12-04: three times in the orchestrator's session, no line of its own in the log). *Cause:* the server dies without a word (killed); nothing started it again until a session spent a tool call on it. *Guard:* `test:tests/test_bw1_board_up.py::BoardUp`.
+- **board-store:** test_I5 of the CL16 suite fails about 1 run in 3: the two resumes differ by one line. *Cause:* resume prints wall-clock ages (quiet N min, Nd Nh old); two reads seconds apart straddle a minute. *Guard:* `test:tests/test_cl16_board_in_git.py::Board.test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree`.
+- **board-ui:** a page change looks fine on desktop and breaks on the phone. *Cause:* no phone-width run. *Guard:* `kit/board/test_page_ux.js`.
+- **install-config:** a present .claude/hooks/kit/ under cli agy misses kit_board_guard, kit_board_up, kit_brief_guard, kit_queue_stop when install runs from a shallow kit clone. *Cause:* HOOKS_BASELINE (911718f) is not in a shallow clone, so new_since_install could not tell those hooks were new. *Guard:* `test:tests/test_install_present_runtimes.py::Cases`.
+- **install-config:** tests/test_install_present_runtimes.py red after a new kit hook lands. *Cause:* a new hook adds settings.json lines: the test's line count (now 24) and its wired-hooks list must name it (IG1's kit_intent_gate.py was missed). *Guard:* `test:tests/test_install_present_runtimes.py::PresentRuntimes`.
+- **landing:** a switch changed in one function while texts, defaults and hooks keep stating or feeding the old behaviour (the review default 'all' in code, 'milestone' in install and guides; a guard refusing --no-verify for a hook that refuses nothing). *Cause:* each place restated the mode or its default instead of asking one function; no test reached every mode. *Guard:* `test:tests/test_sw1_switches.py`.
+- **map:** a map that cites line numbers is wrong a commit later. *Cause:* a committed render: lines move, the file conflicts on every commit. *Guard:* none now (was `test:tests/test_map6_modules.py::ModulesTest.test_I1_lines_moved_every_module_stays_green`, deleted).
+- **map:** a module names a function that was renamed. *Cause:* the module was not updated in the commit that renamed it. *Guard:* none now (was `test:tests/test_map6_modules.py::ModulesTest.test_I2_rename_fails_that_module_only`, deleted).
+- **memory:** R16, R17, R18 turned two suites red on main the moment he said them. *Cause:* the ledger write took an owner rule with enforced_by: open. *Guard:* `test:tests/test_dy1_growing_data.py::LedgerRefuses`.
+- **orchestrator:** trains flagged "several goals / close it" for days and never closed; the full resume grew past 50 KB of finished steps; then (first LR1) 12 of 16 trains closed with steps still open. *Cause:* closing was manual (`kit.py trains close`) and resume printed each train's finished steps. *Guard:* `test:tests/test_lr1_lean_resume.py`.
+- **orchestrator:** the live board's resume passed LR1's 20,000-byte bar again (23,561) with no code change: the board grew to 13 stalled steps. *Cause:* each stalled step repeated its checkpoint and the web relaunch caveat, each train the history advice, and the queue repeated running and held steps; then (21,527, RED-LR1-3) nothing bounded the number of trains or a train's open steps: now capped, guard test:tests/test_red_lr1_lean_resume_3.py. *Guard:* `test:tests/test_lr1_lean_resume.py::test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar`.
+- **orchestrator:** every step that names kit.py waits behind every other, or a step named on `*.py` shared ground runs alone for any Python file. *Cause:* a whole file most steps name (the hub) counted as a module clash, or a shared glob matched by its basename `*.py`. *Guard:* `test:tests/test_qu1_queue_map.py::QueueMap.test_stress_I2_a_short_english_word_is_not_an_anchor`.
+- **orchestrator:** resume passed LR1's bar a third time as the board grew (26,320 bytes on 2026-12-04). *Cause:* each red-on-main step trimmed lines by hand; nothing in resume adjusted to the board's size. *Guard:* none now (was `test:tests/test_dy1_growing_data.py::ResumeFits`, removed by P3.2 `4a721351d`: resume's brief is the baton, ≤ 3,000 bytes).
+- **part-lifecycle:** a check that passes whatever the code does. *Cause:* done applied no break: a check that cannot fail proves nothing. *Guard:* none now (was `test:tests/test_intent_run.py`, deleted).
+- **test-runner:** a suite that forces a platform with KIT_CLI is red on the trunk run (a Claude Code web session) and green on a bare machine. *Cause:* _runtime_label reads CLAUDE_CODE_REMOTE and CLAUDECODE before KIT_CLI, so the host's own markers win. *Guard:* `test:tests/test_resume_attached_boards.py::SuiteIsHermeticOnAnyHost.test_stress_I1_agy_line_with_every_other_runtime_marker_set`.
+
+## Do not believe
+
+- **artifact-board:** "kit.py artifact pull / reconcile keeps the Artifact in sync". *Why not:* CL91 removed the sync layer: plain filtered ArtifactData reads and one pinned update per post.
+- **git-merge:** ".board/map-added.json merges through the kit-append driver". *Why not:* MAP6 removed map-added.json and its driver: each domain is its own module file, two modules merge as two files.
+- **map:** "BOARD-CARTE.md is the board's map, read whole in one turn". *Why not:* MAP6 removed it (line numbers went stale, regenerated whole, a conflict on every commit): `kit.py map` renders the modules on demand.
+- **map:** "kit.py map flow --ask or --flows finds the right flow for a question". *Why not:* MAP2V: bag-of-words over function names started at the wrong flow on most tasks; MAP6 removed it.
+- **part-lifecycle:** "a part may write its result in docs/<STEP>.md". *Why not:* the result lives in its post body (K9); done refuses a body made of section embeds.

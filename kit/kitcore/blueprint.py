@@ -140,6 +140,9 @@ def format_line(row):
     return " ".join(parts)
 
 
+NOTES_REL = ".board/carte-notes.md"
+
+
 def carte(root=None, dirs=None, include_external=False):
     """Generate the one-line-per-module index (no line cap).
 
@@ -154,6 +157,10 @@ def carte(root=None, dirs=None, include_external=False):
         ext = map_scan.scan_external(r)
         if ext.get("summary"):
             lines.append("# " + ext["summary"])
+    notes = os.path.join(r, NOTES_REL)   # P3.3c: what no docstring says (traps, claims not to believe), kept by hand
+    if os.path.isfile(notes):
+        with open(notes, encoding="utf-8") as fh:
+            lines += ["", fh.read().rstrip("\n")]
     return "\n".join(lines) + ("\n" if lines else "")
 
 
