@@ -701,6 +701,8 @@
       }
     }
     /* Collaboration assignee & working-on controls (auto-hidden when 0 collaborators) */
+    var bar = sheet.querySelector(".p-actions, .bar") || sheet.firstElementChild;
+    var barRow = (bar && bar.querySelector(".row")) || bar;
     syncPostCollabControls(sheet, postId, barRow);
     renderPostArtifacts(sheet, postId);
     renderPostExtBadges(sheet, postId);

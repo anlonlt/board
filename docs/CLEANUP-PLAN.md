@@ -213,11 +213,11 @@ Kind: move | change
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
-| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done (2026-12-07, to verify) |
+| P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 3 open points below) |
 | P3.4 | The rest of `kit.py` → modules; `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | todo |
-| P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done (2026-12-07, to verify) |
+| P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
@@ -1031,6 +1031,23 @@ list gets each deleted file, so consumers lose them on `--update`.
   - Wired `scripts/step0_scan.py` (`_load_map_scan`) to import `kitcore.map_scan`, added `tests/test_step0_scan_imports.py` (TS/Next.js/Zod fixture + `kit.py carte`), updated `kit/templates/part.md` and `install.py`, shrunk `test_boundaries.py` B1 allowlist, re-pointed ledger `O86`, and deleted `scripts/kit_map.py`, `scripts/map_modules.py`, `scripts/map_ab*`, `.board/map/modules/*.json`, `check_map`/`check_reach`/`reach_map` from `scripts/kit.py` (-620 lines, `done_checks` -2), and the retired map test suites.
   - Verified locally: `test_step0_scan_imports` (2/2), `test_step0_architecture` (2/2), `test_templates_render` (6/6), `test_rules_kept` (1/1), `test_boundaries` (8/8), `test_platform_matrix` (14/14), `test_qu1_queue_map` (14/14), `test_cl89_redo` (11/11), `test_nl1_no_loops` (16/16), and `kit.py ledger check` (33 entries, 0 errors) all pass.
 
+- **Verified (2026-12-08, Claude Code, `web`):** `kit.py carte` prints 29 lines (kitcore 11, board 9, hooks 9);
+  `kit.py map` is gone; `ledger check` 33 entries, 0 errors; `done_checks` 18 → 16, every count went down. 68 of the
+  74 moved functions are byte-identical. Fixed in the verify commit:
+  - `tests/test_cn1_canary.py` still imported the deleted `map_ab`: its two `map_ab` classes (`TestI3MapAB`,
+    `TestI7RealKey`) are deleted with it; the canary itself (`scripts/canary.py`) stays. 19/19 pass.
+  - `CONFIRM_DAYS` lost its `signal:` comment in the move, and `tests/ms1_timeouts_baseline.json` still named
+    `kit_map.py` (6) and `map_modules.py` (1): the comment is back and the one moved git timeout is counted under
+    `kit/kitcore/_map_code.py`. That removes P3.3's 2 new `limits_audit` refusals.
+  - **Open, for the owner (behaviour the plan did not list):**
+    1. `run_other_readers` no longer runs the M4 readers (Power BI, documents, folder) and `_text_of` no longer reads
+       `.docx`: consumer scans lose them. Restore them in `map_scan`, or retire M4 in a line here.
+    2. `load_added` exists twice (`map_scan`, `_map_code`) and now reads `.board/map-added.json`, which MAP6 retired.
+    3. The generated `workflow.md` (`_map_render.py`) still tells the reader to run `kit.py map --check-external`;
+       no command runs `check_external` any more.
+  - **Red before P3.3, not by it:** `test_ms1_measured_limits` I8 refuses 24 limits that Phase 1–2 moved without a
+    `measured:`/`signal:` source or without moving their baseline row (`kitcore/common.py`, `state.py`, `hooks/*`).
+
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
   - `sessions.py`: whoami, claims, liveness, launcher.
@@ -1076,6 +1093,12 @@ list gets each deleted file, so consumers lose them on `--update`.
   - Updated board UI screen words in `kit/board/board.template.html` and regenerated `kit/board/strings.en.json` (mirrored to `.kit/strings.en.json`): columns `To do` / `Waiting for you` / `Updates` / `Done` (keys `todo`/`question`/`info`/`done` kept), `Goals` / `All goals` / `Only the goals still moving` (view key `trains` kept), `Main AI` / `Ask the Main AI` / `Main AI changes` / `Main AI (quality check)` (`_orchestrator` / `orchestrator` / `review` keys kept), `Approve` / `Approved` (`like` key and protocol literals kept), `task` / `remote helper`.
   - Added Glossary CLI aliases in `scripts/kit.py` (mirrored to `.kit/kit.py`): `job` (`step`), `track` (`train`), `tracks` (`trains`), `item` (`sub`), `blueprint` (`carte`), `playbook` (`ledger`), `inspect` (`review`), `inspected` (`reviewed`), `backup` (`save`), keeping all existing commands working unchanged and zero wire-key changes.
   - Added `tests/test_glossary_p37.py` and updated `kit/board/test_strings.py`, `test_page_layout.js`, `test_page_ux.js` for the renamed labels.
+
+- **Verified (2026-12-08, Claude Code, `web`):** no key of `strings.en.json` removed or added, `kit/board` and `.kit`
+  copies identical; `glossary_p37`, `test_strings`, `board_local`, `kit_cards`, `page_layout`, `page_speed`,
+  `templates_render` pass. `page_ux` and `page_body` failed on `ReferenceError: barRow is not defined` in `shim.js`:
+  V1b-1 (`ce4cc0bb`) deleted the declaration and kept its use, so every post open threw. The two lines are back
+  (verify commit); both suites pass.
 
 ### Phase 4: memory, scripts, consumers
 

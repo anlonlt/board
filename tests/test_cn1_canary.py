@@ -17,7 +17,6 @@ try:
 except ImportError:  # the work undone (breaks): each test then fails on its own, by name
     canary = None
 import guard as kit_guard  # noqa: E402
-import map_ab  # noqa: E402
 import run_all_tests  # noqa: E402
 
 
@@ -104,83 +103,6 @@ class TestI2SoundAndThreshold(unittest.TestCase):
         with self.assertRaises(canary.Stopped):
             canary.run_batch(items(6), run_item, kind=lambda i: i["kind"], out=None, max_bad=1)
         self.assertEqual(ran, ["a0", "b0", "a1"])
-
-
-class TestI3MapAB(unittest.TestCase):
-    def setUp(self):
-        self.d = tempfile.mkdtemp(prefix="cn1_ab_")
-        self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
-        self._wd = map_ab.workdir_for
-        map_ab.workdir_for = lambda arm, src=ROOT: tempfile.mkdtemp(prefix="cn1_wd_")
-        self.addCleanup(setattr, map_ab, "workdir_for", self._wd)
-
-    def fake(self, error_for=None, touched_for=None, calls=None):
-        def run(prompt, cwd, model, max_turns, timeout):
-            arm = "nomap" if "Do not look for or build a map" in prompt else "map"
-            if calls is not None:
-                calls.append(arm)
-            return {"answer": "ANSWER: x", "tokens": 1, "tool_calls": 1, "seconds": 1.0, "cost_usd": 0.0,
-                    "error": "is_error" if error_for == arm else None,
-                    "touched": ['{"file_path": ".board/map/overview.md"}'] if touched_for == arm else []}
-        return run
-
-    def test_I3_one_trial_per_arm_first_and_stopped_there(self):
-        map_ab.plan(self.d, seed=7)
-        calls = []
-        with self.assertRaisesRegex(map_ab.Aborted, "STOPPED at the canary"):
-            map_ab.run(self.d, runner=self.fake(error_for="nomap", calls=calls))
-        self.assertEqual(sorted(calls), ["map", "nomap"])
-        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 2)
-
-    def test_stress_I3_whatever_the_seed_and_a_resumed_run_counts_no_trial_twice(self):
-        for seed in range(6):
-            d = os.path.join(self.d, str(seed))
-            map_ab.plan(d, seed=seed)
-            calls = []
-            with self.assertRaises(map_ab.Aborted):
-                map_ab.run(d, runner=self.fake(touched_for="nomap", calls=calls))
-            self.assertEqual(sorted(calls), ["map", "nomap"], seed)   # never two trials of the same arm first
-            # resumed with a sound runner: the sound canary stays done, the flagged one is redone, the other ten run
-            calls = []
-            map_ab.run(d, runner=self.fake(calls=calls))
-            self.assertEqual(len(calls), 11, seed)
-            self.assertEqual(len(os.listdir(os.path.join(d, "answers"))), 12)
-            self.assertEqual(self.bad_answers(d), [], seed)
-
-    def bad_answers(self, d):
-        log = _load(os.path.join(d, "runlog.json"))
-        bad = []
-        for f in sorted(os.listdir(os.path.join(d, "answers"))):
-            a, t = _load(os.path.join(d, "answers", f)), f[:-5]
-            if a.get("error") or (log.get(t) or {}).get("contaminated"):
-                bad.append(t)
-        return bad
-
-    def test_I3_a_rerun_after_a_canary_stop_redoes_the_failed_canaries(self):
-        # CN1 review, miss 1: the stop says "fix it, run again"; the rerun must not keep the canaries' broken answers
-        self.assertTrue(os.path.exists(os.path.join(ROOT, "scripts", "map_ab_key.json")))   # the real key
-        map_ab.plan(self.d, seed=8)
-        with self.assertRaises(map_ab.Aborted):
-            map_ab.run(self.d, runner=self.fake(error_for="nomap"))
-        calls = []
-        map_ab.run(self.d, runner=self.fake(calls=calls))
-        self.assertEqual(len(calls), 11)                              # the errored canary again, then the ten
-        self.assertEqual(self.bad_answers(self.d), [])
-        self.assertEqual(len(os.listdir(os.path.join(self.d, "answers"))), 12)
-
-    def test_stress_I3_a_rerun_redoes_errored_and_flagged_trials_never_sound_ones(self):
-        map_ab.plan(self.d, seed=3)
-        calls = []
-        with self.assertRaises(map_ab.Aborted):                      # every call errs: both canaries are bad
-            map_ab.run(self.d, runner=self.fake(error_for="map", touched_for="nomap", calls=calls))
-        self.assertEqual(len(calls), 2)
-        calls = []
-        map_ab.run(self.d, runner=self.fake(calls=calls))
-        self.assertEqual(len(calls), 12)                              # both redone, nothing counted as done
-        self.assertEqual(self.bad_answers(self.d), [])
-        calls = []
-        map_ab.run(self.d, runner=self.fake(calls=calls))            # a third run: all sound, nothing redone
-        self.assertEqual(calls, [])
 
 
 class TestI4TestRunner(unittest.TestCase):
@@ -367,52 +289,6 @@ class TestI5Guard(unittest.TestCase):
         self.assertIsNone(kit_guard.burst_refusal("old", d, now=0.0))
         self.assertIn("without the canary", "".join(
             str(kit_guard.burst_refusal("old", d, now=10000.0 + k) or "") for k in range(4)))
-
-
-class TestI7RealKey(unittest.TestCase):
-    def test_I7_this_repo_s_map_ab_key_with_a_broken_runner_stops_after_one_trial_per_arm(self):
-        d = tempfile.mkdtemp(prefix="cn1_real_")
-        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
-        wd = map_ab.workdir_for
-        map_ab.workdir_for = lambda arm, src=ROOT: tempfile.mkdtemp(prefix="cn1_wd_")
-        self.addCleanup(setattr, map_ab, "workdir_for", wd)
-        map_ab.plan(d, key_path=map_ab.DEFAULT_KEY, seed=8)
-        total = len(_load(os.path.join(d, "plan.json"))["trials"])
-        n = []
-
-        def broken(prompt, cwd, model, max_turns, timeout):        # run 8's fault: every session errs
-            n.append(1)
-            return {"answer": "", "tokens": 0, "tool_calls": 0, "seconds": 0.1, "cost_usd": 0.0,
-                    "error": "error_max_turns", "touched": []}
-        with self.assertRaises(map_ab.Aborted):
-            with redirect_stdout(io.StringIO()):
-                map_ab.run(d, runner=broken)
-        self.assertEqual(len(n), 2)
-        self.assertGreaterEqual(total, 12)                          # 2 spent instead of the whole plan
-
-    def test_stress_I7_a_resumed_real_plan_whose_one_arm_breaks_late_still_stops_at_its_canary(self):
-        d = tempfile.mkdtemp(prefix="cn1_real_")
-        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
-        wd = map_ab.workdir_for
-        map_ab.workdir_for = lambda arm, src=ROOT: tempfile.mkdtemp(prefix="cn1_wd_")
-        self.addCleanup(setattr, map_ab, "workdir_for", wd)
-        map_ab.plan(d, key_path=map_ab.DEFAULT_KEY, seed=3)
-        first_q = _load(os.path.join(d, "plan.json"))["trials"][0]["question"]
-        n = []
-
-        def run(err_arm):
-            def r(prompt, cwd, model, max_turns, timeout):
-                arm = "nomap" if "Do not look for or build a map" in prompt else "map"
-                n.append(arm)
-                return {"answer": "ANSWER: x", "tokens": 1, "tool_calls": 1, "seconds": 0.1, "cost_usd": 0.0,
-                        "error": "is_error" if arm == err_arm else None, "touched": []}
-            return r
-        with redirect_stdout(io.StringIO()):
-            map_ab.run(d, runner=run(None), only={first_q})         # one question done, both arms sound
-            n.clear()
-            with self.assertRaisesRegex(map_ab.Aborted, "STOPPED at the canary"):
-                map_ab.run(d, runner=run("nomap"))                  # the no-map arm breaks now
-        self.assertEqual(sorted(n), ["map", "nomap"])               # the resumed run proves itself again first
 
 
 class TestKitBatchCommand(unittest.TestCase):

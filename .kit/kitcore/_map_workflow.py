@@ -8,6 +8,8 @@ import shutil
 from kitcore._map_code import CODE_EXT, _file_sha, _git, _is_test, _read, _sanitize_url, list_all, load_added
 
 ADDED_REL = ".board/map-added.json"
+# signal: a module's anchors are checked live at every `map --check` and done; CONFIRM_DAYS 14 only lists an entry no
+# step has confirmed in two weeks of steps
 CONFIRM_DAYS = 14
 CHECK_KINDS = ("contains", "exists", "run", "probe")
 EXTERNAL_KINDS = ("runner", "external-cli", "browser-profile", "git-remote", "external-service", "external-datasource",
