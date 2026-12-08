@@ -51,7 +51,7 @@ class Bug1StaleCopyLocalMode(unittest.TestCase):
             cfg_path = p / ".kit" / "config.json"
             cfg_path.write_text(json.dumps(cfg))
             env = {k: v for k, v in os.environ.items()
-                   if k not in ("CLAUDE_CODE_REMOTE", "KIT_ARTIFACT_URL", "KIT_STALE_OK", "KIT_ARTIFACT_DIR")}
+                   if k not in ("CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_ARTIFACT_URL", "KIT_STALE_OK", "KIT_ARTIFACT_DIR")}
             env["KIT_ARTIFACT_DIR"] = str(p / ".kit" / "run" / "artifact")
             # Local mode without CLAUDE_CODE_REMOTE passes the gate (not exit 3 STALE)
             r = subprocess.run(

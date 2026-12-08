@@ -122,6 +122,13 @@ class Mirror:
         return self.store.batch_ops([{"op": "set", "collection": coll, "doc_id": did, "data": data}])
 
 
+
+def LATER():
+    """A card newer than the server's own rebuild, which stamps the real now: a fixed date stops being newer once the
+    calendar passes it (these read 2026-12-05)."""
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -157,7 +164,7 @@ class TestReceiveDerivedCards(Base):
     def test_I2_posts_and_a_newer_card_in_one_receive_never_409(self):
         self.seed_with_cards()
         self.assertEqual(self.m.receive()["status"], "received")
-        newer = card("2026-12-05T08:00:00Z", rows=ROWS + [dict(ROWS[0], key="B", name="Green main")])
+        newer = card(LATER(), rows=ROWS + [dict(ROWS[0], key="B", name="Green main")])
         self.m.commit({"posts/a-new-step": post("a-new-step", at="2026-12-05T07:00:00Z"), "posts/_dashboard": newer})
         res = self.m.receive()
         self.assertEqual(res["status"], "received")
@@ -167,8 +174,8 @@ class TestReceiveDerivedCards(Base):
     def test_stress_I2_card_sorted_before_many_post_writes_still_lands_and_never_409(self):
         self.seed_with_cards()
         self.m.receive()
-        newer_d = card("2026-12-05T08:00:00Z", rows=ROWS + [dict(ROWS[0], key="C", name="Reviews")])
-        newer_t = card("2026-12-05T08:00:00Z", rows=ROWS, title="Trains, newer")
+        newer_d = card(LATER(), rows=ROWS + [dict(ROWS[0], key="C", name="Reviews")])
+        newer_t = card(LATER(), rows=ROWS, title="Trains, newer")
         docs = {"posts/b%02d" % i: post("b%02d" % i, at="2026-12-05T07:%02d:00Z" % i) for i in range(15)}
         docs.update({"posts/_dashboard": newer_d, "posts/_trains": newer_t})
         self.m.commit(docs)

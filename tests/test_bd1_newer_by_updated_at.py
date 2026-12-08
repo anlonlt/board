@@ -275,6 +275,17 @@ class Boards(unittest.TestCase):
         if r.returncode:
             self.skipTest("this repo's board-mirror is not here")
         live = json.loads(r.stdout)
+        if live.get("status") != "in progress":
+            # the incident's qu1 (in progress, launched) from the git copy's history: the live post has moved on since
+            # (complete), and the replay is of that day, not of whatever the board holds now
+            log = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H", ref, "--", "board/posts/%s.json" % QU1],
+                                 capture_output=True, text=True).stdout.split()
+            for sha in log:
+                old = subprocess.run(["git", "-C", str(ROOT), "show", "%s:board/posts/%s.json" % (sha, QU1)],
+                                     capture_output=True, text=True)
+                if old.returncode == 0 and json.loads(old.stdout).get("status") == "in progress":
+                    live = json.loads(old.stdout)
+                    break
         return live, self.stale_of(live)
 
     def stale_of(self, live):
