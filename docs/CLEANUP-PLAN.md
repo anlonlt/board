@@ -217,7 +217,7 @@ Kind: move | change
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` left to P3.4b, below) |
-| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (5 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
+| P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | in progress (10 of 23 pieces; git wrappers and capability `rule()` calls done; to verify by Antigravity) |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
@@ -1425,6 +1425,41 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     53/26/707, `steps` 85/40/759, `resume` 9/106/870, `cli` 0/189/874 (last). Suggested next: `form`, `step_new`,
     `resume_delta`, `memory`. The 16 name-keyed `_rule()` calls still wait on the owner (new capability axes).
   - **Found, not fixed:** `scripts/kit_mutations.py` reads `scripts/kit.py` alone (broken before; P4.2 deletes it).
+- **Delivered, third run (2026-12-08, Claude Code, web): pieces 6-10, 10 of 23 now real modules.**
+  - **`62084fa0f`, piece 6: `kitpy_form.py` → `kitcore/form.py`.** A default `root=ROOT` runs at import, before kit
+    registers K: `convert.py` makes it `None`, resolved at the call (piece 5's `goal_tests(root=K("ROOT"))` loaded a
+    second whole `.kit/kit.py` at import; fixed). New `rek.py`: an existing kitcore module's `K("x")` of a moved name
+    becomes `_<module>.x` (`_done.py`, which `landing` imports, gets a call-time `_<module>()`). `ledger.py` read only
+    `kitpy_*.py` and `cli.py` for kit's commands (74 → 73 at this piece): it reads every module in `FROM_PIECES`, and
+    `test_ledger_kit_cmds` checks every command in `kit.source_text()` is found. `conftest` reads the modules from
+    `FROM_PIECES`.
+  - **`0c8bb3e1c`, piece 7: `kitpy_step_new.py` → `kitcore/step_new.py`.** B1, B3, and B4 through the new
+    `board_store.WRITE_TOOL` (the tool named in printed instructions) and `repo_collection()`. `conftest` gives the
+    hook registries back after each test too: a test that loads its own kit copy (`test_launch`'s `kit_in`) left K
+    reading that copy in the file's later tests (lw1 under pytest).
+  - **`4e0769bdf`, piece 8: `kitpy_resume_delta.py` → `kitcore/resume_delta.py`.** New `tests/kithome.py`
+    (`home(kit, name)`, the module a name lives in) for tests that patch names held in a list or dict, which no token
+    rewrite sees. cu1's R18 bar follows a dotted name.
+  - **`6640cc512`, piece 9: `kitpy_memory.py` → `kitcore/memory.py`; `__file__` is kit.py's again.** In a piece,
+    `__file__` was kit.py's; in a module it is `kitcore/<m>.py`. memory's ledger lookup found none (memory_checks red),
+    resume_delta's test guard "a test run never reads the real repo's ledger" compared with `<repo>/kit/` (since piece
+    8), doctor's `forks.py` lookup (since piece 2): all read `K("__file__")`. `test_kit_pieces` checks no former piece
+    reads `__file__`; `convert.py` rewrites it.
+  - **`0e73f6fe9` fix: `real_project_areas` reads `kit/kitcore/`'s diff** (since P3.4 a function named for an area
+    there owed no real-project run). New `tests/test_real_project_areas.py`.
+  - **`415fea8a4`, piece 10: `kitpy_launch.py` → `kitcore/launch.py`.** kit.py's own hook registration read
+    `_step_needs_review`, now launch's (NameError at review's call): `convert.py` rewrites kit.py's own reads, and
+    `test_kit_pieces` checks every name kit.py reads is in its namespace. `convert.py` edits as bytes (ast's columns
+    are UTF-8 bytes) and stops on a `K()` at import.
+  - Each piece: every touched test file plus the suites around it, run one file at a time on the change and on a
+    clean worktree of the parent: nothing new red. Ledger 33 entries, 0 errors, 74 commands; done checks 11, status
+    functions 14, hook rows 16; limits audit 27 refusals (the baseline's key follows each piece).
+  - **What remains, 13 pieces** (census: test patches through `kit`): `resume` 9, `redo` 15, `sessions` 17,
+    `config_sync` 22, `compact` 22, `board_facts` 23, `artifact` 24, `index` 29, `guide` 29, `board_git` 42,
+    `posts` 53, `steps` 85, `cli` last. The per-piece routine: `convert.py`, `rek.py`, `retest.py`, then by hand
+    what a string, a list, a dict or `patch.multiple` holds (`kithome.home`), the boundaries (B1 `common.git`, B3
+    `state.parse_status(...).raw`, B4 `board_store`), the baseline key, `mirror.sh`. The 16 name-keyed `_rule()` calls
+    still wait on the owner.
 
 #### P3.5 Four base templates (parallel-safe after P1.2; touches only `kit/templates/`, `kit/*/**.template.md` and `install.py`'s template section)
 - `kit/templates/{orchestrator,part,clerk,consultant}.md`, with capability blocks:
