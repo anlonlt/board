@@ -19,6 +19,7 @@ from kitcore._map_workflow import (
     ADDED_REL, CHECK_KINDS, CONFIRM_DAYS, EXTERNAL_KINDS,
     _contains_secret_value, _expand_home, _sanitize_url, scan_external,
 )
+from kitcore import carte_entries
 from kitcore._map_readers import docx_text, documents_reader, folder_reader, powerbi_reader
 from kitcore._map_render import (
     _card_name, _schema_fields, _write, area_card, joins_md, overview_md,
@@ -56,12 +57,12 @@ def unchecked(added):
 
 
 def validate_added(added):
-    """Validate .board/map-added.json entries: every thing/link needs a check (M3/M9 rule) and zero literal secrets."""
+    """Validate the entries parts added (workflow.md's added sources, P3.3c): every thing/link needs a check (M3/M9 rule) and zero literal secrets."""
     errs = []
     if added.get("error"):
         errs.append(added["error"])
     for name in unchecked(added):
-        errs.append("%s is on the map with no check: give it one in %s (contains, exists, run, or probe for a browser)" % (name, ADDED_REL))
+        errs.append("%s is on the map with no check: give it one in %s (contains, exists, run, or probe for a browser)" % (name, "workflow.md's " + carte_entries.SECTION[3:]))
     for e in added.get("things", []) + added.get("links", []):
         sec = _contains_secret_value(e, _entry_name(e))
         if sec:
@@ -122,7 +123,7 @@ def _run_single_check(root, c, cache=None, home_dir=None, timeout=10):
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs (an external check is one probe)
 def check_external(root, out=None, config_path=None, home_dir=None, network=True, timeout=10):
-    """Run every external workflow check (discovered + .board/map-added.json) and return a structured report."""
+    """Run every external workflow check (discovered + workflow.md's added sources) and return a structured report."""
     root = os.path.abspath(root)
     home = os.path.abspath(home_dir or os.path.expanduser("~"))
     cfg = load_config(root, config_path)
@@ -132,7 +133,7 @@ def check_external(root, out=None, config_path=None, home_dir=None, network=True
         if out_abs.startswith(root + os.sep):
             out_rel = os.path.relpath(out_abs, root).replace("\\", "/")
     ext = scan_external(root, all_files=list_all(root, out_rel), cfg=cfg, home_dir=home)
-    added = load_added(root)
+    added = carte_entries.load(root)
     errors = validate_added(added)
     by_id = {t["id"]: t for t in ext["things"]}
     for t in added.get("things", []):
@@ -782,7 +783,7 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
                              "areas": sorted({areas_index[p] for p in fs}), "card": "areas/feature-%s.md" % _card_name(w)})
         things.append({"id": "feature:" + w, "kind": "feature", "files": fs})
 
-    added = load_added(root)   # M3/M9: what parts added by hand, each with its check
+    added = carte_entries.load(root)   # M3/M9: what parts added by hand (workflow.md, P3.3c), each with its check
     days = _confirm_days(root, config_path)
     existing_ids = {t.get("id") for t in things}
     for t in added["things"]:

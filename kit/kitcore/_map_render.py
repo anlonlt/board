@@ -160,7 +160,11 @@ def write_workflow_md(root, memory_dir=None, external_data=None, home_dir=None, 
     if external_data is None:
         external_data = scan_external(root, home_dir=home_dir)
     path = os.path.join(memory_dir, "workflow.md")
-    existing = None if force else (_read(path) if os.path.isfile(path) else None)
+    existing = _read(path) if os.path.isfile(path) else None
+    if force and existing:   # P3.3c: force rewrites the page, but the entries parts added stay (kit.py carte add)
+        from kitcore import carte_entries
+        span = carte_entries._section_span(existing)
+        existing = existing[span[0]:span[1]] if span else None
     text = render_workflow_md(os.path.basename(root.rstrip(os.sep)) or "project", external_data, existing_text=existing)
     os.makedirs(memory_dir, exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:

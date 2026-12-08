@@ -1,5 +1,6 @@
 """kitcore.memory: the memory's review and conflicts, lessons kept and replaced, real-project areas, principles per role, the design check and the routing of the ledger."""
 import glob
+import json
 import os
 import re
 import sys
@@ -463,8 +464,39 @@ def principles_for(role, train=None):
     return out
 
 
+def _carte_entry_cmd(a):
+    """P3.3c: `kit.py carte add|confirm`: what the scan cannot see goes into workflow.md with its check (M3/M9/MAP5)."""
+    from kitcore import carte_entries
+    root = os.path.abspath(a.root or K("ROOT"))
+    try:
+        if a.action == "confirm":
+            tid = a.id_ or a.id
+            if not tid:
+                raise ValueError("carte confirm needs the entry's id")
+            carte_entries.confirm(root, tid, a.date, a.probe)
+            print("confirmed %s on %s in %s" % (tid, (a.date or "today"), carte_entries.workflow_rel(root)))
+            return 0
+        tid = a.id or a.id_
+        if not tid:
+            raise ValueError("carte add needs --id")
+        try:
+            check = json.loads(a.check) if a.check else {}
+            links = [json.loads(x) for x in a.link]
+        except ValueError as e:
+            raise ValueError("--check and --link take JSON (%s)" % e)
+        thing = {"id": tid, "kind": a.kind, "name": a.name or tid, "check": check}
+        carte_entries.add(root, thing, links)
+        print("added %s to %s" % (tid, carte_entries.workflow_rel(root)))
+        return 0
+    except ValueError as e:
+        print("refused: %s" % e)
+        return 1
+
+
 def _carte_cmd(a):
     """P3.3: `kit.py carte`: one-line-per-module index via kitcore.blueprint (replaces kit.py map)."""
+    if getattr(a, "action", None):
+        return _carte_entry_cmd(a)
     from kitcore import blueprint
     out = blueprint.carte(root=a.root or K("ROOT"), include_external=getattr(a, "external", False))
     if out:

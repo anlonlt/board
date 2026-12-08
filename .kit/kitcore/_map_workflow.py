@@ -867,8 +867,9 @@ def scan_external(root, all_files=None, cfg=None, home_dir=None):
             for f in fs[:2]:
                 add_link("file:" + f, "secrets:env", "reads-secret", file=f, evidence=k)
 
-    # Apply any confirmed probe dates / added external entries from .board/map-added.json
-    added = load_added(root)
+    # Apply the confirmed probe dates parts recorded (kit.py carte confirm, in workflow.md's added sources: P3.3c)
+    from kitcore import carte_entries
+    added = carte_entries.load(root)
     added_by_id = {t["id"]: t for t in added.get("things", []) if t.get("id")}
     for t in things:
         ov = added_by_id.get(t["id"])
