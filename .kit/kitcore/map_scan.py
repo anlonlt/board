@@ -528,7 +528,15 @@ def build(root, out=None, config_path=None, run_gens=True, home_dir=None):
             t = res.resolve(p, imp["from"], f["lang"])
             if not t or t == p:
                 continue
-            for real in _through_barrel(facts, res, t, imp["names"]) if f["lang"] == "ts" else [t]:
+            if f["lang"] == "ts":
+                reals = _through_barrel(facts, res, t, imp["names"])
+            elif t.endswith("__init__.py") and imp["names"]:   # P3.3d: `from pkg import mod` reaches the module
+                subs = [os.path.dirname(t) + "/" + n + ".py" for n in imp["names"]]
+                reals = [x for x in subs if x in facts]
+                reals += [t] if len(reals) < len(subs) else []
+            else:
+                reals = [t]
+            for real in reals:
                 if real != p and real not in imports_of[p]:
                     imports_of[p].add(real); imported_by[real].add(p)
                     link("file:" + p, "file:" + real, "imports", p, imp["from"], imp["line"])

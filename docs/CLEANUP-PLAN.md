@@ -230,7 +230,7 @@ Kind: move | change
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | todo |
+| P3.3d | `carte flow`: find the leak, with memory's joints, in every project (audit 2, #18) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
@@ -1458,6 +1458,22 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   leak; `--to` gives the path; `--memory` shows a ledger joint on a passed file; a TS fixture walks the scanner's
   links; the kit's own carte walks from `done` without error.
 - **Not restored:** the old `.board/map/` files and `map-added.json`; the walk reads carte only.
+- **Delivered (2026-12-08, Claude Code):**
+  - `kit/kitcore/carte_flow.py` (423 lines): `graph` (the scanner's things and links, built into a temporary folder,
+    plus `carte_entries`' things as is-there links and their links), `resolve_start`, `nearest`, `_bfs`, `_path_to`,
+    `flow`, and MAP2's memory (`build_memory`, `memory_for`, `render_memory`) reading the ledger through
+    `kit/ledger.py`'s `parse_ledger`, with the board's steps as BUILT joints when a board is here. Checks run through
+    `map_scan._run_single_check`, as `done` check 6 runs them; a `probe` shows its last confirmation, never runs.
+  - `kit.py carte flow <point> [--to] [--depth] [--memory] [--no-run] [--json]` (`cli.py`, `memory._carte_flow_cmd`):
+    exit 1 on a leak, 2 on a point the carte lacks. The part template's step 1a names it; the command index lists it.
+  - The scanner (`map_scan.build`): `from pkg import mod` now links to `pkg/mod.py`, not only `pkg/__init__.py`, so
+    the kit's own walk reaches its modules (from `review.py`, depth 1: 10 links, was 1).
+  - Not ported: the old memory cache file (`.board/map/memory.json`): the walk takes about 4 s on the kit.
+  - Tests: `tests/test_p33d_carte_flow.py` (11; all failed before `carte_flow.py` existed; the package-import case
+    failed with the old scanner): the second link's failing check is the leak; no leak when all hold; the scanner's
+    links; `--to`; a probe not run; nearest names; a ledger joint with `--memory`; a TS project; the kit walks from
+    `_done.py`; the command's exit code. Scoped, each alone, pass: p33d, kit_copies_current, kit_pieces, boundaries,
+    step0_scan_imports, p33c_carte_entries, p33c_carte_notes, templates_render, ledger_kit_cmds.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:

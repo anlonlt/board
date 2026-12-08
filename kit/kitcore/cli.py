@@ -158,9 +158,9 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
     s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
-    s.add_argument("action", nargs="?", choices=["add", "confirm"], default=None,
+    s.add_argument("action", nargs="?", choices=["add", "confirm", "flow"], default=None,
                    help="P3.3c: add (an entry the scan cannot see, with its check and link, into workflow.md) | confirm <id> "
-                   "(the date a browser check was done)")
+                   "(the date a browser check was done) | P3.3d: flow <point> (find the leak: each link's check run from there)")
     s.add_argument("id_", metavar="id", nargs="?", default=None)
     s.add_argument("--root", default=None)
     s.add_argument("--external", action="store_true", help="include external workflow summary on consumer projects")
@@ -170,6 +170,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                    '"check": {...}}; the entry stands at the end left out (repeatable)')
     s.add_argument("--date", default=None, help="confirm: YYYY-MM-DD (default today)")
     s.add_argument("--probe", default=None, help="confirm: the browser check, for an entry that has none yet")
+    s.add_argument("--to", default=None, help="flow: only the path from the point to this thing")
+    s.add_argument("--depth", type=int, default=None, help="flow: hops from the point (default 2; 8 for --to)")
+    s.add_argument("--memory", action="store_true", help="flow: also the ledger's joints on this walk (MAP2)")
+    s.add_argument("--no-run", action="store_true", help="flow: do not run `run` checks (commands)")
+    s.add_argument("--json", action="store_true", help="flow: the walk as JSON")
     s = sp.add_parser("commands", help="the kit's commands: the topics, or those a word finds (`all`)")
     s.add_argument("word", nargs="?", default=None)
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")

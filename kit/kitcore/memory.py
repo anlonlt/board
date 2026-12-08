@@ -493,8 +493,29 @@ def _carte_entry_cmd(a):
         return 1
 
 
+def _carte_flow_cmd(a):
+    """P3.3d: `kit.py carte flow <point>`: the walk, the leak first; exit 1 on a leak, 2 on a point the carte lacks."""
+    from kitcore import carte_flow
+    if not a.id_:
+        print("STOP: a starting point (a thing, a file, a route). `kit.py carte` lists the modules.")
+        return 2
+    posts = None
+    if a.memory:
+        try:
+            from kitcore import steps as _steps
+            posts = [dict(d, id=i) for i, d in (_steps._all_posts() or {}).items()]
+        except Exception:  # noqa: BLE001 - no board here: the ledger's joints alone
+            posts = None
+    res = carte_flow.flow(a.root or K("ROOT"), a.id_, to=a.to, depth=a.depth or 2, run=not a.no_run,
+                          memory=a.memory, posts=posts)
+    print(json.dumps(res, indent=1, ensure_ascii=False, default=list) if a.json else carte_flow.render_flow(res))
+    return 2 if res["unknown"] is not None else (1 if res["leak"] else 0)
+
+
 def _carte_cmd(a):
     """P3.3: `kit.py carte`: one-line-per-module index via kitcore.blueprint (replaces kit.py map)."""
+    if getattr(a, "action", None) == "flow":
+        return _carte_flow_cmd(a)
     if getattr(a, "action", None):
         return _carte_entry_cmd(a)
     from kitcore import blueprint
