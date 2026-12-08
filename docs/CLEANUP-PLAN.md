@@ -198,6 +198,7 @@ Kind: move | change
 | P0.3 | Stop the bleeding (wrong-board writes, auto-RED, wip) | Antigravity | Claude Code | yes | done |
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
 | P0.5 | The plan is checked for silent drops: every retire has a reason, every closed row names its source's Done-when | Claude Code | Antigravity | yes | todo |
+| P0.6 | Every ledger check still tests its rule: each entry's `design_breaks` must make its check fail | Claude Code | Antigravity | yes | todo |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
 | P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
@@ -209,14 +210,19 @@ Kind: move | change
 | P2.2 | `stage_gate.py` + `kit.py audit` | Claude Code | Antigravity | yes | done |
 | P2.3 | `save_on_stop.py` | Antigravity | Claude Code | yes | done |
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
+| P2.4b | LG1's loop kinds back, as notices | Claude Code | Antigravity | yes | todo |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | todo |
+| P3.1d | `done` proves a step's check can fail again (`breaks` run; CL87; F24) | Claude Code | Antigravity | no | todo |
+| P3.1e | SW1/SW2's reach checks at `done` (texts, config defaults, index, matrix) | Claude Code | Antigravity | no | todo |
+| P3.1f | A landed stamp is the step's own work (`git cherry`); every post re-checked once | Claude Code | Antigravity | no | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
+| P3.2d | LS1 and CL66 ported from their unmerged branches | Claude Code | Antigravity | no | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; open points resolved) |
 | P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
 | P3.3c | Parts keep the carte true again: `carte add`/`confirm` on `workflow.md`, the anchored-diff check inside `done` check 6, the 14-day flag, MAP6's modules read | Claude Code | Antigravity | no | done (to verify by Antigravity) |
@@ -231,6 +237,7 @@ Kind: move | change
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
+| P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
@@ -504,6 +511,12 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   post's own "Done when" list, and "retire" cells with no reason.
 - A test on `docs/CLEANUP-PLAN.md`: every "retire" cell names a reason or an owner decision; every appendix row marked
   done names the source's "Done when" items it met (or "none, because …"). It runs with the plan's other checks.
+
+#### P0.6 Every ledger check still tests its rule (audit 2, #13)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). A re-point was checked for existing, not for meaning: F24 and F60 are hollow, D5's first clause was never
+  enforced. A test runs every entry's `design_breaks` and requires its check to fail, then pass again once restored;
+  an entry without `design_breaks` is listed. F60 re-pointed to the guard's length rule; D5's clause enforced or
+  narrowed by the owner.
 
 ### Phase 1: the single-source-of-truth core
 
@@ -910,6 +923,11 @@ list gets each deleted file, so consumers lose them on `--update`.
     `scripts/loop_replay.py` is archived (`scripts/archive/`, brought forward from P4.2); its data files stay.
 - **Verified (2026-12-07, Antigravity, local/agy):** `tests/test_observe.py` 13/13 and `kit/board/test_board_local.py` pass locally; moving board side effects out of `observe.py` into `board_store` stays deferred until `kit.py artifact ack` lands.
 
+#### P2.4b LG1's loop kinds back, as notices (audit 2, #9)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). LG1 caught 43 of 43 real loops with several kinds; P2.4 kept only the exact repeat. Restore the other kinds
+  (cycles, a refused call retried, a trunk chase) inside `observe.py` as one-line notices, measured again on the
+  recorded loops; the part lockout waits on the owner (audit 2, #19).
+
 #### P2.5 `task_sync.py` (a pure mirror; 20 s timeout, typically under 2 s)
 - **Keep from `kit_task_train`:**
   - Part: TaskCreate/TaskUpdate → `kit.py sub …`; agy `update_steps` matching.
@@ -1108,6 +1126,24 @@ list gets each deleted file, so consumers lose them on `--update`.
 - Read the deleted code at `6d5437cd0^` (`70c30c795`, CL9b) for the exact rules; keep what worked, drop only what the
   P3.1a refusal metrics show as noise, and record that reason.
 - **Tests:** one per rule, each failing without it; the ledger entries that named the old checks re-pointed (rule 9).
+
+#### P3.1d `done` proves a step's check can fail again (audit 2, #5)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The form asks for `breaks`; since P3.1a nothing runs it (cl9, cl9b, lg3), nothing detects a test that proves
+  nothing (CL87), and ledger F24 points at a check that only reads the audit's time.
+- Inside an existing `done` check (rule 3): run the step's `breaks` against its check and refuse when the check still
+  passes; CL87's detector of tests that cannot fail, restored from `6d5437cd0^`; F24 re-pointed to it, its own
+  `design_breaks` proving it. Tests fail without each part.
+
+#### P3.1e SW1/SW2's reach checks at `done` (audit 2, #6)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). Deleted in `681f55d00`; P3.3c brought back only the map part. A change must reach: the commands index, the
+  texts (README, AGENTS.md, `docs/`, templates) naming no removed command, `install.py` `DEFAULT_KIT` defaults for
+  every config key read, and the capability matrix. Restored from `681f55d00^` inside an existing check; `sw1::I6`
+  green.
+
+#### P3.1f A landed stamp is the step's own work (audit 2, #7)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). `facts` refuses a landed stamp whose commit carries none of the step branch's own patches (`git cherry`), and a
+  "built into PX" note whose PX did not build the post's Done-when items. Then every post re-checked once: ls1, st1,
+  cl66, bg1 and r9 first; each wrong status corrected, with the reason, on the board.
 
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:
@@ -1352,6 +1388,12 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     Two `test_done_checks` stubs now take `warn`. The ledger has 33 entries and 0 errors. The limits audit has
     27 refusals before and after. `.kit/` is mirrored. Install had kept three copies on a stale record; they were
     identical to their sources and are now copied.
+
+#### P3.2d LS1 and CL66, never merged (audit 2, #10, #11)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). LS1 (the takeover opens with the hand-over comment in full) and CL66 (two live orchestrators each keep their
+  address; a takeover never erases the other's) were marked done or "built into P3.4"; their branches never merged.
+  Port each from its branch (`origin/ls1` or its wip, `origin/cl66`) onto today's modules, tests first; the posts'
+  statuses follow P3.1f.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
@@ -1930,6 +1972,9 @@ distillation that never ran by itself.
   "nothing", "no step"), search everywhere and name the places searched; otherwise say "not found in …". It applies
   to every session and to every subagent's report passed on. Its check: the review flags a claim of absence in a post
   or report that names no search.
+- **The orchestrator answers the owner only from a fresh read (audit 2, #12):** today it survives only in agy's
+  `board_reply`; every runtime's reply path reads the board (and `kit.py find` for what he refers to) before it
+  answers him, the same rule as LR1's, enforced where the reply is written.
 - **The end-of-turn reminder (inside the existing Stop path):** when an owner message of the turn reads as a decision
   or a rule and no comment, ledger entry or post written in the turn quotes it, one line says so.
 - **Usage read across sessions:** the memory routing that runs at each Done (`kit-route`) also reads
@@ -1960,6 +2005,12 @@ distillation that never ran by itself.
   chat-log line, and lists where it looked; the reminder fires on an unquoted decision and not on a quoted one; the
   routing proposes from a repeated command.
 - **Accept:** on the web, a later session finds a phrase from an earlier session's chat with one `kit.py find` call.
+
+#### P4.1c R19: every breach logged from the transcript (audit 2, #8)
+- Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The owner's rule R19 lives only on `origin/bl1`; `kit/breach.py` (604 lines) never merged, and "failures
+  recorded" logs only refusals. Port it onto `usage.py`'s Stop read (no new hook): each breach of a rule the session
+  was given, found in the transcript, logged with its rule; R19's ledger entry pointed at it, its `design_breaks`
+  proving it.
 
 #### P4.2 Scripts and meta-test pruning
 - **Archive to `scripts/archive/`** (not installed, not run):
@@ -2460,7 +2511,7 @@ lists the test files it had to edit for this, and nothing else.
 | `m18` the ledger's repeated fixes become valves in the code | memory → checks | P4.1 flow steps 3–4 |
 | `fb1` a bug goes to the step that caused it, or the open bug step on its module | fixes attach | P4.1 flow step 3 + P5.2 (`repairs` on the owning pillar/module) |
 | `m2` install draws the first map | first architecture view | P5.1 (step 0 survey) + P3.3 (`carte` at install) |
-| `r9` a new step is compared with open steps by what it is about | overlap by meaning | P5.4 (pillar + modules) + P3.1 (module overlap) |
+| `r9` a new step is compared with open steps by what it is about | overlap by meaning | P5.4 (pillar + modules) + P3.1 (module overlap); port from `origin/r9` (11 functions, audit 2) |
 | `failures-2026-12-05` every failure of the day | evidence | an input to P0.1's baseline and P4.1's seed run |
 | `ia2` close the posts IA1 put on main | hygiene | P0.2 |
 

@@ -1,0 +1,41 @@
+# Audit 2: what the cleanup lost, merged (owner, 2026-12-08)
+
+Three censuses that start from what existed before the cleanup, not from the plan's lists:
+`audit2-code-census.md` (every function, class, constant and file gone since base `05e7ddea5`),
+`audit2-board-census.md` (every step post's Done-when items, 1,252 graded), `audit2-records-census.md`
+(ledger entries run, 523 comments, docs, 99 unmerged branches). The first audit
+(`flattening-audit-2026-12-08.md`) missed MAP6's modules and R2's measurements because it started from the plan.
+
+## Every loss with no recorded reason, merged across the three, and where it goes
+
+| # | Loss | Found by | Goes to |
+|---|---|---|---|
+| 1 | `done` no longer checks a step against the owner's words (`check_asked`, `check_his_words`) | audit 1, code | P3.1c (todo) |
+| 2 | MAP6's modules, external entries, `carte add`/`confirm`, done's map checks | code, records (O86) | P3.3c (done) |
+| 3 | M10 fix kinds and found work no longer recorded | audit 1, code | P4.0 (todo) |
+| 4 | map3's blind measurement | audit 1, code | P5.1c (todo) |
+| 5 | `done` no longer proves a step's check can fail: the form asks for `breaks`, nothing runs it (cl9, cl9b, lg3); nothing detects tests that prove nothing (CL87); ledger F24 is hollow | board, code, records | **P3.1d** |
+| 6 | SW1/SW2's reach checks at `done`: a removed command still named in README, AGENTS.md or docs; a new config key with no default in `install.py`; texts and matrix (P3.3c restored only the map part); `sw1::I6` red | board, code | **P3.1e** |
+| 7 | "Complete" stamps that point at another step's commit (ls1 → a merge into sw1, st1 → EM3's commit); steps "built into PX" when PX built less (bg1) or none (cl66) | board, records | **P3.1f** |
+| 8 | R19, the owner's rule that every breach is logged from the transcript: BL1's `kit/breach.py` (604 lines) never merged; audit 1 counted it kept | records | **P4.1c** |
+| 9 | LG1's loop guard (43 of 43 real loops caught) cut to one kind: cycles, refused-again retries, trunk chases gone | code | **P2.4b** |
+| 10 | LS1: the takeover opens with the hand-over comment in full, never merged | board, records | **P3.2d** |
+| 11 | CL66: two live orchestrators each keep their address, never merged (11 of 12 functions absent) | board, records | **P3.2d** |
+| 12 | The orchestrator answers the owner only from a fresh read of the board: survives only in agy's `board_reply` | code | **P4.1b** (with `kit.py find` and the JIT rule) |
+| 13 | Ledger entries whose check exists but no longer tests the rule: F24, F60 (re-point promised, never done), D5's first clause (never enforced) | records | **P0.6** |
+| 14 | `r9`'s branch (11 functions) not cited by P5.4, which builds the same | records | P5.4's entry cites it (done here) |
+| 15 | BG1: the orchestrator's long foreground calls are no longer refused (P3.1b made `--bg` opt-in) | board | owner decision |
+| 16 | CL14/CL60: the single "·" closing is advice only, no longer refused at Stop; the drop is recorded without a reason | board | owner decision |
+| 17 | ST1's stage-trial harness (1,125 lines) only on its branch; its post says complete | board | owner decision |
+| 18 | `map flow` and the memory joints on files, gone for consumer projects too (the reason given covers only the kit) | code | owner decision |
+| 19 | LG1's part lockout (removed on purpose by P2.4: "it never denies tools") | code | owner decision |
+
+## The causes
+- A post closed against a plan step without comparing its branch, or its Done-when list, with HEAD.
+- A "retire" with no reason; a ledger re-point checked for existing, not for meaning.
+- An audit that starts from the plan finds only what the plan admits to.
+
+## Not yet checked (round 2)
+Branches cut inside functions that kept their names; the board page's JS/HTML; the hook tables; whether each
+re-pointed ledger entry enforces the same rule; the owner's 88 comments one by one; the 62 consultant comments'
+proposals; `docs/DESIGN-PRINCIPLES.md`; the 48 `wip/*` branches line by line.
