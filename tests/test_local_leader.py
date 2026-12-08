@@ -86,7 +86,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._all_posts = lambda db_path=None: {}
         self.kit.resume = lambda *a, **kw: "# Resume\n"
         self.kit._attached_boards = lambda: ([], [])
-        self.kit.stale_handover_lines = lambda p, c: []
+        self.kit._queue_order.stale_handover_lines = lambda p, c: []
         self.kit.alarm_lines = lambda: ([], [])
         self.kit.web_env_state = lambda p, c: ("", "")
         self.kit.land_lines = lambda p: []

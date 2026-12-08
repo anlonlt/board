@@ -341,18 +341,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             rn = local_parts_running(posts)
             out += ["Leader: the local lease lapsed (%sm ago)%s." % (ldr.get("age_min"), (
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
-        stale = stale_handover_lines(posts, comments)
+        stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
         # LS2: no redo block here any more (the owner, 2026-12-04: history a taking-over session cannot act on); a
         # repeat of a counted cause is said just in time (redo_jit_line), the week by `resume --redo` or `redo show`
         try:
-            ur = unacted_reviews(posts, comments, trunk_messages(), now=now)
+            ur = _queue_order.unacted_reviews(posts, comments, _queue_order.trunk_messages(), now=now)
         except Exception:  # noqa: BLE001 - a git or board hiccup never loses the resume
             ur = []
         if ur:                                        # M16: a review's finding nothing acted on comes first
             out += ["## First: review findings nothing acted on (your Stop is refused until each is)"] + \
-                unacted_refusal(ur).splitlines()[1:] + [""]
+                _queue_order.unacted_refusal(ur).splitlines()[1:] + [""]
         first, then = alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]

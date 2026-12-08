@@ -80,7 +80,7 @@ class QueueMap(unittest.TestCase):
         cls.kit = load_kit()
 
     def rows(self, posts, modules=MODULES):
-        return {r["part"]: r for r in self.kit.queue_rank(posts, areas={}, modules=modules)}
+        return {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={}, modules=modules)}
 
     # I1 ---------------------------------------------------------------------------------------------------------------
     def test_I1_two_steps_on_one_anchor_wait_and_the_wait_names_module_and_anchor(self):
@@ -220,9 +220,9 @@ class QueueMap(unittest.TestCase):
                 fh.write("{not json")
             with open(os.path.join(md, "good.json"), "w") as fh:
                 fh.write('{"about": "x", "entries": [{"ask": "a", "read": ["x.py::do_it"]}]}')
-            mods = self.kit.queue_modules(d)
+            mods = self.kit._queue_order.queue_modules(d)
             self.assertEqual(sorted(mods), ["good"])
-            self.assertEqual(self.kit.queue_modules(os.path.join(d, "nowhere")), {})
+            self.assertEqual(self.kit._queue_order.queue_modules(os.path.join(d, "nowhere")), {})
         posts = {
             "a": step("A1", "One", "A.", status="in progress", files=["store.py"]),
             "b": step("B1", "Two", "B.", created="2026-12-04T11:00:00Z", files=["store.py"]),

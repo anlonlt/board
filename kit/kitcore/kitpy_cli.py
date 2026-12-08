@@ -322,16 +322,16 @@ def main(argv=None):
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
         allp = _all_posts(a.db)
         allc = _all_comments(a.db)
-        txt = "\n\n".join(x for x in (unacted_refusal(unacted_reviews(allp, allc, trunk_messages())),
-                                        start_now_refusal(start_now_unlaunched(allp)), design_gate("stop")) if x)
+        txt = "\n\n".join(x for x in (_queue_order.unacted_refusal(_queue_order.unacted_reviews(allp, allc, _queue_order.trunk_messages())),
+                                        _queue_order.start_now_refusal(_queue_order.start_now_unlaunched(allp)), design_gate("stop")) if x)
         print(txt or "OK: every start-now step is launched or held, every review finding acted on.")
         return 1 if txt else 0
     if a.cmd == "acted":
-        r = acted(a.review_id, a.how, db_path=a.db)
+        r = _queue_order.acted(a.review_id, a.how, db_path=a.db)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "hold":
-        r = hold(a.post, why=a.why, release=a.release, url=a.board_url, token=a.token)
+        r = _queue_order.hold(a.post, why=a.why, release=a.release, url=a.board_url, token=a.token)
         if not r.get("ok"):
             print("Not held: %s" % r.get("error"))
             return 1
@@ -351,7 +351,7 @@ def main(argv=None):
         if not a.runner and not a.for_owner:          # R6: the steps, ranked, each place with its why
             posts = _all_posts(a.db)
             fl = facts_lines(follow_facts(posts, _alive_for()))    # BT1: a dead session is never counted running
-            print(queue_text(posts), end="")
+            print(_queue_order.queue_text(posts), end="")
             if fl:
                 print("\n".join(fl))
             qcards = _doctor.queue_cards(m, db_path=a.db, unblocked_only=a.unblocked)

@@ -452,8 +452,8 @@ class SaidOnce(unittest.TestCase):
         self.assertLess(len(line), 200, line)
         long_ = ["1. A1 `a1` [running] " + "x" * 300, "2. B1 `b1` [held: why] " + "y" * 300,
                  "3. C1 `c1` [waits: A1 first] " + "z" * 300, "(5 more)"]
-        with mock.patch.object(kit, "queue_lines", return_value=long_):
-            q = kit._resume_queue({})
+        with mock.patch.object(kit._queue_order, "queue_lines", return_value=long_):
+            q = kit._queue_order._resume_queue({})
         self.assertTrue(all(len(ln) <= 120 for ln in q[2:]), q)
         self.assertTrue(q[2].startswith("3. C1"), q)
         self.assertIn("(1 running and 1 held, under their trains)", q)
@@ -461,11 +461,11 @@ class SaidOnce(unittest.TestCase):
     def test_stress_I4_the_queue_command_keeps_the_whole_line(self):
         rows = [{"place": 1, "part": "A1", "id": "a1", "running": False, "held": "", "can_start": True, "waits": [],
                  "why": "w" * 300}]
-        with mock.patch.object(kit, "queue_rank", return_value=rows):
-            self.assertGreater(len(kit.queue_lines({})[0]), 300)
-            self.assertEqual(kit._resume_queue({})[2:], [kit._short(kit.queue_lines({})[0], 120)])
-        with mock.patch.object(kit, "queue_rank", return_value=[]):
-            self.assertEqual(kit._resume_queue({})[2:], ["No open step."])
+        with mock.patch.object(kit._queue_order, "queue_rank", return_value=rows):
+            self.assertGreater(len(kit._queue_order.queue_lines({})[0]), 300)
+            self.assertEqual(kit._queue_order._resume_queue({})[2:], [kit._short(kit._queue_order.queue_lines({})[0], 120)])
+        with mock.patch.object(kit._queue_order, "queue_rank", return_value=[]):
+            self.assertEqual(kit._queue_order._resume_queue({})[2:], ["No open step."])
 
     def test_I6_goal_the_live_board_resume_is_under_the_bar_with_each_note_once(self):
         d = live_copy(self)

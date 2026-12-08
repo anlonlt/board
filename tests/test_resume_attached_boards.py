@@ -215,8 +215,8 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         self.addCleanup(setattr, self.kit, "_resume_extras", self.kit._resume_extras)
         self.kit._resume_extras = lambda *a, **k: []
         # R6 adds the ranked queue the same way
-        self.addCleanup(setattr, self.kit, "_resume_queue", self.kit._resume_queue)
-        self.kit._resume_queue = lambda *a, **k: []
+        self.addCleanup(setattr, self.kit, "_resume_queue", self.kit._queue_order._resume_queue)
+        self.kit._queue_order._resume_queue = lambda *a, **k: []
         posts = {"P1-a": {"title": "one", "part": "P1", "train": "t", "column": "info", "status": "in progress",
                           "session_id": "s1", "created_at": "2099-01-01T00:00:00Z"},
                  "P2-b": {"title": "two", "part": "P2", "train": "t", "column": "info", "status": "planned",

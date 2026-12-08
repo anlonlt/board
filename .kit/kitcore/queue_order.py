@@ -1,5 +1,19 @@
-"""kit.py, piece queue (P3.4 option A): R6: the queue, re-ranked at each new step; holds, reviews, handover waits.
-Run by kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.queue_order: the queue's order, holds and pauses, the trunk's messages, unacted reviews and hand-overs (P3.4b: a
+piece of kit.py made a real module, named so it is never the standard library's queue; names of kit.py and its pieces
+are read through landing.K(), so a test's patch of kit.<name> is seen)."""
+import fnmatch
+import json
+import os
+import re
+import urllib.request
+import urllib.parse
+import urllib.error
+from datetime import datetime, timedelta, timezone
+from kitcore import common as _common
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- R6: the queue, re-ranked at each new step
 # The owner, 2026-11-26: every new step is measured against every open step, for its place in the queue and for what can
 # run beside it; never ordered by date. On 11-26 M5 to M8 (features) were launched while CL51 waited, and CL51's bug then
@@ -62,7 +76,7 @@ def _q_areas(q, areas=None):
     """The areas of the map (M1: `map.areas` globs in .kit/config.json) a step's files fall in; without a map, none
     (the shared files alone decide)."""
     if areas is None:
-        areas = ((_kit_config().get("map") or {}).get("areas") or {}) if os.path.isfile(os.path.join(ROOT, ".kit", "config.json")) else {}
+        areas = ((K("_kit_config")().get("map") or {}).get("areas") or {}) if os.path.isfile(os.path.join(K("ROOT"), ".kit", "config.json")) else {}
     out = set()
     for f in _q_paths(q):
         for name, globs in (areas or {}).items():
@@ -113,7 +127,7 @@ _QUEUE_MAP_CACHE = {}
 def queue_modules(root=None):
     """{domain: module} from <root>/.board/map/modules/*.json (MAP6); a module that does not read is left out (the
     queue then decides from files, as before). Cached on the files' mtimes."""
-    d = os.path.join(root or ROOT, ".board", "map", "modules")
+    d = os.path.join(root or K("ROOT"), ".board", "map", "modules")
     try:
         names = sorted(f for f in os.listdir(d) if f.endswith(".json"))
     except OSError:
@@ -160,7 +174,7 @@ def _q_anchor(a):
 def _q_cmd_known(script, sub, root=None):
     """Is `sub` a subcommand of `script` (its name in quotes in the script, as MAP6's cmd: anchors resolve)? Unknown
     script: taken as said."""
-    root = root or ROOT
+    root = root or K("ROOT")
     for home in ("scripts", "kit/board", "kit", ".kit", "."):
         p = os.path.join(root, home, script)
         if os.path.isfile(p):
@@ -183,7 +197,7 @@ def _q_commands(q, root=None):
     for m in QUEUE_CMD.finditer(_q_text(q)):
         if _q_cmd_known(m.group(2), m.group(3), root):
             out.add("%s %s" % (m.group(2), m.group(3)))
-    out.update(str(c).strip() for c in _as_list(q.get("commands")) if str(c).strip())
+    out.update(str(c).strip() for c in K("_as_list")(q.get("commands")) if str(c).strip())
     return out
 
 
@@ -232,7 +246,7 @@ def _q_map(q, modules):
         for s_ in (sh if isinstance(sh, list) else [sh] if isinstance(sh, dict) else []):
             if not isinstance(s_, dict) or not s_.get("name"):
                 continue
-            sg = [g for g in _as_list(s_.get("files")) if isinstance(g, str)]
+            sg = [g for g in K("_as_list")(s_.get("files")) if isinstance(g, str)]
             # a path the step names on it (a bare file name only when the glob names that file, not `*.py`), or an
             # anchor of this module the step names whose file is on it
             on = any(fnmatch.fnmatch(f, g) or ("/" not in f and not re.search(r"[*?\[]", os.path.basename(g)) and
@@ -257,7 +271,7 @@ def step_facts(pid, q, areas=None, modules=None):
     mp = _q_map(q, queue_modules() if modules is None else modules)
     return {"id": pid, "part": str(q.get("part") or pid), "damage": damage, "bug": bug, "files": _q_files(q),
             "areas": _q_areas(q, areas), "after": [str(x) for x in after], "created": str(q.get("created_at") or ""),
-            "running": _state.status(str(q.get("status") or "")) == _state.Status.IN_PROGRESS, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
+            "running": _state.status(_state.parse_status(q).raw) == _state.Status.IN_PROGRESS, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
             "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None,
             "anchors": mp["anchors"], "mfiles": mp["files"], "commands": mp["commands"], "shared": mp["shared"]}
 
@@ -330,8 +344,8 @@ def queue_facts(posts, areas=None, modules=None):
              and str(q.get("train") or "").strip() and (not _state.is_closed(q)) and _q_is_step(q)}
     modules = queue_modules() if modules is None else modules
     f = {pid: step_facts(pid, q, areas, modules) for pid, q in open_.items()}
-    strict = bool(((_kit_config().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
-        os.path.join(ROOT, ".kit", "config.json")) else False
+    strict = bool(((K("_kit_config")().get("kit") or {}).get("queue") or {}).get("strict_files")) if os.path.isfile(
+        os.path.join(K("ROOT"), ".kit", "config.json")) else False
     count = {}
     for x in f.values():
         for k in x["files"] | {"area " + a for a in x["areas"]}:
@@ -360,7 +374,7 @@ def _unlanded_before(q, posts, open_):
         if not isinstance(ref, dict) or ref.get("removed") or any(ref is x for x in open_.values()):
             continue
         if _state.is_complete(ref) and not str(ref.get("landed") or "").strip() and \
-                not str(ref.get("status") or "").startswith(_state.LANDED_STATUS):
+                not _state.parse_status(ref).raw.startswith(_state.LANDED_STATUS):
             out.append(str(ref.get("part") or n))
     return out
 
@@ -407,7 +421,7 @@ def queue_rank(posts, areas=None, modules=None):
     for n, pid in enumerate(order, 1):
         why = []
         if f[pid]["damage"]:
-            why.append("repairs damage (%s)" % _short(f[pid]["damage_why"], 40))
+            why.append("repairs damage (%s)" % K("_short")(f[pid]["damage_why"], 40))
         before = [x for x in order[n:] if pid in deps[x]]
         if before:
             why.append("before %s: %s" % (", ".join(f[x]["part"] for x in before[:4]) + (" ..." if len(before) > 4 else ""),
@@ -457,7 +471,7 @@ def _resume_queue(posts):
     running = [ln for ln in rows if " [running] " in ln]     # RED-LR1: a running or held step is already under its
     held = [ln for ln in rows if " [held: " in ln]           # train, and neither is launched from here
     rest = [ln for ln in rows if ln not in running and ln not in held and not re.match(r"\(\d+ more\)$", ln)]
-    out = [_short(ln, 120) for ln in rest[:12]]               # the whole line is in `kit.py queue`
+    out = [K("_short")(ln, 120) for ln in rest[:12]]               # the whole line is in `kit.py queue`
     tail = [("%d more" % (len(rest) - 12)) if len(rest) > 12 else "",
             ("%d running and %d held, under their trains" % (len(running), len(held))) if running or held else ""]
     if any(tail):
@@ -502,7 +516,7 @@ def step_hold(q):
         return str(h["why"]).strip()
     if isinstance(h, str) and h.strip():
         return h.strip()
-    st = str((q or {}).get("status") or "")
+    st = _state.parse_status(q or {}).raw
     if _state.status(st) == _state.Status.HELD:
         return st.split(":", 1)[1].strip() if ":" in st else st.strip()
     return ""
@@ -517,20 +531,20 @@ def split_owners(posts, me=""):
     for who, items in (sp.items() if isinstance(sp, dict) else []):
         if me and str(who) == str(me):
             continue
-        for x in _as_list(items):
+        for x in K("_as_list")(items):
             out[str(x).strip().lower()] = str(who)
     return out
 
 
 def _launch_marked(pid, root=None):
-    return os.path.isfile(os.path.join(root or ROOT, ".kit", "run", "launch", pid + ".json"))
+    return os.path.isfile(os.path.join(root or K("ROOT"), ".kit", "run", "launch", pid + ".json"))
 
 
 def start_now_unlaunched(posts, me=None, areas=None, root=None):
     """The queue's [start now] steps that this orchestrator has neither launched nor held: [{id, part, place, why}].
     Launched: running on the board, or `kit.py launch` marked it here (the board copy may lag). Held: `kit.py hold`.
     A step the split on `_orchestrator` gives another orchestrator counts as held for this one."""
-    me = orchestrator_here().get("orchestrator", "") if me is None else me
+    me = K("orchestrator_here")().get("orchestrator", "") if me is None else me
     others = split_owners(posts, me)
     out = []
     for r in queue_rank(posts, areas):
@@ -562,12 +576,12 @@ def review_findings(comments, now=None, days=REVIEW_ACT_DAYS):
         if not sug and v not in ("redirect", "stop"):
             continue
         try:
-            if iso(str(c.get("created_at") or "")) < now - timedelta(days=days):
+            if K("iso")(str(c.get("created_at") or "")) < now - timedelta(days=days):
                 continue
         except (ValueError, TypeError, AttributeError):
             continue
         out.append({"id": str(cid), "post": str(c.get("post_id") or ""), "verdict": v or "?",
-                    "suggestion": sug or _short(c.get("text"), 160), "at": str(c.get("created_at") or "")})
+                    "suggestion": sug or K("_short")(c.get("text"), 160), "at": str(c.get("created_at") or "")})
     return sorted(out, key=lambda r: r["at"])
 
 
@@ -586,7 +600,7 @@ def unacted_reviews(posts, comments, landed="", now=None, days=REVIEW_ACT_DAYS):
     for pid, p in (posts or {}).items():
         if isinstance(p, dict) and not str(pid).startswith("_") and not p.get("removed"):
             texts.append(" ".join(str(p.get(f) or "") for f in ("title", "task", "body", "damage", "parent")) +
-                         " " + " ".join(str(x) for x in _as_list(p.get("sources")) + _as_list(p.get("after"))))
+                         " " + " ".join(str(x) for x in K("_as_list")(p.get("sources")) + K("_as_list")(p.get("after"))))
     for cid, c in (comments or {}).items():
         if isinstance(c, dict) and str(c.get("from") or "") == "orchestrator":
             texts.append(str(c.get("text") or "") + " " + str(c.get("acted_on") or ""))
@@ -608,7 +622,7 @@ LAND_ONLY = re.compile(r"^\s*land(?: it| now| the step| onto main| on main)?\b(?
 
 def trunk_messages(n=600):
     """The trunk's last `n` commit messages, one text (a landed fix cites its review id there)."""
-    return _common.git("log", _trunk_ref(), "-n", str(n), "--format=%B", cwd=ROOT).stdout
+    return _common.git("log", K("_trunk_ref")(), "-n", str(n), "--format=%B", cwd=K("ROOT")).stdout
 
 
 def unacted_refusal(rows):
@@ -618,7 +632,7 @@ def unacted_refusal(rows):
            "landed commit citing them:" % len(rows)]
     for r in rows:
         out.append("- %s on %s (%s, %s): %s" % (r["id"], r["post"], r["verdict"], r["at"][5:16].replace("T", " "),
-                                                _short(r["suggestion"], 140)))
+                                                K("_short")(r["suggestion"], 140)))
     out.append("Act on each: a step that cites it (`kit.py step new ... --source <review id>`), a message to its part "
                "recorded with `python3 -I .kit/kit.py acted <review id> --how \"<what you told whom>\"`, or a landed "
                "commit whose message names it. Dropping one is a decision you say: `kit.py acted <review id> --how "
@@ -632,13 +646,13 @@ def acted(review_id, how, db_path=None):
     how = str(how or "").strip()
     if not how:
         return {"ok": False, "error": "acted needs --how \"<what you told whom, or dropped: why>\""}
-    c = (_all_comments(db_path) or {}).get(review_id) or _get_comment(review_id) or {}
+    c = (K("_all_comments")(db_path) or {}).get(review_id) or K("_get_comment")(review_id) or {}
     if not c:
         return {"ok": False, "error": "no review comment %s on this board" % review_id}
-    cid = "acted-%s-%s" % (_slug(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
+    cid = "acted-%s-%s" % (K("_slug")(review_id, 40), datetime.now(timezone.utc).strftime("%H%M%S"))
     doc = {"post_id": c.get("post_id"), "from": "orchestrator", "text": "Acted on %s: %s" % (review_id, how),
-           "acted_on": review_id, "reply_to": review_id, "created_at": _now_z()}
-    ok = _board_write("set", "comments", cid, doc)
+           "acted_on": review_id, "reply_to": review_id, "created_at": K("_now_z")()}
+    ok = K("_board_write")("set", "comments", cid, doc)
     return {"ok": bool(ok), "comment": cid, "post": c.get("post_id"), "review": review_id}
 
 
@@ -649,7 +663,7 @@ def start_now_refusal(rows):
     out = ["Before you stop (CL62): the queue says start now and you have neither launched nor held these:"]
     for r in rows:
         out.append("- %s `%s` (place %d, %s): `python3 -I .kit/kit.py launch %s`" % (r["part"], r["id"], r["place"],
-                                                                                  _short(r["why"], 80), r["id"]))
+                                                                                  K("_short")(r["why"], 80), r["id"]))
     out.append("Launch each (on the web `launch` prints the one create_session call to make, the launch's last; a step "
                "asked what it does differently: `launch <post> --differs \"<PART>: ...\"`), "
                "or hold it with the reason the owner will read: `python3 -I .kit/kit.py hold <post> --why \"...\"`. "
@@ -660,10 +674,10 @@ def start_now_refusal(rows):
 def hold(pid, why="", release=False, url=None, token=None):
     """`kit.py hold <post> --why "..."`: the orchestrator does not launch this start-now step yet, and says why. It is
     recorded on the post (`held`, status "held: <why>", shown on the board, in resume and the queue); `--release` undoes it."""
-    url = url or local_board_url()
-    token = _resolve_board_token(token)
+    url = url or K("local_board_url")()
+    token = K("_resolve_board_token")(token)
     try:
-        d = _board_request(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
+        d = K("_board_request")(url, "doc/posts/" + urllib.parse.quote(pid, safe=""), token=token)
         p = d.get("data") if isinstance(d.get("data"), dict) else None
     except Exception as e:
         return {"ok": False, "post": pid, "error": "cannot read the board at %s: %s" % (url, e)}
@@ -671,16 +685,16 @@ def hold(pid, why="", release=False, url=None, token=None):
         return {"ok": False, "post": pid, "error": "no post %s on this board" % pid}
     if release:
         prev = str(p.get("held_prev_status") or "planned")
-        return _owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
+        return K("_owner_write")(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
     why = re.sub(r"\s+", " ", str(why or "")).strip()
     if len(why) < 8:
         return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
-    st = str(p.get("status") or "planned")
-    fields = {"held": {"why": why[:300], "at": _now_z(), "by": orchestrator_here().get("orchestrator", "")},
+    st = _state.parse_status(p).raw or "planned"
+    fields = {"held": {"why": why[:300], "at": K("_now_z")(), "by": K("orchestrator_here")().get("orchestrator", "")},
               "status": "held: " + why[:120]}
     if not _state.status(st) == _state.Status.HELD:
         fields["held_prev_status"] = st
-    return _owner_write(pid, fields, url=url, token=token, narrow=True)
+    return K("_owner_write")(pid, fields, url=url, token=token, narrow=True)
 
 
 HANDOVER_WAIT = re.compile(r"((?:[A-Z]{1,4}\d+[a-z]?)(?:\s*(?:,|and|&|\+)\s*(?:[A-Z]{1,4}\d+[a-z]?))*)\s+(?:still\s+)?"
@@ -704,8 +718,8 @@ def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
                    key=lambda c: str(c.get("created_at") or ""))[-limit:]
     if notes:
         try:
-            newest = iso(str(notes[-1].get("created_at")))
-            notes = [c for c in notes if (newest - iso(str(c.get("created_at")))).total_seconds() <= hours * 3600]
+            newest = K("iso")(str(notes[-1].get("created_at")))
+            notes = [c for c in notes if (newest - K("iso")(str(c.get("created_at")))).total_seconds() <= hours * 3600]
         except Exception:
             pass
     by_part = {}
@@ -724,7 +738,7 @@ def stale_handover_lines(posts, comments, limit=40, hours=48, areas=None):
             if (not _state.is_closed(y)) and not y.get("landed"):
                 continue                                    # the claim still holds
             gone = ("landed %s" % _hhmm(y.get("landed_at") or y.get("completed_at") or y.get("updated_at"))) if y.get("landed") \
-                else "%s %s" % (str(y.get("status") or "done").split(":")[0], _hhmm(y.get("completed_at") or y.get("updated_at")))
+                else "%s %s" % ((_state.parse_status(y).raw or "done").split(":")[0], _hhmm(y.get("completed_at") or y.get("updated_at")))
             for x in re.findall(r"[A-Z]{1,4}\d+[a-z]?", m.group(1)):
                 if (x, on) in seen:
                     continue
@@ -756,7 +770,7 @@ def pause_messages(posts, new_pid, areas=None):
             out.append({"post": pid, "part": fr["part"], "session_id": str(r.get("session_id") or ""),
                         "message": "Pause at your next save point (commit and push your branch, update your post): %s repairs "
                                    "damage (%s) and %s. Continue when it is done; `kit.py queue` shows the order."
-                                   % (fn["part"], _short(fn["damage_why"], 50), why)})
+                                   % (fn["part"], K("_short")(fn["damage_why"], 50), why)})
     return out
 
 

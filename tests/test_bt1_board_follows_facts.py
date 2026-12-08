@@ -180,14 +180,14 @@ class Facts(unittest.TestCase):
         tip = self.r.branch("step", "work")
         posts = {"s1": step(checkpoint={"sha": tip, "at": "2026-01-02T00:00:00Z"}),
                  "s2": step(part="S2", branch="s2", session_id="loc-2", heartbeat=kit._now_z())}
-        before = {r["id"]: r["running"] for r in kit.queue_rank(posts, modules={})}
+        before = {r["id"]: r["running"] for r in kit._queue_order.queue_rank(posts, modules={})}
         self.assertTrue(before["s1"])                  # the lie this step removes
         self.follow(posts, alive={"loc-2"})
         st = posts["s1"]["status"]
         self.assertTrue(st.startswith("stalled: its session ended"), st)
         self.assertIn("branch step", st)
         self.assertIn(tip[:9], st)
-        rows = {r["id"]: r for r in kit.queue_rank(posts, modules={})}
+        rows = {r["id"]: r for r in kit._queue_order.queue_rank(posts, modules={})}
         self.assertFalse(rows["s1"]["running"])
         self.assertTrue(rows["s2"]["running"])
         self.assertTrue(rows["s1"]["can_start"] or rows["s1"]["waits"])  # offered again: relaunch from its branch
@@ -198,7 +198,7 @@ class Facts(unittest.TestCase):
         posts = {"s1": step(session_id="session_X", heartbeat=ago(45))}      # quiet 45 min, and the record says failed
         self.follow(posts, alive=None, record=rec)
         self.assertTrue(posts["s1"]["status"].startswith("stalled: its session ended"), posts["s1"]["status"])
-        lines = "\n".join(kit.queue_lines(posts, modules={}))
+        lines = "\n".join(kit._queue_order.queue_lines(posts, modules={}))
         self.assertNotIn("[running]", lines)
 
     # I4: a stalled step whose session comes back
@@ -314,7 +314,7 @@ class Goal(unittest.TestCase):
 
     def test_stress_I8_goal_the_queue_lists_no_dead_session_as_running(self):
         kit.follow_facts(self.posts, alive=None, write=False)
-        for r in kit.queue_rank(self.posts, modules={}):
+        for r in kit._queue_order.queue_rank(self.posts, modules={}):
             if r["running"]:
                 f = kit.post_fact(self.posts[r["id"]], alive=None)
                 self.assertEqual(f["state"], "running", "%s counted running: %s" % (r["id"], f))

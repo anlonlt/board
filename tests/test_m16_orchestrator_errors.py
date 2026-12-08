@@ -191,7 +191,7 @@ class I2After(Board):
         self.put("posts", "m1-x", {"title": "x", "train": "t", "part": "M1", "status": "in progress", "column": "info"})
         r = self.step("CL81", "Count CL140 and the rows of M140.")        # neither M1 nor M14
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertEqual(K.after_missing({"a": {"train": "t", "part": "M1", "status": "in progress"}}, "the M1-data table", "Z1"),
+        self.assertEqual(K._queue_order.after_missing({"a": {"train": "t", "part": "M1", "status": "in progress"}}, "the M1-data table", "Z1"),
                          [{"post": "a", "part": "M1", "state": "running"}])
 
 

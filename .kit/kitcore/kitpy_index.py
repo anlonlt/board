@@ -527,7 +527,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("")
         out.append("No train has an open step.")
     else:
-        out += _resume_queue(posts)
+        out += _queue_order._resume_queue(posts)
     out.extend(_resume_extras(posts, comments, now=now, session=session))
     dl = device_line()
     if dl:

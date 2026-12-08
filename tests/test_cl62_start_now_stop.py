@@ -61,14 +61,14 @@ class StartNowGate(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def gate(self, posts, me="session_me"):
-        return self.kit.start_now_unlaunched(posts, me=me, areas={}, root=self.tmp)
+        return self.kit._queue_order.start_now_unlaunched(posts, me=me, areas={}, root=self.tmp)
 
     def test_one_launched_one_not_names_the_one_not_launched(self):
         posts = board()
         posts["s1"]["status"] = "in progress"           # launched: running on the board
         rows = self.gate(posts)
         self.assertEqual([r["id"] for r in rows], ["s2"], rows)
-        txt = self.kit.start_now_refusal(rows)
+        txt = self.kit._queue_order.start_now_refusal(rows)
         self.assertIn("S2 `s2`", txt)
         self.assertIn("python3 -I .kit/kit.py launch s2", txt)
         self.assertIn("kit.py hold <post> --why", txt)
@@ -85,8 +85,8 @@ class StartNowGate(unittest.TestCase):
         posts["s2"]["held"] = {"why": "waits for the owner's answer on the map format", "at": "2026-11-27T03:00:00Z"}
         posts["s2"]["status"] = "held: waits for the owner's answer on the map format"
         self.assertEqual(self.gate(posts), [])
-        self.assertEqual(self.kit.start_now_refusal([]), "")
-        lines = "\n".join(self.kit.queue_lines(posts, areas={}))
+        self.assertEqual(self.kit._queue_order.start_now_refusal([]), "")
+        lines = "\n".join(self.kit._queue_order.queue_lines(posts, areas={}))
         self.assertIn("S2 `s2` [held: waits for the owner's answer", lines)
 
     def test_a_split_on_orchestrator_counts_as_held_for_this_one_only(self):
@@ -105,17 +105,17 @@ class StartNowGate(unittest.TestCase):
             wrote.append((pid, fields, drop)) or {"ok": True, "post": pid, "data": dict(post, **fields)})
         kit._resolve_board_token = lambda t=None: "tok"
         try:
-            self.assertFalse(kit.hold("s2", why="", url="http://x")["ok"])          # a hold says why
-            r = kit.hold("s2", why="waits for the owner's answer", url="http://x")
+            self.assertFalse(kit._queue_order.hold("s2", why="", url="http://x")["ok"])          # a hold says why
+            r = kit._queue_order.hold("s2", why="waits for the owner's answer", url="http://x")
             self.assertTrue(r["ok"])
             pid, fields, _ = wrote[-1]
             self.assertEqual(pid, "s2")
             self.assertEqual(fields["held"]["why"], "waits for the owner's answer")
             self.assertTrue(fields["status"].startswith("held: "))
             self.assertEqual(fields["held_prev_status"], "planned")
-            self.assertEqual(kit.step_hold(dict(post, **fields)), "waits for the owner's answer")
+            self.assertEqual(kit._queue_order.step_hold(dict(post, **fields)), "waits for the owner's answer")
             post.update(fields)
-            kit.hold("s2", release=True, url="http://x")
+            kit._queue_order.hold("s2", release=True, url="http://x")
             pid, fields, drop = wrote[-1]
             self.assertEqual(fields, {"status": "planned"})
             self.assertEqual(set(drop), {"held", "held_prev_status"})
@@ -128,9 +128,9 @@ class StartNowGate(unittest.TestCase):
             posts[pid]["subtasks"] = [{"n": 1, "title": pid, "files": [f]}]
         posts["s3"] = step("S3", "Third step", "Adds a log.", created="2026-11-27T01:10:00Z")
         posts["s3"]["subtasks"] = [{"n": 1, "title": "s3", "files": ["w.py"]}]
-        self.assertIn("goes first", self.kit.order_problem(posts, "s2", areas={}) or "")
+        self.assertIn("goes first", self.kit._queue_order.order_problem(posts, "s2", areas={}) or "")
         posts["s1"]["held"] = {"why": "the owner asked to wait for his tests"}
-        self.assertIsNone(self.kit.order_problem(posts, "s2", areas={}))
+        self.assertIsNone(self.kit._queue_order.order_problem(posts, "s2", areas={}))
 
 
 class StaleHandover(unittest.TestCase):
@@ -154,14 +154,14 @@ class StaleHandover(unittest.TestCase):
             "c2": {"post_id": "_orchestrator", "from": "owner", "created_at": "2026-11-26T22:40:00Z",
                    "text": "M7 waits on M1"},
         }
-        out = self.kit.stale_handover_lines(posts, comments, areas={})
+        out = self.kit._queue_order.stale_handover_lines(posts, comments, areas={})
         txt = "\n".join(out)
         self.assertTrue(out and out[0].startswith("## First: hand-over lines the board contradicts"), out)
         self.assertIn("M2 waits on M1 (said 22:31): M1 landed 02:18, start now: `python3 -I .kit/kit.py launch m2`", txt)
         self.assertIn("M3 waits on M1", txt)
         self.assertNotIn("M6 waits on M5", txt)        # M5 is still open: the claim holds
         self.assertNotIn("M7", txt)                    # the owner's words are not a hand-over
-        self.assertEqual(self.kit.stale_handover_lines(posts, {}, areas={}), [])
+        self.assertEqual(self.kit._queue_order.stale_handover_lines(posts, {}, areas={}), [])
 
 
 class NoHandoverText(unittest.TestCase):

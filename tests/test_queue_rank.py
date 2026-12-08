@@ -40,7 +40,7 @@ class QueueRank(unittest.TestCase):
         cls.kit = load_kit()
 
     def order(self, posts):
-        return [r["part"] for r in self.kit.queue_rank(posts, areas={})]
+        return [r["part"] for r in self.kit._queue_order.queue_rank(posts, areas={})]
 
     def test_damage_goes_to_the_top_and_pauses_what_it_would_undo(self):
         posts = {
@@ -50,22 +50,22 @@ class QueueRank(unittest.TestCase):
             "d1": step("D1", "Artifact load", "Artifact load overwrote 11 posts with an older copy.",
                        created="2026-11-26T12:00:00Z", files=["store.py"]),
         }
-        rows = self.kit.queue_rank(posts, areas={})
+        rows = self.kit._queue_order.queue_rank(posts, areas={})
         self.assertEqual(rows[0]["part"], "D1", rows)
         self.assertIn("repairs damage", rows[0]["why"])
         # it shares store.py with F2, which runs: D1 waits for it, named
         self.assertFalse(rows[0]["can_start"])
         self.assertIn("F2 runs (shares store.py)", "; ".join(rows[0]["waits"]))
-        pauses = self.kit.pause_messages(posts, "d1", areas={})
+        pauses = self.kit._queue_order.pause_messages(posts, "d1", areas={})
         self.assertEqual([p["post"] for p in pauses], ["f2"])
         self.assertEqual(pauses[0]["session_id"], "session_f2")
         self.assertIn("next save point", pauses[0]["message"])
         # "never overwrites" is no damage; a feature step names none either
         quiet = {"x": step("X1", "Prompts generated", "The kit never overwrites the prompt.")}
-        self.assertFalse(self.kit.queue_rank(quiet, areas={})[0]["damage"])
+        self.assertFalse(self.kit._queue_order.queue_rank(quiet, areas={})[0]["damage"])
         # the orchestrator's --damage says it when the words do not
         told = {"x": step("X1", "Done on a computer", "Done checks the local board.", damage="the review: 11 posts lost")}
-        self.assertTrue(self.kit.queue_rank(told, areas={})[0]["damage"])
+        self.assertTrue(self.kit._queue_order.queue_rank(told, areas={})[0]["damage"])
 
     def test_a_step_two_others_wait_on_goes_before_them(self):
         posts = {
@@ -78,12 +78,12 @@ class QueueRank(unittest.TestCase):
         self.assertLess(order.index("M1"), order.index("B1"))
         self.assertLess(order.index("M1"), order.index("C1"))
         self.assertEqual(order[0], "M1", order)          # it unblocks two: before the older A1
-        rows = {r["part"]: r for r in self.kit.queue_rank(posts, areas={})}
+        rows = {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={})}
         self.assertIn("before B1, C1", rows["M1"]["why"])
         self.assertIn("M1 first", "; ".join(rows["C1"]["waits"]))
         # a mere mention is history, not a wait
         hist = {"m": posts["m"], "h": step("H1", "Later", "M1's part found this.", created="2026-11-26T06:00:00Z")}
-        self.assertEqual(self.kit.queue_rank(hist, areas={})[1]["waits"], [])
+        self.assertEqual(self.kit._queue_order.queue_rank(hist, areas={})[1]["waits"], [])
 
     def test_bug_before_feature_and_date_only_for_a_tie(self):
         posts = {
@@ -96,7 +96,7 @@ class QueueRank(unittest.TestCase):
         order = self.order(posts)
         self.assertEqual(order[0], "B1", order)
         self.assertLess(order.index("G1"), order.index("H1"))   # two features, nothing apart: the older first
-        rows = {r["part"]: r for r in self.kit.queue_rank(posts, areas={})}
+        rows = {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={})}
         self.assertIn("a bug in what F1 builds", rows["B1"]["why"])
 
     def test_two_steps_on_the_same_file_never_both_run(self):
@@ -106,7 +106,7 @@ class QueueRank(unittest.TestCase):
             "o": step("O1", "Other", "A third feature.", created="2026-11-26T12:00:00Z", files=["view.js"]),
             "p": step("P1", "Pair", "A fourth feature.", created="2026-11-26T13:00:00Z", files=["view.js"]),
         }
-        rows = {r["part"]: r for r in self.kit.queue_rank(posts, areas={})}
+        rows = {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={})}
         self.assertFalse(rows["N1"]["can_start"])
         self.assertIn("R1 runs (shares store.py)", "; ".join(rows["N1"]["waits"]))
         self.assertTrue(rows["O1"]["can_start"])
@@ -115,7 +115,7 @@ class QueueRank(unittest.TestCase):
         # an area of the map (M1's `map.areas` globs) is shared like a file
         area = {"x": step("X1", "One", "f.", files=["kit/board/a.py"]),
                 "y": step("Y1", "Two", "g.", created="2026-11-26T11:00:00Z", files=["kit/board/b.py"])}
-        r2 = {r["part"]: r for r in self.kit.queue_rank(area, areas={"board": ["kit/board/*"]})}
+        r2 = {r["part"]: r for r in self.kit._queue_order.queue_rank(area, areas={"board": ["kit/board/*"]})}
         self.assertIn("area board", "; ".join(r2["Y1"]["waits"]))
 
     def test_a_launch_out_of_order_is_refused_and_anyway_is_recorded(self):
@@ -125,10 +125,10 @@ class QueueRank(unittest.TestCase):
             "f": step("F1", "Feature", "A new view.", created="2026-11-26T08:00:00Z", files=["sync.py"]),
             "g": step("G1", "Other", "An other view.", created="2026-11-26T09:00:00Z", files=["other.js"]),
         }   # LN1: F1 really waits (it shares sync.py); a step the queue says start now is never refused
-        self.assertIn("D1 goes first", kit.order_problem(posts, "f", areas={}))
-        self.assertIsNone(kit.order_problem(posts, "g", areas={}))
-        self.assertIn("launch `d`", kit.order_problem(posts, "f", areas={}))
-        self.assertIsNone(kit.order_problem(posts, "d", areas={}))
+        self.assertIn("D1 goes first", kit._queue_order.order_problem(posts, "f", areas={}))
+        self.assertIsNone(kit._queue_order.order_problem(posts, "g", areas={}))
+        self.assertIn("launch `d`", kit._queue_order.order_problem(posts, "f", areas={}))
+        self.assertIsNone(kit._queue_order.order_problem(posts, "d", areas={}))
         # through `kit.py launch` itself: refused, then --anyway goes on and writes why on the post
         kit._checkout._launch_posts = lambda post: posts
         kit._checkout._prompt_problem = lambda rel: None
@@ -162,7 +162,7 @@ class QueueRank(unittest.TestCase):
         self.assertEqual(self.order(posts), ["F1"])
         posts["d"] = step("D1", "Repair", "Posts lost on load.", created="2026-11-26T12:00:00Z")
         self.assertEqual(self.order(posts), ["D1", "F1"])
-        lines = self.kit.queue_lines(posts, areas={})
+        lines = self.kit._queue_order.queue_lines(posts, areas={})
         self.assertTrue(lines[0].startswith("1. D1 `d` [start now] repairs damage"), lines)
 
 

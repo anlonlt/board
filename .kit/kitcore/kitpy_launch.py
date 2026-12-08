@@ -419,7 +419,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         # R6: launched from the top of the queue; out of order only with the reason recorded
         if not (post.get("launched_at") or take or cont):
             follow_facts({k: v for k, v in lp.items() if k != pid}, _alive_for(cli))    # BT1: the queue reads the facts
-        late = None if (post.get("launched_at") or take or cont) else order_problem(dict(lp, **{pid: post}), pid)
+        late = None if (post.get("launched_at") or take or cont) else _queue_order.order_problem(dict(lp, **{pid: post}), pid)
         if late and not anyway:
             return dict(out, ok=False, error="out of order: %s. (Launch it anyway: `kit.py launch %s --anyway \"<why>\"`, "
                                              "recorded on its post.)" % (late, pid), queue=True)

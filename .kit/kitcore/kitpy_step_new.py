@@ -36,7 +36,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
-    named = after_missing(posts, task, part, after, title=title)
+    named = _queue_order.after_missing(posts, task, part, after, title=title)
     if named and not str(no_after or "").strip():
         return {"error": "step %s names open step%s %s in its words and does not wait on %s (F27): add %s, or say why it "
                          "does not build on %s with --no-after \"<why>\"." % (
@@ -99,8 +99,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
            "launch": _launch_line(part, rel, model, cli=cli) if rel else None}
     # R6: the new step against every open one: the whole queue re-ranked, and the running steps it would undo told to pause
     ranked = dict(posts, **{pid: doc})
-    res["queue"] = queue_lines(ranked, limit=12)
-    pauses = pause_messages(ranked, pid)
+    res["queue"] = _queue_order.queue_lines(ranked, limit=12)
+    pauses = _queue_order.pause_messages(ranked, pid)
     if pauses:
         res["pause"] = pauses
         rfmt = _rule("reply_format", cli)

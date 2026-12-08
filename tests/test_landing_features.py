@@ -110,15 +110,15 @@ class R8BlockedBy(unittest.TestCase):
 
     def test_r8_a_prerequisite_done_but_not_landed_holds_the_step(self):
         posts = {"a": step("A", status="complete"), "b": step("B", blocked_by=["A"])}
-        row = {r["part"]: r for r in self.kit.queue_rank(posts, areas={}, modules={})}["B"]
+        row = {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={}, modules={})}["B"]
         self.assertFalse(row["can_start"])
         self.assertIn("A has not landed (its blocked_by)", row["waits"])
-        self.assertIn("A has not landed", self.kit.order_problem(posts, "b", areas={}, modules={}))
+        self.assertIn("A has not landed", self.kit._queue_order.order_problem(posts, "b", areas={}, modules={}))
         landed = dict(posts, a=step("A", status="complete: landed at abc123", landed="abc123"))
-        self.assertTrue({r["part"]: r for r in self.kit.queue_rank(landed, areas={}, modules={})}["B"]["can_start"])
-        self.assertIsNone(self.kit.order_problem(landed, "b", areas={}, modules={}))
+        self.assertTrue({r["part"]: r for r in self.kit._queue_order.queue_rank(landed, areas={}, modules={})}["B"]["can_start"])
+        self.assertIsNone(self.kit._queue_order.order_problem(landed, "b", areas={}, modules={}))
         dropped = dict(posts, a=step("A", status="closed: dropped"))      # a dropped prerequisite holds nothing
-        self.assertTrue({r["part"]: r for r in self.kit.queue_rank(dropped, areas={}, modules={})}["B"]["can_start"])
+        self.assertTrue({r["part"]: r for r in self.kit._queue_order.queue_rank(dropped, areas={}, modules={})}["B"]["can_start"])
 
 
 class CL63Take(_launch.Base):

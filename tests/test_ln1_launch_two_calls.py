@@ -181,10 +181,10 @@ class StartNow(unittest.TestCase):
     def test_I2_two_start_now_steps_launch_in_either_order(self):
         posts = {"a": step("A1", "First", "2026-11-26T08:00:00Z", files=["a.py"]),
                  "b": step("B1", "Second", "2026-11-26T09:00:00Z", files=["b.py"])}
-        rows = {r["id"]: r for r in self.kit.queue_rank(posts, areas={})}
+        rows = {r["id"]: r for r in self.kit._queue_order.queue_rank(posts, areas={})}
         self.assertTrue(rows["a"]["can_start"] and rows["b"]["can_start"])
-        self.assertIsNone(self.kit.order_problem(posts, "b", areas={}))      # was: "A1 goes first"
-        self.assertIsNone(self.kit.order_problem(posts, "a", areas={}))
+        self.assertIsNone(self.kit._queue_order.order_problem(posts, "b", areas={}))      # was: "A1 goes first"
+        self.assertIsNone(self.kit._queue_order.order_problem(posts, "a", areas={}))
 
     def test_stress_I2_only_a_real_wait_is_refused_and_it_names_what_to_launch(self):
         posts = {"a": step("A1", "First", "2026-11-26T08:00:00Z", files=["x.py"]),
@@ -193,16 +193,16 @@ class StartNow(unittest.TestCase):
                  "h": step("H1", "Held", "2026-11-26T07:00:00Z", files=["h.py"], held={"why": "the owner waits"}),
                  "d": step("D1", "Fourth", "2026-11-26T11:00:00Z", files=["d.py"])}
         for pid in ("a", "c", "d"):
-            self.assertIsNone(self.kit.order_problem(posts, pid, areas={}), pid)
-        why = self.kit.order_problem(posts, "b", areas={})
+            self.assertIsNone(self.kit._queue_order.order_problem(posts, pid, areas={}), pid)
+        why = self.kit._queue_order.order_problem(posts, "b", areas={})
         self.assertIn("B1 waits", why)
         self.assertIn("launch `a`", why)
         posts["a"].update(status="in progress", session_id="session_01RUN", launched_at="2026-11-26T11:00:00Z")
-        self.assertIn("A1 runs", self.kit.order_problem(posts, "b", areas={}))
-        self.assertIsNone(self.kit.order_problem(posts, "c", areas={}))
-        for r in self.kit.queue_rank(posts, areas={}):                         # the queue and launch agree, row by row
+        self.assertIn("A1 runs", self.kit._queue_order.order_problem(posts, "b", areas={}))
+        self.assertIsNone(self.kit._queue_order.order_problem(posts, "c", areas={}))
+        for r in self.kit._queue_order.queue_rank(posts, areas={}):                         # the queue and launch agree, row by row
             if not r["held"] and not r["running"]:                              # held: `hold` decides; running: launched
-                self.assertEqual(r["can_start"], self.kit.order_problem(posts, r["id"], areas={}) is None, r)
+                self.assertEqual(r["can_start"], self.kit._queue_order.order_problem(posts, r["id"], areas={}) is None, r)
 
 
 def live_posts():
@@ -237,14 +237,14 @@ class LiveBoard(TwoCalls):
                 q.update(status="planned")
                 for f in ("session_id", "launched_at", "held"):
                     q.pop(f, None)
-        ranked = k.queue_rank(posts)
+        ranked = k._queue_order.queue_rank(posts)
         rows = [r for r in ranked if r["can_start"]]
         self.assertTrue(rows, "the live board has no start-now step to measure")
         for r in ranked:                                                        # the queue and launch agree on all of it
             if not r["held"] and not r["running"]:
-                self.assertEqual(k.order_problem(posts, r["id"]) is None, r["can_start"], r)
+                self.assertEqual(k._queue_order.order_problem(posts, r["id"]) is None, r["can_start"], r)
         for r in rows:
-            self.assertIsNone(k.order_problem(posts, r["id"]), r["part"])
+            self.assertIsNone(k._queue_order.order_problem(posts, r["id"]), r["part"])
             gate = k.circle_gate(posts, r["id"], posts[r["id"]], "/nonexistent")
             if gate:                                                            # its fix is the launch call itself
                 self.assertIn("kit.py launch %s --differs" % r["id"], gate)
@@ -266,9 +266,9 @@ class LiveBoard(TwoCalls):
         posts = live_posts()
         self.assertTrue(posts, "the board's git copy (origin/board-mirror) is not fetched")
         k = tl.load_kit("kit_ln1_live_as_is")
-        for r in k.queue_rank(posts):
+        for r in k._queue_order.queue_rank(posts):
             if not r["held"] and not r["running"]:
-                self.assertEqual(k.order_problem(posts, r["id"]) is None, r["can_start"], r)
+                self.assertEqual(k._queue_order.order_problem(posts, r["id"]) is None, r["can_start"], r)
         cfg = json.loads((ROOT / ".kit" / "config.json").read_text())
         real = dict(posts["ln1-launching-a-part-is-one-command-two-tool"], part="CL99", train="cli", status="planned")
         for f in ("session_id", "launched_at", "branch", "differs"):

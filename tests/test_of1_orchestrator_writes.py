@@ -182,7 +182,7 @@ class OrchestratorWrites(tbw.RoleWrites):
             live = self.live_post(pid)
             self.assertEqual((live["orchestrator"], live["subtasks"]), (ME["orchestrator"], PART_FIELDS["subtasks"]))
         with o:
-            r = kit.hold(PID, why="waits for BW2 to land first", url=o.url, token=TOKEN)
+            r = kit._queue_order.hold(PID, why="waits for BW2 to land first", url=o.url, token=TOKEN)
         self.part_writes(status="in progress")                                       # the part again
         ok, w = o.pair(json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"]))))
         self.assertTrue(ok)
@@ -194,11 +194,11 @@ class OrchestratorWrites(tbw.RoleWrites):
         o = self.orch()
         self.started(o)
         with o:
-            r = kit.hold(PID, why="waits for BW2 to land first", url=o.url, token=TOKEN)
+            r = kit._queue_order.hold(PID, why="waits for BW2 to land first", url=o.url, token=TOKEN)
         o.pair(json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"]))))
         self.part_writes()
         with o:
-            r = kit.hold(PID, release=True, url=o.url, token=TOKEN)
+            r = kit._queue_order.hold(PID, release=True, url=o.url, token=TOKEN)
         ok, w = o.pair(json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"]))))
         self.assertTrue(ok)
         live = self.live_post()
