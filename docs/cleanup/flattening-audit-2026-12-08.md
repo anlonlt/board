@@ -25,7 +25,7 @@ only. "Unsure" marks thin evidence.
 | PLANNED-BUT-LOST | 5 | `agy_web` profile (§ 3.3, P1.2; now P3.4e) · `m2` install builds the first carte and a health line · `ls3` (recorded as an open point of P3.2) · P1.2's "no `== "web"`" lint (built late, in P3.4d: resolved) · M4 readers in P3.3 (restored in `12cb092fe`: resolved) |
 | DROPPED SILENTLY | 4 | the owner's-words `done` checks (`check_asked`, `check_his_words`, `plain_notes`) · the M10 fix-kind checks at `done` (`record_step_fix`, `scan_fix_commits`) and `found_work_errors` · `map3`'s blind A/B quality bar (`map_ab` deleted) · R1's adaptation branch `part-r1-antigravity-web` (unsure whether today's code covers it) |
 | DROPPED WITH REASON | 3 | `cl75`/`rv1` wider review triggers (owner's RV1 "only milestone reviews", `de7552191`, 2026-12-04) · the M5 whole-resume delta (P3.2c: 12.7 s, over the 12 s hook limit) · `check_intent` (replaced by the audit, D3) |
-| PLANNED NOT YET BUILT | 7 | `r2` (Gemini profile: **no step owns it**) · `m18`, `fb1` (P4.1) · `cl86` (P4.2) · `r9` (P5.4) · the cross-pillar review trigger (dead until P5.2) · P3.4e |
+| PLANNED NOT YET BUILT | 7 | `r2` (measured 2026-11-27; its profile is now in P3.4e) · `m18`, `fb1` (P4.1) · `cl86` (P4.2) · `r9` (P5.4) · the cross-pillar review trigger (dead until P5.2) · P3.4e |
 | UNSURE | 1 | `cl66` (one orchestrator address per runtime) |
 
 ## Findings that are not KEPT
@@ -164,12 +164,13 @@ shared ground, `real: none`) were superseded by the owner's RV1, "only milestone
 
 **Remedy.** Delete them in P4.2, or call them from `start --full`.
 
-### 11. `r2` (Gemini profile): PLANNED NOT YET BUILT, with no owner
+### 11. `r2` (Gemini profile): MEASURED, profile not built (corrected 2026-12-08)
 
-Appendix F says "P1.2: a capability row, once measured". The measurement (post `r2-…`, status `planned`) never ran,
-and no step owns it.
-
-**Remedy.** Add it to P3.4e's verification list as a fifth runtime, or give it a row of its own.
+First version of this audit said the measurement never ran: wrong. Gemini Tasks measured it live on 2026-11-27, in
+comments saved as `ext-gemini-tas-*` (not under `r2`): reach (network off by default; with it on, clone, `resume`
+and an HTTP board write work, hooks do not, `git push` has no credentials; first write in ~2.5 min) and concurrency
+(parallel background subagents on one VM, sharing `/tmp`). What is missing is the profile: P3.4e now builds
+`gemini_tasks` from these numbers, with the `board_io` value R1 called `http_invite`.
 
 ### 12. `cl66`: UNSURE
 

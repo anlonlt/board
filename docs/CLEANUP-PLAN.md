@@ -197,6 +197,7 @@ Kind: move | change
 | P0.2 | Board hygiene (data, not code) | Antigravity | owner | no | done |
 | P0.3 | Stop the bleeding (wrong-board writes, auto-RED, wip) | Antigravity | Claude Code | yes | done |
 | P0.4 | Characterization tests for the status lies | Antigravity | Claude Code | no | done |
+| P0.5 | The plan is checked for silent drops: every retire has a reason, every closed row names its source's Done-when | Claude Code | Antigravity | yes | todo |
 | P1.1 | `kitcore` package + `common.py` + boundary lint scaffold | Antigravity | Claude Code | yes | done |
 | P1.2 | `platform.py` (capabilities first) | Claude Code | Antigravity | yes | done |
 | P1.3a | `state.py`: one status vocabulary | Claude Code | Antigravity | yes | done |
@@ -212,18 +213,21 @@ Kind: move | change
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
 | P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
+| P3.1c | The owner's words checked at `done` again (restores `check_asked`/`check_his_words`, within the 8 checks) | Claude Code | Antigravity | no (first of the restorations) | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | done (to verify by Antigravity; 1 open point below: `ls3`) |
 | P3.2b | `resume` only reads: its 3 writes move (branch + lease → first prompt / `kit.py start`; train close → `land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.2c | `resume` writes nothing at all: its 5 other writes move (fetches, first-resume record, delta → `start`; facts → `facts`/`queue`/`launch`/`land`) | Claude Code | Antigravity | no (before P3.4b) | done (to verify by Antigravity) |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 1 open point below) |
+| P3.3b | Install draws the first carte and its health line (`m2`) | Antigravity | Claude Code | yes | todo |
 | P3.4 | The rest of `kit.py` → pieces run in its namespace (option A); `kit.py` ≤ 200 lines | Claude Code | Antigravity | yes | done (to verify by Antigravity; git aliases and `rule()` done in P3.4b) |
 | P3.4b | The pieces become real modules (option B), one at a time as each piece's tests are rewritten | Claude Code | Antigravity | yes, piece by piece | done (to verify by Antigravity): all 23 pieces are modules, `kit.py` 187 lines; the platform-keyed `rule()` rows go to P3.4c |
 | P3.4c | Every `PLATFORM_RULES` row derived from capabilities (`spawn`, `delegate`, `child_list`, `task_store`, `message`, `owner_terminal`); no behaviour keyed by platform name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
 | P3.4d | The three P3.4c follow-ups: `hook_format`; web liveness from its own mechanism; `guide.situation` from capabilities; lint: no comparison of a detected platform with a platform's name | Claude Code | Antigravity on `cli` and `agy` | no | done (to verify by Antigravity on `cli` and `agy`) |
-| P3.4e | The matrix is measured: R1's three probe tiers (every session, cached per machine, the owner once per platform), report never replace; `agy_web` restored | Claude Code | Antigravity on `agy_web`, `agy`, `cli`; a second Claude Code session on `web` | no | todo |
+| P3.4e | The matrix is measured: R1's three probe tiers (every session, cached per machine, the owner once per platform), report never replace; `agy_web` restored; `browser` axis; `gemini_tasks` profile (R2); R1's bridge decided | Claude Code | Antigravity on `agy_web`, `agy`, `cli`; a second Claude Code session on `web` | no | todo |
 | P3.5 | 4 base role templates + 5 doc templates (24 → 9) | Antigravity | Claude Code | parallel-safe after P1.2 | done |
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
+| P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
@@ -240,6 +244,7 @@ Kind: move | change
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
 | P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
+| P5.1c | The carte and the step-0 survey measured blind (`map3`) | Antigravity | Claude Code | yes | todo |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
@@ -491,6 +496,12 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   - `land` says "already on the trunk" for a step whose own commits are not on the trunk (`RA1`, `IG1`, `CL93`, `TS1`).
   - The 30-min vs 120-min stall disagreement.
 - **Accept:** all tests marked `expectedFailure` with the reason; runner green.
+
+#### P0.5 The plan is checked for silent drops (owner, 2026-12-08)
+- Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). The pattern behind every finding: appendix rows closed when their step was done, without checking the source
+  post's own "Done when" list, and "retire" cells with no reason.
+- A test on `docs/CLEANUP-PLAN.md`: every "retire" cell names a reason or an owner decision; every appendix row marked
+  done names the source's "Done when" items it met (or "none, because …"). It runs with the plan's other checks.
 
 ### Phase 1: the single-source-of-truth core
 
@@ -1085,6 +1096,17 @@ list gets each deleted file, so consumers lose them on `--update`.
   - Counts (rule 3): done checks 11, status functions 14, hook rows 16, unchanged. `ledger check`: 33 entries, 0 errors
     (no entry pointed at a deleted test). `limits_audit`: 14 refusals before and after.
 
+#### P3.1c The owner's words are checked at `done` again (owner, 2026-12-08; first of the audit's restorations)
+- Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). P3.1a deleted `check_asked`, `check_his_words` and `plain_notes` (commit `6d5437cd0`) on Appendix B's
+  "retire", which gave no reason and no replacement. With reviews at milestones only (RV1), nothing compares a step's
+  work with what the owner asked.
+- **Restore the substance, inside the 8 checks (rule 3: the count of `done` checks does not go up):** fold it into the
+  check that already reads the post, not a new one. Every owner comment that started or redirected the step is answered
+  by a bar or marked `not_checked` with a reason; each quote is checked against his comment's text.
+- Read the deleted code at `6d5437cd0^` (`70c30c795`, CL9b) for the exact rules; keep what worked, drop only what the
+  P3.1a refusal metrics show as noise, and record that reason.
+- **Tests:** one per rule, each failing without it; the ledger entries that named the old checks re-pointed (rule 9).
+
 #### P3.2 `resume.py` (baton)
 - `brief(role, post)`, at most 3,000 bytes, with no folding:
   - Part: task, train goal, owning modules (from `carte`), `principles.md` + `decisions.md` (until P4.1: the 10 lines
@@ -1264,6 +1286,13 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
        (`--check-external`).
   - **Red before P3.3, not by it:** `test_ms1_measured_limits` I8 refuses 24 limits that Phase 1–2 moved without a
     `measured:`/`signal:` source or without moving their baseline row (`kitcore/common.py`, `state.py`, `hooks/*`).
+
+#### P3.3b Install draws the first carte and its health line (`m2`; owner, 2026-12-08)
+- Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). Post `m2-install-draws-the-first-map` was mapped to P3.3 and P5.1; neither built it: `install.py` never calls
+  `carte`, and the post still reads "held".
+- Install ends by drawing the first carte and printing one health line (what was read, what could not be). The post's
+  own "Done when" list is the acceptance list. **Tests:** a fresh install in a temp project has a carte and a health
+  line; each fails without the change.
 
 #### P3.4 The rest of `kit.py` (baton)
 - Move the orphan ranges:
@@ -1647,6 +1676,16 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   fake environment (match → silent; mismatch → one line; under the time budget); tier 2's cache and "not checked";
   a private step waits on `privacy: unconfirmed`; rule 3 (no new hook row: tier 1 runs in the existing SessionStart
   hook).
+- **Also from the audit (owner, 2026-12-08):**
+  - R1's `browser` axis (`none` | `headless` | `user_chrome`) becomes a capability, observed by tier 1 (chromium,
+    Playwright) and recorded by step 0 (Claude in Chrome, Antigravity's Chrome); P5.1b's browser route reads it.
+  - A `gemini_tasks` profile from R2's live measurement (comments `ext-gemini-tas-*`, 2026-11-27): network off by
+    default; with it on, clone, `resume` and a board write over HTTP work, hooks do not, `git push` has no
+    credentials; background subagents run in parallel on one VM, sharing `/tmp`. Its board write needs a `board_io`
+    value R1 called `http_invite`. The R2 post's status moves from `planned` to done.
+  - R1's unmerged bridge (`origin/part-r1-antigravity-web`, `f186217`, +1,562 lines): the `agy_web` verification run
+    decides whether today's code covers it; if not, what it still needs is ported, else the branch is recorded as
+    superseded, with the reason.
 - **Verify (real runs, one per runtime):** Antigravity web (`agy_web`), Antigravity CLI (`agy`), Claude Code CLI
   (`cli`), Claude Code web (`web`, a session other than the author's). Each runs a session start and step 0, and
   reports `observed.json` against its profile, value by value, plus any capability the profile does not mention.
@@ -1702,6 +1741,12 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   (verify commit); both suites pass.
 
 ### Phase 4: memory, scripts, consumers
+
+#### P4.0 Fix kinds and found work are recorded again (owner, 2026-12-08; before P4.1)
+- Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). P3.1a deleted the M10 fix-kind records at `done` (`record_step_fix`, `scan_fix_commits`) and
+  `found_work_errors` with no reason. P4.1's "repeated fixes become checks" needs exactly that record.
+- Restore the record (what kind of fix, found work with a home), written where P4.1's flow reads it; no new `done`
+  check (rule 3): the existing record step writes it. **Tests** fail without it.
 
 #### P4.1 The memory ledger, slimmed and kept, with its flow made automatic
 The ledger's layers and its flow into enforceable code **stay**. What goes is the machinery nobody used, and the
@@ -2023,6 +2068,12 @@ readers (code, Power BI, Markdown/LaTeX/Word, any folder).
 **When Phase 5 starts:** P5.1 is parallel-safe and may run any time after P1.1. P5.2–P5.4 start after P4.4, once the
 rebuilt kit has landed at least 10 real steps with no new self-policing train opened. They change how the
 orchestrator chooses work, so they must not ride on an unproven base.
+
+#### P5.1c The carte and the step-0 survey are measured blind (`map3`; owner, 2026-12-08)
+- Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). `map3`'s blind A/B quality bar was deleted with `map_ab` in P3.3; nothing measures whether the carte or the
+  survey helps a model answer questions about a project.
+- Rebuild the measurement on `carte`: the same questions answered with and without the carte, graded blind, on two
+  real projects (this repo and Harmonize); the bar is the one `map3` set. It runs on demand and its numbers are kept.
 
 #### P5.2 Pillars and contributions
 - **`.board/memory/pillars.md`**: 3–8 pillars. Each has an id, a name, one line of what it means, the modules it owns
