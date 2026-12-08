@@ -489,7 +489,7 @@ def start_commit(p, root=None):
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
 # and a suite is stopped at 600 s
-def prove_check(p, root=None, timeout=900, runs=None, ref=None):
+def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
     runs with KIT_TESTS_VERBOSE=1 (test runners print each test's name); `runs` gets its whole output, before breaks
@@ -543,6 +543,10 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None):
             if rc != 0:
                 err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
                 return err, notes
+            if inspect is not None:                  # P3.1d: done reads the tests the check printed, in this copy
+                found = inspect(work, runs["before"])
+                if found:
+                    return err + found, notes
             if breaks is None:
                 notes.append("check passes (exit 0); breaks is manual: the review performs it and sees check fail")
                 return err, notes
