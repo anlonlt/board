@@ -210,7 +210,7 @@ Kind: move | change
 | P2.4 | `observe.py` + board side effects into `board_store` | Antigravity | Claude Code | yes | done |
 | P2.5 | `task_sync.py` | Antigravity | Claude Code | yes | done |
 | P2.6 | New hook table, install wiring, old hooks retired | Claude Code | Antigravity | yes | done |
-| P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | todo |
+| P3.1a | `landing.py`: merge + unified done/land (move, then the Appendix B check pruning) | Claude Code | Antigravity | yes | move done (to verify by Antigravity); change waits on the owner (4 ledger entries) |
 | P3.1b | Landing features: BG1 `--bg`, RG1, R8 `blocked_by`, CL63 `--take` (change) | Claude Code | Antigravity | yes | todo |
 | P3.2 | `resume.py` (< 3 KB brief) | Claude Code | Antigravity | yes | todo |
 | P3.3 | `carte.py`, map retired | Antigravity | Claude Code | yes | done, verified on web (2026-12-08; 3 open points below) |
@@ -992,6 +992,42 @@ list gets each deleted file, so consumers lose them on `--update`.
 - **The queue:** overlap is computed on real module paths (`kitcore/*.py`, not `scripts/kit.py`).
 - **Delete:** the retired checks and their tests (Appendix B). Remove `record_red`/`close_red` from `run_all_tests.py`.
   `kit.py red` keeps only `--list` and `--green` for old posts, until P4.2.
+
+- **Delivered, move only (2026-12-08, Claude Code, `81c49e3d`):**
+  - `kit/landing.py` → `kit/kitcore/landing.py` (land side: `land`, `land_all`, `_record_land`, `suites_gate` and
+    the suites helpers, the append-merge helpers, `carried`, `pre_push`, `redo_push`, `setup`, `main`; 794 lines) and
+    `kit/kitcore/_save.py` (save side: `save`, `wip_*`, `secret_hits`, `push_base`, `checkpoint_save`, `own_step`,
+    `recorded_step` …; 343 lines), split to stay under 900. `_save` reads landing's helpers as `L.x`; landing
+    re-exports every `_save` name, so `landing.save`, `landing.secret_hits`, `landing.own_step` still resolve.
+  - Bodies byte-identical except: `git()` → `common.git()` and `unshallow()` → `common.ensure_full_history()`
+    (rule B1; same messages), `KIT` is kitcore's parent (`.kit/` or `kit/`), and the subprocess circle is gone:
+    landing's 7 calls to `.kit/kit.py` (`landing`, `landing --mark`, `landing --all-anyway`, `facts`, `ledger fix`,
+    `checkpoint`, `redo`) are `_kit()`, kit.py's `main()` in this process (kit.py registers it; a standalone landing
+    loads `<root>/.kit/kit.py` once), and kit.py's `_landing()`/`_landing_mod()` call `kitcore.landing` instead of
+    running or loading `.kit/landing.py`. The in-process calls have no timeout of their own (the subprocesses had
+    60–2,400 s); nothing in them waits on the network but git, which keeps its own.
+  - `kit/landing.py` is a 10-line forwarder (finds kitcore next to it, or beside `KIT_TEST_GUARD` as kit.py does).
+  - Tests patched for the move (no test deleted): `bt2`, `cl85`, `g1`, `rv1`, `sw1`, `ts1` patch `kitcore.landing`
+    (a forwarder loaded by path is a copy, its attributes do not reach the module); `save_on_stop` copies kitcore;
+    `guard_rules.secrets()` reads `kitcore/landing.py` first; B1 drops `kit/landing.py`, B2 names `_save.py`; the
+    ms1 timeout baseline row follows the file (11 → 2 + 3).
+  - Tests run on `web` (`python3 scripts/run_all_tests.py --keep-going …`): landing, land_message, cl55, cl92,
+    cl83, cl71, bg_step, qu1, bt2, cl85, g2f_cl83, g1, rv1, rf1, m15, save_on_stop, ts1, boundaries, guard_hook,
+    task_sync, stage_gate, end_session, nl1, kit/hooks/test_hooks, cl44, cl48, em3, ia1, intent_run, state_truth,
+    asks_push, m14, review_rules, platform_matrix, templates_render, rules_kept: all pass. Red before and after,
+    unchanged: `sw1::I6` (2 cases, `named_missing_commands` gone) and `ra1::test_stress_I9`. `limits_audit`: 24
+    refused, as before. `ledger check`: 33 entries, 0 errors.
+  - Metrics: `kit_py_lines` 16,230 → 16,221, `kitcore_lines` 5,416 → 6,556; `done_checks` 16, `status_functions`
+    14, `hook_rows` 16: unchanged.
+- **Differs from the plan, and why the change commit is not made:**
+  - `done()`, `landing_steps`, `land_lines` stay in `kit.py` for now: they call about 30 kit.py functions each, and
+    the change commit removes most of what `done()` calls. They move with the change, already pruned, so the
+    register-hooks list is the 8 checks', not today's.
+  - The change commit retires checks that active ledger entries name, which rule 9 lets only the owner decide:
+    **F24** (`check_intent`, `intent_coverage`: `test_intent_first::Cases`, `test_cl87_intent_gate::HollowRefused`),
+    **F40** (`record_step_fix`, `decision_breaks`: `test_m10_fix_kinds::FixKinds`), **O12** (`prove_check` on the
+    part's branch: `test_done_runs_part_branch`) and **R7** (done's redo log: `test_cl89_redo::I1`). For each: retire
+    it, or name what carries it after the change (the audit, the scoped suites + `boundaries`).
 
 #### P3.1b Landing features from the open steps (baton) — `change:`
 - `bg1`: `kit.py land --bg` and `done --bg` run detached; the result is written to `run_dir()/land/<pid>.json`, and
