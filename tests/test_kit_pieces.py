@@ -49,7 +49,7 @@ class Pieces(unittest.TestCase):
         # board_docs is in kitcore/config_sync.py (a module since P3.4b), _load_board_docs in kitpy_compact.py (a piece):
         # the module reads it through K, so a test's patch of kit's name still reaches it
         with mock.patch.object(kit._config_sync, "NAMED_DB", "x.db"), \
-                mock.patch.object(kit, "_load_board_docs", return_value=(["P"], ["C"])) as load:
+                mock.patch.object(kit._compact, "_load_board_docs", return_value=(["P"], ["C"])) as load:
             self.assertEqual(kit._config_sync.board_docs("m", "comments"), ["C"])
         load.assert_called_once_with("m", db_path="x.db")
         self.assertIs(kit._config_sync.board_docs.__globals__, vars(kit._config_sync))
@@ -157,6 +157,31 @@ class PiecesMadeModules(unittest.TestCase):
         hits = ["%s:%d %s" % (os.path.basename(f), n.lineno, x) for f, tree in trees for n in ast.walk(tree)
                 if isinstance(n, ast.Global) for x in n.names if x not in own]
         self.assertEqual(hits, [])
+
+    def test_every_global_a_former_piece_reads_exists(self):
+        # a module made from a piece imports what it uses: a global its code reads that the module neither defines nor
+        # imports raises NameError only when that line runs (a missed stdlib import, a kit name not read through K)
+        import builtins
+        import dis
+        import importlib
+        miss = []
+
+        def codes(co):
+            yield co
+            for c in co.co_consts:
+                if hasattr(c, "co_code"):
+                    yield from codes(c)
+        for m in kit.FROM_PIECES.values():
+            mod = importlib.import_module("kitcore.%s" % m)
+            with open(mod.__file__, encoding="utf-8") as fh:
+                top = compile(fh.read(), mod.__file__, "exec")
+            for co in codes(top):
+                for ins in dis.get_instructions(co):
+                    if ins.opname in ("LOAD_GLOBAL", "LOAD_NAME") and co is not top:
+                        n = ins.argval if isinstance(ins.argval, str) else ins.argval[1] if isinstance(ins.argval, tuple) else str(ins.argval)
+                        if n not in vars(mod) and not hasattr(builtins, n):
+                            miss.append("%s: %s (%s)" % (m, n, co.co_name))
+        self.assertEqual(sorted(set(miss)), [])
 
     def test_every_name_kit_py_reads_is_in_its_namespace(self):
         # kit.py's own code (its hooks' lambdas) read names of the pieces; one that went with a piece made a module is

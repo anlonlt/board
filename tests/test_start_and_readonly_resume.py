@@ -75,7 +75,7 @@ class PartRepo(unittest.TestCase):
                                  "session_id": "old"},
                       "_orchestrator": {"session_id": "o"}}
         self.patches = [mock.patch.object(kit, "ROOT", self.d),
-                        mock.patch.object(kit, "_load_board_docs", return_value=(self.posts, {})),
+                        mock.patch.object(kit._compact, "_load_board_docs", return_value=(self.posts, {})),
                         mock.patch.object(kit, "_attached_boards", return_value=([], [])),
                         mock.patch.object(kit._resume_cmd, "mark_part_branch"),      # never mark this checkout's .kit/run
                         mock.patch.object(kit, "resume", return_value="R\n")]
@@ -119,7 +119,7 @@ class Orchestrator(unittest.TestCase):
                                                   "pushed": False})
         self.close = mock.MagicMock(return_value=[("T", "every step done", True)])
         caps = kit._platform_mod.caps
-        self.patches = [mock.patch.object(kit, "_load_board_docs", return_value=(self.posts, {})),
+        self.patches = [mock.patch.object(kit._compact, "_load_board_docs", return_value=(self.posts, {})),
                         mock.patch.object(kit, "_attached_boards", return_value=([], [])),
                         mock.patch.object(kit, "resume", return_value="R\n"),
                         mock.patch.object(kit, "git_copy_lines", return_value=[]),

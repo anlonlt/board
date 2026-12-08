@@ -14,6 +14,7 @@ from kitcore import common as _common
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
+from kitcore import compact as _compact
 
 
 def _is_kit_source_repo(root):
@@ -388,7 +389,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
         except Exception:
             posts = {}
     if not posts:
-        loaded_posts, _ = K("_load_board_docs")(m, db_path=db_path)
+        loaded_posts, _ = _compact._load_board_docs(m, db_path=db_path)
         posts = {did: doc for did, doc in loaded_posts.items() if not str(did).startswith("_")}
         trains_doc = loaded_posts.get("_trains")
     else:

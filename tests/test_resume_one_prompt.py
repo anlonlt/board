@@ -147,7 +147,7 @@ class Project(unittest.TestCase):
 
     def test_every_role_but_the_clerk_is_told(self):
         posts = {"p1": {"part": "P1", "title": "t", "train": "T", "status": "planned"}, "_orchestrator": {"session_id": "o"}}
-        with mock.patch.object(kit, "_load_board_docs", return_value=(posts, {})), \
+        with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit, "resume", return_value="R\n"), mock.patch.object(kit, "git_copy_lines", return_value=["BEHIND"]):
             subprocess.run(["git", "-C", kit.ROOT, "init", "-q"], check=True)          # a part stops where git does not work
             subprocess.run(["git", "-C", kit.ROOT, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "x"], check=True)

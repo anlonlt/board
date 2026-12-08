@@ -1,5 +1,21 @@
-"""kit.py, piece compact (P3.4 option A): CL33: open work goes to the board before it leaves memory (compact). Run by
-kit.py in its own namespace, in the order of kit.PIECES; not importable alone."""
+"""kitcore.compact: the board's posts read compact, search, and the board source and its git copy (P3.4b piece 15; was kitpy_compact.py)"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import time
+from datetime import datetime, timezone
+from kitcore import common as _common
+from kitcore import config_sync as _config_sync
+from kitcore import doctor as _doctor
+from kitcore import state as _state
+from kitcore.landing import K
+
+
 # ---------------------------------------------------------------- CL33: open work goes to the board before it leaves memory
 _DEFAULT = re.compile(r"\bDefault:\s*(.*?)(?:\s+·\s+deadline\s+(\d{4}-\d\d-\d\d))?\s*$", re.S)
 _DEADLINE = re.compile(r"·\s*deadline\s+(\d{4}-\d\d-\d\d)\s*$")
@@ -15,27 +31,27 @@ class _LocalBoard:
 
     def __init__(self, db_path=None):
         self.db_path = db_path
-        self.artifact = bool(artifact_here())
+        self.artifact = bool(K("artifact_here")())
 
     def posts(self):
-        return _all_posts(self.db_path)
+        return K("_all_posts")(self.db_path)
 
     def write(self, pid, doc):
-        return _board_write("set", "posts", pid, doc)
+        return K("_board_write")("set", "posts", pid, doc)
 
     def comment(self, cid, doc):
-        return _board_write("set", "comments", cid, doc)
+        return K("_board_write")("set", "comments", cid, doc)
 
     def has_comment(self, cid):
-        return cid in _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=self.db_path)[1]
+        return cid in _load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=self.db_path)[1]
 
     def sent(self, pid):
         if not self.artifact:
             return True
-        posts, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=self.db_path)
+        posts, comments = _load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=self.db_path)
         if pid in comments:
-            return _read_json(_base_path("comments", pid)) == comments.get(pid)
-        return _read_json(_base_path("posts", pid)) == posts.get(pid)
+            return K("_read_json")(K("_base_path")("comments", pid)) == comments.get(pid)
+        return K("_read_json")(K("_base_path")("posts", pid)) == posts.get(pid)
 
     def push_hint(self):
         return ("`python3 -I .kit/kit.py artifact post <id>` for each (its pinned write, CL91)") if self.artifact else ""
@@ -74,7 +90,7 @@ def _await_point(lines, mem_rel, fname, today, since=None):
         body += ["", "Written: date unknown (no commit dates this line in this clone)."]
     body += ["", "The point as written in `%s/%s` (archived by `kit.py compact`; answer here):" % (mem_rel, fname),
              "", "> " + s]
-    now = _now_z()
+    now = K("_now_z")()
     title = text or s
     if len(title) > 200:
         title = title[:200].rsplit(" ", 1)[0]
@@ -92,7 +108,7 @@ def _await_point(lines, mem_rel, fname, today, since=None):
         doc["options"] = [default, "Something else (reply under this post)"]
     if overdue:
         doc["overdue"] = True
-    pid = "aw-%s-%s" % (_slug(ws or "point", 16), _slug(text, 32))
+    pid = "aw-%s-%s" % (K("_slug")(ws or "point", 16), K("_slug")(text, 32))
     return pid, doc, s
 
 
@@ -108,8 +124,7 @@ def _sig_words(s):
 def _point_dates(base, path):
     """Each line of an awaits file -> the ISO date its last change was committed (git blame); {} outside git."""
     try:
-        r = subprocess.run(["git", "-C", base, "blame", "--line-porcelain", "--", os.path.relpath(path, base)],
-                           capture_output=True, text=True, timeout=30)
+        r = _common.git("blame", "--line-porcelain", "--", os.path.relpath(path, base), cwd=base, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return {}
     if r.returncode != 0:
@@ -117,8 +132,7 @@ def _point_dates(base, path):
     # a shallow clone's cut is not when a line was written (O54: every point "17h old"); nor is an uncommitted line
     cut = set()
     try:
-        sp = subprocess.run(["git", "-C", base, "rev-parse", "--git-path", "shallow"], capture_output=True, text=True,
-                            timeout=10).stdout.strip()
+        sp = _common.git("rev-parse", "--git-path", "shallow", cwd=base, timeout=10).stdout.strip()
         sp = sp if os.path.isabs(sp) else os.path.join(base, sp)
         if os.path.isfile(sp):
             cut = {x.strip() for x in open(sp, encoding="utf-8") if x.strip()}
@@ -142,14 +156,14 @@ def _issue_post(fn, text, mem_rel):
     rest = "\n".join(lines[1:]).strip()
     doc = {"title": title, "kind": "issue", "column": "todo", "status": "open",
            "body": rest + "\n\nFrom `%s/issues/%s`, archived by `kit.py compact`." % (mem_rel, fn),
-           "source": "%s/issues/%s" % (mem_rel, fn), "from": "kit compact", "created_at": _now_z(),
-           "posted_at": _now_z()}
+           "source": "%s/issues/%s" % (mem_rel, fn), "from": "kit compact", "created_at": K("_now_z")(),
+           "posted_at": K("_now_z")()}
     m = re.search(r"^status:\s*open\W+(\d{4}-\d\d-\d\d)", text, re.I | re.M)   # the date the issue was opened
     if m:
         doc["created_at"] = m.group(1) + "T00:00:00Z"
     else:
         doc["date_unknown"] = True
-    return "issue-%s" % _slug(fn[:-3], 48), doc
+    return "issue-%s" % K("_slug")(fn[:-3], 48), doc
 
 
 def _is_open_question(pid, p):
@@ -246,7 +260,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
     The plan is checked first on a shadow copy of the repo by the project's memory checker; red: nothing moves. A dry
     run prints the plan and the checker's result and never touches the tree. An open issue stays, listed."""
     import time
-    base = os.path.abspath(root_dir or ROOT)
+    base = os.path.abspath(root_dir or K("ROOT"))
     cfg_kit = {}
     try:
         with open(os.path.join(base, ".kit", "config.json"), encoding="utf-8") as fh:
@@ -329,7 +343,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
                 if doc.get("overdue"):
                     note += ["", "**OVERDUE**: the default applies."]
                 notes.append(("cmt-%s" % doc["source_key"], {"post_id": hit, "text": "\n".join(note),
-                                                             "from": "kit compact", "created_at": _now_z(),
+                                                             "from": "kit compact", "created_at": K("_now_z")(),
                                                              "delivered": False, "read": False}))
                 continue
             base_id, k = pid, 2
@@ -502,7 +516,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
 
 def report_metrics(m, db_path=None):
     """Compute weekly ROI & board self-audit metrics (posts, open questions, owner wait p50/p95, DB/blob health)."""
-    db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     posts, comments = {}, []
     db_kb = 0
     blob_count = missing_blobs = 0
@@ -653,8 +667,8 @@ _GIT_COPY_CACHE = {}
 
 
 def _git_ref_time(repo, ref):
-    r = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%cI", ref, "--"], capture_output=True, text=True, timeout=10)
-    return _utc(r.stdout.strip()) if r.returncode == 0 else ""
+    r = _common.git("log", "-1", "--format=%cI", ref, "--", cwd=repo, timeout=10)
+    return K("_utc")(r.stdout.strip()) if r.returncode == 0 else ""
 
 
 def _git_copy_docs(m):
@@ -665,7 +679,7 @@ def _git_copy_docs(m):
         return _GIT_COPY_CACHE[key]
     import io
     import tarfile
-    branch = str((CONFIG.get("mirror") or {}).get("branch") or BRANCH or "board-mirror")
+    branch = str((K("CONFIG").get("mirror") or {}).get("branch") or K("BRANCH") or "board-mirror")
     posts, comments, info = {}, {}, {"ref": "", "at": ""}
 
     def put(coll, did, data):
@@ -673,11 +687,11 @@ def _git_copy_docs(m):
         if did not in tgt or _config_sync._doc_time(data) > _config_sync._doc_time(tgt[did]):
             tgt[did] = data
     try:
-        refs = [(r, _git_ref_time(ROOT, r)) for r in ("origin/" + branch, branch)
-                if subprocess.run(["git", "-C", ROOT, "rev-parse", "--verify", "--quiet", r + "^{commit}"],
-                                  capture_output=True, timeout=5).returncode == 0]
+        refs = [(r, _git_ref_time(K("ROOT"), r)) for r in ("origin/" + branch, branch)
+                if _common.git("rev-parse", "--verify", "--quiet", r + "^{commit}", cwd=K("ROOT"), text=False,
+                               timeout=5).returncode == 0]
         for ref, at in sorted(refs, key=lambda x: x[1]):          # the newer ref last: it wins a same-time tie
-            arc = subprocess.run(["git", "-C", ROOT, "archive", "--format=tar", ref, "board"], capture_output=True, timeout=30)
+            arc = _common.git("archive", "--format=tar", ref, "board", cwd=K("ROOT"), text=False, timeout=30)
             if arc.returncode != 0 or not arc.stdout:
                 continue
             if at >= info["at"]:
@@ -716,7 +730,7 @@ def _git_copy_docs(m):
 
 
 def _copy_age(at):
-    t = _utc(at)
+    t = K("_utc")(at)
     if not t:
         return "age unknown"
     s = (datetime.now(timezone.utc) - datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds()
@@ -728,13 +742,13 @@ def _copy_age(at):
 def fetch_board_copy(force=False):
     """CL16: bring origin/board-mirror here (at most every 5 minutes, or now when there is no local board), so a fresh
     clone or a web session reads the board everyone writes. Never blocks long: 20 s, a failure only noted."""
-    branch = str((CONFIG.get("mirror") or {}).get("branch") or BRANCH or "board-mirror")
-    stamp = os.path.join(ROOT, ".kit", "run", "mirror-fetch.stamp")
+    branch = str((K("CONFIG").get("mirror") or {}).get("branch") or K("BRANCH") or "board-mirror")
+    stamp = os.path.join(K("ROOT"), ".kit", "run", "mirror-fetch.stamp")
     if not force and os.path.exists(stamp) and time.time() - os.path.getmtime(stamp) < 300:
         return ""
     try:
-        r = subprocess.run(["git", "-C", ROOT, "fetch", "-q", "--no-tags", "origin",
-                            "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch)], capture_output=True, text=True, timeout=20)
+        r = _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch),
+                        cwd=K("ROOT"), timeout=20)
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
         open(stamp, "a").close()
         os.utime(stamp, None)
@@ -749,7 +763,7 @@ def start_fetch_board():
     when this clone has no local board, else at most every 5 minutes. A test run skips it unless KIT_MIRROR_FETCH."""
     if os.environ.get("KIT_TEST") and not os.environ.get("KIT_MIRROR_FETCH"):
         return ""
-    return fetch_board_copy(force=not os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db")))
+    return fetch_board_copy(force=not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db")))
 
 
 def board_source_line():
@@ -766,7 +780,7 @@ def _load_board_docs(m, db_path=None):
     lost. With no board.db (a fresh clone), the git copy alone. BOARD_SOURCE says which and how old (CL16)."""
     posts, comments = {}, {}
     db_path = db_path or _config_sync.NAMED_DB
-    db = db_path or os.path.join(ROOT, ".kit", "board_data", "board.db")
+    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     gone = set()
     if os.path.isfile(db):
         try:
@@ -790,7 +804,7 @@ def _load_board_docs(m, db_path=None):
                 conn.close()
         except sqlite3.Error as e:                   # M15: a refused read is said (BOARD_ERRORS), never an empty board
             posts, comments = {}, {}
-            _config_sync.BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, ROOT), e))
+            _config_sync.BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, K("ROOT")), e))
     # the project's own git copy is read only for the project's own board: never for an explicit --db, a caller's
     # folder (m other than the configured mirror), the sentinel, or KIT_BOARD_GIT_READ=0 (CR-cl16: a read pointed at
     # a temp folder showed the owner's real comments from origin/board-mirror)
@@ -803,7 +817,7 @@ def _load_board_docs(m, db_path=None):
             own_board = False
     if posts or comments:
         BOARD_SOURCE.clear()
-        BOARD_SOURCE.update(kind="db", text="the local board (%s)" % os.path.relpath(db, ROOT))
+        BOARD_SOURCE.update(kind="db", text="the local board (%s)" % os.path.relpath(db, K("ROOT")))
         if not own_board:
             return posts, comments
         gp, gc, info = _git_copy_docs(m)

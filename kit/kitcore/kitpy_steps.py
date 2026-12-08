@@ -17,14 +17,14 @@ _board_store.register_hooks(board_write=lambda: _board_write)
 
 
 def _all_posts(db_path=None):
-    posts, _ = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    posts, _ = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not posts and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:                                      # a part's worktree (or empty local DB): the board server holds it
             r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")), "db/posts?limit=5000", token=_config_sync._resolve_board_token(None))
             posts = {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
         except Exception as e:  # noqa: BLE001 - kept, never swallowed: resume --role part stops on it
             # CL16: no board server here (a fresh clone, another computer): the board's git copy, if there is one
-            posts, _ = _load_board_docs(_config_sync.mirror_dir(argparse.Namespace(mirror=None)))
+            posts, _ = _compact._load_board_docs(_config_sync.mirror_dir(argparse.Namespace(mirror=None)))
             if not posts:
                 _config_sync.BOARD_ERRORS.append("the board server refused or failed: %s" % e)
     return posts
@@ -33,7 +33,7 @@ def _all_posts(db_path=None):
 def _all_comments(db_path=None):
     """The board's comments: the local copy, else (a part's worktree, an empty local DB) the board server, as
     `_all_posts` reads posts."""
-    _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     if not comments and not db_path and os.path.isfile(os.path.join(ROOT, ".kit", "config.json")):
         try:
             r = _config_sync._board_request(_config_sync._resolve_board_url(os.environ.get("KIT_BOARD_URL") or _kit_config().get("board_url")),

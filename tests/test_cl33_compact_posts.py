@@ -87,31 +87,31 @@ class O54Gaps(unittest.TestCase):
         self.write_awaits("- [app] The harmony AI: answer on the board `MX5-soil-mix-question`. Default: wait "
                           "· deadline 2099-12-31\n")
         b = FakeBoard({"MX5-soil-mix-question": {"column": "question", "title": "Which model for harmony?"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual([w for w in b.writes if w.startswith("aw-")], [], out)
 
     def test_point_with_a_close_title_is_matched(self):
         self.write_awaits("- [app] The aids in the night: keep them on? Default: on · deadline 2099-12-31\n")
         b = FakeBoard({"F5-aids-at-night": {"column": "question", "part": "F5", "title": "Aids in the night"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual([w for w in b.writes if w.startswith("aw-")], [], out)
 
     def test_unrelated_question_is_not_matched(self):
         self.write_awaits("- [app] Pick the colour of the play button. Default: blue · deadline 2099-12-31\n")
         b = FakeBoard({"F5-aids-at-night": {"column": "question", "part": "F5", "title": "Aids in the night"}})
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len([w for w in b.writes if w.startswith("aw-")]), 1)
 
     def test_default_is_the_one_tap_answer(self):
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         for v in questions(b).values():
             self.assertEqual(v["default_option"], v["default"])
             self.assertIn(v["default"], v["options"])
 
     def test_workstream_is_not_a_part_or_train(self):
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         for pid, v in questions(b).items():
             self.assertNotIn(v.get("part"), ("app", "sync", "orchestrator"))
             self.assertFalse(v.get("train"), v)
@@ -128,7 +128,7 @@ class O54Gaps(unittest.TestCase):
         for c in (["init", "-q"], ["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "x"]):
             subprocess.run(["git", "-C", self.d] + c, check=True, env=env)
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         for v in questions(b).values():
             self.assertTrue(v["created_at"].startswith("2026-11-02"), v["created_at"])
 
@@ -139,7 +139,7 @@ class O54Gaps(unittest.TestCase):
                           "stay · deadline 2099-12-31\n")
         b = FakeBoard({"F5-aids-at-night": {"column": "question", "part": "F5",
                                                 "title": "Aids in the night: keep them?"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual([w for w in b.writes if w.startswith("aw-")], [], out)
 
     def test_named_step_or_report_post_is_never_the_match(self):
@@ -150,13 +150,13 @@ class O54Gaps(unittest.TestCase):
         b = FakeBoard({"V6b-phone-screen": {"column": "done", "part": "V6b", "title": "Phone screen", "status": "done"},
                        "Z4-sampler": {"column": "info", "part": "Z4", "title": "Report Z4: keep the sampler?",
                                       "kind": "report"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len([w for w in b.writes if w.startswith("aw-")]), 2, out)
 
     def test_answered_question_named_by_the_point_is_not_the_match(self):
         self.write_awaits("- [app] Colour, see `Q1-colour`. Default: blue · deadline 2099-12-31\n")
         b = FakeBoard({"Q1-colour": {"column": "done", "kind": "question", "title": "Colour"}})
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len([w for w in b.writes if w.startswith("aw-")]), 1)
 
     def test_shallow_clone_never_dates_a_point_at_its_cut(self):
@@ -180,7 +180,7 @@ class O54Gaps(unittest.TestCase):
         with open(os.path.join(clone, ".story", "awaits-anlon.md"), "a", encoding="utf-8") as fh:
             fh.write("- [app] Since 2026-11-10, the tempo. Default: 90 · deadline 2099-12-31\n")
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=clone, board=b)
+        self.kit._compact.compact_memory(root_dir=clone, board=b)
         dates = {v["title"]: v["created_at"] for v in questions(b).values()}
         self.assertFalse([t for t, c in dates.items() if c.startswith("2026-11-23")], dates)
         tempo = next(v for v in questions(b).values() if v["title"].startswith("Since 2026-11-10"))
@@ -191,7 +191,7 @@ class O54Gaps(unittest.TestCase):
         self.write_awaits("- [app] %s. Default: the dark one — `docs/WORKPLAN.md` § C1 item 5 · deadline 2099-12-31\n"
                           % long)
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         (v,) = questions(b).values()
         self.assertEqual(v["default_option"], "the dark one")
         self.assertEqual(v["title"].count("("), v["title"].count(")"), v["title"])
@@ -202,7 +202,7 @@ class O54Gaps(unittest.TestCase):
                           "on the board as q-look-aids-in-the-night. Default: they stay · deadline 2099-12-31\n")
         b = FakeBoard({"F5-aids-at-night": {"column": "question", "part": "F5",
                                                 "title": "Aids in the night: keep them?"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual([w for w in b.writes if w.startswith("aw-")], [], out)
 
     def test_words_like_you_and_keep_alone_are_no_double(self):
@@ -210,7 +210,7 @@ class O54Gaps(unittest.TestCase):
                           "deadline 2099-12-31\n")
         b = FakeBoard({"F5-aids-at-night": {"column": "question", "part": "F5",
                                                 "title": "Aids in the night: do you keep them?"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b, dry_run=True)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b, dry_run=True)
         self.assertIn("0 possible double(s)", out)
 
     def test_every_reference_stays_in_the_body(self):
@@ -220,7 +220,7 @@ class O54Gaps(unittest.TestCase):
                           "· deadline 2099-12-31\n"
                           "- [app] Layout. Default: dark — `docs/WORKPLAN.md` § C1 item 5 · deadline 2099-12-31\n")
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         q = {v["title"]: v for v in questions(b).values()}
         self.assertEqual(sorted(v["default_option"] for v in q.values()), ["dark", "off", "open it"])
         self.assertIn("board E11-window", q["Open the window, T4-s1-write-gate decides."]["body"])
@@ -230,7 +230,7 @@ class O54Gaps(unittest.TestCase):
 
     def test_no_reliable_date_says_date_unknown(self):
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)   # not a git repo: no blame date
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)   # not a git repo: no blame date
         for pid, v in questions(b).items():
             self.assertTrue(v.get("date_unknown"), v)
         out = "\n".join(self.kit._resume_extras(dict(b.docs), {}))
@@ -247,7 +247,7 @@ class CompactPostsOpenWork(unittest.TestCase):
 
     def test_one_question_post_per_awaits_point(self):
         b = FakeBoard()
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         q = questions(b)
         self.assertEqual(len(q), 4, out)
         by_ws = sorted(v["workstream"] for v in q.values())
@@ -262,7 +262,7 @@ class CompactPostsOpenWork(unittest.TestCase):
 
     def test_overdue_point_says_the_default_applies_and_where(self):
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         over = [v for v in questions(b).values() if v.get("overdue")]
         self.assertEqual(len(over), 1)
         self.assertIn("OVERDUE", over[0]["body"])
@@ -273,7 +273,7 @@ class CompactPostsOpenWork(unittest.TestCase):
 
     def test_open_issue_posted_once_and_closed_in_memory(self):
         b = FakeBoard()
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len(issues(b)), 1, out)
         (pid, doc), = issues(b).items()
         self.assertEqual(doc.get("status"), "open")
@@ -285,7 +285,7 @@ class CompactPostsOpenWork(unittest.TestCase):
     def test_issue_already_on_the_board_is_not_doubled(self):
         b = FakeBoard({"iss-open-one": {"kind": "issue", "status": "open", "title": "Open one",
                                         "body": "seen twice"}})
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(list(issues(b)), ["iss-open-one"], out)
         self.assertIn("0 possible double(s)", out)
         text = open(os.path.join(self.mem, "archive", "issues", "2026-11-05-open.md"), encoding="utf-8").read()
@@ -293,17 +293,17 @@ class CompactPostsOpenWork(unittest.TestCase):
 
     def test_second_run_doubles_nothing(self):
         b = FakeBoard()
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         n = len(b.docs)
         # the same points written again (a restored file) are matched with their posts
         with open(os.path.join(self.mem, "awaits-anlon.md"), "w", encoding="utf-8") as fh:
             fh.write(AWAITS)
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len(b.docs), n, out)
 
     def test_awaits_and_freed_states_archived_checker_green(self):
         b = FakeBoard()
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertFalse(os.path.exists(os.path.join(self.mem, "awaits-anlon.md")), out)
         self.assertTrue(os.path.isfile(os.path.join(self.mem, "archive", "awaits-anlon.md")))
         left = sorted(os.listdir(os.path.join(self.mem, "state")))
@@ -319,26 +319,26 @@ class CompactPostsOpenWork(unittest.TestCase):
             fh.write("# State — sync\n\n## Where it stands\nIt runs.\n\n## Next step\nDone — waits on the owner's "
                      "answer only.\n\n## Recent decisions and why\n- none\n\n## Open\n- nothing\n")
         b = FakeBoard()
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertTrue(os.path.isfile(os.path.join(self.mem, "archive", "state", "sync.md")), out)
         self.assertEqual(run_checker(self.d).returncode, 0)
 
     def test_artifact_board_archives_nothing_until_pushed(self):
         b = FakeBoard(artifact=True)
         before = snapshot(self.d)
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len(questions(b)), 4)
         self.assertEqual(snapshot(self.d), before, out)
         self.assertIn("artifact push", out)
         b.pending.clear()  # the batches went out and were recorded sent
-        out = self.kit.compact_memory(root_dir=self.d, board=b)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertEqual(len(questions(b)), 4, out)
         self.assertFalse(os.path.exists(os.path.join(self.mem, "awaits-anlon.md")), out)
 
     def test_dry_run_lists_the_posts_and_writes_nothing(self):
         b = FakeBoard()
         before = snapshot(self.d)
-        out = self.kit.compact_memory(root_dir=self.d, board=b, dry_run=True)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=b, dry_run=True)
         self.assertEqual(b.writes, [])
         self.assertEqual(snapshot(self.d), before)
         self.assertIn("4 question post(s) planned", out)
@@ -349,7 +349,7 @@ class CompactPostsOpenWork(unittest.TestCase):
         self.assertIn("STORY: OK", out)
 
     def test_no_board_keeps_cl29_behaviour(self):
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertIn("4 open awaits point(s) stay", out)
         self.assertTrue(os.path.isfile(os.path.join(self.mem, "awaits-anlon.md")))
 
@@ -390,7 +390,7 @@ class LongAwaits(unittest.TestCase):
         self.board = FakeBoard(posts)
 
     def test_29_posted_2_matched_0_possible_doubles(self):
-        out = self.kit.compact_memory(root_dir=self.d, board=self.board, dry_run=True)
+        out = self.kit._compact.compact_memory(root_dir=self.d, board=self.board, dry_run=True)
         self.assertIn("29 question post(s) planned", out)
         self.assertIn("2 already on the board (matched, not posted again: ", out)
         self.assertIn("F5-aids-at-night", out)
@@ -398,7 +398,7 @@ class LongAwaits(unittest.TestCase):
         self.assertIn("0 possible double(s)", out)
 
     def test_defaults_clean_and_every_reference_in_the_body(self):
-        self.kit.compact_memory(root_dir=self.d, board=self.board)
+        self.kit._compact.compact_memory(root_dir=self.d, board=self.board)
         q = questions(self.board)
         self.assertEqual(len(q), 29)
         for v in q.values():
@@ -424,7 +424,7 @@ class O54FourthCheck(unittest.TestCase):
         self.board = FakeBoard({k: dict(v) for k, v in LONG_QUESTIONS.items()})
 
     def test_matched_point_leaves_one_comment_under_its_post(self):
-        self.kit.compact_memory(root_dir=self.d, board=self.board)
+        self.kit._compact.compact_memory(root_dir=self.d, board=self.board)
         on = {c["post_id"]: c for c in self.board.comments.values()}
         self.assertEqual(sorted(on), ["F5-aids-at-night", "MX5-soil-mix-question"])
         f5 = on["F5-aids-at-night"]["text"]
@@ -433,18 +433,18 @@ class O54FourthCheck(unittest.TestCase):
         self.assertEqual(self.board.docs["F5-aids-at-night"], LONG_QUESTIONS["F5-aids-at-night"])  # body untouched
         n = len(self.board.comments)
         shutil.copy(LONG_AWAITS, os.path.join(self.mem, "awaits-anlon.md"))
-        self.kit.compact_memory(root_dir=self.d, board=self.board)
+        self.kit._compact.compact_memory(root_dir=self.d, board=self.board)
         self.assertEqual(len(self.board.comments), n)
 
     def test_unsent_comment_holds_the_archive(self):
         b = FakeBoard({k: dict(v) for k, v in LONG_QUESTIONS.items()}, artifact=True)
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         b.pending = {x for x in b.pending if x in b.comments}   # posts sent, comments not
-        self.kit.compact_memory(root_dir=self.d, board=b)
+        self.kit._compact.compact_memory(root_dir=self.d, board=b)
         self.assertTrue(os.path.isfile(os.path.join(self.mem, "awaits-anlon.md")))
 
     def test_resume_names_an_aw_post_once(self):
-        self.kit.compact_memory(root_dir=self.d, board=self.board)
+        self.kit._compact.compact_memory(root_dir=self.d, board=self.board)
         out = "\n".join(self.kit._resume_extras(dict(self.board.docs), {}))
         self.assertNotRegex(out, r"- (aw-[\w-]+) `\1`")
         self.assertIn("`aw-", out)

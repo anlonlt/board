@@ -43,7 +43,7 @@ def circle_gate(posts, pid, post, path):
             "(missing: %s): `python3 -I .kit/kit.py launch %s --differs \"<PART>: ...\"` (it goes on the post and launches, one call). If it "
             "repeats one of them, do not launch it." % (
                 _norm_train(post.get("train")), "\n".join("- %s: %s" % (d.get("part") or q, _short(
-                    d.get("verdict") or _first_summary_line(d.get("body")), 130)) for q, d in rows), why, pid))
+                    d.get("verdict") or _compact._first_summary_line(d.get("body")), 130)) for q, d in rows), why, pid))
 
 
 def step_differs(pid, text, db_path=None):
@@ -179,7 +179,7 @@ def adopt_trains(url=None, token=None, dry_run=False, db_path=None, m=None):
     the orchestrator's task list sees it (Harmonize: HL6, VR5, HL5, the A3 posts). Each gets its train from its part's
     letters (HL6 -> HL, A3-data -> A), written as `launch` writes a post: on the local board (started if needed, as
     a web session does), then each post's own pinned write (`artifact post`, CL91) when the board is an Artifact."""
-    posts, _ = _load_board_docs(m or ROOT, db_path=db_path)
+    posts, _ = _compact._load_board_docs(m or ROOT, db_path=db_path)
     plan = {}
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or str(p.get("train") or "").strip():
@@ -339,7 +339,7 @@ def _read_mirror_board(clone):
     db = os.path.join(clone, ".kit", "board_data", "board.db")
     if os.path.isfile(db):
         try:
-            p, c = _load_board_docs(clone, db_path=db)
+            p, c = _compact._load_board_docs(clone, db_path=db)
             if p or c:
                 return {"posts": p, "comments": c}
         except sqlite3.Error:
@@ -442,7 +442,7 @@ def _attached_boards():
         sources = ["its clone %s" % b["clone"]] if b["clone"] and (docs["posts"] or docs["comments"]) else []
         if b["store"]:
             try:
-                sp_, sc_ = _load_board_docs(b["store"], db_path=os.path.join(b["store"], ".kit", "board_data", "board.db"))
+                sp_, sc_ = _compact._load_board_docs(b["store"], db_path=os.path.join(b["store"], ".kit", "board_data", "board.db"))
                 for coll, got in (("posts", sp_), ("comments", sc_)):
                     for k, v in got.items():
                         docs[coll].setdefault(k, v)
@@ -514,7 +514,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     what of the owner's waits for an answer; then the same for each attached board (kit_repos/_index), under its
     own heading, with its id so a reply goes to repos/<id>/comments."""
     pl = _platform(cli)
-    posts, comments = _load_board_docs(m, db_path=db_path)
+    posts, comments = _compact._load_board_docs(m, db_path=db_path)
     if alive is None:
         alive = _alive_sessions() if _rule("alive_check", pl) == "claude_agents" else None
     out = ["# Resume (from the board; nothing else carries over)"]

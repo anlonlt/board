@@ -744,7 +744,7 @@ def web_env_state(posts=None, comments=None, cfg=None):
                          "(`environment_id`), its setup script installs the hooks at user level; nobody calls add_repo."
                          % (we["environment_id"], ", ".join(we.get("repos") or [])))
     if posts is None:
-        posts, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"))
+        posts, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"))
     if WEB_ENV_POST not in (posts or {}):
         return "unasked", ("Web environment for %s not created yet: post the question once, `python3 -I .kit/kit.py "
                            "web-env ask` (the owner's Like on it is the go; never ask in chat)."

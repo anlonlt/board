@@ -12,6 +12,7 @@ from kitcore import resume_delta as _resume_delta
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import config_sync as _config_sync
+from kitcore import compact as _compact
 
 
 # ---------------------------------------------------------------- M8: replacing and forgetting in memory
@@ -735,7 +736,7 @@ def _not_his_yes(m, cid, db_path=None):
     """Why this comment is not the owner's yes to a principle (None: it is his, on the board's copy here)."""
     if not cid:
         return "confirm needs --by <id of the owner's comment or Like that says yes>"
-    c = K("_load_board_docs")(m, db_path=db_path)[1].get(cid)
+    c = _compact._load_board_docs(m, db_path=db_path)[1].get(cid)
     if not isinstance(c, dict):
         return "no comment %s on the board's copy here (an Artifact board: pull it first)" % cid
     if c.get("from") != _config_sync.answer_delay().owner:

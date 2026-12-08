@@ -57,7 +57,7 @@ class Board(Base):
 
     def resume_part(self, k):
         posts = {"_orchestrator": self.local("posts/_orchestrator")["data"], "cl99-launch-me": self.post()}
-        with mock.patch.object(k, "_load_board_docs", return_value=(posts, {})), \
+        with mock.patch.object(k._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(k, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(k._resume_cmd, "take_step_branch", return_value=[]):
             return k._resume_cmd.resume_role(None, "part", post="cl99-launch-me")

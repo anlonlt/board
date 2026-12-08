@@ -268,13 +268,13 @@ def _git_copy_under_temp():
 
 def git_copy_docs(coll):
     k = _kit_mod()
-    posts, comments = k._load_board_docs(getattr(k, "_config_sync", k).mirror_dir(argparse.Namespace(mirror=None)))
+    posts, comments = getattr(k, "_compact", k)._load_board_docs(getattr(k, "_config_sync", k).mirror_dir(argparse.Namespace(mirror=None)))
     return posts if coll == "posts" else comments
 
 
 def git_copy_note():
     k = _kit_mod()
-    print("board_cli: no board server answers: %s" % (k.board_source_line() or "(no git copy either)"), file=sys.stderr)
+    print("board_cli: no board server answers: %s" % (getattr(k, "_compact", k).board_source_line() or "(no git copy either)"), file=sys.stderr)
 
 
 def load_json_arg(data_str, file_path):

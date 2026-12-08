@@ -224,7 +224,7 @@ class OnTheLiveBoard(Base):
         r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
         self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror): %s" % r.stderr[:200])
         subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
-        posts, _ = kit._load_board_docs(d)
+        posts, _ = kit._compact._load_board_docs(d)
         return posts
 
     @staticmethod

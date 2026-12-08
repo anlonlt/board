@@ -85,7 +85,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
 
     def test_web_resume_shows_subordinate_banner_when_local_leads(self):
         self.kit.leader_claim(self.m, session_id="agy-1", push=False, platform="agy")
-        self.kit._load_board_docs = lambda m, db_path=None: ({}, {})
+        self.kit._compact._load_board_docs = lambda m, db_path=None: ({}, {})
         self.kit._all_posts = lambda db_path=None: {}
         self.kit.resume = lambda *a, **kw: "# Resume\n"
         self.kit._attached_boards = lambda: ([], [])
@@ -167,7 +167,7 @@ def _iso(dt):
 
 def _stub_resume(kit, posts=None):
     """resume_role's other sections, stubbed: the lease lines are what these tests read."""
-    kit._load_board_docs = lambda m, db_path=None: (dict(posts or {}), {})
+    kit._compact._load_board_docs = lambda m, db_path=None: (dict(posts or {}), {})
     kit._all_posts = lambda db_path=None: dict(posts or {})
     kit.resume = lambda *a, **kw: "# Resume\n"
     kit._attached_boards = lambda: ([], [])

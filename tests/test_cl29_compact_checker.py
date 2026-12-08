@@ -124,21 +124,21 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
 
     def test_checker_green_after_compact(self):
         tree(self.d)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         r = run_checker(self.d)
         self.assertEqual(r.returncode, 0, out + "\n" + r.stdout)
         self.assertIn("STORY: OK", out)
 
     def test_only_settled_states_move(self):
         mem = tree(self.d)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         left = sorted(os.listdir(os.path.join(mem, "state")))
         self.assertEqual(left, ["app.md", "orchestrator.md", "sync.md", "wip.md"], out)
         self.assertEqual(sorted(os.listdir(os.path.join(mem, "archive", "state"))), ["gone.md", "old.md"], out)
 
     def test_open_points_never_move(self):
         mem = tree(self.d)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertEqual(open(os.path.join(mem, "awaits-anlon.md"), encoding="utf-8").read(), AWAITS)
         self.assertFalse(os.path.exists(os.path.join(mem, "archive", "awaits-anlon.md")))
         self.assertIn("4 open awaits point(s) stay", out)
@@ -146,7 +146,7 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
 
     def test_session_start_still_lists_the_open_work(self):
         tree(self.d)
-        self.kit.compact_memory(root_dir=self.d)
+        self.kit._compact.compact_memory(root_dir=self.d)
         listed = session_start_states(self.d)
         self.assertEqual([x.split(" — ")[0] for x in listed], ["app", "orchestrator", "sync", "wip"])
         self.assertIn("wip — Wire the export button.", listed)
@@ -155,7 +155,7 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
         mem = tree(self.d)
         with open(os.path.join(mem, "awaits-anlon.md"), "w", encoding="utf-8") as fh:
             fh.write("# What awaits Anlon\n\n")
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertFalse(os.path.exists(os.path.join(mem, "awaits-anlon.md")), out)
         self.assertTrue(os.path.isfile(os.path.join(mem, "archive", "awaits-anlon.md")))
         self.assertEqual(run_checker(self.d).returncode, 0)
@@ -167,14 +167,14 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
             json.dump({"kit": {"memory_dir": ".story", "awaits_files": ["owner-queue.md"]}}, fh)
         with open(os.path.join(mem, "owner-queue.md"), "w", encoding="utf-8") as fh:
             fh.write("- [old] reopen it? Default: no · deadline 2099-12-31\n")
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertTrue(os.path.isfile(os.path.join(mem, "state", "old.md")), out)
         self.assertTrue(os.path.isfile(os.path.join(mem, "owner-queue.md")), out)
 
     def test_dry_run_never_touches_the_tree(self):
         tree(self.d)
         before = snapshot(self.d)
-        out = self.kit.compact_memory(root_dir=self.d, dry_run=True)
+        out = self.kit._compact.compact_memory(root_dir=self.d, dry_run=True)
         self.assertEqual(self.real_tree_touched(), [], out)
         self.assertEqual(snapshot(self.d), before)
         self.assertIn("compact (dry-run): would archive 4 file(s)", out)
@@ -190,12 +190,12 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
                        "python3 -c \"import os,sys; print('archive found'); "
                        "sys.exit(1 if os.path.isdir('{root}/.story/archive') else 0)\""}}, fh)
         before = snapshot(self.d)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertIn("compact: REFUSED", out)
         self.assertIn("archive found", out)
         self.assertEqual(self.real_tree_touched(), [])
         self.assertEqual(snapshot(self.d), before)
-        out = self.kit.compact_memory(root_dir=self.d, dry_run=True)
+        out = self.kit._compact.compact_memory(root_dir=self.d, dry_run=True)
         self.assertIn("would be REFUSED", out)
         self.assertEqual(snapshot(self.d), before)
 
@@ -205,7 +205,7 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
         mem = tree(self.d, orchestrator_extra="- see `.story/state/old.md`")
         with open(os.path.join(mem, "state", "old.md"), "a", encoding="utf-8") as fh:
             fh.write("- it replaced `.story/state/gone.md`\n")
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertNotIn("REFUSED", out)
         self.assertTrue(os.path.isfile(os.path.join(mem, "state", "old.md")), out)
         self.assertTrue(os.path.isfile(os.path.join(mem, "state", "gone.md")), out)
@@ -214,14 +214,14 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
 
     def test_closed_issue_a_staying_file_cites_stays(self):
         mem = tree(self.d, orchestrator_extra="- the crash: .story/issues/2026-11-01-crash")
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertTrue(os.path.isfile(os.path.join(mem, "issues", "2026-11-01-crash.md")), out)
         self.assertFalse(os.path.isfile(os.path.join(mem, "issues", "2026-11-03-slow.md")), out)
         self.assertEqual(run_checker(self.d).returncode, 0, out)
 
     def test_no_checker_still_compacts(self):
         mem = tree(self.d, checker=False)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertIn("no memory checker", out)
         self.assertTrue(os.path.isfile(os.path.join(mem, "archive", "state", "old.md")))
 
@@ -231,7 +231,7 @@ class CompactKeepsCheckerGreen(unittest.TestCase):
         for n, t in (("a", "Next: done\n"), ("b", "Next: build it\n")):
             with open(os.path.join(mem, "state", n + ".md"), "w") as fh:
                 fh.write(t)
-        out = self.kit.compact_memory(root_dir=self.d)
+        out = self.kit._compact.compact_memory(root_dir=self.d)
         self.assertEqual(os.listdir(os.path.join(mem, "state")), ["b.md"], out)
 
 

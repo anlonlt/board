@@ -53,7 +53,7 @@ def main(argv=None):
         if lines:
             print("\n".join(lines))
         sys.stdout.flush()
-        start_fetch_board()                                # P3.2c: the board's git copy, which resume no longer fetches
+        _compact.start_fetch_board()                                # P3.2c: the board's git copy, which resume no longer fetches
         return 0
     if a.cmd == "start":                                   # P3.2b: the setup resume no longer makes, then the brief
         role = a.role or (os.environ.get("KIT_ROLE") or "").strip().lower() or "orchestrator"
@@ -69,7 +69,7 @@ def main(argv=None):
                 fl = ["## FIRST: the check that this checkout is on the newest code failed: %s" % e]
             if fl:
                 print("\n".join(fl) + "\n")
-            note = start_fetch_board()
+            note = _compact.start_fetch_board()
             if note:
                 print("(%s)" % note)
         try:
@@ -126,7 +126,7 @@ def main(argv=None):
         if rc:
             return rc
         if a.check:                                   # RA1: resume's accountability check, read-only
-            bad = _step_new.resume_check(_load_board_docs(m, db_path=a.db)[0])
+            bad = _step_new.resume_check(_compact._load_board_docs(m, db_path=a.db)[0])
             print("resume --check: %s" % ("%d line(s) of resume are false against git:\n" % len(bad) + "\n".join(
                 "- " + x for x in bad) if bad else "every open step agrees with git"))
             return 1 if bad else 0
@@ -311,13 +311,13 @@ def main(argv=None):
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 1 if res.get("error") or res.get("ok") is False else 0
     if a.cmd == "compact":
-        print(compact_memory(days=a.days, dry_run=a.dry_run, board=False if a.no_board else None))
+        print(_compact.compact_memory(days=a.days, dry_run=a.dry_run, board=False if a.no_board else None))
         return 0
     if a.cmd == "report":
-        print(report_metrics(m, db_path=a.db), end="")
+        print(_compact.report_metrics(m, db_path=a.db), end="")
         return 0
     if a.cmd == "portfolio":
-        print(portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
+        print(_compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
         return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
         allp = _all_posts(a.db)
@@ -654,15 +654,15 @@ def main(argv=None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
         _no_db = not os.path.isfile(os.path.join(ROOT, ".kit", "board_data", "board.db"))
         # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
-        _fetch_note = fetch_board_copy(force=_no_db) if a.cmd == "train" and (
+        _fetch_note = _compact.fetch_board_copy(force=_no_db) if a.cmd == "train" and (
             not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""
         import atexit
 
         def _say_source():
-            line = board_source_line()
-            if line and BOARD_SOURCE.get("kind") != "db":
+            line = _compact.board_source_line()
+            if line and _compact.BOARD_SOURCE.get("kind") != "db":
                 print(line + (" [%s]" % _fetch_note if _fetch_note else ""), file=sys.stderr if getattr(a, "as_json", False) else sys.stdout)
-            elif _no_db and not BOARD_SOURCE:
+            elif _no_db and not _compact.BOARD_SOURCE:
                 print("(no board here: no local board and no git copy origin/%s%s)" % (BRANCH, "; " + _fetch_note if _fetch_note else (
                     "; `python3 -I .kit/kit.py start` fetches it" if a.cmd == "resume" else "")))
         atexit.register(_say_source)

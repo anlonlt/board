@@ -322,7 +322,7 @@ class Roles(unittest.TestCase):
     }
 
     def run_role(self, role, post=None):
-        with mock.patch.object(kit, "_load_board_docs", return_value=(json.loads(json.dumps(self.POSTS)), {})), \
+        with mock.patch.object(kit._compact, "_load_board_docs", return_value=(json.loads(json.dumps(self.POSTS)), {})), \
                 mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit._resume_cmd, "mark_part_branch"), \
                 mock.patch.object(kit, "resume", return_value="# Resume (from the board; nothing else carries over)\n"):

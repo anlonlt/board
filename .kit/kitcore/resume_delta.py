@@ -14,6 +14,7 @@ from kitcore.landing import K
 from kitcore import memory as _memory
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
+from kitcore import compact as _compact
 
 
 # ---------------------------------------------------------------- M5: a resume prints only what changed
@@ -113,7 +114,7 @@ def resume_section_lines(old, new):
 
 def _resume_docs(m, db_path=None):
     """The host's posts and comments, and each attached board's under `repo:<id>/` (so a change there shows too)."""
-    posts, comments = K("_load_board_docs")(m, db_path=db_path)
+    posts, comments = _compact._load_board_docs(m, db_path=db_path)
     posts, comments = dict(posts or {}), dict(comments or {})
     try:
         for b in K("_attached_boards")()[0]:

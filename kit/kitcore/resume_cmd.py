@@ -21,6 +21,7 @@ from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
+from kitcore import compact as _compact
 
 
 def my_session_ids(p=None, session=None):
@@ -89,7 +90,7 @@ def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
     g = _common.git("rev-parse", "--verify", "HEAD", cwd=K("ROOT"))
     if g.returncode != 0:
         raise _config_sync.PartStop("git does not work in this checkout (%s): %s %s" % (K("ROOT"), (g.stderr or g.stdout).strip()[:300], _config_sync._sandbox_hint()))
-    posts = K("_load_board_docs")(m, db_path=db_path)[0] or K("_all_posts")(db_path)
+    posts = _compact._load_board_docs(m, db_path=db_path)[0] or K("_all_posts")(db_path)
     pid = _memory._my_post(posts, post)
     if not pid:
         raise _config_sync.PartStop("cannot read your post `%s`, so its branch was not taken: %s" % (
@@ -303,7 +304,7 @@ def hook_limits_line():
 def resume_brief(m, role, post=None, db_path=None):
     """P3.2: the baton, under kitcore.resume.BRIEF_BYTES: a part's task, train goal, modules, principles and audit; the
     orchestrator's questions, the owner's unanswered comments, steps ready to land, held or blocked steps. Reads only."""
-    posts, comments = K("_load_board_docs")(m, db_path=db_path)
+    posts, comments = _compact._load_board_docs(m, db_path=db_path)
     posts = posts or {}
     if role == "part":
         pid = _memory._my_post(posts, post)
@@ -334,7 +335,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in _resume_delta.ROLES:
         return "Unknown role %r: one of %s.\n" % (role, ", ".join(_resume_delta.ROLES))
-    posts, comments = K("_load_board_docs")(m, db_path=db_path)
+    posts, comments = _compact._load_board_docs(m, db_path=db_path)
     posts = posts or K("_all_posts")(db_path)
     comments = comments or K("_all_comments")(db_path)
     try:
@@ -572,7 +573,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
     """A train as a task list, at the depth asked for. `brief` (two lines a step) and the current step; `sections` (the
     seven fields of each step, or of the steps in `only`); `full` (the steps in `only`, whole, with their comments).
     `me`: the reader's own step (a part): its task and body are in its resume, so here it is one pointer line (CL77)."""
-    posts, comments = K("_load_board_docs")(m, db_path=db_path)
+    posts, comments = _compact._load_board_docs(m, db_path=db_path)
     me = str(me or "").strip()
     own_line = ("- `%s` is your own step: its task is in `python3 -I .kit/kit.py resume --role part --post %s`, not repeated "
                 "here" % (me, me)) if me else ""
@@ -639,7 +640,7 @@ def train_context(m, target, zoom=None, db_path=None, as_json=False, level="brie
         col = str(p.get("column") or "info").lower()
         st = _state.parse_status(p).raw.lower()
         box = K("step_box")(p)
-        verdict = str(p.get("verdict") or "").strip() or K("_first_summary_line")(p.get("body"))
+        verdict = str(p.get("verdict") or "").strip() or _compact._first_summary_line(p.get("body"))
         bars = p.get("bars") or []
         artifacts = p.get("artifacts") or []
         issues = p.get("issues") or []

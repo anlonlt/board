@@ -91,7 +91,7 @@ class Bug2EmptyBoardDbAndFailedBind(unittest.TestCase):
             old_root = kit.ROOT
             try:
                 kit.ROOT = str(p)
-                posts, comments = kit._load_board_docs(str(mirror))
+                posts, comments = kit._compact._load_board_docs(str(mirror))
                 self.assertIn("p1", posts)
                 self.assertEqual(posts["p1"]["title"], "From mirror")
                 q = kit._doctor.queue_cards(str(mirror), runner="agy")

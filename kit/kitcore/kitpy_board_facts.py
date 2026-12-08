@@ -849,7 +849,7 @@ def review_due(p):
 
 def step_brief(pid, p, width=150):
     """A step in two lines: what it is, what it found and what the next one must know."""
-    found = _short(p.get("verdict") or _first_summary_line(p.get("body")), width)
+    found = _short(p.get("verdict") or _compact._first_summary_line(p.get("body")), width)
     nxt = _short(p.get("handoff"), 110)
     line = "- %s %s `%s` %s" % (step_box(p), p.get("part") or pid, pid, _short(p.get("title"), 60))
     tail = " · next: ".join(x for x in (found, nxt) if x)

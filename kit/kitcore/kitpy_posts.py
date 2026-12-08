@@ -19,7 +19,7 @@ def _get_post(pid, db_path=None):
             return r["data"]
     except Exception:
         pass
-    posts, _ = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    posts, _ = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     return posts.get(pid)
 
 
@@ -32,7 +32,7 @@ def _get_comment(cid, db_path=None):
             return r["data"]
     except Exception:
         pass
-    _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+    _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     return comments.get(cid)
 
 
@@ -70,7 +70,7 @@ def _post_comments(pid, db_path=None):
     except Exception:
         pass
     try:
-        _, comments = _load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
+        _, comments = _compact._load_board_docs(os.path.join(ROOT, "board-mirror-missing"), db_path=db_path)
     except Exception:
         return {}
     return {i: c for i, c in comments.items() if c.get("post_id") == pid}

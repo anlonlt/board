@@ -210,7 +210,7 @@ class BirdsEye(unittest.TestCase):
 
     def test_I4_resume_says_to_look_up_just_in_time_before_answering_or_acting(self):
         posts = steps("lean", 3, open_last=1)
-        with mock.patch.object(kit, "_load_board_docs", return_value=(posts, {})), \
+        with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
@@ -225,7 +225,7 @@ class BirdsEye(unittest.TestCase):
         posts = steps("done", 2)
         sub = {"active": True, "platform": "cli", "device": "mac", "age_min": 3}
         real_caps = kit._platform_mod.caps
-        with mock.patch.object(kit, "_load_board_docs", return_value=(posts, {})), \
+        with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
                 mock.patch.object(kit, "_attached_boards", return_value=([], [])), \
                 mock.patch.object(kit._platform_mod, "caps", side_effect=lambda *a, **k: dict(real_caps(*a, **k),
@@ -255,7 +255,7 @@ class OnTheLiveBoard(unittest.TestCase):
             r = subprocess.run(["git", "-C", ROOT, "archive", "FETCH_HEAD"], capture_output=True)
         self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror): %s" % r.stderr[:200])
         subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
-        posts, _ = kit._load_board_docs(d)
+        posts, _ = kit._compact._load_board_docs(d)
         self.assertGreater(len(posts), 50)
         closing = {t: why for t, why, _ in kit.trains_autoclose(dict(posts), now=NOW, write=Writer())}
         for tr, why in closing.items():          # only a train with every step done and judged closes; one it closed
@@ -275,7 +275,7 @@ class OnTheLiveBoard(unittest.TestCase):
 
     def test_I3_size_bar_the_train_part_of_resume_on_the_live_board_is_under_20_kb(self):
         d = live_copy(self)
-        posts, _ = kit._load_board_docs(d)
+        posts, _ = kit._compact._load_board_docs(d)
         old = sum(len(ln) + 1 for tr in {kit._norm_train(q.get("train")) for k, q in posts.items() if isinstance(q, dict)
                                          and not k.startswith("_") and q.get("train")} for ln in kit.found_so_far(posts, tr))
         with mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
@@ -288,7 +288,7 @@ class OnTheLiveBoard(unittest.TestCase):
         r = subprocess.run(["git", "-C", ROOT, "archive", "origin/board-mirror"], capture_output=True)
         self.assertEqual(r.returncode, 0, "no git copy of the board here (origin/board-mirror)")
         subprocess.run(["tar", "-x", "-C", d], input=r.stdout, check=True)
-        posts, _ = kit._load_board_docs(d)
+        posts, _ = kit._compact._load_board_docs(d)
         live = dict(posts)
         w = Writer()
         first = kit.trains_autoclose(live, now=NOW, write=w)
@@ -478,12 +478,12 @@ class SaidOnce(unittest.TestCase):
 
     def test_stress_I6_the_live_board_with_five_more_stalled_steps_stays_under_the_bar(self):
         d = live_copy(self)
-        posts, _ = kit._load_board_docs(d)
+        posts, _ = kit._compact._load_board_docs(d)
         extra = {"zz%d-green-main" % i: dict(stalled("zz%d" % i, "ZZ%d" % i, "green-main", sha="abc%05d" % i),
                                              title="a red suite on main number %d, as the green-main train plans them" % i)
                  for i in range(5)}
-        real = kit._load_board_docs
-        with mock.patch.object(kit, "_load_board_docs", side_effect=lambda *a, **k: (dict(real(*a, **k)[0], **extra),
+        real = kit._compact._load_board_docs
+        with mock.patch.object(kit._compact, "_load_board_docs", side_effect=lambda *a, **k: (dict(real(*a, **k)[0], **extra),
                                                                                       real(*a, **k)[1])), \
                 mock.patch.object(kit, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit.resume(d, alive=set())

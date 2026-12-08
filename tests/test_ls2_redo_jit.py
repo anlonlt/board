@@ -194,7 +194,7 @@ class I5(Base):
         with mock.patch.object(kit._redo, "redo_week_lines", return_value=["## First: redo this week (1 redo(s))", "- x", ""]), \
                 mock.patch.object(kit._resume_delta, "alarm_lines", return_value=([], [])), \
                 mock.patch.object(kit, "resume", return_value="# Resume\n"), \
-                mock.patch.object(kit, "_load_board_docs", return_value=({}, {})):
+                mock.patch.object(kit._compact, "_load_board_docs", return_value=({}, {})):
             try:
                 return kit._resume_cmd.resume_role(None, "orchestrator", db_path=os.path.join(self.d, "none.db"))
             except Exception:  # noqa: BLE001 - the rest reads more of the board; the source then says it

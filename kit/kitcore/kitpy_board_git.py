@@ -237,7 +237,7 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
         doc["updated_at"] = now
         _config_sync.write_doc(path, doc)
         _resume_cmd.commit(m, "kit board (no board server here): %s %s/%s" % ("set" if replace else "update", coll, doc_id))
-    _GIT_COPY_CACHE.clear()
+    _compact._GIT_COPY_CACHE.clear()
     mirror_sync_soon()
     return {"id": doc_id, "version": 0, "via": "git copy %s (no board server here: the board imports it at its next start)" % BRANCH}
 
@@ -723,7 +723,7 @@ def _leader_posts(m=None, posts=None):
     except Exception:  # noqa: BLE001 - the mirror's files below
         got = {}
     if not got:
-        got = _load_board_docs(m or _form._mirror_path())[0] or {}
+        got = _compact._load_board_docs(m or _form._mirror_path())[0] or {}
     return got
 
 

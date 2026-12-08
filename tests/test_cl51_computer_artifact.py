@@ -158,7 +158,7 @@ class NoArtifactStepOnAComputer(unittest.TestCase):
         kit.attached_board = lambda: dict(ART)
         with computer():
             self.assertIsNone(kit.artifact_here())
-            self.assertFalse(kit._LocalBoard().artifact)
+            self.assertFalse(kit._compact._LocalBoard().artifact)
         with mock.patch.dict(os.environ, WEB):
             self.assertEqual(kit.artifact_here(), ART)
 

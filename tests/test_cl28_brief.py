@@ -106,7 +106,7 @@ class Adopt(unittest.TestCase):
     def test_every_pre_kit_post_gets_its_train_and_resume_lists_it(self):
         kit = load_kit()
         posts = json.loads(json.dumps({k: v for k, v in POSTS.items()}))
-        kit._load_board_docs = lambda m, db_path=None: (posts, {})
+        kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
         kit.attached_board = lambda: None
         kit._config_sync._resolve_board_token = lambda t=None: "t"
         kit._ensure_local_board = lambda url: True
@@ -138,7 +138,7 @@ class ResumeCarriesWhatTheBriefAdded(unittest.TestCase):
     def setUp(self):
         kit = load_kit()
         posts = {k: dict(v, train="harmony") for k, v in POSTS.items()}
-        kit._load_board_docs = lambda m, db_path=None: (posts, COMMENTS)
+        kit._compact._load_board_docs = lambda m, db_path=None: (posts, COMMENTS)
         kit._attached_boards = lambda: ([], [])
         self.out = kit.resume("/nonexistent", alive=set(), cli="claude", session="test-cl28")
 
@@ -181,7 +181,7 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
     def test_reuses_the_local_board_and_artifact_push(self):
         kit = load_kit()
         posts = json.loads(json.dumps(POSTS))
-        kit._load_board_docs = lambda m, db_path=None: (posts, {})
+        kit._compact._load_board_docs = lambda m, db_path=None: (posts, {})
         kit.attached_board = lambda: {"url": "https://claude.ai/artifact/X", "prefix": "repos/board/"}
         started, pushed = [], []
         kit._ensure_local_board = lambda url: started.append(url) or True
@@ -199,7 +199,7 @@ class AdoptOnAnArtifactBoard(unittest.TestCase):
 
     def test_no_board_says_how_instead_of_crashing(self):
         kit = load_kit()
-        kit._load_board_docs = lambda m, db_path=None: (json.loads(json.dumps(POSTS)), {})
+        kit._compact._load_board_docs = lambda m, db_path=None: (json.loads(json.dumps(POSTS)), {})
         kit._ensure_local_board = lambda url: False
         with self.assertRaises(kit._config_sync.Conflict):
             kit.adopt_trains(url="http://127.0.0.1:8766")
@@ -316,7 +316,7 @@ class MemoryHoldsWhatNoPostHolds(unittest.TestCase):
             for rel, text in files.items():
                 with open(os.path.join(mem, rel), "w") as fh:
                     fh.write(text)
-            out = kit.compact_memory(root_dir=d)
+            out = kit._compact.compact_memory(root_dir=d)
             left = sorted(os.path.relpath(os.path.join(r, f), mem) for r, _, fs in os.walk(mem) for f in fs
                           if "archive" not in r)
             self.assertEqual(left, ["issues/2026-11-02-b.md", "lessons/l.md", "state/orchestrator.md"], out)

@@ -23,6 +23,7 @@ from kitcore import form as _form
 from kitcore import launch as _launch
 from kitcore import sessions as _sessions
 from kitcore import config_sync as _config_sync
+from kitcore import compact as _compact
 
 
 # ---------------------------------------------------------------- G1: his goal, tested on real data
@@ -723,7 +724,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         return 1, ("NOT STARTED: no train cross-review (the owner, 2026-12-04: the milestone review is the only review); "
                    "train %s" % train)
     if train and not pid:
-        posts, _ = K("_load_board_docs")(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
+        posts, _ = _compact._load_board_docs(os.path.join(K("ROOT"), "board-mirror-missing"), db_path=db_path)
         steps = sorted([(str(p.get("created_at") or ""), i) for i, p in posts.items()
                         if not p.get("removed") and K("_slug")(p.get("train") or "").replace("p-", "", 1) == K("_slug")(train).replace("p-", "", 1)])
         done_n = sum(1 for _, i in steps if _state.parse_status(posts[i]).raw == "complete" or posts[i].get("column") == "done")

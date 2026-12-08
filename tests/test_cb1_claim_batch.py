@@ -307,7 +307,7 @@ class ClaimBatch(Session):
 
     # ---- I6: his goal on the real board (this repo's board, from its git copy)
     def real_posts(self):
-        posts, _ = kit._load_board_docs(kit._config_sync.mirror_dir(argparse.Namespace(mirror=None)))
+        posts, _ = kit._compact._load_board_docs(kit._config_sync.mirror_dir(argparse.Namespace(mirror=None)))
         posts = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and not k.startswith("_")}
         self.assertTrue(posts, "this repo's board copy (board-mirror) is here")
         return posts

@@ -152,7 +152,7 @@ class MemoryLedgerFlow(unittest.TestCase):
         pid = ledger.propose_principle(str(self.mdir), "P", ["O1"])["principle"]["id"]
         self.assertIn("owner's yes", ledger.confirm_principle(str(self.mdir), pid, "")["error"])
         docs = ({}, {"his": {"from": "owner", "like": True}, "agent": {"from": "cl9"}})
-        with mock.patch.object(kit, "_load_board_docs", lambda m, db_path=None: docs):
+        with mock.patch.object(kit._compact, "_load_board_docs", lambda m, db_path=None: docs):
             self.assertIsNone(kit._memory._not_his_yes("", "his"))
             for cid, why in (("agent", "not the owner"), ("nope", "no comment"), ("", "--by")):
                 self.assertIn(why, kit._memory._not_his_yes("", cid))

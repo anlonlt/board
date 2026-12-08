@@ -14,6 +14,7 @@ from kitcore import common as _common
 from kitcore import resume_cmd as _resume_cmd
 from kitcore import state as _state
 from kitcore.landing import K
+from kitcore import compact as _compact
 
 
 def mirror_dir(a):
@@ -27,11 +28,11 @@ NAMED_DB = None     # CR-cl16: `--db X` makes X the whole board for that command
 def board_docs(m, coll):
     """A collection of the board's git copy, or, with no git copy (an Artifact board's local copy), of the local board."""
     if NAMED_DB:
-        posts, comments = K("_load_board_docs")(m, db_path=NAMED_DB)
+        posts, comments = _compact._load_board_docs(m, db_path=NAMED_DB)
         return posts if coll == "posts" else comments
     if os.path.isdir(os.path.join(m, "board", coll)):
         return load_dir(m + "/board", coll)
-    posts, comments = K("_load_board_docs")(m)
+    posts, comments = _compact._load_board_docs(m)
     return posts if coll == "posts" else comments
 
 
