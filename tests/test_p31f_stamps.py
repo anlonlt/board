@@ -6,7 +6,9 @@ now corrects each, with the reason, from git alone:
 - a stamp (the `landed` field, or "landed at <sha>" in the status) is false when none of the branch's own commits is in
   it (ancestry or `git cherry` patch id), its subject does not name the step, and none of the functions the branch adds
   is on the trunk (a squash landing keeps its functions, so it is never called false);
-- a "built into PX" note is unproved when none of the functions the branch adds is on the trunk.
+- a "built into PX" note is unproved when PX is not done on the trunk: its post not complete, or its row in the trunk's
+  plan table not done (P3.9, owner 2026-12-09: proved on the plan, never by counting the old branch's function names;
+  a simpler rewrite read as "not built", `ow1`).
 """
 import os
 import shutil
@@ -52,8 +54,13 @@ class Repo(unittest.TestCase):
             fh.write(txt)
         git(self.d, "add", rel)
 
-    def check(self, post=None):
-        return stamps.check(post or self.post, "xs1-the-feature", root=self.d, trunk="main")
+    def check(self, post=None, posts=None):
+        return stamps.check(post or self.post, "xs1-the-feature", root=self.d, trunk="main", posts=posts)
+
+    def plan(self, status):
+        os.makedirs(os.path.join(self.d, "docs"), exist_ok=True)
+        self.put("docs/CLEANUP-PLAN.md", "| PR | Title | Status |\n|---|---|---|\n| P3.4 | the pieces | %s |\n" % status)
+        git(self.d, "commit", "-qm", "plan: P3.4 " + status)
 
     def test_a_stamp_at_another_steps_commit_is_corrected_with_its_reason(self):
         self.post.update(status="complete: landed at " + self.other[:9])
@@ -85,19 +92,34 @@ class Repo(unittest.TestCase):
         self.post.update(status="complete: landed at " + git(self.d, "rev-parse", "--short=9", "HEAD"))
         self.assertIsNone(self.check())
 
-    def test_built_into_a_step_that_built_nothing_of_it_is_unproved(self):
+    def test_built_into_a_step_not_done_on_the_trunk_is_unproved(self):
+        self.plan("todo")
         self.post.update(status="held: built into P3.4 (sessions.py)")
         f = self.check()
         self.assertIsNotNone(f)
         st = f["fields"]["status"]
-        self.assertTrue(st.startswith("held: not built into P3.4: 0 of 2 functions of xs1 on the trunk"), st)
-        self.assertIn("xs_feature", st)
+        self.assertTrue(st.startswith("held: not built into P3.4: P3.4 is not done on the trunk (the plan: todo)"), st)
+        self.assertIn("branch xs1", st)
 
-    def test_built_into_a_step_that_did_build_it_stands(self):
-        self.put("rebuilt.py", "def xs_feature():\n    return 9\n\n\ndef xs_helper():\n    return 9\n")
-        git(self.d, "commit", "-qm", "P3.4: rebuilt")
+    def test_built_into_a_step_done_in_the_plan_stands(self):
+        self.plan("done (to verify by Antigravity)")
         self.post.update(status="held: built into P3.4 (sessions.py)")
         self.assertIsNone(self.check())
+
+    def test_ow1_a_simpler_rewrite_with_none_of_the_old_names_stands(self):
+        """ow1: PX rebuilt the feature in its own simpler form; not one of the old branch's function names is on the trunk."""
+        self.put("simpler.py", "def one_feature():\n    return 9\n")
+        git(self.d, "commit", "-qm", "P3.4: the feature, simpler")
+        self.plan("done")
+        self.post.update(status="held: built into P3.4")
+        self.assertIsNone(self.check())
+
+    def test_built_into_a_step_whose_post_is_complete_stands(self):
+        self.post.update(status="held: built into P3.4")
+        board = {"p34-pieces": {"part": "P3.4", "status": "complete: landed at abc1234"}}
+        self.assertIsNone(self.check(posts=board))
+        board["p34-pieces"]["status"] = "in progress"
+        self.assertIn("its post: in progress", self.check(posts=board)["fields"]["status"])
 
     def test_stress_no_branch_no_launch_or_an_open_step_is_left_alone(self):
         self.assertIsNone(self.check(dict(self.post, status="in progress")))
@@ -121,18 +143,17 @@ class Repo(unittest.TestCase):
         self.post.update(status="complete: landed at " + landed)
         self.assertIsNone(self.check())
 
-    def test_stress_generic_names_on_the_trunk_do_not_prove_a_built_into(self):
-        git(self.d, "checkout", "-q", "xs1")
-        self.put("xs2.py", "def run():\n    return 1\n\n\ndef setup():\n    return 2\n")
-        git(self.d, "commit", "-qm", "XS1: generic helpers")
-        git(self.d, "checkout", "-q", "main")
-        self.put("core2.py", "def run():\n    return 0\n\n\ndef setup():\n    return 0\n")
-        git(self.d, "commit", "-qm", "other: generic names")
+    def test_stress_the_old_names_on_the_trunk_do_not_prove_a_built_into(self):
+        """Names prove nothing either way: the trunk defines every function of the branch, PX is still todo."""
+        self.put("rebuilt.py", "def xs_feature():\n    return 9\n\n\ndef xs_helper():\n    return 9\n")
+        git(self.d, "commit", "-qm", "P3.4: rebuilt")
+        self.plan("todo")
         self.post.update(status="held: built into P3.4")
-        f = self.check()
-        self.assertIsNotNone(f)
-        self.assertIn("0 of 2 functions of xs1", f["fields"]["status"])
+        self.assertIn("P3.4 is not done on the trunk", self.check()["fields"]["status"])
 
+    def test_stress_a_step_nobody_names_is_unproved(self):
+        self.post.update(status="held: built into ZZ9")
+        self.assertIn("neither the board nor the plan names it", self.check()["fields"]["status"])
 
     def test_stress_other_steps_commits_on_a_shared_branch_are_not_its_work(self):
         git(self.d, "merge", "-q", "--no-ff", "-m", "Merge remote-tracking branch 'origin/main' into the feature", "xs1")
@@ -208,6 +229,7 @@ class Repo(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import kit  # noqa: F401
         from kitcore import board_facts
+        self.plan("todo")
         self.post.update(status="held: built into P3.4 (sessions.py)", title="the feature", train="t")
         ch = board_facts.follow_facts({"xs1-the-feature": dict(self.post)}, alive={}, write=False, root=self.d, deepen=False)
         self.assertTrue([c for c in ch if c["state"] == "stamp" and "not built into P3.4" in c["to"]], ch)

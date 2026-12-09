@@ -258,7 +258,7 @@ def follow_facts(posts, alive=None, record=False, now=None, write=True, root=Non
         sf = None
         if full and (not _fact_candidate(p) or _stamps.BUILT_INTO.match(_state.parse_status(p).raw.strip())):
             try:                                     # P3.1f: a stamp of another's commit, a "built into" that built nothing
-                sf = _stamps.check(p, pid, root=root)
+                sf = _stamps.check(p, pid, root=root, posts=posts)
             except (OSError, subprocess.SubprocessError):
                 sf = None
         if sf:
