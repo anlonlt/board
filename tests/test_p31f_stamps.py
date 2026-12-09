@@ -80,6 +80,25 @@ class Repo(unittest.TestCase):
         self.post.update(status="complete: landed at " + git(self.d, "rev-parse", "--short=9", "HEAD"))
         self.assertIsNone(self.check())
 
+    def test_a_stamp_found_true_is_not_read_again_until_its_branch_moves(self):
+        """P3.9: facts runs on every queue, launch and land; a true stamp is kept in BT2's cache for its branch's tip."""
+        git(self.d, "merge", "-q", "--no-ff", "-m", "Land XS1 (xs1)", "xs1")
+        self.post.update(status="complete: landed at " + git(self.d, "rev-parse", "--short=9", "HEAD"))
+        self.assertIsNone(self.check())
+        calls, real = [], stamps._git
+        stamps._git = lambda *a, **k: (calls.append(a[1]), real(*a, **k))[1]
+        try:
+            self.assertIsNone(self.check())
+            self.assertNotIn("log", calls, "the branch was read again")
+            git(self.d, "checkout", "-q", "xs1")
+            self.put("xs3.py", "x = 3\n")
+            git(self.d, "commit", "-qm", "XS1: more")
+            git(self.d, "checkout", "-q", "main")
+            self.check()
+            self.assertIn("log", calls, "a moved branch is read again")
+        finally:
+            stamps._git = real
+
     def test_stress_a_squash_landing_with_its_functions_is_never_false(self):
         git(self.d, "merge", "-q", "--squash", "xs1")
         git(self.d, "commit", "-qm", "integrate several steps")
@@ -98,7 +117,7 @@ class Repo(unittest.TestCase):
         f = self.check()
         self.assertIsNotNone(f)
         st = f["fields"]["status"]
-        self.assertTrue(st.startswith("held: not built into P3.4: P3.4 is not done on the trunk (the plan: todo)"), st)
+        self.assertTrue(st.startswith("held: not built into P3.4: not done on the trunk (the plan: todo)"), st)
         self.assertIn("branch xs1", st)
 
     def test_built_into_a_step_done_in_the_plan_stands(self):
@@ -149,7 +168,16 @@ class Repo(unittest.TestCase):
         git(self.d, "commit", "-qm", "P3.4: rebuilt")
         self.plan("todo")
         self.post.update(status="held: built into P3.4")
-        self.assertIn("P3.4 is not done on the trunk", self.check()["fields"]["status"])
+        self.assertIn("not built into P3.4: not done on the trunk", self.check()["fields"]["status"])
+
+    def test_stress_built_into_two_steps_needs_both_done(self):
+        os.makedirs(os.path.join(self.d, "docs"), exist_ok=True)
+        self.put("docs/CLEANUP-PLAN.md", "| PR | Title | Status |\n|---|---|---|\n| P3.4 | a | done |\n| P5.1 | b | todo |\n")
+        git(self.d, "commit", "-qm", "plan")
+        self.post.update(status="held: built into P5.1 + P3.4 (survey + carte)")
+        self.assertIn("not done on the trunk (P5.1: the plan: todo)", self.check()["fields"]["status"])
+        self.post.update(status="held: built into P3.4 + P3.4")
+        self.assertIsNone(self.check())
 
     def test_stress_a_step_nobody_names_is_unproved(self):
         self.post.update(status="held: built into ZZ9")

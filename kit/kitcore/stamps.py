@@ -93,7 +93,15 @@ def plan_status(root, trunk, step):
 
 
 def built_done(root, trunk, px, posts=None):
-    """(proved, what was read): PX is done on the trunk: its post complete or on the trunk, or its plan row done."""
+    """(proved, what was read): PX is done on the trunk: its post complete or on the trunk, or its plan row done.
+    "P4.1 + P5.2" is proved when each is; the first not done is named."""
+    parts = [x.strip() for x in re.split(r"\s*(?:\+|&|\band\b)\s*", px) if x.strip()]
+    if len(parts) > 1:
+        for x in parts:
+            ok, read = built_done(root, trunk, x, posts)
+            if not ok:
+                return False, "%s: %s" % (x, read)
+        return True, ""
     for qid, q in (posts or {}).items():
         if isinstance(q, dict) and not q.get("removed") and px.lower() in (qid.lower(), str(q.get("part") or "").lower()):
             it = q.get("integrated") if isinstance(q.get("integrated"), dict) else {}
@@ -142,20 +150,27 @@ def check(p, pid="", root=None, trunk=None, posts=None):
         ok, read = built_done(root, trunk, px, posts)
         if ok:
             return None
-        why = "not built into %s: %s is not done on the trunk (%s)%s" % (px, px, read, "; its work: branch %s" % br if br else "")
+        why = "not built into %s: not done on the trunk (%s)%s" % (px, read, "; its work: branch %s" % br if br else "")
         return {"why": why, "fields": {"status": "held: " + why, "built_into_unproved": {"px": px, "at": common.now_z()}}}
     since = _state._epoch(p.get("launched_at") or p.get("created_at"))
+    key = "p31f %s %s %s" % (pid, stamp, _ref(root, br) if br else "")   # P3.9: a stamp found true stays true for this tip
+    if key in _state._stamps(root):                  # (BT2's cache): the branch is not read again
+        return None
     tip, base, own = branch_work(root, br, trunk, pid, str(p.get("part") or ""), since) if br else ("", "", [])
     if not own:
+        if tip:                                      # none of its own on this tip: the trunk only moves on, so it stays none
+            _state._stamps(root, add=key)
         return None                                  # no branch here, or no work of its own on it: nothing to tell by
     sha = _git(root, "rev-parse", "-q", "--verify", stamp + "^{commit}").stdout.strip()
     if not sha:
         return None
     subj = _git(root, "show", "-s", "--format=%s", sha).stdout.strip()
     if held_in(root, sha, tip, base, own) or _state._names(subj, p, pid, strict=True):
+        _state._stamps(root, add=key)
         return None                                  # a commit of its own is in it (a relaunch's later launch time too)
     found, total = lines_in(root, sha, base, tip)
     if total and found * 2 >= total:
+        _state._stamps(root, add=key)
         return None                                  # a squash landing: the branch's text is in the stamp's tree
     t = _git(root, "show", "-s", "--format=%ct", sha).stdout.strip()
     if since is not None and t.isdigit() and int(t) < since:   # st1: EM3's commit, before st1 was launched
