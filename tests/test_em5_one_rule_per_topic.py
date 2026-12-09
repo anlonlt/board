@@ -168,14 +168,18 @@ class I3EnforcedLeaveResume(unittest.TestCase):
             self.assertIn(t, out, "an unchecked, failing or code-only lesson still prints")
 
     def test_I3_an_enforced_ledger_row_prints_0_lines_even_as_a_second_spec(self):
-        """R5 was `code:scripts/kit.py#...; test:...` and printed in every part's resume."""
+        """R5 was `code:scripts/kit.py#...; test:...` and printed in every part's resume. P4.1 step 5 (plan; m12: his
+        design decisions are never silently undone): his rules and decisions show even with a test; any other
+        enforced row still prints 0 lines, only the count."""
         _, m = tmp_memory(self)
-        led.observe(m, "Kept by a test, named second", kind="rule", theme="t1",
+        led.observe(m, "Kept by a test, named second", kind="observation", theme="t1",
                     enforced_by="code:scripts/kit.py#def design_gate(; test:tests/test_m10_fix_kinds.py::FixKinds")
-        led.observe(m, "Kept by nothing that runs", kind="rule", theme="t2", enforced_by="code:kit/x.py")
+        led.observe(m, "Kept by nothing that runs", kind="observation", theme="t2", enforced_by="code:kit/x.py")
+        led.observe(m, "His rule, kept by a test", kind="rule", theme="t3", enforced_by="test:tests/test_m10_fix_kinds.py::FixKinds")
         out = "\n".join(led.format_resume(m, "part"))
         self.assertNotIn("Kept by a test", out)
         self.assertIn("Kept by nothing that runs", out)
+        self.assertIn("His rule, kept by a test", out)
         self.assertIn("+ 1 hook/test-enforced", out)
 
     def test_stress_I3_the_real_orchestrator_resume_prints_no_enforced_lesson_or_rule(self):
@@ -186,7 +190,10 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                 self.assertNotIn("**%s**" % x["id"], out)
         res = "\n".join(led.format_resume(MEM, "orchestrator", kit_root=ROOT))
         for e in live(MEM):
-            if led.is_hook_enforced(e):
+            if e["kind"] in ("rule", "decision"):         # P4.1 step 5: his, shown even with a check
+                if e.get("status") == "active" and led._matches_scope(e, "orchestrator"):
+                    self.assertIn("**%s**" % e["id"], res, "%s is his and is hidden" % e["id"])
+            elif led.is_hook_enforced(e):
                 self.assertNotIn("**%s**" % e["id"], res, "%s has a check and still prints" % e["id"])
 
 
@@ -306,8 +313,8 @@ class I6Goal(unittest.TestCase):
         for lid in ("K1", "K2", "K4", "K5", "K6", "K8", "K9"):
             self.assertNotIn("**%s**" % lid, block)
         self.assertIn("lessons a check enforces", block)
-        self.assertNotIn("**R5**", out)
-        self.assertNotIn("**D6**", out)
+        self.assertNotIn("**R5**", out)                   # replaced, archived
+        self.assertIn("**D6**", out)                      # P4.1 step 5: his decision shows though a test keeps it
 
     def test_stress_I6_a_new_rule_on_the_real_topic_rewrites_d6(self):
         """A copy of the real memory: the next correction on 'who fixes' rewrites D6, never adds an R."""

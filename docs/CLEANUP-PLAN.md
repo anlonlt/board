@@ -161,9 +161,12 @@ first-time reader never takes them for the Board.
 5. **Branch.** Use `cleanup/<PR id>-<slug>` (for example `cleanup/P1.2-platform`), cut from the latest `origin/main`.
    Run `git merge origin/main` into the branch before you hand it to the verifier. Never force-push, never rebase a
    shared branch.
-6. **Author and verifier.** Every PR has an author and a verifier, and they are the two different agents. The verifier
-   reruns the listed tests on *its own runtime* (`web` for Claude Code; `cli`/`agy` for Antigravity), runs the
-   acceptance checks, and approves in the PR. **The owner merges.**
+6. **Author and verifier (owner, 2026-12-09, replacing "the owner merges", which was never how a step landed: Phases
+   0-3 went onto main by `kit.trunk_push` and were verified after).** A change that behaves differently by runtime
+   (hooks, platform rows and capabilities, a runtime's paths, the page in real Chromium, an install on a real project)
+   is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
+   change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
+   run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
@@ -264,6 +267,9 @@ Kind: move | change
 | V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | todo |
 | V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
+| V7a | Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web) | Antigravity (agy, cli, agy_web) + Claude Code (web) | the other one | no (parallel-safe) | todo |
+| V7b | Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers | Claude Code | Antigravity | no | todo |
+| V7c | Account limits: one chip per account in the header bar, with its platform mark | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
 | P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
 | P5.1c | The carte and the step-0 survey measured blind (`map3`) | Antigravity | Claude Code | yes | todo |
@@ -1339,7 +1345,8 @@ list gets each deleted file, so consumers lose them on `--update`.
        (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
        those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.~~
        Resolved by P3.2b (the owner, 2026-12-08): the three writes moved, `kit.py start` is line 1.
-    2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
+    2. ~~`ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.~~
+       Dropped (owner, 2026-12-09: "go ahead"): P3.2c gave the delta to `start`, and the brief is 1,149 bytes under its 3,000.
 
 #### P3.2b `resume` only reads; its three writes move to where they belong
 The owner, 2026-12-08: the brief replaces "run resume" once `resume` writes nothing. Its three writes each belong to
@@ -2362,6 +2369,7 @@ distillation that never ran by itself.
       0 ripe clusters; on ledger + archive (214 entries) it finds 5, all of archived rows: orchestrator-error (43),
       token-waste (25), orchestrator-errors (10), redo (5), part-error (3). A principle can only stand on active rows,
       so nothing was written. `kit/lessons.md` (9 lessons) has no themes. Question: write these 5 as principles?
+      **No** (owner, 2026-12-09: "go ahead"): a principle stands only on active rows, and two of the five are one theme.
     - Session-end clustering was the owner's 2026-12-02 call (EM3: "clustering at every session end"); P4.1 moves it to
       the landing ("nothing is written to git outside landings and the owner's corrections").
     - What the flow names a "ripe cluster" is EM3's theme or keyword grouping; the plan's `kit-distil` sub-agent that
@@ -2562,7 +2570,8 @@ distillation that never ran by itself.
     0 files KEPT, 4 of its own hooks named as shadowing a kit hook (CL61's refusal, as before). WHAT-NOT-TO-BREAK § 5:
     `docs/board/harmonize-board.html` rebuilt, `test_artifact_page.js` and `test_artifact_repos.js` pass on it (no
     errors). Its config had no `kit.wip`, `kit.red` or `kit.artifact`: the migration changed nothing there.
-    **Not done, the owner's call:** republishing its page and pushing Harmonize.
+    **Not done, the owner's call:** republishing its page and pushing Harmonize. **Decided** (owner, 2026-12-09: "go ahead"): done in the order
+    WHAT-NOT-TO-BREAK § 5 sets; see the decisions block under Phase 4's hand-overs.
   - **Tests:** `tests/test_p43_migrate.py` (3, new; fail without `migrate_config`). With the switch deleted:
     `test_sw1`'s wip probe; `test_landing`'s save test now proves an old `"off"` is ignored. Scoped, pass: p43,
     test_landing, sw1, save_on_stop, cl55, test_install (and bd11), kit_copies.
@@ -2588,6 +2597,38 @@ distillation that never ran by itself.
     orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
     templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
 
+- **Antigravity's recheck, 2026-12-09 (`agy`, at `08bccc6b6`): the 5 regressions verified fixed** (`p38_trials` 12/12,
+  `stage_gate` 24/24, `start_and_readonly_resume` 12/12, `p31g_long_calls` 11/11 on native `agy`, `p41b_find_chats`
+  7/7 with a live `find` reaching `~/.gemini/antigravity-cli/brain`, `kit_pieces` 14/14, `landing` 57/57, `ledger check`
+  ok). Its open notes: P3.4e on `agy_web` and a second `web` session; `origin/main`'s V7 commit merged in (rule 5, done
+  after it). **Not yet verified by Antigravity** (after `08bccc6b6`): `6ac4675ff` (cu1), `279556ee6` (post_gate),
+  `77404f4fd` (caps no longer fail: `test_kit_pieces` no longer holds 900), `bbbc3e5d0` (sparse refusal), and the
+  lessons fold when it lands. Words: `cu1_one_pass post_gate kit_pieces install_sparse install`.
+- **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
+  1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
+     `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
+     `test_artifact_page.js` and `test_artifact_repos.js` pass on the page. **Left, in § 5's order:** after this branch
+     merges into main, rerun `install.py <harmonize> --update` from main, then the page's republish by a Claude Code web
+     session (agent `board-publish`; a local session never touches the Artifact), then merge Harmonize's branch.
+     Found on the way: `~/harmonize` is a sparse checkout (1,044 of 2,827 files off disk), so an install there wrote a
+     hidden `.gitattributes` anew; `install.py` now refuses a sparse checkout (`bbbc3e5d0`, `tests/test_install_sparse.py`).
+  2. **`kit.wip` gone from this repo's config (P4.3): accepted.** Stop pushes `wip/<branch>` backups again (goal 3).
+  3. **P4.1's questions:** `kit.py acted` stays; `lesson`/`lessons` fold into the ledger with aliases (goal 5: one memory
+     store; branch `fold/lessons-into-ledger`); `ledger.py` is not split for its size (R18); no `principles.md` seed.
+  4. **`ls3`: dropped.**
+  5. **R20's quote:** not found in the board, its history, every branch, the plan and docs, the `kit-usage` chat logs
+     (from 2026-12-09), this machine's Claude Code transcripts and Antigravity CLI's prompts (none on 2026-12-08): the
+     words were said in a Claude Code web session before chat logs were kept. R20 stays without a quote unless he says
+     them again.
+  6. **V0's two choices:** § 12's motion; Cmd+K / Esc stay.
+  7. **Limits (R18):** the 200-line `kit.py` and 900-line module caps had no measurement and no owner signal: they no
+     longer fail a run (`77404f4fd`; B8 struck); `cleanup_metrics.py` reports both sizes. The brief's 3,000 bytes stays
+     (`signal:` the owner's answer, `q-resume-s-size-bar`).
+  - **Red on main, fixed:** `test_cu1_one_pass` read a stale `board.db` alone (38 posts; on the mirror's 336 CL89
+    works, 18 of 18 causes with their step): it reads the board as the kit does now (`6ac4675ff`).
+    `test_post_gate`'s inline-launch case patched a `kit` that `K()` no longer read (four other copies loaded first),
+    so its mark went into the real checkout: it pins `K()` now (`279556ee6`). Both pass (10/10, 40/40).
+  - **Already done:** the six retired hooks of P3.6's open point are no longer tracked. **R21's quote:** after the merge.
 - **Antigravity's verification, 2026-12-09 (`agy` + `cli`, at `e918337fa`): 5 regressions, fixed (Claude Code,
   `cli`, branch `fix/agy-p4-regressions` off `claude/cleanup-plan-p3-9-h253t7`).** Every other "to verify by
   Antigravity" row passed there (its table: P0.7, P3.1a-h, P3.2/b/d, P3.3b-d, P3.4-e, P3.6, P3.9a-e, P4.0-P4.4, P4.1d
@@ -2666,6 +2707,8 @@ against DESIGN-PRINCIPLES).
 - **V-e. A one-row header on a phone** (today: 3 rows, 153 px). The bar holds only Home, Search, Filter (with the role
   filter folded in), the Library (Book icon) and Ask the Lead. Lanes and Feed are revealed from the active view pill
   (§ 4). There are no new top-level tabs.
+  The bar also holds the account-limit chips (V7). At 390 px they fold into one chip, the account nearest its
+  limit.
 - **V-f. One source for state, plus an optimistic overlay for the owner's own taps.** The page does not re-derive
   state in JavaScript.
   - Owner-facing fields (`view_state`, `stage`, `items`, `waits_on`) are written onto each post by `board_store`.
@@ -2738,6 +2781,8 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
 - **Screens:** Home (with the "Your call" strip and its empty state), the Job sheet/window, the Library with Playbook
   and Blueprint.
 - It uses only the kept pieces above, so it is buildable as drawn.
+- **Decided (owner, 2026-12-09: "go ahead"):** the motion is § 12's own (his words: "you stays stuck, runs blinks, default fades on and off"),
+  not the calmer pulse; the read-only Cmd+K / Esc shortcuts stay (no button, § 2).
 - **Two choices are put to the owner on the mockup:** the motion variant (V-b), and whether the read-only Cmd+K / Esc
   shortcuts stay (S 577-594).
 - Owner comments are kept with their quotes in `docs/design/board-v2.md`.
@@ -2817,8 +2862,72 @@ Each one must leave every page test green (listed under V6).
   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,
   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).
 
+#### V7 Account limits in the header, every platform at once (owner, 2026-12-09)
+- **Why.** The owner works across several platforms and accounts, and today learns that an account is spent only when
+  a session stops. Owner, 2026-12-09: "there should be multiple account limits, with maybe a logo of the platform (so
+  Agy, Claude, etc.), shown at the same time in the bar", and the information saved to git "so the other platforms
+  usage is known from anywhere". The idea came from a private operations console posted on r/aigamedev, which
+  shows each vendor's usage and reset countdown in one card.
+- **What is measured (2026-12-09, a Claude Code web session):**
+  - **The source:** the session's event log holds a `rate_limit_event` after each model reply. Read with the
+    claude-code-remote tool `list_events` (`kinds: ["rate_limit_event"]`).
+  - **Its fields:** `rate_limit_info.unifiedWindows.five_hour` and `.seven_day`, each `{utilization: 0..1, resetsAt:
+    epoch s, status}`, plus `rateLimitType`, `isUsingOverage`, `overageStatus`.
+  - **The 5-hour window moves:** it went from 0.02 to 0.06 during one conversation. The weekly window read 0.21.
+  - **Not in the transcript file:** the event is absent from the container's transcript
+    (`~/.claude/projects/<dir>/<session>.jsonl`), so the Stop hook (`save_on_stop.py` → `usage.py hook`) cannot read
+    it. Only the model can, through the tool, which is the same wall as `usage.py import-ccr`.
+  - **`list_events`' `limit` counts events before the filter:** ask for 100 to be sure of catching one, and keep the
+    newest.
+- **What is not known yet: V7a measures it first.**
+  - **Each platform gets one probe, run there:** Claude Code CLI, Antigravity CLI (`agy`), Antigravity web
+    (`agy_web`), and Codex if the owner uses it.
+  - **Candidates to check:**
+    - Claude Code CLI: the status-line command's input, the `rate_limit_event` of `--output-format stream-json`,
+      `/usage`.
+    - Antigravity: its transcript under `~/.gemini/antigravity-cli/brain/<id>/`, and whatever its own quota screen reads.
+    - Codex: its session logs.
+  - **Each probe reports:** the source, the fields, whether a script reads it with no model call, and a captured
+    sample, which becomes V7b's test fixture.
+  - **A platform with no readable source** shows "not available" on its chip, never a guessed number (MS1).
+  - **Reuse:** the probes go beside P3.4e's tiers, as a measured value with its date.
+- **V7b, the record (Claude Code).**
+  - **The command:** `kit.py limits record --platform <p> --account <label> --file <F>` turns each platform's shape
+    into one form: `{platform, account, windows: [{name, used: 0..1, resets_at}], seen_at, source}`.
+  - **Account labels:** each account is a label set in `kit.limits.accounts` (e.g. `claude-main`, `claude-2`,
+    `agy`), never an email address, since the record is committed.
+  - **It is saved to git, not to `.kit/run`.** That folder is git-ignored and stays local to one machine. Each
+    account's newest reading goes to `limits/<platform>-<account>.json` on the `kit-usage` branch, written with git
+    plumbing as `usage.py` writes its rows, so the working tree never changes. Every platform then reads every
+    account with one `git fetch`; the newest `seen_at` wins.
+  - **The writers:**
+    - **Web:** the orchestrator's save-point step at every wake (`kit/templates/orchestrator.md`, "Save points while
+      the owner is away") already calls `list_sessions`. It adds one `list_events` call on its own session, then
+      `limits record`. One reading covers the whole account, because the windows are account-wide.
+    - **Platforms whose source a script can read (per V7a):** the Stop hook, at no token cost.
+    - **Every other platform:** the session that has the tool, once per wake.
+- **V7c, the bar (Antigravity).**
+  - **The card:** a `_limits` card built by `kit-cards` from the branch (V-f: one source, small cards; the page derives
+    nothing).
+  - **The chips:** one per account, side by side in the header (V-e). Each has the platform's mark (a monochrome drawn
+    icon in the ICON registry, V1b-2; no emoji, no bitmap), the highest window's use as a 3-segment fill (V-c), and
+    its percentage. Tapping a chip opens every window with its reset time ("Weekly 21% · resets Sun 17:00").
+  - **Stale readings:** a reading older than its window's reset is greyed and shows its age, never shown as current.
+  - **Which number warns:** chosen by the owner and sourced (MS1), not guessed here.
+- **Tests:**
+  - `limits record` on each V7a fixture.
+  - The write leaves the working tree clean.
+  - Two accounts from two machines both appear after a fetch.
+  - Page tests:
+    - the chips stay in the one header row at 390 px, folded into one;
+    - a stale chip is greyed;
+    - no emoji (`test_no_emoji.py`).
+- **Accept:** on web, the Claude chip shows the same percentage as that session's last `rate_limit_event`. An
+  account read on another platform appears on this board after its next wake, with its mark.
+
 **When:** V0 now. V1b any time (parallel-safe). V1 after P1.4. V2, V3, V6 after V1 and V1b, alongside Phases 2–3, so
-the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. Each
+the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. V7a any time; V7b after
+V7a; V7c after V7b and V2. Each
 screen ships when its data exists, never with placeholder data. Labels use the glossary's "On screen" words and the sentences table from the start.
 
 ### Phase 5: pillars (the board helps with the project's architecture)
