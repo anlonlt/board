@@ -475,7 +475,7 @@ class MainCheck:
     RM1 (2026-12-04: tests/test_cl16_board_in_git.py filed four red steps in a day, three green again within hours): a
     suite is red on main only when it fails there `times` times in a row, each run alone (`run` starts it only when no
     other suite is running), in a clean worktree of origin/<trunk> fetched first, in a clean environment (main_env).
-    A pass there is noted (`green`): the run closes an open red step for it (`kit.py red --green`)."""
+    A pass there is noted (`green`): resume then closes an open red step for it (`step_new.red_close_green`)."""
 
     # signal: the call's own exit decides; the timeout only stops a call that hangs; each suite is stopped at
     # SUITE_LIMIT 600 s first

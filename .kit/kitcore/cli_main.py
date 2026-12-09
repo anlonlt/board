@@ -560,18 +560,6 @@ def main(argv=None):
         r = _board_facts.reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
-    if a.cmd == "red":
-        if a.list:
-            rows = _step_new.red_steps(_steps._all_posts(a.db))
-            print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
-            return 0
-        if a.green:
-            closed = _step_new.red_close_green(_steps._all_posts(a.db), a.suite, a.main)
-            print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
-            return 0
-        print("red: only `--list` and `--green` remain (P3.1a): a suite red on main stops `land`, which names it; no step is "
-              "recorded for it")
-        return 2
     if a.cmd == "land":
         if a.all:
             if not a.said.strip():

@@ -173,10 +173,10 @@ class I3(Root):
 
 class I5(unittest.TestCase):
     """I5 [goal]: on this repo's real redo log and its board copy, every cause hit twice has a step on the board and no
-    refused board write is filed under another kind (the goal test's own count, scripts/review/g2_goal_tests.py)."""
+    refused board write is filed under another kind (the goal test's own count, scripts/archive/g2_goal_tests.py)."""
 
     def real(self):
-        sys.path.insert(0, os.path.join(ROOT, "scripts", "review"))
+        sys.path.insert(0, os.path.join(ROOT, "scripts", "archive"))
         import g2_goal_tests as g2
         rows, designed = [], []
         d = os.path.join(ROOT, ".board", "memory", "redo")
