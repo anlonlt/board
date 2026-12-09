@@ -46,10 +46,8 @@ def guide_parts(text):
 
 
 # BG1 / P3.1g: the one sentence the guides print where the orchestrator's long calls run in the background
-BACKGROUND_FORM = ("Never wait in the foreground (BG1): `kit.py land`, `kit.py done`, `kit.py step complete` (without "
-                   "--land-bg), `end_session.py`, `run_all_tests.py` and any test suite run as a Bash call with "
-                   "`run_in_background: true` (`land`/`done` also take `--bg`); read the result on its notification and "
-                   "answer the owner and the parts meanwhile (the guard refuses the foreground).")
+BACKGROUND_FORM = ("BG1: `kit.py land`, `kit.py done`, `step complete`, `end_session.py` and suites (`run_all_tests.py`) "
+                   "run with `run_in_background: true` (the guard refuses the foreground).")
 
 
 def guide(case=None):
