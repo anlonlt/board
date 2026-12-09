@@ -2588,13 +2588,14 @@ distillation that never ran by itself.
     orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
     templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
 
-- **Hand-over (Phase 4), 2026-12-09, session 2 (Claude Code):** every Phase 4 row reads done (to verify by
-  Antigravity); everything is pushed. **Left to confirm** (their runs were still going when the context ran out):
-  `python3 scripts/run_all_tests.py --keep-going test_arena_out_of_box post_gate pl1 board_local` on the last commit
-  (`board_cli.py inbox` now stamps the read; `test_post_gate` lines 174-179 reply as the orchestrator: if it is red,
-  stamp a read in its setUp as `test_m16`'s I6 does). **For the owner:** R21's quote and design proof after the merge
-  (P4.1c), Harmonize's republish (P4.3), this repo's `kit.wip` removal (P4.3), R20's quote (P4.1b), P4.1's four
-  questions, `test_cu1_one_pass` red on main.
+- **Phase 4 closed, 2026-12-09, session 2 (Claude Code):** every Phase 4 row reads done (to verify by Antigravity);
+  everything is pushed. The last checks ran after P4.4's commit: `test_arena_out_of_box` passes (`inbox` stamps the
+  read); `test_post_gate`'s orchestrator reply now reads the inbox first and passes, its one other failure
+  (`NoWayRound.test_the_kits_inline_launch_passes_its_own_guard`) is red on main too (`b25093a53`, rerun alone there);
+  `test_pl1_capabilities` was broken by P4.1 (a shared helper now registers cleanups on its test, `pl1` passed `None`)
+  and passes again. **For the owner:** R21's quote and design proof after the merge (P4.1c), Harmonize's republish
+  (P4.3), this repo's `kit.wip` removal (P4.3), R20's quote (P4.1b), P4.1's four questions; red on main:
+  `test_cu1_one_pass`, `test_post_gate` (one case).
 - **Hand-over (Phase 4), 2026-12-09, session 1 (Claude Code):** stopped after P4.1b part 1 (commit `db9f84250`,
   pushed). Done: P4.1 (done, to verify) and P4.1b part 1 (see its Delivered note). Half done: P4.1b part 2, three
   pieces: (1) the orchestrator's reply path reads the board first on every runtime (find where each runtime writes a

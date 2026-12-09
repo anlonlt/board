@@ -171,6 +171,7 @@ class Live(unittest.TestCase):
     def test_the_cli_refuses_a_question_in_a_thread(self):
         self.put("posts", "n", {"title": "news", "column": "info"})
         self.put("comments", "his", {"post_id": "n", "from": "owner", "text": "hm", "created_at": "2026-01-01T00:00:00Z"})
+        self.cli("inbox")                                    # P4.1b: the orchestrator reads the board before it replies
         r = self.cli("reply", "n", "--comment-id", "his", "--from", "orchestrator", "--text", "Should I merge it?")
         self.assertEqual(r.returncode, 2)
         self.assertFalse(json.loads(self.cli("get", "comments", "his").stdout)["data"].get("read"))   # nothing half done
