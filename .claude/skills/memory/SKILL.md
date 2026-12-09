@@ -22,6 +22,8 @@ description: What this project keeps between sessions and where: where things st
 ## Layout (inside `<memory dir>/`)
 ```
 lessons/<date>-<slug>.md  a symptom, its cause, the remedy (change the tool/hook/prompt so it cannot recur)
+ledger.md                 the owner's rules (R), decisions (D), fixes (F), observations (O), principles (P), each with enforced_by
+redo/<step>.jsonl         the failure log: refusals and redo, one file per step
 workflow.md               runners, tools, accounts, limits (which runner runs which project: § Runners)
 preferences.md            "- <how the owner wants things>" lines, printed at session start
 state/orchestrator.md     the orchestrator's open timers only
@@ -31,6 +33,15 @@ An older project's `state/<workstream>.md`, `awaits.md` and `issues/` are read b
 
 ## Lesson
 A mistake that cost time: `lessons/<date>-<slug>.md`: the symptom (words someone would grep), the cause, the remedy. A lesson whose remedy is "be careful" is not done: change the tool, the hook or the prompt so the mistake cannot recur, and name that change. Name it under the lesson's heading: `check: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | refusal:<file>#<text>`; `kit.py lessons check` runs every check and flags one whose test is gone or fails or whose code no longer exists; a lesson with none reaches sessions as "unchecked since <date>", never as certain (`kit.py lesson add` refuses a "be careful" remedy and proposes a check). `grep -ril '<symptom>' <memory dir>/lessons/` before diagnosing anything twice.
+
+## Ledger
+Written only by kit commands: `land` (one batch per landing: fixes, found work, then the flow), `kit.py ledger observe|decide`,
+and the owner's corrections. The flow runs by itself at every landing (P4.1, `kitcore/distil.py`): new entries are
+filed under a theme; 3 entries of one theme become a proposed principle (the owner keeps it, `kit.py ledger confirm <id>
+--by <his yes>`, or vetoes it for good, `kit.py ledger veto <id>`); an entry with no check, or a check that a new entry
+of its theme came back past, is one line in the orchestrator's resume (a fix part each once `kit.distil.open_parts` is
+on). His rules and decisions always show in the brief; a fix or observation with a test reaches a session when it edits
+a file in its scope.
 
 ## Save and hand-over
 Your post carries where your step stands (`.kit/BOARD.md`). Memory changes only for a lesson, the workflow, a preference or an open timer; commit it, then `python3 -I .kit/end_session.py`.

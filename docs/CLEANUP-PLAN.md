@@ -247,7 +247,7 @@ Kind: move | change
 | P3.9d | `carte flow`'s line in every part prompt: 191 → 117 B | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.9e | The step's check is not run again where the suites just ran its files green (`done` before `breaks`, `land` after the merge; owner: "If they test the same thing, they should be cut") | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
+| P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | done (to verify by Antigravity; 4 questions for the owner under the step) |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
 | P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
 | P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
@@ -2315,6 +2315,58 @@ distillation that never ran by itself.
 - **Delete:** the `kit.py` commands `lesson`/`lessons` (folded into `ledger`), `acted`, `found_work`, and the
   `kit_memory_jit` hook (its job is now in `stage_gate`).
 - Update the memory skill.
+
+- **Delivered (2026-12-09, Claude Code):**
+  - **The JIT memory runs in `stage_gate`'s PreToolUse** (`kit/hooks/memory_jit.py`, a module it imports; agy gets the
+    note at PostInvocation from stage_gate's queue). `kit_memory_jit.py` is no longer a hook; install retires it in every
+    runtime's folder. Hook rows: web 16 → 15, cli 16 → 15, agy 15 → 13.
+  - **`kitcore/distil.py`, run by `land` after every landing** (`landing.land_record`, in the merged tree, in the
+    landing's one memory commit): step 1, new entries clustered (EM3's `cluster`, moved from every session's end to the
+    landing: the Stop hook and `end_session.py` no longer write the memory); step 2, a ripe cluster (3 entries) becomes a
+    **proposed** principle, named in the commit, and `kit.py ledger veto <id>` drops it to the archive for good (a vetoed
+    cluster is never proposed again); steps 3–4, the entries with no check and the checks to widen (a new entry filed
+    under a theme that already has a check) are one line each in the orchestrator's resume ("Memory: what the flow
+    asks"); with config `kit.distil.open_parts` on, at most one part a day in the `repairs` train (`distil.open_parts`;
+    off until P4.4, as planned); step 5, his rules and decisions show in the brief even when a test enforces them (an
+    enforced fix or observation is still only counted, and reaches a session through the JIT memory).
+  - **Deleted:** the field layer (0 entries ever: `opens_error`, `fields`, `open_fields`, `field_lines`,
+    `propose_field`, `posts.field_text` and its 4 callers), `moves`, EM3's routing (`routing_counter`, `routing_due`,
+    `route_plan`, `route_owner`, `mark_routed`, `memory.memory_route`, the `memory_routing` platform row, the ROUTE
+    lines in resume and the Done reminder, the `kit-route` agent in `kit/agents/` and `kit/claude/`, retired by
+    install), the `ledger` actions `field`, `moves`, `open`, `cluster`, `route` (usage: the kit-route agent was spawned
+    0 times in 215 recorded sessions; `routing.jsonl` held 4 rows). `kit/ledger.py` 2975 → 2621 lines.
+  - **Tests:** new `tests/test_distil_auto.py` (7: a landing with a ripe cluster writes the principle and a commit;
+    a veto is never re-proposed; an unchecked entry is one brief line while parts are off; a repeat of an enforced
+    entry asks to widen its check; on, one part a day in `repairs`; his rules show with a test; nothing clustered at a
+    session's end; each fails without the change). Rewritten: `test_em3_distillation` (the clustering, 5 tests; its
+    routing tests I2's threshold, I4, I5, I6, I8 deleted with the routing, rule 4), `test_streamline_doctor_memory`
+    (the JIT through stage_gate; step 5's brief), `test_unified_hooks`, `test_install_present_runtimes`,
+    `test_cl92_append_merge` (a landing may now add a principle), `test_platform_matrix`, `test_capability_rows`.
+    Deleted: `tests/test_fields.py` (the field layer). `ledger check`: 33 entries, none named a deleted test.
+    Scoped suites run, all pass: distil, em3, em1, em2, m10, cl89, rf1, cl92, sw3, memory, ledger, p40, capability,
+    platform_matrix, unified, kit_copies, observe, save_on_stop, end_session, test_guard, cl28, cl44, streamline,
+    stage_gate, install_present, boundaries, kit_pieces, resume, landing, done_checks, templates, m16, m19, p31, cl62,
+    welcome, guide, index, cl85, commands, p31e_reach, start_and_readonly, skill, test_install.
+  - The memory skill has a "Ledger" section (who writes it, the flow, confirm/veto).
+  - **Not done, kept (conservative path; for the owner):**
+    - `kit.py acted` stays: it is how the orchestrator records a dropped review finding, the way out of F33's Stop
+      refusal (`I11ReviewsActed`); deleting it leaves only a raw board write. Used 8 times in 5 sessions.
+    - `kit.py lesson`/`lessons` stay, not folded into `ledger`: 47 calls in 11 sessions, and `lessons check` runs the
+      SW3 sweep that the Stop hook names. Folding is a rename across templates, messages and consumers; worth it?
+    - A `kit.py found_work` command does not exist (searched `kitcore/cli.py`, `cli_main.py`, `index.py`; P3.1a
+      deleted it, P4.0 restored only the reader `sessions.found_work`): nothing to delete.
+    - `kitcore/memory.py` ≤ 600 + `distil.py` ≤ 500 as the ledger's home: `kit/ledger.py` (2621 lines) stays the
+      ledger's module (consumers, hooks and tests load it by path); `distil.py` is 200 lines. Splitting it is a move PR
+      of its own.
+    - **The `principles.md` seed (the owner reads it once):** the engine (`distil_candidates`) on the live ledger finds
+      0 ripe clusters; on ledger + archive (214 entries) it finds 5, all of archived rows: orchestrator-error (43),
+      token-waste (25), orchestrator-errors (10), redo (5), part-error (3). A principle can only stand on active rows,
+      so nothing was written. `kit/lessons.md` (9 lessons) has no themes. Question: write these 5 as principles?
+    - Session-end clustering was the owner's 2026-12-02 call (EM3: "clustering at every session end"); P4.1 moves it to
+      the landing ("nothing is written to git outside landings and the owner's corrections").
+    - What the flow names a "ripe cluster" is EM3's theme or keyword grouping; the plan's `kit-distil` sub-agent that
+      would name the principle does not exist (searched `kit/`, `scripts/`, `docs/`), and `land` makes no model call:
+      the proposal's summary is the theme, its count and its first entry. The owner's confirm can rewrite it.
 
 #### P4.1b Past chats are searchable everywhere; claims of absence are searched first (owner, 2026-12-08; after P4.1)
 - **Why:** on the web the container goes with the session, so a past chat is reachable only through the session tools:
