@@ -1,1 +1,1 @@
-{"commit": "b25093a5358af6417b5182900f7151ece2e6c5e0", "failed": ["tests/test_p31g_long_calls.py"], "passed": {}}
+{"commit": "b25093a5358af6417b5182900f7151ece2e6c5e0", "failed": ["tests/test_p31g_long_calls.py", "tests/test_sw1_switches.py"], "passed": {}}
