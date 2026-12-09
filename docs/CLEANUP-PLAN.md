@@ -2594,6 +2594,13 @@ distillation that never ran by itself.
     orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
     templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
 
+- **Antigravity's recheck, 2026-12-09 (`agy`, at `08bccc6b6`): the 5 regressions verified fixed** (`p38_trials` 12/12,
+  `stage_gate` 24/24, `start_and_readonly_resume` 12/12, `p31g_long_calls` 11/11 on native `agy`, `p41b_find_chats`
+  7/7 with a live `find` reaching `~/.gemini/antigravity-cli/brain`, `kit_pieces` 14/14, `landing` 57/57, `ledger check`
+  ok). Its open notes: P3.4e on `agy_web` and a second `web` session; `origin/main`'s V7 commit merged in (rule 5, done
+  after it). **Not yet verified by Antigravity** (after `08bccc6b6`): `6ac4675ff` (cu1), `279556ee6` (post_gate),
+  `77404f4fd` (caps no longer fail: `test_kit_pieces` no longer holds 900), `bbbc3e5d0` (sparse refusal), and the
+  lessons fold when it lands. Words: `cu1_one_pass post_gate kit_pieces install_sparse install`.
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
      `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
