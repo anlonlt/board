@@ -943,6 +943,9 @@ def main(argv=None):
     if a.cmd == "inbox":
         res = call("GET", "/_api/db/comments")
         status_info = call("GET", "/_api/comments/status")
+        c = _kitcore("common")                    # P4.1b: the owner's unanswered items, read: a fresh read for a reply
+        if c:
+            c.stamp_read(ROOT)
         comments, likes, answers = [], [], []
         for doc in res.get("docs") or []:
             d = doc.get("data") or {}

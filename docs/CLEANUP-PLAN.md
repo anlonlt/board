@@ -250,9 +250,9 @@ Kind: move | change
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | done (to verify by Antigravity; 4 questions for the owner under the step) |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | done (to verify by Antigravity) |
 | P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
-| P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
-| P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
+| P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity) |
+| P4.2 | Scripts and meta-test pruning | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity) |
+| P4.3 | `install.py` migration + Harmonize dry run | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity; Harmonize not republished, the owner's call) |
 | P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
 | V0 | Board mockup at 390 / 1280 px (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | done |
 | V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | done |
@@ -2460,7 +2460,8 @@ distillation that never ran by itself.
     `board_cli` check them once a session (`probe.hook_check`, sid from `CLAUDE_CODE_SESSION_ID`/`KIT_SESSION_ID`; no
     id, no check): no SessionStart mark runs tier 1 there, writes the events seen into `observed.json` (`hook_events`)
     with the `hooks` mismatch, and prints the hookless steps once, on stderr. Not a hook, a gate or a `done` check.
-  - **The fresh read, on every reply path:** `kit.py resume`, `start` and `artifact read` stamp the read
+  - **The fresh read, on every reply path:** `kit.py resume`, `start`, `artifact read` and `board_cli.py inbox` (the
+    Arena flow's read, added in P4.4 when `test_arena_out_of_box` caught it) stamp the read
     (`common.stamp_read`); `board_cli.py reply`, `comments reply` (agy's `board_reply` runs it) and `kit.py artifact
     post` refuse an orchestrator's on a read older than `kit.brief.max_age_min` (`common.stale_read`). Deleted: the
     MCP server's own copy (`_brief_refusal`, `_stamp_brief`) and `stage_gate`'s PostToolUse stamp.
@@ -2489,9 +2490,13 @@ distillation that never ran by itself.
   (pieces, comments, claims, intent timing) and its redo rows; the owner's corrections and full runs are already
   logged by the observe hook. A Claude Code transcript only (agy's has no tool results to match). 0 breaches on this
   session's own transcript (one false match on two different suites was fixed before the commit).
-  - **Ledger:** the owner's BL1 rule, with his words, is **R21** (`origin/bl1` called it R19; that id was never
-    merged, and the ledger gives the next free id). `enforced_by` names the test and `usage.py#def breaches(`.
-    **Left:** its design proof needs the test on `origin/main`; after the merge run `python3 -I .kit/kit.py ledger
+  - **Ledger:** the owner's BL1 rule is **R21** (`origin/bl1` called it R19; that id was never merged, and the ledger
+    gives the next free id). `enforced_by` names the test and `usage.py#def breaches(`. It carries **no `quote`** yet
+    (commit `657691b30`): a quoted rule whose check is not on `origin/main` reads as "said once, no check" and turns
+    `test_em2_ledger_checks` red. **Left, after the merge:** add his words as R21's `quote` ("What happened to the part
+    about killing, gagging, chaining up any agent that makes a fucking mistake? / Delete your fucking useless hook and
+    do a proper work ... I should never have to come into your fucking chat to write anything", `origin/bl1`'s R19),
+    then prove its design (it needs the test on `origin/main`): `python3 -I .kit/kit.py ledger
     design "every breach is logged" --post bl1-every-breach-a-part-or-the-orchestrator --check
     "test:tests/test_p41c_breaches.py::Breaches" --breaks "sed -i 's/^    found = breaches(transcript)
     /    found = [] and breaches(transcript) /' scripts/usage.py .kit/usage.py"`.
@@ -2503,6 +2508,14 @@ distillation that never ran by itself.
   nowhere. Restore the card (items no row claims at least). Restore the highlight of "For you:", "My suggestion:",
   "What I would choose", "Proposal", "What you do" paragraphs (`.kit-callout`; the CSS is still there). Page tests
   and a phone render, per the page rules.
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `c5d821352`):** the card is back as BD8 had it (above "Where we are", every item one sentence, a tap opens its post;
+  so an item no row claims is shown); `renderBody` gives `.kit-callout` to a paragraph starting "For you", "My
+  suggestion", "What I would choose", "Proposal" or "What you do", in posts and comments. `strings.en.json`
+  regenerated (one string). **Tests:** `kit/board/test_page_ux.js`, at 390 px with touch and at 1300 px: the card shows
+  an unclaimed item on screen and uncut, a tap opens its post, its "For you:" paragraph is highlighted (4 checks fail
+  on the page before the commit, 0 after). Scoped, pass: page_ux, page_layout (phone and desktop: no text off screen
+  or cut), page_speed, test_strings.
 
 #### P4.2 Scripts and meta-test pruning
 - **Archive to `scripts/archive/`** (not installed, not run):
@@ -2512,6 +2525,16 @@ distillation that never ran by itself.
 - **Delete** `test_ms1_measured_limits` and `test_g2_goal_review`. Delete the `kit.py red` command and `canary.py`'s
   test-runner coupling, if any is left. The CN1 batch helper (`kit.py batch`, `canary.run_batch`) stays.
 - `usage.py` stays passive.
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `736205b32`):** the nine scripts are in `scripts/archive/` (their `ROOT` fixed for the deeper folder, and
+  `loop_replay.py`'s, archived earlier with the same bug); `tests/test_ms1_measured_limits.py` and
+  `tests/test_g2_goal_review.py` deleted with their scripts' runs (no ledger entry named them: `ledger check` before and
+  after); `kit.py red` deleted (parser, dispatch, index line; resume still closes an old red step whose suite passed on
+  main). `canary.py`: no test-runner coupling left (searched `scripts/canary.py`: only its docstring names a test run).
+  Tests that read an archived script import it from `scripts/archive/` (cl60, em2, g2f, cu1, dy1, boundaries,
+  `scripts/test_survey_scripts.py`). Scoped, pass: cl60, em2, g2f, dy1, boundaries, survey, index, commands, cl85, rm1,
+  kit_copies, kit_pieces, p31e_reach. **Red on main, not this change's:** `tests/test_cu1_one_pass.py` (the runner
+  reran it on main and it fails there too; it fails the same way here).
 
 #### P4.3 `install.py` migration + a Harmonize dry run (Antigravity)
 - `--update` on a consumer:
@@ -2521,6 +2544,28 @@ distillation that never ran by itself.
   - migrates config: `kit.artifact.primary` is set from `_index`; `kit.wip` and `kit.red.auto_step` are removed.
 - Dry run on a scratch clone of Harmonize, then WHAT-NOT-TO-BREAK § 5 (rebuild the page, the offline JS checks).
   Republish only after the owner says so.
+
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `0ea12376a`):**
+  - **The migration:** `install.migrate_config` (run by every `load_config`, so by `--update`): `kit.wip` and
+    `kit.red.auto_step` removed (each said in one line; a second update says nothing); `kit.artifact.primary` set from
+    the board's own `_index` (its copy in `.kit/run/artifact/index.json`) when an Artifact board's project had none,
+    never guessed without it. `landing.save` no longer reads `kit.wip` (the Stop backup always runs, as P2.3 planned);
+    `launch.CONFIG_MODES` drops it. **For the owner:** this repo's own `.kit/config.json` lost its `"wip": "off"` (rule
+    7's stopgap from Phase 0) by the same migration, so its sessions' Stop now pushes `wip/<branch>` backups again;
+    to stop that, the code would need the setting back.
+  - **The rest of `--update`** was already there (checked on Harmonize, below): `kitcore/`, the 5 hooks, the 4 role
+    templates, `RETIRED` files removed when unchanged and `KEPT` otherwise, the settings and `.agents/hooks.json` blocks.
+  - **Harmonize** (`anlonlt/harmonize` at `0d020ef`, a shallow scratch clone in this session, never pushed): the dry
+    run wrote nothing and listed the changes; the real run on the clone exited 0: `kitcore/` and the 5 hooks put in
+    both runtimes' folders, the 4 role templates rendered, 25 retired files removed (24 hooks and the kit-cards agent),
+    0 files KEPT, 4 of its own hooks named as shadowing a kit hook (CL61's refusal, as before). WHAT-NOT-TO-BREAK § 5:
+    `docs/board/harmonize-board.html` rebuilt, `test_artifact_page.js` and `test_artifact_repos.js` pass on it (no
+    errors). Its config had no `kit.wip`, `kit.red` or `kit.artifact`: the migration changed nothing there.
+    **Not done, the owner's call:** republishing its page and pushing Harmonize.
+  - **Tests:** `tests/test_p43_migrate.py` (3, new; fail without `migrate_config`). With the switch deleted:
+    `test_sw1`'s wip probe; `test_landing`'s save test now proves an old `"off"` is ignored. Scoped, pass: p43,
+    test_landing, sw1, save_on_stop, cl55, test_install (and bd11), kit_copies.
 
 #### P4.4 Final measurement and docs
 - Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
