@@ -243,7 +243,7 @@ def adopt_text(r):
 # The owner, 2026-11-23: "Why are all the sessions skipping the kit's scripts???" A session asked to build something
 # wrote new code before looking for the kit's own command (CL28 itself: a brief that repeated resume, an adoption that
 # bypassed artifact load). `kit.py commands <word>` is the index; it comes to a session when it edits the kit's own files
-# (lesson K3, resume and kit_memory_jit.py), never to every part (2026-11-25: six of six read 6,600 characters of it for
+# (lesson K3, resume and the JIT memory in stage_gate.py), never to every part (2026-11-25: six of six read 6,600 characters of it for
 # a script that had nothing to do with the kit); a test
 # keeps every kit.py command in it, so it cannot go stale.
 COMMANDS = [

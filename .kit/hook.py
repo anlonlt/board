@@ -44,8 +44,6 @@ TABLE = [
     ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|ArtifactData|" + SEND + "|" + SESSION,
                                 "cli": "Bash|Agent|Task|ArtifactData|" + SEND,
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
-    ("PreToolUse", "kit_memory_jit.py", {"web": "Edit|Write|MultiEdit", "cli": "Edit|Write|MultiEdit",
-                                         "agy": "edit_file|write_file"}, PLAIN, 25),
     ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                      "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                      "agy": "edit_file|write_file|run_command"}, GUARD, 25),
@@ -54,7 +52,6 @@ TABLE = [
                                      "agy": "update_steps"}, PLAIN, 20),   # P2.5: a pure mirror, no land (was 130 s)
     ("UserPromptSubmit PreInvocation PostInvocation", "stage_gate.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 20),
     ("UserPromptSubmit", "task_sync.py", {"web": ANY, "cli": ANY}, PLAIN, 20),
-    ("PostInvocation", "kit_memory_jit.py", {"agy": ANY}, PLAIN, 25),
     # P2.4: the one watching hook (kit_activity, kit_loop, kit_owner_signal, kit_notify, kit_cards_reminder,
     # kit_board_up, kit_board_typing, kit_board_guard), the union of their rows; it runs each part on its own old rows
     ("PreToolUse", "observe.py", {"web": "Bash|Edit|Write|MultiEdit", "cli": "Bash|Edit|Write|MultiEdit",

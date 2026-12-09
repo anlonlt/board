@@ -601,7 +601,7 @@ class Bug9AgyPreToolUseSchemaAndActivity(unittest.TestCase):
             self.assertTrue(set(obj) <= self.AGY_SCHEMAS[ev], (ev, obj))
             self.assertNotIn("injectSteps", obj)
 
-        # End-to-end kit_memory_jit via hook.py: PreToolUse returns allow without injectSteps; PostInvocation delivers it
+        # End-to-end the JIT memory (stage_gate.py, P4.1) via hook.py: PreToolUse returns allow without injectSteps; PostInvocation delivers it
         with tempfile.TemporaryDirectory() as td:
             p = Path(td)
             (p / ".kit" / "hooks").mkdir(parents=True)

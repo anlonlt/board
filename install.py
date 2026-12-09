@@ -45,8 +45,8 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "kit_memory_jit.py", "test_hooks.py"]
+MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
+HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "memory_jit.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -253,6 +253,7 @@ RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": 
                                                     "kit_cards_reminder.py", "kit_board_up.py", "kit_board_typing.py",
                                                     "kit_board_guard.py")},
                  "kit_task_train.py": "P2.5: task_sync.py",
+                 "kit_memory_jit.py": "P4.1: stage_gate.py (its module is memory_jit.py)",
                  **{h: "P2.2: stage_gate.py" for h in ("kit_session_start.py", "kit_say_it_once.py", "kit_brief_guard.py",
                                                        "kit_intent_gate.py")},
                  # P2.6: a library, not a hook: its config helpers are in sessions.py, its board rules (CL91) in

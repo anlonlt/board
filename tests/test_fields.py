@@ -195,7 +195,7 @@ class Opened(Base):
         self.env.update(CLAUDE_PROJECT_DIR=str(self.d), KIT_BOARD_URL="http://127.0.0.1:9")
 
     def jit(self, path):
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_memory_jit.py")], capture_output=True, text=True, env=self.env,
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "stage_gate.py")], capture_output=True, text=True, env=self.env,
                            input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Edit", "session_id": os.path.basename(str(self.d)),
                                              "cwd": str(self.d), "tool_input": {"file_path": str(self.d / path)}}))
         return r.stdout

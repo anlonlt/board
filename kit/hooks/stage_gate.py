@@ -13,6 +13,8 @@
       there) and docs/prompts. The board unreadable: the edit goes, and a line says so. A review's CR- post, the
       orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
       files itself (`python3 gen.py`).
+  PreToolUse also gives a file write the memory it needs (memory_jit.py, P4.1: kit_memory_jit's job, once a session
+      per entry; agy gets it at PostInvocation).
   PostToolUse: after `kit.py audit --save` passed, the Stage 2 guide once (Claude: now; agy accepts injected steps only
       at SessionStart, Pre- and PostInvocation, so it waits for PostInvocation). A `kit.py resume` stamps
       run_dir()/brief/last, which agy's MCP board_reply reads (mcp_stdio.py, CL30).
@@ -523,6 +525,24 @@ def post_tool(data, root, read=read_post):
     return stage2(pid)
 
 
+def memory_note(data, root):
+    """P4.1: kit_memory_jit's job: the memory entries and lessons this file's write needs, once a session ("" when
+    none, or when it fails: it informs, never refuses)."""
+    try:
+        import memory_jit
+        return memory_jit.note(data, root)
+    except Exception:
+        return ""
+
+
+def queue(root, data, text):
+    """agy: a text PostInvocation injects (its only place for injected steps after a tool)."""
+    path = state_path(root, data)
+    st = _load(path)
+    st["queued"] = "\n\n".join(x for x in (st.get("queued", ""), text) if x)
+    _save(path, st)
+
+
 def _inject(text):
     print(json.dumps({"injectSteps": [{"systemMessage": {"systemMessage": text}}]}, ensure_ascii=False))
 
@@ -554,7 +574,13 @@ def main():
             if msg:
                 print(msg, file=sys.stderr)
                 return 2
+            jit = memory_note(data, root)
+            if jit:
+                _context(ev, jit)
             return 0
+        jit = "" if msg else memory_note(data, root)
+        if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
+            queue(root, data, jit)
         print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
         return 0
     if ev in ("UserPromptSubmit", "PreInvocation"):
@@ -572,10 +598,7 @@ def main():
                 _context(ev, msg)
             return 0
         if msg:                                      # agy: no injected step here; PostInvocation says it
-            path = state_path(root, data)
-            st = _load(path)
-            st["queued"] = msg
-            _save(path, st)
+            queue(root, data, msg)
         print("{}")
         return 0
     if ev == "PostInvocation":

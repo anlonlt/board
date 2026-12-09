@@ -131,7 +131,7 @@ class GivenAsNotCertain(Project):
     def test_the_memory_hook_says_it(self):
         hook = kit._memory._load_ledger_mod  # noqa: F841  (the hook loads the ledger from the project; point it at the kit's)
         import importlib.util
-        spec = importlib.util.spec_from_file_location("m7_jit", str(ROOT / "kit" / "hooks" / "kit_memory_jit.py"))
+        spec = importlib.util.spec_from_file_location("m7_jit", str(ROOT / "kit" / "hooks" / "memory_jit.py"))
         jit = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(jit)
         (self.root / "kit" / "lessons.md").write_text(
@@ -142,7 +142,7 @@ class GivenAsNotCertain(Project):
         data = {"session_id": "m7-%s" % os.getpid(), "cwd": str(self.root), "hook_event_name": "PreToolUse",
                 "tool_name": "Edit", "tool_input": {"file_path": str(self.root / "src" / "cmd.py")}}
         with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": str(self.root), "KIT_ROLE": "part"}):
-            out = jit.handle(data)
+            out = jit.note(data, str(self.root))
         seen = jit._seen_file(str(self.root), data)
         if seen and os.path.exists(seen):
             os.unlink(seen)

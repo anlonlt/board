@@ -216,10 +216,13 @@ class MemoryJitHookAndDispatcher(unittest.TestCase):
                        quote="phone first", scope="files:kit/board/*.html")
 
     def _run_jit(self, payload):
-        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_memory_jit.py")],
-                           input=json.dumps(payload), capture_output=True, text=True, timeout=20)
+        """P4.1: the JIT memory runs inside stage_gate's PreToolUse (and agy's PostInvocation); no hook of its own."""
+        env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "KIT_POST", "CLAUDE_CODE_SESSION_ID")}
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "stage_gate.py")],
+                           input=json.dumps(payload), capture_output=True, text=True, timeout=20, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
-        return json.loads(r.stdout) if r.stdout.strip() else None
+        out = json.loads(r.stdout) if r.stdout.strip() else None
+        return None if out == {} else out
 
     def test_jit_injects_once_per_session_on_matching_file_claude_and_agy(self):
         p_claude = {
@@ -263,9 +266,9 @@ class MemoryJitHookAndDispatcher(unittest.TestCase):
              "tool_input": {"file_path": str(self.root / "o" / "a.md")}}
 
         def run(role, path=None):
-            env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "CLAUDE_CODE_SESSION_ID")}
+            env = {k: v for k, v in os.environ.items() if k not in ("KIT_ROLE", "KIT_POST", "CLAUDE_CODE_SESSION_ID")}
             d = dict(p, tool_input={"file_path": str(self.root / path)}) if path else p
-            r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "kit_memory_jit.py")], text=True,
+            r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hooks" / "stage_gate.py")], text=True,
                                input=json.dumps(d), capture_output=True, timeout=20, env=dict(env, **({"KIT_ROLE": role} if role else {})))
             return "Only the orchestrator" in r.stdout or "411px" in r.stdout
         self.assertEqual([run(x) for x in ("orchestrator", "part", "clerk", "")], [True, False, False, False])
@@ -370,13 +373,18 @@ class ExtendedDoctor(unittest.TestCase):
 
 
 class JitWired(unittest.TestCase):
-    def test_every_install_wires_the_jit_hook(self):
+    def test_every_install_runs_the_jit_memory_inside_stage_gate(self):
+        """P4.1: kit_memory_jit's job is in stage_gate's PreToolUse; its module is installed, never wired as a hook."""
         import install
         for spec in (install.CLAUDE_SETTINGS, install.CLAUDE_CLI_SETTINGS):
-            self.assertIn(("PreToolUse", "Edit|Write|MultiEdit", "kit_memory_jit.py"), spec)
-        agy = install.build_agy_hooks()["PreToolUse"]
-        self.assertTrue(any(g["matcher"] == "edit_file|write_file" and "kit_memory_jit.py" in g["hooks"][0]["command"]
-                            for g in agy), agy)
+            self.assertIn(("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash", "stage_gate.py"), spec)
+            self.assertFalse([r for r in spec if "memory_jit" in r[2]], spec)
+        agy = install.build_agy_hooks()
+        self.assertTrue(any("edit_file" in g["matcher"] and "stage_gate.py" in g["hooks"][0]["command"]
+                            for g in agy["PreToolUse"]), agy)
+        self.assertNotIn("memory_jit", json.dumps(agy))
+        self.assertIn("memory_jit.py", install.HOOKS)
+        self.assertNotIn("kit_memory_jit.py", install.HOOKS)
 
 
 if __name__ == "__main__":
