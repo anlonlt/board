@@ -31,15 +31,12 @@ class Pieces(unittest.TestCase):
             self.assertNotIn("exec(", fh.read())
         self.assertEqual(len(set(kit.FROM_PIECES.values())), len(kit.FROM_PIECES))
 
-    def test_sizes(self):
-        with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
-            self.assertLessEqual(sum(1 for _ in fh), 200)
-        # B8: every kitcore module, not only the former pieces (landing.py grew to 940 unseen, Antigravity's P4 check)
+    def test_every_piece_is_a_kitcore_module(self):
+        # R18 (owner, 2026-12-09: "go ahead"): the 200-line kit.py and 900-line module caps had no measurement and no
+        # owner signal, so they no longer fail a run; scripts/cleanup_metrics.py reports both sizes. kit.py holding no
+        # logic is test_no_piece_is_left's and test_main_is_kits_entry's.
         mods = glob.glob(os.path.join(ROOT, "kit", "kitcore", "*.py"))
         self.assertTrue(set(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m) for m in kit.FROM_PIECES.values()) <= set(mods))
-        for p in mods:
-            with open(p, encoding="utf-8") as fh:
-                self.assertLessEqual(sum(1 for _ in fh), 900, p)
 
     def test_main_is_kits_entry(self):
         # kit.main stays the command line's entry (tests and landing call it); the dispatch is kitcore.cli_main

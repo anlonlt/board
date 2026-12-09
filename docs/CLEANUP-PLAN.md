@@ -2953,7 +2953,7 @@ orchestrator chooses work, so they must not ride on an unproven base.
 | B5 | no literal collection in `ArtifactData` examples in `kit/**/*.md` | P1.4 |
 | B6 | no file writes under `.kit/run` except through `common.run_dir()` | P2.6 |
 | B7 | `kitcore` modules import only `common`, `platform`, `state`, `board_store` downward (no cycles) | P3.4 |
-| B8 | `kitcore/*.py` ≤ 900 lines | P3.4 |
+| ~~B8~~ | ~~`kitcore/*.py` ≤ 900 lines~~: removed 2026-12-09 (R18: no measurement, no owner signal; the size is reported by `cleanup_metrics.py`) | P3.4 |
 
 The lints are AST/regex scans over the source tree and run in under 2 s.
 
