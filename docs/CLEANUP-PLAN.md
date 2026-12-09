@@ -248,7 +248,7 @@ Kind: move | change
 | P3.9e | The step's check is not run again where the suites just ran its files green (`done` before `breaks`, `land` after the merge; owner: "If they test the same thing, they should be cut") | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | done (to verify by Antigravity; 4 questions for the owner under the step) |
-| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
+| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | in progress (part 1 done: chat log, `find`, R20, reminder, usage; part 2 left, see the Hand-over) |
 | P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
 | P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
@@ -2423,6 +2423,37 @@ distillation that never ran by itself.
   routing proposes from a repeated command.
 - **Accept:** on the web, a later session finds a phrase from an earlier session's chat with one `kit.py find` call.
 
+- **Delivered, part 1 (2026-12-09, Claude Code; commit `db9f84250`):**
+  - **The chat log:** `usage.py` at Stop writes `.kit/run/chats/<date>-<session>.md` (the owner's messages and the
+    assistant's text, verbatim; tool calls, results, reminders and other sessions' messages left out; secrets removed
+    with `landing.VALUES`, the shapes that guard a commit); `usage.py push` carries the chats to the `kit-usage` branch
+    under `chats/` (decided by size: never on the trunk). Config `kit.usage.chats: false` turns it off.
+  - **`kit.py find <words>`** (`kitcore/find.py`): the board now (`board-mirror`) and its history (`git log -S`, so a
+    comment rewritten or filed under another id still matches by its text), every branch's commit messages, the
+    unmerged branches' files, `docs/`, the code, the chat logs (`kit-usage` and `.kit/run/chats/`), and
+    `~/.claude/projects` / `~/.gemini/antigravity/brain` when present; it prints each line with its place and the list
+    of places searched, and "not found in ..." when empty. 7 s on this repo (99 unmerged branches). `steps.jit_lines`
+    points at it.
+  - **The owner's rule, R20** (`ledger observe`, kind rule), enforced by the review: `review.absence_claims` flags a
+    sentence of a post that claims an absence and names no search; `review_brief` lists them as findings. His exact
+    words are not on the board (searched with `kit.py find` and `git grep` over `origin/board-mirror` comments): the
+    entry has no `quote`. **For the owner:** his words, to add as R20's quote. (R19 is `origin/bl1`'s breach rule,
+    ported in P4.1c: R20 avoids the clash.)
+  - **The end-of-turn reminder:** `save_on_stop.unquoted_decision` (inside the existing Stop note, never a block):
+    when his last message reads as a decision or a rule and no tool call of the turn quotes a sentence of it.
+  - **Usage read across sessions:** `distil.usage_lines`, in the orchestrator's "Memory: what the flow asks": a run of
+    kit commands repeated in 3+ sessions (`usage.repeated_sequences` on the `kit-usage` rows) wants a kit command or a
+    ledger entry (replaces `kit-route`'s reading of it, which P4.1 deleted). Plain shell runs (`grep -> sed`, 162
+    sessions) are left out.
+  - **Tests:** `tests/test_p41b_find_chats.py` (7; each fails without its change). Rewritten: `test_lr1_lean_resume`
+    (the just-in-time line names `find`). Scoped, pass: p41b, usage, save_on_stop, review, rv1, cl28, commands, index,
+    steps, resume, distil, boundaries, kit_copies, kit_pieces, p31e_reach, memory_checks, lr1.
+    `tests/test_g2_goal_review.py` is red on main (the runner reran it alone there twice); P4.2 deletes it.
+  - **Left for part 2 (next session):** the orchestrator answers the owner only from a fresh read on every runtime's
+    reply path (today only agy's `board_reply`); the hookless sessions' steps (the "Link for AI" page and the
+    `hooks: False` templates) and the hook markers in `session_dir(sid)` checked by `start`/`resume`/`done`/`board_cli`/
+    `probe`; the Accept check on the web (a later session finds a phrase of an earlier one's chat with one `find`).
+
 #### P4.1c R19: every breach logged from the transcript (audit 2, #8)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The owner's rule R19 lives only on `origin/bl1`; `kit/breach.py` (604 lines) never merged, and "failures
   recorded" logs only refusals. Port it onto `usage.py`'s Stop read (no new hook): each breach of a rule the session
@@ -2458,6 +2489,21 @@ distillation that never ran by itself.
 - Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
 - Rewrite `docs/KIT-SCRIPTS.md`, `docs/WHAT-NOT-TO-BREAK.md` (new module names) and `AGENTS.md` (the `kitcore` layout,
   the lints).
+
+- **Hand-over (Phase 4), 2026-12-09, session 1 (Claude Code):** stopped after P4.1b part 1 (commit `db9f84250`,
+  pushed). Done: P4.1 (done, to verify) and P4.1b part 1 (see its Delivered note). Half done: P4.1b part 2, three
+  pieces: (1) the orchestrator's reply path reads the board first on every runtime (find where each runtime writes a
+  reply to the owner: agy's `board_reply` in `mcp_stdio.py` already refuses without a fresh resume stamp; the Claude
+  reply goes through `board_cli.py reply` and `kit.py artifact post`: add the same freshness check there, no new hook);
+  (2) the hook markers: each hook event (SessionStart in `stage_gate.session_start`, the first UserPromptSubmit in
+  `stage_gate.prompt`, Stop in `save_on_stop`) writes a marker in `session_dir(sid)`; `kit.py start`/`resume`/`done`/
+  `board_cli`/`probe` check them once a session and print the hookless steps once when SessionStart's is missing;
+  (3) the hookless steps on the "Link for AI" page (`board_server._render_share_brief`) and the `hooks: False`
+  templates, by capability (shell / HTTP only / neither). Then the Accept check on the web. **Next action:** read
+  P4.1b's "Left for part 2", build (2) first (it is the base of (3)), with its tests; then P4.1c, P4.1d, P4.2, P4.3,
+  P4.4 as the plan orders them. Notes for the next session: `kit/` and `.kit/` are kept equal with
+  `python3 -I install.py . --update`; `tests/test_g2_goal_review.py` is red on main (P4.2 deletes it); `origin/bl1`
+  holds BL1's `kit/breach.py` and the owner's R19 for P4.1c (port the matching only, print nothing, simplicity review).
 
 ### Phase V: a Board the owner actually looks at
 
