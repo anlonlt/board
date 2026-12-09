@@ -2593,7 +2593,9 @@ distillation that never ran by itself.
   Antigravity" row passed there (its table: P0.7, P3.1a-h, P3.2/b/d, P3.3b-d, P3.4-e, P3.6, P3.9a-e, P4.0-P4.4, P4.1d
   in real Chromium, P4.3 on a scratch Harmonize).
   1. **P3.8 broken by P4.1b:** `scripts/trials.py` read `stage_gate.RESUME` at import, gone with P4.1b's PostToolUse
-     stamp; `test_p38_trials` could not import. Fix: trials keeps its own `RESUME` regex (same pattern).
+     stamp; `test_p38_trials` could not import, and ST1's arm patches B and C no longer applied to `stage_gate.py`
+     (P4.1b's memory note changed their context). Fix: `stage_gate.RESUME` is back as trials' one source (the gate
+     itself does not use it); B and C rebuilt on today's `stage_gate`, each still changing only the stage refusal.
   2. **P3.2c vs P4.1b:** `kit.py resume` stamps the fresh read (`common.stamp_read`, `.kit/run/brief/last`), which
      `ReadOnly.test_every_resume_form_writes_nothing` refused. Decided (P4.1b names `resume` among the reads an
      orchestrator's reply needs; without it `reply` refuses after a resume): the stamp stays, the one write allowed.
@@ -2607,6 +2609,9 @@ distillation that never ran by itself.
      CL81's `carried`, `carried_text`, `_step_tip`, `_first_parents` move to `kitcore/_carried.py` (88 lines; landing's
      helpers read as `L.x` at call time, landing re-exports the four, as `_save` does); landing 860. `test_sizes` now
      holds every `kitcore/*.py` to 900.
+  Checked (`cli`, `run_all_tests.py --keep-going --fresh`, 278 s): p38_trials, stage_gate, start_and_readonly_resume,
+  p31h_land_rerun, boundaries, kit_pieces, cl89_redo, landing_features, p31g_long_calls, done_checks, p41b_find_chats,
+  kit_copies_current, landing: 13 passed. `Guides.test_I6` with `KIT_PLATFORM=agy`: fails at `e918337fa`, passes now.
 - **Phase 4 closed, 2026-12-09, session 2 (Claude Code):** every Phase 4 row reads done (to verify by Antigravity);
   everything is pushed. The last checks ran after P4.4's commit: `test_arena_out_of_box` passes (`inbox` stamps the
   read); `test_post_gate`'s orchestrator reply now reads the inbox first and passes, its one other failure
