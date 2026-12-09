@@ -679,7 +679,6 @@ REVIEW_MODES = _review.REVIEW_MODES
 CONFIG_MODES = {
     "review.auto": REVIEW_MODES,
     "land": ("after_review", "at_done"),
-    "wip": ("auto", "push", "local", "off"),
 }
 
 

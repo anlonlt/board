@@ -356,6 +356,31 @@ def untrack_generated(t, dry, log):
         subprocess.run(["git", "-C", t, "rm", "-q", "--cached", "--"] + tracked, capture_output=True, timeout=30)
 
 
+def migrate_config(t, k, out=print):
+    """P4.3: an older project's config brought to today's: kit.wip and kit.red.auto_step go (no code reads them: the
+    Stop backup always runs, a suite red on main stops `land`), and an Artifact board's kit.artifact.primary is set from
+    the board's own `_index` (its copy in .kit/run/artifact/index.json) when the project had none."""
+    if k.pop("wip", None) is not None:
+        out("REMOVED kit.wip (P4.3: the Stop backup always runs; `kit.py save` saves by hand)")
+    red = k.get("red")
+    if isinstance(red, dict) and red.pop("auto_step", None) is not None:
+        out("REMOVED kit.red.auto_step (P4.3: a suite red on main stops `land`, which names it; no step is filed)")
+    if isinstance(red, dict) and not red:
+        k.pop("red", None)
+    art = k.get("artifact")
+    if isinstance(art, dict) and art.get("url") and not art.get("primary"):
+        try:
+            with open(os.path.join(t, ".kit", "run", "artifact", "index.json"), encoding="utf-8") as fh:
+                idx = json.load(fh)
+        except (OSError, ValueError):
+            idx = {}
+        prim = (idx or {}).get("primary") if isinstance(idx, dict) else None
+        prim = (prim.get("id") or prim.get("repo") or prim.get("name")) if isinstance(prim, dict) else prim
+        if isinstance(prim, str) and prim.strip():
+            art["primary"] = prim.strip()
+            out("SET kit.artifact.primary: %s (from the board's _index)" % art["primary"])
+
+
 def load_config(t, a):
     p = os.path.join(t, ".kit", "config.json")
     if os.path.exists(p):
@@ -380,6 +405,7 @@ def load_config(t, a):
         if isinstance(k.get("autonomy"), dict) and k["autonomy"].pop(key, None) is not None:
             print("REMOVED kit.autonomy.%s (no code read it: reviews start by themselves on a milestone step, and a side "
                   "idea of the owner's becomes a planned step)" % key)
+    migrate_config(t, k)
     k.setdefault("orchestrator", {}).setdefault("context_limit_k", DEFAULT_KIT["orchestrator"]["context_limit_k"])
     k.setdefault("clerk", {}).setdefault("context_limit_k", DEFAULT_KIT["clerk"]["context_limit_k"])
     for role, v in DEFAULT_KIT["roles"].items():

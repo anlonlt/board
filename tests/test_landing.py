@@ -745,11 +745,9 @@ class Save(Repo):
         self.put("a.txt", "two\n", commit=False)
         self.conf_(wip="auto")                                                   # CL55: not known to be private, pushed all the same
         self.assertIn("on origin/wip/s1", self.save())
-        self.conf_(wip="local")
+        self.conf_(wip="off")                                                    # P4.3: kit.wip is read no more
         self.put("a.txt", "three\n", commit=False)
-        self.assertIn("kept in this clone", self.save())
-        self.conf_(wip="off")
-        self.assertIn("off", self.save())
+        self.assertIn("on origin/wip/s1", self.save())
 
 
 class Hook(Repo):
