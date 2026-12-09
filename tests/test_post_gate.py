@@ -614,7 +614,10 @@ class NoWayRound(unittest.TestCase):
 
     def test_the_kits_inline_launch_passes_its_own_guard(self):
         og = load("og_pg2", "kit/hooks/guard.py")
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(kit, "ROOT", d):
+        # K() reads the globals of the last kit.py loaded (this file loads four more copies above): pin it to the `kit`
+        # patched here, or launch_mark writes into the real checkout's .kit/run/launch and the guard never sees it
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kit, "ROOT", d), \
+                mock.patch.dict(kit._landing_core._HOOKS, kit_globals=lambda: vars(kit)):
             pr = kit._checkout._inline_prompt("Your prompt is docs/prompts/x.md: read it and do it.", "docs/prompts/x.md", "A task. " * 90)
             self.assertIn("inline prompt", og.launch_verdict({"prompt": pr}, d))                     # not marked: refused
             kit._artifact.launch_mark("x", pr, inline="docs/prompts/x.md")
