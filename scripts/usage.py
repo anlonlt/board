@@ -1269,8 +1269,108 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     row["kit_commit"], row["kit_date"] = kit_version(root)
     row["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     row["recorded_by"] = "usage.py"
+    found = breaches(transcript)                          # R19 (P4.1c): logged with the row, never printed
+    if found:
+        row["breaches"] = found
     save_local(root, row)
     return row
+
+
+# ---------------------------------------------------------------- R19: the breaches in the transcript (P4.1c)
+# BL1 (origin/bl1, kit/breach.py) ported in the simpler form the simplicity review asks: only the matching of a breach to
+# the rule it breaks, from the transcript this read already has; it goes in the session's row (the kit-usage branch
+# keeps it) and nothing is printed into the session. The owner's corrections and full suite runs are logged by the
+# observe hook (observe_rules.on_prompt, full_run); a Claude Code transcript only (agy's has no tool results to match).
+# measured: 2026-12-05, BT1 ran tests/test_pl1_capabilities.py 8 times between 03:37 and 03:41 with nothing changed (the
+# owner listed it: "the PL1 test run 7 times"); its third run with no change is where a flake is known and a loop starts
+SAME_TEST_RUNS = 3
+BREACH_RULES = {
+    "suite rerun with nothing changed": "AGENTS.md 1 / LG1: never a third time for one cause; a failing suite is rerun "
+                                        "only after a change",
+    "test run killed at its timeout": "a long run goes in the background, never killed at a foreground timeout",
+    "same test rerun": "run only the failing test until it passes, then the suite once (WASTE suite)",
+}
+_SUITE_SEG = re.compile(r"^\s*(?:nohup\s+|timeout\s+\S+\s+|\w+=\S*\s+)*python3?\s+(?:-\w+\s+)*\S*run_all_tests\.py\b"
+                        r"(?!.*--(?:list|help)\b)")
+_TEST_FILE = re.compile(r"(?:python3?\s+(?:-\w+\s+)*(?:-m\s+(?:unittest|pytest)\s+(?:-\w+\s+)*)?|pytest\s+(?:-\w+\s+)*)"
+                        r"((?:tests|kit/board|kit)[/.][\w/.]*?test_\w+)")
+_KILLED = re.compile(r"^(?:Exit code (?:143|124|137)\b|Terminated\b)|\bTimed out\b|\btimed out after\b", re.I | re.M)
+_CHANGE = re.compile(r"\bgit\s+(?:merge|commit|checkout|reset|revert|cherry-pick|rebase|stash\s+pop|apply|am)\b|"
+                     r"\bsed\s+-i\b|\bpatch\b|\.write\(|open\([^)]*['\"][wa]\+?['\"]|\binstall\.py\b")
+_WRITES = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+
+
+def _suite_run(cmd):
+    """The suites a command starts the runner on (its named words, sorted, as one key), or "" when it starts none."""
+    for seg in re.split(r"&&|\|\||;|\||\n", str(cmd or "")):
+        if _SUITE_SEG.search(seg):
+            words = re.sub(r"\s+\d?>.*$", "", seg).split()
+            tail = words[next(i for i, w in enumerate(words) if "run_all_tests" in w) + 1:]
+            return " ".join(sorted(w for w in tail if not w.startswith("-"))) or "(unnamed)"
+    return ""
+
+
+def _tool_calls(path):
+    """[(line, at, tool name, input, its result's text)] of a Claude Code transcript, in order."""
+    calls, res = [], {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for n, line in enumerate(fh):
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                c = ((e.get("message") or {}).get("content") if isinstance(e, dict) else None) or []
+                for b in c if isinstance(c, list) else []:
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("type") == "tool_use":
+                        calls.append([n, str(e.get("timestamp") or ""), b.get("name"), b.get("input") or {}, b.get("id")])
+                    elif b.get("type") == "tool_result":
+                        res[b.get("tool_use_id")] = _text(b.get("content"))
+    except OSError:
+        return []
+    return [(n, at, name, inp, res.get(tid, "")) for n, at, name, inp, tid in calls]
+
+
+def _changes(name, inp, cmd):
+    if name in _WRITES:
+        p = str(inp.get("file_path") or inp.get("notebook_path") or "")
+        return not re.search(r"^/tmp/|/scratchpad/|/\.kit/run/", p)
+    return bool(cmd and _CHANGE.search(cmd))
+
+
+def breaches(path):
+    """Each breach of a rule the session was given, matched in its transcript: [{kind, rule, at, line, evidence}]."""
+    out, last_suite, changed, same, told = [], None, False, {}, set()
+
+    def hit(kind, n, at, cmd):
+        out.append({"kind": kind, "rule": BREACH_RULES[kind], "at": at, "line": n,
+                    "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+
+    for n, at, name, inp, res in _tool_calls(path):
+        cmd = str(inp.get("command") or "") if name == "Bash" else ""
+        suite = _suite_run(cmd)
+        if _changes(name, inp, cmd) and not suite:
+            changed, same = True, {}
+            continue
+        if not cmd:
+            continue
+        if _KILLED.search(str(res or "")[:300]) and (suite or _TEST_FILE.search(cmd)):
+            hit("test run killed at its timeout", n, at, cmd)
+        if suite:
+            if last_suite == suite and not changed and not _changes(name, inp, cmd):
+                hit("suite rerun with nothing changed", n, at, cmd)
+            last_suite, changed = suite, False
+            continue
+        m = _TEST_FILE.search(cmd)
+        if m:
+            key = m.group(1)
+            same[key] = same.get(key, 0) + 1
+            if same[key] >= SAME_TEST_RUNS and (key, id(same)) not in told:
+                told.add((key, id(same)))
+                hit("same test rerun", n, at, cmd)
+    return out
 
 
 # ---------------------------------------------------------------- claude-code-remote records

@@ -298,3 +298,11 @@ enforced_by: test:tests/test_p41b_find_chats.py::AbsenceFlagged; code:kit/kitcor
 theme: absence unsearched
 source: docs/CLEANUP-PLAN.md P4.1b (owner, 2026-12-08)
 created_at: 2026-12-09T07:18:22Z
+
+## R21 (rule, active): Every breach an agent makes is logged from its own transcript, as its own fault, with the rule it breaks; nothing stops the session or prints into it (a stop must never need the owner)
+scope: project
+enforced_by: test:tests/test_p41c_breaches.py::Breaches; code:scripts/usage.py#def breaches(
+theme: every breach is logged
+quote: What happened to the part about killing, gagging, chaining up any agent that makes a fucking mistake? / Delete your fucking useless hook and do a proper work ... I should never have to come into your fucking chat to write anything
+source: chat 2026-12-05 (orchestrator 8's chat, then BL1's); origin/bl1 R19; ported by docs/CLEANUP-PLAN.md P4.1c
+created_at: 2026-12-09T07:42:03Z
