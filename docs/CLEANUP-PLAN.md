@@ -524,6 +524,10 @@ Each PR lists: **Goal**, **Files**, **Steps**, **Tests** (runner words; add the 
   enforced. A test runs every entry's `design_breaks` and requires its check to fail, then pass again once restored;
   an entry without `design_breaks` is listed. F60 re-pointed to the guard's length rule; D5's clause enforced or
   narrowed by the owner.
+- **Audit 2, #28 (2026-12-09):** EM5's one-topic check reads only the ledger, so a rule restated in code comments,
+  `index.py`'s command texts, a goal line (`scripts/review/g2_goal_tests.py`) or a template outlived its merge (CL89's
+  "a cause seen twice becomes a step" against D6). The check also reads those texts for each active rule's topic
+  words and lists a sentence that says the opposite of the merged rule, for the part to correct or the owner to rule on.
 
 #### P0.7 Old board tokens can be forgotten (C14; owner, 2026-12-08: "Yes for the command")
 - **Why:** a board token that was replaced is kept in the machine's `retired_tokens` so a phone that saved it unlocks

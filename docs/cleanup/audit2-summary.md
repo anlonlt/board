@@ -41,6 +41,7 @@ Three censuses that start from what existed before the cleanup, not from the pla
 | 25 | `land`'s retry when origin moves (reason recorded: one merge), the paragraph audit fold, Focus's one-key approve (his no-shortcut rule) | reasons recorded; kept retired |
 | 26 | C14, a retired board token expires or can be revoked: proposed by a consultant, never taken up | P0.7, done (owner, 2026-12-08: the command, no expiry) |
 | 27 | DESIGN-PRINCIPLES' stale "Known breaks", `review.start_from_done` dead | fixed directly |
+| 28 | EM5's one-rule check reads only the ledger: a rule written in code comments, the command index, a goal line or a template (CL89's "a cause seen twice becomes a step") kept contradicting D6 after EM5 merged the topic | records | texts fixed (2026-12-09); the check extended: P0.6 |
 
 ## The causes
 - A post closed against a plan step without comparing its branch, or its Done-when list, with HEAD.
@@ -83,5 +84,5 @@ the owner. No test was deleted or skipped.
 | `bd1` I7 | a | the live `qu1` is complete now: the replay takes its in-progress version from the git copy's history |
 | `nl1` I5 ×2, `lg3` I6 (order) | b | `test_bd2_receive_cards.py` set `KIT_NO_LEDGER=1` at import; collection imports every file, so the redo log was off for the whole run and `redo_refused` returned None: the switch is set and given back in bd2's own `setUpModule`/`tearDownModule` (the three together: 3 failed before, all pass after) |
 | `cl61` fold_at_update (order) | not reproduced | failed once in a full ordered run (a different case than the coordinator saw), passed in the next two ordered runs and 5 runs alone: flaky, not fixed |
-| `dy1` I6 | **c** | on the real redo log doubled, the cause "relaunch: its session ended min after start" has its only step, `gt1`, closed as superseded (P0.2): D6 says never a new step, CL89's goal says a cause seen twice has one. The owner's call; not changed |
+| `dy1` I6 | **b** (was c) | not an owner call: EM5 had already merged the topic into D6 (one rule). `redo_raise` follows D6; when every step that hit a cause is closed (`gt1`, P0.2), the cause now goes to the live step holding the most causes of its kind family, never a new step (`_redo_kind_holder`, 2 tests in `test_g2f_cl89_redo_board.py`). The texts that still said "a cause seen twice becomes a step" follow D6: `redo.py`, the command index, CL89's goal line, `orchestrator.md` (owner, 2026-12-09: "Go ahead") |
 

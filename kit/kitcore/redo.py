@@ -27,7 +27,8 @@ from kitcore import steps as _steps
 # because of some stupid shit?" Each time a part runs `done`, `artifact sync` or a push again after a refusal, or a step
 # is relaunched, the kit writes one row by itself: {step, what was redone, whose fault, minutes, tokens}. The rows live
 # in the memory (.board/memory/redo/<step>.jsonl, one file a step so two branches never write the same file; union
-# merge); resume shows the week's redo by cause first; a cause seen twice becomes a step by itself (M10's count).
+# merge); resume shows the week's redo by cause first; a cause seen twice goes by itself to the step that hit it
+# (D6, kept by EM5's merge: never a new step; M10's count).
 REDO_FAULTS = ("its own", "main red", "another step", "the orchestrator", "the kit")
 # measured: 2026-12-04, 42 of 71 redo episodes took 2 or more refusals, 25 took 3 or more (redo log; measure_limits.py redo): the
 # second redo of one cause is the point where a step pays
@@ -465,6 +466,27 @@ def _redo_train(pid, db_path=None):
         return ""
 
 
+def _redo_family(kind):
+    """A cause's kind family: its words before the first colon ("relaunch: its session ended ..." -> "relaunch")."""
+    return str(kind or "").split(":", 1)[0].strip().lower()
+
+
+def _redo_kind_holder(kind, designed, db_path=None):
+    """D6 (the owner, 2026-12-01, kept by EM5's merge): "you get the part with the most info to fix it". When every step
+    that hit a cause is closed (gt1, superseded in P0.2), the live step already holding the most causes of the same
+    kind family has the most on it; an open one first. "" when none: the cause is said, never made a step."""
+    fam = _redo_family(kind)
+    if not fam:
+        return ""
+    count = {}
+    for cause, post in (designed or {}).items():
+        if _redo_family(str(cause).split(": ", 1)[-1]) == fam and post:
+            count[post] = count.get(post, 0) + 1
+    ranked = sorted(count, key=lambda p: (-count[p], p))
+    return next((p for p in ranked if _redo_on_board(p, db_path, open_only=True)), "") or \
+        next((p for p in ranked if _redo_on_board(p, db_path)), "")
+
+
 def redo_raise(root=None, db_path=None, train=""):
     """CL89 (M10's count on the redo rows), D6 (the owner, 2026-12-01: "A problem doesn't add a new part, you get the part
     with the most info to fix it"): each cause seen REDO_RAISE times with no one on it yet goes, once, to the step that
@@ -472,6 +494,7 @@ def redo_raise(root=None, db_path=None, train=""):
     _designed.jsonl with that step. `train` is kept for callers and unused: no step is made.
     -> [{cause, post, handed: True} | {cause, error}]."""
     out = []
+    designed = _redo_designed(root)
     for c in redo_causes(root, db_path=db_path, board=True):
         if c["count"] < REDO_RAISE or c["design"]:
             continue
@@ -480,9 +503,11 @@ def redo_raise(root=None, db_path=None, train=""):
         cand = [s for s in list(reversed(c["steps"])) + list(reversed(c.get("named") or [])) if s != "board"]
         target = next((s for s in cand if _redo_on_board(s, db_path, open_only=True)), "") or \
             next((s for s in cand if _redo_on_board(s, db_path)), "")
+        if not target:                                    # D6 via EM5: every hitter closed: the live step holding its kind
+            target = _redo_kind_holder(c["kind"], designed, db_path)
         if not target:
-            out.append({"cause": c["cause"], "error": "no step on the board hit it by name: nobody to hand it to "
-                                                      "(D6: never a new step)"})
+            out.append({"cause": c["cause"], "error": "no step on the board hit it by name or holds a cause of its kind: "
+                                                      "nobody to hand it to (D6: never a new step)"})
             continue
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))

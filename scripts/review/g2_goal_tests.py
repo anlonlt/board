@@ -454,7 +454,7 @@ def goal_cl89(w):
                          for c in missing) or "none", len(wrong), len(w.redo))
     v = WORKS if w.redo and not missing and not wrong else NOT if missing else PARTLY
     return R("CL89", "\"Isn't that literally a fucking failure if a session needs to redo stuff and waste tokens\": "
-             "every redo logged with its cause, a cause seen twice becomes a step", "origin/main's redo log, its causes "
+             "every redo logged with its cause, a cause seen twice handed to a step on the board (D6: never a new one)", "origin/main's redo log, its causes "
              "counted, each one hit twice looked up on the live board", data, v,
              "" if v == WORKS else "a cause hit twice has no step on the board (made on a web part's local copy only), "
              "and refused board writes are filed as conflicts with the trunk")

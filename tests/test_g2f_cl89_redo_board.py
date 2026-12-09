@@ -1,5 +1,5 @@
 """G2F-CL89: CL89 on its goal. The owner: "Isn't that literally a fucking failure if a session needs to redo stuff and
-waste tokens": every redo logged with its cause, a cause seen twice becomes a step. The goal test found 4 causes hit
+waste tokens": every redo logged with its cause, a cause seen twice handed to a step on the board (D6, kept by EM5: never a new one). The goal test found 4 causes hit
 twice whose step was not on the board (rd-* posts made on a web part's local copy only, or held) and 3 refused board
 writes filed as conflicts with the trunk. Each test is named for its intent case; nothing here touches this repo's memory
 or board (a throwaway root, the board stubbed)."""
@@ -55,6 +55,33 @@ class Root(unittest.TestCase):
                 mock.patch.object(kit._board_git, "artifact_here", return_value="https://claude.ai/artifact/x" if artifact else None):
             return kit._redo.redo_raise(root=self.d)
 
+
+class D6Family(Root):
+    """D6 through EM5 (the owner, 2026-12-09: "Go ahead"): a cause seen twice whose every hitter is closed (gt1, closed as
+    superseded in P0.2) goes to the live step already holding a cause of the same kind, the one with the most on it;
+    never a new step, never dropped."""
+
+    def test_a_cause_whose_hitters_are_closed_goes_to_the_live_holder_of_its_kind(self):
+        self.board = {"gt1-x": {"status": "superseded by CLEANUP-PLAN"}, "em5-y": {"status": "in progress"},
+                      "cn1-z": {"status": "in progress"}}
+        self.rows("gt1-x", {"redone": "launch", "fault": "its own", "kind": "relaunch: its session ended min after start"},
+                  {"redone": "launch", "fault": "its own", "kind": "relaunch: its session ended min after start"})
+        self.mark("the kit: relaunch: session ended before done", "em5-y")
+        self.mark("its own: form", "cn1-z")
+        out = self.raise_()
+        self.assertEqual([(x.get("cause"), x.get("post")) for x in out],
+                         [("its own: relaunch: its session ended min after start", "em5-y")], out)
+        self.assertEqual([p for p, _ in self.handed], ["em5-y"])
+
+    def test_with_no_live_holder_of_its_kind_it_is_said_never_made_a_step(self):
+        self.board = {"gt1-x": {"status": "superseded by CLEANUP-PLAN"}, "cn1-z": {"status": "in progress"}}
+        self.rows("gt1-x", {"redone": "launch", "fault": "its own", "kind": "relaunch: its session ended min after start"},
+                  {"redone": "launch", "fault": "its own", "kind": "relaunch: its session ended min after start"})
+        self.mark("its own: form", "cn1-z")
+        out = self.raise_()
+        self.assertEqual(len(out), 1)
+        self.assertIn("error", out[0])
+        self.assertEqual(self.handed, [])
 
 class I1(Root):
     """I1: a cause hit twice whose mark points at a step not on the board is raised again, to a step that is."""
