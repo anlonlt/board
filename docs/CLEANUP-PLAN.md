@@ -248,8 +248,8 @@ Kind: move | change
 | P3.9e | The step's check is not run again where the suites just ran its files green (`done` before `breaks`, `land` after the merge; owner: "If they test the same thing, they should be cut") | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | done (to verify by Antigravity; 4 questions for the owner under the step) |
-| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | in progress (part 1 done: chat log, `find`, R20, reminder, usage; part 2 left, see the Hand-over) |
-| P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
+| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | done (to verify by Antigravity) |
+| P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
 | P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
 | P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
 | P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
@@ -2454,11 +2454,48 @@ distillation that never ran by itself.
     `hooks: False` templates) and the hook markers in `session_dir(sid)` checked by `start`/`resume`/`done`/`board_cli`/
     `probe`; the Accept check on the web (a later session finds a phrase of an earlier one's chat with one `find`).
 
+- **Delivered, part 2 (2026-12-09, Claude Code session 2; commit `ec6303781`):**
+  - **Hook marks:** each hook event (SessionStart and the first UserPromptSubmit in `stage_gate`, Stop in
+    `save_on_stop`) marks `session_dir(sid)/hooks.json` (`probe.mark_hook`). `kit.py start`/`resume`/`done`/`probe` and
+    `board_cli` check them once a session (`probe.hook_check`, sid from `CLAUDE_CODE_SESSION_ID`/`KIT_SESSION_ID`; no
+    id, no check): no SessionStart mark runs tier 1 there, writes the events seen into `observed.json` (`hook_events`)
+    with the `hooks` mismatch, and prints the hookless steps once, on stderr. Not a hook, a gate or a `done` check.
+  - **The fresh read, on every reply path:** `kit.py resume`, `start` and `artifact read` stamp the read
+    (`common.stamp_read`); `board_cli.py reply`, `comments reply` (agy's `board_reply` runs it) and `kit.py artifact
+    post` refuse an orchestrator's on a read older than `kit.brief.max_age_min` (`common.stale_read`). Deleted: the
+    MCP server's own copy (`_brief_refusal`, `_stamp_brief`) and `stage_gate`'s PostToolUse stamp.
+  - **Hookless steps:** the "Link for AI" page has a "Your session record" section by capability (shell and clone /
+    HTTP only / neither); a `"mode": "session_record"` submission is filed as a comment of that kind (`kit.py find`
+    reaches it through the board). The `launcher=self` orchestrator template names the steps. `usage.py self`
+    (`end_session.py` runs it) writes the chat log too, so a hookless shell session's chat is saved at its end.
+  - **Accept, on the web:** this session found a line of session 1's chat (`kit-usage:chats/2026-12-09-d3e49c64...md`,
+    "deciding which commands the plan lists for deletion") with one `kit.py find` call, in 0.9 s.
+  - **Tests:** `tests/test_p41b_hooks_reply.py` (6, new), `test_access` Guests (new case: the brief's steps, the
+    `session_record` filing). Rewritten with their moved mechanism: `test_cl30_kit_scripts` Gap5 (board_reply goes
+    through board_cli), `test_stage_gate` (its stamp test deleted with the stamp; the new test proves `resume`
+    stamps), `test_m16_orchestrator_errors` I6 (the orchestrator reads first). Scoped, pass: p41b_hooks, access, cl30,
+    stage_gate, m16, probe, usage, save_on_stop, mcp, kit_copies, p41b, hooks, of1, p34e, p41c.
+
 #### P4.1c R19: every breach logged from the transcript (audit 2, #8)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The owner's rule R19 lives only on `origin/bl1`; `kit/breach.py` (604 lines) never merged, and "failures
   recorded" logs only refusals. Port it onto `usage.py`'s Stop read (no new hook): each breach of a rule the session
   was given, found in the transcript, logged with its rule; R19's ledger entry pointed at it, its `design_breaks`
   proving it.
+- **Delivered (2026-12-09, Claude Code session 2; commit after `ec6303781`):** in the simpler form of the simplicity
+  review: `usage.breaches()` matches three breaches in the transcript `usage.py` already reads at Stop, each with its
+  rule: a suite rerun on the same suites with nothing changed, a test file run 3 times with nothing changed, a run
+  killed at its timeout (BL1's measured thresholds). They go in the session's row (`breaches`), which the kit-usage
+  branch keeps; nothing is printed into the session. Not ported, on purpose: BL1's detectors that need board facts
+  (pieces, comments, claims, intent timing) and its redo rows; the owner's corrections and full runs are already
+  logged by the observe hook. A Claude Code transcript only (agy's has no tool results to match). 0 breaches on this
+  session's own transcript (one false match on two different suites was fixed before the commit).
+  - **Ledger:** the owner's BL1 rule, with his words, is **R21** (`origin/bl1` called it R19; that id was never
+    merged, and the ledger gives the next free id). `enforced_by` names the test and `usage.py#def breaches(`.
+    **Left:** its design proof needs the test on `origin/main`; after the merge run `python3 -I .kit/kit.py ledger
+    design "every breach is logged" --post bl1-every-breach-a-part-or-the-orchestrator --check
+    "test:tests/test_p41c_breaches.py::Breaches" --breaks "sed -i 's/^    found = breaches(transcript)
+    /    found = [] and breaches(transcript) /' scripts/usage.py .kit/usage.py"`.
+  - **Tests:** `tests/test_p41c_breaches.py` (3). Scoped, pass: p41c, usage.
 
 #### P4.1d The board page shows what waits on the owner again (audit 2 round 2, R1, R5)
 - Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). V1b-1 removed the home's "Waiting for you" card as "hidden"; it was shown whenever items existed, and the owner
