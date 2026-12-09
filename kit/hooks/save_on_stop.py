@@ -477,8 +477,20 @@ def snapshot(data, root):
 
 # ---------------------------------------------------------------- the event
 
+def mark_stop(data, root):
+    """P4.1b: the Stop hook ran in this session (kitcore.probe.mark_hook; the kit commands check the marks)."""
+    from sessions import kitcore
+    probe = kitcore(root, "probe")
+    sid = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "")
+    try:
+        probe and probe.mark_hook(root, sid, "Stop")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def stop(data, raw, root, claude):
     """-> (block reasons, notes, a hand-over among them?)."""
+    mark_stop(data, root)
     usage_row(root, raw)
     web_save(root)
     notes = [save_wip(root)]

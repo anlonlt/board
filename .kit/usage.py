@@ -1769,6 +1769,11 @@ def record_self(root, push_too=True, every=60):
         open(stamp, "a").close()
         os.utime(stamp, None)
         row = record(root, tp, conf=conf)
+        if conf.get("chats", True) is not False:     # P4.1b: a hookless session's chat log too (end_session runs this)
+            try:
+                save_chat(root, tp, row or {})
+            except Exception:  # noqa: BLE001 - the chat log never breaks the row
+                pass
         if push_too and push_allowed(root, conf):
             subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "--root", root, "push"],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

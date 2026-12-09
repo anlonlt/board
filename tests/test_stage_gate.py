@@ -309,10 +309,6 @@ class Stages(Fixture):
         self.assertEqual(self.post_tool(cmd, "", sid="a1", read=lambda r, p: {}), "")
         self.assertIn("STAGE 2", self.post_tool(cmd, "", sid="a2", read=lambda r, p: AUDITED))
 
-    def test_a_resume_stamps_the_brief_mcp_board_reply_reads(self):
-        self.post_tool("python3 -I .kit/kit.py resume --role orchestrator", "# Resume")
-        self.assertTrue(os.path.isfile(os.path.join(self.root, ".kit", "run", "brief", "last")))
-
 
 class Hook(unittest.TestCase):
     """The scripted part session, end to end through the hook entry (`python3 -I .kit/hook.py <rt> <Event>`), on each

@@ -60,6 +60,18 @@ def main(argv=None):
         K("configure")(os.path.join(K("ROOT"), ".kit", "config.json"))
     if a.cmd != "fresh" and not getattr(a, "db", None) and _board_git._platform_mod.has("board_io", "artifact_mcp"):
         _artifact.board_up("kit.py " + str(a.cmd))
+    if a.cmd in ("start", "resume", "done", "probe") and not getattr(a, "db", None) and (
+            not os.environ.get("KIT_TEST") or os.environ.get("KIT_HOOK_CHECK")):
+        hl = _probe.hook_check(K("ROOT"))                 # P4.1b: hooks that did not load, said once a session
+        if hl:
+            print("\n".join(hl) + "\n", file=sys.stderr)
+    if a.cmd in ("start", "resume") or (a.cmd == "artifact" and a.action == "read"):
+        _common.stamp_read(K("ROOT"))                      # the fresh read every runtime's reply to the owner needs
+    if a.cmd == "artifact" and a.action == "post":
+        why = _common.stale_read(K("ROOT"))
+        if why:
+            print(why, file=sys.stderr)
+            return 2
     if a.cmd == "probe":
         return _probe.cli(a, K("ROOT"))
     if a.cmd == "fresh":

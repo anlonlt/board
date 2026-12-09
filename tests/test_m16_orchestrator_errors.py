@@ -314,6 +314,8 @@ class I6OtherOrchestrator(Board):
         self.put("posts", "m3-x", {"title": "x", "train": "t", "part": "M3", "column": "info", "orchestrator": "agy-orch-1"})
         self.put("posts", "m4-y", {"title": "y", "train": "t", "part": "M4", "column": "info"})
         self.put("posts", "_orchestrator", {"title": "o", "split": {"agy-orch-1": ["M4"]}})
+        (self.d / ".kit" / "run" / "brief").mkdir(parents=True)   # P4.1b: the orchestrator read the board first
+        (self.d / ".kit" / "run" / "brief" / "last").write_text("2026-12-09T00:00:00Z\n")
         for c in ("h1", "h2"):
             self.put("comments", c, {"post_id": "m3-x" if c == "h1" else "m4-y", "from": "owner", "text": "which one?",
                                      "created_at": "2026-11-27T03:00:00Z"})

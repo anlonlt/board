@@ -71,6 +71,23 @@ def _gate():
     return mod
 
 
+def _kitcore(name):
+    """kitcore.<name> next to this file (.kit/kitcore, or kit/kitcore in the kit's repo); None in an older install."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for base in (here, os.path.dirname(here)):
+        if os.path.isfile(os.path.join(base, "kitcore", name + ".py")):
+            if base not in sys.path:
+                sys.path.insert(0, base)
+            return importlib.import_module("kitcore." + name)
+    return None
+
+
+def _stale_read(role):
+    """P4.1b: an orchestrator's reply to the owner needs a fresh read of the board (kitcore.common.stale_read)."""
+    c = _kitcore("common")
+    return c.stale_read(ROOT, role) if c else ""
+
+
 def gated(call, coll, doc_id, data, replace=False):
     """The data to write, its lane made right; a refused one ends the command (exit 2), the reason on stderr."""
     g = _gate()
@@ -580,6 +597,14 @@ def main(argv=None):
     shr.add_argument("share_token")
 
     a = ap.parse_args(argv)
+    if not os.environ.get("KIT_TEST") or os.environ.get("KIT_HOOK_CHECK"):
+        try:                                          # P4.1b: hooks that did not load, said once a session
+            pr = _kitcore("probe")
+            hl = pr.hook_check(ROOT) if pr else []
+        except Exception:  # noqa: BLE001
+            hl = []
+        if hl:
+            print("\n".join(hl) + "\n", file=sys.stderr)
     base = (a.url or default_url()).rstrip("/")
     tok = a.token if a.token is not None else default_token()
     repo_id = (a.repo or os.environ.get("KIT_BOARD_REPO") or "").strip()
@@ -804,6 +829,10 @@ def main(argv=None):
             print(json.dumps(res, ensure_ascii=False))
             return 0
         if a.ccmd == "reply":
+            why = _stale_read("")
+            if why:
+                print("board: REFUSED: %s" % why, file=sys.stderr)
+                return 2
             g = _gate()
             why = g.check_comment("", {"from": "agent", "text": a.text}) if g else None
             if why:
@@ -986,6 +1015,10 @@ def main(argv=None):
         return 0
 
     if a.cmd == "reply":
+        why = _stale_read("orchestrator" if a.sender == "orchestrator" else "")
+        if why:
+            print("board: REFUSED: %s" % why, file=sys.stderr)
+            return 2
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         gated(call, "comments", "", {"post_id": a.post_id, "from": a.sender, "text": a.text})     # before anything is marked read
         g = _gate()

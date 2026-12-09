@@ -174,6 +174,69 @@ def tier1(root, sid, platform=None, in_hook=True):
     return rec, mismatch_lines(rec)
 
 
+# ---------------------------------------------------------------- the hook markers (P4.1b)
+# A hook that does not run cannot say so, and a profile's `hooks: True` does not prove this session's hooks loaded:
+# each hook event marks session_dir(sid)/hooks.json, and the kit commands that run anyway check the marks once.
+HOOK_EVENTS = ("SessionStart", "UserPromptSubmit", "Stop")
+HOOKLESS_STEPS = (
+    "Without hooks, their jobs are your steps:",
+    "- at the start: `python3 -I .kit/kit.py start` (your brief; the capability check);",
+    "- before you answer the owner: `python3 -I .kit/kit.py resume` (a reply on a stale read is refused) and "
+    "`python3 -I .kit/kit.py find <words>` for what he refers to;",
+    "- at the end: `python3 -I .kit/end_session.py` (your session record and chat log from your transcript "
+    "when your runtime keeps one, then the save).",
+)
+
+
+def _hooks_path(root, sid):
+    return os.path.join(common.session_dir(sid, root), "hooks.json")
+
+
+def mark_hook(root, sid, event):
+    """A hook event ran in this session: its mark, the first time (never fails)."""
+    if not sid or event not in HOOK_EVENTS:
+        return
+    p = _hooks_path(root, sid)
+    doc = _read(p)
+    if event in doc:
+        return
+    doc[event] = _now()
+    try:
+        _write(p, doc)
+    except OSError:
+        pass
+
+
+def hook_check(root, sid=None, platform=None):
+    """Once a session, from a kit command: no SessionStart mark (or events without it) means this session's hooks did
+    not all load. Then tier 1 runs here, the mismatch is recorded (which events fired), and the hookless steps are
+    returned, once. [] when the marks hold, when already checked, or with no session id to look under."""
+    sid = sid or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("KIT_SESSION_ID") or ""
+    if not sid:
+        return []
+    p = _hooks_path(root, sid)
+    doc = _read(p)
+    if doc.get("checked"):
+        return []
+    seen = [e for e in HOOK_EVENTS if e in doc]
+    started = "SessionStart" in doc or (_read(os.path.join(os.path.dirname(p), "observed.json")).get("observed")
+                                        or {}).get("hooks") is True
+    doc["checked"] = _now()
+    try:
+        _write(p, doc)
+    except OSError:
+        pass
+    if started:
+        return []
+    rec, lines = tier1(root, sid, platform=platform, in_hook=False)
+    rec["hook_events"] = seen
+    _write(os.path.join(common.session_dir(sid, root), "observed.json"), rec)
+    head = "HOOKS: no SessionStart hook ran in this session (%s; the profile says hooks %s)." % (
+        "events seen: " + ", ".join(seen) if seen else "no hook event seen",
+        "on" if rec["declared"].get("hooks") else "off")
+    return [head] + lines + list(HOOKLESS_STEPS)
+
+
 # ---------------------------------------------------------------- tier 2
 # signal: a push dry run or an auth check that has not answered in 20 s is a network problem, said as "not checked"
 TIER2_TIMEOUT_S = 20
