@@ -161,9 +161,12 @@ first-time reader never takes them for the Board.
 5. **Branch.** Use `cleanup/<PR id>-<slug>` (for example `cleanup/P1.2-platform`), cut from the latest `origin/main`.
    Run `git merge origin/main` into the branch before you hand it to the verifier. Never force-push, never rebase a
    shared branch.
-6. **Author and verifier.** Every PR has an author and a verifier, and they are the two different agents. The verifier
-   reruns the listed tests on *its own runtime* (`web` for Claude Code; `cli`/`agy` for Antigravity), runs the
-   acceptance checks, and approves in the PR. **The owner merges.**
+6. **Author and verifier (owner, 2026-12-09, replacing "the owner merges", which was never how a step landed: Phases
+   0-3 went onto main by `kit.trunk_push` and were verified after).** A change that behaves differently by runtime
+   (hooks, platform rows and capabilities, a runtime's paths, the page in real Chromium, an install on a real project)
+   is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
+   change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
+   run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
