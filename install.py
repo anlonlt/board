@@ -266,6 +266,21 @@ for _h, _why in RETIRED_HOOKS.items():
         RETIRED[_d + _h] = _why
 
 
+SPARSE_REFUSAL = ("REFUSED: %s is a sparse checkout: %d tracked file(s) are not on disk (%s ...). The kit appends to files "
+                  "like .gitattributes and .gitignore and finds a project's own hooks by reading its tree, so on a sparse tree it "
+                  "writes a hidden file anew and a commit wipes the project's lines. Install into a full checkout: "
+                  "`git -C %s sparse-checkout disable` (or a worktree with `git config --worktree core.sparseCheckout false`).")
+
+
+def sparse_hidden(t):
+    """2026-12-09 (Harmonize's clone is sparse): the tracked paths git keeps off disk here (skip-worktree), [] if none."""
+    try:
+        r = subprocess.run(["git", "-C", t, "ls-files", "-v"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [ln[2:] for ln in r.stdout.splitlines() if ln[:1] == "S"] if r.returncode == 0 else []
+
+
 def append_merge_setup(t, mdir, dry, log):
     """CL92: the file every part appends to (the memory ledger; MAP6 retired the map's added things) merges by its driver, so a
     part merging the trunk never stops on them: its lines in .gitattributes (committed with the project), its command in
@@ -1378,6 +1393,9 @@ def main(argv=None):
     t = os.path.abspath(a.target)
     if not os.path.isdir(t):
         raise SystemExit("install: %s is not a directory" % t)
+    hidden = sparse_hidden(t)
+    if hidden:
+        raise SystemExit(SPARSE_REFUSAL % (t, len(hidden), ", ".join(hidden[:3]), t))
     if a.verify:
         mf = kit_manifest.load(t, write=False)              # CL71: rebuilt from the tree when this clone has none
         if len([k for k in mf if not k.startswith("_")]) == 0:
