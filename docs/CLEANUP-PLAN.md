@@ -258,6 +258,9 @@ Kind: move | change
 | V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | todo |
 | V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
+| V7a | Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web) | Antigravity (agy, cli, agy_web) + Claude Code (web) | the other one | no (parallel-safe) | todo |
+| V7b | Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers | Claude Code | Antigravity | no | todo |
+| V7c | Account limits: one chip per account in the header bar, with its platform mark | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
 | P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
 | P5.1c | The carte and the step-0 survey measured blind (`map3`) | Antigravity | Claude Code | yes | todo |
@@ -2355,6 +2358,8 @@ against DESIGN-PRINCIPLES).
 - **V-e. A one-row header on a phone** (today: 3 rows, 153 px). The bar holds only Home, Search, Filter (with the role
   filter folded in), the Library (Book icon) and Ask the Lead. Lanes and Feed are revealed from the active view pill
   (§ 4). There are no new top-level tabs.
+  The bar also holds the account-limit chips (V7). At 390 px they fold into one chip, the account nearest its
+  limit.
 - **V-f. One source for state, plus an optimistic overlay for the owner's own taps.** The page does not re-derive
   state in JavaScript.
   - Owner-facing fields (`view_state`, `stage`, `items`, `waits_on`) are written onto each post by `board_store`.
@@ -2506,8 +2511,72 @@ Each one must leave every page test green (listed under V6).
   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,
   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).
 
+#### V7 Account limits in the header, every platform at once (owner, 2026-12-09)
+- **Why.** The owner works across several platforms and accounts, and today learns that an account is spent only when
+  a session stops. Owner, 2026-12-09: "there should be multiple account limits, with maybe a logo of the platform (so
+  Agy, Claude, etc.), shown at the same time in the bar", and the information saved to git "so the other platforms
+  usage is known from anywhere". The idea came from a private operations console posted on r/aigamedev, which
+  shows each vendor's usage and reset countdown in one card.
+- **What is measured (2026-12-09, a Claude Code web session):**
+  - **The source:** the session's event log holds a `rate_limit_event` after each model reply. Read with the
+    claude-code-remote tool `list_events` (`kinds: ["rate_limit_event"]`).
+  - **Its fields:** `rate_limit_info.unifiedWindows.five_hour` and `.seven_day`, each `{utilization: 0..1, resetsAt:
+    epoch s, status}`, plus `rateLimitType`, `isUsingOverage`, `overageStatus`.
+  - **The 5-hour window moves:** it went from 0.02 to 0.06 during one conversation. The weekly window read 0.21.
+  - **Not in the transcript file:** the event is absent from the container's transcript
+    (`~/.claude/projects/<dir>/<session>.jsonl`), so the Stop hook (`save_on_stop.py` → `usage.py hook`) cannot read
+    it. Only the model can, through the tool, which is the same wall as `usage.py import-ccr`.
+  - **`list_events`' `limit` counts events before the filter:** ask for 100 to be sure of catching one, and keep the
+    newest.
+- **What is not known yet: V7a measures it first.**
+  - **Each platform gets one probe, run there:** Claude Code CLI, Antigravity CLI (`agy`), Antigravity web
+    (`agy_web`), and Codex if the owner uses it.
+  - **Candidates to check:**
+    - Claude Code CLI: the status-line command's input, the `rate_limit_event` of `--output-format stream-json`,
+      `/usage`.
+    - Antigravity: its transcript under `~/.gemini/antigravity-cli/brain/<id>/`, and whatever its own quota screen reads.
+    - Codex: its session logs.
+  - **Each probe reports:** the source, the fields, whether a script reads it with no model call, and a captured
+    sample, which becomes V7b's test fixture.
+  - **A platform with no readable source** shows "not available" on its chip, never a guessed number (MS1).
+  - **Reuse:** the probes go beside P3.4e's tiers, as a measured value with its date.
+- **V7b, the record (Claude Code).**
+  - **The command:** `kit.py limits record --platform <p> --account <label> --file <F>` turns each platform's shape
+    into one form: `{platform, account, windows: [{name, used: 0..1, resets_at}], seen_at, source}`.
+  - **Account labels:** each account is a label set in `kit.limits.accounts` (e.g. `claude-main`, `claude-2`,
+    `agy`), never an email address, since the record is committed.
+  - **It is saved to git, not to `.kit/run`.** That folder is git-ignored and stays local to one machine. Each
+    account's newest reading goes to `limits/<platform>-<account>.json` on the `kit-usage` branch, written with git
+    plumbing as `usage.py` writes its rows, so the working tree never changes. Every platform then reads every
+    account with one `git fetch`; the newest `seen_at` wins.
+  - **The writers:**
+    - **Web:** the orchestrator's save-point step at every wake (`kit/templates/orchestrator.md`, "Save points while
+      the owner is away") already calls `list_sessions`. It adds one `list_events` call on its own session, then
+      `limits record`. One reading covers the whole account, because the windows are account-wide.
+    - **Platforms whose source a script can read (per V7a):** the Stop hook, at no token cost.
+    - **Every other platform:** the session that has the tool, once per wake.
+- **V7c, the bar (Antigravity).**
+  - **The card:** a `_limits` card built by `kit-cards` from the branch (V-f: one source, small cards; the page derives
+    nothing).
+  - **The chips:** one per account, side by side in the header (V-e). Each has the platform's mark (a monochrome drawn
+    icon in the ICON registry, V1b-2; no emoji, no bitmap), the highest window's use as a 3-segment fill (V-c), and
+    its percentage. Tapping a chip opens every window with its reset time ("Weekly 21% · resets Sun 17:00").
+  - **Stale readings:** a reading older than its window's reset is greyed and shows its age, never shown as current.
+  - **Which number warns:** chosen by the owner and sourced (MS1), not guessed here.
+- **Tests:**
+  - `limits record` on each V7a fixture.
+  - The write leaves the working tree clean.
+  - Two accounts from two machines both appear after a fetch.
+  - Page tests:
+    - the chips stay in the one header row at 390 px, folded into one;
+    - a stale chip is greyed;
+    - no emoji (`test_no_emoji.py`).
+- **Accept:** on web, the Claude chip shows the same percentage as that session's last `rate_limit_event`. An
+  account read on another platform appears on this board after its next wake, with its mark.
+
 **When:** V0 now. V1b any time (parallel-safe). V1 after P1.4. V2, V3, V6 after V1 and V1b, alongside Phases 2–3, so
-the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. Each
+the owner can watch the cleanup on the Board. V5 after P4.1 (Playbook) and P3.3 (Blueprint). V4 after P5.2. V7a any time; V7b after
+V7a; V7c after V7b and V2. Each
 screen ships when its data exists, never with placeholder data. Labels use the glossary's "On screen" words and the sentences table from the start.
 
 ### Phase 5: pillars (the board helps with the project's architecture)
