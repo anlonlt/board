@@ -240,6 +240,7 @@ Kind: move | change
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
+| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | todo |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
@@ -2170,6 +2171,43 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     session starts; a round stops at a bad canary; a sound round writes every row. One real `setup` of arm C was run
     by hand: isolated (`isolation_problems` empty), the installed gate patched. Scoped, each alone, pass: p38,
     kit_copies_current, boundaries, platform_matrix, kit_pieces, p34e_probes.
+
+#### P3.9 Simplicity review of everything added since audit 2 (owner, 2026-12-09; before Phase 4)
+- **Why:** the cleanup's goal is fewer moving parts, fewer hooks and `done` checks, fewer tokens per session and no fix
+  at every turn. Audit 2 ("we need all the misses") was read as "restore every lost feature": from `7bfb0de33` to
+  `0905317aa` the kit grew by about 2,700 lines (59 removed) plus about 2,000 lines of tests. Finding what was lost
+  was right; restoring each one in full was not decided against the goal. One check even works against it: P3.1f's
+  `stamps.py` counts a step's functions by name, so a simpler rewrite reads as "not built" (`ow1`).
+- **Who:** a fresh session (the owner, 2026-12-09), on `main`. It reads this step, `docs/cleanup/audit2-summary.md`
+  and each commit below; it needs nothing from the session that built them.
+- **Review, one by one** (commit, what it added):
+  - P3.1c `d1f0740a0` (`done` check 8: the owner's words, the plain lead); P3.1d `a3208e834` (`hollow.py` 165,
+    `breaks` run in `done`); P3.1e `064ea2a72` (`reach.py` 625, inside `done` check 6); P3.1f `c75080177`
+    (`stamps.py` 161, in `facts`); P3.1g `51354f163` (a guard rule, a platform row `long_calls`); P3.1h `d5b10a6a3`
+    (`land` reruns the check); P3.2d `4de14a23f` (`sessions.py` +121, `kit.py address`); P3.3b `797b30645`
+    (install draws the carte); P3.3d `c6d53e433` (`carte_flow.py` 424, a `map_scan` change); P3.8 `07727ef77`
+    (`scripts/trials.py` 559, two arm patches); P0.7 `7bfb0de33` (`board_token forget`); `33eb9840c` (redo's
+    kind-family fallback); the red-test commits (`1a33df39f` to `b73f6325c`: mostly tests, some code).
+  - And before anyone builds them, the restorations still todo: P0.5, P0.6 (with #28), P2.3b, P2.4b, P4.0, P4.1c,
+    P4.1d, P3.3b's follow-ups, P5.1b/c.
+- **For each, measure, then decide:**
+  - Cost: lines; whether it runs in a hook, in `done`, `land` or `facts` (on every call) or only on demand; the
+    time it adds (time it); the tokens it prints into a session (count what `done`, `resume` and the hooks print).
+  - What it protects: the owner's words or the loss it answers (audit 2's row), and whether anything else already
+    protects it.
+  - Then one of: **keep** (says why the cost is worth it); **simplify** (the smallest form that keeps the protection:
+    on demand instead of every call, a note instead of a gate, one function instead of a module); **retire**, with
+    the reason recorded in the plan and on the post.
+- **Rules:**
+  - The owner's own choices stay unless the owner says otherwise: P3.1g's refusal ("Refuse again"), P3.1d's note
+    for a post with no check ("Note it"), P0.7's command, P3.8 ("Restored"), P3.3d ("Why isn't it in kit then?").
+    Simplifying how they are built is allowed; removing one is a question to the owner, with the numbers.
+  - The stamp check is to be rewritten on the plan, not on names: "built into PX" is proved when PX is done on the
+    trunk (`integrated`, the plan's table), never by counting the old branch's function names.
+  - No new hook, `done` check or gate comes out of the review. Every simplification keeps its tests green or rewrites
+    them to the simpler behaviour; a test is never skipped or deleted to get green.
+  - Recorded in `docs/cleanup/simplicity-review.md`: one row per item (cost measured, what it protects, decision,
+    commit). The table below gets a row per change; Phase 4 starts after the owner has read the review.
 
 ### Phase 4: memory, scripts, consumers
 
