@@ -51,6 +51,9 @@ or on demand.
 
 ## For the owner (before Phase 4)
 
+- **Answered (owner, 2026-12-09: "If they test the same thing, they should be cut"): cut in P3.9e.** Where the
+  suites just ran every file of the check green, the check is not run again (`done` before `breaks`, `land` after
+  the merge). The question was:
 - **The step's check runs more than once (P3.1d, P3.1h).** At `done` it runs once green, after `suites_green` may
   already have run it as a suite, and once with `breaks` planted. At `land` it runs again after `suites_gate`. When
   the check is itself one of the suites, the green runs repeat work. Both are kept. Cutting the repeats needs a rule

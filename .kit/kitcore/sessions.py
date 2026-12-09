@@ -511,6 +511,37 @@ NOT_STEP_ID_RE = re.compile(r"^(?:I|F|O|D|K|L|E|P|Q)\d{1,3}[a-z]?$")
 NOTHING_LEFT_RE = re.compile(r"^\s*(?:-\s*)?(?:nothing(?: left)? (?:un)?checked|none|nothing)\s*\.?\s*$", re.I)
 
 
+def found_work(p, parts, skip_ids=()):
+    """M19 (P4.0: a record at land, no longer a refusal at done): the lines of a post's handoff, not_checked and body that
+    name work to do ("next:", "to do", "should ...", a step id not on the board) and no step on the board holds:
+    [{field, line, why}]. A line naming a step in `parts`, or ending `| not a step: <why>`, has its home."""
+    parts = {x.upper() for x in parts or ()}
+    own = str((p or {}).get("part") or "").strip().upper()
+    skip = {x.upper() for x in skip_ids or ()} | ({own} if own else set())
+    out = []
+    for field in ("handoff", "not_checked", "body"):
+        raw = (p or {}).get(field)
+        text = "\n".join(str(x) for x in raw) if isinstance(raw, list) else str(raw or "")
+        text = re.sub(r"(?ms)^\s*```.*?^\s*```\s*$", "", text)
+        for line in text.splitlines():
+            if not line.strip() or re.match(r"^\s*>", line) or NOTHING_LEFT_RE.match(line) or NOT_A_STEP_RE.search(line):
+                continue
+            plain = re.sub(r"`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\)|https?://\S+|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d", " ", line)
+            ids = {x.upper() for x in PART_ID_RE.findall(plain)}
+            if (ids - {own}) & parts:
+                continue                                 # it names a planned step: its home
+            unknown = sorted(x for x in ids - parts - skip if not NOT_STEP_ID_RE.match(x))
+            m = FOUND_RE.search(NOTHING_TO_DO_RE.sub(" ", plain))
+            if unknown:
+                why = "names %s, not a step on the board" % ", ".join(unknown[:3])
+            elif m:
+                why = "says %r and names no planned step" % m.group(0).strip()
+            else:
+                continue
+            out.append({"field": field, "line": re.sub(r"\s+", " ", line).strip()[:200], "why": why})
+    return out
+
+
 # LG1: what the orchestrator weighs for each kind of loop (it decides: the part only stops, pushes and reports)
 LOOP_DECIDE = {
     "trunk chase": "another step keeps landing under it: wait for the running steps that touch its files to land, then one rebase",

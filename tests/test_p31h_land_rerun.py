@@ -60,5 +60,67 @@ class MergedRerun(Board):
         self.assertNotIn("bare checkout", r.stdout + r.stderr)
 
 
+class SuitesRanIt(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        global _REAL_TREE
+        from kitcore import landing
+        _REAL_TREE = landing._Tree
+
+    """P3.9e (the owner, 2026-12-09: "If they test the same thing, they should be cut"): land's suites just ran the
+    check's own files green on the same merged tree: the check is not run again; anything else still is."""
+
+    def setUp(self):
+        from kitcore import landing
+        self.L = landing
+
+    def test_which_checks_are_only_a_run_of_test_files(self):
+        f = self.L.check_files
+        self.assertEqual(f("python3 -m unittest -v tests.test_x"), ["tests/test_x.py"])
+        self.assertEqual(f("python3 -m pytest -q tests/test_x.py::C::test_a -k 'a or b'"), ["tests/test_x.py"])
+        self.assertEqual(f("node --test ./t/test_page.js"), ["t/test_page.js"])
+        for cmd in ("python3 scripts/measure.py", "python3 -m pytest tests/test_x.py && ./real.sh",
+                    "python3 tests/test_x.py | tee log", "bash check.sh", "manual: listen", ""):
+            self.assertEqual(f(cmd), [], cmd)
+
+    def test_the_check_is_covered_only_when_every_file_passed(self):
+        text = "[PASS] tests/test_x.py (3 tests, 1.0 s)\ntest_a (test_x.C.test_a) ... ok\n[FAIL] tests/test_y.py (1 tests)\n"
+        self.assertIn("test_a", self.L.suites_ran("python3 -m unittest -v tests.test_x", text))
+        self.assertIsNone(self.L.suites_ran("python3 -m pytest tests/test_x.py tests/test_y.py", text))
+        self.assertIsNone(self.L.suites_ran("python3 tests/test_z.py", text))
+        self.assertIsNone(self.L.suites_ran("python3 tools/check.py", text))
+
+    def test_merged_check_skips_a_check_its_suites_ran_and_runs_one_they_did_not(self):
+        calls = []
+        real = self.L._check
+        self.L._check = lambda cmd, w, lim, **k: (calls.append(cmd), (1, "red"))[1]
+        try:
+            s = {"check": "python3 -m unittest tests.test_x"}
+            ran = "[PASS] tests/test_x.py (3 tests, 1.0 s)\n"
+            self.assertEqual(self.L.merged_check(s, "/w", "tip", "head", "p", "br", "main", ran), "")
+            self.assertEqual(calls, [], "run again although its suite just passed merged")
+            self.L._Tree = _NoTree
+            r = self.L.merged_check({"check": "python3 tools/check.py"}, "/w", "tip", "head", "p", "br", "main", ran)
+            self.assertEqual(len(calls), 2, "a check that is not one of the suites runs merged, then alone")
+            self.assertEqual(r, "")                                 # red alone too: said, not held (I3)
+        finally:
+            self.L._check = real
+            self.L._Tree = _REAL_TREE
+
+
+class _NoTree:
+    def __init__(self, rev, cwd=None):
+        pass
+
+    def __enter__(self):
+        return "/alone"
+
+    def __exit__(self, *a):
+        return False
+
+
+_REAL_TREE = None
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -77,7 +77,7 @@ class Stubbed(unittest.TestCase):
             p = mock.patch.object(home(name), name, f)
             p.start()
             self.addCleanup(p.stop)
-        for mod, name, f in ((D, "suites_green", lambda p, pid, root, timeout=None: ""),
+        for mod, name, f in ((D, "suites_green", lambda p, pid, root, timeout=None, out=None: ""),
                              (D, "secrets_in_diff", lambda p, root, warn=None: []),
                              (common, "ensure_full_history", lambda root=None, timeout=900: "")):
             p = mock.patch.object(mod, name, f)
@@ -122,7 +122,7 @@ class F40RefusalsCounted(Stubbed):
             return mock.patch.object(kit._redo, "check_trunk_merged", lambda root, check, warn: [
                 "the trunk moved under the branch: merge it first: `git merge origin/main`"])
         elif check == "suites":
-            return mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None:
+            return mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None:
                                      "suites: red on %s's branch (tests/test_a.py): fix them" % pid)
         elif check == "secrets":
             return mock.patch.object(D, "secrets_in_diff", lambda p, root, warn=None: ["secrets: a token in a.txt:1; then `git commit --amend`"])

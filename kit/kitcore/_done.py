@@ -101,9 +101,10 @@ def step_ref(p, root):
     return ""
 
 
-def suites_green(p, pid, root, timeout=None):
+def suites_green(p, pid, root, timeout=None, out=None):
     """Check 5: on the step's own branch (O12: never the caller's checkout), every suite its changes since the trunk
-    touch, then `boundaries`: '' when green (or no runner here), else the refusal."""
+    touch, then `boundaries`: '' when green (or no runner here), else the refusal. `out` (a list) gets the runs' output,
+    each test named (P3.9e: the step's check need not run again when these ran its files)."""
     t = common.trunk()
     ref = step_ref(p, root) or "HEAD"
     base_ref = "origin/" + t if common.git("rev-parse", "-q", "--verify", "origin/" + t, cwd=root).returncode == 0 else t
@@ -123,7 +124,8 @@ def suites_green(p, pid, root, timeout=None):
         for c in cmds:
 # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
 # stopped at SUITE_MAX_S
-            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600))
+            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=out,
+                                env={"KIT_TESTS_VERBOSE": "1"})
             if rc:
                 failed = re.findall(r"(?m)^  FAIL (\S+)$", text) or [text.strip()[-160:]]
                 return ("suites: red on %s's branch (%s): fix them, then %s" % (
@@ -157,10 +159,12 @@ def secrets_in_diff(p, root, warn=None):
 
 
 
-def check_can_fail(p, pid, root, timeout=None):
+def check_can_fail(p, pid, root, timeout=None, suites_text=""):
     """Check 5, after the suites (P3.1d restores CL9's prove_check and CL87's hollow tests): (errors, notes). The post's
     `check` passes on the step's own branch, fails once `breaks` is applied, and no test it printed passes while proving
-    nothing. A `manual:` check is the review's; a post with no check is said, not refused (Appendix B #3)."""
+    nothing. A `manual:` check is the review's; a post with no check is said, not refused (Appendix B #3). P3.9e: when
+    the suites just ran every file of the check green on the same branch, it is not run again before `breaks`: the
+    hollow tests are read from those suites' own lines."""
     from kitcore import hollow
     raw_check, raw_breaks = str(p.get("check") or "").strip(), str(p.get("breaks") or "").strip()
     if not raw_check:
@@ -174,7 +178,9 @@ def check_can_fail(p, pid, root, timeout=None):
         bad = hollow.hollow_tests(hollow.test_results(output), work)
         return ["check: %s passes but proves nothing (%s): make it call the code it is about" % (k, why)
                 for k, why in sorted(bad.items())]
-    return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect)
+    green = L.suites_ran(raw_check, suites_text)
+    return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
+                                green=green)
 
 def done(pid, db_path=None, root=None):
     K = L.K
@@ -216,9 +222,12 @@ def done(pid, db_path=None, root=None):
     warn += n_w
     err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
     if not err:                                                          # 5, last: the slow one
-        sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
+        ran = []
+        sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
+                          out=ran)
         e_c, n_c = ([], []) if sg else check_can_fail(       # 5: the step's own check can fail (P3.1d)
-            p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None)
+            p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
+            suites_text="".join(ran))
         warn += n_c
         err += [sg] if sg else e_c
     g = _posts()._post_gate()

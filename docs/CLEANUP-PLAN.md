@@ -240,12 +240,13 @@ Kind: move | change
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | done (to read by the owner: `docs/cleanup/simplicity-review.md`; 2 open points) |
+| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | done (read by the owner 2026-12-09; the duplicate check runs cut: P3.9e) |
 | P3.9a | `stamps`: "built into PX" proved by the plan (PX done), never by the old branch's function names (`ow1`) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.9b | `stamps`: "PX + PY" needs each done; a true stamp, or a branch with no own work, cached per tip (`follow_facts` 3.7 s → 0.7 s) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.9c | BG1's line in every orchestrator resume: 366 → 171 B (the refusal unchanged) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.9d | `carte flow`'s line in every part prompt: 191 → 117 B | Claude Code | Antigravity | no | done (to verify by Antigravity) |
-| P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
+| P3.9e | The step's check is not run again where the suites just ran its files green (`done` before `breaks`, `land` after the merge; owner: "If they test the same thing, they should be cut") | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
 | P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
@@ -2231,6 +2232,17 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     P4.1c and P5.1b are to be built in the simpler form it names.
   - Open for the owner: the step's check runs more than once at `done` and `land` when it is itself a suite (P3.1d,
     P3.1h); `facts` will correct `cl86`, `fb1` and `m18` on its next full-clone run.
+- **P3.9e (owner, 2026-12-09: "Why are there duplicates? If they test the same thing, they should be cut"):** they
+  came from restoring CL9's `prove_check` (P3.1d) and land's rerun (P3.1h) whole, beside the suite runs P3.1a had added,
+  without comparing the two. `landing.check_files` reads a check that is only a test runner over test files (no `;`,
+  `&&`, pipe; a script is never one); `landing.suites_ran` says whether the suites just run printed `[PASS]` for every
+  one of them. Then `done` (its suites now run with `KIT_TESTS_VERBOSE`) skips the check's green run before `breaks`
+  and reads the hollow tests from those suites' own lines; `land` skips the rerun after `suites_gate`. A check the
+  suites did not cover runs as before. The breaks run stays: nothing else plants the fault. Tests: 3 in
+  `test_p31d_check_can_fail.py`, 3 in `test_p31h_land_rerun.py` (4 fail on the old code; the others guard that an
+  uncovered check still runs). Found on the way: `test_platform_matrix.py` left a temporary folder behind on the trunk
+  too (`DoneMatrix._make_kit` assigned into the shared kitcore modules and never gave them back, so a later call
+  recreated the removed folder): its patches are now given back after each test.
 
 ### Phase 4: memory, scripts, consumers
 
@@ -2239,6 +2251,16 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   `found_work_errors` with no reason. P4.1's "repeated fixes become checks" needs exactly that record.
 - Restore the record (what kind of fix, found work with a home), written where P4.1's flow reads it; no new `done`
   check (rule 3): the existing record step writes it. **Tests** fail without it.
+
+- **Delivered (2026-12-09, Claude Code):** `landing.land_record`, called by `land` after its checks and before the push,
+  writes the landing's one batch into the ledger in the merged tree and commits it there (`memory: <post>'s fixes and
+  found work, recorded at its landing (P4.0)`): the post's `fixes` and each branch commit's `Fix-kind:` line, one fix
+  of its kind each through the existing `ledger.record_fix` (once per source); a commit that says it fixes a bug with
+  no kind is said; each line of found work no step on the board holds (`sessions.found_work`, M19's reader restored
+  beside its regexes) is an observation with its post. It never refuses a land (no `done` check, rule 3); when the
+  board cannot be read, no found work is recorded. Tests: `tests/test_p40_land_record.py` (7; all fail without the
+  change). Scoped, pass: p40, p31h, p31d, done_checks, landing, landing_features, platform_matrix, kit_copies,
+  boundaries, cl85, m10, m19, kit_pieces.
 
 #### P4.1 The memory ledger, slimmed and kept, with its flow made automatic
 The ledger's layers and its flow into enforceable code **stay**. What goes is the machinery nobody used, and the

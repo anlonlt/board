@@ -589,16 +589,21 @@ class DoneMatrix(unittest.TestCase):
         for k, v in REPORTED.items():
             post.setdefault(k, v)
         kit = load_mod("kit_pm_done", KIT_PATH)
-        kit._posts._get_post = lambda pid, db_path=None: post
-        kit._form.send_form = lambda pid: []
-        kit._board_git.attached_board = lambda: dict(ART)
-        kit._board_git.artifact_url = lambda: ART["url"]
-        kit._memory.real_project_areas = lambda root=None, base=None: ["resume"]
-        kit._memory.consumers = lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}]
-        kit._redo.check_trunk_merged = lambda *a, **kw: []
-        kit._posts._post_gate = lambda: None
-        kit._board_git._art_dir = lambda: os.path.join(d, "art")
-        kit._form._mirror_path = lambda: os.path.join(d, "mirror")
+
+        def put(obj, name, val):                       # the kitcore modules are shared: given back after the test
+            p = mock.patch.object(obj, name, val)
+            p.start()
+            self.addCleanup(p.stop)
+        put(kit._posts, "_get_post", lambda pid, db_path=None: post)
+        put(kit._form, "send_form", lambda pid: [])
+        put(kit._board_git, "attached_board", lambda: dict(ART))
+        put(kit._board_git, "artifact_url", lambda: ART["url"])
+        put(kit._memory, "real_project_areas", lambda root=None, base=None: ["resume"])
+        put(kit._memory, "consumers", lambda extra=None: [{"github": "anlonlt/harmonize", "name": "harmonize"}])
+        put(kit._redo, "check_trunk_merged", lambda *a, **kw: [])
+        put(kit._posts, "_post_gate", lambda: None)
+        put(kit._board_git, "_art_dir", lambda: os.path.join(d, "art"))
+        put(kit._form, "_mirror_path", lambda: os.path.join(d, "mirror"))
         return kit
 
     def test_done_matches_table_on_every_platform(self):
