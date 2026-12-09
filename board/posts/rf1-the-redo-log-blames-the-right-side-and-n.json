@@ -128,8 +128,8 @@
   "updated_at": "2026-12-04T12:31:32Z"
  },
  "kind": "bug",
- "landed": "",
- "landed_at": "",
+ "landed": "7de1e3c827567f9ce3e7c66dd3d3d4c94e4d1d52",
+ "landed_at": "2026-12-08T13:16:33Z",
  "landed_by": "kit: the work is on the trunk (integrated (ia1-integrate-every-unfinished-part-onto-mai))",
  "landed_undone": {
   "at": "2026-12-05T07:20:22Z",
@@ -194,8 +194,8 @@
  "task": "1. redo_fault: the board-down refusal is the kit's fault, not the part's. 2. Under /tmp the redo log wrote nothing and said nothing: detect a test board another way, say when a row is skipped. 3. Refused pushes no longer reach the log since 854a059d: log push redos where pushes now fail, or drop that cause.",
  "title": "The redo log blames the right side and never goes silent",
  "train": "redo-log",
- "updated_at": "2026-12-05T07:20:22Z",
+ "updated_at": "2026-12-08T13:16:33Z",
  "verdict": "Fixed all three: a board outage is the kit's fault, the redo log writes under /tmp and names every skip, and refused pushes reach the log from the stop hook and the end of a session.",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }

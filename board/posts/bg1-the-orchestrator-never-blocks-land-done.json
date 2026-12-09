@@ -16,6 +16,10 @@
  "body": "The orchestrator can no longer get stuck waiting: when it tries to land a step, finish a Done or run the tests while you wait, it is stopped and told to run the same thing in the background, so your comments and the parts' messages always reach it. Parts are not affected.\n\n### What changed\n- `kit/hooks/kit_orchestrator_guard.py`: `long_call_refusal` runs on every Bash call of the orchestrator (web and cli: the hook table already sent Bash there). It splits the command on `;`, `&&`, `||`, `|`, `&` and newlines, reads each part's words as the shell does (quotes and comments respected), skips `cd`, `VAR=x`, `env`, `nohup`, `timeout N`, and names the program run. Refused in the foreground: `kit.py land`, `kit.py done`, `kit.py step complete` without `--land-bg`, `end_session.py`, `run_all_tests.py`, `device.py run --kind tests`, `python -m unittest|pytest`, `pytest`, a `test_*.py` script, `node .../test_*.js`. `--help` passes. Only the boolean `run_in_background: true` passes; a shell `&` or nohup is refused (its output and notification are lost).\n- `scripts/kit.py`: a PLATFORM_RULES row `long_calls` (web, cli background; the rest foreground) and one sentence, BACKGROUND_FORM, printed at the end of `kit.py guide done` and as the last line of resume's \"How you launch\" where the row says background.\n- the map (hooks-guards): the entry, its anchors and a pipe to the test.\n\n### Why more than the four names\nThe task named land, done, run_all_tests and a test suite. The same wait comes from `step complete` (it lands) and `end_session.py` (it merges and pushes), so they are refused too; `step complete --land-bg` (SW1) already runs the land in the background and passes.\n\n### Tests\ntests/test_bg1_background.py, 12 tests, one per case and one stress test each; I7 runs the real kit/hook.py entry on web and cli.",
  "branch": "bg1",
  "breaks": "revert",
+ "built_into_unproved": {
+  "at": "2026-12-08T22:27:27Z",
+  "px": "P3.1b"
+ },
  "check": "python3 -m unittest tests.test_bg1_background -v",
  "checkpoint": {
   "at": "2026-12-05T06:20:03Z",
@@ -126,6 +130,13 @@
   "why": "built into P3.1b (land/done --bg, CLEANUP-PLAN Appendix F)"
  },
  "held_prev_status": "stalled: no sign of its session for 2026 min (web: ask list_sessions); its work: branch bg1, its checkpoint 8d0bc2051 is not on the trunk, checkpoint 8d0bc2051",
+ "integrated": {
+  "at": "2026-12-09T05:10:58Z",
+  "by": "P3.1g",
+  "commit": "51354f16374d5dc80f8d599b52a2ffd97e53d258",
+  "state": "on the trunk",
+  "why": "rebuilt on today's guard: the orchestrator's long calls refused in the foreground (owner: refuse again)"
+ },
  "intent": {
   "at": "2026-12-05T05:56:11Z",
   "cases": [
@@ -195,6 +206,9 @@
   "updated_at": "2026-12-05T05:56:11Z"
  },
  "intent_first_call": "2026-12-05T05:56:11Z",
+ "landed": "51354f16374d5dc80f8d599b52a2ffd97e53d258",
+ "landed_at": "2026-12-09T05:11:02Z",
+ "landed_by": "kit: the work is on the trunk (integrated (P3.1g))",
  "launched_at": "2026-12-05T05:53:54Z",
  "launched_out_of_order": {
   "at": "2026-12-05T05:53:54Z",
@@ -225,12 +239,12 @@
  "stalled_at": "2026-12-06T16:06:35Z",
  "start_commit": "1e4516cd3b81aa2c031a3e683366b5067a650999",
  "started_at": "2026-12-05T05:54:47Z",
- "status": "held: built into P3.1b (land/done --bg, CLEANUP-PLAN Appendix F)",
+ "status": "complete: landed at 51354f163",
  "task": "The orchestrator stays available: a hook refuses, for the orchestrator role only, any foreground Bash call that runs `kit.py land`, `kit.py done`, `run_all_tests.py` or a test suite, and says the background form (run_in_background, result read on its notification). The guides (`kit.py guide done`, resume's \"How you launch\") print the background form. Check: a test feeds the hook a foreground `kit.py land X` from the orchestrator (refused) and the same with run_in_background (passes), and a part's foreground call (passes). Cause: orchestrator 6, 2026-12-04, ran land and the full suite in the foreground and missed the parts' messages twice; the owner: \"Why isn't everything the orchestrator does run in the background so that it's always available?\"\n",
  "title": "The orchestrator never blocks: land, done and test runs go to the background, a hook refuses the foreground",
  "train": "lean-start",
- "updated_at": "2026-12-06T16:06:35Z",
+ "updated_at": "2026-12-09T05:11:02Z",
  "verdict": "Yes: a hook now refuses the orchestrator's foreground land, done, step complete, end of session and test runs, and its guides tell it to run them in the background and answer you meanwhile.",
  "work_branch": "orch6",
- "working_by": "owner"
+ "working_by": ""
 }

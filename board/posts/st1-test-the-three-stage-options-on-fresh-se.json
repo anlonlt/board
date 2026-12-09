@@ -17,15 +17,22 @@
  },
  "from": "orchestrator",
  "heartbeat": "2026-12-05T06:24:49Z",
+ "integrated": {
+  "at": "2026-12-09T05:10:59Z",
+  "by": "P3.8",
+  "commit": "07727ef770cb3f484b84ba411c365282cbedf070",
+  "state": "on the trunk",
+  "why": "its harness (pieces 1-3) restored as scripts/trials.py; the trials themselves wait on q-st1"
+ },
  "kept_on_train": "LS4's question, same train",
  "kind": "feature",
- "landed": "",
- "landed_at": "",
- "landed_by": "kit: the work is on the trunk (landed)",
+ "landed": "07727ef770cb3f484b84ba411c365282cbedf070",
+ "landed_at": "2026-12-09T05:11:07Z",
+ "landed_by": "kit: the work is on the trunk (integrated (P3.8))",
  "landed_undone": {
-  "at": "2026-12-05T06:03:21Z",
-  "sha": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
-  "why": "no commit of the step's own on the trunk (RA1)"
+  "at": "2026-12-08T22:27:39Z",
+  "sha": "22f79cf6f",
+  "why": "its landed stamp 22f79cf6f was made before the step was launched, so it holds none of its work (5 commits of st1)"
  },
  "launched_at": "2026-12-05T05:30:59Z",
  "launched_out_of_order": {
@@ -46,7 +53,7 @@
  ],
  "start_commit": "22f79cf6f483ca39b8a298e71ed67e34a3b4cbc8",
  "started_at": "2026-12-05T05:45:55Z",
- "status": "complete: landed at 22f79cf6f",
+ "status": "complete: landed at 07727ef77",
  "subtasks": [
   {
    "n": 1,
@@ -82,7 +89,7 @@
  "task": "The owner, 2026-12-05 03:05, under q-ls4-how-should-a-stage-be-enforced-so-no: \"Have all three been tested on a new session, to compare token cost, and actual following of steps ?\" No: LS4 mapped them from transcripts and a tested model only. This step tests them.\n\n## Done means\nThe three options from LS4's question, each built on a branch of this step only (nothing lands): A refuse and guide by hook (PreToolUse refuses a later stage's command, PostToolUse serves the next stage once its proof exists, scripts/part_stages.py as the model), B guide only (the same injections, no refusal), C refusals inside the kit commands only (no hook injection; resume as today). Plus D: today's kit, as the baseline. Each arm runs fresh part sessions on the same small real task (a fixed fixture step on a scratch board, identical for all arms), through `kit.py batch` with its canary (CN1): first 2 sessions per arm; if they hold, 4 more per arm. Measured per session from its transcript and the usage ledger: tokens in and out, tool calls, minutes, every stage it skipped or ran out of order (LS4's 8 stages and its skip list), done runs until OK, and whether the result passes the fixture's check. A table on the post: arm | sessions | median tokens | median tool calls | skips per session | done runs | passed. The question post gets the numbers, so his choice is made on them.\n",
  "title": "Test the three stage options on fresh sessions: token cost and steps followed",
  "train": "lean-start",
- "updated_at": "2026-12-05T06:24:49Z",
+ "updated_at": "2026-12-09T05:11:07Z",
  "work_branch": "main",
- "working_by": "owner"
+ "working_by": ""
 }
