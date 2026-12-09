@@ -243,7 +243,7 @@ def adopt_text(r):
 # The owner, 2026-11-23: "Why are all the sessions skipping the kit's scripts???" A session asked to build something
 # wrote new code before looking for the kit's own command (CL28 itself: a brief that repeated resume, an adoption that
 # bypassed artifact load). `kit.py commands <word>` is the index; it comes to a session when it edits the kit's own files
-# (lesson K3, resume and kit_memory_jit.py), never to every part (2026-11-25: six of six read 6,600 characters of it for
+# (lesson K3, resume and the JIT memory in stage_gate.py), never to every part (2026-11-25: six of six read 6,600 characters of it for
 # a script that had nothing to do with the kit); a test
 # keeps every kit.py command in it, so it cannot go stale.
 COMMANDS = [
@@ -255,7 +255,6 @@ COMMANDS = [
     ("launch and finish", "kit.py facts", "BT2: git writes the board: each step's status and landed stamp set from its own commits on the trunk (held and complete posts too); end_session and land run it after their trunk push"),
     ("launch and finish", "kit.py integrated <post>... [--state on the trunk|superseded|missing --commit SHA --why W --by P]", "IA1: where each step stands against the trunk (exit 1 naming any left out); with --state, said on its post: on the trunk with the commit that holds it, or superseded / missing with why"),
     ("launch and finish", "kit.py land <post>", "a reviewed step's branch onto the trunk, its check and every suite its changes touch run on the two together; never forced (CL85); held while its real-project run is pending unless the owner wrote `--anyway` under its post (G1); `land --all --said \"<his words>\"`: his \"merge everything\", each step landing without its real run named on the board first"),
-    ("read the board", "kit.py red --list | --green <suite>... --main SHA", "the red-on-main steps of old, and closing one whose suite passed on main; a suite red on main now stops `land`, which names it (P3.1a); until P4.2"),
     ("launch and finish", "kit.py reviewed <post> <continue|redirect|stop> --review-id <CR-...>",
      "a review's verdict on the post, with the commit it read (review_commit, and on its comment): land merges that one (CL71)"),
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
@@ -272,6 +271,7 @@ COMMANDS = [
     ("read the board", "kit.py since <ISO>", "what changed on the board since a time"),
     ("read the board", "kit.py session <post>", "the session a post names, and what it left"),
     ("read the board", "kit.py search <words>", "find posts and comments by words"),
+    ("read the board", "kit.py find <words>", "P4.1b: one search everywhere a past discussion can be (the board now and its history, commits, unmerged branches, docs, code, chat logs, transcripts), and the list of places searched: run it before saying something is absent"),
     ("read the board", "kit.py queue [--runner R] [--gate]", "the steps waiting for a runner / --gate: the start-now steps not launched nor held (the orchestrator's Stop refuses on them, CL62)"),
     ("launch and finish", "kit.py link <post> [--hours H]", "the one link an outside AI (a runner card, LMArena, another account's app) gets for a post: its invite, scoped to the post: attach files to it (its drop box) and write its result, first (CL56)"),
     ("read the board", "kit.py sections", "which ## sections the owner opens and folds"),
@@ -321,7 +321,7 @@ COMMANDS = [
     ("Artifact and web", "update_board.py", "the Artifact's page to the kit's current page"),
     ("git copy", "kit.py init|sync|sync-db|mirror-sync|reads|receive|publish|diff|push", "the board's git copy (board-mirror): make it, fill it, compare it, send it (mirror-sync: after every step change, debounced; --final at a session's end)"),
     ("memory", "kit.py compact", "post every open awaits point (a question post) and open issue (an issue post, never doubled) on the board, then archive the awaits file, the states and issues the board now holds, and old lessons; on an Artifact board nothing leaves memory until each post's pinned write landed (`artifact post`); refused if the project's memory checker goes red (--dry-run lists the posts)"),
-    ("memory", "kit.py ledger show|observe|decide|distil|propose|field|broke|moves|open|confirm|check|init|cluster|route", "3-layer memory ledger: silent scoped observations -> mechanical invariants (hooks) -> owner-confirmed distilled principles; EM3: `cluster` files new entries by theme at every session end, `route [--due|--apply]` sends repeats and his unchecked rules to the live step that owns them (the kit-route agent runs it)"),
+    ("memory", "kit.py ledger (or playbook) show|observe|decide|distil|propose|broke|confirm|veto|check|init|fix|kinds|design|scan", "3-layer memory ledger: observations -> checks -> principles; P4.1: the flow runs at every landing (kitcore/distil.py): new entries clustered, a ripe cluster proposed as a principle (`veto` says no for good), entries with no check and checks to widen named in the orchestrator's brief"),
     ("setup", "kit.py welcome [--post]", "the welcome post: what the board does and what can run now"),
     ("setup", "install.py <project> [--update]", "install or update the kit in a project (every present runtime)"),
     ("setup", ".kit/board_token.py forget [--keep-file F]", "C14: old board tokens stop unlocking the board, at once; tokens in F (one a line, never an argument) are kept with no expiry; the current token always works"),

@@ -224,7 +224,7 @@ class Land(Board):
                         code="def add(a, b):\n    return a + b\n\n\ndef sub(a, b):\n    return a - b\n")
         r = self.land()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        got = ledger.parse_ledger(self.trunk_file(LEDGER))
+        got = [e for e in ledger.parse_ledger(self.trunk_file(LEDGER)) if e["kind"] != "principle"]   # P4.1: the landing's flow may propose
         self.assertEqual(len(got), 9)
         self.assertEqual(len({e["id"] for e in got}), 9)
         self.assertEqual(got[0]["status"], "archived")

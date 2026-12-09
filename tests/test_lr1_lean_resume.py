@@ -216,7 +216,7 @@ class BirdsEye(unittest.TestCase):
                 mock.patch.object(kit._steps, "_board_write", side_effect=AssertionError("a test never writes the board")):
             out = kit._resume_cmd.resume_role(tempfile.mkdtemp(), "orchestrator", db_path=os.path.join(tempfile.mkdtemp(), "x.db"))
         self.assertIn("## Look it up just in time", out)
-        self.assertIn("kit.py search <his words>", out)
+        self.assertIn("kit.py find <his words>", out)                  # P4.1b: one search everywhere
         self.assertIn("kit.py train <train> --zoom <part>", out)
         self.assertIn("--grep <PART>", out)
         self.assertLess(out.index("## Look it up just in time"), out.index("## Your start") if "## Your start" in out else len(out))

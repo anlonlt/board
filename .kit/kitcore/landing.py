@@ -29,6 +29,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -169,13 +170,65 @@ def _fetch(*refs):
     return all(git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (r, r), timeout=300).returncode == 0 for r in refs)
 
 
-def _check(cmd, where, timeout):
+def _check(cmd, where, timeout, out=None, env=None):
+    """(exit, the output's last 300 characters); `out` (a list) gets the whole output."""
     try:
         r = subprocess.run(cmd, shell=True, cwd=where, capture_output=True, text=True, timeout=timeout,
-                           env=dict(os.environ, KIT_BREAKS_COPY="1", PYTHONDONTWRITEBYTECODE="1"))
+                           env=dict(os.environ, KIT_BREAKS_COPY="1", PYTHONDONTWRITEBYTECODE="1", **(env or {})))
+        if out is not None:
+            out.append(r.stdout + r.stderr)
         return r.returncode, (r.stdout + r.stderr).strip()[-300:]
     except subprocess.TimeoutExpired:
         return 124, "no answer in %d s" % timeout
+
+
+_SUITE_HEAD = re.compile(r"^\[(PASS|FAIL|RED ON MAIN)\] (\S+)")
+
+
+def check_files(cmd):
+    """P3.9e: the test files a step's `check` runs, when it is only a test runner over test files (`python3 -m unittest
+    tests.test_x`, `python3 -m pytest tests/test_x.py -k y`, `node --test t.js`); else [] (a script, a pipe, `&&`)."""
+    cmd = str(cmd or "").strip()
+    if not cmd or re.search(r"[;&|<>`$()]", cmd) or not re.match(r"(?:python3?|pytest|node)\s", cmd):
+        return []
+    try:
+        toks = shlex.split(cmd)[1:]
+    except ValueError:
+        return []
+    files, skip = [], False
+    for t in toks:
+        if skip or t.startswith("-"):
+            skip = t in ("-k", "-m", "-p", "--deselect")  # the next word is the option's, never a file
+            continue
+        t = t.split("::")[0]
+        if re.search(r"(?:^|/)(?:test\w*|\w+_test)\.(?:py|js)$|(?:^|/)tests?/[\w/.-]+\.(?:py|js)$", t):
+            files.append(os.path.normpath(t))
+        elif t.endswith((".py", ".js")):
+            return []                                    # a script, not a test file
+        elif re.fullmatch(r"(?:\w+\.)*test\w*", t):
+            files.append(t.replace(".", "/") + ".py")
+        elif t not in ("pytest", "unittest"):
+            return []                                    # a word that is neither a runner nor a test file: not only a run
+    return files
+
+
+def suites_ran(cmd, text):
+    """P3.9e: the suites run whose output is `text` already ran every test file of `cmd`, green; its own lines (the
+    verbose test names) or None. A check run again on the same tree would only repeat them (the owner, 2026-12-09:
+    "If they test the same thing, they should be cut")."""
+    files = check_files(cmd)
+    if not files:
+        return None
+    passed, own, cur = set(), [], None
+    for ln in str(text or "").splitlines():
+        m = _SUITE_HEAD.match(ln)
+        if m:
+            cur = os.path.normpath(m.group(2)) if m.group(1) == "PASS" else None
+            if cur:
+                passed.add(cur)
+        elif cur in files:
+            own.append(ln)
+    return "\n".join(own) if all(f in passed for f in files) else None
 
 
 class _Tree:
@@ -352,7 +405,7 @@ def copied_suites(w, added):
     return flagged
 
 
-def suites_gate(w, base, s, pid="", timeout=None):
+def suites_gate(w, base, s, pid="", timeout=None, out=None):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
     RED post); none takes over 10 minutes alone; an added suite all of whose tests another suite has
@@ -384,6 +437,8 @@ def suites_gate(w, base, s, pid="", timeout=None):
     except subprocess.TimeoutExpired:
         return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
     text = r.stdout + r.stderr
+    if out is not None:
+        out.append(text)
     red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
         return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`" % (
@@ -409,12 +464,15 @@ def unshallow(root):
     return common.ensure_full_history(root)
 
 
-def merged_check(s, w, tip, head, pid, br, t):
+def merged_check(s, w, tip, head, pid, br, t, suites_text=""):
     """P3.1h (audit 2 round 2, R2): when the trunk moved (the merge is not the branch's tip), the post's own `check`
     runs again on the merged tree `w`; red there and green on the branch alone refuses the land. Red on the branch alone
     too: it cannot run in a bare checkout, said and not a reason to hold it. A `manual:` check is not rerun. ''|refusal"""
     cmd = str(s.get("check") or "").strip()
     if not cmd or cmd.lower().startswith("manual:") or head == tip:
+        return ""
+    if suites_ran(cmd, suites_text) is not None:        # P3.9e: the suites just ran its files green on this same tree
+        print("land %s: its check's suites passed merged just above: not run again" % pid)
         return ""
     # signal: the check's own exit decides; check_timeout_s (900 s) only stops a check that hangs
     lim = int(kit_cfg().get("check_timeout_s") or 900)
@@ -427,6 +485,78 @@ def merged_check(s, w, tip, head, pid, br, t):
         return "land %s: NOT LANDED: its check passes on %s and fails merged with %s (exit %d): %s" % (pid, br, t, rc, tail)
     print("land %s: its check cannot run in a bare checkout (it fails on %s alone too): not a reason to hold it" % (pid, br))
     return ""
+
+
+def _board_parts():
+    """Every step's part on the board (found work naming one has its home); () when the board cannot be read."""
+    try:
+        from kitcore import steps as _st
+        return {str(q.get("part")) for k, q in (_st._all_posts() or {}).items()
+                if isinstance(q, dict) and not str(k).startswith("_") and q.get("part")}
+    except Exception:                                    # never fails a land: found work is only recorded
+        return ()
+
+
+def land_record(w, s, pid, base, tip, parts=()):
+    """P4.0 (M10, M19; audit 1): the landing's one batch in the memory, written in the merged tree `w` before the push
+    and committed there (P4.1: the ledger is written at land): the post's `fixes` (`<kind>: <what was broken>`) and each
+    branch commit's `Fix-kind:` line, one fix of its kind each (`ledger.record_fix`, once per source); each line of
+    found work no step holds (`sessions.found_work`), an observation with its post. Never refuses the land: (lines, sha
+    of the memory commit or "")."""
+    from kitcore import memory as _mem
+    from kitcore import sessions as _ses
+    led = _mem._load_ledger_mod()
+    if led is None or not hasattr(led, "record_fix"):
+        return [], ""
+    md = os.path.join(w, _memory_rel())
+    if not os.path.isfile(led.ledger_path(md)):
+        return [], ""
+    said, wrote = [], False
+    fixes = []
+    v = str(s.get("fixes") or "").strip()
+    if v and v.lower() not in ("none", "no", "-", "(none)"):
+        kind, _, what = v.partition(":")
+        fixes.append((kind, what.strip() or v, pid) if what.strip() else None)
+    log = out("log", "--no-merges", "--format=%H%x1f%B%x1e", "%s..%s" % (base, tip), cwd=w) if base and tip else ""
+    named, unnamed = led.commit_fixes(log)
+    fixes += [(k, subj, "commit " + sha[:9]) for sha, k, subj in named]
+    for f in fixes:
+        if f is None:
+            said.append("fixes: not recorded: write it `<kind>: <what was broken>`")
+            continue
+        r = led.record_fix(md, f[0], f[1], f[2])
+        if r.get("error"):
+            said.append("fixes: not recorded: %s" % r["error"])
+        elif not r.get("existing"):
+            wrote = True
+            said.append("recorded %s, one fix of kind %r (%s)" % (r["entry"]["id"], led.kind_key(f[0]), f[2]))
+    said += ["commit %s says it fixes a bug without its kind (`Fix-kind: <kind>` in its message next time)" % sha[:9]
+             for sha, _ in unnamed[:3]]
+    known = {e["id"].upper() for e in led.load_entries(md)} | {e["id"].upper() for e in led.load_archive(md)}
+    have = {(e.get("source"), e.get("summary")) for e in led.load_entries(md)}
+    for row in (_ses.found_work(s, parts, known) if parts else []):   # no board read: nothing can be told planned
+        summary = "found work (%s): %s" % (row["why"], row["line"])[:300]
+        if (pid, summary) in have:
+            continue
+        r = led.observe(md, summary, source=pid, theme="found work")
+        if isinstance(r, dict) and not r.get("error"):
+            wrote = True
+            said.append("found work with no step recorded as %s: %s" % ((r.get("entry") or {}).get("id", "an observation"), row["line"][:100]))
+    from kitcore import distil as _distil
+    try:                                                 # P4.1: the memory's flow, after every landing (D8)
+        flow = _distil.run(md)
+    except Exception as e:  # noqa: BLE001 - said, never refuses the land
+        flow = {"wrote": False, "proposed": [], "said": ["the memory's flow could not run: %s" % e]}
+    said += flow["said"]
+    wrote = wrote or flow["wrote"]
+    if not wrote:
+        return said, ""
+    git("add", "-A", "--", _memory_rel(), cwd=w)
+    msg = "memory: %s's fixes and found work, recorded at its landing (P4.0)" % pid
+    if flow.get("proposed"):
+        msg += "\n\nproposed: %s (P4.1; the owner keeps or vetoes each)" % ", ".join(flow["proposed"])
+    c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--no-verify", "-m", msg, cwd=w)
+    return said, (out("rev-parse", "HEAD", cwd=w) if c.returncode == 0 else "")
 
 
 def land(pid):
@@ -493,14 +623,19 @@ def land(pid):
             _untrack_generated(w, tip)
         head = out("rev-parse", "HEAD", cwd=w)
         base = out("rev-parse", "origin/" + t)
-        refused, notes = suites_gate(w, base, s, pid)       # CL85: every suite its changes touch, on the two together
+        ran = []
+        refused, notes = suites_gate(w, base, s, pid, out=ran)   # CL85: every suite its changes touch, on the two together
         if refused:
             return 1, "land %s: NOT LANDED: %s" % (pid, refused)
         for n in notes:
             print("land %s: %s" % (pid, n))
-        refused = merged_check(s, w, tip, head, pid, br, t)  # P3.1h (R2): its own check, on the two together
+        refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
         if refused:
             return 1, refused
+        said, mem = land_record(w, s, pid, base, tip, parts=_board_parts())
+        for n in said:                                  # P4.0: its fixes and found work, in the ledger, one batch
+            print("land %s: %s" % (pid, n))
+        head = mem or head
         if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
             return 1, "land %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
     _fetch(t)
@@ -563,90 +698,6 @@ def _record_land(pid, br, t, sha):
 
 # ---------------------------------------------------------------- CL78: a part's branch holds only its own work and main
 CARRIES = "branch carries another step"            # the kind its refusals are counted under (M10's ledger)
-
-
-def _step_tip(br):
-    for r in ("refs/remotes/origin/" + br, "refs/heads/" + br):
-        x = out("rev-parse", "-q", "--verify", r + "^{commit}")
-        if x:
-            return x
-    return ""
-
-
-def _first_parents(ref, base):
-    """The commits on `ref`'s own line: its first parents, down to `base`."""
-    return set(out("rev-list", "--first-parent", ref, "^" + base).split()) if ref else set()
-
-
-def carried(tip, branch, own="", got=None, skip_branches=(), before=""):
-    """CL81: [{post, part, branch, merge, n}] the open steps whose work `tip` TOOK in, never the part's own (CL78
-    intersected both ways and refused A when B had merged or branched off A). Counted: (1) commits a merge brought in
-    through a parent other than its first, that another open step's branch holds; (2) what this push adds to the
-    branch above what it had published (`before`, the remote's old commit, and origin/<branch>) that another open step
-    holds already: a fast-forward onto it, or a first push built on it (its own new commits no other branch can hold
-    yet; B can only take A's work once A pushed it); (3) on the branch's own line, a commit another open step's post
-    names as its own (its proved or reviewed commit) and what lies under it on that step's line. The branch's own line is its first parents down to the trunk, and those of its pushed and local
-    refs (so a merge of its own diverged remote takes nothing). A cherry-picked commit is a new commit of the part's
-    own: allowed. Landed work is on the trunk, so it is never counted. `got`: the board's steps (`kit.py landing`),
-    read when not given. Same function for pre-push and `kit.py done`."""
-    if not tip or not branch or branch == trunk() or branch.startswith("wip/"):
-        return []
-    got = steps() if got is None else got
-    if not got:
-        return []
-    t = "origin/" + trunk() if out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + trunk()) else trunk()
-    mine = set(out("rev-list", tip, "^" + t).split())
-    if not mine:
-        return []
-    skip = {branch} | {b for b in (skip_branches or ()) if b}
-    line = _first_parents(tip, t)
-    for b in skip:                                     # its own refs: what it pushed before is its own
-        line |= _first_parents(_step_tip(b), t)
-    merges = []                                        # (merge, what its other parents brought in)
-    for m in out("rev-list", "--merges", tip, "^" + t).split():
-        ps = out("rev-list", "--parents", "-n", "1", m).split()[1:]
-        if len(ps) > 1:
-            took = set(out("rev-list", *ps[1:], "^" + ps[0], "^" + t).split()) - line
-            if took:
-                merges.append((m, took))
-    took_in = set().union(*[x for _, x in merges]) if merges else set()
-    was = [x for x in (before, out("rev-parse", "-q", "--verify", "refs/remotes/origin/" + branch + "^{commit}"))
-           if x and x.strip("0") and out("cat-file", "-t", x) == "commit"]
-    added = set(out("rev-list", tip, "^" + t, *["^" + x for x in was]).split())        # (2)
-    found = []
-    for s in got:
-        br = str(s.get("branch") or "")
-        if s.get("landed") or not br or br in skip or s.get("post") == own or br == trunk():
-            continue
-        other = _step_tip(br)
-        if not other:
-            continue
-        held = set(out("rev-list", other, "^" + t).split())
-        theirs = (took_in | added) & held
-        named = {x for x in (s.get("commit"), s.get("seen")) if x}
-        for c in named:                                # (2) its own commit, on this branch's own line
-            full = out("rev-parse", "-q", "--verify", c + "^{commit}")
-            if full and full in line and full in held:
-                theirs |= (_first_parents(full, t) & line)
-        if not theirs:
-            continue
-        merge = next((m for m, x in merges if x & theirs), "")
-        found.append({"post": s.get("post"), "part": s.get("part") or s.get("post"), "branch": br, "merge": merge, "n": len(theirs)})
-    return found
-
-
-def carried_text(found, branch, own=""):
-    """The refusal, with the part's three ways out."""
-    if not found:
-        return ""
-    f = found[0]
-    what = ("merge commit %s" % f["merge"][:9]) if f["merge"] else "%d of its commit(s)" % f["n"]
-    return ("REFUSED: branch %s carries step %s's unlanded work (`%s`, branch %s: %s). A part's branch holds only its own work and %s, "
-            "so a reviewed step lands at once. Ways out: (1) build on %s only: `git rebase --onto origin/%s %s` or a new branch from "
-            "origin/%s with your own commits cherry-picked; (2) say you need it and wait: `python3 -I .kit/kit.py ask` under %s naming %s (a step `--after` it), "
-            "and build on it once it lands; (3) copy the one function you need in a commit of your own (not a merge)."
-            % (branch, f["part"], f["post"], f["branch"], what, trunk(), trunk(), trunk(), f["branch"], trunk(), own or "<your step>", f["post"])
-            + ("" if len(found) == 1 else " Also: %s." % ", ".join("%s (%s)" % (x["part"], x["post"]) for x in found[1:])))
 
 
 def _count_refusal(kind, post, summary):
@@ -781,6 +832,10 @@ from kitcore._save import (  # noqa: E402
     wip_name,
     write_step,
 )
+
+
+# B8: the CL81 carried check, re-exported (redo.check_carried and pre_push read landing.carried)
+from kitcore._carried import _first_parents, _step_tip, carried, carried_text  # noqa: E402,F401
 
 
 # P3.1a: done's 8 checks and the landing list, re-exported

@@ -12,7 +12,7 @@ Copies, renders and merges; never deletes, never replaces what it did not write:
   .agents/hooks/kit/  the agy lifecycle hooks and their self-test
   .agents/hooks.json  the kit's `kit-board` hook block MERGED in (other named hooks kept untouched)
   .agents/skills/memory, .agents/skills/board   (skipped if the project has its own file there)
-  .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md, kit-route.md
+  .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md
                       (--runtime local, the default: the same hooks for the Claude Code CLI, merged into settings.json)
   .kit/claude-cli/    the orchestrator / consultant / guide for a Claude Code CLI session (--runtime local)
   .board/memory/      lessons/, state/ (the orchestrator's timers) (or .story/ if already present)
@@ -45,8 +45,8 @@ forks = importlib.util.module_from_spec(_fspec)
 _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
-MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "kit_memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "kit_memory_jit.py", "test_hooks.py"]
+MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
+HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "memory_jit.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -244,7 +244,9 @@ def present_runtimes(t):
 
 # Files the kit once installed and no longer does where this run did not put them (an update would otherwise leave the old
 # copy behind for ever): removed when unchanged since the kit wrote them, else KEPT and named.
-RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
+RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them",
+           ".kit/agents/kit-route.md": "P4.1: the memory's flow runs at every landing (kitcore/distil.py)",
+           ".claude/agents/kit-route.md": "P4.1: the memory's flow runs at every landing (kitcore/distil.py)"}
 # Phase 2 (CLEANUP-PLAN): each hook folded into one of the five, in every runtime's hook folder
 RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py",
                  **{h: "P2.3: save_on_stop.py" for h in ("kit_wip.py", "kit_stop.py", "kit_web_save.py", "kit_queue_stop.py",
@@ -253,6 +255,7 @@ RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": 
                                                     "kit_cards_reminder.py", "kit_board_up.py", "kit_board_typing.py",
                                                     "kit_board_guard.py")},
                  "kit_task_train.py": "P2.5: task_sync.py",
+                 "kit_memory_jit.py": "P4.1: stage_gate.py (its module is memory_jit.py)",
                  **{h: "P2.2: stage_gate.py" for h in ("kit_session_start.py", "kit_say_it_once.py", "kit_brief_guard.py",
                                                        "kit_intent_gate.py")},
                  # P2.6: a library, not a hook: its config helpers are in sessions.py, its board rules (CL91) in
@@ -261,6 +264,21 @@ RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": 
 for _h, _why in RETIRED_HOOKS.items():
     for _d in (".kit/hooks/",) + tuple(RUNTIME_HOOK_DIRS.values()):
         RETIRED[_d + _h] = _why
+
+
+SPARSE_REFUSAL = ("REFUSED: %s is a sparse checkout: %d tracked file(s) are not on disk (%s ...). The kit appends to files "
+                  "like .gitattributes and .gitignore and finds a project's own hooks by reading its tree, so on a sparse tree it "
+                  "writes a hidden file anew and a commit wipes the project's lines. Install into a full checkout: "
+                  "`git -C %s sparse-checkout disable` (or a worktree with `git config --worktree core.sparseCheckout false`).")
+
+
+def sparse_hidden(t):
+    """2026-12-09 (Harmonize's clone is sparse): the tracked paths git keeps off disk here (skip-worktree), [] if none."""
+    try:
+        r = subprocess.run(["git", "-C", t, "ls-files", "-v"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [ln[2:] for ln in r.stdout.splitlines() if ln[:1] == "S"] if r.returncode == 0 else []
 
 
 def append_merge_setup(t, mdir, dry, log):
@@ -353,6 +371,31 @@ def untrack_generated(t, dry, log):
         subprocess.run(["git", "-C", t, "rm", "-q", "--cached", "--"] + tracked, capture_output=True, timeout=30)
 
 
+def migrate_config(t, k, out=print):
+    """P4.3: an older project's config brought to today's: kit.wip and kit.red.auto_step go (no code reads them: the
+    Stop backup always runs, a suite red on main stops `land`), and an Artifact board's kit.artifact.primary is set from
+    the board's own `_index` (its copy in .kit/run/artifact/index.json) when the project had none."""
+    if k.pop("wip", None) is not None:
+        out("REMOVED kit.wip (P4.3: the Stop backup always runs; `kit.py save` saves by hand)")
+    red = k.get("red")
+    if isinstance(red, dict) and red.pop("auto_step", None) is not None:
+        out("REMOVED kit.red.auto_step (P4.3: a suite red on main stops `land`, which names it; no step is filed)")
+    if isinstance(red, dict) and not red:
+        k.pop("red", None)
+    art = k.get("artifact")
+    if isinstance(art, dict) and art.get("url") and not art.get("primary"):
+        try:
+            with open(os.path.join(t, ".kit", "run", "artifact", "index.json"), encoding="utf-8") as fh:
+                idx = json.load(fh)
+        except (OSError, ValueError):
+            idx = {}
+        prim = (idx or {}).get("primary") if isinstance(idx, dict) else None
+        prim = (prim.get("id") or prim.get("repo") or prim.get("name")) if isinstance(prim, dict) else prim
+        if isinstance(prim, str) and prim.strip():
+            art["primary"] = prim.strip()
+            out("SET kit.artifact.primary: %s (from the board's _index)" % art["primary"])
+
+
 def load_config(t, a):
     p = os.path.join(t, ".kit", "config.json")
     if os.path.exists(p):
@@ -377,6 +420,7 @@ def load_config(t, a):
         if isinstance(k.get("autonomy"), dict) and k["autonomy"].pop(key, None) is not None:
             print("REMOVED kit.autonomy.%s (no code read it: reviews start by themselves on a milestone step, and a side "
                   "idea of the owner's becomes a planned step)" % key)
+    migrate_config(t, k)
     k.setdefault("orchestrator", {}).setdefault("context_limit_k", DEFAULT_KIT["orchestrator"]["context_limit_k"])
     k.setdefault("clerk", {}).setdefault("context_limit_k", DEFAULT_KIT["clerk"]["context_limit_k"])
     for role, v in DEFAULT_KIT["roles"].items():
@@ -1349,6 +1393,9 @@ def main(argv=None):
     t = os.path.abspath(a.target)
     if not os.path.isdir(t):
         raise SystemExit("install: %s is not a directory" % t)
+    hidden = sparse_hidden(t)
+    if hidden:
+        raise SystemExit(SPARSE_REFUSAL % (t, len(hidden), ", ".join(hidden[:3]), t))
     if a.verify:
         mf = kit_manifest.load(t, write=False)              # CL71: rebuilt from the tree when this clone has none
         if len([k for k in mf if not k.startswith("_")]) == 0:
@@ -1655,12 +1702,10 @@ def main(argv=None):
             ins.put(".kit/agents/kit-cards.md", cards_tpl)
         if want_agy:
             ins.put(".agents/skills/board/SKILL.md", rd("kit", "skills", "board", "SKILL.md"))
-            ins.put(".kit/agents/kit-route.md", rd("kit", "agents", "kit-route.md"))     # EM3: invoke_subagent kit-route
         if want_claude:
             # Claude Code on the web opens any repo on GitHub, computer installs included, and has no board server
             # to build the cards: its orchestrator's guide uses this agent. On a computer nothing calls it.
             ins.put(".claude/agents/kit-cards.md", rd("kit", "claude", "kit-cards.md"))
-            ins.put(".claude/agents/kit-route.md", rd("kit", "claude", "kit-route.md"))   # EM3: the memory's routing
             ins.put(".claude/skills/board/SKILL.md", rd("kit", "claude", "SKILL.board.md") if claude_only else rd("kit", "skills", "board", "SKILL.md"))
     if parts["clerk"]:
         ins.put(".kit/clerk_pending.py", rd("kit", "clerk", "clerk_pending.py"))

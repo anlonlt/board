@@ -17,13 +17,20 @@ from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-sys.path.insert(0, os.path.join(ROOT, "scripts", "review"))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "archive"))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import kit  # noqa: E402
 import ledger as led  # noqa: E402
 
 MEM = os.path.join(ROOT, ".board", "memory")
+
+
+def live_posts():
+    """The board as the kit reads it (D4, CL16): the local board.db and the git copy, the newer per post. The archived
+    g2 reader took board.db alone, so a stale local copy (38 posts beside the mirror's 336) turned these goals red."""
+    import argparse
+    return kit._compact._load_board_docs(kit._config_sync.mirror_dir(argparse.Namespace(mirror=None)))
 
 
 def real_redo():
@@ -114,7 +121,7 @@ class I2LoopCauses(unittest.TestCase):
     def test_I2_goal_cl89_holds_on_the_real_log(self):
         import g2_goal_tests as g2
         rows, designed = real_redo()
-        posts, _ = g2.board_posts()
+        posts, _ = live_posts()
         if not posts:
             self.skipTest("no board copy in this checkout")
         self.assertTrue(any(r.get("redone") == "loop" for r in rows), "the real log has loop rows")
@@ -124,7 +131,7 @@ class I2LoopCauses(unittest.TestCase):
     def test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input(self):
         import g2_goal_tests as g2
         rows, designed = real_redo()
-        posts, _ = g2.board_posts()
+        posts, _ = live_posts()
         if not posts:
             self.skipTest("no board copy in this checkout")
         # every cause already hit twice, hit twice as often again: still each with its step (a cause seen once stays
@@ -162,7 +169,7 @@ class I7Goal(unittest.TestCase):
         self.assertEqual(self.live_unchecked(MEM), [], "live ledger lines with no check")
         import g2_goal_tests as g2
         rows, designed = real_redo()
-        posts, _ = g2.board_posts()
+        posts, _ = live_posts()
         self.assertTrue(posts, "this checkout has the board copy")
         self.assertEqual(g2.goal_cl89(g2.World(redo=rows, designed=designed, posts=posts))["verdict"], g2.WORKS)
         running = [k for k, v in posts.items() if isinstance(v, dict) and not k.startswith("_")

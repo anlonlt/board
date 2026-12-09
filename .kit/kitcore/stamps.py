@@ -1,12 +1,14 @@
-"""kitcore.stamps (P3.1f, audit 2 #7): a landed stamp is the step's own work, and a "built into PX" note is proved.
+"""kitcore.stamps (P3.1f, audit 2 #7; P3.9): a landed stamp is the step's own work, and a "built into PX" note is proved.
 
 Audit 2 (2026-12-08) found five posts closed against something other than their own branch: ls1 "complete" at a merge
 of the trunk into sw1, st1 "complete: landed at" EM3's commit, cl66, bg1 and r9 "held: built into PX" with none of their
 branch's functions on the trunk. BT2's stamp check reads only the `landed` field and commit subjects; this reads the
 branch itself. `check` gives the fields that correct one post, with the reason, or None; `follow_facts` (`kit.py
 facts`) writes them. Every read is git's: the branch's own commits since it left the trunk, `git cherry` (a patch
-taken by cherry-pick or rebase still counts as its own), and a census of the functions the branch adds (a squash
-landing keeps them, so it is never called false).
+taken by cherry-pick or rebase still counts as its own), and the branch's lines in the stamp's tree (a squash landing
+keeps them, so it is never called false). P3.9 (owner, 2026-12-09): "built into PX" is proved by the plan, never by the
+old branch's function names (a simpler rewrite read as "not built", `ow1`): PX is done on the trunk, its post complete
+or on the trunk (`integrated`), or its row in the trunk's plan table done.
 """
 import re
 
@@ -16,7 +18,7 @@ from kitcore import state as _state
 STAMP_IN_STATUS = re.compile(r"landed at ([0-9a-f]{7,40})\b")
 BUILT_INTO = re.compile(r"^held:\s*built into\s+([^(;,]+?)\s*(?:[(;,]|$)", re.I)
 CORRECTED = ("stalled: its landed stamp", "held: not built into")
-_DEF = re.compile(r"^\+\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)\s*[(:]", re.M)
+PLAN_FILES = ("docs/CLEANUP-PLAN.md", "PLAN.md", "docs/PLAN.md")   # the plan's status table, read at the trunk
 
 
 def _git(root, *a):
@@ -79,18 +81,34 @@ def before(root, sha, own):
     return [c for c, ct in own if not t.isdigit() or ct <= int(t)]
 
 
-def _defined(root, ref, name):
-    return _git(root, "grep", "-q", "-E", r"(def|class)\s+%s\b" % re.escape(name), ref, "--", "*.py").returncode == 0
-
-
-def functions(root, base, tip, trunk):
-    """(added, on_trunk): the distinctive functions and classes the branch adds (new since its base; a two-word or long
-    name, not a test: `run` or `setup` are defined everywhere and prove nothing), and those of them the trunk defines."""
-    diff = _git(root, "diff", "%s..%s" % (base, tip), "--", "*.py").stdout
-    added = sorted(n for n in set(_DEF.findall(diff))
-                   if not n.startswith("test") and ("_" in n.strip("_") or len(n) >= 10) and not _defined(root, base, n))
+def plan_status(root, trunk, step):
+    """The status cell of `step`'s row in the trunk's plan table (`| P3.4 | ... | done |`), or "" when no plan names it."""
     tref = _ref(root, trunk)
-    return added, [n for n in added if _defined(root, tref, n)]
+    row = re.compile(r"^\|\s*%s\s*\|.*\|\s*([^|]*?)\s*\|\s*$" % re.escape(step), re.M | re.I)
+    for f in PLAN_FILES:
+        m = row.search(_git(root, "show", "%s:%s" % (tref, f)).stdout) if tref else None
+        if m:
+            return m.group(1)
+    return ""
+
+
+def built_done(root, trunk, px, posts=None):
+    """(proved, what was read): PX is done on the trunk: its post complete or on the trunk, or its plan row done.
+    "P4.1 + P5.2" is proved when each is; the first not done is named."""
+    parts = [x.strip() for x in re.split(r"\s*(?:\+|&|\band\b)\s*", px) if x.strip()]
+    if len(parts) > 1:
+        for x in parts:
+            ok, read = built_done(root, trunk, x, posts)
+            if not ok:
+                return False, "%s: %s" % (x, read)
+        return True, ""
+    for qid, q in (posts or {}).items():
+        if isinstance(q, dict) and not q.get("removed") and px.lower() in (qid.lower(), str(q.get("part") or "").lower()):
+            it = q.get("integrated") if isinstance(q.get("integrated"), dict) else {}
+            ok = _state.parse_status(q).kind == _state.Status.COMPLETE or str(it.get("state") or "") == "on the trunk"
+            return ok, "its post: %s" % (_state.parse_status(q).raw.strip()[:40] or "no status")
+    st = plan_status(root, trunk, px)
+    return st.lower().startswith("done"), ("the plan: %s" % st[:40]) if st else "neither the board nor the plan names it"
 
 
 def lines_in(root, sha, base, tip):
@@ -108,8 +126,9 @@ def lines_in(root, sha, base, tip):
     return found, total
 
 
-def check(p, pid="", root=None, trunk=None):
-    """The fields that correct post `p`'s false landed stamp or unproved "built into" note, with the reason; or None."""
+def check(p, pid="", root=None, trunk=None, posts=None):
+    """The fields that correct post `p`'s false landed stamp or unproved "built into" note, with the reason; or None.
+    `posts`: the board, where PX of "built into PX" may be a step's post."""
     if not isinstance(p, dict) or p.get("removed"):
         return None
     st = _state.parse_status(p).raw.strip()
@@ -126,36 +145,41 @@ def check(p, pid="", root=None, trunk=None):
     br = str(p.get("branch") or "").strip() or str(p.get("work_branch") or "").strip()
     root = root or common.root()
     trunk = trunk or common.trunk()
+    if built and not stamp:
+        px = built.group(1).strip()
+        ok, read = built_done(root, trunk, px, posts)
+        if ok:
+            return None
+        why = "not built into %s: not done on the trunk (%s)%s" % (px, read, "; its work: branch %s" % br if br else "")
+        return {"why": why, "fields": {"status": "held: " + why, "built_into_unproved": {"px": px, "at": common.now_z()}}}
     since = _state._epoch(p.get("launched_at") or p.get("created_at"))
+    key = "p31f %s %s %s" % (pid, stamp, _ref(root, br) if br else "")   # P3.9: a stamp found true stays true for this tip
+    if key in _state._stamps(root):                  # (BT2's cache): the branch is not read again
+        return None
     tip, base, own = branch_work(root, br, trunk, pid, str(p.get("part") or ""), since) if br else ("", "", [])
     if not own:
+        if tip:                                      # none of its own on this tip: the trunk only moves on, so it stays none
+            _state._stamps(root, add=key)
         return None                                  # no branch here, or no work of its own on it: nothing to tell by
-    added, on = functions(root, base, tip, trunk)
-    census = "%d of %d functions of %s on the trunk" % (len(on), len(added), br)
-    missing = ", ".join(n for n in added if n not in on)[:120]
-    if stamp:
-        sha = _git(root, "rev-parse", "-q", "--verify", stamp + "^{commit}").stdout.strip()
-        if not sha:
-            return None
-        subj = _git(root, "show", "-s", "--format=%s", sha).stdout.strip()
-        if held_in(root, sha, tip, base, own) or _state._names(subj, p, pid, strict=True):
-            return None                              # a commit of its own is in it (a relaunch's later launch time too)
-        found, total = lines_in(root, sha, base, tip)
-        if total and found * 2 >= total:
-            return None                              # a squash landing: the branch's text is in the stamp's tree
-        t = _git(root, "show", "-s", "--format=%ct", sha).stdout.strip()
-        if since is not None and t.isdigit() and int(t) < since:   # st1: EM3's commit, before st1 was launched
-            why = "its landed stamp %s was made before the step was launched, so it holds none of its work (%d commits of %s)" % (
-                stamp[:9], len(own), br)
-        elif before(root, sha, own):
-            why = "its landed stamp %s held none of its own work (git cherry: 0 of %d commits of %s; %d of %d of its lines there)" % (
-                stamp[:9], len(before(root, sha, own)), br, found, total)
-        else:
-            return None                              # every own commit came after it: newer work, BT2's to say
-        return {"why": why, "fields": {"status": "stalled: %s; its work: branch %s" % (why, br), "landed": "",
-                                       "landed_undone": {"sha": stamp[:9], "at": common.now_z(), "why": why}}}
-    if not added or on:
+    sha = _git(root, "rev-parse", "-q", "--verify", stamp + "^{commit}").stdout.strip()
+    if not sha:
         return None
-    px = built.group(1).strip()
-    why = "not built into %s: %s (%s); its work: branch %s, never merged" % (px, census, missing, br)
-    return {"why": why, "fields": {"status": "held: " + why, "built_into_unproved": {"px": px, "at": common.now_z()}}}
+    subj = _git(root, "show", "-s", "--format=%s", sha).stdout.strip()
+    if held_in(root, sha, tip, base, own) or _state._names(subj, p, pid, strict=True):
+        _state._stamps(root, add=key)
+        return None                                  # a commit of its own is in it (a relaunch's later launch time too)
+    found, total = lines_in(root, sha, base, tip)
+    if total and found * 2 >= total:
+        _state._stamps(root, add=key)
+        return None                                  # a squash landing: the branch's text is in the stamp's tree
+    t = _git(root, "show", "-s", "--format=%ct", sha).stdout.strip()
+    if since is not None and t.isdigit() and int(t) < since:   # st1: EM3's commit, before st1 was launched
+        why = "its landed stamp %s was made before the step was launched, so it holds none of its work (%d commits of %s)" % (
+            stamp[:9], len(own), br)
+    elif before(root, sha, own):
+        why = "its landed stamp %s held none of its own work (git cherry: 0 of %d commits of %s; %d of %d of its lines there)" % (
+            stamp[:9], len(before(root, sha, own)), br, found, total)
+    else:
+        return None                                  # every own commit came after it: newer work, BT2's to say
+    return {"why": why, "fields": {"status": "stalled: %s; its work: branch %s" % (why, br), "landed": "",
+                                   "landed_undone": {"sha": stamp[:9], "at": common.now_z(), "why": why}}}

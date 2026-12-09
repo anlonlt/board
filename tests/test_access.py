@@ -400,6 +400,17 @@ class Guests(Case):
         r = self.rq("POST", "/_share/%s/submit" % t, None, {"from": "owner", "text": "t", "mode": "child_post"})[1]
         self.assertEqual((self.doc("posts", r["post_id"])["by"], self.doc("posts", r["post_id"])["runner"]), ("guest", "guest-owner"))
 
+    def test_the_link_for_ai_gives_the_hookless_steps_and_files_a_session_record(self):
+        t = self.share(allow_write=True)
+        code, brief = self.rq("GET", "/_share/%s" % t)
+        self.assertEqual(code, 200)
+        for words in ("## Your session record", "A shell and a clone", "HTTP only", "Neither", "session_record"):
+            self.assertIn(words, brief)                     # P4.1b: the jobs hooks do, as steps, by capability
+        r = self.rq("POST", "/_share/%s/submit" % t, None, {"from": "lmarena", "text": "owner said: ship it",
+                                                            "mode": "session_record"})[1]
+        self.assertEqual(r["mode"], "session_record")
+        self.assertEqual(self.doc("comments", r["comment_id"])["kind"], "session_record")
+
     def test_a_guest_reads_its_card_and_what_the_owner_put_there(self):
         t = self.share()
         get = lambda p: self.rq("GET", "/_share/%s/repo/%s" % (t, p))[0]  # noqa: E731

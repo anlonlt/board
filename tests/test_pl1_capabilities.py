@@ -161,7 +161,7 @@ class Done(unittest.TestCase):
 
     def _kit(self, post, d):
         from test_platform_matrix import DoneMatrix
-        kit = DoneMatrix._make_kit(None, post, d)
+        kit = DoneMatrix._make_kit(self, post, d)   # P4.1: the helper registers its cleanups on the test
         return kit
 
     def test_I2_done_on_a_cloud_vm_never_asks_for_the_artifact(self):

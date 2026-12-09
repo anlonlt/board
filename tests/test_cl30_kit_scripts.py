@@ -255,26 +255,20 @@ class Gap4OrchestratorHoles(unittest.TestCase):
 
 
 class Gap5AgyMcp(unittest.TestCase):
-    def test_board_reply_needs_a_fresh_board_resume(self):
+    def test_board_reply_goes_through_board_cli_reply_which_holds_the_fresh_read_check(self):
+        # P4.1b: the check moved from the MCP server to board_cli's reply (every runtime's path), and `kit.py resume`
+        # stamps its own read (tests/test_p41b_hooks_reply.py proves both)
         p = project(artifact=False)
         mcp = load("mcp_cl30", ROOT / "kit" / "board" / "mcp_stdio.py")
         srv = mcp.MCPServer(str(p))
         calls = []
-        srv._run_py = lambda script, args: (calls.append(args) or (True, "ok"))
-        ok, msg = srv.call_tool("board_reply", {"post_id": "x", "text": "hi", "sender": "orchestrator"})
-        self.assertFalse(ok)
-        self.assertIn("board_resume", msg)
-        self.assertEqual(calls, [])
-        self.assertTrue(srv.call_tool("board_resume", {})[0])
-        # P2.2: the stamp lives where the hooks read it (KIT_RUN_DIR, else .kit/run)
-        run = Path(os.environ.get("KIT_RUN_DIR") or p / ".kit" / "run")
-        self.assertTrue((run / "brief" / "last").is_file())
+        srv._run_py = lambda script, args: (calls.append((os.path.basename(script), args)) or (True, "ok"))
         self.assertTrue(srv.call_tool("board_reply", {"post_id": "x", "text": "hi", "sender": "orchestrator"})[0])
-        # a part's reply on its own post is not the orchestrator's
-        q = project(artifact=False)
-        srv2 = mcp.MCPServer(str(q))
-        srv2._run_py = lambda script, args: (True, "ok")
-        self.assertTrue(srv2.call_tool("board_reply", {"post_id": "x", "text": "hi", "sender": "CL30"})[0])
+        self.assertEqual(calls[-1][0], "board_cli.py")
+        self.assertIn("reply", calls[-1][1])
+        self.assertEqual(calls[-1][1][calls[-1][1].index("--from") + 1], "orchestrator")
+        self.assertTrue(srv.call_tool("board_resume", {})[0])
+        self.assertEqual((calls[-1][0], calls[-1][1][0]), ("kit.py", "resume"))
 
 
 class Gap6And7Registration(unittest.TestCase):

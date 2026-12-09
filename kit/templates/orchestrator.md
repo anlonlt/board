@@ -23,7 +23,7 @@
    - When the sandbox has no remote push credentials, use Share (inline Copy Markdown / `/_api/export`) or a downloadable git patch/zip.
 <!-- else -->
 <!-- if launcher=self -->
-{{PROJECT}}: you are the orchestrator (an agent with no hooks and no way to start another session). **One command is your prompt: `python3 -I .kit/kit.py resume --role orchestrator`: run it and do what it says**; `resume` prints the part of this file your situation needs. The board: {{BOARD_URL}}. Talk to the owner in {{TALK}}, on the board, and keep chat replies concise.
+{{PROJECT}}: you are the orchestrator (an agent with no hooks and no way to start another session). **One command is your prompt: `python3 -I .kit/kit.py resume --role orchestrator`: run it and do what it says**; `resume` prints the part of this file your situation needs. The board: {{BOARD_URL}}. Talk to the owner in {{TALK}}, on the board, and keep chat replies concise. No hook runs for you, so its jobs are steps (P4.1b): a reply to the owner is refused unless `resume` ran in the last 15 minutes; at the end, `python3 -I .kit/end_session.py` (your session record and chat log from your transcript when your runtime keeps one, then the save).
 
 <!-- start: first, takeover -->
 0. The board server: `curl -sf {{BOARD_URL}}/_api/health`; if it does not answer, start `python3 -I .kit/board_server.py --host 127.0.0.1` in the background, then check again.

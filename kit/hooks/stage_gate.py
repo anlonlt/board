@@ -13,9 +13,12 @@
       there) and docs/prompts. The board unreadable: the edit goes, and a line says so. A review's CR- post, the
       orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
       files itself (`python3 gen.py`).
+  PreToolUse also gives a file write the memory it needs (memory_jit.py, P4.1: kit_memory_jit's job, once a session
+      per entry; agy gets it at PostInvocation).
   PostToolUse: after `kit.py audit --save` passed, the Stage 2 guide once (Claude: now; agy accepts injected steps only
-      at SessionStart, Pre- and PostInvocation, so it waits for PostInvocation). A `kit.py resume` stamps
-      run_dir()/brief/last, which agy's MCP board_reply reads (mcp_stdio.py, CL30).
+      at SessionStart, Pre- and PostInvocation, so it waits for PostInvocation). (`kit.py resume` stamps its own read
+      since P4.1b: kitcore.common.stamp_read.)
+  Each event marks session_dir(sid)/hooks.json (P4.1b, kitcore.probe.mark_hook).
 State: run_dir()/s/<session>/stage.json.
 """
 import glob
@@ -37,6 +40,8 @@ ALWAYS = (".kit/run/", "docs/prompts/")              # the audit lives in .kit/r
 UNKNOWN = "?"                                       # a write whose target the command does not name (git apply, patch)
 AUDIT_SAVE = re.compile(r"\bkit\.py\"?\s+audit\s+(\S+)[^\n;&|]*--save\b")
 AUDIT_SAVED = "audit: on post "
+# P3.8: trials.py reads the part's steps from here (one source); the gate itself no longer stamps on it (P4.1b:
+# `kit.py resume`/`start` stamp their own read, common.stamp_read)
 RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\b(?:resume|start)\b")
 
 
@@ -305,10 +310,21 @@ def _probe_lines(data, root):
         return []
 
 
+def mark(data, root, event):
+    """P4.1b: this hook event ran in this session (kitcore.probe.mark_hook; never fails the hook)."""
+    from sessions import kitcore
+    probe = kitcore(root, "probe")
+    try:
+        probe and probe.mark_hook(root, _sid(data), event)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def session_start(data):
     """The project's lines (was kit_session_start.py) and the say-it-once rule, as guidance."""
     from sessions import inspect_claude_transcript, session_role
     c, root = config(data), project_dir(data)
+    mark(data, root, "SessionStart")               # P4.1b: the kit commands check the marks once a session
     claude = is_claude_payload(data)
     k = c.get("kit", {})
     out = []
@@ -486,25 +502,12 @@ def _resp_text(data):
     return str(r or data.get("output") or "")
 
 
-def stamp_brief(root, data):
-    """A `kit.py resume` ran: agy's MCP board_reply reads this stamp (mcp_stdio.py, CL30)."""
-    d = os.path.join(run_dir(root), "brief")
-    try:
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "last"), "w", encoding="utf-8") as fh:
-            fh.write(datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "\n")
-    except OSError:
-        pass
-
-
 def post_tool(data, root, read=read_post):
     """PostToolUse: the Stage 2 guide, once, after `kit.py audit <post> --save` passed ("" or the guide's text)."""
     name, args = _tool(data)
     if name not in BASH_TOOLS:
         return ""
     cmd = _cmd(args)
-    if RESUME.search(cmd):
-        stamp_brief(root, data)
     m = AUDIT_SAVE.search(cmd)
     if not m:
         return ""
@@ -521,6 +524,24 @@ def post_tool(data, root, read=read_post):
     st["audit_ok"] = pid
     _save(path, st)
     return stage2(pid)
+
+
+def memory_note(data, root):
+    """P4.1: kit_memory_jit's job: the memory entries and lessons this file's write needs, once a session ("" when
+    none, or when it fails: it informs, never refuses)."""
+    try:
+        import memory_jit
+        return memory_jit.note(data, root)
+    except Exception:
+        return ""
+
+
+def queue(root, data, text):
+    """agy: a text PostInvocation injects (its only place for injected steps after a tool)."""
+    path = state_path(root, data)
+    st = _load(path)
+    st["queued"] = "\n\n".join(x for x in (st.get("queued", ""), text) if x)
+    _save(path, st)
 
 
 def _inject(text):
@@ -554,10 +575,17 @@ def main():
             if msg:
                 print(msg, file=sys.stderr)
                 return 2
+            jit = memory_note(data, root)
+            if jit:
+                _context(ev, jit)
             return 0
+        jit = "" if msg else memory_note(data, root)
+        if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
+            queue(root, data, jit)
         print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
         return 0
     if ev in ("UserPromptSubmit", "PreInvocation"):
+        mark(data, root, "UserPromptSubmit")
         msg = prompt(data, root)
         if claude:
             if msg:
@@ -572,10 +600,7 @@ def main():
                 _context(ev, msg)
             return 0
         if msg:                                      # agy: no injected step here; PostInvocation says it
-            path = state_path(root, data)
-            st = _load(path)
-            st["queued"] = msg
-            _save(path, st)
+            queue(root, data, msg)
         print("{}")
         return 0
     if ev == "PostInvocation":

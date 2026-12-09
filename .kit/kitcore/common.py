@@ -93,6 +93,51 @@ def session_dir(sid, repo_root=None):
     return os.path.join(run_dir(repo_root), "s", safe)
 
 
+# measured: 2026-12-04, the board changes inside 92 of 100 fifteen-minute stretches while people work (1093 timestamps;
+# measure_limits.py board_gaps): a read older than 15 minutes has most likely missed a change
+READ_MAX_AGE_MIN = 15
+
+
+def read_stamp(repo_root=None):
+    """CL28/CL30, audit 2 #12: run_dir()/brief/last, written by every read of the board (`kit.py resume`, `start`,
+    `artifact read`)."""
+    return os.path.join(run_dir(repo_root), "brief", "last")
+
+
+def stamp_read(repo_root=None):
+    """A read of the board ran: stamp it (never fails)."""
+    p = read_stamp(repo_root)
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(now_z() + "\n")
+    except OSError:
+        pass
+
+
+def stale_read(repo_root=None, role=""):
+    """The orchestrator answers the owner only from a fresh read of the board, on every runtime (P4.1b): the reason a
+    reply is refused, or "" (not the orchestrator, or a read younger than kit.brief.max_age_min)."""
+    role = str(role or os.environ.get("KIT_ROLE") or "").strip().lower()
+    if role != "orchestrator":
+        return ""
+    try:
+        cap = float(cfg("kit.brief.max_age_min", READ_MAX_AGE_MIN, repo_root))
+    except (TypeError, ValueError):
+        cap = float(READ_MAX_AGE_MIN)
+    try:
+        import time
+        age = (time.time() - os.path.getmtime(read_stamp(repo_root))) / 60.0
+    except OSError:
+        age = None
+    if age is not None and age <= cap:
+        return ""
+    return ("NOT SENT: you answer the owner only from a fresh read of the board (CL28, P4.1b). Last read: %s. Run "
+            "`python3 -I .kit/kit.py resume --role orchestrator` (agy: board_resume) first, answer from it, and "
+            "`python3 -I .kit/kit.py find <words>` for what he refers to; then send again." % (
+                "never" if age is None else "%d min ago (more than %d)" % (age, cap)))
+
+
 def read_json(path):
     try:
         with open(path, encoding="utf-8") as fh:

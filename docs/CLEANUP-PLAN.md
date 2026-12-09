@@ -161,9 +161,12 @@ first-time reader never takes them for the Board.
 5. **Branch.** Use `cleanup/<PR id>-<slug>` (for example `cleanup/P1.2-platform`), cut from the latest `origin/main`.
    Run `git merge origin/main` into the branch before you hand it to the verifier. Never force-push, never rebase a
    shared branch.
-6. **Author and verifier.** Every PR has an author and a verifier, and they are the two different agents. The verifier
-   reruns the listed tests on *its own runtime* (`web` for Claude Code; `cli`/`agy` for Antigravity), runs the
-   acceptance checks, and approves in the PR. **The owner merges.**
+6. **Author and verifier (owner, 2026-12-09, replacing "the owner merges", which was never how a step landed: Phases
+   0-3 went onto main by `kit.trunk_push` and were verified after).** A change that behaves differently by runtime
+   (hooks, platform rows and capabilities, a runtime's paths, the page in real Chromium, an install on a real project)
+   is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
+   change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
+   run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
@@ -240,14 +243,20 @@ Kind: move | change
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
-| P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
-| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
-| P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | todo |
-| P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Antigravity | Claude Code | yes | todo |
-| P4.2 | Scripts and meta-test pruning | Antigravity | Claude Code | yes | todo |
-| P4.3 | `install.py` migration + Harmonize dry run | Antigravity | Claude Code | yes | todo |
-| P4.4 | Final measurement and docs | Claude Code | owner | no | todo |
+| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | done (read by the owner 2026-12-09; the duplicate check runs cut: P3.9e) |
+| P3.9a | `stamps`: "built into PX" proved by the plan (PX done), never by the old branch's function names (`ow1`) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9b | `stamps`: "PX + PY" needs each done; a true stamp, or a branch with no own work, cached per tip (`follow_facts` 3.7 s → 0.7 s) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9c | BG1's line in every orchestrator resume: 366 → 171 B (the refusal unchanged) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9d | `carte flow`'s line in every part prompt: 191 → 117 B | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9e | The step's check is not run again where the suites just ran its files green (`done` before `breaks`, `land` after the merge; owner: "If they test the same thing, they should be cut") | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | done (to verify by Antigravity; 4 questions for the owner under the step) |
+| P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | done (to verify by Antigravity) |
+| P4.1c | R19: every breach logged from the transcript (BL1 ported onto `usage.py`) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
+| P4.1d | The page shows what waits on the owner again: the Waiting card (BD8), the For-you highlight | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity) |
+| P4.2 | Scripts and meta-test pruning | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity) |
+| P4.3 | `install.py` migration + Harmonize dry run | Claude Code (the owner asked for the whole phase) | Antigravity | yes | done (to verify by Antigravity; Harmonize not republished, the owner's call) |
+| P4.4 | Final measurement and docs | Claude Code | owner | no | done (to verify by Antigravity) |
 | V0 | Board mockup at 390 / 1280 px (no code) | Antigravity | owner + Claude Code | no (parallel-safe now) | done |
 | V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | done |
 | V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | done |
@@ -1336,7 +1345,8 @@ list gets each deleted file, so consumers lose them on `--update`.
        (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
        those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.~~
        Resolved by P3.2b (the owner, 2026-12-08): the three writes moved, `kit.py start` is line 1.
-    2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
+    2. ~~`ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.~~
+       Dropped (owner, 2026-12-09: "go ahead"): P3.2c gave the delta to `start`, and the brief is 1,149 bytes under its 3,000.
 
 #### P3.2b `resume` only reads; its three writes move to where they belong
 The owner, 2026-12-08: the brief replaces "run resume" once `resume` writes nothing. Its three writes each belong to
@@ -2174,6 +2184,73 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     by hand: isolated (`isolation_problems` empty), the installed gate patched. Scoped, each alone, pass: p38,
     kit_copies_current, boundaries, platform_matrix, kit_pieces, p34e_probes.
 
+#### P3.9 Simplicity review of everything added since audit 2 (owner, 2026-12-09; before Phase 4)
+- **Why:** the cleanup's goal is fewer moving parts, fewer hooks and `done` checks, fewer tokens per session and no fix
+  at every turn. Audit 2 ("we need all the misses") was read as "restore every lost feature": from `7bfb0de33` to
+  `0905317aa` the kit grew by about 2,700 lines (59 removed) plus about 2,000 lines of tests. Finding what was lost
+  was right; restoring each one in full was not decided against the goal. One check even works against it: P3.1f's
+  `stamps.py` counts a step's functions by name, so a simpler rewrite reads as "not built" (`ow1`).
+- **Who:** a fresh session (the owner, 2026-12-09), on `main`. It reads this step, `docs/cleanup/audit2-summary.md`
+  and each commit below; it needs nothing from the session that built them.
+- **Review, one by one** (commit, what it added):
+  - P3.1c `d1f0740a0` (`done` check 8: the owner's words, the plain lead); P3.1d `a3208e834` (`hollow.py` 165,
+    `breaks` run in `done`); P3.1e `064ea2a72` (`reach.py` 625, inside `done` check 6); P3.1f `c75080177`
+    (`stamps.py` 161, in `facts`); P3.1g `51354f163` (a guard rule, a platform row `long_calls`); P3.1h `d5b10a6a3`
+    (`land` reruns the check); P3.2d `4de14a23f` (`sessions.py` +121, `kit.py address`); P3.3b `797b30645`
+    (install draws the carte); P3.3d `c6d53e433` (`carte_flow.py` 424, a `map_scan` change); P3.8 `07727ef77`
+    (`scripts/trials.py` 559, two arm patches); P0.7 `7bfb0de33` (`board_token forget`); `33eb9840c` (redo's
+    kind-family fallback); the red-test commits (`1a33df39f` to `b73f6325c`: mostly tests, some code).
+  - And before anyone builds them, the restorations still todo: P0.5, P0.6 (with #28), P2.3b, P2.4b, P4.0, P4.1c,
+    P4.1d, P3.3b's follow-ups, P5.1b/c.
+- **For each, measure, then decide:**
+  - Cost: lines; whether it runs in a hook, in `done`, `land` or `facts` (on every call) or only on demand; the
+    time it adds (time it); the tokens it prints into a session (count what `done`, `resume` and the hooks print).
+  - What it protects: the owner's words or the loss it answers (audit 2's row), and whether anything else already
+    protects it.
+  - Then one of: **keep** (says why the cost is worth it); **simplify** (the smallest form that keeps the protection:
+    on demand instead of every call, a note instead of a gate, one function instead of a module); **retire**, with
+    the reason recorded in the plan and on the post.
+- **Rules:**
+  - The owner's own choices stay unless the owner says otherwise: P3.1g's refusal ("Refuse again"), P3.1d's note
+    for a post with no check ("Note it"), P0.7's command, P3.8 ("Restored"), P3.3d ("Why isn't it in kit then?").
+    Simplifying how they are built is allowed; removing one is a question to the owner, with the numbers.
+  - The stamp check is to be rewritten on the plan, not on names: "built into PX" is proved when PX is done on the
+    trunk (`integrated`, the plan's table), never by counting the old branch's function names.
+  - No new hook, `done` check or gate comes out of the review. Every simplification keeps its tests green or rewrites
+    them to the simpler behaviour; a test is never skipped or deleted to get green.
+  - Recorded in `docs/cleanup/simplicity-review.md`: one row per item (cost measured, what it protects, decision,
+    commit). The table below gets a row per change; Phase 4 starts after the owner has read the review.
+- **Delivered (2026-12-09, Claude Code):** `docs/cleanup/simplicity-review.md`, measured on a full clone (336 posts).
+  Nothing retired; four simplifications, one commit each:
+  - **P3.9a** (`2e6dcab9d`): `stamps.check` proves "built into PX" with `built_done`: PX's post is complete or on the
+    trunk, or its row in the trunk's plan table (`plan_status`, `PLAN_FILES`) reads done. The function-name census
+    (`functions`, `_defined`) is retired; it also ran on every landed stamp. `follow_facts` passes the board.
+  - **P3.9b** (`58b034bb0`): "built into P4.1 + P5.2" is proved when each is, and the message names the first one not
+    done. A stamp found true, or a branch with no work of its own, is kept in BT2's cache (`stamps-ok-2.json`), keyed
+    by post, stamp and branch tip, so the branch is not read again until it moves. `follow_facts` on the real board:
+    3.7 s → 0.7 s warm. It now finds 3 unproved notes (`cl86`, `fb1`, `m18`: their PX is todo); `m2`'s note stands.
+  - **P3.9c** (`94e091437`): `BACKGROUND_FORM`, printed in every orchestrator resume and `guide done`: 366 → 171 B.
+  - **P3.9d** (`f70fb993b`): the `carte flow` line in every part prompt: 191 → 117 B.
+  - Tests: `tests/test_p31f_stamps.py` 22 (6 rewritten or new for P3.9a and 4 for P3.9b, each failing on the old code;
+    the 12 landed-stamp tests unchanged). Scoped, pass: p31f, bt1, bt2, kit_copies, boundaries, ra1, state_truth,
+    kit_pieces, p31g, guide, resume_brief, cl28, lr1, templates, p33d, cl32, welcome.
+  - Kept, with the cost measured: P3.1c, P3.1d, P3.1e, P3.1h, P3.2d, P3.3b, P3.3d's command, P3.8, P0.7, `33eb9840c`,
+    the red-test fixes. The todo restorations are decided in the review's second table; P0.6's #28 scan, P2.3b,
+    P4.1c and P5.1b are to be built in the simpler form it names.
+  - Open for the owner: the step's check runs more than once at `done` and `land` when it is itself a suite (P3.1d,
+    P3.1h); `facts` will correct `cl86`, `fb1` and `m18` on its next full-clone run.
+- **P3.9e (owner, 2026-12-09: "Why are there duplicates? If they test the same thing, they should be cut"):** they
+  came from restoring CL9's `prove_check` (P3.1d) and land's rerun (P3.1h) whole, beside the suite runs P3.1a had added,
+  without comparing the two. `landing.check_files` reads a check that is only a test runner over test files (no `;`,
+  `&&`, pipe; a script is never one); `landing.suites_ran` says whether the suites just run printed `[PASS]` for every
+  one of them. Then `done` (its suites now run with `KIT_TESTS_VERBOSE`) skips the check's green run before `breaks`
+  and reads the hollow tests from those suites' own lines; `land` skips the rerun after `suites_gate`. A check the
+  suites did not cover runs as before. The breaks run stays: nothing else plants the fault. Tests: 3 in
+  `test_p31d_check_can_fail.py`, 3 in `test_p31h_land_rerun.py` (4 fail on the old code; the others guard that an
+  uncovered check still runs). Found on the way: `test_platform_matrix.py` left a temporary folder behind on the trunk
+  too (`DoneMatrix._make_kit` assigned into the shared kitcore modules and never gave them back, so a later call
+  recreated the removed folder): its patches are now given back after each test.
+
 ### Phase 4: memory, scripts, consumers
 
 #### P4.0 Fix kinds and found work are recorded again (owner, 2026-12-08; before P4.1)
@@ -2181,6 +2258,16 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
   `found_work_errors` with no reason. P4.1's "repeated fixes become checks" needs exactly that record.
 - Restore the record (what kind of fix, found work with a home), written where P4.1's flow reads it; no new `done`
   check (rule 3): the existing record step writes it. **Tests** fail without it.
+
+- **Delivered (2026-12-09, Claude Code):** `landing.land_record`, called by `land` after its checks and before the push,
+  writes the landing's one batch into the ledger in the merged tree and commits it there (`memory: <post>'s fixes and
+  found work, recorded at its landing (P4.0)`): the post's `fixes` and each branch commit's `Fix-kind:` line, one fix
+  of its kind each through the existing `ledger.record_fix` (once per source); a commit that says it fixes a bug with
+  no kind is said; each line of found work no step on the board holds (`sessions.found_work`, M19's reader restored
+  beside its regexes) is an observation with its post. It never refuses a land (no `done` check, rule 3); when the
+  board cannot be read, no found work is recorded. Tests: `tests/test_p40_land_record.py` (7; all fail without the
+  change). Scoped, pass: p40, p31h, p31d, done_checks, landing, landing_features, platform_matrix, kit_copies,
+  boundaries, cl85, m10, m19, kit_pieces.
 
 #### P4.1 The memory ledger, slimmed and kept, with its flow made automatic
 The ledger's layers and its flow into enforceable code **stay**. What goes is the machinery nobody used, and the
@@ -2235,6 +2322,59 @@ distillation that never ran by itself.
 - **Delete:** the `kit.py` commands `lesson`/`lessons` (folded into `ledger`), `acted`, `found_work`, and the
   `kit_memory_jit` hook (its job is now in `stage_gate`).
 - Update the memory skill.
+
+- **Delivered (2026-12-09, Claude Code):**
+  - **The JIT memory runs in `stage_gate`'s PreToolUse** (`kit/hooks/memory_jit.py`, a module it imports; agy gets the
+    note at PostInvocation from stage_gate's queue). `kit_memory_jit.py` is no longer a hook; install retires it in every
+    runtime's folder. Hook rows: web 16 → 15, cli 16 → 15, agy 15 → 13.
+  - **`kitcore/distil.py`, run by `land` after every landing** (`landing.land_record`, in the merged tree, in the
+    landing's one memory commit): step 1, new entries clustered (EM3's `cluster`, moved from every session's end to the
+    landing: the Stop hook and `end_session.py` no longer write the memory); step 2, a ripe cluster (3 entries) becomes a
+    **proposed** principle, named in the commit, and `kit.py ledger veto <id>` drops it to the archive for good (a vetoed
+    cluster is never proposed again); steps 3–4, the entries with no check and the checks to widen (a new entry filed
+    under a theme that already has a check) are one line each in the orchestrator's resume ("Memory: what the flow
+    asks"); with config `kit.distil.open_parts` on, at most one part a day in the `repairs` train (`distil.open_parts`;
+    off until P4.4, as planned); step 5, his rules and decisions show in the brief even when a test enforces them (an
+    enforced fix or observation is still only counted, and reaches a session through the JIT memory).
+  - **Deleted:** the field layer (0 entries ever: `opens_error`, `fields`, `open_fields`, `field_lines`,
+    `propose_field`, `posts.field_text` and its 4 callers), `moves`, EM3's routing (`routing_counter`, `routing_due`,
+    `route_plan`, `route_owner`, `mark_routed`, `memory.memory_route`, the `memory_routing` platform row, the ROUTE
+    lines in resume and the Done reminder, the `kit-route` agent in `kit/agents/` and `kit/claude/`, retired by
+    install), the `ledger` actions `field`, `moves`, `open`, `cluster`, `route` (usage: the kit-route agent was spawned
+    0 times in 215 recorded sessions; `routing.jsonl` held 4 rows). `kit/ledger.py` 2975 → 2621 lines.
+  - **Tests:** new `tests/test_distil_auto.py` (7: a landing with a ripe cluster writes the principle and a commit;
+    a veto is never re-proposed; an unchecked entry is one brief line while parts are off; a repeat of an enforced
+    entry asks to widen its check; on, one part a day in `repairs`; his rules show with a test; nothing clustered at a
+    session's end; each fails without the change). Rewritten: `test_em3_distillation` (the clustering, 5 tests; its
+    routing tests I2's threshold, I4, I5, I6, I8 deleted with the routing, rule 4), `test_streamline_doctor_memory`
+    (the JIT through stage_gate; step 5's brief), `test_unified_hooks`, `test_install_present_runtimes`,
+    `test_cl92_append_merge` (a landing may now add a principle), `test_platform_matrix`, `test_capability_rows`.
+    Deleted: `tests/test_fields.py` (the field layer). `ledger check`: 33 entries, none named a deleted test.
+    Scoped suites run, all pass: distil, em3, em1, em2, m10, cl89, rf1, cl92, sw3, memory, ledger, p40, capability,
+    platform_matrix, unified, kit_copies, observe, save_on_stop, end_session, test_guard, cl28, cl44, streamline,
+    stage_gate, install_present, boundaries, kit_pieces, resume, landing, done_checks, templates, m16, m19, p31, cl62,
+    welcome, guide, index, cl85, commands, p31e_reach, start_and_readonly, skill, test_install.
+  - The memory skill has a "Ledger" section (who writes it, the flow, confirm/veto).
+  - **Not done, kept (conservative path; for the owner):**
+    - `kit.py acted` stays: it is how the orchestrator records a dropped review finding, the way out of F33's Stop
+      refusal (`I11ReviewsActed`); deleting it leaves only a raw board write. Used 8 times in 5 sessions.
+    - `kit.py lesson`/`lessons` stay, not folded into `ledger`: 47 calls in 11 sessions, and `lessons check` runs the
+      SW3 sweep that the Stop hook names. Folding is a rename across templates, messages and consumers; worth it?
+    - A `kit.py found_work` command does not exist (searched `kitcore/cli.py`, `cli_main.py`, `index.py`; P3.1a
+      deleted it, P4.0 restored only the reader `sessions.found_work`): nothing to delete.
+    - `kitcore/memory.py` ≤ 600 + `distil.py` ≤ 500 as the ledger's home: `kit/ledger.py` (2621 lines) stays the
+      ledger's module (consumers, hooks and tests load it by path); `distil.py` is 200 lines. Splitting it is a move PR
+      of its own.
+    - **The `principles.md` seed (the owner reads it once):** the engine (`distil_candidates`) on the live ledger finds
+      0 ripe clusters; on ledger + archive (214 entries) it finds 5, all of archived rows: orchestrator-error (43),
+      token-waste (25), orchestrator-errors (10), redo (5), part-error (3). A principle can only stand on active rows,
+      so nothing was written. `kit/lessons.md` (9 lessons) has no themes. Question: write these 5 as principles?
+      **No** (owner, 2026-12-09: "go ahead"): a principle stands only on active rows, and two of the five are one theme.
+    - Session-end clustering was the owner's 2026-12-02 call (EM3: "clustering at every session end"); P4.1 moves it to
+      the landing ("nothing is written to git outside landings and the owner's corrections").
+    - What the flow names a "ripe cluster" is EM3's theme or keyword grouping; the plan's `kit-distil` sub-agent that
+      would name the principle does not exist (searched `kit/`, `scripts/`, `docs/`), and `land` makes no model call:
+      the proposal's summary is the theme, its count and its first entry. The owner's confirm can rewrite it.
 
 #### P4.1b Past chats are searchable everywhere; claims of absence are searched first (owner, 2026-12-08; after P4.1)
 - **Why:** on the web the container goes with the session, so a past chat is reachable only through the session tools:
@@ -2291,11 +2431,84 @@ distillation that never ran by itself.
   routing proposes from a repeated command.
 - **Accept:** on the web, a later session finds a phrase from an earlier session's chat with one `kit.py find` call.
 
+- **Delivered, part 1 (2026-12-09, Claude Code; commit `db9f84250`):**
+  - **The chat log:** `usage.py` at Stop writes `.kit/run/chats/<date>-<session>.md` (the owner's messages and the
+    assistant's text, verbatim; tool calls, results, reminders and other sessions' messages left out; secrets removed
+    with `landing.VALUES`, the shapes that guard a commit); `usage.py push` carries the chats to the `kit-usage` branch
+    under `chats/` (decided by size: never on the trunk). Config `kit.usage.chats: false` turns it off.
+  - **`kit.py find <words>`** (`kitcore/find.py`): the board now (`board-mirror`) and its history (`git log -S`, so a
+    comment rewritten or filed under another id still matches by its text), every branch's commit messages, the
+    unmerged branches' files, `docs/`, the code, the chat logs (`kit-usage` and `.kit/run/chats/`), and
+    `~/.claude/projects` / `~/.gemini/antigravity/brain` when present; it prints each line with its place and the list
+    of places searched, and "not found in ..." when empty. 7 s on this repo (99 unmerged branches). `steps.jit_lines`
+    points at it.
+  - **The owner's rule, R20** (`ledger observe`, kind rule), enforced by the review: `review.absence_claims` flags a
+    sentence of a post that claims an absence and names no search; `review_brief` lists them as findings. His exact
+    words are not on the board (searched with `kit.py find` and `git grep` over `origin/board-mirror` comments): the
+    entry has no `quote`. **For the owner:** his words, to add as R20's quote. (R19 is `origin/bl1`'s breach rule,
+    ported in P4.1c: R20 avoids the clash.)
+  - **The end-of-turn reminder:** `save_on_stop.unquoted_decision` (inside the existing Stop note, never a block):
+    when his last message reads as a decision or a rule and no tool call of the turn quotes a sentence of it.
+  - **Usage read across sessions:** `distil.usage_lines`, in the orchestrator's "Memory: what the flow asks": a run of
+    kit commands repeated in 3+ sessions (`usage.repeated_sequences` on the `kit-usage` rows) wants a kit command or a
+    ledger entry (replaces `kit-route`'s reading of it, which P4.1 deleted). Plain shell runs (`grep -> sed`, 162
+    sessions) are left out.
+  - **Tests:** `tests/test_p41b_find_chats.py` (7; each fails without its change). Rewritten: `test_lr1_lean_resume`
+    (the just-in-time line names `find`). Scoped, pass: p41b, usage, save_on_stop, review, rv1, cl28, commands, index,
+    steps, resume, distil, boundaries, kit_copies, kit_pieces, p31e_reach, memory_checks, lr1.
+    `tests/test_g2_goal_review.py` is red on main (the runner reran it alone there twice); P4.2 deletes it.
+  - **Left for part 2 (next session):** the orchestrator answers the owner only from a fresh read on every runtime's
+    reply path (today only agy's `board_reply`); the hookless sessions' steps (the "Link for AI" page and the
+    `hooks: False` templates) and the hook markers in `session_dir(sid)` checked by `start`/`resume`/`done`/`board_cli`/
+    `probe`; the Accept check on the web (a later session finds a phrase of an earlier one's chat with one `find`).
+
+- **Delivered, part 2 (2026-12-09, Claude Code session 2; commit `ec6303781`):**
+  - **Hook marks:** each hook event (SessionStart and the first UserPromptSubmit in `stage_gate`, Stop in
+    `save_on_stop`) marks `session_dir(sid)/hooks.json` (`probe.mark_hook`). `kit.py start`/`resume`/`done`/`probe` and
+    `board_cli` check them once a session (`probe.hook_check`, sid from `CLAUDE_CODE_SESSION_ID`/`KIT_SESSION_ID`; no
+    id, no check): no SessionStart mark runs tier 1 there, writes the events seen into `observed.json` (`hook_events`)
+    with the `hooks` mismatch, and prints the hookless steps once, on stderr. Not a hook, a gate or a `done` check.
+  - **The fresh read, on every reply path:** `kit.py resume`, `start`, `artifact read` and `board_cli.py inbox` (the
+    Arena flow's read, added in P4.4 when `test_arena_out_of_box` caught it) stamp the read
+    (`common.stamp_read`); `board_cli.py reply`, `comments reply` (agy's `board_reply` runs it) and `kit.py artifact
+    post` refuse an orchestrator's on a read older than `kit.brief.max_age_min` (`common.stale_read`). Deleted: the
+    MCP server's own copy (`_brief_refusal`, `_stamp_brief`) and `stage_gate`'s PostToolUse stamp.
+  - **Hookless steps:** the "Link for AI" page has a "Your session record" section by capability (shell and clone /
+    HTTP only / neither); a `"mode": "session_record"` submission is filed as a comment of that kind (`kit.py find`
+    reaches it through the board). The `launcher=self` orchestrator template names the steps. `usage.py self`
+    (`end_session.py` runs it) writes the chat log too, so a hookless shell session's chat is saved at its end.
+  - **Accept, on the web:** this session found a line of session 1's chat (`kit-usage:chats/2026-12-09-d3e49c64...md`,
+    "deciding which commands the plan lists for deletion") with one `kit.py find` call, in 0.9 s.
+  - **Tests:** `tests/test_p41b_hooks_reply.py` (6, new), `test_access` Guests (new case: the brief's steps, the
+    `session_record` filing). Rewritten with their moved mechanism: `test_cl30_kit_scripts` Gap5 (board_reply goes
+    through board_cli), `test_stage_gate` (its stamp test deleted with the stamp; the new test proves `resume`
+    stamps), `test_m16_orchestrator_errors` I6 (the orchestrator reads first). Scoped, pass: p41b_hooks, access, cl30,
+    stage_gate, m16, probe, usage, save_on_stop, mcp, kit_copies, p41b, hooks, of1, p34e, p41c.
+
 #### P4.1c R19: every breach logged from the transcript (audit 2, #8)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). The owner's rule R19 lives only on `origin/bl1`; `kit/breach.py` (604 lines) never merged, and "failures
   recorded" logs only refusals. Port it onto `usage.py`'s Stop read (no new hook): each breach of a rule the session
   was given, found in the transcript, logged with its rule; R19's ledger entry pointed at it, its `design_breaks`
   proving it.
+- **Delivered (2026-12-09, Claude Code session 2; commit after `ec6303781`):** in the simpler form of the simplicity
+  review: `usage.breaches()` matches three breaches in the transcript `usage.py` already reads at Stop, each with its
+  rule: a suite rerun on the same suites with nothing changed, a test file run 3 times with nothing changed, a run
+  killed at its timeout (BL1's measured thresholds). They go in the session's row (`breaches`), which the kit-usage
+  branch keeps; nothing is printed into the session. Not ported, on purpose: BL1's detectors that need board facts
+  (pieces, comments, claims, intent timing) and its redo rows; the owner's corrections and full runs are already
+  logged by the observe hook. A Claude Code transcript only (agy's has no tool results to match). 0 breaches on this
+  session's own transcript (one false match on two different suites was fixed before the commit).
+  - **Ledger:** the owner's BL1 rule is **R21** (`origin/bl1` called it R19; that id was never merged, and the ledger
+    gives the next free id). `enforced_by` names the test and `usage.py#def breaches(`. It carries **no `quote`** yet
+    (commit `657691b30`): a quoted rule whose check is not on `origin/main` reads as "said once, no check" and turns
+    `test_em2_ledger_checks` red. **Left, after the merge:** add his words as R21's `quote` ("What happened to the part
+    about killing, gagging, chaining up any agent that makes a fucking mistake? / Delete your fucking useless hook and
+    do a proper work ... I should never have to come into your fucking chat to write anything", `origin/bl1`'s R19),
+    then prove its design (it needs the test on `origin/main`): `python3 -I .kit/kit.py ledger
+    design "every breach is logged" --post bl1-every-breach-a-part-or-the-orchestrator --check
+    "test:tests/test_p41c_breaches.py::Breaches" --breaks "sed -i 's/^    found = breaches(transcript)
+    /    found = [] and breaches(transcript) /' scripts/usage.py .kit/usage.py"`.
+  - **Tests:** `tests/test_p41c_breaches.py` (3). Scoped, pass: p41c, usage.
 
 #### P4.1d The board page shows what waits on the owner again (audit 2 round 2, R1, R5)
 - Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). V1b-1 removed the home's "Waiting for you" card as "hidden"; it was shown whenever items existed, and the owner
@@ -2303,6 +2516,14 @@ distillation that never ran by itself.
   nowhere. Restore the card (items no row claims at least). Restore the highlight of "For you:", "My suggestion:",
   "What I would choose", "Proposal", "What you do" paragraphs (`.kit-callout`; the CSS is still there). Page tests
   and a phone render, per the page rules.
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `c5d821352`):** the card is back as BD8 had it (above "Where we are", every item one sentence, a tap opens its post;
+  so an item no row claims is shown); `renderBody` gives `.kit-callout` to a paragraph starting "For you", "My
+  suggestion", "What I would choose", "Proposal" or "What you do", in posts and comments. `strings.en.json`
+  regenerated (one string). **Tests:** `kit/board/test_page_ux.js`, at 390 px with touch and at 1300 px: the card shows
+  an unclaimed item on screen and uncut, a tap opens its post, its "For you:" paragraph is highlighted (4 checks fail
+  on the page before the commit, 0 after). Scoped, pass: page_ux, page_layout (phone and desktop: no text off screen
+  or cut), page_speed, test_strings.
 
 #### P4.2 Scripts and meta-test pruning
 - **Archive to `scripts/archive/`** (not installed, not run):
@@ -2312,6 +2533,16 @@ distillation that never ran by itself.
 - **Delete** `test_ms1_measured_limits` and `test_g2_goal_review`. Delete the `kit.py red` command and `canary.py`'s
   test-runner coupling, if any is left. The CN1 batch helper (`kit.py batch`, `canary.run_batch`) stays.
 - `usage.py` stays passive.
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `736205b32`):** the nine scripts are in `scripts/archive/` (their `ROOT` fixed for the deeper folder, and
+  `loop_replay.py`'s, archived earlier with the same bug); `tests/test_ms1_measured_limits.py` and
+  `tests/test_g2_goal_review.py` deleted with their scripts' runs (no ledger entry named them: `ledger check` before and
+  after); `kit.py red` deleted (parser, dispatch, index line; resume still closes an old red step whose suite passed on
+  main). `canary.py`: no test-runner coupling left (searched `scripts/canary.py`: only its docstring names a test run).
+  Tests that read an archived script import it from `scripts/archive/` (cl60, em2, g2f, cu1, dy1, boundaries,
+  `scripts/test_survey_scripts.py`). Scoped, pass: cl60, em2, g2f, dy1, boundaries, survey, index, commands, cl85, rm1,
+  kit_copies, kit_pieces, p31e_reach. **Red on main, not this change's:** `tests/test_cu1_one_pass.py` (the runner
+  reran it on main and it fails there too; it fails the same way here).
 
 #### P4.3 `install.py` migration + a Harmonize dry run (Antigravity)
 - `--update` on a consumer:
@@ -2322,10 +2553,128 @@ distillation that never ran by itself.
 - Dry run on a scratch clone of Harmonize, then WHAT-NOT-TO-BREAK § 5 (rebuild the page, the offline JS checks).
   Republish only after the owner says so.
 
+- **Delivered (2026-12-09, Claude Code session 2, authored here because the owner asked for the whole phase; commit
+  `0ea12376a`):**
+  - **The migration:** `install.migrate_config` (run by every `load_config`, so by `--update`): `kit.wip` and
+    `kit.red.auto_step` removed (each said in one line; a second update says nothing); `kit.artifact.primary` set from
+    the board's own `_index` (its copy in `.kit/run/artifact/index.json`) when an Artifact board's project had none,
+    never guessed without it. `landing.save` no longer reads `kit.wip` (the Stop backup always runs, as P2.3 planned);
+    `launch.CONFIG_MODES` drops it. **For the owner:** this repo's own `.kit/config.json` lost its `"wip": "off"` (rule
+    7's stopgap from Phase 0) by the same migration, so its sessions' Stop now pushes `wip/<branch>` backups again;
+    to stop that, the code would need the setting back.
+  - **The rest of `--update`** was already there (checked on Harmonize, below): `kitcore/`, the 5 hooks, the 4 role
+    templates, `RETIRED` files removed when unchanged and `KEPT` otherwise, the settings and `.agents/hooks.json` blocks.
+  - **Harmonize** (`anlonlt/harmonize` at `0d020ef`, a shallow scratch clone in this session, never pushed): the dry
+    run wrote nothing and listed the changes; the real run on the clone exited 0: `kitcore/` and the 5 hooks put in
+    both runtimes' folders, the 4 role templates rendered, 25 retired files removed (24 hooks and the kit-cards agent),
+    0 files KEPT, 4 of its own hooks named as shadowing a kit hook (CL61's refusal, as before). WHAT-NOT-TO-BREAK § 5:
+    `docs/board/harmonize-board.html` rebuilt, `test_artifact_page.js` and `test_artifact_repos.js` pass on it (no
+    errors). Its config had no `kit.wip`, `kit.red` or `kit.artifact`: the migration changed nothing there.
+    **Not done, the owner's call:** republishing its page and pushing Harmonize. **Decided** (owner, 2026-12-09: "go ahead"): done in the order
+    WHAT-NOT-TO-BREAK § 5 sets; see the decisions block under Phase 4's hand-overs.
+  - **Tests:** `tests/test_p43_migrate.py` (3, new; fail without `migrate_config`). With the switch deleted:
+    `test_sw1`'s wip probe; `test_landing`'s save test now proves an old `"off"` is ignored. Scoped, pass: p43,
+    test_landing, sw1, save_on_stop, cl55, test_install (and bd11), kit_copies.
+
 #### P4.4 Final measurement and docs
 - Run `cleanup_metrics.py`, compare with the baseline, and append to `metrics.jsonl`.
 - Rewrite `docs/KIT-SCRIPTS.md`, `docs/WHAT-NOT-TO-BREAK.md` (new module names) and `AGENTS.md` (the `kitcore` layout,
   the lints).
+
+- **Delivered (2026-12-09, Claude Code session 2):**
+  - **Measure** (`python3 scripts/cleanup_metrics.py` at `0ea12376a`, appended to `docs/cleanup/metrics.jsonl`),
+    baseline `05e7ddea` (2026-12-06) → now: hook scripts 22 → 6, hook rows 45 → 14, `done` checks 18 → 11, status
+    functions 27 → 14, templates 24 → 9, `kit.py` lines 18037 → 194 (kitcore 0 → 27177: the code moved into modules
+    and grew; total 18037 → 27371), resume bytes orchestrator 43384 → 1369 (clerk 3545 → 1369, part 234 → 1369,
+    review 181 → 1369: one brief size for every role), open red posts 10 → 5, tests 194 → 222, the fixed test run
+    7.06 s → 1.7 s. Since Phase 4 began (`b8a5d685f`, 2026-12-08): hook rows 16 → 14, tests 195 → 222.
+  - **Docs:** `docs/KIT-SCRIPTS.md` rewritten for today (where the code lives, the five hooks and their events,
+    kitcore's modules by group, the rules held in code; CL30's record stays in git, named in its head);
+    `docs/WHAT-NOT-TO-BREAK.md` (the kitcore names of the load-bearing functions, the clerk template's new path, the
+    deleted `test_artifact_mode.py` dropped, the migration); `AGENTS.md` (items 3 and 4: the kitcore layout and the
+    lints B1–B5).
+  - **Fix found here:** `board_cli.py inbox` stamps the fresh read (`test_arena_out_of_box` replied as the
+    orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
+    templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
+
+- **Antigravity's recheck, 2026-12-09 (`agy`, at `08bccc6b6`): the 5 regressions verified fixed** (`p38_trials` 12/12,
+  `stage_gate` 24/24, `start_and_readonly_resume` 12/12, `p31g_long_calls` 11/11 on native `agy`, `p41b_find_chats`
+  7/7 with a live `find` reaching `~/.gemini/antigravity-cli/brain`, `kit_pieces` 14/14, `landing` 57/57, `ledger check`
+  ok). Its open notes: P3.4e on `agy_web` and a second `web` session; `origin/main`'s V7 commit merged in (rule 5, done
+  after it). After `08bccc6b6`: `6ac4675ff` (cu1), `279556ee6` (post_gate), `77404f4fd` (caps no longer fail), `bbbc3e5d0` (sparse
+  refusal), `b41bdadd1` (em5 follows P4.1 step 5): none is runtime-dependent, so by rule 6 (as rewritten 2026-12-09)
+  they land on their green suites. The lessons fold (PR #7) changes a hook and install: Antigravity verifies it first.
+- **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
+  1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
+     `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
+     `test_artifact_page.js` and `test_artifact_repos.js` pass on the page. **Left, in § 5's order:** after this branch
+     merges into main, rerun `install.py <harmonize> --update` from main, then the page's republish by a Claude Code web
+     session (agent `board-publish`; a local session never touches the Artifact), then merge Harmonize's branch.
+     Found on the way: `~/harmonize` is a sparse checkout (1,044 of 2,827 files off disk), so an install there wrote a
+     hidden `.gitattributes` anew; `install.py` now refuses a sparse checkout (`bbbc3e5d0`, `tests/test_install_sparse.py`).
+  2. **`kit.wip` gone from this repo's config (P4.3): accepted.** Stop pushes `wip/<branch>` backups again (goal 3).
+  3. **P4.1's questions:** `kit.py acted` stays; `lesson`/`lessons` fold into the ledger with aliases (goal 5: one memory
+     store; branch `fold/lessons-into-ledger`); `ledger.py` is not split for its size (R18); no `principles.md` seed.
+  4. **`ls3`: dropped.**
+  5. **R20's quote:** not found in the board, its history, every branch, the plan and docs, the `kit-usage` chat logs
+     (from 2026-12-09), this machine's Claude Code transcripts and Antigravity CLI's prompts (none on 2026-12-08): the
+     words were said in a Claude Code web session before chat logs were kept. R20 stays without a quote unless he says
+     them again.
+  6. **V0's two choices:** § 12's motion; Cmd+K / Esc stay.
+  7. **Limits (R18):** the 200-line `kit.py` and 900-line module caps had no measurement and no owner signal: they no
+     longer fail a run (`77404f4fd`; B8 struck); `cleanup_metrics.py` reports both sizes. The brief's 3,000 bytes stays
+     (`signal:` the owner's answer, `q-resume-s-size-bar`).
+  - **Red on main, fixed:** `test_cu1_one_pass` read a stale `board.db` alone (38 posts; on the mirror's 336 CL89
+    works, 18 of 18 causes with their step): it reads the board as the kit does now (`6ac4675ff`).
+    `test_post_gate`'s inline-launch case patched a `kit` that `K()` no longer read (four other copies loaded first),
+    so its mark went into the real checkout: it pins `K()` now (`279556ee6`). Both pass (10/10, 40/40).
+  - **Already done:** the six retired hooks of P3.6's open point are no longer tracked. **R21's quote:** after the merge.
+- **Antigravity's verification, 2026-12-09 (`agy` + `cli`, at `e918337fa`): 5 regressions, fixed (Claude Code,
+  `cli`, branch `fix/agy-p4-regressions` off `claude/cleanup-plan-p3-9-h253t7`).** Every other "to verify by
+  Antigravity" row passed there (its table: P0.7, P3.1a-h, P3.2/b/d, P3.3b-d, P3.4-e, P3.6, P3.9a-e, P4.0-P4.4, P4.1d
+  in real Chromium, P4.3 on a scratch Harmonize).
+  1. **P3.8 broken by P4.1b:** `scripts/trials.py` read `stage_gate.RESUME` at import, gone with P4.1b's PostToolUse
+     stamp; `test_p38_trials` could not import, and ST1's arm patches B and C no longer applied to `stage_gate.py`
+     (P4.1b's memory note changed their context). Fix: `stage_gate.RESUME` is back as trials' one source (the gate
+     itself does not use it); B and C rebuilt on today's `stage_gate`, each still changing only the stage refusal.
+  2. **P3.2c vs P4.1b:** `kit.py resume` stamps the fresh read (`common.stamp_read`, `.kit/run/brief/last`), which
+     `ReadOnly.test_every_resume_form_writes_nothing` refused. Decided (P4.1b names `resume` among the reads an
+     orchestrator's reply needs; without it `reply` refuses after a resume): the stamp stays, the one write allowed.
+     The test now leaves only that file out of its comparison and asserts each resume form stamps it.
+  3. **P3.1g's test, red on `agy`:** `Guides.test_I6` patched `board_git._platform`, but `guide("done")` reads
+     `platform.rule`, which calls `platform.detect` itself: on `agy` (`long_calls` foreground) it failed. Fix: the test
+     pins `detect` too.
+  4. **P4.1b `kit.py find`:** `TRANSCRIPTS` named `~/.gemini/antigravity/brain` only; the CLI's is
+     `~/.gemini/antigravity-cli/brain` (as `save_on_stop`, `usage.py`, `task_sync` read it). Both are searched now.
+  5. **B8 cap:** `kitcore/landing.py` was 940 lines; `test_kit_pieces::test_sizes` only held the former pieces. Fix:
+     CL81's `carried`, `carried_text`, `_step_tip`, `_first_parents` move to `kitcore/_carried.py` (88 lines; landing's
+     helpers read as `L.x` at call time, landing re-exports the four, as `_save` does); landing 860. `test_sizes` now
+     holds every `kitcore/*.py` to 900.
+  Checked (`cli`, `run_all_tests.py --keep-going --fresh`, 278 s): p38_trials, stage_gate, start_and_readonly_resume,
+  p31h_land_rerun, boundaries, kit_pieces, cl89_redo, landing_features, p31g_long_calls, done_checks, p41b_find_chats,
+  kit_copies_current, landing: 13 passed. `Guides.test_I6` with `KIT_PLATFORM=agy`: fails at `e918337fa`, passes now.
+- **Phase 4 closed, 2026-12-09, session 2 (Claude Code):** every Phase 4 row reads done (to verify by Antigravity);
+  everything is pushed. The last checks ran after P4.4's commit: `test_arena_out_of_box` passes (`inbox` stamps the
+  read); `test_post_gate`'s orchestrator reply now reads the inbox first and passes, its one other failure
+  (`NoWayRound.test_the_kits_inline_launch_passes_its_own_guard`) is red on main too (`b25093a53`, rerun alone there);
+  `test_pl1_capabilities` was broken by P4.1 (a shared helper now registers cleanups on its test, `pl1` passed `None`)
+  and passes again. **For the owner:** R21's quote and design proof after the merge (P4.1c), Harmonize's republish
+  (P4.3), this repo's `kit.wip` removal (P4.3), R20's quote (P4.1b), P4.1's four questions; red on main:
+  `test_cu1_one_pass`, `test_post_gate` (one case).
+- **Hand-over (Phase 4), 2026-12-09, session 1 (Claude Code):** stopped after P4.1b part 1 (commit `db9f84250`,
+  pushed). Done: P4.1 (done, to verify) and P4.1b part 1 (see its Delivered note). Half done: P4.1b part 2, three
+  pieces: (1) the orchestrator's reply path reads the board first on every runtime (find where each runtime writes a
+  reply to the owner: agy's `board_reply` in `mcp_stdio.py` already refuses without a fresh resume stamp; the Claude
+  reply goes through `board_cli.py reply` and `kit.py artifact post`: add the same freshness check there, no new hook);
+  (2) the hook markers: each hook event (SessionStart in `stage_gate.session_start`, the first UserPromptSubmit in
+  `stage_gate.prompt`, Stop in `save_on_stop`) writes a marker in `session_dir(sid)`; `kit.py start`/`resume`/`done`/
+  `board_cli`/`probe` check them once a session and print the hookless steps once when SessionStart's is missing;
+  (3) the hookless steps on the "Link for AI" page (`board_server._render_share_brief`) and the `hooks: False`
+  templates, by capability (shell / HTTP only / neither). Then the Accept check on the web. **Next action:** read
+  P4.1b's "Left for part 2", build (2) first (it is the base of (3)), with its tests; then P4.1c, P4.1d, P4.2, P4.3,
+  P4.4 as the plan orders them. Notes for the next session: `kit/` and `.kit/` are kept equal with
+  `python3 -I install.py . --update`; `tests/test_g2_goal_review.py` is red on main (P4.2 deletes it); `origin/bl1`
+  holds BL1's `kit/breach.py` and the owner's R19 for P4.1c (port the matching only, print nothing, simplicity review).
 
 ### Phase V: a Board the owner actually looks at
 
@@ -2432,6 +2781,8 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
 - **Screens:** Home (with the "Your call" strip and its empty state), the Job sheet/window, the Library with Playbook
   and Blueprint.
 - It uses only the kept pieces above, so it is buildable as drawn.
+- **Decided (owner, 2026-12-09: "go ahead"):** the motion is § 12's own (his words: "you stays stuck, runs blinks, default fades on and off"),
+  not the calmer pulse; the read-only Cmd+K / Esc shortcuts stay (no button, § 2).
 - **Two choices are put to the owner on the mockup:** the motion variant (V-b), and whether the read-only Cmd+K / Esc
   shortcuts stay (S 577-594).
 - Owner comments are kept with their quotes in `docs/design/board-v2.md`.
@@ -2711,7 +3062,7 @@ orchestrator chooses work, so they must not ride on an unproven base.
 | B5 | no literal collection in `ArtifactData` examples in `kit/**/*.md` | P1.4 |
 | B6 | no file writes under `.kit/run` except through `common.run_dir()` | P2.6 |
 | B7 | `kitcore` modules import only `common`, `platform`, `state`, `board_store` downward (no cycles) | P3.4 |
-| B8 | `kitcore/*.py` ≤ 900 lines | P3.4 |
+| ~~B8~~ | ~~`kitcore/*.py` ≤ 900 lines~~: removed 2026-12-09 (R18: no measurement, no owner signal; the size is reported by `cleanup_metrics.py`) | P3.4 |
 
 The lints are AST/regex scans over the source tree and run in under 2 s.
 

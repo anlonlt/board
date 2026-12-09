@@ -2068,6 +2068,19 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
             lines.extend(["", "## Attached Reference Files"])
             for f in sh["files"]:
                 lines.extend(["", "### `%s`" % f["name"], "```", f.get("content") or "", "```"])
+        if sh["allow_write"]:
+            # P4.1b: an outside AI runs no hook, so the jobs hooks do are its steps, by what it can do
+            lines.extend([
+                "",
+                "## Your session record (the jobs hooks do elsewhere)",
+                "Keep it small: the owner's messages verbatim, the decisions, the result, and the token count if you see "
+                "it; never your own long replies.",
+                "- **A shell and a clone of the project:** `python3 -I .kit/kit.py start` at the beginning; `python3 -I .kit/end_session.py` "
+                "at the end (it records your session from your transcript when your runtime keeps one, then saves).",
+                "- **HTTP only:** POST it to `%s` with `\"mode\": \"session_record\"` (it is filed with the chat "
+                "logs, so `kit.py find` reaches it)." % submit_url,
+                "- **Neither:** put it under a `## Session record` heading in the block below.",
+            ])
         lines.extend([
             "",
             "## No HTTP at all: a Markdown block the owner pastes",
@@ -3438,15 +3451,12 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
                     self._send_json(200, {"ok": True, "mode": "child_post", "repo": target_repo, "post_id": new_id, "updated": bool(existing_child.get("exists")), "version": res["version"]})
                     return
                 cid = "ext-%s-%s" % (sender[:10], secrets.token_hex(4))
-                res, _ = tstore.set_doc("comments", cid, {
-                    "post_id": sh["post_id"],
-                    "from": sender,
-                    "by": "guest",
-                    "text": text,
-                    "created_at": now,
-                })
+                cdoc = {"post_id": sh["post_id"], "from": sender, "by": "guest", "text": text, "created_at": now}
+                if mode == "session_record":             # P4.1b: a hookless session's record, found by `kit.py find`
+                    cdoc["kind"] = "session_record"
+                res, _ = tstore.set_doc("comments", cid, cdoc)
                 store.increment_share_submissions(stok)
-                self._send_json(200, {"ok": True, "mode": "comment", "repo": target_repo, "comment_id": cid, "post_id": sh["post_id"], "version": res["version"]})
+                self._send_json(200, {"ok": True, "mode": cdoc.get("kind") or "comment", "repo": target_repo, "comment_id": cid, "post_id": sh["post_id"], "version": res["version"]})
                 return
             if path == "/_api/unlock":
                 ip = ((self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()) or (self.client_address[0] if self.client_address else "unknown")

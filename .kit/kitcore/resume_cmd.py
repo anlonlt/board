@@ -380,9 +380,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         first, then = _resume_delta.alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]
-        rdl = _resume_delta.route_due_lines()
-        if rdl:                                       # EM3: the session-end counter asks a routing
-            out += ["## Memory: a routing is due (EM3)"] + rdl + [""]
+        rdl = _resume_delta.distil_lines()
+        if rdl:                                       # P4.1: the memory's flow, steps 2-4, while parts are off
+            out += ["## Memory: what the flow asks (P4.1)"] + rdl + [""]
         try:                                          # BT1, P3.2c: the facts read, never written here
             facts = _board_facts.follow_facts(posts, _board_facts._alive_for(cli) if alive is None else alive, now=now, write=False, deepen=False)
         except Exception as e:  # noqa: BLE001 - said, never hidden
@@ -560,8 +560,6 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## The real-project check",
                 "- Rerun its `check`, then its claim on a real project: %s, %s" % (cnames, how_real),
                 "- Its post says: %s" % (json.dumps(rp, ensure_ascii=False)[:500] if rp else "NO real-project result")]
-        ft = _posts.field_text("review", "review", p.get("train"))
-        out += ["", ft] if ft else []
         out += _sessions.report_lines(pid, p, posts, review=True)
         out += _guide.owner_lines()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")

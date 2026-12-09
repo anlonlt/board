@@ -280,7 +280,7 @@ class CommandIndex(unittest.TestCase):
                 os.makedirs(os.path.join(d, ".kit"))
                 shutil.copy(os.path.join(ROOT, "kit", "lessons.md"), os.path.join(d, ".kit", "lessons.md"))
                 env = dict({k: v for k, v in os.environ.items() if not k.startswith("KIT_")}, CLAUDE_PROJECT_DIR=d, KIT_ROLE="part")
-                r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "kit_memory_jit.py")], capture_output=True, text=True, env=env,
+                r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "stage_gate.py")], capture_output=True, text=True, env=env,
                                    input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Write", "cwd": d, "session_id": "k3-%s-%s" % (os.getpid(), f),
                                                      "tool_input": {"file_path": os.path.join(d, f)}}))
                 self.assertEqual("**K3** (lesson)" in r.stdout, want, f + r.stdout + r.stderr)

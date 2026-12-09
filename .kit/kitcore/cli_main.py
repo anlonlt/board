@@ -60,6 +60,18 @@ def main(argv=None):
         K("configure")(os.path.join(K("ROOT"), ".kit", "config.json"))
     if a.cmd != "fresh" and not getattr(a, "db", None) and _board_git._platform_mod.has("board_io", "artifact_mcp"):
         _artifact.board_up("kit.py " + str(a.cmd))
+    if a.cmd in ("start", "resume", "done", "probe") and not getattr(a, "db", None) and (
+            not os.environ.get("KIT_TEST") or os.environ.get("KIT_HOOK_CHECK")):
+        hl = _probe.hook_check(K("ROOT"))                 # P4.1b: hooks that did not load, said once a session
+        if hl:
+            print("\n".join(hl) + "\n", file=sys.stderr)
+    if a.cmd in ("start", "resume") or (a.cmd == "artifact" and a.action == "read"):
+        _common.stamp_read(K("ROOT"))                      # the fresh read every runtime's reply to the owner needs
+    if a.cmd == "artifact" and a.action == "post":
+        why = _common.stale_read(K("ROOT"))
+        if why:
+            print(why, file=sys.stderr)
+            return 2
     if a.cmd == "probe":
         return _probe.cli(a, K("ROOT"))
     if a.cmd == "fresh":
@@ -283,22 +295,6 @@ def main(argv=None):
                    "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=K("ROOT"))]}
         elif a.action == "scan":
             res = _memory.scan_fix_commits(since=a.since or None)
-        elif a.action == "cluster":                      # EM3 layer 1: session end, no model call
-            res = led.cluster(mdir)
-            if not a.as_json:
-                print("cluster: %s%s" % ("filed new entries; " if res.get("wrote") else "", ("routing due: " + res["due"]) if res["due"] else "no routing due"))
-                return 0
-        elif a.action == "route":                        # EM3 layer 2: the kit-route agent's command
-            if a.due:
-                c = led.routing_counter(mdir)
-                print(_memory.ROUTE_AGENT_LINE % c["due"] if c["due"] else "route: not due")
-                return 0 if c["due"] else 1
-            res = _memory.memory_route(apply=a.apply, db_path=a.db, force=a.force)
-            if not a.as_json:
-                print(_memory.route_line(res))
-                for x in res.get("send") or []:
-                    print("then: " + x)
-                return 1 if res.get("error") else 0
         elif a.action == "design":
             res = _memory.plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
                               breaks=a.design_breaks)
@@ -308,25 +304,11 @@ def main(argv=None):
             sub_ids = [x.strip() for x in a.subsumes.split(",") if x.strip()]
             res = led.propose_principle(mdir, a.summary or a.target or "", sub_ids, scope=a.scope, theme=a.theme, widen=a.widen,
                                         keeps=[x.strip() for x in a.keeps.split(",") if x.strip()], not_for=a.not_for, refines=a.refines)
-        elif a.action == "field":
-            res = led.propose_field(mdir, a.summary or a.target or "", [x.strip() for x in a.subsumes.split(",") if x.strip()], a.theme, a.opens,
-                                    not_for=a.not_for, refines=a.refines)
         elif a.action == "broke":
             res = led.broke(mdir, a.target or "", a.source)
-        elif a.action == "open":
-            print(_posts.field_text(a.moment or a.target or "", a.role or "part") or "(no field opens then)")
-            return 0
-        elif a.action == "moves" and a.ask:
-            prop = [e for e in led.load_entries(mdir) if _state.row_status(e) == "proposed" and e["kind"] in ("principle", "field")]
-            if not prop:
-                res = {"error": "nothing is proposed: `kit.py ledger moves`, then propose or field"}
-            else:
-                body = "\n".join("- **%s** (%s, from %s%s%s): %s" % (e["id"], e["kind"], ", ".join(e["subsumes"]), ("; keeps exactly " + ", ".join(e["keeps"])) if e.get("keeps") else "",
-                                  ("; opens at " + e["opens"]) if e.get("opens") else "", e["summary"]) for e in prop)
-                res = _board_facts.ask("Your rules: %d proposed move(s)" % len(prop), "Nothing loads differently until you say yes.\n\n" + body,
-                          ["Leave them", "Yes to all"], "Leave them", a.deadline, needs="direction", priority=3)
-        elif a.action == "moves":
-            res = {"moves": led.moves(mdir, min_cluster=a.min_cluster)}
+        elif a.action == "veto":                         # P4.1: the owner's no to a proposed principle, final
+            from kitcore import distil as _distil
+            res = _distil.veto(mdir, a.target or "", by=a.by)
         elif a.action == "confirm":
             why = _memory._not_his_yes(m, a.by, db_path=a.db)
             res = {"error": why} if why else led.confirm_principle(mdir, a.target or "", a.by, summary=a.summary or None)
@@ -384,6 +366,11 @@ def main(argv=None):
             return 0
         print(_doctor.queue_cards(m, runner=a.runner, for_owner=a.for_owner, db_path=a.db, unblocked_only=a.unblocked))
         return 0
+    if a.cmd == "find":                                 # P4.1b: search everywhere before saying it is absent
+        from kitcore import find as _find
+        res = _find.find(a.words)
+        print(_find.find_text(res))
+        return 0 if res["hits"] else 1
     if a.cmd == "search":
         print(_resume_cmd.search_all(a.query, db_path=a.db, limit=a.limit))
         return 0
@@ -473,9 +460,6 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "done":
-        ft = _posts.field_text("report")                         # before its verdict: what a report must be, while it can change
-        if ft:
-            print(ft + "\n")
         rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:
             return rc
@@ -562,7 +546,6 @@ def main(argv=None):
     if a.cmd == "ask":
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
-        print(_posts.field_text("ask", "orchestrator"), file=sys.stderr)
         return 1 if res.get("error") else 0
     if a.cmd in ("launch", "land") and not getattr(a, "session_id", None):
         gate = _resume_delta.design_gate(a.cmd)
@@ -577,18 +560,6 @@ def main(argv=None):
         r = _board_facts.reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
-    if a.cmd == "red":
-        if a.list:
-            rows = _step_new.red_steps(_steps._all_posts(a.db))
-            print("\n".join("%s %s" % (pid, suite) for pid, suite, _ in rows) or "no suite red on main on the board")
-            return 0
-        if a.green:
-            closed = _step_new.red_close_green(_steps._all_posts(a.db), a.suite, a.main)
-            print("\n".join("red on main: closed %s (%s passed on main)" % c for c in closed) or "red on main: no open step for these")
-            return 0
-        print("red: only `--list` and `--green` remain (P3.1a): a suite red on main stops `land`, which names it; no step is "
-              "recorded for it")
-        return 2
     if a.cmd == "land":
         if a.all:
             if not a.said.strip():
@@ -822,7 +793,6 @@ def main(argv=None):
         r = _launch.launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,
                    differs=a.differs, recorded=a.recorded)
-        print(_posts.field_text("launch", "orchestrator"), file=sys.stderr)
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else _launch.launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":

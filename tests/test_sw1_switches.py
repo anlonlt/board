@@ -272,37 +272,12 @@ def _lands(c):
         return kit._launch.lands_after_review()
 
 
-def _probe_wip(mode):
-    """What landing.save does in a fresh clone with an origin: off / kept here / pushed."""
-    d = tempfile.mkdtemp(prefix="sw1-wip-")
-    try:
-        bare, work = os.path.join(d, "o.git"), os.path.join(d, "w")
-        g = lambda *a, cwd=work: subprocess.run(["git", "-C", cwd] + list(a), capture_output=True, text=True)  # noqa: E731
-        subprocess.run(["git", "init", "-q", "--bare", bare], check=True)
-        subprocess.run(["git", "init", "-q", "-b", "feat", work], check=True)
-        g("config", "user.email", "t@t"), g("config", "user.name", "t")
-        os.makedirs(os.path.join(work, ".kit"))
-        json.dump({"kit": {"wip": mode, "main_branch": "main"}}, open(os.path.join(work, ".kit", "config.json"), "w"))
-        open(os.path.join(work, "a.txt"), "w").write("a\n")
-        g("add", "."), g("commit", "-qm", "a"), g("remote", "add", "origin", bare)
-        open(os.path.join(work, "a.txt"), "w").write("changed\n")
-        la = landing_mod()
-        with mock.patch.object(la, "ROOT", work), mock.patch.dict(os.environ, {"KIT_POST": "", "KIT_NO_REDO": "1"}):
-            rc, txt = la.save()
-        pushed = bool(g("ls-remote", "--heads", bare, "refs/heads/wip/feat", cwd=work).stdout.strip())
-        local = bool(g("rev-parse", "-q", "--verify", "refs/wip/feat").stdout.strip())
-        return ("off" if "kit.wip is off" in txt else "pushed" if pushed else "kept here" if local else "?" + txt)
-    finally:
-        shutil.rmtree(d, True)
-
-
 # what each mode must select: a probe per mode of every key in kit.CONFIG_MODES
 EXPECT = {
     "review.auto": {"all": (True, True, False, True), "milestone": (False, True, False, True), "off": (False, False, False, False)},
     "land": {"after_review": (True, True), "at_done": (False, False)},
-    "wip": {"auto": "pushed", "push": "pushed", "local": "kept here", "off": "off"},
 }
-PROBES = {"review.auto": _probe_review, "land": _probe_land, "wip": _probe_wip}
+PROBES = {"review.auto": _probe_review, "land": _probe_land}
 
 
 def unprobed(modes, expect=EXPECT, probes=PROBES):

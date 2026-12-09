@@ -268,14 +268,13 @@ def _git_in_progress(cwd=None):
 
 def save():
     """(exit code, text). One commit on wip/<branch>: parents HEAD and the last save, so nothing is ever forced."""
-    mode = str(L.kit_cfg().get("wip") or "auto")
     name = wip_name()
     head = L.out("rev-parse", "-q", "--verify", "HEAD")
-    op = _git_in_progress() if mode != "off" and head else ""
+    op = _git_in_progress() if head else ""
     if op:                                     # CL83: before the branch test, a stopped rebase has a detached HEAD
         return said(1, "save: skipped: " + in_progress_text(op, marked_files()))
-    if mode == "off" or not name or not head:
-        return 0, "save: nothing (%s)" % ("kit.wip is off" if mode == "off" else "no branch here")
+    if not name or not head:                   # P4.3: kit.wip is gone; the backup always runs
+        return 0, "save: nothing (no branch here)"
     left = []
     with tempfile.TemporaryDirectory(prefix="kit-wip-") as d:
         env = {"GIT_INDEX_FILE": os.path.join(d, "index")}
@@ -290,7 +289,7 @@ def save():
     marks = conflict_hits(head, tree)                          # CL71: never a commit with conflict markers in it
     if marks:
         return said(1, "save: %s" % conflict_text(marks))
-    pb = part_branch() if mode != "local" else ""
+    pb = part_branch()
     if pb:
         hits = secret_hits(push_base(head), tree)             # read here too, whatever kit.py this clone has
         if hits:
@@ -308,8 +307,6 @@ def save():
         if not c or L.git("update-ref", "refs/" + name, c).returncode:
             return 1, "save: FAILED: could not write refs/%s" % name
         last = c
-    if mode == "local":
-        return 0, "save: %s kept in this clone (refs/%s)" % (last[:9], name)
     hits = secret_hits(push_base(head), tree)
     if hits:
         return said(1, "save: %s kept in this clone (refs/%s); %s" % (last[:9], name, hits_text(hits)))

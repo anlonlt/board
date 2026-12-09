@@ -27,7 +27,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # scripts/archive/ (P4.2)
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit_loop  # noqa: E402
 

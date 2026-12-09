@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Just-in-time (JIT) memory hook: PreToolUse on Edit/Write/MultiEdit (Claude Code) and edit_file/write_file (agy).
+"""Just-in-time (JIT) memory, run by stage_gate.py's PreToolUse on a file write (P4.1: no hook of its own).
 
 Instead of dumping every `files:<glob>` rule into Turn 1 of `kit.py resume`, this hook injects only
 the 1-3 active ledger entries whose `files:<glob>` scope matches the file about to be edited, and the lessons
@@ -16,7 +15,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from sessions import config, is_claude_payload, memory_dir, project_dir  # noqa: E402
+from sessions import config, memory_dir, project_dir  # noqa: E402
 
 
 def _load_ledger_module(root):
@@ -110,98 +109,33 @@ def lessons(root, mdir, rel_paths, role):
     return out
 
 
-def _pending_file(root, data):
-    sid = (data.get("conversationId") or data.get("conversation_id") or data.get("session_id")
-           or os.environ.get("KIT_SESSION_ID") or "agy")
-    h = hashlib.sha1((str(root) + "|" + str(sid)).encode("utf-8")).hexdigest()[:12]
-    return os.path.join(root, ".kit", "run", "memory-jit", "%s.json" % h)
-
-
-def _queue_pending(root, data, msg):
-    p = _pending_file(root, data)
-    try:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        try:
-            items = json.load(open(p, encoding="utf-8"))
-            if not isinstance(items, list):
-                items = []
-        except (OSError, ValueError):
-            items = []
-        if msg not in items:
-            items.append(msg)
-        with open(p, "w", encoding="utf-8") as fh:
-            json.dump(items, fh, ensure_ascii=False)
-    except OSError:
-        pass
-
-
-def _pop_pending(root, data):
-    p = _pending_file(root, data)
-    try:
-        items = json.load(open(p, encoding="utf-8"))
-        os.unlink(p)
-        return items if isinstance(items, list) else []
-    except (OSError, ValueError):
-        return []
-
-
-def handle(data):
+def note(data, root):
+    """The JIT text for this write ("" when nothing new): the entries and lessons whose files match, once a session."""
     role = os.environ.get("KIT_ROLE", "").strip().lower() or None
     if role == "clerk":
-        return None
-    root = project_dir(data)
-    if str(data.get("hookEventName") or "") == "PostInvocation":
-        items = _pop_pending(root, data)
-        if not items:
-            return None
-        return {"injectSteps": [{"systemMessage": {"systemMessage": m}} for m in items]}
+        return ""
     raw_paths = _target_paths(data)
     if not raw_paths:
-        return None
-    rel_paths = []
-    for p in raw_paths:
-        rel_paths.append(os.path.relpath(p, root) if os.path.isabs(p) else p)
+        return ""
+    rel_paths = [os.path.relpath(p, root) if os.path.isabs(p) else p for p in raw_paths]
     ledger = _load_ledger_module(root)
     mdir = _memory_dir(root, data)
     hits = lessons(root, mdir, rel_paths, role or "part")
     if ledger is not None:
         hits += ledger.for_files(mdir, rel_paths, kit_root=root, role=role)
-        have = {h["id"] for h in hits}
-        for _, rows in ledger.open_fields(mdir, role or "part", files=rel_paths, kit_root=root):      # the fields these files open
-            hits += [r for r in rows if r["id"] not in have and not have.add(r["id"])]
     if not hits:
-        return None
+        return ""
     sf = _seen_file(root, data)
     seen = _read_seen(sf)
     fresh = [h for h in hits if h["id"] not in seen]
     if not fresh:
-        return None
+        return ""
     seen.update(h["id"] for h in fresh)
     _write_seen(sf, seen)
     lines = ["Memory JIT for %s:" % ", ".join(rel_paths)]
-    note = getattr(ledger, "check_note", None) if ledger is not None else None      # M7: unchecked or failing, said so
-    cache = ledger.read_checks_cache(root) if note else {}
+    note_of = getattr(ledger, "check_note", None) if ledger is not None else None      # M7: unchecked or failing, said so
+    cache = ledger.read_checks_cache(root) if note_of else {}
     for h in fresh:
         q = (' — "%s"' % " ".join(h["quote"].split())[:120]) if h.get("quote") else ""
-        lines.append("- **%s** (%s): %s%s%s" % (h["id"], h["kind"], h["summary"], q, note(root, h, cache) if note else ""))
-    msg = "\n".join(lines)
-    if is_claude_payload(data):
-        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": msg}}
-    # CL44 (item 9): agy PreToolUse protojson rejects `injectSteps`; queue for PostInvocation and return decision only.
-    _queue_pending(root, data, msg)
-    return {"decision": "allow"}
-
-
-def main():
-    try:
-        data = json.load(sys.stdin)
-    except (ValueError, OSError):
-        return 0
-    out = handle(data)
-    if out:
-        print(json.dumps(out))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        lines.append("- **%s** (%s): %s%s%s" % (h["id"], h["kind"], h["summary"], q, note_of(root, h, cache) if note_of else ""))
+    return "\n".join(lines)

@@ -275,7 +275,10 @@ class _Board(BaseHTTPRequestHandler):
 
 class ReadOnly(unittest.TestCase):
     """P3.2c: the real `.kit/kit.py`, no mock: every resume form reads, and writes nothing anywhere (git, the board
-    database, the board server, run_dir)."""
+    database, the board server, run_dir), but one file: P4.1b's fresh-read stamp (run_dir/brief/last), which the
+    orchestrator's reply needs (`common.stale_read`). The test holds it to that file and checks it is stamped."""
+
+    STAMP = os.path.join(".kit", "run", "brief", "last")
 
     def setUp(self):
         _Board.writes = []
@@ -342,6 +345,7 @@ class ReadOnly(unittest.TestCase):
                 for f in fs:
                     p = os.path.join(r, f)
                     files[os.path.relpath(p, d)] = hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        files.pop(self.STAMP, None)                     # P4.1b's stamp: the one write allowed, checked on its own
         return "\n".join(out), files
 
     def run_kit(self, *args, sid):
@@ -356,9 +360,18 @@ class ReadOnly(unittest.TestCase):
         forms = [["resume"], ["resume", "--role", "orchestrator"], ["resume", "--brief"],
                  ["resume", "--role", "part", "--post", POST], ["resume", "--brief", "--role", "part", "--post", POST],
                  ["resume", "--role", "orchestrator"]]                       # a second one: no delta snapshot either
+        stamp = os.path.join(self.d, self.STAMP)
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)   # an earlier read's stamp: run_dir exists before, as in use
+        with open(stamp, "w", encoding="utf-8") as fh:
+            fh.write("2000-01-01T00:00:00Z\n")
         before = self.state()
         for i, args in enumerate(forms):
+            with open(stamp, "w", encoding="utf-8") as fh:
+                fh.write("2000-01-01T00:00:00Z\n")
             rc, out = self.run_kit(*args, sid="ro-session-%d" % (i % 2))
+            with open(stamp, encoding="utf-8") as fh:
+                self.assertNotEqual(fh.read(), "2000-01-01T00:00:00Z\n",
+                                    "`kit.py %s` did not stamp the fresh read (P4.1b)" % " ".join(args))
             after = self.state()
             changed = sorted(k for k in set(before[1]) | set(after[1]) if before[1].get(k) != after[1].get(k))
             self.assertEqual((after[0], changed, _Board.writes), (before[0], [], []),

@@ -481,27 +481,19 @@ def alarm_lines():
     return d6(first), d6(then)
 
 
-def route_due_lines():
-    """EM3: the orchestrator's resume (each Done, a hand-over's first one): one line when the session-end counter asks a
-    routing, how this platform runs it (`memory_routing` row); [] when not due. A broken ledger is said."""
+def distil_lines():
+    """P4.1: the orchestrator's resume: proposed principles waiting on the owner and, while `kit.distil.open_parts` is
+    off, the entries with no check and the checks to widen (kitcore/distil.py). A broken ledger is said."""
     md = _artifact._resolve_memory_dir()
     own = os.path.dirname(os.path.dirname(os.path.abspath(K("__file__"))))
     if os.environ.get("KIT_TEST") and os.path.abspath(md).startswith(own + os.sep):
         return []                            # a test run never reads the real repo's ledger
+    from kitcore import distil as _distil
     try:
-        due = (_led_call("routing_counter", md) or {}).get("due") or ""
+        from kitcore import common as _common
+        return _distil.brief_lines(md, cfg=_common.config(K("ROOT")))
     except Exception as e:  # noqa: BLE001
-        return ["- the memory routing counter could not be read: %s" % e]
-    if not due:
-        return []
-    how = _board_git._rule("memory_routing")
-    if how == "agent":
-        return ["- " + _memory.ROUTE_AGENT_LINE % due]
-    if how == "subagent":
-        return ["- ROUTE: %s. Route the memory now: invoke_subagent kit-route, \"route the memory\" (it runs `kit.py ledger "
-                "route --apply` and reports one line); never route it yourself." % due]
-    return ["- ROUTE: %s. Run `python3 -I .kit/kit.py ledger route --apply` (no subagent here): its one line is the "
-            "report." % due]
+        return ["- the memory's flow could not be read: %s" % e]
 
 
 def design_gate(cmd):

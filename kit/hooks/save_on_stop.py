@@ -216,37 +216,25 @@ def memory_sweep(root, data):
         "\n... %d more" % more if more > 0 else "")
 
 
-def memory_cluster(root, data):
-    """EM3 layer 1: at each stop, with no model call, the ledger's new entries are filed under their themes and counted
-    for the routing (`ledger.cluster`, its log in the memory's routing.jsonl, which rides with the session's own
-    commit). Silent; a broken clustering is said in one line, never blocks the stop."""
-    if os.environ.get("KIT_MEMORY_CLUSTER") == "0":
+def unquoted_decision(root, data):
+    """P4.1b: the end-of-turn reminder: his message reads as a decision or a rule and nothing this turn quotes it (one
+    line, never a block; '' otherwise or when the transcript cannot be read)."""
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    if not tp or not os.path.isfile(tp):
         return ""
     try:
-        led = None
-        for d in (os.path.join(root, ".kit"), os.path.join(root, "kit")):
-            if os.path.isfile(os.path.join(d, "ledger.py")):
-                import importlib.util
-                spec = importlib.util.spec_from_file_location("kit_ledger_cluster", os.path.join(d, "ledger.py"))
-                led = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(led)
-                break
-        md = memory_dir(data)
-        if led is None or not hasattr(led, "cluster") or not os.path.isfile(os.path.join(md, "ledger.md")):
-            return ""
-        led.cluster(md)
-    except Exception as e:                       # said, never hidden, and never blocks the stop
-        return "Memory clustering could not run: %s" % e
-    return ""
-
-
+        import sessions as _ses
+        u = _ses._usage_module(root)
+        return u.unquoted_decision(tp) if u is not None and hasattr(u, "unquoted_decision") else ""
+    except Exception:  # noqa: BLE001 - a reminder never breaks the stop
+        return ""
 
 
 def commit_verdict(data, root):
     """(reason to refuse the stop once this turn or None, a note to show). kit_stop's pass."""
     note = memory_sweep(root, data)
-    mc = memory_cluster(root, data)
-    note = (note + "\n" + mc).strip() if mc else note
+    uq = unquoted_decision(root, data)
+    note = (note + "\n" + uq).strip() if uq else note
     try:
         rc, _ = git2(root, "rev-parse", "--is-inside-work-tree")
         if rc:
@@ -489,8 +477,20 @@ def snapshot(data, root):
 
 # ---------------------------------------------------------------- the event
 
+def mark_stop(data, root):
+    """P4.1b: the Stop hook ran in this session (kitcore.probe.mark_hook; the kit commands check the marks)."""
+    from sessions import kitcore
+    probe = kitcore(root, "probe")
+    sid = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "")
+    try:
+        probe and probe.mark_hook(root, sid, "Stop")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def stop(data, raw, root, claude):
     """-> (block reasons, notes, a hand-over among them?)."""
+    mark_stop(data, root)
     usage_row(root, raw)
     web_save(root)
     notes = [save_wip(root)]

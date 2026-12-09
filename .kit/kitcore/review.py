@@ -155,6 +155,27 @@ def review_sample(bars, seed=None):
     return [b for b in bars if b in picked or b in visual]
 
 
+# P4.1b, the owner's rule (2026-12-08): before saying something is absent, search everywhere and name the places
+# searched; otherwise say "not found in ...". The review flags a claim of absence in a post that names no search.
+ABSENT = __import__("re").compile(r"(?i)\b(never (?:planned|measured|built|done|asked|merged|recorded)|nothing (?:else )?"
+                                  r"(?:checks|tests|covers|holds|records|does)|no (?:step|test|check|post|branch|commit|plan) "
+                                  r"(?:for|holds|has|covers|does|exists)|does(?: not|n't) exist|is(?: not|n't) (?:there|anywhere)|"
+                                  r"absent|no such)\b")
+SEARCHED = __import__("re").compile(r"(?i)\b(searched|kit\.py find|not found in|grep|git log -S|looked in)\b")
+ABSENCE_FIELDS = ("lead", "body", "handoff", "report", "not_checked", "result")
+
+
+def absence_claims(post):
+    """[sentence] of a post's text that says something is absent and names no search (P4.1b)."""
+    import re
+    out = []
+    for f in ABSENCE_FIELDS:
+        for s in re.split(r"(?<=[.!?])\s+|\n+", str((post or {}).get(f) or "")):
+            if ABSENT.search(s) and not SEARCHED.search(s):
+                out.append(" ".join(s.split())[:200])
+    return out
+
+
 def review_brief(post, seed=None):
     """What a step review rechecks, written into its prompt: RV1 reads inputs from `audit` first when present
     (queries, classified hits, tests, manual cases, cross-pillar touches), falling back to legacy `intent`."""
@@ -220,6 +241,11 @@ def review_brief(post, seed=None):
     if asked:
         lines.append("His words that started this step (judge the work against them, not against the post's summary):")
         lines += ['- "%s" (comment %s)' % (str(a.get("quote") or "").strip(), a.get("id")) for a in asked]
+    claims = absence_claims(p)
+    if claims:
+        lines.append("Claims of absence that name no search (the owner's rule: search everywhere first, `kit.py find`, "
+                     "and name the places; else \"not found in ...\"): each is a finding")
+        lines += ["- absence claimed: %s" % c for c in claims[:5]]
     picked = review_sample(p.get("bars"), seed=seed)
     if picked:
         lines.append("Recheck these claims (a random sample: one bar in five, and every [visual] one); rerun, do not reread:")

@@ -111,7 +111,7 @@ class LoopCauses(unittest.TestCase):
     """I3, I6: a loop seen twice is a redo cause handed to a step; CL89's goal holds on the real log, and on it doubled."""
 
     def real(self, times=1):
-        sys.path.insert(0, os.path.join(ROOT, "scripts", "review"))
+        sys.path.insert(0, os.path.join(ROOT, "scripts", "archive"))
         import g2_goal_tests as g2
         rows, designed = [], []
         d = os.path.join(MEM, "redo")

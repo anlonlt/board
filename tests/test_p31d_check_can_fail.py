@@ -81,9 +81,43 @@ class CheckCanFail(T.Stubbed):
     def test_it_runs_only_once_the_suites_pass(self):
         self.branch_test(REAL)
         self.post.update(check=CHECK, breaks="echo nothing > other.txt")
-        with unittest.mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None: "suites: red on x: fix them"):
+        with unittest.mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None: "suites: red on x: fix them"):
             rc, fx, txt = self.fixes()
         self.assertEqual([l[:15] for l in fx], ["  fix: suites: "], txt)
+
+    # P3.9e (the owner, 2026-12-09: "If they test the same thing, they should be cut"): the suites run just before
+    # ran the check's own file green, on the same branch: the check is not run again before breaks.
+    def suites(self, text):
+        def green(p, pid, root, timeout=None, out=None):
+            if out is not None:
+                out.append(text)
+            return ""
+        return unittest.mock.patch.object(D, "suites_green", green)
+
+    def test_P39e_a_check_its_suites_just_ran_green_is_not_run_again(self):
+        self.branch_test(REAL.replace("'fixed'", "'other'"))       # run on its own, it would fail before breaks
+        self.post.update(check=CHECK, breaks=BREAKS)
+        with self.suites("[PASS] test_fix.py (1 tests, 0.1 s)\ntest_fix (test_fix.Fix.test_fix) ... ok\n"):
+            rc, txt = self.done()
+        self.assertEqual(rc, 0, txt)
+        self.assertIn("not run again before breaks", txt)
+        self.assertNotIn("fails before breaks", txt)
+
+    def test_P39e_a_hollow_test_is_still_found_in_the_suites_lines(self):
+        self.branch_test(HOLLOW)
+        self.post.update(check=CHECK, breaks=BREAKS)
+        with self.suites("[PASS] test_fix.py (1 tests, 0.1 s)\ntest_fix (test_fix.Fix.test_fix) ... ok\n"):
+            rc, fx, txt = self.fixes()
+        self.assertEqual(rc, 1, txt)
+        self.assertTrue(any("proves nothing" in l and "test_fix" in l for l in fx), txt)
+
+    def test_P39e_a_check_the_suites_did_not_run_still_runs(self):
+        self.branch_test(REAL.replace("'fixed'", "'other'"))
+        self.post.update(check=CHECK, breaks=BREAKS)
+        with self.suites("[PASS] tests/test_other.py (3 tests, 0.1 s)\n"):
+            rc, fx, txt = self.fixes()
+        self.assertEqual(rc, 1, txt)
+        self.assertTrue(any("fails before breaks" in l for l in fx), txt)
 
 
 if __name__ == "__main__":

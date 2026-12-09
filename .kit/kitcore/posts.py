@@ -58,18 +58,6 @@ def _get_comment(cid, db_path=None):
     return comments.get(cid)
 
 
-def field_text(moment, role="part", train=None):
-    """The fields this moment opens, as text ("" when none)."""
-    led = _memory._load_ledger_mod()
-    if led is None or not hasattr(led, "open_fields"):
-        return ""
-    try:
-        lines = led.field_lines(led.open_fields(_artifact._resolve_memory_dir(), role, moment=moment, kit_root=K("ROOT"), train=train), K("ROOT"))
-    except (OSError, ValueError, KeyError):
-        return ""
-    return "\n".join(lines).strip()
-
-
 def _post_gate():
     for d in (os.path.join(K("ROOT"), ".kit"), os.path.join(K("ROOT"), "kit", "board")):
         p = os.path.join(d, "post_gate.py")
@@ -489,11 +477,12 @@ def start_commit(p, root=None):
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs; a step's check is one suite or less,
 # and a suite is stopped at 600 s
-def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None):
+def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, green=None):
     """(errors, notes) of running a post's `check` and `breaks` in a throwaway copy of the work: `check` must pass,
     then, after `breaks` is applied, it must fail. A `manual: ...` check or breaks is left to the review. CL80: `check`
     runs with KIT_TESTS_VERBOSE=1 (test runners print each test's name); `runs` gets its whole output, before breaks
-    (`before`) and after (`after`), for intent_coverage."""
+    (`before`) and after (`after`), for intent_coverage. `green` (P3.9e): the output of a run that already passed the
+    check's own tests on this same work (done's suites): the check is not run again before breaks."""
     if root is None:
         root = K("ROOT")
     err, notes = [], []
@@ -538,8 +527,12 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None):
             notes.append("check run on %s, not on this checkout" % ref)
         with throwaway_copy(root, ref=ref) as work:
             out = []
-            rc, tail = _run_in(check, work, timeout, verbose, keep=out)
-            runs["before"] = "".join(out)
+            if green is not None:
+                rc, tail, runs["before"] = 0, "", green
+                notes.append("check passed in the suites just run (its files green): not run again before breaks")
+            else:
+                rc, tail = _run_in(check, work, timeout, verbose, keep=out)
+                runs["before"] = "".join(out)
             if rc != 0:
                 err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
                 return err, notes

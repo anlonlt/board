@@ -17,7 +17,7 @@ def case(name, ok, detail=""):
 
 
 def run(script, *a):
-    return subprocess.run([sys.executable, "-I", os.path.join(HERE, script)] + list(a), capture_output=True, text=True).stdout
+    return subprocess.run([sys.executable, "-I", os.path.join(HERE, "archive", script)] + list(a), capture_output=True, text=True).stdout
 
 
 t = tempfile.mkdtemp()

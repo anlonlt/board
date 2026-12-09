@@ -32,9 +32,9 @@ B1_GIT_SUBPROCESS_ALLOWLIST = {
     "scripts/run_all_tests.py",
     "scripts/cleanup_metrics.py",
     "scripts/usage.py",
-    "scripts/measure_limits.py",
+    "scripts/archive/measure_limits.py",
     "scripts/step_timing.py",
-    "scripts/limits_audit.py",
+    "scripts/archive/limits_audit.py",
     "install.py",
 }
 
@@ -187,7 +187,7 @@ class BoundaryLintsTest(unittest.TestCase):
         for pat in (str(ROOT / "kit" / "**" / "*.py"), str(ROOT / "scripts" / "*.py")):
             for p in sorted(glob.glob(pat, recursive=True)):
                 rel = _rel(p)
-                if os.path.basename(p).startswith("test_") or rel in ("kit/kitcore/state.py", "scripts/measure_limits.py"):
+                if os.path.basename(p).startswith("test_") or rel in ("kit/kitcore/state.py", "scripts/archive/measure_limits.py"):
                     continue
                 txt = Path(p).read_text(encoding="utf-8", errors="replace")
                 if "Merge (?:remote-tracking )?branch" in txt:
