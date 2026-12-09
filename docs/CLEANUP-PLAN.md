@@ -1198,9 +1198,8 @@ list gets each deleted file, so consumers lose them on `--update`.
   - Tests: `tests/test_p31d_check_can_fail.py` (7; 6 fail without the change, the seventh guards the order: nothing
     runs while the suites are red). Scoped, each file alone, pass: p31d, p31c, done_checks, boundaries, kit_pieces,
     kit_copies_current, platform_matrix; the files that run `done` or `prove_check`: the same 6 red as before.
-  - **Open point (owner):** a post with no `check` is a note, not a refusal: Appendix B #3 kept only "report filled"
-    of `check_done`, so requiring a check would reverse a recorded decision. Say if a step with no check should be
-    refused.
+  - **Decided (owner, 2026-12-09: "Note it"):** a post with no `check` gets a note at `done`, never a refusal, as
+    Appendix B #3 kept ("report filled" only). The note is the behaviour that ships; nothing changes in code.
 
 #### P3.1e SW1/SW2's reach checks at `done` (audit 2, #6)
 - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: "We need all the misses"). Deleted in `681f55d00`; P3.3c brought back only the map part. A change must reach: the commands index, the
