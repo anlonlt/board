@@ -217,6 +217,8 @@ button:focus-visible, textarea:focus-visible, .card:focus-visible, img:focus-vis
 .dash-row.open .what { display: block; }
 .dash .what .go { margin-left: 8px; color: var(--ember); font-weight: 700; white-space: nowrap; }
 @media (min-width: 960px) { .dash-rows { columns: 2; column-gap: 28px; } .dash-row { break-inside: avoid; } }
+/* P4.1d: the "Waiting for you" card (posts/_waiting), above the dashboard; one line each, a tap opens the post. */
+.wait { border-color: var(--todo); }
 /* Waiting items inside an expanded dashboard row */
 .dash .dwait { margin-top: 6px; width: 100%; columns: 1; }
 .dash .dwait .wait-row .wtext { display: block; white-space: normal; -webkit-line-clamp: unset; }
@@ -955,6 +957,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     <h1>{{PROJECT}} board</h1>
     <span class="row tools"><input type="search" id="q" placeholder="Search posts or a task" aria-label="Search posts"><select id="runner-filter" aria-label="Filter by remote helper" hidden></select><select id="sort" aria-label="Order of the posts"><option value="new">Newest first</option><option value="prio">By priority</option></select><button class="btn small kit-icon-btn" id="sel-toggle" type="button" title="Select posts" aria-label="Select posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></button><button class="btn small kit-icon-btn" id="imp-btn" type="button" title="Import a Markdown or JSON card" aria-label="Import a Markdown or JSON card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></button><input type="file" id="imp-file" accept=".md,.json,text/markdown,application/json" hidden><span id="status" class="status">Connecting to the board...</span><button class="btn ember small icon-msg" id="ask" type="button" title="Write to the Main AI: a question, a correction, anything" aria-label="Ask the Main AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button></span>
   </header>
+  <!-- P4.1d (BD8, his 02:26: "Revert the waiting for you change"): the Waiting card, one sentence per item, a tap opens its post. -->
+  <details class="dash wait" id="waiting" hidden><summary><span>Waiting for you</span><span class="sub" id="wait-sub"></span></summary><div class="wait-rows" id="wait-rows"></div></details>
   <details class="dash" id="dash" hidden><summary><span>Where we are</span><span class="sub" id="dash-sub"></span></summary>
     <div class="dash-rows" id="dash-rows"></div>
     <details class="trains" id="trains" hidden><summary><span>All goals</span><span class="sub" id="trains-sub"></span></summary><label class="tlive"><input type="checkbox" id="trains-live" checked> Only the goals still moving</label><div id="trains-tree"></div></details>
@@ -1606,7 +1610,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     }
     flush();
     closeSecs(1);
-    return html;
+    /* P4.1d: what the owner is asked or offered stands out (.kit-callout), wherever a post or comment says it */
+    return html.replace(/<p>(?=(?:<[^>]+>)*(?:For you|My suggestion|What I would choose|Proposal|What you do)\b)/g, '<p class="kit-callout">');
   }
   window._kitRenderBody = renderBody;
 
@@ -1714,7 +1719,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
   function renderBoard() {
     soon.board = false;
     renderRunnerFilter();
-    renderDash(); renderAsk();
+    renderWaiting(); renderDash(); renderAsk();
     var tabs = $("tabs"), lanes = $("lanes");
     var ae = document.activeElement, fc = ae && ae.closest ? ae.closest(".card") : null, focusId = fc ? fc.dataset.id : "";
     tabs.textContent = ""; lanes.textContent = ""; hidePeek();
@@ -2014,6 +2019,14 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     var t = el("span", "wtext", str(it.text)); t.title = str(it.text); row.appendChild(t);
     if (has) { row.type = "button"; row.appendChild(el("span", "go", "\u203a")); row.addEventListener("click", function (e) { e.stopPropagation(); openPost(pid); }); }
     return row;
+  }
+  /* P4.1d (BD8): the card as before BD7, every item, one sentence each: an item no dashboard row claims shows here too. */
+  function renderWaiting() {
+    var d = state.special._waiting, box = $("waiting"), items = waitItems();
+    box.hidden = !items.length; if (!items.length) return;
+    $("wait-sub").textContent = items.length + (items.length === 1 ? " thing" : " things") + (d && d.updated_at ? " \u00b7 " + when(d.updated_at) : "");
+    var g = $("wait-rows"); g.textContent = "";
+    items.forEach(function (it) { g.appendChild(waitRow(it)); });
   }
   /* BD4. "Trains": posts/_trains {rows: [{part, parent, also, children, post, prompt, session, state, store}], updated_at},
      from scripts/board-trains.py. Each part under its parent; "Only the trains still moving" keeps a tree with a part

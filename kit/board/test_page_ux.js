@@ -58,7 +58,9 @@ const VV = `(() => {
   for (let k = 1; k <= 7; k++) await put('posts', 'clz' + k, { title: 'CLZ' + k + ' an older done step', part: 'CLZ' + k, train: 'cli', column: 'done', status: 'complete', created_at: at(480 - k), done_at: at(470 - k), verdict: 'Done.', body: 'x' });
   await put('posts', 'cl0-past', { title: 'CL0 a step the train moved past', part: 'CL0', train: 'cli', column: 'info', status: 'complete', created_at: at(450), verdict: 'Finished, never moved to Done.', body: 'x' });
   await put('posts', 'cl3-next', { title: 'CL3 the next step', part: 'CL3', parent: 'CL2', train: 'cli', column: 'info', status: 'planned', created_at: at(250), body: 'later' });
-  await put('posts', 'd1-q', { title: 'D1 a question for him', part: 'D1', train: 'demo', column: 'question', created_at: at(200), body: 'Which one?', options: ['A', 'B'] });
+  await put('posts', 'd1-q', { title: 'D1 a question for him', part: 'D1', train: 'demo', column: 'question', created_at: at(200), body: 'Which one?\n\nFor you: pick A or B; **A** keeps the old name.', options: ['A', 'B'] });
+  // P4.1d: an item no dashboard row claims (there is no _dashboard here) is still shown, in the Waiting card
+  await put('posts', '_waiting', { column: 'info', created_at: at(60), updated_at: at(60), items: [{ key: 'name:1', kind: 'choice', post: 'd1-q', text: 'Pick the board name for D1: A keeps the old one, B the one the page uses everywhere since the rename.' }] });
   for (let i = 0; i < 8; i++) await put('comments', 'c' + i, { post_id: 'cl2-open', from: i % 2 ? 'owner' : 'orchestrator', text: LONG.repeat(3), created_at: at(100 - i), delivered: true, read: true });
   await put('comments', 'w1', { post_id: '_orchestrator', from: 'orchestrator', text: 'Welcome. ' + LONG.repeat(4), created_at: at(90) });
   for (let i = 0; i < 6; i++) await put('comments', 'o' + i, { post_id: '_orchestrator', from: i % 2 ? 'owner' : 'orchestrator', text: LONG.repeat(3), discussion: 'w1', created_at: at(80 - i), delivered: true });
@@ -261,6 +263,20 @@ const VV = `(() => {
     check('the document viewer opened on its last, short section shows that heading first (' + dv + ' px from its top)', typeof dv === 'number' && dv >= 0 && dv <= 30, dv);
     check('viewer checks: no page error', p.errs.length === 0, p.errs.slice(0, 3));
     await ctx.close();
+  }
+
+  // P4.1d (BD8, R1, R5): what waits on the owner is on the page again, and what he is asked stands out
+  for (const [W, H, mob] of [[390, 844, true], [1300, 900, false]]) {
+    const p = await open(W, H, mob);
+    const wt = await p.evaluate(() => { const d = document.getElementById('waiting'); if (!d || !d.offsetParent) return null; d.open = true;
+      const r = d.querySelector('.wait-row'), rr = r && r.getBoundingClientRect(), t = r && r.querySelector('.wtext');
+      return { sub: d.querySelector('#wait-sub').textContent, text: t ? t.textContent : '', l: rr && rr.left, r: rr && rr.right, W: document.documentElement.clientWidth, cut: !!t && t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).webkitLineClamp === 'none' }; });
+    check(W + ' px: the Waiting card shows an item no row claims, on screen (P4.1d)', !!wt && /^1 thing/.test(wt.sub) && /board name for D1/.test(wt.text) && wt.l >= 0 && wt.r <= wt.W + 1 && !wt.cut, wt);
+    await p.evaluate(() => { const r = document.querySelector('#waiting .wait-row'); if (r) r.click(); }); await settle(p);
+    const co = await p.evaluate(() => { const c = document.querySelector('#p-body .kit-callout'); if (!c) return null; const r = c.getBoundingClientRect(); return { t: c.textContent, l: r.left, r: r.right, W: document.documentElement.clientWidth }; });
+    check(W + ' px: a tap on the item opens its post, whose "For you:" paragraph is highlighted (P4.1d)', !!co && /^For you: pick A or B/.test(co.t) && co.l >= 0 && co.r <= co.W + 1, co);
+    check(W + ' px, Waiting card: no page error', p.errs.length === 0, p.errs.slice(0, 3));
+    await p.context().close();
   }
 
   {
