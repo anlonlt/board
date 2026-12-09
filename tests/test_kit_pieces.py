@@ -34,8 +34,10 @@ class Pieces(unittest.TestCase):
     def test_sizes(self):
         with open(os.path.join(ROOT, "scripts", "kit.py"), encoding="utf-8") as fh:
             self.assertLessEqual(sum(1 for _ in fh), 200)
-        for m in kit.FROM_PIECES.values():
-            p = os.path.join(ROOT, "kit", "kitcore", "%s.py" % m)
+        # B8: every kitcore module, not only the former pieces (landing.py grew to 940 unseen, Antigravity's P4 check)
+        mods = glob.glob(os.path.join(ROOT, "kit", "kitcore", "*.py"))
+        self.assertTrue(set(os.path.join(ROOT, "kit", "kitcore", "%s.py" % m) for m in kit.FROM_PIECES.values()) <= set(mods))
+        for p in mods:
             with open(p, encoding="utf-8") as fh:
                 self.assertLessEqual(sum(1 for _ in fh), 900, p)
 

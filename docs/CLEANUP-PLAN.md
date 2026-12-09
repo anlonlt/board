@@ -2588,6 +2588,25 @@ distillation that never ran by itself.
     orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
     templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
 
+- **Antigravity's verification, 2026-12-09 (`agy` + `cli`, at `e918337fa`): 5 regressions, fixed (Claude Code,
+  `cli`, branch `fix/agy-p4-regressions` off `claude/cleanup-plan-p3-9-h253t7`).** Every other "to verify by
+  Antigravity" row passed there (its table: P0.7, P3.1a-h, P3.2/b/d, P3.3b-d, P3.4-e, P3.6, P3.9a-e, P4.0-P4.4, P4.1d
+  in real Chromium, P4.3 on a scratch Harmonize).
+  1. **P3.8 broken by P4.1b:** `scripts/trials.py` read `stage_gate.RESUME` at import, gone with P4.1b's PostToolUse
+     stamp; `test_p38_trials` could not import. Fix: trials keeps its own `RESUME` regex (same pattern).
+  2. **P3.2c vs P4.1b:** `kit.py resume` stamps the fresh read (`common.stamp_read`, `.kit/run/brief/last`), which
+     `ReadOnly.test_every_resume_form_writes_nothing` refused. Decided (P4.1b names `resume` among the reads an
+     orchestrator's reply needs; without it `reply` refuses after a resume): the stamp stays, the one write allowed.
+     The test now leaves only that file out of its comparison and asserts each resume form stamps it.
+  3. **P3.1g's test, red on `agy`:** `Guides.test_I6` patched `board_git._platform`, but `guide("done")` reads
+     `platform.rule`, which calls `platform.detect` itself: on `agy` (`long_calls` foreground) it failed. Fix: the test
+     pins `detect` too.
+  4. **P4.1b `kit.py find`:** `TRANSCRIPTS` named `~/.gemini/antigravity/brain` only; the CLI's is
+     `~/.gemini/antigravity-cli/brain` (as `save_on_stop`, `usage.py`, `task_sync` read it). Both are searched now.
+  5. **B8 cap:** `kitcore/landing.py` was 940 lines; `test_kit_pieces::test_sizes` only held the former pieces. Fix:
+     CL81's `carried`, `carried_text`, `_step_tip`, `_first_parents` move to `kitcore/_carried.py` (88 lines; landing's
+     helpers read as `L.x` at call time, landing re-exports the four, as `_save` does); landing 860. `test_sizes` now
+     holds every `kitcore/*.py` to 900.
 - **Phase 4 closed, 2026-12-09, session 2 (Claude Code):** every Phase 4 row reads done (to verify by Antigravity);
   everything is pushed. The last checks ran after P4.4's commit: `test_arena_out_of_box` passes (`inbox` stamps the
   read); `test_post_gate`'s orchestrator reply now reads the inbox first and passes, its one other failure

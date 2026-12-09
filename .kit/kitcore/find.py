@@ -17,7 +17,7 @@ from kitcore.landing import K
 MIRROR = "board-mirror"
 USAGE = "kit-usage"
 LIMIT = 8                                    # lines kept per place (the rest are counted)
-TRANSCRIPTS = ("~/.claude/projects", "~/.gemini/antigravity/brain")
+TRANSCRIPTS = ("~/.claude/projects", "~/.gemini/antigravity-cli/brain", "~/.gemini/antigravity/brain")
 
 
 def _git(root, *args):

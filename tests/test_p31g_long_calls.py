@@ -129,7 +129,9 @@ class Guides(unittest.TestCase):
             if want:
                 self.assertIn("kit.py land", launch)
                 self.assertIn("run_all_tests.py", launch)
-        with mock.patch.object(board_git, "_platform", lambda p=None: "web"):
+        # guide("done") reads platform.rule, which calls platform.detect itself: pin both, or agy's row decides it
+        with mock.patch.object(board_git, "_platform", lambda p=None: "web"), \
+                mock.patch.object(board_git._platform_mod, "detect", lambda p=None: p or "web"):
             done = guide_mod.guide("done")
         self.assertIn("run_in_background: true", done)
         self.assertIn("kit.py done", done)

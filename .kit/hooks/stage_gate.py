@@ -40,6 +40,9 @@ ALWAYS = (".kit/run/", "docs/prompts/")              # the audit lives in .kit/r
 UNKNOWN = "?"                                       # a write whose target the command does not name (git apply, patch)
 AUDIT_SAVE = re.compile(r"\bkit\.py\"?\s+audit\s+(\S+)[^\n;&|]*--save\b")
 AUDIT_SAVED = "audit: on post "
+# P3.8: trials.py reads the part's steps from here (one source); the gate itself no longer stamps on it (P4.1b:
+# `kit.py resume`/`start` stamp their own read, common.stamp_read)
+RESUME = re.compile(r"\bkit\.py\b[^\n;&|]*\b(?:resume|start)\b")
 
 
 def run_dir(root):

@@ -1,7 +1,8 @@
 diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
+index 6671606e8..f0e6173a8 100644
 --- a/kit/hooks/stage_gate.py
 +++ b/kit/hooks/stage_gate.py
-@@ -550,12 +550,11 @@
+@@ -571,10 +571,10 @@ def main():
          return 0
      if ev == "PreToolUse":
          msg, _ = decide(data, root)
@@ -11,9 +12,16 @@ diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
 -                print(msg, file=sys.stderr)
 -                return 2
 +                _context("PreToolUse", msg)
-             return 0
++                return 0
+             jit = memory_note(data, root)
+             if jit:
+                 _context(ev, jit)
+@@ -582,7 +582,7 @@ def main():
+         jit = "" if msg else memory_note(data, root)
+         if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
+             queue(root, data, jit)
 -        print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
 +        print(json.dumps({"decision": "allow", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))
          return 0
      if ev in ("UserPromptSubmit", "PreInvocation"):
-         msg = prompt(data, root)
+         mark(data, root, "UserPromptSubmit")
