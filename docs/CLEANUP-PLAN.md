@@ -240,7 +240,11 @@ Kind: move | change
 | P3.6 | `.kit/` self-copy check | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P3.7 | Glossary rename: UI labels + CLI aliases (no wire-key change) | Antigravity | Claude Code | yes | done, verified on web (2026-12-08) |
 | P3.8 | ST1's trial harness restored as `scripts/trials.py` (audit 2, #17) | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
-| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | todo |
+| P3.9 | Simplicity review of everything added since audit 2 (keep, simplify or retire, measured) | a fresh session | the owner | no | done (to read by the owner: `docs/cleanup/simplicity-review.md`; 2 open points) |
+| P3.9a | `stamps`: "built into PX" proved by the plan (PX done), never by the old branch's function names (`ow1`) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9b | `stamps`: "PX + PY" needs each done; a true stamp, or a branch with no own work, cached per tip (`follow_facts` 3.7 s → 0.7 s) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9c | BG1's line in every orchestrator resume: 366 → 171 B (the refusal unchanged) | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| P3.9d | `carte flow`'s line in every part prompt: 191 → 117 B | Claude Code | Antigravity | no | done (to verify by Antigravity) |
 | P4.0 | Fix kinds and found work recorded again (M10, `found_work`), before P4.1 | Claude Code | Antigravity | no | todo |
 | P4.1 | Ledger slimmed and kept; automatic flow failures → entries → checks (`memory.py`, `distil.py`) | Claude Code | owner + Antigravity | yes | todo |
 | P4.1b | Past chats searchable everywhere: chat log from `usage.py`, `kit.py find`, the search-before-absence rule, the end-of-turn reminder, usage read across sessions | Claude Code | Antigravity on `cli` and `agy`; a second Claude Code session on `web` | yes (after P4.1) | todo |
@@ -2208,6 +2212,25 @@ to the moment it is about; `resume` then only reads, whatever its form (`resume`
     them to the simpler behaviour; a test is never skipped or deleted to get green.
   - Recorded in `docs/cleanup/simplicity-review.md`: one row per item (cost measured, what it protects, decision,
     commit). The table below gets a row per change; Phase 4 starts after the owner has read the review.
+- **Delivered (2026-12-09, Claude Code):** `docs/cleanup/simplicity-review.md`, measured on a full clone (336 posts).
+  Nothing retired; four simplifications, one commit each:
+  - **P3.9a** (`2e6dcab9d`): `stamps.check` proves "built into PX" with `built_done`: PX's post is complete or on the
+    trunk, or its row in the trunk's plan table (`plan_status`, `PLAN_FILES`) reads done. The function-name census
+    (`functions`, `_defined`) is retired; it also ran on every landed stamp. `follow_facts` passes the board.
+  - **P3.9b** (`58b034bb0`): "built into P4.1 + P5.2" is proved when each is, and the message names the first one not
+    done. A stamp found true, or a branch with no work of its own, is kept in BT2's cache (`stamps-ok-2.json`), keyed
+    by post, stamp and branch tip, so the branch is not read again until it moves. `follow_facts` on the real board:
+    3.7 s → 0.7 s warm. It now finds 3 unproved notes (`cl86`, `fb1`, `m18`: their PX is todo); `m2`'s note stands.
+  - **P3.9c** (`94e091437`): `BACKGROUND_FORM`, printed in every orchestrator resume and `guide done`: 366 → 171 B.
+  - **P3.9d** (`f70fb993b`): the `carte flow` line in every part prompt: 191 → 117 B.
+  - Tests: `tests/test_p31f_stamps.py` 22 (6 rewritten or new for P3.9a and 4 for P3.9b, each failing on the old code;
+    the 12 landed-stamp tests unchanged). Scoped, pass: p31f, bt1, bt2, kit_copies, boundaries, ra1, state_truth,
+    kit_pieces, p31g, guide, resume_brief, cl28, lr1, templates, p33d, cl32, welcome.
+  - Kept, with the cost measured: P3.1c, P3.1d, P3.1e, P3.1h, P3.2d, P3.3b, P3.3d's command, P3.8, P0.7, `33eb9840c`,
+    the red-test fixes. The todo restorations are decided in the review's second table; P0.6's #28 scan, P2.3b,
+    P4.1c and P5.1b are to be built in the simpler form it names.
+  - Open for the owner: the step's check runs more than once at `done` and `land` when it is itself a suite (P3.1d,
+    P3.1h); `facts` will correct `cl86`, `fb1` and `m18` on its next full-clone run.
 
 ### Phase 4: memory, scripts, consumers
 
