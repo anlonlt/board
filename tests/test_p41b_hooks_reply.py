@@ -108,6 +108,11 @@ class FreshRead(unittest.TestCase):
         r = self.cli("reply", "x", "--text", "hi", "--from", "orchestrator")
         self.assertNotIn("fresh read", r.stderr)          # past the check: the board (not running) is what fails now
 
+    def test_an_inbox_that_could_not_be_read_stamps_nothing(self):
+        # (a read inbox stamps it: tests/test_arena_out_of_box.py replies as the orchestrator right after `inbox`)
+        self.cli("inbox")
+        self.assertFalse(os.path.isfile(os.path.join(self.run_dir, "brief", "last")))
+
     def test_a_part_reply_is_not_checked(self):
         r = self.cli("reply", "x", "--text", "hi", "--from", "CL30")
         self.assertNotIn("fresh read", r.stderr)

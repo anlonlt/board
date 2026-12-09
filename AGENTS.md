@@ -12,3 +12,14 @@ When making any change to `kit/`, `scripts/`, `install.py`, or `tests/` in this 
    ```
    Confirm `0 failed` across the suites that ran (they include, when touched: `tests/`, `kit/board/test_board_local.py`, `kit/board/test_strings.py`, `kit/board/test_kit_cards.py`, `test_install.py`, `test_install_bd11.py`, `kit/board/test_page_layout.js`: no text runs off screen or is cut, at a phone and a desktop width; `kit/board/test_page_speed.js`: a deep thread opens without freezing; `kit/board/test_page_ux.js`: the CL27 phone checks: tap highlight, header rows, composer and keyboard, full sheets, Trains as task lists).
 2. Never overwrite a non-empty `_dashboard` with empty or placeholder rows (`kit/board/kit_cards.py` enforces this safety guard unless `--force` is passed).
+3. **Where code goes (the `kitcore` layout, P4.4).** `scripts/kit.py` is a thin shell: its commands are parsed in
+   `kit/kitcore/cli.py`, dispatched in `kit/kitcore/cli_main.py`, and live in the `kit/kitcore/` modules (installed as
+   `.kit/kitcore/`; `docs/KIT-SCRIPTS.md` groups them). The five hooks are `kit/hooks/{guard,stage_gate,save_on_stop,
+   observe,task_sync}.py`, wired only through `kit/hook.py`'s TABLE. One-off audits go to `scripts/archive/`. Before
+   writing a command, `python3 -I .kit/kit.py commands <word>`: reuse, never rebuild. After a change under `kit/`,
+   `python3 -I install.py . --update` keeps `.kit/` equal to it (`tests/test_kit_copies_current.py`).
+4. **The lints (`tests/test_boundaries.py`, `tests/test_p34d_followups.py`)** refuse: B1, a `git` subprocess outside
+   `kitcore/common.py` and the allowlist; B2, platform sniffing (`CLAUDE_CODE_REMOTE`, `AGY_PID`, ...) or a comparison
+   with a platform's name outside `kitcore/platform.py` (ask for a capability instead); B3, a status read outside
+   `kitcore/state.py` and `board_store.py`; B4, board I/O tokens (`ArtifactData`, `repos/`, `127.0.0.1:8765`) outside
+   `kitcore/board_store.py` and the allowlist; B5, a literal collection in an `ArtifactData` example.
