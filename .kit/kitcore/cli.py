@@ -143,7 +143,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--enforced", action="store_true", help="list: also the lessons a check enforces, which resume and a plain "
                    "list count in one line instead of printing (EM6)")
     s.add_argument("--db", default=None)
-    s = sp.add_parser("lesson", help="add a lesson to the memory, tagged with its roles")
+    s = sp.add_parser("lesson", help="add a lesson to the memory's ledger (a row of kind lesson), tagged with its roles")
     s.add_argument("action", choices=["add"]); s.add_argument("id"); s.add_argument("--roles", required=True)
     s.add_argument("--title", required=True); s.add_argument("--text", required=True)
     s.add_argument("--files", default=""); s.add_argument("--from", dest="frm", default="")
