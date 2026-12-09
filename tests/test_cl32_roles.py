@@ -154,7 +154,8 @@ class Lessons(unittest.TestCase):
         (self.root / "install.py").write_text("")
         (self.root / "kit" / "hooks").mkdir()
         self.assertEqual(self.ids(kit._resume_delta.lessons_for("orchestrator")), ["K1", "K9"])          # the kit's own repo
-        shipped = {x["id"]: x["where"] for x in kit._resume_delta.parse_lessons((Path(__file__).resolve().parents[1] / "kit" / "lessons.md").read_text())}
+        led = kit._memory._load_ledger_mod()
+        shipped = {e["id"]: e["where"] for e in led.parse_ledger((Path(__file__).resolve().parents[1] / "kit" / "ledger.md").read_text())}
         self.assertEqual({k for k, v in shipped.items() if v == "attached"}, {"K1", "K2", "K6", "K8"})
 
     def test_resume_names_refused_lessons_once_a_doc(self):

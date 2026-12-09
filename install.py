@@ -15,7 +15,7 @@ Copies, renders and merges; never deletes, never replaces what it did not write:
   .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md
                       (--runtime local, the default: the same hooks for the Claude Code CLI, merged into settings.json)
   .kit/claude-cli/    the orchestrator / consultant / guide for a Claude Code CLI session (--runtime local)
-  .board/memory/      lessons/, state/ (the orchestrator's timers) (or .story/ if already present)
+  .board/memory/      ledger.md (lessons included), state/ (the orchestrator's timers) (or .story/ if already present)
 """
 import argparse
 import hashlib
@@ -1638,7 +1638,8 @@ def main(argv=None):
             for _kf in sorted(os.listdir(_kc_dir)):
                 if _kf.endswith(".py"):
                     ins.put(".kit/kitcore/" + _kf, rd("kit", "kitcore", _kf))
-        ins.put(".kit/lessons.md", rd("kit", "lessons.md"))     # CL32: the kit's lessons, tagged with their roles
+        ins.put(".kit/ledger.md", rd("kit", "ledger.md"))       # CL32: the kit's lessons, tagged with their roles: its ledger layer
+        ins.put(".kit/lessons.md", rd("kit", "lessons.md"))     # now a pointer to it: an old copy's lessons are not read twice
         ins.put(".kit/board_server.py", rd("kit", "board", "board_server.py"))   # also the Artifact mode's local copy
         ins.put(".kit/shim.js", rd("kit", "board", "shim.js"))
         ins.put(".kit/board_cli.py", rd("kit", "board", "board_cli.py"))
@@ -1715,9 +1716,10 @@ def main(argv=None):
                 for f in ("orchestrator", "ORCHESTRATOR", "consultant", "clerk", "part", "takeover"):
                     ins.put(".kit/claude-cli/%s.md" % f, render_template(f + ".md", c, "cli"))
     mdir = c["kit"].get("memory_dir") or ".board/memory"
-    # CL28: memory holds only what no post holds (lessons; state/ for the orchestrator's timers); what waits on the
-    # owner is a question post and a defect an issue post, so no awaits.md nor issues/ is made any more
-    for d in ("state", "lessons"):
+    # CL28: memory holds only what no post holds (the ledger, its lessons included; state/ for the orchestrator's timers);
+    # what waits on the owner is a question post and a defect an issue post, so no awaits.md nor issues/ is made any more.
+    # No lessons/ either: a lesson is a ledger row (`kit.py lesson add`); a project's old lessons/*.md is still read.
+    for d in ("state",):
         if not os.path.isdir(os.path.join(t, mdir, d)):
             ins.put("%s/%s/.gitkeep" % (mdir, d), "")
     gi = os.path.join(t, ".gitignore")

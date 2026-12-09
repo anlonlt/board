@@ -38,8 +38,11 @@ def _memory_review_days():
         return MEMORY_REVIEW_DAYS
 
 
+_HEAD = re.compile(r"^##\s+([A-Za-z0-9][\w.-]*)(?:\s*:|\s+\()")      # a lesson's heading, old format or a ledger row
+
+
 def _lesson_file(lid):
-    """(path, lines, start, end) of the file holding lesson `lid`'s section, or None."""
+    """(path, lines, start, end) of the file holding lesson `lid`'s section (a ledger file or an old lesson file), or None."""
     for p in _resume_delta._kit_lessons_paths():
         try:
             with open(p, encoding="utf-8") as fh:
@@ -47,11 +50,15 @@ def _lesson_file(lid):
         except OSError:
             continue
         for i, line in enumerate(lines):
-            m = _resume_delta.LESSON_HEAD.match(line)
+            m = _HEAD.match(line)
             if m and m.group(1) == lid:
-                j = next((k for k in range(i + 1, len(lines)) if _resume_delta.LESSON_HEAD.match(lines[k])), len(lines))
+                j = next((k for k in range(i + 1, len(lines)) if _HEAD.match(lines[k])), len(lines))
                 return p, lines, i, j
     return None
+
+
+def _is_ledger_file(path):
+    return os.path.basename(path) == "ledger.md"
 
 
 def _write_lines(path, lines):
@@ -65,6 +72,18 @@ def _set_lesson_key(lid, key, value):
     if not hit:
         return False
     p, lines, i, j = hit
+    if _is_ledger_file(p):                                           # a ledger row: every line is `key: value` (or `  |`)
+        key = {"confirmed": "confirmed_at", "check": "enforced_by", "from": "source"}.get(key, key)
+        k = next((n for n in range(i + 1, j) if lines[n].lower().startswith(key + ":")), None)
+        if k is not None:
+            lines[k] = "%s: %s" % (key, value)
+        else:
+            end = j
+            while end > i + 1 and not lines[end - 1].strip():
+                end -= 1
+            lines.insert(end, "%s: %s" % (key, value))
+        _write_lines(p, lines)
+        return True
     k = i + 1
     while k < j and re.match(r"^(roles|files|from|where|replaces|replaced_by|confirmed)\s*:", lines[k].strip(), re.I):
         if lines[k].strip().lower().startswith(key + ":"):
@@ -79,7 +98,7 @@ def _set_lesson_key(lid, key, value):
 
 def memory_replace(winner, loser):
     """`winner` stays, `loser` leaves the memory for the archive with `replaced_by: winner` (a lesson or a ledger entry
-    either side). A lesson leaves its file (the installed .kit/lessons.md keeps its text but `all_lessons` skips it)."""
+    either side). A lesson leaves its file (the installed .kit/ledger.md keeps its row but `all_lessons` skips it)."""
     if not winner or not loser or winner == loser:
         return {"error": "replace needs two different ids: the one that wins, then the one that goes"}
     led, mdir = _load_ledger_mod(), _artifact._resolve_memory_dir()
@@ -101,23 +120,30 @@ def memory_replace(winner, loser):
         section = [l for l in lines[i:j]]
         while section and not section[-1].strip():
             section.pop()
-        section.insert(1, "replaced_by: %s" % winner)
-        installed = os.path.normpath(p) == os.path.normpath(os.path.join(K("ROOT"), ".kit", "lessons.md")) and not _doctor._is_kit_source_repo(K("ROOT"))
+        installed = os.path.normpath(p) in [os.path.normpath(os.path.join(K("ROOT"), ".kit", f)) for f in ("lessons.md", "ledger.md")] \
+            and not _doctor._is_kit_source_repo(K("ROOT"))
         rest = lines[:i] + lines[j:]
-        if not installed and not any(l.strip() for l in rest) and \
+        if not installed and not any(l.strip() for l in rest) and not _is_ledger_file(p) and \
                 os.path.realpath(p).startswith(os.path.realpath(_artifact._resolve_memory_dir()) + os.sep):
             os.remove(p)                                             # a memory file that held only it
         elif not installed:                                          # the kit's update would put it back: the archive hides it
             _write_lines(p, rest)
+        if _is_ledger_file(p):                                       # a row of the kit's ledger layer: to the ledger's archive
+            row = led.parse_ledger("\n".join(section), source=p)[0]
+            row.pop("_file", None)
+            led._archive_add(_artifact._resolve_memory_dir(), [dict(row, status="replaced", replaced_by=winner)])
+            section = None
         arch = _resume_delta._lessons_archive()
         os.makedirs(os.path.dirname(arch), exist_ok=True)
-        old = open(arch, encoding="utf-8").read().rstrip("\n") if os.path.isfile(arch) else \
-            "# Lessons archive (replaced, each with its successor)"
-        with open(arch, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(old + "\n\n" + "\n".join(section) + "\n")
+        if section is not None:
+            section.insert(1, "replaced_by: %s" % winner)
+            old = open(arch, encoding="utf-8").read().rstrip("\n") if os.path.isfile(arch) else \
+                "# Lessons archive (replaced, each with its successor)"
+            with open(arch, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(old + "\n\n" + "\n".join(section) + "\n")
     else:
         return {"error": "%s: no live lesson or ledger entry has that id" % loser}
-    if winner in lessons:
+    if winner in lessons and winner not in ledger_ids:
         _set_lesson_key(winner, "replaces", loser)
     else:
         entries = led.load_entries(mdir)
@@ -148,7 +174,7 @@ def memory_items():
     `confirmed` is its `confirmed:` date, else the date its `from:` names, else the day git last touched its heading."""
     out, blames = [], {}
     for x in _resume_delta.all_lessons():
-        when = x.get("confirmed") or (x["from"] if re.search(r"\d{4}-\d{2}-\d{2}", x.get("from") or "") else "")
+        when = x.get("confirmed") or (x["from"] if re.search(r"\d{4}-\d{2}-\d{2}", x.get("from") or "") else "") or x.get("created_at") or ""
         if not when:
             p = os.path.join(K("ROOT"), x["source"])
             if p not in blames:
@@ -213,10 +239,11 @@ def memory_stale(days=None):
 def memory_keep(eid):
     """`eid` still holds: a lesson gets `confirmed: <today>`, a ledger row `confirmed_at`."""
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    if any(x["id"] == eid for x in _resume_delta.all_lessons()):
+    led = _load_ledger_mod()
+    own = {e["id"] for e in led.load_entries(_artifact._resolve_memory_dir())} if led else set()
+    if eid not in own and any(x["id"] == eid for x in _resume_delta.all_lessons()):
         return {"ok": True, "entry": eid, "confirmed": today} if _set_lesson_key(eid, "confirmed", today) else \
             {"error": "%s: its file was not found" % eid}
-    led = _load_ledger_mod()
     return led.keep(_artifact._resolve_memory_dir(), eid) if led else {"error": "ledger.py not found"}
 
 
