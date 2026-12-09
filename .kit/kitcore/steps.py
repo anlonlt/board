@@ -667,10 +667,11 @@ def jit_lines():
     owner, 2026-12-04: orchestrator 3 relaunched CN1 and GT1 and started a review twice from post fields it never
     checked)."""
     return ["", "## Look it up just in time (resume is the overview; before you answer or act, read what it needs)",
-            "- Before you answer the owner: `python3 -I .kit/kit.py search <his words>` (posts and comments), then the "
+            "- Before you answer the owner: `python3 -I .kit/kit.py find <his words>` (the board and its history, git, "
+            "the chat logs), then the "
             "train of what he asks about: `python3 -I .kit/kit.py train <train> --zoom <part>`.",
             "- Before you launch, relaunch or review a step: check its post against git, `git fetch origin && git log "
-            "--oneline %s --grep <PART>` (landed already?) and `kit.py search <PART> review` (a review started "
+            "--oneline %s --grep <PART>` (landed already?) and `kit.py find <PART> review` (a review started "
             "already?): never start again what git or the board shows started." % _launch._trunk_ref()]
 
 

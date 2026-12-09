@@ -216,9 +216,25 @@ def memory_sweep(root, data):
         "\n... %d more" % more if more > 0 else "")
 
 
+def unquoted_decision(root, data):
+    """P4.1b: the end-of-turn reminder: his message reads as a decision or a rule and nothing this turn quotes it (one
+    line, never a block; '' otherwise or when the transcript cannot be read)."""
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    if not tp or not os.path.isfile(tp):
+        return ""
+    try:
+        import sessions as _ses
+        u = _ses._usage_module(root)
+        return u.unquoted_decision(tp) if u is not None and hasattr(u, "unquoted_decision") else ""
+    except Exception:  # noqa: BLE001 - a reminder never breaks the stop
+        return ""
+
+
 def commit_verdict(data, root):
     """(reason to refuse the stop once this turn or None, a note to show). kit_stop's pass."""
     note = memory_sweep(root, data)
+    uq = unquoted_decision(root, data)
+    note = (note + "\n" + uq).strip() if uq else note
     try:
         rc, _ = git2(root, "rev-parse", "--is-inside-work-tree")
         if rc:

@@ -1033,7 +1033,7 @@ def push(root, rows=None, remote="origin", tries=4):
     """Upsert the rows into the ledger branch with plumbing (a temporary index: the working tree, HEAD and the
     real index are never touched), then push it, never forced; on a race, fetch and redo."""
     rows = local_rows(root) if rows is None else rows
-    if not rows:
+    if not rows and not local_chats(root):
         return "nothing to push"
     for attempt in range(tries):
         git(root, "fetch", "-q", remote, "+refs/heads/%s:refs/remotes/%s/%s" % (BRANCH, remote, BRANCH))
@@ -1041,7 +1041,19 @@ def push(root, rows=None, remote="origin", tries=4):
         parent = parent if rc == 0 else ""
         old = ledger_rows(root, "refs/remotes/%s/%s" % (remote, BRANCH)) if parent else []
         merged = merge_rows(old, rows)
-        if parent and sorted(json.dumps(r, sort_keys=True) for r in merged) == sorted(
+        chats = {}
+        for f in local_chats(root):
+            rc_b, blob = git(root, "hash-object", "-w", f)
+            if rc_b == 0:
+                chats["%s/%s" % (CHATS, os.path.basename(f))] = blob
+        have = {}
+        if parent:
+            _, lst = git(root, "ls-tree", "-r", parent, "--", CHATS + "/")
+            for l in lst.splitlines():
+                meta, _, name = l.partition("\t")
+                have[name] = meta.split()[-1] if meta else ""
+        new_chats = {k: v for k, v in chats.items() if have.get(k) != v}
+        if parent and not new_chats and sorted(json.dumps(r, sort_keys=True) for r in merged) == sorted(
                 json.dumps(r, sort_keys=True) for r in old):
             return "up to date"
         by_day = {}
@@ -1059,6 +1071,8 @@ def push(root, rows=None, remote="origin", tries=4):
                 if rc:
                     return "hash-object failed"
                 git(root, "update-index", "--add", "--cacheinfo", "100644,%s,usage/%s.jsonl" % (blob, day), env=env)
+            for name, blob in sorted(dict(have, **chats).items()):
+                git(root, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, name), env=env)
             rc, tree = git(root, "write-tree", env=env)
         finally:
             if os.path.exists(idx):
@@ -1494,6 +1508,164 @@ def render(res, label_b, label_a):
 
 # ---------------------------------------------------------------- the hook
 
+# ---------------------------------------------------------------- P4.1b: the chat log
+# The conversation, kept where a later session can search it (`kit.py find`): the owner's messages and the assistant's
+# text to him, verbatim; tool calls and their results left out (git keeps what they changed); no summary (that needs a
+# model). One file per session, `chats/<date>-<session>.md` on the kit-usage branch (the trunk never carries them),
+# through the same secret shapes that guard a commit.
+CHATS = "chats"
+_SECRET_SHAPES = (r"\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})", r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b",
+                  r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END[^\n]*-----|$)",
+                  r"\bxox[abposr]-[A-Za-z0-9-]{10,}", r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}", r"\bAIza[0-9A-Za-z_-]{35}\b",
+                  r"\b[rs]k_live_[0-9A-Za-z]{20,}", r"\bhf_[A-Za-z0-9]{34,}\b")
+
+
+def _secret_shapes():
+    """kitcore.landing's VALUES when the kit is next to this script (one list), else the copy above."""
+    try:
+        sys.path.insert(0, os.path.join(HERE, "kit") if os.path.isdir(os.path.join(HERE, "kit", "kitcore")) else HERE)
+        from kitcore import landing as _landing
+        return [rx for _, rx in _landing.VALUES]
+    except Exception:  # noqa: BLE001
+        return list(_SECRET_SHAPES)
+
+
+def redact(text):
+    for rx in _secret_shapes():
+        text = re.sub(rx, "[secret removed]", text)
+    return text
+
+
+def chat_turns(path):
+    """[(who, text)] of one transcript: 'owner' for his messages, 'assistant' for its text; nothing else."""
+    out = []
+    try:
+        fh = open(path, encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    with fh:
+        for line in fh:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict):
+                continue
+            t = e.get("type")
+            if t == "USER_INPUT":
+                txt = re.sub(r"</?USER_REQUEST>", "", str(e.get("content") or "")).strip()
+                if txt:
+                    out.append(("owner", txt))
+            elif t == "PLANNER_RESPONSE":
+                txt = str(e.get("content") or e.get("text") or "").strip()
+                if txt:
+                    out.append(("assistant", txt))
+            elif t in ("user", "assistant"):
+                if e.get("isMeta") or e.get("isCompactSummary") or e.get("toolUseResult") is not None or e.get("isSidechain"):
+                    continue
+                c = (e.get("message") or {}).get("content")
+                if t == "user":
+                    if isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c):
+                        continue
+                    txt = _text(c).strip()
+                    if txt and not txt.startswith(NOTICE) and not txt.startswith(RECEIVED):
+                        out.append(("owner", txt))
+                else:
+                    txt = "\n".join(b.get("text") or "" for b in (c if isinstance(c, list) else [])
+                                     if isinstance(b, dict) and b.get("type") == "text").strip()
+                    if isinstance(c, str):
+                        txt = c.strip()
+                    if txt:
+                        out.append(("assistant", txt))
+    return out
+
+
+DECISION = re.compile(r"(?i)\b(always|never|from now on|don'?t|do not|stop (?:doing|asking)|i want|i decide|decided|"
+                      r"the rule|must|no more|every time|make it)\b")
+
+
+def last_turn(path):
+    """(the owner's last message, [what each tool call after it wrote]) of a Claude Code transcript."""
+    owner, writes = "", []
+    try:
+        fh = open(path, encoding="utf-8", errors="replace")
+    except OSError:
+        return owner, writes
+    with fh:
+        for line in fh:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(e, dict) or e.get("isSidechain"):
+                continue
+            c = (e.get("message") or {}).get("content")
+            if e.get("type") == "user" and not e.get("isMeta") and e.get("toolUseResult") is None:
+                if isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c):
+                    continue
+                txt = _text(c).strip()
+                if txt and not txt.startswith(NOTICE) and not txt.startswith(RECEIVED):
+                    owner, writes = txt, []
+            elif e.get("type") == "assistant" and isinstance(c, list):
+                writes += [json.dumps(b.get("input") or {}, ensure_ascii=False) for b in c
+                           if isinstance(b, dict) and b.get("type") == "tool_use"]
+    return owner, writes
+
+
+def unquoted_decision(path):
+    """P4.1b: one line when the owner's message of this turn reads as a decision or a rule and nothing written in the
+    turn (a comment, a ledger entry, a post: any tool call's input) quotes it; '' otherwise."""
+    owner, writes = last_turn(path)
+    if not owner or not DECISION.search(owner):
+        return ""
+    norm = lambda t: re.sub(r"\s+", " ", t.replace("\\n", " ")).strip().lower()   # noqa: E731
+    said = norm(" ".join(writes))
+    parts = [norm(p) for p in re.split(r"[.!?\n]+", owner) if len(norm(p)) >= 15]
+    if any(p in said for p in parts) or (len(norm(owner)) < 15 and norm(owner) in said):
+        return ""
+    return ("The owner's message this turn reads as a decision or a rule (\"%s\") and nothing written this turn quotes "
+            "it: record it with his words (a comment on its post, or `kit.py ledger observe --kind rule --quote ...`)."
+            % _short_quote(owner))
+
+
+def _short_quote(t, n=120):
+    t = " ".join(t.split())
+    return t if len(t) <= n else t[:n - 3] + "..."
+
+
+def chat_markdown(path, session_id="", started=""):
+    turns = chat_turns(path)
+    if not turns:
+        return ""
+    head = "# Chat %s%s\n" % (session_id or os.path.basename(path), (" (%s)" % started) if started else "")
+    body = "".join("\n## %s\n\n%s\n" % ("Owner" if who == "owner" else "Assistant", txt) for who, txt in turns)
+    return redact(head + body)
+
+
+def chat_name(row):
+    day = str(row.get("started") or row.get("ended") or "")[:10] or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    sid = re.sub(r"[^A-Za-z0-9_-]", "", str(row.get("session_id") or "session"))[:60]
+    return "%s-%s.md" % (day, sid)
+
+
+def save_chat(root, tp, row):
+    """The session's chat log into .kit/run/chats/ (the next push carries it to the kit-usage branch)."""
+    md = chat_markdown(tp, row.get("session_id", ""), row.get("started", ""))
+    if not md:
+        return ""
+    d = os.path.join(run_dir(root), CHATS)
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, chat_name(row))
+    with open(p, "w", encoding="utf-8") as fh:
+        fh.write(md)
+    return p
+
+
+def local_chats(root):
+    d = os.path.join(run_dir(root), CHATS)
+    return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".md")) if os.path.isdir(d) else []
+
+
 def hook(stdin_text, root=None):
     """Stop / SessionEnd: record this session's row (silent, never blocks, never prints to the model)."""
     try:
@@ -1510,6 +1682,11 @@ def hook(stdin_text, root=None):
     if conf.get("record", True) is False:
         return None
     row = record(root, tp, conf=conf, session_id=cid)
+    if conf.get("chats", True) is not False:
+        try:
+            save_chat(root, tp, row or {"session_id": cid})
+        except Exception:  # noqa: BLE001 - the chat log never breaks the row
+            pass
     event = str(data.get("hook_event_name") or data.get("hookEventName") or "")
     if push_allowed(root, conf):
         stamp = os.path.join(run_dir(root), ".pushed")

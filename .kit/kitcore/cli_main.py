@@ -354,6 +354,11 @@ def main(argv=None):
             return 0
         print(_doctor.queue_cards(m, runner=a.runner, for_owner=a.for_owner, db_path=a.db, unblocked_only=a.unblocked))
         return 0
+    if a.cmd == "find":                                 # P4.1b: search everywhere before saying it is absent
+        from kitcore import find as _find
+        res = _find.find(a.words)
+        print(_find.find_text(res))
+        return 0 if res["hits"] else 1
     if a.cmd == "search":
         print(_resume_cmd.search_all(a.query, db_path=a.db, limit=a.limit))
         return 0

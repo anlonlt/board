@@ -139,7 +139,39 @@ def brief_lines(md, cfg=None):
     wid = widen_pending(md, led)
     if wid:
         out.append("- Memory: %s" % "; ".join("widen the check for %s (%s came back)" % (w["widen"], w["id"]) for w in wid[:4]))
+    try:
+        out += usage_lines()
+    except Exception:  # noqa: BLE001 - the usage rows are a help, never a failure of the brief
+        pass
     return out
+
+
+def _usage_mod(root):
+    import importlib.util
+    for p in (os.path.join(root, ".kit", "usage.py"), os.path.join(root, "scripts", "usage.py")):
+        if os.path.isfile(p):
+            spec = importlib.util.spec_from_file_location("kit_usage_distil", p)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+    return None
+
+
+def usage_lines(root=None, rows=None, top=3):
+    """P4.1b: usage read across sessions: a run of commands repeated in 3+ sessions wants a kit command (or a ledger
+    entry). One line, from the usage rows (`usage.py show --commands` gives the whole list); [] when none."""
+    root = root or _memory.K("ROOT")
+    u = _usage_mod(root)
+    if u is None:
+        return []
+    rows = u.ledger_rows(root) if rows is None else rows
+    kitish = ("kit", "board_cli", "Artifact", "usage", "end_session", "web_takeover")      # a kit command's run, not grep -> sed
+    seqs = [s for s in u.repeated_sequences(rows, min_sessions=3, top=top * 4) if any(k in x for x in s["seq"] for k in kitish)][:top]
+    if not seqs:
+        return []
+    return ["- Usage: %s; each run repeated in 3+ sessions wants a kit command, or a ledger entry if it is a waste "
+            "(`usage.py show --commands`)" % "; ".join("`%s` in %d sessions" % (" -> ".join(s["seq"]), s["sessions"])
+                                                     for s in seqs)]
 
 
 def widen_pending(md, led=None):

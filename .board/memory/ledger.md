@@ -291,3 +291,10 @@ source: ts1-no-full-suite-ever-run-all-tests-refuses
 because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of 168 suites for any unnamed run (measured by TS1), so the rule is a refusal in the runner, not a text
 replaces: O91
 created_at: 2026-12-05T06:04:49Z
+
+## R20 (rule, active): Before saying something is absent (never, nothing, no step), search everywhere with kit.py find and name the places searched; otherwise say not found in those places. For every session and every subagent report passed on.
+scope: project
+enforced_by: test:tests/test_p41b_find_chats.py::AbsenceFlagged; code:kit/kitcore/review.py#def absence_claims(
+theme: absence unsearched
+source: docs/CLEANUP-PLAN.md P4.1b (owner, 2026-12-08)
+created_at: 2026-12-09T07:18:22Z
