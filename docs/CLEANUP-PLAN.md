@@ -1339,7 +1339,8 @@ list gets each deleted file, so consumers lose them on `--update`.
        (`take_step_branch`) and the orchestrator's runs the leader claim and train autoclose: dropping the line needs
        those moved first, and an orchestrator with no hooks (`generic`, Arena) has nothing to deliver a brief.~~
        Resolved by P3.2b (the owner, 2026-12-08): the three writes moved, `kit.py start` is line 1.
-    2. `ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.
+    2. ~~`ls3` (the brief as a delta since `handover-from.json`) is not built; M5's delta of the whole resume stays.~~
+       Dropped (owner, 2026-12-09: "go ahead"): P3.2c gave the delta to `start`, and the brief is 1,149 bytes under its 3,000.
 
 #### P3.2b `resume` only reads; its three writes move to where they belong
 The owner, 2026-12-08: the brief replaces "run resume" once `resume` writes nothing. Its three writes each belong to
@@ -2362,6 +2363,7 @@ distillation that never ran by itself.
       0 ripe clusters; on ledger + archive (214 entries) it finds 5, all of archived rows: orchestrator-error (43),
       token-waste (25), orchestrator-errors (10), redo (5), part-error (3). A principle can only stand on active rows,
       so nothing was written. `kit/lessons.md` (9 lessons) has no themes. Question: write these 5 as principles?
+      **No** (owner, 2026-12-09: "go ahead"): a principle stands only on active rows, and two of the five are one theme.
     - Session-end clustering was the owner's 2026-12-02 call (EM3: "clustering at every session end"); P4.1 moves it to
       the landing ("nothing is written to git outside landings and the owner's corrections").
     - What the flow names a "ripe cluster" is EM3's theme or keyword grouping; the plan's `kit-distil` sub-agent that
@@ -2562,7 +2564,8 @@ distillation that never ran by itself.
     0 files KEPT, 4 of its own hooks named as shadowing a kit hook (CL61's refusal, as before). WHAT-NOT-TO-BREAK § 5:
     `docs/board/harmonize-board.html` rebuilt, `test_artifact_page.js` and `test_artifact_repos.js` pass on it (no
     errors). Its config had no `kit.wip`, `kit.red` or `kit.artifact`: the migration changed nothing there.
-    **Not done, the owner's call:** republishing its page and pushing Harmonize.
+    **Not done, the owner's call:** republishing its page and pushing Harmonize. **Decided** (owner, 2026-12-09: "go ahead"): done in the order
+    WHAT-NOT-TO-BREAK § 5 sets; see the decisions block under Phase 4's hand-overs.
   - **Tests:** `tests/test_p43_migrate.py` (3, new; fail without `migrate_config`). With the switch deleted:
     `test_sw1`'s wip probe; `test_landing`'s save test now proves an old `"off"` is ignored. Scoped, pass: p43,
     test_landing, sw1, save_on_stop, cl55, test_install (and bd11), kit_copies.
@@ -2588,6 +2591,31 @@ distillation that never ran by itself.
     orchestrator after `inbox` and was refused by P4.1b's check). Scoped, pass: p41b_hooks, m16, cl30, sw1,
     templates_render, intent_first, install_permissions, memory_replace, ts1, p31g.
 
+- **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
+  1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
+     `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
+     `test_artifact_page.js` and `test_artifact_repos.js` pass on the page. **Left, in § 5's order:** after this branch
+     merges into main, rerun `install.py <harmonize> --update` from main, then the page's republish by a Claude Code web
+     session (agent `board-publish`; a local session never touches the Artifact), then merge Harmonize's branch.
+     Found on the way: `~/harmonize` is a sparse checkout (1,044 of 2,827 files off disk), so an install there wrote a
+     hidden `.gitattributes` anew; `install.py` now refuses a sparse checkout (`bbbc3e5d0`, `tests/test_install_sparse.py`).
+  2. **`kit.wip` gone from this repo's config (P4.3): accepted.** Stop pushes `wip/<branch>` backups again (goal 3).
+  3. **P4.1's questions:** `kit.py acted` stays; `lesson`/`lessons` fold into the ledger with aliases (goal 5: one memory
+     store; branch `fold/lessons-into-ledger`); `ledger.py` is not split for its size (R18); no `principles.md` seed.
+  4. **`ls3`: dropped.**
+  5. **R20's quote:** not found in the board, its history, every branch, the plan and docs, the `kit-usage` chat logs
+     (from 2026-12-09), this machine's Claude Code transcripts and Antigravity CLI's prompts (none on 2026-12-08): the
+     words were said in a Claude Code web session before chat logs were kept. R20 stays without a quote unless he says
+     them again.
+  6. **V0's two choices:** § 12's motion; Cmd+K / Esc stay.
+  7. **Limits (R18):** the 200-line `kit.py` and 900-line module caps had no measurement and no owner signal: they no
+     longer fail a run (`77404f4fd`; B8 struck); `cleanup_metrics.py` reports both sizes. The brief's 3,000 bytes stays
+     (`signal:` the owner's answer, `q-resume-s-size-bar`).
+  - **Red on main, fixed:** `test_cu1_one_pass` read a stale `board.db` alone (38 posts; on the mirror's 336 CL89
+    works, 18 of 18 causes with their step): it reads the board as the kit does now (`6ac4675ff`).
+    `test_post_gate`'s inline-launch case patched a `kit` that `K()` no longer read (four other copies loaded first),
+    so its mark went into the real checkout: it pins `K()` now (`279556ee6`). Both pass (10/10, 40/40).
+  - **Already done:** the six retired hooks of P3.6's open point are no longer tracked. **R21's quote:** after the merge.
 - **Antigravity's verification, 2026-12-09 (`agy` + `cli`, at `e918337fa`): 5 regressions, fixed (Claude Code,
   `cli`, branch `fix/agy-p4-regressions` off `claude/cleanup-plan-p3-9-h253t7`).** Every other "to verify by
   Antigravity" row passed there (its table: P0.7, P3.1a-h, P3.2/b/d, P3.3b-d, P3.4-e, P3.6, P3.9a-e, P4.0-P4.4, P4.1d
@@ -2738,6 +2766,8 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
 - **Screens:** Home (with the "Your call" strip and its empty state), the Job sheet/window, the Library with Playbook
   and Blueprint.
 - It uses only the kept pieces above, so it is buildable as drawn.
+- **Decided (owner, 2026-12-09: "go ahead"):** the motion is § 12's own (his words: "you stays stuck, runs blinks, default fades on and off"),
+  not the calmer pulse; the read-only Cmd+K / Esc shortcuts stay (no button, § 2).
 - **Two choices are put to the owner on the mockup:** the motion variant (V-b), and whether the read-only Cmd+K / Esc
   shortcuts stay (S 577-594).
 - Owner comments are kept with their quotes in `docs/design/board-v2.md`.
