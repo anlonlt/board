@@ -123,9 +123,6 @@ def note(data, root):
     hits = lessons(root, mdir, rel_paths, role or "part")
     if ledger is not None:
         hits += ledger.for_files(mdir, rel_paths, kit_root=root, role=role)
-        have = {h["id"] for h in hits}
-        for _, rows in ledger.open_fields(mdir, role or "part", files=rel_paths, kit_root=root):      # the fields these files open
-            hits += [r for r in rows if r["id"] not in have and not have.add(r["id"])]
     if not hits:
         return ""
     sf = _seen_file(root, data)

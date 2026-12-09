@@ -524,7 +524,7 @@ def agent_launch_count(tool_name: str, tool_input: dict) -> int:
     if tool_name not in ("Agent", "Task"):
         return 0
     t = str((tool_input or {}).get("subagent_type") or "").strip().lower()
-    return 0 if t in ("kit-cards", "kit-route", "statusline-setup", "claude-code-guide") else 1
+    return 0 if t in ("kit-cards", "statusline-setup", "claude-code-guide") else 1
 
 
 def subagent_launch_count(tool_name: str, args: dict) -> int:
@@ -533,7 +533,7 @@ def subagent_launch_count(tool_name: str, args: dict) -> int:
         return 0
     tname = str(args.get("TypeName") or "").strip().lower()
     role = str(args.get("Role") or "").strip().lower()
-    if tname in ("kit-cards", "kit-route") or "board cards" in role or "board clerk" in role:
+    if tname == "kit-cards" or "board cards" in role or "board clerk" in role:
         return 0
     return 1
 

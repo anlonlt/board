@@ -4,7 +4,6 @@ import json
 import os
 import re
 import sys
-import time
 from datetime import datetime, timedelta, timezone
 from kitcore import board_store as _board_store
 from kitcore import common as _common
@@ -680,84 +679,6 @@ def plan_design(theme, post="", train="", db_path=None, check="", breaks="", now
     if res.get("ok"):
         res["state"] = "enforced" if proof else "pending: not handled until its check is recorded; %d h after, a stalled or complete step with no check reopens it" % led.DESIGN_GRACE_H
     return res
-
-
-def route_steps(db_path=None, posts=None):
-    """EM3: the board's steps as the routing reads them: {post: {complete, active_at, branch, title, task, part}}."""
-    posts = _steps._all_posts(db_path) if posts is None else posts
-    ds = _DesignSteps(posts)
-    out = {}
-    for pid, p in (posts or {}).items():
-        if str(pid).startswith("_") or not isinstance(p, dict) or p.get("removed") or not p.get("part") or not p.get("train"):
-            continue                       # a step is a train's: a question, a demo or a card owns no code
-        st = dict(ds.get(pid) or {})
-        st.update(title=str(p.get("title") or ""), task=str(p.get("task") or ""), part=str(p.get("part") or ""))
-        out[pid] = st
-    return out
-
-
-ROUTE_AGENT_LINE = ("ROUTE: %s. Route the memory now: Agent tool, subagent_type \"kit-route\", prompt \"route the memory\" "
-                    "(it runs `kit.py ledger route --apply` and reports one line); never route it yourself.")
-
-
-def memory_route(apply=False, db_path=None, now=None, steps=None, force=False):
-    """EM3 layer 2 (`kit.py ledger route [--apply] [--force]`): the routing the counter asks for. Not due: says why and
-    does nothing. With --apply: each `route` theme becomes a pending design on its live step (EM1: the check is still
-    required) and a piece on that step's post; a `propose` is left for the kit-route agent to plan as one step (never
-    one per entry); the log row marks the counted entries routed. -> {due, themes, applied?, pieces?, error?}."""
-    led = _load_ledger_mod()
-    if led is None or not hasattr(led, "route_plan"):
-        return {"error": "ledger.py has no routing (an old copy)"}
-    mdir = _artifact._resolve_memory_dir()
-    c = led.routing_counter(mdir, now=now)
-    if not c["due"] and not force:
-        return {"due": "", "themes": [], "line": "route: not due (%d new, 0 repeats, 0 owner rules since %s)"
-                % (len(c["new"]), c["since"] or "the start")}
-    if not c["due"]:
-        c["due"] = "forced"
-        c["new"] = list(c["new"])
-    plan = led.route_plan(mdir, route_steps(db_path) if steps is None else steps, now=now, root=K("ROOT"), counter=c)
-    if not apply:
-        return plan
-    rec = led.mark_routed(mdir, plan, at=(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)) if now else None))
-    pieces, sends = [], []
-    for d in plan["themes"]:
-        if d["action"] != "route":
-            continue
-        piece = ("Came back (%s): %s. Write the check that fails when it returns, then `kit.py ledger design \"%s\" --post %s "
-                 "--check ... --breaks ...` (EM3 routed it here: %s)" % (", ".join(d["ids"][:6]), d["theme"], d["theme"],
-                                                                         d["post"], d["why"]))
-        try:
-            made = _guide.subtask(d["post"], piece, "open", db_path=db_path)
-        except Exception as e:  # noqa: BLE001
-            made = {"error": str(e)}
-        pieces.append({"post": d["post"], "theme": d["theme"], "error": made.get("error", "")})
-        try:
-            if not made.get("error") and _board_git.artifact_here():
-                sends.append("python3 -I .kit/kit.py artifact post %s" % d["post"])
-        except Exception:  # noqa: BLE001
-            pass
-    plan.update(applied=rec.get("designed", {}), pieces=pieces)
-    if sends:
-        plan["send"] = sorted(set(sends))
-    return plan
-
-
-def route_line(plan):
-    """The kit-route agent's whole report: one line."""
-    if plan.get("error"):
-        return "route: FAILED %s" % plan["error"]
-    if not plan.get("due"):
-        return plan.get("line") or "route: not due"
-    parts = []
-    for d in plan.get("themes") or []:
-        if d["action"] == "route":
-            parts.append("%s -> %s" % (d["theme"], d["post"]))
-        elif d["action"] == "propose":
-            parts.append("%s -> PROPOSE one step" % d["theme"])
-        elif d["action"] in ("owned", "enforced"):
-            parts.append("%s already %s (%s)" % (d["theme"], d["action"], d.get("post") or "-"))
-    return "route (%s): %s" % (plan["due"], "; ".join(parts) or "nothing to route")
 
 
 def observe_rule(led, mdir, summary, kind, a, now=None):

@@ -283,22 +283,6 @@ def main(argv=None):
                    "decisions": [{"id": d["id"], "summary": d["summary"], "check": d["check"], "files": d["files"]} for d in led.decisions(mdir, kit_root=K("ROOT"))]}
         elif a.action == "scan":
             res = _memory.scan_fix_commits(since=a.since or None)
-        elif a.action == "cluster":                      # EM3 layer 1: session end, no model call
-            res = led.cluster(mdir)
-            if not a.as_json:
-                print("cluster: %s%s" % ("filed new entries; " if res.get("wrote") else "", ("routing due: " + res["due"]) if res["due"] else "no routing due"))
-                return 0
-        elif a.action == "route":                        # EM3 layer 2: the kit-route agent's command
-            if a.due:
-                c = led.routing_counter(mdir)
-                print(_memory.ROUTE_AGENT_LINE % c["due"] if c["due"] else "route: not due")
-                return 0 if c["due"] else 1
-            res = _memory.memory_route(apply=a.apply, db_path=a.db, force=a.force)
-            if not a.as_json:
-                print(_memory.route_line(res))
-                for x in res.get("send") or []:
-                    print("then: " + x)
-                return 1 if res.get("error") else 0
         elif a.action == "design":
             res = _memory.plan_design(a.target or a.theme, post=a.post, train=a.train, db_path=a.db, check=a.design_check,
                               breaks=a.design_breaks)
@@ -308,25 +292,11 @@ def main(argv=None):
             sub_ids = [x.strip() for x in a.subsumes.split(",") if x.strip()]
             res = led.propose_principle(mdir, a.summary or a.target or "", sub_ids, scope=a.scope, theme=a.theme, widen=a.widen,
                                         keeps=[x.strip() for x in a.keeps.split(",") if x.strip()], not_for=a.not_for, refines=a.refines)
-        elif a.action == "field":
-            res = led.propose_field(mdir, a.summary or a.target or "", [x.strip() for x in a.subsumes.split(",") if x.strip()], a.theme, a.opens,
-                                    not_for=a.not_for, refines=a.refines)
         elif a.action == "broke":
             res = led.broke(mdir, a.target or "", a.source)
-        elif a.action == "open":
-            print(_posts.field_text(a.moment or a.target or "", a.role or "part") or "(no field opens then)")
-            return 0
-        elif a.action == "moves" and a.ask:
-            prop = [e for e in led.load_entries(mdir) if _state.row_status(e) == "proposed" and e["kind"] in ("principle", "field")]
-            if not prop:
-                res = {"error": "nothing is proposed: `kit.py ledger moves`, then propose or field"}
-            else:
-                body = "\n".join("- **%s** (%s, from %s%s%s): %s" % (e["id"], e["kind"], ", ".join(e["subsumes"]), ("; keeps exactly " + ", ".join(e["keeps"])) if e.get("keeps") else "",
-                                  ("; opens at " + e["opens"]) if e.get("opens") else "", e["summary"]) for e in prop)
-                res = _board_facts.ask("Your rules: %d proposed move(s)" % len(prop), "Nothing loads differently until you say yes.\n\n" + body,
-                          ["Leave them", "Yes to all"], "Leave them", a.deadline, needs="direction", priority=3)
-        elif a.action == "moves":
-            res = {"moves": led.moves(mdir, min_cluster=a.min_cluster)}
+        elif a.action == "veto":                         # P4.1: the owner's no to a proposed principle, final
+            from kitcore import distil as _distil
+            res = _distil.veto(mdir, a.target or "", by=a.by)
         elif a.action == "confirm":
             why = _memory._not_his_yes(m, a.by, db_path=a.db)
             res = {"error": why} if why else led.confirm_principle(mdir, a.target or "", a.by, summary=a.summary or None)
@@ -473,9 +443,6 @@ def main(argv=None):
         print(msg)
         return rc
     if a.cmd == "done":
-        ft = _posts.field_text("report")                         # before its verdict: what a report must be, while it can change
-        if ft:
-            print(ft + "\n")
         rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:
             return rc
@@ -562,7 +529,6 @@ def main(argv=None):
     if a.cmd == "ask":
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
-        print(_posts.field_text("ask", "orchestrator"), file=sys.stderr)
         return 1 if res.get("error") else 0
     if a.cmd in ("launch", "land") and not getattr(a, "session_id", None):
         gate = _resume_delta.design_gate(a.cmd)
@@ -822,7 +788,6 @@ def main(argv=None):
         r = _launch.launch(a.post, url=a.board_url, token=a.token, web=a.web, session_id=a.session_id, model=a.model, reset=a.reset,
                    cli=a.cli, post_file=a.post_file, take=a.take, anyway=a.anyway, cont=a.cont, why=a.why,
                    differs=a.differs, recorded=a.recorded)
-        print(_posts.field_text("launch", "orchestrator"), file=sys.stderr)
         print(json.dumps(r, ensure_ascii=False, indent=1) if a.json else _launch.launch_text(r), end="" if not a.json else "\n")
         return 0 if r.get("ok") else 1
     if a.cmd == "cards":

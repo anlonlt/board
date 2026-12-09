@@ -13,12 +13,8 @@ Layers:
      startup prompts. A row the principle `keeps` (an exact line: "never a link in chat") stays, printed under it: a
      principle says why and covers what no row names, it does not replace an exact line. `--refines P1` offers a
      principle new rows in its vein: its wording hardens, the owner confirms, the old one is replaced.
-  4. Fields (kind=field): a theme's principles and rows, opened by a script and never by an agent's judgement of what is
-     relevant: `opens: start | files:<glob> | moment:ask|report|launch|review`. Closed, it costs one line; a member
-     loads whole when a file or a moment opens it. `not_for` is its fence (a principle has one too). Membership and
-     opening are the owner's yes, like a principle.
-  `moves` lists what could go one step further (rows to a principle, a row to an existing principle or field, a row
-  broken twice to a hook), as one batch for the owner.
+  P4.1: the flow from entries to principles and checks runs by itself at every landing (kitcore/distil.py). The
+  field layer (0 entries ever), `moves` and EM3's routing to steps through the kit-route agent are gone.
 
 Also supports `kind=decision` (with `because:` and `rejected:`) so settled architectural/product
 choices are never re-litigated.
@@ -43,7 +39,7 @@ except ImportError:      # Windows
     fcntl = None
     import msvcrt
 
-KINDS = ("observation", "rule", "decision", "principle", "lesson", "field", "fix")
+KINDS = ("observation", "rule", "decision", "principle", "lesson", "fix")
 MOMENTS = ("ask", "report", "launch", "review")
 # EM1 (the owner, 2026-12-02): an entry with no check is "open", shown as such; `review` (the old default) reads the same
 OPEN = "open"
@@ -616,72 +612,6 @@ def distil_candidates(memory_dir, min_cluster=3):
     return clusters
 
 
-def opens_error(opens):
-    """Why a field's `opens` is refused (None: fine)."""
-    terms = [t.strip() for t in re.split(r"[,;|]+", str(opens or "")) if t.strip()]
-    if not terms:
-        return "a field says what opens it: start, files:<glob>, moment:%s" % "|".join(MOMENTS)
-    for t in terms:
-        head, _, val = t.partition(":")
-        if not (t == "start" or (head == "files" and val) or (head == "moment" and val in MOMENTS)):
-            return "unknown opening %r (start, files:<glob>, moment:%s)" % (t, "|".join(MOMENTS))
-    return None
-
-
-def _open_terms(e):
-    return [t.strip() for t in re.split(r"[,;|]+", str(e.get("opens") or "")) if t.strip()]
-
-
-def fields(entries):
-    return [e for e in entries if e.get("kind") == "field" and e.get("status") == "active"]
-
-
-def _closed(entries):
-    """{row id: its fields} of the rows that wait for a field to open (not those a field opens at start)."""
-    out = {}
-    for f in fields(entries):
-        for i in f.get("subsumes") or []:
-            out.setdefault(i, []).append(f)
-    by_id = {e["id"]: e for e in entries}
-    for f in fields(entries):                                    # a principle's kept rows come and go with it
-        for i in f.get("subsumes") or []:
-            for k in (by_id.get(i) or {}).get("keeps") or []:
-                out.setdefault(k, []).append(f)
-    return {i: fs for i, fs in out.items() if not any("start" in _open_terms(f) for f in fs)}
-
-
-def _field_members(entries, f, role, train=None):
-    ids = set(f.get("subsumes") or [])
-    for e in entries:
-        if e["id"] in set(f.get("subsumes") or []):
-            ids |= set(e.get("keeps") or [])
-    return [e for e in entries if e["id"] in ids and e.get("status") == "active" and not is_hook_enforced(e)
-            and _matches_scope(e, role, train=train)]
-
-
-def open_fields(memory_dir, role, files=None, moment=None, kit_root=None, train=None):
-    """[(field, its rows for this role)] that these files or this moment open."""
-    if str(role or "").lower() == "clerk":
-        return []
-    entries, out = load_entries(memory_dir, kit_root=kit_root), []
-    for f in fields(entries):
-        hit = any((t.startswith("moment:") and t.split(":", 1)[1] == moment) or
-                  (t.startswith("files:") and any(fnmatch.fnmatch(x, t[6:]) or fnmatch.fnmatch(os.path.basename(x), t[6:]) for x in files or []))
-                  for t in _open_terms(f))
-        rows = _field_members(entries, f, role, train) if hit else []
-        if rows:
-            out.append((f, rows))
-    return out
-
-
-def field_lines(opened, root=None):
-    out = []
-    for f, rows in opened:
-        out += ["", "## Field `%s`: %s%s" % (f.get("theme") or f["id"], f["summary"], (" (not for: %s)" % f["not_for"]) if f.get("not_for") else "")]
-        out += _grouped(rows, root)
-    return out
-
-
 def _note(root, r, cache):
     """M7: why a row is not certain (unchecked since <date>, or its check fails), or ''."""
     return check_note(root, r, cache) if root else ""
@@ -719,64 +649,6 @@ def broke(memory_dir, eid, source):
         e["broke"] = ", ".join(seen)
         save_entries(memory_dir, entries)
         return {"ok": True, "id": eid, "broke": seen}
-
-
-# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched
-# again; 3 entries of one kind is where FIX_RAISE asks for a check, and a cluster moves at the same count
-def moves(memory_dir, min_cluster=3):
-    """What could go one step further, deterministic, no model: [{"move", "ids", "to", "why"}]."""
-    entries = load_entries(memory_dir)
-    live = [e for e in entries if e.get("status") == "active"]
-    held = {i for e in live if e["kind"] == "principle" for i in (e.get("keeps") or [])}
-    rows = [e for e in live if e["kind"] in ("observation", "rule", "lesson") and not is_hook_enforced(e) and e["id"] not in held]
-    out, taken = [], set()
-    for p in (e for e in live if e["kind"] == "principle" and e.get("theme")):
-        ids = [r["id"] for r in rows if r.get("theme") == p["theme"] and _reach(r["scope"]) == _reach(p["scope"]) and r["id"] not in taken]
-        if ids:
-            taken |= set(ids)
-            out.append({"move": "join", "ids": ids, "to": p["id"], "why": "same theme and reach as %s: does its wording cover them, or does it need refining?" % p["id"]})
-    for c in distil_candidates(memory_dir, min_cluster=min_cluster):
-        ids = [i for i in c["ids"] if i not in taken and i not in held]
-        if len(ids) >= min_cluster:
-            out.append({"move": "distil", "ids": ids, "to": c["theme"], "why": "%d rows of one theme and reach" % len(ids)})
-    for f in fields(entries):
-        ids = [e["id"] for e in live if e["kind"] == "principle" and e.get("theme") == f.get("theme") and e["id"] not in (f.get("subsumes") or [])]
-        if ids:
-            out.append({"move": "enter", "ids": ids, "to": f["id"], "why": "a principle of this field's theme, outside it"})
-    have = {f.get("theme") for f in fields(entries)} | {e.get("theme") for e in entries if e["kind"] == "field" and e["status"] == "proposed"}
-    by = {}
-    for e in live:
-        if e["kind"] == "principle" and e.get("theme") and e["theme"] not in have:
-            by.setdefault(e["theme"], []).append(e["id"])
-    out += [{"move": "field", "ids": v, "to": t, "why": "%d principles of one theme" % len(v)} for t, v in sorted(by.items()) if len(v) >= 2]
-    out += [{"move": "hook", "ids": [e["id"]], "to": "hook", "why": "broken %d times: %s" % (len(b), ", ".join(b))}
-            for e in live for b in [[x for x in str(e.get("broke") or "").split(",") if x.strip()]] if len(b) >= 2 and not is_hook_enforced(e)]
-    return out
-
-
-def propose_field(memory_dir, summary, members, theme, opens, not_for="", refines=""):
-    """A `proposed` field over active rows and principles. Nothing loads differently until the owner confirms it."""
-    err = opens_error(opens)
-    if err:
-        return {"error": err}
-    if not _flat(summary) or not _flat(theme):
-        return {"error": "a field has a summary and a theme"}
-    with _locked(memory_dir):
-        entries = load_entries(memory_dir)
-        by_id = {e["id"]: e for e in entries}
-        old = by_id.get(refines) if refines else None
-        if refines and not (old and old["kind"] == "field" and old["status"] == "active"):
-            return {"error": "%s is not an active field" % refines}
-        ids = list(dict.fromkeys(list((old or {}).get("subsumes") or []) + list(members)))
-        bad = [i for i in ids if i not in by_id or by_id[i]["status"] != "active" or by_id[i]["kind"] == "field"]
-        if bad or not ids:
-            return {"error": "not active rows or principles: %s" % (", ".join(bad) or "(none named)")}
-        e = {"id": _next_id(entries + load_archive(memory_dir), "F"), "kind": "field", "status": "proposed", "summary": _flat(summary), "scope": ["project"],
-             "enforced_by": OPEN, "quote": "", "source": "", "theme": _flat(theme).lower(), "because": "", "rejected": "", "subsumes": ids,
-             "subsumed_by": "", "replaces": refines, "opens": ", ".join(t.strip() for t in re.split(r"[,;|]+", opens) if t.strip()),
-             "not_for": _flat(not_for), "created_at": _now_iso()}
-        entries.append(e)
-        return {"ok": True, "field": e, "path": save_entries(memory_dir, entries)}
 
 
 def propose_principle(memory_dir, summary, subsumes_ids, scope=None, theme="", pid=None, widen=False, keeps=(), not_for="", refines=""):
@@ -867,8 +739,8 @@ def _confirm(memory_dir, pid, by, summary):
     target = next((e for e in entries if e["id"] == pid), None)
     if not target:
         return {"error": "principle %s not found" % pid}
-    if target["kind"] not in ("principle", "field"):
-        return {"error": "%s is %s, not a principle or a field" % (pid, target["kind"])}
+    if target["kind"] != "principle":
+        return {"error": "%s is %s, not a principle" % (pid, target["kind"])}
     if target["status"] != "proposed":
         return {"error": "%s is %s, not proposed" % (pid, target["status"])}
     if _flat(summary):
@@ -880,14 +752,10 @@ def _confirm(memory_dir, pid, by, summary):
     for e in entries:
         if old and e["id"] == old and e["kind"] == target["kind"]:
             pass                                                                    # retired below, to the archive
-        elif old and e["kind"] == "field" and e["status"] in ("active", "proposed") and old in (e.get("subsumes") or []):
-            e["subsumes"] = [pid if i == old else i for i in e["subsumes"]]        # the refined principle stays in its field
         elif old and e.get("subsumed_by") == old:
             e["subsumed_by"] = pid
     if old and any(e["id"] == old and e["kind"] == target["kind"] for e in entries):
         _retire(memory_dir, entries, old, pid)
-    if target["kind"] == "field":                                                   # its members stay, opened by it
-        return {"ok": True, "field": target, "subsumed": [], "path": save_entries(memory_dir, entries)}
     want = set(target.get("subsumes") or []) - set(target.get("keeps") or [])
     for e in entries:
         if e["id"] in want and e["status"] == "active":
@@ -947,36 +815,29 @@ def for_files(memory_dir, file_paths, kit_root=None, role=None, train=None):
 def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_file_scoped=False):
     """Build compact, bounded resume sections from the ledger.
 
-    - Hook/test-enforced rows are NEVER printed (only counted in a 1-line summary).
+    - Hook/test-enforced rows are counted in one line, never printed, except his rules and decisions (P4.1).
     - Subsumed/replaced/archived/dropped rows are NEVER printed.
     - Active Distilled Principles come first, then Decisions, then un-subsumed Observations/Rules.
     - Proposed Principles are surfaced to the orchestrator for owner confirmation.
     """
     entries = load_entries(memory_dir, kit_root=kit_root)
     if not entries:
-        return {"principles": [], "decisions": [], "active": [], "proposed_principles": [],
-                "hook_enforced_count": 0, "distil_ready": []}
+        return {"principles": [], "decisions": [], "active": [], "proposed_principles": [], "hook_enforced_count": 0}
 
-    shut = _closed(entries)
-    closed = {}
     principles, decisions, active, proposed = [], [], [], []
     hook_count = 0
     for e in entries:
         st = e.get("status")
-        if st == "proposed" and e.get("kind") in ("principle", "field"):
+        if st == "proposed" and e.get("kind") == "principle":
             if role == "orchestrator":
                 proposed.append(e)
             continue
-        if st != "active" or e.get("kind") in ("field", "fix"):
+        if st != "active" or e.get("kind") == "fix":
             continue
-        if is_hook_enforced(e):
+        if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision"):   # P4.1: his rules and decisions always show
             hook_count += 1
             continue
         if not _matches_scope(e, role, train=train, files=files, resume=skip_file_scoped):
-            continue
-        if e["id"] in shut:
-            for f in shut[e["id"]]:
-                closed.setdefault(f["id"], [f, 0])[1] += 1
             continue
         if e["kind"] == "principle":
             principles.append(e)
@@ -988,15 +849,12 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
     for bucket in (principles, decisions, active):
         bucket.sort(key=lambda x: (-scope_priority(x.get("scope")), x["id"]))
 
-    distil_ready = moves(memory_dir) if role == "orchestrator" else []
     return {
         "principles": principles,
         "decisions": decisions,
         "active": active,
         "proposed_principles": proposed,
-        "closed_fields": [closed[k] for k in sorted(closed)],
         "hook_enforced_count": hook_count,
-        "distil_ready": distil_ready,
     }
 
 
@@ -1030,19 +888,13 @@ def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_
         for r in data["active"]:                # the rule alone: its words and source stay in the ledger (`kit.py ledger show`)
             lines.append("- **%s**: %s%s%s" % (r["id"], r["summary"], (" (`%s`)" % r["source"]) if r["kind"] == "lesson" and r.get("source") else "",
                                                _note(root, r, cache)))
-    if data.get("closed_fields"):
-        lines += ["", "## Fields (a script opens each when you touch its files or reach its moment; until then nothing to read)"]
-        lines += ["- %s (%d): %s; opens at %s" % (f.get("theme") or f["id"], n, f["summary"], f["opens"]) for f, n in data["closed_fields"]]
     if data["principles"] and (data["active"] or data["decisions"]):
         lines += ["", "*When two disagree: a decision, then the exact rule, then the principle; between two of a kind, his newest word.*"]
     if data["proposed_principles"]:
         lines.append("")
-        lines.append("## Proposed, waiting on the owner (one question for all: `kit.py ledger moves --ask --deadline <date>`)")
+        lines.append("## Proposed, waiting on the owner (keep: `kit.py ledger confirm <id> --by <his yes>`; no: `kit.py ledger veto <id>`)")
         for p in data["proposed_principles"]:
             lines.append("- **%s**: %s (subsumes %s)" % (p["id"], p["summary"], ", ".join(p.get("subsumes") or [])))
-    if data["distil_ready"]:
-        lines.append("")
-        lines.append("## Rules that could move a step (%d): `kit.py ledger moves`" % len(data["distil_ready"]))
     if data["hook_enforced_count"]:
         lines.append("")
         lines.append("*(+ %d hook/test-enforced invariants active silently; not repeated here)*" % data["hook_enforced_count"])
@@ -1096,13 +948,6 @@ def check_ledger(memory_dir, root=None, comments=None):
                 q = _flat(e["quote"].split("|")[0])
                 if q and q.lower() not in _flat(body).lower():
                     errors.append("%s: quote not found verbatim in comment %s" % (e["id"], src))
-        if e["kind"] == "field" and e["status"] in ("active", "proposed"):
-            why = opens_error(e.get("opens"))
-            if why:
-                errors.append("%s: %s" % (e["id"], why))
-            gone = [i for i in e.get("subsumes") or [] if (by_id.get(i) or {}).get("status") != "active"]
-            if gone:
-                errors.append("%s: members not active: %s" % (e["id"], ", ".join(gone)))
         for k in (e.get("keeps") or []) if e["status"] == "active" else []:
             if (by_id.get(k) or {}).get("status") != "active" and (gone.get(k) or {}).get("status") != "replaced":
                 errors.append("%s: keeps %s, which is not active" % (e["id"], k))
@@ -1222,8 +1067,6 @@ def replace(memory_dir, new_id, old_id):
         for e in entries:                                     # what pointed at the old one now points at its successor
             if e.get("subsumed_by") == old_id:
                 e["subsumed_by"] = new_id
-            if old_id in (e.get("subsumes") or []) and e["kind"] == "field":
-                e["subsumes"] = [new_id if i == old_id else i for i in e["subsumes"]]
         return {"ok": True, "kept": new_id, "archived": old_id, "path": save_entries(memory_dir, entries),
                 "archive": archive_path(memory_dir)}
 
@@ -1268,7 +1111,7 @@ def entry_items(entries):
     """Live ledger entries as the generic items the checks read: {id, text, files, theme, source, confirmed}."""
     out = []
     for e in entries:
-        if e.get("status") not in LIVE or e.get("kind") in ("field", "fix"):
+        if e.get("status") not in LIVE or e.get("kind") == "fix":
             continue
         files = [s.split(":", 1)[1].strip() for g in scope_groups(e.get("scope")) for s in g if s.lower().startswith("files:")]
         out.append({"id": e["id"], "text": e.get("summary", ""), "files": files, "theme": e.get("theme", ""),
@@ -2606,27 +2449,12 @@ def sweep_report(root, res):
     return new
 
 
-# ---------------------------------------------------------------- EM3: distillation runs by itself
-# The owner, 2026-12-02: "the owner never has to ask 'why isn't this enforced'". Three layers, each where it is cheapest:
-#   1. clustering, at every session end (end_session.py, the Stop hook): this script, no model call. Each new live entry
-#      is filed under a theme (its own, else the theme whose name and rows share its words, else none: a one-off), and
-#      the routing log counts what is new since the last routing: new entries, repeats (a new entry on a theme that
-#      already has another entry and nothing enforcing or owning it) and owner rules with no check.
-#   2. routing, the orchestrator's kit-route subagent at each Done and hand-over, only when `routing_due` says so; it
-#      runs `kit.py ledger route --apply`: each counted theme goes to the live step that owns it (D6), as a pending
-#      design (EM1: the check is still required, it reopens in 24 h with none) and a piece on that step's post; a
-#      repeat nobody owns is proposed as one step. A theme already owned or enforced is never routed again.
-#   3. the check itself: the owning part.
-# The log is `<memory>/routing.jsonl`: union-merged in git (the memory's own .gitattributes, written with it), out of
-# the redo log's folder (every reader there takes a file for redo rows), and among the files hooks write (the Stop hook
-# never asks a commit for it alone).
+# ---------------------------------------------------------------- EM3: clustering, now at every landing (P4.1)
+# Each new live entry is filed under a theme (its own, else the theme whose name and rows share its words, else none: a
+# one-off). The log is `<memory>/routing.jsonl`: union-merged in git (the memory's own .gitattributes, written with it),
+# out of the redo log's folder. kitcore/distil.py reads it for steps 2-4 of the flow.
 ROUTE_LOG = "routing.jsonl"
 ROUTE_KINDS = ("observation", "rule", "fix", "lesson")   # decisions, principles and fields are design, not problems
-# measured: the owner's numbers (2026-12-02, EM3's task): five new unrouted entries, or 24 h with one, start a routing;
-# one or two plain one-offs never do
-ROUTE_NEW = 5
-# measured: the owner's number (2026-12-02, EM3's task): 24 h since the last routing with at least one new entry
-ROUTE_IDLE_H = 24
 
 
 def routing_log_path(memory_dir):
@@ -2737,10 +2565,9 @@ def _theme_open(members, now=None, steps=None, root=None):
 
 
 def cluster(memory_dir, now=None):
-    """EM3 layer 1, at every session end: file each live entry the log has not seen under a theme, and write one log
-    row naming the new ones, the repeats among them and the owner's rules with no check. The first run is a baseline:
-    every entry is filed, and only open repeats and unchecked rules count (never 145 entries "new" at once).
-    -> the counter (`routing_counter`) plus {wrote: bool}. No model call, no test run, no git."""
+    """EM3 layer 1, at every landing (P4.1, `distil.run`): file each live entry the log has not seen under a theme, and
+    write one log row naming the new ones, the repeats among them and the owner's rules with no check. The first run is
+    a baseline: every entry is filed. -> {wrote, filed, repeats, owner_rules}. No model call, no test run, no git."""
     import time as _time
     now = _time.time() if now is None else now
     with _locked(memory_dir):
@@ -2751,7 +2578,7 @@ def cluster(memory_dir, now=None):
         new = [e for e in live if e["id"] not in filed]
         baseline = not rows                      # the very first clustering of this memory (even an empty one)
         if not new and not baseline:
-            return dict(routing_counter(memory_dir, rows=rows, now=now), wrote=False)
+            return {"wrote": False, "filed": {}, "repeats": [], "owner_rules": []}
         known = [e for e in entries + arch if e["id"] not in {x["id"] for x in new}]
         index = _theme_index(known + new)
         got = {}
@@ -2777,190 +2604,11 @@ def cluster(memory_dir, now=None):
         if baseline:
             row["baseline"] = True
         _append_routing(memory_dir, row)
-        rows.append(row)
-        return dict(routing_counter(memory_dir, rows=rows, now=now), wrote=True)
+        return {"wrote": True, "filed": got, "repeats": repeats, "owner_rules": rules}
 
 
-def routing_counter(memory_dir, rows=None, now=None):
-    """What is new since the last routing: {since, new, repeats, owner_rules (ids still live and not routed), themes
-    ({id: theme}), due (why a routing runs now, '' when it does not)}."""
-    import time as _time
-    now = _time.time() if now is None else now
-    rows = read_routing(memory_dir) if rows is None else sorted(rows, key=lambda r: str(r.get("at") or ""))
-    routed = set()
-    last = ""
-    for r in rows:
-        if r.get("kind") == "route":
-            routed |= set(r.get("entries") or [])
-            last = max(last, str(r.get("at") or ""))
-    first = next((str(r.get("at") or "") for r in rows if r.get("kind") == "cluster"), "")
-    entries, _ = _own_entries(memory_dir)
-    live = {e["id"] for e in entries if e.get("status") == "active"}
-    new, rep, rul, themes = [], [], [], {}
-    for r in rows:
-        if r.get("kind") != "cluster":
-            continue
-        for i, th in (r.get("filed") or {}).items():
-            themes[i] = th
-            if i in live and i not in routed and not r.get("baseline") and i not in new:
-                new.append(i)
-        rep += [i for i in r.get("repeats") or [] if i in live and i not in routed and i not in rep]
-        rul += [i for i in r.get("owner_rules") or [] if i in live and i not in routed and i not in rul]
-    c = {"since": last or first, "new": new, "repeats": rep, "owner_rules": rul, "themes": themes}
-    c["due"] = routing_due(c, now)
-    return c
 
 
-def routing_due(c, now=None):
-    """EM3: why the routing subagent runs now ('' : it does not). Any repeat or new owner rule at once; else 5 or more
-    new unrouted entries; else 24 h since the last routing with at least one new entry."""
-    import time as _time
-    now = _time.time() if now is None else now
-    if c.get("repeats"):
-        return "%d repeat(s): %s" % (len(c["repeats"]), ", ".join(c["repeats"][:6]))
-    if c.get("owner_rules"):
-        return "%d owner rule(s) with no check: %s" % (len(c["owner_rules"]), ", ".join(c["owner_rules"][:6]))
-    n = len(c.get("new") or [])
-    if n >= ROUTE_NEW:
-        return "%d new unrouted entries" % n
-    t = _ts(c.get("since"))
-    if n and t is not None and now - t >= ROUTE_IDLE_H * 3600:
-        return "%d new entr%s and %d h since the last routing" % (n, "y" if n == 1 else "ies", ROUTE_IDLE_H)
-    return ""
-
-
-_PART_RX = re.compile(r"\b([A-Za-z]{1,4}\d{1,3}[a-z]?)\b")
-
-
-def _step_words(st):
-    return {_stem(w) for w in _keywords("%s %s" % (st.get("title"), st.get("task")))}
-
-
-def _named_steps(members, live):
-    """{post: times named} by the theme's rows (source, scope, design, summary): a post id, or its part code (CL90)."""
-    by_part = {}
-    for pid, st in live.items():
-        if st.get("part"):
-            by_part.setdefault(str(st["part"]).lower(), pid)
-    hits = {}
-    for e in members:
-        text = " ".join(str(e.get(k) or "") for k in ("source", "summary", "design", "because")) + " " + scope_text(e.get("scope"))
-        seen = set()
-        for pid in live:
-            if pid in text:
-                seen.add(pid)
-        for m in _PART_RX.findall(text):
-            pid = by_part.get(m.lower())
-            if pid:
-                seen.add(pid)
-        for pid in seen:
-            hits[pid] = hits.get(pid, 0) + 1
-    return hits
-
-
-def route_owner(members, th, live):
-    """(post, why) of the live step that owns a theme (D6: the one with the most information on it): its title and task
-    name the theme (each word of the theme's name counts 3), its rows name it (source, scope, summary: 2 each, up to 3),
-    and its title and task share the rows' words (1 each, the tie-break). It must name a word of the theme or be named
-    by its rows; else ('', '')."""
-    hits = _named_steps(members, live)
-    name = {_stem(w) for w in _keywords(th)}
-    rows = set()
-    for e in members:
-        rows |= {_stem(w) for w in _keywords("%s %s" % (e.get("summary"), e.get("quote")))}
-    rows -= name
-    best, key = "", None
-    for pid, st in sorted(live.items()):
-        w = _step_words(st)
-        nm, hit, rw = len(w & name), min(hits.get(pid, 0), 3), len(w & rows)
-        if not (nm >= 2 or hit >= 2 or (nm >= 1 and (hit or rw >= 3)) or (hit and rw >= 3)):
-            continue
-        k = (3 * nm + 2 * hit, rw, str(st.get("active_at") or ""))
-        if key is None or k > key:
-            best, key = pid, k
-    if not best:
-        return "", ""
-    nm, hit = len(_step_words(live[best]) & name), hits.get(best, 0)
-    why = []
-    if nm:
-        why.append("its title and task name %d word(s) of the theme" % nm)
-    if hit:
-        why.append("named by %d of its %d entries" % (hit, len(members)))
-    return best, ", ".join(why) or "its title and task share the rows' words"
-
-
-def route_plan(memory_dir, steps, now=None, root=None, counter=None):
-    """EM3 layer 2: what the routing does with each theme the counter holds (repeats, owner rules; every new entry's
-    theme when the count or the 24 h started it). `steps`: {post: {complete, active_at, branch, title, task, part}}.
-    -> {due, entries, themes: [{theme, ids, action: enforced|owned|route|propose|one-off, post, why, title, task}]}."""
-    import time as _time
-    now = _time.time() if now is None else now
-    c = counter or routing_counter(memory_dir, now=now)
-    entries, _ = _own_entries(memory_dir)
-    filed = c["themes"]
-    count_all = bool(c["due"]) and not c["repeats"] and not c["owner_rules"]
-    picked = list(c["repeats"]) + list(c["owner_rules"]) + (list(c["new"]) if count_all else [])
-    live_steps = {p: st for p, st in (steps or {}).items() if step_phase(st, now) == "live"}
-    by_theme = {}
-    for i in picked:
-        th = filed.get(i) or ""
-        by_theme.setdefault(th or "(one-off) " + i, []).append(i)
-    plan = []
-    for th, ids in sorted(by_theme.items()):
-        real = not th.startswith("(one-off) ")
-        mem = _theme_live_members(entries, th, filed) if real else [e for e in entries if e["id"] in ids]
-        st = _theme_state3(mem, steps=steps, now=now, root=root) if real else {"state": "open"}
-        d = {"theme": th, "ids": ids, "post": "", "why": ""}
-        if st["state"] == "enforced":
-            d.update(action="enforced", post=st.get("post") or "", why="its check %s" % st.get("check"))
-        elif st["state"] == "pending":
-            d.update(action="owned", post=st.get("post") or "", why=st.get("why") or "")
-        else:
-            post, why = route_owner(mem, th if real else "", live_steps)
-            repeat = any(i in c["repeats"] or i in c["owner_rules"] for i in ids)
-            if post:
-                d.update(action="route", post=post, why=why)
-            elif repeat:
-                name = th if real else mem[0]["summary"][:60]
-                d.update(action="propose", why="no live step owns it",
-                         title="%s: a check that fails when it comes back" % name[:1].upper() + name[1:],
-                         task="Seen %d times (%s): %s. Make it impossible: a test, a hook or a refusal that fails when "
-                              "it comes back; record it with `kit.py ledger design \"%s\" --post <this step> --check ... "
-                              "--breaks ...`." % (len(mem), ", ".join(e["id"] for e in mem[:8]),
-                                                  "; ".join(e["summary"][:90] for e in mem[:3]), name))
-            else:
-                d.update(action="one-off", why="no live step owns it and it is not a repeat")
-        plan.append(d)
-    return {"due": c["due"], "entries": picked, "themes": plan}
-
-
-def mark_routed(memory_dir, plan, at=None):
-    """Record a routing: each `route` theme's live entries (observations too) name their step as a pending design
-    (`mark_designed`'s fields; EM1 still needs its check), and one log row says what went where, so the counted
-    entries are not counted again. -> {ok, row, designed: {theme: ids}}."""
-    at = at or _now_iso()
-    designed = {}
-    with _locked(memory_dir):
-        entries = load_entries(memory_dir)
-        mine = [e for e in entries if e.get("_file") == ledger_path(memory_dir)]
-        filed = _filed_map(read_routing(memory_dir))
-        for d in plan.get("themes") or []:
-            if d.get("action") != "route" or d["theme"].startswith("(one-off) "):
-                continue
-            hit = []
-            for e in _theme_live_members(mine, d["theme"], filed):
-                if e.get("design_proved"):
-                    continue
-                e["design"], e["design_at"] = d["post"], at
-                e["design_check"] = e["design_breaks"] = e["design_proved"] = ""
-                hit.append(e["id"])
-            designed[d["theme"]] = hit
-        if any(designed.values()):
-            save_entries(memory_dir, mine)
-        row = {"at": at, "kind": "route", "entries": list(plan.get("entries") or []), "due": plan.get("due") or "",
-               "themes": {d["theme"]: {"action": d["action"], "post": d.get("post") or ""} for d in plan.get("themes") or []}}
-        _append_routing(memory_dir, row)
-    return {"ok": True, "row": row, "designed": designed}
 
 
 if __name__ == "__main__":       # EM1: `ledger.py run-check <spec>`, the command `kit.py ledger design` proves under a break

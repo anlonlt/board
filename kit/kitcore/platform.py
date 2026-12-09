@@ -175,7 +175,6 @@ ROW_FROM_CAPS = {
     "device_cap_gate": lambda c: c["host"] == "local" and c["leader"] == "local",
     "real_project_run": _real_project_mode,
     "cards": lambda c: c["cards_builder"],
-    "memory_routing": lambda c: {"named_agent": "agent", "subagent": "subagent", "none": "command"}[c["delegate"]],
     "launcher": lambda c: {"remote_session": "create_session", "local_process": "claude_bg",
                            "subagent": "invoke_subagent", "none": "self"}[c["spawn"]],
     "reply_format": lambda c: {"session_api": "claude_remote", "local_agents": "claude_cli", "conversation": "agy",

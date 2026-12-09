@@ -76,16 +76,20 @@ class MemoryLedgerFlow(unittest.TestCase):
         self.assertTrue(all(e["subsumed_by"] == "P1" for e in sub))
 
     def test_hook_enforced_invariants_not_dumped_in_resume_and_decisions_shown(self):
+        """P4.1 step 5: an enforced observation is only counted; an enforced rule or decision still shows, one line."""
         ledger.observe(str(self.mdir), "Never force-push main", kind="rule", scope="all",
-                       enforced_by="hook:kit_memory_jit.py")
+                       enforced_by="hook:stage_gate.py")
+        ledger.observe(str(self.mdir), "The board write is retried once", scope="project",
+                       enforced_by="hook:stage_gate.py")
         ledger.observe(str(self.mdir), "Store dates in UTC", kind="decision", scope="project",
                        because="two time zones", rejected="local time")
         res = ledger.for_resume(str(self.mdir), "part")
         self.assertEqual(res["hook_enforced_count"], 1)
-        self.assertEqual(res["active"], [])
+        self.assertEqual([e["summary"] for e in res["active"]], ["Never force-push main"])
         self.assertEqual(len(res["decisions"]), 1)
         rendered = "\n".join(ledger.format_resume(str(self.mdir), "part"))
-        self.assertNotIn("Never force-push main", rendered)
+        self.assertIn("Never force-push main", rendered)
+        self.assertNotIn("The board write is retried once", rendered)
         self.assertIn("+ 1 hook/test-enforced invariants active silently", rendered)
         self.assertIn("rejected: local time", rendered)
 

@@ -37,7 +37,6 @@ class EveryRuleFromCapabilities(unittest.TestCase):
         rows = {name: fn(codex_like) for name, fn in P.ROW_FROM_CAPS.items()}
         self.assertEqual(set(rows), set(P.PLATFORM_RULES) - set(P.LABEL_ROWS))
         self.assertEqual(rows["launcher"], "claude_bg")
-        self.assertEqual(rows["memory_routing"], "command")
         self.assertEqual(rows["task_list"], "step_cli")
         self.assertEqual(rows["reply_format"], "none")
 

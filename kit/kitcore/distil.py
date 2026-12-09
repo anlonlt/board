@@ -1,0 +1,193 @@
+"""P4.1: the memory's flow, run by `land` after every landing (D8): failures -> clusters -> entries -> checks.
+
+1. Each new ledger entry is filed under a theme (`ledger.cluster`, its routing log; no model call). This runs at the
+   landing only: nothing is written to git at a session's end any more.
+2. A ripe cluster (3 entries, `ledger.distil_candidates`) becomes a proposed principle at once; the owner keeps it
+   (`ledger confirm`) or vetoes it (`ledger veto`), and a vetoed cluster is never proposed again.
+3. An active entry with no check wants a fix part; 4. a new entry filed under a theme that already has a check wants
+   that check widened. Parts open only with config `kit.distil.open_parts` (off until P4.4; then at most one a day,
+   in the `repairs` train); until then both are one line in the orchestrator's brief.
+"""
+import json
+import os
+import time
+
+from kitcore import memory as _memory
+from kitcore import state as _state
+
+MIN_CLUSTER = 3
+PARTS_A_DAY = 1
+REPAIRS = "repairs"
+OPENED = "distil-opened.json"          # when the last automatic part was opened (the run folder, never git)
+
+
+def _led():
+    return _memory._load_ledger_mod()
+
+
+def _proposed_before(led, md):
+    """Every id set a principle already stands on, live or archived (a vetoed one included)."""
+    out = []
+    for e in led.load_entries(md) + led.load_archive(md):
+        if e.get("kind") == "principle":
+            out.append(set(e.get("subsumes") or []))
+    return out
+
+
+def ripe(md, led=None):
+    """The clusters of 3+ entries that no principle stands on yet."""
+    led = led or _led()
+    seen = _proposed_before(led, md)
+    return [c for c in led.distil_candidates(md, min_cluster=MIN_CLUSTER) if not any(set(c["ids"]) <= s for s in seen)]
+
+
+def unchecked(md, led=None):
+    """[{id, kind, summary}] of the active entries with no check (each wants a fix part, owner rule D6)."""
+    led = led or _led()
+    return [{"id": e["id"], "kind": e["kind"], "summary": e["summary"]} for e in led.load_entries(md)
+            if _state.row_status(e) == "active" and not led.check_specs(e.get("enforced_by"))]
+
+
+def _widen(led, md, before, after, baseline):
+    """[{id, widen}]: each entry filed by this clustering under a theme one of whose other entries has a check."""
+    if baseline:
+        return []
+    entries = {e["id"]: e for e in led.load_entries(md) if _state.row_status(e) == "active"}
+    out = []
+    for i, th in after.items():
+        if i in before or not th or i not in entries:
+            continue
+        named = [x for x, t in after.items() if t == th and x != i and x in entries
+                 and led.check_specs(entries[x].get("enforced_by"))]
+        named += [e["id"] for e in entries.values() if e["id"] != i and e["id"] not in named
+                  and (e.get("theme") or "").strip().lower() == th and led.check_specs(e.get("enforced_by"))]
+        if named:
+            out.append({"id": i, "widen": sorted(named)[0]})
+    return out
+
+
+def run(md, now=None):
+    """Steps 1-4 on the memory `md`. -> {wrote, filed, proposed: [ids], fix: [...], widen: [...], said: [lines]}."""
+    led = _led()
+    res = {"wrote": False, "filed": 0, "proposed": [], "fix": [], "widen": [], "said": []}
+    if led is None or not os.path.isfile(led.ledger_path(md)):
+        return res
+    rows = led.read_routing(md)
+    before = led._filed_map(rows)
+    live = [e for e in led.load_entries(md) if _state.row_status(e) == "active" and e.get("kind") in led.ROUTE_KINDS]
+    c = led.cluster(md, now=now) if [e for e in live if e["id"] not in before] else {"wrote": False}
+    after = led._filed_map(led.read_routing(md))
+    res["filed"] = len(set(after) - set(before))
+    res["wrote"] = bool(c.get("wrote"))
+    for cl in ripe(md, led):
+        first = cl["items"][0]["summary"]
+        summary = "%s (%d entries): %s" % (cl["theme"], cl["count"], first)
+        r = led.propose_principle(md, summary[:240], cl["ids"], theme=cl["theme"])
+        if r.get("ok"):
+            pid = r["principle"]["id"]
+            res["proposed"].append(pid)
+            res["wrote"] = True
+            res["said"].append("proposed %s from %s (%s): keep `kit.py ledger confirm %s --by <his yes>`, veto `kit.py "
+                               "ledger veto %s`" % (pid, ", ".join(cl["ids"]), cl["theme"], pid, pid))
+        else:
+            res["said"].append("cluster %s not proposed: %s" % (cl["theme"], r.get("error")))
+    res["fix"] = unchecked(md, led)
+    res["widen"] = _widen(led, md, before, after, baseline=not rows)
+    return res
+
+
+def veto(md, pid, by=""):
+    """`kit.py ledger veto <id>`: the owner says no to a proposed principle. It goes to the archive as dropped (with
+    who said no), and its cluster is never proposed again."""
+    led = _led()
+    with led._locked(md):
+        entries = led.load_entries(md)
+        e = next((x for x in entries if x["id"] == pid), None)
+        if e is None or e.get("kind") != "principle" or _state.row_status(e) != "proposed":
+            return {"ok": False, "error": "%s is not a proposed principle" % pid}
+        entries.remove(e)
+        arch = [x for x in led.load_archive(md) if x["id"] != pid] + [dict(e, status="dropped", vetoed_by=str(by or ""))]
+        p = led.archive_path(md)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(led.render_ledger(arch).replace("# Memory Ledger", "# Memory archive (replaced entries, each with its successor)", 1))
+        led.save_entries(md, entries)
+    return {"ok": True, "vetoed": pid, "by": by}
+
+
+def _parts_on(cfg):
+    return bool(((cfg or {}).get("kit") or {}).get("distil", {}).get("open_parts"))
+
+
+def brief_lines(md, cfg=None):
+    """The orchestrator's brief: proposed principles waiting on the owner; steps 3-4 while parts are off."""
+    led = _led()
+    if led is None or not os.path.isfile(led.ledger_path(md)):
+        return []
+    out = []
+    prop = [e for e in led.load_entries(md) if e.get("kind") == "principle" and _state.row_status(e) == "proposed"]
+    if prop:
+        out.append("- Memory: %d proposed principle(s) wait on the owner (%s): keep `kit.py ledger confirm <id> --by "
+                   "<his yes>`, veto `kit.py ledger veto <id>`" % (len(prop), ", ".join(e["id"] for e in prop[:6])))
+    if _parts_on(cfg):
+        return out
+    fix = unchecked(md, led)
+    if fix:
+        out.append("- Memory: %d entries have no check (%s%s): each wants a fix part; `kit.distil.open_parts` is off "
+                   "until P4.4, so open one by hand when it matters" % (len(fix), ", ".join(x["id"] for x in fix[:6]),
+                                                                       ", ..." if len(fix) > 6 else ""))
+    wid = widen_pending(md, led)
+    if wid:
+        out.append("- Memory: %s" % "; ".join("widen the check for %s (%s came back)" % (w["widen"], w["id"]) for w in wid[:4]))
+    return out
+
+
+def widen_pending(md, led=None):
+    """The widen asks of every clustering so far (the routing log): entries filed under a theme that has a check."""
+    led = led or _led()
+    rows = led.read_routing(md)
+    out, before = [], {}
+    for r in rows:
+        if r.get("kind") != "cluster":
+            continue
+        after = dict(before, **(r.get("filed") or {}))
+        out += _widen(led, md, before, after, baseline=bool(r.get("baseline")))
+        before = after
+    return out
+
+
+def _open_part(train, part, title, task):
+    from kitcore import step_new as _step_new
+    return _step_new.step_new(train, part, title, task=task, review=False)
+
+
+def open_parts(md, cfg=None, now=None, state_dir=None):
+    """Steps 3-4 with `kit.distil.open_parts` on: at most PARTS_A_DAY automatic part a day, in `repairs` (P5.4 counts
+    them). -> the post opened, or None."""
+    if not _parts_on(cfg):
+        return None
+    now = time.time() if now is None else now
+    p = os.path.join(state_dir or os.path.join(_memory.K("ROOT"), ".kit", "run"), OPENED)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    try:
+        last = float(json.load(open(p, encoding="utf-8")).get("at") or 0)
+    except (OSError, ValueError, AttributeError):
+        last = 0.0
+    if now - last < 86400.0 / PARTS_A_DAY:
+        return None
+    led = _led()
+    wid = widen_pending(md, led)
+    fix = unchecked(md, led)
+    if wid:
+        w = wid[0]
+        title, task = "Widen the check for %s" % w["widen"], "%s came back under %s's theme: widen its check" % (w["id"], w["widen"])
+    elif fix:
+        f = fix[0]
+        title, task = "A check for %s" % f["id"], "%s (%s) has no check: write the test or code that fails when it breaks, " \
+            "and point its enforced_by at it" % (f["id"], f["summary"])
+    else:
+        return None
+    made = _open_part(REPAIRS, "MEM", title, task)
+    with open(p, "w", encoding="utf-8") as fh:
+        json.dump({"at": now, "post": (made or {}).get("post", "")}, fh)
+    return made

@@ -12,7 +12,7 @@ Copies, renders and merges; never deletes, never replaces what it did not write:
   .agents/hooks/kit/  the agy lifecycle hooks and their self-test
   .agents/hooks.json  the kit's `kit-board` hook block MERGED in (other named hooks kept untouched)
   .agents/skills/memory, .agents/skills/board   (skipped if the project has its own file there)
-  .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md, kit-route.md
+  .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md
                       (--runtime local, the default: the same hooks for the Claude Code CLI, merged into settings.json)
   .kit/claude-cli/    the orchestrator / consultant / guide for a Claude Code CLI session (--runtime local)
   .board/memory/      lessons/, state/ (the orchestrator's timers) (or .story/ if already present)
@@ -244,7 +244,9 @@ def present_runtimes(t):
 
 # Files the kit once installed and no longer does where this run did not put them (an update would otherwise leave the old
 # copy behind for ever): removed when unchanged since the kit wrote them, else KEPT and named.
-RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them"}
+RETIRED = {".kit/agents/kit-cards.md": "the board server builds the cards; `kit.py cards` checks them",
+           ".kit/agents/kit-route.md": "P4.1: the memory's flow runs at every landing (kitcore/distil.py)",
+           ".claude/agents/kit-route.md": "P4.1: the memory's flow runs at every landing (kitcore/distil.py)"}
 # Phase 2 (CLEANUP-PLAN): each hook folded into one of the five, in every runtime's hook folder
 RETIRED_HOOKS = {"kit_guard.py": "P2.1: guard.py", "kit_orchestrator_guard.py": "P2.1: guard.py",
                  **{h: "P2.3: save_on_stop.py" for h in ("kit_wip.py", "kit_stop.py", "kit_web_save.py", "kit_queue_stop.py",
@@ -1656,12 +1658,10 @@ def main(argv=None):
             ins.put(".kit/agents/kit-cards.md", cards_tpl)
         if want_agy:
             ins.put(".agents/skills/board/SKILL.md", rd("kit", "skills", "board", "SKILL.md"))
-            ins.put(".kit/agents/kit-route.md", rd("kit", "agents", "kit-route.md"))     # EM3: invoke_subagent kit-route
         if want_claude:
             # Claude Code on the web opens any repo on GitHub, computer installs included, and has no board server
             # to build the cards: its orchestrator's guide uses this agent. On a computer nothing calls it.
             ins.put(".claude/agents/kit-cards.md", rd("kit", "claude", "kit-cards.md"))
-            ins.put(".claude/agents/kit-route.md", rd("kit", "claude", "kit-route.md"))   # EM3: the memory's routing
             ins.put(".claude/skills/board/SKILL.md", rd("kit", "claude", "SKILL.board.md") if claude_only else rd("kit", "skills", "board", "SKILL.md"))
     if parts["clerk"]:
         ins.put(".kit/clerk_pending.py", rd("kit", "clerk", "clerk_pending.py"))

@@ -58,18 +58,6 @@ def _get_comment(cid, db_path=None):
     return comments.get(cid)
 
 
-def field_text(moment, role="part", train=None):
-    """The fields this moment opens, as text ("" when none)."""
-    led = _memory._load_ledger_mod()
-    if led is None or not hasattr(led, "open_fields"):
-        return ""
-    try:
-        lines = led.field_lines(led.open_fields(_artifact._resolve_memory_dir(), role, moment=moment, kit_root=K("ROOT"), train=train), K("ROOT"))
-    except (OSError, ValueError, KeyError):
-        return ""
-    return "\n".join(lines).strip()
-
-
 def _post_gate():
     for d in (os.path.join(K("ROOT"), ".kit"), os.path.join(K("ROOT"), "kit", "board")):
         p = os.path.join(d, "post_gate.py")

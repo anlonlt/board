@@ -542,11 +542,20 @@ def land_record(w, s, pid, base, tip, parts=()):
         if isinstance(r, dict) and not r.get("error"):
             wrote = True
             said.append("found work with no step recorded as %s: %s" % ((r.get("entry") or {}).get("id", "an observation"), row["line"][:100]))
+    from kitcore import distil as _distil
+    try:                                                 # P4.1: the memory's flow, after every landing (D8)
+        flow = _distil.run(md)
+    except Exception as e:  # noqa: BLE001 - said, never refuses the land
+        flow = {"wrote": False, "proposed": [], "said": ["the memory's flow could not run: %s" % e]}
+    said += flow["said"]
+    wrote = wrote or flow["wrote"]
     if not wrote:
         return said, ""
     git("add", "-A", "--", _memory_rel(), cwd=w)
-    c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--no-verify", "-m",
-            "memory: %s's fixes and found work, recorded at its landing (P4.0)" % pid, cwd=w)
+    msg = "memory: %s's fixes and found work, recorded at its landing (P4.0)" % pid
+    if flow.get("proposed"):
+        msg += "\n\nproposed: %s (P4.1; the owner keeps or vetoes each)" % ", ".join(flow["proposed"])
+    c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--no-verify", "-m", msg, cwd=w)
     return said, (out("rev-parse", "HEAD", cwd=w) if c.returncode == 0 else "")
 
 
