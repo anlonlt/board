@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:31:58Z",
+ "created_at": "2026-12-10T10:32:04Z",
  "rows": [
   {
    "at": 15,
@@ -227,9 +227,7 @@
     "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
     "The owner's goal is tested on real data before done, and land refuses a pending real run",
     "Re-test by goal: board-data and green-main steps (9) on the live board and git",
-    "Review only what a test cannot judge: no review when done passes, unless the step touch...",
-    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
-    "A step's intent decides its review: manual case, train close, shared ground or no real..."
+    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?"
    ],
    "train": "P-reviews"
   },
@@ -248,8 +246,6 @@
     "The kit suggests where a step runs, from the devices and platforms it remembers",
     "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
     "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review b...",
-    "Queue and launch enforce cross-step prerequisites so a step never shows [start now] whi...",
-    "A new step is compared with every open and running step by what it is about, not only b...",
     "A test run too long for this computer runs on Claude Code web, its result read back thr..."
    ],
    "train": "P-runners"
@@ -553,18 +549,6 @@
   {
    "at": 0,
    "key": "31",
-   "name": "Review gate",
-   "note": "Next: A part's end_session never merges onto main: its work lands after its review",
-   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
-   "state": "ready",
-   "steps": [
-    "A part's end_session never merges onto main: its work lands after its review"
-   ],
-   "train": "P-review-gate"
-  },
-  {
-   "at": 0,
-   "key": "32",
    "name": "Tests cheap",
    "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
@@ -576,7 +560,7 @@
   },
   {
    "at": 0,
-   "key": "33",
+   "key": "32",
    "name": "Web",
    "note": "Next: The Artifact board",
    "post": "w1j-the-artifact-board",
@@ -589,5 +573,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T10:31:58Z"
+ "updated_at": "2026-12-10T10:32:04Z"
 }
