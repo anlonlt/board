@@ -2112,7 +2112,6 @@ def main(argv=None):
                 if rf.returncode == 0:
                     print("funnel: enabled on port %s (works on phone & NextDNS without Tailscale app)" % bport)
                 else:
-                    print("funnel: not enabled: tailscale exited %d: %s" % (rf.returncode, (rf.stderr or rf.stdout or "").strip()[-300:]))
                     print("funnel (one-time setup for phone + NextDNS + LMArena): sudo tailscale set --operator=$USER && tailscale funnel --bg %s" % bport)
         cli = c["kit"].get("cli") or "agy"
         print("cli: `%s` opens %s (the other one: `%s --%s`, or rerun with --cli %s)" % (

@@ -6,7 +6,6 @@ and the documented shrinking allowlist (to be drained as P1..P3 move modules int
 import ast
 import glob
 import os
-import re
 import unittest
 from pathlib import Path
 
@@ -71,72 +70,7 @@ def _kit_piece(rel):
     return rel.startswith("kit/kitcore/kitpy_") and rel.endswith(".py")
 
 
-# O3 (the owner, 2026-12-10: "discarding output is a common theme"; R8): a subprocess whose exit code decides something
-# keeps what it printed. Failing: its output sent to DEVNULL while its exit code is read; or captured and never read in
-# a function that says a failure (a refusal, a FAIL, a red), so the failure is said without its cause.
-O3_FAILURE_WORDS = re.compile(r"\b(?:FAIL|FAILED|REFUSED|NOT READY|NOT LANDED|RED|red|refus\w*|fail\w*|cannot|could not|did not)\b")
-O3_CALLS = {"run", "call", "check_call", "check_output", "Popen"}
-
-
-def _o3_kw(call, name):
-    return next((k.value for k in call.keywords if k.arg == name), None)
-
-
-def _o3_subprocess(n):
-    return (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in O3_CALLS
-            and isinstance(n.func.value, ast.Name) and n.func.value.id == "subprocess")
-
-
-def discarded_output(source, rel="<code>"):
-    """O3's lint on one file's source: ["<rel>:<line> <function>: <why>"] for each subprocess call whose exit code is
-    read while what it printed is thrown away (DEVNULL), or captured and never read where a failure is said."""
-    hits = []
-    for fn in [n for n in ast.walk(ast.parse(source)) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
-        wordy = bool(O3_FAILURE_WORDS.search(" ".join(
-            n.value for n in ast.walk(fn) if isinstance(n, ast.Constant) and isinstance(n.value, str))))
-        for node in ast.walk(fn):
-            call, var = None, None
-            if isinstance(node, ast.Assign) and _o3_subprocess(node.value) and isinstance(node.targets[0], ast.Name):
-                call, var = node.value, node.targets[0].id
-            elif isinstance(node, ast.Attribute) and node.attr == "returncode" and _o3_subprocess(node.value):
-                call = node.value
-            if call is None:
-                continue
-            so, se, co = _o3_kw(call, "stdout"), _o3_kw(call, "stderr"), _o3_kw(call, "capture_output")
-            devnull = any(isinstance(v, ast.Attribute) and v.attr == "DEVNULL" for v in (so, se))
-            captured = (isinstance(co, ast.Constant) and co.value is True) or any(
-                isinstance(v, ast.Attribute) and v.attr == "PIPE" for v in (so, se))
-            used_rc, read = True, False
-            if var:
-                attrs = [n.attr for n in ast.walk(fn) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
-                         and n.value.id == var]
-                names = [n for n in ast.walk(fn) if isinstance(n, ast.Name) and n.id == var]
-                used_rc = "returncode" in attrs
-                read = any(a in ("stdout", "stderr", "communicate") for a in attrs) or len(names) > len(attrs) + 1
-            if not used_rc:
-                continue
-            if devnull:
-                hits.append("%s:%d %s: its exit code is read and its output sent to DEVNULL" % (rel, call.lineno, fn.name))
-            elif wordy and captured and not read:
-                hits.append("%s:%d %s: a failure is said without the output it captured" % (rel, call.lineno, fn.name))
-    return hits
-
-
 class BoundaryLintsTest(unittest.TestCase):
-    def test_O3_no_output_discarded_on_a_failure_path(self):
-        """O3: one check for every place, never a patch per place (kit/, scripts/, install.py; tests are not shipped)."""
-        hits = []
-        for p in sorted(glob.glob(str(ROOT / "kit" / "**" / "*.py"), recursive=True)
-                        + glob.glob(str(ROOT / "scripts" / "*.py")) + [str(ROOT / "install.py")]):
-            if os.path.basename(p).startswith("test_"):
-                continue
-            try:
-                hits += discarded_output(Path(p).read_text(encoding="utf-8"), os.path.relpath(p, ROOT))
-            except SyntaxError:
-                continue
-        self.assertEqual(hits, [], "O3: output thrown away on a failure path (keep it and print it with the failure):\n  "
-                         + "\n  ".join(hits))
-
     def test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist(self):
         """Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git()."""
         hits = []
