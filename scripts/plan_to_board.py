@@ -23,7 +23,6 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAN = os.path.join("docs", "CLEANUP-PLAN.md")
-MAX_ITEMS = 6                 # kitcore/steps.py SPLIT_MAX_PIECES: a job past it is several
 NO_AFTER = "a row of the cleanup plan: its order is the plan's table"
 KEEP_WHOLE = "one row of docs/CLEANUP-PLAN.md: the plan already split it"
 APPENDIX_F = ("**Built in:**", "**Superseded:**")
@@ -206,11 +205,10 @@ def plan(root, text, posts, slug, plan_rel=PLAN):
         done = [x for x in j["rows"] if x in by_row and by_row[x]["done"]]
         twice = [x for x in j["rows"] if x in seen]
         seen.update(j["rows"])
-        if bad or done or twice or not j["rows"] or len(j["rows"]) > MAX_ITEMS or j["track"] not in trk:
+        if bad or done or twice or not j["rows"] or j["track"] not in trk:
             res["listed"].append("job %s: left out (%s)" % (j["part"], "; ".join(filter(None, [
                 bad and "no such row: " + ", ".join(bad), done and "done rows: " + ", ".join(done),
                 twice and "rows in another job too: " + ", ".join(twice),
-                len(j["rows"]) > MAX_ITEMS and "%d items, at most %d" % (len(j["rows"]), MAX_ITEMS),
                 j["track"] not in trk and "no track %r in § 0.4" % j["track"], not j["rows"] and "no rows"]))))
             continue
         tid = j["track"].lower()

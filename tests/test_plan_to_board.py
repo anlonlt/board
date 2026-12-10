@@ -38,7 +38,7 @@ PLAN = textwrap.dedent("""\
     | Job | Track | Title | Rows |
     |---|---|---|---|
     | J1 | base | Hygiene and core | P0.2, P1.1, A1 |
-    | J2 | base | Too many | {bigids} |
+    | J2 | base | Seven rows | {bigids} |
     | J3 | base | Holds a done row | P0.1 |
 
     ## 4. The phases
@@ -128,9 +128,10 @@ class PlanToBoard(Fixture):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         out = r.stdout
         self.assertIn('kit.py trains new base --goal "The base holds"', out)
-        self.assertEqual(out.count("kit.py step new "), 1, "one job for three open rows")
+        self.assertEqual(out.count("kit.py step new "), 2, "one job for three open rows, one for seven")
         self.assertIn("--part J1", out)
-        self.assertIn("job J2: left out (7 items, at most 6)", out)
+        self.assertIn("--part J2", out)                   # 7 items: a job (limit audit, 2026-12-10: no item count)
+        self.assertNotIn("at most", out)
         self.assertIn("job J3: left out (done rows: P0.1)", out)
         self.assertIn("row A2: open and in no job of § 0.4", out)
         self.assertIn("hide bt2-one-landed-fact (superseded_by docs/CLEANUP-PLAN.md P0.1)", out)
@@ -142,7 +143,7 @@ class PlanToBoard(Fixture):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         p = self.posts()
         jobs = {q["part"]: (pid, q) for pid, q in p.items() if q.get("plan_rows")}
-        self.assertEqual(list(jobs), ["J1"])
+        self.assertEqual(sorted(jobs), ["J1", "J2"])
         pid, j1 = jobs["J1"]
         self.assertEqual([x["title"] for x in j1["subtasks"]], ["P0.2: Board hygiene", "P1.1: The core", "A1: The Artifact tool"])
         self.assertIn("Clean the board.", j1["body"])

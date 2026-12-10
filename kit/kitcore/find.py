@@ -16,13 +16,14 @@ from kitcore.landing import K
 
 MIRROR = "board-mirror"
 USAGE = "kit-usage"
+# signal: the count of the rest is printed with the place; 8 lines only cut what one screen shows, never a hit lost
 LIMIT = 8                                    # lines kept per place (the rest are counted)
 TRANSCRIPTS = ("~/.claude/projects", "~/.gemini/antigravity-cli/brain", "~/.gemini/antigravity/brain")
 
 
 def _git(root, *args):
     try:
-        r = _common.git(*args, cwd=root, timeout=120)
+        r = _common.git(*args, cwd=root, timeout=120)   # signal: git's own exit decides; 120 s only stops a hung call
     except (OSError, subprocess.SubprocessError):
         return 1, ""
     return r.returncode, r.stdout
