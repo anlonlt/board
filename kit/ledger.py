@@ -1023,7 +1023,8 @@ def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
     rows = [e for e in d["decisions"] + d["active"] if e.get("kind") in ("rule", "decision")]
     rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
     shown = {e["id"] for e in pr + rows}
-    rest = sum(1 for e in load_entries(memory_dir, kit_root=kit_root) if e.get("status") == "active" and e["id"] not in shown)
+    # the rest is his ledger alone: the kit's own folded lessons (PR #7) are not his rules, so they are not counted here
+    rest = sum(1 for e in load_entries(memory_dir) if e.get("status") == "active" and e["id"] not in shown)
     return {"principles": [(e["id"], _flat(e.get("summary") or "")) for e in pr],
             "rules": [(e["id"], _flat(e.get("summary") or "")) for e in rows], "rest": rest}
 

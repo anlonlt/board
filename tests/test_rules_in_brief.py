@@ -167,11 +167,12 @@ class OnThisRepo(unittest.TestCase):
         mdir = kit._artifact._resolve_memory_dir()
         live = [e for e in ledger.load_entries(mdir, kit_root=ROOT) if e["status"] == "active"]
         ids = {e["id"] for e in live if e["kind"] in ("rule", "decision", "principle") and ledger._matches_scope(e, "orchestrator")}
+        his = [e for e in ledger.load_entries(mdir) if e["status"] == "active"]     # the rest counts his ledger, not the kit's
         self.assertTrue(ids, mdir)
         out = brief("orchestrator", None, board(120))
         self.assertLessEqual(len(out.encode("utf-8")), R.BRIEF_BYTES, len(out.encode("utf-8")))
         self.assertEqual(named(out), ids, out)
-        self.assertEqual(rest_count(out), len(live) - len(ids), out)
+        self.assertEqual(rest_count(out), sum(1 for e in his if e["id"] not in ids), out)
 
 
 class FullResume(unittest.TestCase):
