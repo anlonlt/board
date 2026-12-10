@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T20:34:59Z",
+ "created_at": "2026-12-10T23:22:50Z",
  "rows": [
   {
    "also": [],
@@ -98,7 +98,8 @@
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-INSTALL-PRESENT-RUNT-5",
-    "RED-CB1-CLAIM-BATCH-3"
+    "RED-CB1-CLAIM-BATCH-3",
+    "RED-CL28-BRIEF"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -2735,8 +2736,19 @@
    "session": "7eba3ee0-33d1-4442-ad01-f747debb388b",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-CL28-BRIEF",
+   "post": "red-cl28-bri-red-on-main-tests-test-cl28-brief-py",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T20:34:59Z"
+ "updated_at": "2026-12-10T23:22:50Z"
 }
