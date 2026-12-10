@@ -427,6 +427,7 @@ class Carte(unittest.TestCase):
         import tempfile
         from kitcore import blueprint, goal_audit
         d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
         os.makedirs(os.path.join(d, "kit", "kitcore"))
         os.makedirs(os.path.join(d, ".board"))
         Path(d, "kit", "kitcore", "landing.py").write_text('"""The land."""\n')
