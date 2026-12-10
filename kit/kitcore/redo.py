@@ -606,7 +606,9 @@ def redo_cli(a):
         print(json.dumps(r, ensure_ascii=False))
         return 1 if any(x.get("error") for x in r) else 0
     pid = _redo_post_for(a.post, db_path=a.db)
-    if pid is None:                                   # CA4: never a row for a post that does not exist (R8: exit 1)
+    if pid is None and _redo_skip():                  # no row is written here anyway: the reason it is skipped says it
+        pid = a.post
+    elif pid is None:                                 # CA4: never a row for a post that does not exist (R8: exit 1)
         print(json.dumps({"redo": None, "error": "no post or branch %s on this board" % a.post}, ensure_ascii=False))
         return 1
     if a.action == "refused":

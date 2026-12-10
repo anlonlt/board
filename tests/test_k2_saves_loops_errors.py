@@ -277,7 +277,7 @@ class HandRepeats(unittest.TestCase):
         transcript(self.tp, [self.bash(PR % (c, c, i)) for i, c in enumerate("abc")])
         r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "usage.py"), "--root", root, "hook"],
                            input=json.dumps({"transcript_path": self.tp, "session_id": "n5-s1", "hook_event_name": "Stop"}),
-                           capture_output=True, text=True, timeout=120, env=ENV)
+                           capture_output=True, text=True, timeout=120, env=dict(ENV, KIT_USAGE_PUSH="0"))   # no detached push left behind
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), "", "never printed into the session")
         row = json.load(open(os.path.join(root, ".kit", "run", "usage", "n5-s1.json")))

@@ -212,7 +212,7 @@ class Parity(unittest.TestCase):
         for rt in hook.RUNTIMES:
             self.assertEqual([r[2] for r in hook.rows(rt, "Stop")].count("save_on_stop.py"), 1, rt)
         self.assertTrue(all(g == (ev in ("PreToolUse", "TaskCompleted")) or f in ("observe.py",) for ev, f, _, g, _ in hook.TABLE))  # they inform, never refuse (LG1: kit_loop refuses only a stopped part, and a crash of it blocks nothing)
-        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"guard_rules.py", "sessions.py", "observe_rules.py", "memory_jit.py"}
+        files = {f.name for f in (ROOT / "kit" / "hooks").glob("*.py") if not f.name.startswith("test_")} - {"guard_rules.py", "sessions.py", "observe_rules.py", "loop_kinds.py", "memory_jit.py"}  # P2.4b: helpers, not hooks
         self.assertEqual({f for _, f, _, _, _ in hook.TABLE}, files)         # a hook installed is a hook wired
 
 
