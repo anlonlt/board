@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T23:23:36Z",
+ "created_at": "2026-12-10T23:36:36Z",
  "rows": [
   {
    "also": [],
@@ -387,7 +387,7 @@
    "post": "ld-land-only-through-land-not-checked-here",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2734,7 +2734,7 @@
    "post": "gc1-gates-measured-a-gate-that-costs-more-th",
    "prompt": "",
    "session": "7eba3ee0-33d1-4442-ad01-f747debb388b",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2750,5 +2750,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T23:23:36Z"
+ "updated_at": "2026-12-10T23:36:36Z"
 }

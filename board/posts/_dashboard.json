@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T23:23:17Z",
+ "created_at": "2026-12-10T23:36:36Z",
  "rows": [
   {
    "at": 15,
@@ -374,17 +374,17 @@
    "train": "P-know"
   },
   {
-   "at": 2,
+   "at": 3,
    "key": "T",
    "name": "Landing",
    "note": "Next: Land only through `land`; not checked here",
    "post": "ld-land-only-through-land-not-checked-here",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Merge blockers and loops: nothing stops a land that should pass",
     "Lands never refuse each other and say their real cause",
-    "Land only through `land`; not checked here",
-    "Gates measured: a gate that costs more than it catches goes"
+    "Gates measured: a gate that costs more than it catches goes",
+    "Land only through `land`; not checked here"
    ],
    "train": "P-landing"
   },
@@ -563,5 +563,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T23:23:17Z"
+ "updated_at": "2026-12-10T23:36:36Z"
 }
