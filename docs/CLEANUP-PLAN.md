@@ -2950,6 +2950,17 @@ stays the stage gate, `done` and the owner's rules.
     (`form`'s goal and cases), the words are matched to themes (a keyword index built at landing, no model call) and
     the matching rules and principles are printed once a session each, one line, with their id. The file-scope JIT
     (F*/O* at the first edit of a file in their scope) stays.
+  - **Better than themes alone: rules keyed to the action they govern** (Claude Code's proposal, 2026-12-10, from this
+    session's own breaches, each at an action, not in a topic: R6 at a push, R17 when asking the owner, R20 when
+    claiming an absence, R18 when writing a numeric limit, D6 at the end of a turn after a problem was found and only
+    told). Each entry gets a `trigger` besides its `theme`: a tool or command (`git push`, `AskUserQuestion`/a question
+    post, a write under `kit/` with a number), a stage (`step new`, intent, `done`, Stop), or a file scope. The hooks
+    that already run there (the PreToolUse guard, `stage_gate`, `save_on_stop`'s Stop note) print the rule once a
+    session at that moment, one line; where the action can be checked (the runner refusing `--all`, the review's
+    absence flag, N4's findings), the rule is that check instead (M10's flow). Themes stay for what has no action:
+    principles, and the start brief. **Measured:** R21's breach log already names each breach's rule: a rule shown at
+    its trigger and still broken is promoted to a check; one never triggered in 30 days is proposed for the archive.
+    Example: D6's trigger is Stop with "found"/"gap"/"bug" in the turn's last message and no commit or plan row after it.
   - **The full resume back under its measured bar** (22,008 bytes, R18): what M1 sends just in time leaves it.
   - **Tests:** a prompt naming a theme prints its rules once; a second prompt on it prints nothing; a role's start
     shows its rules and not another role's; the brief stays under 3,000 bytes on the live ledger; the full resume under
