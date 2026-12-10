@@ -183,6 +183,11 @@ def _continue_worktree(branch, base):
 CLOUD_START_SECONDS = 120
 
 
+def _in_tests():
+    """A test or the test runner is running: a real cloud session must never start from there."""
+    return "unittest" in sys.modules or "pytest" in sys.modules or bool(os.environ.get("KIT_TESTS_LOG"))
+
+
 def cloud_start(cs, timeout=CLOUD_START_SECONDS):
     """D13: start the create_session call's cloud session from this CLI: `claude --cloud` needs a terminal, so it runs
     under `script`'s pseudo-terminal; the session id is read from what it prints. (session id, None) or (None, why)."""
@@ -543,7 +548,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                                      "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
                                      "prompt": prompt_text}
             sess = "pending: create_session (%s)" % name
-            if not session_id and _board_git._rule("cloud_start", pl) == "cli_pty":
+            # never from a test: a suite that launches with web=True created real cloud sessions waiting on the
+            # owner (2026-12-10); the launch only starts one from the command line, never under unittest or the runner
+            if not session_id and _board_git._rule("cloud_start", pl) == "cli_pty" and not _in_tests():
                 sid, why = cloud_start(out["create_session"])     # D13: this CLI starts it itself
                 if why:
                     return dict(out, ok=False, error=why)
