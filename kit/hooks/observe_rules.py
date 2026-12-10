@@ -1091,8 +1091,9 @@ def typing_main():
 
 
 # ---------------------------------------------------------------- every call, and the loop breaker (was kit_loop.py)
-# The plan (P2.4): exact repeats only. LG1's other kinds (cycles, refused again, trunk chase) and its lockout of a
-# stopped part are gone; `kit.py loop` and the redo log still catch a kit command refused over and over (NL1).
+# P2.4 kept the exact repeat; P2.4b brings LG1's other kinds back (loop_kinds.detect: same refusal, refused again,
+# cycle, trunk chase) as one-line notices: no tool is ever refused and a part is never locked out (the owner chose
+# notices only, 2026-12-08). Replayed on LG1's recorded loops: 79 of 79 caught, 1 false fire in 24 normal sessions.
 
 # measured: LG1's replay of 43 real loops (scripts/loop_replay.py): the same call 5 times in a row caught every
 # repeat loop with 1 false fire in 24 normal sessions; here it must also fail the same way each time
@@ -1186,8 +1187,34 @@ def say_line(n, tool):
             "the approach, or stop and say what blocks you." % (tool, n))
 
 
+def kind_line(det):
+    return "LOOP (%s): %s: it is not getting anywhere. Change the approach, or stop and say what blocks you." % (
+        det["kind"], det["why"])
+
+
+def loop_kinds(root, st, name, ti, text, failed, now):
+    """P2.4b: the call fed to LG1's kinds (the session's last WINDOW calls kept in `st`); the notice of a loop newly
+    found, else ''. The exact repeat is observe_call's own, so `same call` is left to it."""
+    import loop_kinds as LK
+    rec = LK.record(name, ti, text, failed, t=now)
+    st["calls"] = ((st.get("calls") or []) + [rec])[-LK.WINDOW:]
+    if any(rec["cls"].startswith(p) for p in ("git:", "kit:")):
+        st["merges"] = LK.trunk_merges(root)
+    if "edit:" in rec["cls"]:
+        st["quiet"] = False                       # an edit is an attempt: a loop found after it is a new one
+    det = LK.detect(st["calls"], st.get("merges") or [], now=now)
+    if not det or det["kind"] == "same call" or det["sig"] in (st.get("seen") or []):
+        return ""
+    st["seen"] = ((st.get("seen") or []) + [det["sig"]])[-20:]
+    if st.get("quiet"):
+        return ""                                 # one loop, one notice: its other kinds are not said again
+    st["quiet"] = True
+    return kind_line(det)
+
+
 def observe_call(root, data, ev, claude=True):
-    """PostToolUse / PostToolUseFailure: the call's JSONL line; the loop line the first time a repeat reaches REPEAT."""
+    """PostToolUse / PostToolUseFailure: the call's JSONL line; the loop line the first time a repeat reaches REPEAT,
+    and a notice when one of LG1's other kinds closes (P2.4b)."""
     name, ti = _tool_of(data)
     if not name:
         return ""
@@ -1226,8 +1253,14 @@ def observe_call(root, data, ev, claude=True):
             msg = stop_line(post, n, name)
         else:
             msg = say_line(n, name)
-        if not claude:
-            st["pending"] = msg                  # agy: injected at PostInvocation
+    try:
+        kind = loop_kinds(root, st, name, ti, text, failed, now)
+    except Exception as e:  # noqa: BLE001 - the notice is best effort; its failure is said once a session (R8)
+        kind = "" if st.get("kinds_failed") else "observe.py: the loop kinds failed: %s: %s" % (type(e).__name__, str(e)[:120])
+        st["kinds_failed"] = True
+    msg = "\n".join(x for x in (msg, kind) if x)
+    if msg and not claude:
+        st["pending"] = msg                      # agy: injected at PostInvocation
     _jsave(path, st)
     return msg
 

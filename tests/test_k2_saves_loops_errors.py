@@ -133,5 +133,72 @@ class MidTurnSave(Project):
         self.assertTrue(self.remote("refs/heads/wip/work"))
 
 
+# ---------------------------------------------------------------- P2.4b: LG1's loop kinds, as notices
+
+class LoopKinds(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="k2-loop-")
+        os.makedirs(os.path.join(self.root, ".kit"))
+        self.addCleanup(__import__("shutil").rmtree, self.root, True)
+        self.env = dict(ENV, KIT_HOOK_RUNTIME="cli", KIT_ACTIVITY="0", KIT_WIP="0", KIT_POST="")
+
+    def hook(self, cmd, out, code, sid="loop-1"):
+        data = {"hook_event_name": "PostToolUse", "session_id": sid, "cwd": self.root, "tool_name": "Bash",
+                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "exit_code": code}}
+        r = subprocess.run([sys.executable, "-I", str(OBSERVE)], input=json.dumps(data), capture_output=True, text=True,
+                           timeout=60, env=self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertNotIn("permissionDecision", r.stdout, "a notice never refuses a tool")
+        return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
+
+    def test_I2_a_cycle_with_no_edit_gets_one_notice(self):
+        said = []
+        for i in range(3):
+            said.append(self.hook("git push origin k2", "! [rejected] k2 -> k2 (fetch first)\nerror: failed to push", 1))
+            said.append(self.hook("git pull --no-rebase origin k2", "Already up to date. %d" % i, 0))
+        said.append(self.hook("git push origin k2", "! [rejected] k2 -> k2 (fetch first)", 1))
+        loops = [s for s in said if "LOOP (" in s]
+        self.assertEqual(len(loops), 1, said)
+        self.assertRegex(loops[0], r"LOOP \((?:cycle|same refusal)\)")
+
+    def test_I2_a_kit_command_refused_three_times_with_nothing_between(self):
+        said = [self.hook("python3 -I .kit/kit.py done k2-x", "NOT READY k2-x: %s\nfix: the form's lead is empty" % w, 1)
+                for w in ("a", "b", "c")]
+        self.assertFalse(said[0])
+        self.assertTrue(any("LOOP (" in s for s in said[1:]), said)
+
+    def test_stress_I2_edit_between_each_rerun_is_never_a_loop(self):
+        said = []
+        for i in range(6):
+            said.append(self.hook("python3 -m unittest tests.test_x", "FAILED (failures=%d)" % (6 - i), 1))
+            data = {"hook_event_name": "PostToolUse", "session_id": "loop-1", "cwd": self.root, "tool_name": "Edit",
+                    "tool_input": {"file_path": os.path.join(self.root, "x.py"), "old_string": str(i), "new_string": str(i + 1)},
+                    "tool_response": {}}
+            subprocess.run([sys.executable, "-I", str(OBSERVE)], input=json.dumps(data), capture_output=True, text=True,
+                           timeout=60, env=self.env)
+        self.assertFalse([s for s in said if "LOOP (" in s], said)
+
+    def test_I5_the_recorded_loops_replayed(self):
+        """His goal on real data: LG1's 79 recorded loops (the redo log, git's trunk chases, 38 session traces) replayed
+        on the restored kinds: every one caught at or before it was noticed; at most 1 false fire in 24 normal sessions."""
+        sys.path.insert(0, str(ROOT / "scripts" / "archive"))
+        import loop_replay
+        b = loop_replay.bars()
+        self.assertGreaterEqual(b["loops"], 79)
+        self.assertEqual(b["missed"], [])
+        self.assertLessEqual(b["normal_fired"], 1)
+        self.assertEqual(b["normal"], 24)
+
+    def test_stress_I5_the_sessions_alone_match_lg1(self):
+        """The hook alone, inside one session, on the 38 hashed traces: 4 of 14 loop sessions caught at or before they
+        were noticed and 1 of 24 normal sessions fired, as LG1 measured (scripts/archive/loop_replay.py --bars)."""
+        sys.path.insert(0, str(ROOT / "scripts" / "archive"))
+        import loop_replay
+        sess = loop_replay.replay_calls(loop_replay.load_calls(), loop_replay.load_labels())
+        hook = sum(1 for r in sess if r["loop"] and any(r["noticed"] and f["at"] <= r["noticed"] + 1 for f in r["fires"]))
+        self.assertEqual((len([r for r in sess if r["loop"]]), hook), (14, 4))
+        self.assertEqual(sum(1 for r in sess if r["loop"] is False and r["fires"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

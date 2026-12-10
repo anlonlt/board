@@ -30,7 +30,7 @@ old hook table, with names that no longer exist) is in git: `git show 736205b32:
 | `guard.py` (+ `guard_rules.py`) | PreToolUse | destructive Bash, the canary before a batch (CN1), the pointer rule for messages (CL38), Artifact writes and their scope (§ 3.4, CL91), the launch record |
 | `stage_gate.py` (+ `memory_jit.py`) | SessionStart, UserPromptSubmit / PreInvocation, PreToolUse, PostToolUse, PostInvocation | the project's lines, a part's Stages (no code before `kit.py audit <post> --save`), the memory entry a file write needs; marks each event in `session_dir(sid)/hooks.json` |
 | `save_on_stop.py` | Stop, SessionEnd, PreCompact | the usage row and chat log, the save (`wip/<branch>` or a part's checkpoint), the commit and queue verdicts, the hand-over, the end-of-turn reminder; marks Stop |
-| `observe.py` (+ `observe_rules.py`) | PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, agy's events | the owner's corrections into the ledger, loops and waste notices, a full suite run named as a breach, the cards reminder (web), board records |
+| `observe.py` (+ `observe_rules.py`, `loop_kinds.py`) | PreToolUse, PostToolUse, PostToolUseFailure, UserPromptSubmit, agy's events | the owner's corrections into the ledger, loops (LG1's kinds) and waste notices, the work in progress every 5 minutes mid-turn, a full suite run named as a breach, the cards reminder (web), board records |
 | `task_sync.py` | PostToolUse, UserPromptSubmit | a `TaskCreate {train, part}` becomes the step's post; open steps with no task are named |
 
 `sessions.py` is the hooks' shared library (config, roles, transcripts), not a hook.
