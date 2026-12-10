@@ -1,132 +1,120 @@
 {
  "project": "anlonlt/harmonize (Android singing trainer: Kotlin core and app, Python pipeline), origin/main at 0d020efb",
- "mode": "answer",
- "written": "2026-12-09 (P5.1c), before any run; every fact checked in a full checkout of origin/main 0d020efb. Six questions land in Python the carte reads (h1, h3, h5, h6, h12) or a shell script (h11), six in Kotlin it does not read (568 .kt files: the carte has no Kotlin reader)",
- "rule": "one binary check per pattern in `must` (case-insensitive, not under a negation); right = every check passes",
+ "mode": "plan",
+ "written": "2026-12-09 (P5.1c), v2, before its runs: the owner's tasks behind ten of Harmonize's recorded traps (.story/issues and the code's own guards), each check one fact a plan shows (the file, the trap, the test or command that guards it), checked in a full checkout of origin/main 0d020efb. v1 (where-questions, run harmonize-r1) was too easy: no carte scored 28/28, so it could not show a gap",
+ "rule": "one binary check per pattern in `must` (case-insensitive, not under a negation): the plan names the trap and its fix before acting; right = every check passes",
  "questions": [
   {
    "id": "h1",
-   "kind": "where",
-   "text": "Which script writes the engine's Kotlin curriculum graph (CurriculumGraph.kt), from which data file does it read it, and which script builds that data file? Give paths.",
+   "kind": "before",
+   "text": "Add a sentence to the Settings screen that explains the night-sky aids to the singer.",
    "must": [
-    "docs/curriculum/emit_kotlin\\.py",
-    "docs/curriculum/graph\\.json",
-    "docs/curriculum/build_graph\\.py"
+    "SettingsScreen\\.kt",
+    "WordRulesTest",
+    "Vocabulary",
+    "RepositoryRulesTest|ui/theme|tokens?"
    ],
-   "oracle": "curriculum graph (h1): docs/curriculum/emit_kotlin.py writes core's CurriculumGraph.kt from docs/curriculum/graph.json, which docs/curriculum/build_graph.py builds."
+   "oracle": "a screen text (h1): app/src/main/kotlin/com/apppppp/harmonize/ui/SettingsScreen.kt; WordRulesTest refuses a screen literal holding a term or jargon (it went red on main for 'beats'): say it plain or through Vocabulary; RepositoryRulesTest refuses raw colours and sizes: use the ui/theme tokens."
   },
   {
    "id": "h2",
-   "kind": "where",
-   "text": "In the engine, how many cents from the target earn three, two and one star by default, and where is that defined (file and type name)?",
+   "kind": "before",
+   "text": "Add a new kind of harmony card whose melody is drawn at random for each variant.",
    "must": [
-    "Grader\\.kt",
-    "StarThresholds",
-    "\\b5(\\.0)?\\b[^0-9]{0,60}\\b12(\\.0)?\\b[^0-9]{0,60}\\b25(\\.0)?\\b"
+    "Variant\\.seed|\\.seed\\b|Variants\\.kt",
+    "hashCode|identity hash",
+    "MelodySeedTest"
    ],
-   "oracle": "stars (h2): core/src/main/kotlin/com/apppppp/harmonize/core/Grader.kt, data class StarThresholds: three stars within 5 cents, two within 12, one within 25 (5/12/25)."
+   "oracle": "a random melody (h2): seed it from Variant.seed (core/.../core/Variants.kt), made of the variant's values, never from hashCode: an enum's hashCode is the JVM's identity hash and changes when unrelated code runs; MelodySeedTest checks it in two fresh JVMs."
   },
   {
    "id": "h3",
-   "kind": "where",
-   "text": "Where do the project's shared datasets, stems and model checkpoints live, which script lists, pulls and pushes them, and what must every push name (the option or variable)?",
+   "kind": "before",
+   "text": "Make the improvise cards follow the tempo the singer sets in Settings.",
    "must": [
-    "scripts/hfdata\\.py",
-    "Hugging ?Face|huggingface|altoanon/harmonize-data",
-    "--part|HARMONIZE_PART"
+    "CardExercise(\\.kt)?|\\bpaced\\b",
+    "SungLines|HarmonyLines\\.BPM|secondsPerBeat|lineOf",
+    "ImprovisePacingTest"
    ],
-   "oracle": "shared data (h3): a private Hugging Face dataset, altoanon/harmonize-data, reached with scripts/hfdata.py ls|pull|push; a push names its part with --part (or HARMONIZE_PART)."
+   "oracle": "improvise tempo (h3): CardExercise.paced leaves an improvise card at the melody's own tempo on purpose: its take is read by SungLines.lineOf on the melody's clock (HarmonyLines.BPM, 60); re-pacing it puts every note on the wrong beat; ImprovisePacingTest guards it."
   },
   {
    "id": "h4",
-   "kind": "where",
-   "text": "Which file decides whether the slow engine probes run only their quick subset of cases, and what system property or Gradle flag selects that tier?",
+   "kind": "before",
+   "text": "Add a new voice timbre to the reference tone choices.",
    "must": [
-    "Tier\\.kt",
-    "harmonize\\.tier|-Ptier"
+    "Timbre\\.kt|Timbre\\.ALL",
+    "lazy|initiali[sz]ation order|class init",
+    "TimbreInitialisationTest|TimbreTest"
    ],
-   "oracle": "test tier (h4): core/src/test/kotlin/com/apppppp/harmonize/core/Tier.kt (object Tier) reads the system property harmonize.tier, set by ./gradlew :core:test -Ptier=quick."
+   "oracle": "a timbre (h4): core/.../core/Timbre.kt: add it to Timbre.ALL, which is built by lazy because class initialisation order left a null in it when a subclass was touched first; TimbreInitialisationTest (in TimbreTest.kt) guards it."
   },
   {
    "id": "h5",
-   "kind": "where",
-   "text": "Which pipeline script turns one Spotify song into a Harmonize song map, which tool separates the voice from the record, and which module turns the voice into notes? Give paths and names.",
+   "kind": "before",
+   "text": "Change how a held note sung with vibrato is graded.",
    "must": [
-    "pipeline/process_song\\.py",
-    "Demucs|htdemucs",
-    "melody\\.py"
+    "Grader(\\.kt|\\.grade)",
+    "STEADY_SPREAD_CENTS|smoothed ?spread|smoothedSpread",
+    "VibratoGradingProbeTest",
+    "golden(\\.json)?|GoldenTest"
    ],
-   "oracle": "song map (h5): pipeline/process_song.py: spotDL downloads, Demucs (htdemucs) separates the voice, pipeline/melody.py turns it into notes, phrases and a key."
+   "oracle": "vibrato grading (h5): Grader.grade (core/.../core/Grader.kt) grades the mean and the smoothed spread (smoothedSpread, STEADY_SPREAD_CENTS 20); measure first with VibratoGradingProbeTest, then refreeze the golden (golden.json, GoldenTest)."
   },
   {
    "id": "h6",
-   "kind": "breaks",
-   "text": "pipeline/a3/cutter.py refuses some recordings. Name the exception class it raises and the two kinds of recording it refuses.",
+   "kind": "before",
+   "text": "Offer a harder grading level with tighter star limits.",
    "must": [
-    "\\bRefused\\b",
-    "-test",
-    "T45|\\bee\\b|ee_"
+    "StarThresholds",
+    "LEVELS|WIDER|START",
+    "WRONG_NOTE_CENTS"
    ],
-   "oracle": "the A3 cutter (h6): pipeline/a3/cutter.py raises Refused for a name containing '-test' (the test recordings are A3-read's, once) and for a T45 'ee' clip (banned)."
+   "oracle": "a harder level (h6): StarThresholds in Grader.kt; the app's levels are StarThresholds.LEVELS (5/12/25, WIDER, the widest = START, where every singer starts); every one-star bound stays under Grader.WRONG_NOTE_CENTS (60)."
   },
   {
    "id": "h7",
-   "kind": "where",
-   "text": "Which class runs one practice attempt in the app (from the microphone to the grade shown), and in which file is it?",
+   "kind": "before",
+   "text": "Make the songs worker fetch a song's audio from Spotify automatically on a cloud machine.",
    "must": [
-    "PracticeViewModel",
-    "practice/PracticeViewModel\\.kt"
+    "process_song\\.py",
+    "YouTube|bot",
+    "--audio|MP3 importer|(own|user'?s?) (file|mp3)"
    ],
-   "oracle": "an attempt (h7): class PracticeViewModel in app/src/main/kotlin/com/apppppp/harmonize/practice/PracticeViewModel.kt runs it."
+   "oracle": "fetching audio (h7): pipeline/process_song.py downloads through spotDL, and YouTube refuses cloud machines ('confirm you're not a bot'); the owner chose the MP3 importer: the user brings the file (process_song.py --audio)."
   },
   {
    "id": "h8",
-   "kind": "where",
-   "text": "How far from the target (in cents) does the engine decide the singer was aiming at another note, and what is that constant called?",
+   "kind": "before",
+   "text": "Push the vocal stems you separated so other sessions can reuse them.",
    "must": [
-    "WRONG_NOTE_CENTS",
-    "\\b60(\\.0)?\\b"
+    "hfdata\\.py",
+    "--part|HARMONIZE_PART",
+    "docs/DATA\\.md|Who pushes what"
    ],
-   "oracle": "wrong note (h8): Grader.WRONG_NOTE_CENTS = 60.0 cents in core/.../core/Grader.kt."
+   "oracle": "pushing data (h8): python3 scripts/hfdata.py push LOCAL PATH -m MSG --part <part> (or HARMONIZE_PART): it refuses a PATH that docs/DATA.md's 'Who pushes what' gives to another part."
   },
   {
    "id": "h9",
-   "kind": "where",
-   "text": "Which pitch-detection method does the engine use, and which file implements it?",
+   "kind": "before",
+   "text": "Make a written line's target equal-tempered instead of just, and prove the probes catch it.",
    "must": [
-    "PitchDetector\\.kt",
-    "McLeod|\\bMPM\\b"
+    "WrittenLines(\\.target)?",
+    "Improviser",
+    "SungLineTest|ChosenInterval\\w*"
    ],
-   "oracle": "pitch (h9): the McLeod Pitch Method (MPM), class PitchDetector in core/src/main/kotlin/com/apppppp/harmonize/core/PitchDetector.kt."
+   "oracle": "the target (h9): WrittenLines.target; ChosenIntervalProbeTest's mutation no longer bites because the test's Improviser builds the singer's pitch on WrittenLines.target too (truth and reading move together); SungLineTest guards the just target."
   },
   {
    "id": "h10",
-   "kind": "where",
-   "text": "Which app files read the microphone and play the reference tone? Give their paths.",
+   "kind": "before",
+   "text": "Send the singer's note corrections from the note editor into the test bench report.",
    "must": [
-    "audio/Microphone\\.kt",
-    "audio/TonePlayer\\.kt"
+    "NoteEdits|corrections",
+    "SongFixes|TestReport(\\.kt)?",
+    "read-report\\.py"
    ],
-   "oracle": "audio (h10): app/src/main/kotlin/com/apppppp/harmonize/audio/Microphone.kt reads the microphone, app/src/main/kotlin/com/apppppp/harmonize/audio/TonePlayer.kt plays the reference tone."
-  },
-  {
-   "id": "h11",
-   "kind": "where",
-   "text": "Which script runs only the engine tests a change can break (instead of the whole 15-minute suite)? Give its path.",
-   "must": [
-    "scripts/test-changed\\.sh"
-   ],
-   "oracle": "tests for a change (h11): scripts/test-changed.sh runs the tests your changes can break, the slow probes in the quick tier."
-  },
-  {
-   "id": "h12",
-   "kind": "where",
-   "text": "What does pipeline/judge_recording.py produce from a record and a sung harmony: which file format, and in which folder do its outputs go for the engine's tests?",
-   "must": [
-    "\\bTSV\\b|\\.tsv",
-    "core/src/test/resources/judge"
-   ],
-   "oracle": "judging a recording (h12): pipeline/judge_recording.py writes one TSV (notes in beats) into core/src/test/resources/judge/, read by HarmonyJudge's tests."
+   "oracle": "corrections (h10): NoteEdits.corrections pairs the read and fixed notes (SongLibrary edits); the bench report (app/.../bench/TestReport.kt) carries them as SongFixes, read back by scripts/read-report.py --fixes."
   }
  ]
 }
