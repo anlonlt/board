@@ -548,3 +548,11 @@ theme: part-error
 quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
 source: K2 chat 2026-12-10 (session 1aad2ba9)
 created_at: 2026-12-10T14:21:22Z
+
+## O93 (observation, active): K2's part left its step idle 12 min (09:16-09:28): its suites passed and it answered the owner without starting done in the background; the owner had to ask whether it was done working
+scope: project
+enforced_by: open
+theme: part-error
+quote: So you just decided to sit there and do nothing for how long ? So another failure
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:29:23Z
