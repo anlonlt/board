@@ -261,6 +261,7 @@ Kind: move | change
 | V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | done |
 | V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | done |
 | V1b-3 | Page cleanup: observers, the write shortcut, reduced motion | Antigravity | Claude Code | no | done |
+| V1a | Stage tasks at launch; `form` is the part's ordered plan; an Item is a piece of that plan, proved by its cases | Claude Code | Antigravity (on `agy`: `update_steps`) | yes | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2787,6 +2788,32 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
   shortcuts stay (S 577-594).
 - Owner comments are kept with their quotes in `docs/design/board-v2.md`.
 - **Accept:** the owner approves it. Nothing is coded before.
+
+#### V1a Stage tasks, and the part's plan in its task list (owner, 2026-12-09: "Yes, you can add it")
+- **Why:** a task in the runtime's task list stays in front of the agent (it survives compaction, the runtime nudges
+  a stale one, and the owner sees it); a stage written only in a template does not. The intent step is plan mode moved
+  to the board (read-only until `kit.py audit --save`, the plan on the post, no approval wait: parts run unattended,
+  R17), but it lacks a plan's shape. And the pieces (`kit.py sub`) and the intent's cases (`form`, checked by `done`)
+  are two lists of one work (goal 5).
+- **1. The stages, as tasks, at launch.** The part's launch line and brief (`kit.py start`) say, as its first action:
+  create the role's stage tasks (a Specialist's Brief, Survey, Build, Check, Land; the Lead's eleven around its Jobs).
+  An instruction, not a hook: no hook can call `TaskCreate`, and none is added (rule 3).
+- **2. `form` becomes the part's plan.** Beside goal, cases, real data, found and rules, `form` holds the plan: its
+  Items in order, each naming the cases it proves and the test that proves them, and what is out of scope. After the
+  intent the part adds those Items as tasks, between Survey and Check.
+- **3. `task_sync` tells a stage from an Item.** A stage task (Claude Code: `metadata: {"stage": "<name>"}`; agy: an
+  `update_steps` item whose title is a stage name) sets the post's `stage`, never an Item: no double of the Stage bar.
+  Every other task stays a piece on the post (`kit.py sub`), as today, carrying its case ids and test from its metadata.
+- **4. Every runtime, the floor first.** The base is an ordered list (agy's `update_steps` has no dependencies or
+  metadata). On Claude Code, `addBlockedBy` adds the order (Build after Survey, Check after every Item, Land after
+  Check) and `metadata` carries cases and tests; neither is required.
+- **5. Enforcement does not move:** the stage gate (no code before the audit) and `done` (each case proved by its named
+  test, F24) are the rules; the task list is the reminder and the view. `done` adds one check inside its existing 8:
+  each Item of the plan is ticked and its cases proved.
+- **V1's `items {done, total, now}`** counts the plan's Items, done when their cases are proved.
+- **Tests:** a launched part's brief names its stage tasks; a `form` plan's Items become pieces with their cases; a
+  stage task sets `stage` and is not a piece (Claude Code metadata and agy `update_steps` both); `done` refuses an
+  Item ticked whose case is unproved; the stage gate is unchanged.
 
 #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)
 - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and
