@@ -272,6 +272,7 @@ COMMANDS = [
     ("read the board", "kit.py since <ISO>", "what changed on the board since a time"),
     ("read the board", "kit.py session <post>", "the session a post names, and what it left"),
     ("read the board", "kit.py search <words>", "find posts and comments by words"),
+    ("write the board", "kit.py stage <post> <intent|survey|build|check|land> [--done]", "V1a: a part's stage on its post, set by task_sync from its stage tasks (metadata {\"stage\": ...}); a stage is never a piece"),
     ("launch and finish", "kit.py gates", "GC1: each land and done gate's refusals, how many caught a real fault (the branch changed before it landed) and how many held work that then landed unchanged; a gate that costs more than it catches is named for deletion"),
     ("launch and finish", "kit.py fix-claim <key> [--why W] | --release | --list", "GC1: claim a bug fix before fixing it (refs/kit/fix/<key>, the suite or file:function): the first push wins; held by another, it names the holder and you go on with your own work"),
     ("read the board", "kit.py find <words>", "P4.1b: one search everywhere a past discussion can be (the board now and its history, commits, unmerged branches, docs, code, chat logs, transcripts), and the list of places searched: run it before saying something is absent"),

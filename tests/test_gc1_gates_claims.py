@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "kit"))
+sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 from test_landing import Repo  # noqa: E402
 from kitcore import gate_cost, land_claims  # noqa: E402
 from kitcore import landing as L  # noqa: E402
@@ -303,6 +304,74 @@ class Priority(unittest.TestCase):
         other = q.queue_rank(_steps({"title": "The welcome page crashes", "task": "fix kit/board/welcome.js",
                                      "kind": "bug"}), modules={})
         self.assertEqual(other[0]["part"], "A")                       # a bug no job runs through: A unblocks two
+
+
+class StageTasks(unittest.TestCase):
+    def calls(self, events):
+        import task_sync
+        got, st = [], {"tasks": {}}
+        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15: got.append(args)):
+            for name, ti, tr in events:
+                task_sync.on_piece("/x", st, name, ti, tr, "p1")
+        return got
+
+    def test_I7_the_brief_names_the_stages_and_a_stage_task_sets_the_stage_never_a_piece(self):
+        from kitcore import resume
+        brief = resume.part("p1", {"part": "P1", "task": "t"})
+        for s_ in resume.STAGES:
+            self.assertIn(s_, brief)
+        got = self.calls([
+            ("TaskCreate", {"subject": "Survey", "metadata": {"stage": "survey"}}, {"task": {"id": "1"}}),
+            ("TaskCreate", {"subject": "Land claims first"}, {"task": {"id": "2"}}),
+            ("TaskUpdate", {"taskId": "1", "status": "in_progress"}, None),
+            ("TaskUpdate", {"taskId": "1", "status": "completed"}, None),
+        ])
+        self.assertEqual(got[0][:2], ["sub", "p1"])                        # the piece reaches the post
+        self.assertEqual(got[1], ["stage", "p1", "survey"])
+        self.assertEqual(got[2], ["stage", "p1", "survey", "--done"])
+        self.assertEqual(len(got), 3)                                       # the stage task made no piece
+
+    def test_stress_I7_a_title_that_only_starts_with_a_stage_is_a_piece_and_agy_stages_set_the_stage(self):
+        import task_sync
+        got = self.calls([("TaskCreate", {"subject": "Build the cache"}, {"task": {"id": "1"}})])
+        self.assertEqual(got[0][:3], ["sub", "p1", "Build the cache"])
+        agy, st = [], {}
+        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15: agy.append(args)), \
+                mock.patch.object(task_sync, "_post_subtasks", return_value=[]):
+            task_sync.on_agy_steps("/x", st, {"steps": [{"title": "Check", "status": "in_progress"},
+                                                        {"title": "Write the index", "status": "done"}]}, "p1")
+        self.assertIn(["stage", "p1", "check"], agy)
+        self.assertTrue(any(a[:2] == ["sub", "p1"] for a in agy))
+
+
+class PieceTitles(unittest.TestCase):
+    """Found at GC1's turn 1: a task subject shortened from a piece's title made the piece twice (7 and 8)."""
+    LONG = "Land claims (the owner, 2026-12-10): a land pushes refs/kit/land/<branch> first (files, suites, projected end from measu"
+
+    def run_sub(self, rows, title, **kw):
+        from kitcore import guide
+        wrote = []
+        with mock.patch.object(guide._posts, "_get_post", return_value={"subtasks": rows}), \
+                mock.patch.object(guide._steps, "_board_write", lambda *a, **k: wrote.append(a[3]) or True), \
+                mock.patch.dict(os.environ, {"KIT_AUTO_CHECKPOINT": "0"}):
+            res = guide.subtask("p1", title, **kw)
+        return res, (wrote[-1]["subtasks"] if wrote else rows)
+
+    def test_I7_a_shortened_title_is_the_same_piece(self):
+        rows = [{"n": 1, "title": self.LONG, "status": "doing"}]
+        res, out = self.run_sub(rows, "Land claims (the owner, 2026-12-10): a land pushes refs/kit/land/<branch> first",
+                                status="done", known=True)
+        self.assertEqual(len(out), 1, out)
+        self.assertEqual(out[0]["status"], "done")
+        self.assertEqual(out[0]["title"], self.LONG)                        # never cut to the shorter one
+
+    def test_stress_I7_a_short_or_ambiguous_title_is_a_new_piece(self):
+        rows = [{"n": 1, "title": "Land claims for branch a", "status": "doing"},
+                {"n": 2, "title": "Land claims for branch b", "status": "doing"}]
+        res, out = self.run_sub(rows, "Land claims for branch", status="open")
+        self.assertEqual(len(out), 3, out)                                  # two would match: neither is it
+        res, out = self.run_sub([{"n": 1, "title": "Fix it now", "status": "open"}], "Fix", status="open")
+        self.assertEqual(len(out), 2, out)                                  # under 24 characters: never a prefix match
 
 
 if __name__ == "__main__":

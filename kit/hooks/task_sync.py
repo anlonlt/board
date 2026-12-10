@@ -140,6 +140,16 @@ def on_prompt(root, st):
                 + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
+STAGES = ("intent", "survey", "build", "check", "land")      # V1a: kitcore/resume.STAGES, lower case
+
+
+def stage_of(ti):
+    """V1a: the stage a task is (Claude Code `metadata: {"stage": ...}`, or a subject that is a stage's name), or ""."""
+    meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
+    name = str(meta.get("stage") or ti.get("subject") or ti.get("title") or "").strip().lower()
+    return name if name in STAGES else ""
+
+
 def seed_hint(root, st, pid, read=None):
     """W3/LQ1: a part whose task list holds nothing yet is given its post's open pieces at its first prompt, once, so its
     list starts from the post (LQ1's list was empty after a restart, and its post missed what it did). No hook can create
@@ -159,11 +169,13 @@ def seed_hint(root, st, pid, read=None):
         return None
     rows = [x for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")
             and x.get("status") not in ("done", "dropped")]
+    stages = ("First, one TaskCreate per stage, in order: Intent, Survey, Build, Check, Land, each with metadata "
+              "{\"stage\": \"<name>\"}: a stage sets your post's stage and is never a piece (V1a). ")
     if not rows:
-        return None
-    return ("Your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
-            "its title as the subject (a planned one stays pending): each then reaches the post as you work." % (
-                pid, len(rows), "; ".join("%s (%s)" % (x["title"][:80], x.get("status") or "open") for x in rows[:12])
+        return None                                  # the brief says the stages (resume.STAGE_LINE); nothing to add here
+    return stages + ("Then your pieces: your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
+            "its whole title as the subject (a planned one stays pending): each then reaches the post as you work." % (
+                pid, len(rows), "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in rows[:12])
                 + (" and %d more" % (len(rows) - 12) if len(rows) > 12 else "")))
 
 
@@ -414,6 +426,11 @@ def on_agy_steps(root, st, ti, post):
             continue
         if subtasks is None:
             subtasks = _post_subtasks(root, post)
+        if stage_of({"title": title}):                  # V1a: a stage sets the post's stage, never a piece
+            if mapped in ("doing", "done"):
+                kit(root, ["stage", post, title.lower()] + (["--done"] if mapped == "done" else []), raw=True)
+            prev[key] = mapped
+            continue
         target = _match_agy_piece(title, idx, len(steps), subtasks)
         args = ["sub", post, target, "--status", mapped, "--known"]
         if mapped == "drop":
@@ -424,6 +441,17 @@ def on_agy_steps(root, st, ti, post):
 
 def on_piece(root, st, name, ti, tr, post):
     subs = st.setdefault("subs", {})
+    stages = st.setdefault("stages", {})
+    if name == "TaskCreate" and stage_of(ti):             # V1a: a stage task is no piece; its start sets the stage
+        task = (tr or {}).get("task") if isinstance(tr, dict) else None
+        if (task or {}).get("id"):
+            stages[str(task["id"])] = stage_of(ti)
+        return
+    if name == "TaskUpdate" and str(ti.get("taskId") or "") in stages:
+        status = str(ti.get("status") or "")
+        if status in ("in_progress", "completed"):
+            kit(root, ["stage", post, stages[str(ti["taskId"])]] + (["--done"] if status == "completed" else []), raw=True)
+        return
     if name == "TaskCreate":
         task = (tr or {}).get("task") if isinstance(tr, dict) else None
         tid, title = str((task or {}).get("id") or ""), str(ti.get("subject") or "").strip()

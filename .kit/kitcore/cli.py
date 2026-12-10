@@ -81,6 +81,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--gate", action="store_true", help="CL62: the start-now steps this orchestrator neither launched nor held (exit 1 when any), with the commands")
     s = sp.add_parser("find", help="P4.1b: one search everywhere (board now and its history, commits, unmerged branches, docs, code, chat logs, transcripts); prints where it looked")
     s.add_argument("words", nargs="+")
+    s = sp.add_parser("stage", help="V1a: a part's stage on its post (intent, survey, build, check, land), from its stage tasks")
+    s.add_argument("post"); s.add_argument("name", choices=["intent", "survey", "build", "check", "land"]); s.add_argument("--done", action="store_true")
     s = sp.add_parser("gates", help="GC1: what each land and done gate costs against what it catches (land records, transcripts)")
     s = sp.add_parser("fix-claim", help="GC1: claim a bug fix (refs/kit/fix/<key>), first push wins; --list, --release")
     s.add_argument("key", nargs="?", default=""); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true"); s.add_argument("--list", action="store_true")
