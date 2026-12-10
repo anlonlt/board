@@ -172,6 +172,10 @@ first-time reader never takes them for the Board.
    never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
    lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
    the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
+   **The verifier's verdict is a comment on the PR** (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
+   on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
+   verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
+   sandbox, unseen, until the owner asked.
    A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: on its branch with the
    trunk merged in, `python3 scripts/run_all_tests.py --keep-going --since origin/<trunk>` (the runner's selection from
    the files changed, the one `land` runs), green; the PR names that run.
@@ -275,6 +279,7 @@ Kind: move | change
 | N3 | A wakeup or a scheduled task becomes a Default post with its due time | Claude Code | Antigravity | no | todo |
 | N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
 | N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
+| N6 | The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded) | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2893,6 +2898,25 @@ stays the stage gate, `done` and the owner's rules.
   - **Tests:** a transcript fixture with the same `curl ... api.github.com/.../pulls` shape 3 times is one breach;
     two different shapes are none; a script written after the second run closes it; a heredoc's shape is its first
     statements; the kit-only filter is gone from `usage_lines`.
+- **On `agy`, from Antigravity's check of N1-N5 (2026-12-10, its session `d645dfee`):**
+  - `update_steps` takes at most **12 items**: V1a's floor is the Specialist's 5 stages and at most 7 Items at a time
+    (a longer plan shows its next 7, the rest counted); the Lead's 11 stages stay in its brief, not its step list.
+  - `agy`'s **PostToolUse gets no `tool_response`**: N1 (`ask_question`) and N3 (`schedule`, with `manage_task` to
+    cancel) are mirrored from the call's arguments at PreToolUse, and the task id N3 needs to cancel is read back from
+    the transcript at Stop.
+  - N2: the hook table's agy matcher adds `write_file|edit_file` for the brain folder's plan and walkthrough (or reads
+    them at Stop).
+  - N4: no native code review on `agy`: its steps are reviewed from a Claude Code session (as written), or by a review
+    skill / `agy -p --json-schema` later.
+  - N5: `usage.py`'s transcript read is Claude-only (`_tool_calls`); it learns `agy`'s `transcript.jsonl`
+    (`PLANNER_RESPONSE.tool_calls`: `run_command`, `write_file`).
+- **N6 The runner's selection is whole in a fresh clone** (found 2026-12-09): `run_all_tests.py --since origin/main`
+  selects a suite by the dependencies it recorded when that suite last ran in this clone; in a fresh worktree none
+  is recorded, so it picked 4 of the 11 suites a change to `kitcore/redo.py` reaches, and rule 6's gate passed on a
+  partial run. Fix: a suite with no trace here is selected by its static imports (the files it imports, and theirs,
+  read from the code) when one of them changed; the run says how many were picked that way. Tests: a fresh clone's
+  `--since` on a `kitcore/redo.py` change selects `cl89_redo`, `rf1_redo_log`, `cu1_one_pass`; a traced suite keeps
+  its trace.
 - **The redo log, back on (R7, 2026-12-09):** today's 5 regressions and 3 red-on-main tests are logged
   (`.board/memory/redo/cleanup-*.jsonl`; `fault`/`kind` as written, the detail in `detail`): "another step: breaks"
   4 times. The kit's own churn (loops, stale copies, relaunches: 67 of 145 rows to 2026-12-05) is measured again on
