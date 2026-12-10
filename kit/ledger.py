@@ -985,7 +985,7 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
             continue
         if st != "active" or e.get("kind") == "fix" or is_routed_lesson(e):    # a lesson: resume's "Lessons for ..."
             continue
-        if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision"):   # P4.1: his rules and decisions always show
+        if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision", "principle"):   # P4.1: his principles, rules and decisions always show
             hook_count += 1
             continue
         if not _matches_scope(e, role, train=train, files=files, resume=skip_file_scoped):

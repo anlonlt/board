@@ -146,62 +146,20 @@ first-time reader never takes them for the Board.
 
 ### 0.1 The rules
 
-1. **One baton.** Only one open PR may touch `scripts/kit.py`, `kit/kitcore/`, `kit/hook.py`, `kit/hooks/` or
-   `install.py` at a time. The status table (§ 0.3) says who holds it. A PR marked **parallel-safe** in § 4 may run
-   alongside it, because its files do not overlap.
-2. **Move PRs change no behaviour.** A PR whose title starts with `move:` only relocates code. Function bodies stay
-   byte-identical except for import lines and the module prefix on calls. Behaviour changes go in a separate PR, titled
-   `change:`. If a move needs a behaviour change to work, stop and split the PR.
-3. **Delete before you add.** A PR that adds a hook, guard or check also deletes everything that one replaces, in the
-   same PR. The total count of hooks, `done` checks and status functions must never go up between two PRs.
-4. **Tests.** Run the scoped runner the way `AGENTS.md` says:
-   `python3 scripts/run_all_tests.py --keep-going <words>`. Never use `--all`, and never start a run that would launch
-   every suite. Each PR lists its exact words in § 4. A test can only be deleted in the same PR that deletes the
-   mechanism it guards, and the PR description names that pairing.
-5. **Branch.** Use `cleanup/<PR id>-<slug>` (for example `cleanup/P1.2-platform`), cut from the latest `origin/main`.
-   Run `git merge origin/main` into the branch before you hand it to the verifier. Never force-push, never rebase a
-   shared branch.
-6. **Author and verifier (owner, 2026-12-09, replacing "the owner merges", which was never how a step landed: Phases
-   0-3 went onto main by `kit.trunk_push` and were verified after).** A change that behaves differently by runtime
-   (hooks, platform rows and capabilities, a runtime's paths, the page in real Chromium, an install on a real project)
-   is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
-   change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
-   run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
-   **A step reaches the trunk only through `kit.py land`** (owner, 2026-12-09), which reruns the runner's own selection
-   (the suites the change's files reach, by the runner's trace) on the merged tree: never a direct commit to the trunk,
-   never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
-   lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
-   the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
-   **While Antigravity is not available** (owner, 2026-12-10): the verifier of a runtime-dependent change is an
-   independent Claude Code **web** session (not the author's, started from the PR's branch, its prompt naming repo,
-   branch, the commit to verify and the words to run): it verifies what `web` can, and the PR lists what only `agy` can
-   test, marked "on agy when available"; the change lands on the web verdict, and the `agy` list stays open in the
-   status table.
-   **The verifier's verdict is a comment on the PR, or on a post, and its link lands with the change**
-   (`kit.py land --branch <b> --verified-by <link>`, L1; `land` refuses a runtime-dependent branch without it)
-   (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
-   on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
-   verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
-   sandbox, unseen, until the owner asked.
-   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: `kit.py land --branch`
-   runs `run_all_tests.py --keep-going --since origin/<trunk>` on the merged tree itself, once. Before each commit only
-   the runner's own selection runs (`--keep-going`, no `--since`: what changed since it last passed here), never the
-   whole branch again for a small change (the owner, 2026-12-10).
-7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
-   already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
-   deletes `kit_wip`. **Each open row of § 0.3 is an item of a job** (§ 0.4: about ten jobs, not one per row; the owner,
-   2026-12-10), made by `python3 -I scripts/plan_to_board.py --apply` (`--dry-run` first): **the status lives on the
-   job**, and the Status column is regenerated from the board (`plan_to_board.py --table`), never edited by hand. This file keeps the reasons
-   and the measurements. **It reaches the trunk only through `kit.py land --branch <branch> --post <job>`** (L1, the
-   owner, 2026-12-10: "isn't this just offloading stuff from board to GitHub?"), which moves the job to Done; the merge
-   commit `land` writes carries the gate's SUMMARY, what was not checked on that runtime and, for a runtime-dependent
-   change, the verdict's link. A pull request is optional: a mirror for GitHub's diff view, never merged by hand. The
-   guard refuses an agent's push or PR merge to the trunk.
-8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
-9. **No rule is lost by a deletion.** Before deleting or rewriting a test, a hook or a code anchor, run
-   `python3 -I .kit/kit.py ledger check`. Every active entry in `.board/memory/ledger.md` whose `enforced_by` names it
-   must be re-pointed in the same PR to the test or code that now carries it. An entry can only be retired if the owner
-   agrees in the PR. P0.3 makes this a test (`tests/test_rules_kept.py`) that fails the PR otherwise.
+The rules are in the ledger, `.board/memory/ledger.md` (the owner, 2026-12-10: "rules belong in one place, the ledger");
+`python3 -I .kit/kit.py ledger show` prints each with its check. The reasons and history they were written with here:
+`git show 043166677:docs/CLEANUP-PLAN.md`.
+
+1. One baton: **R26**.
+2. Move changes change no behaviour: **R27**.
+3. Delete before you add (and a test goes only with its mechanism): **R28**.
+4. Tests: **D7** and **R22**; each change's words are in § 4.
+5. Branches: **R29**.
+6. Author, verifier, and the trunk only through `kit.py land`: **R30**.
+7. The plan's open rows as jobs on the board, the status on the job: **R31**. (The old first sentence, `KIT_ROLE=owner`
+   for `kit_intent_gate` and `"wip": "off"` for `kit_wip`, named two hooks P2.3 and P2.6 deleted: dropped.)
+8. Plain and short: **R32**.
+9. No rule is lost by a deletion: **R33**.
 
 ### 0.2 The PR description template (copy it into every PR)
 
@@ -328,7 +286,7 @@ Kind: move | change
 | CA5 | A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5) | Claude Code | a `web` session | yes | todo |
 | CA6 | Say it once in the commands: no task-list paragraph with 0 steps, no "run lessons check" from lessons check, no delete hint with none to delete, no `--keep-train` hint for a missing train, a device cap that holds still (`docs/cleanup/command-audit-2026-12-10.md` § 6) | Claude Code | a `web` session | no | todo |
 | CA7 | No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7) | Claude Code | a `web` session | no | todo |
-| CA8 | Rules in one place, the ledger: each rule copied in `AGENTS.md`, `DESIGN-PRINCIPLES.md`, § 0.1, `KIT-SCRIPTS.md` or a template becomes one ledger entry with its check, the copy a pointer to its id; the design principles, § 0.1 rule 3 and the B1-B5 lints get entries (`docs/cleanup/command-audit-2026-12-10.md` § 8) | Claude Code | a `web` session | no | todo |
+| CA8 | Rules in one place, the ledger. Folded 2026-12-10: `AGENTS.md`, `DESIGN-PRINCIPLES.md` and § 0.1 are pointers to P1-P13, R22-R33, D7. Left: the copies in `KIT-SCRIPTS.md` ("Rules held in code") and `kit/templates/*.md` become pointers; P2, P4, P6, P7, P11-P13 and R26, R27, R32 have only a `code:` anchor, each gets a test that can fail (`docs/cleanup/command-audit-2026-12-10.md` § 8) | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
