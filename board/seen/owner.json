@@ -1675,6 +1675,11 @@
    "bt": "2026-11-23T10:00:25Z",
    "sig": "of94ym.1j6"
   },
+  "cleanup-up-updates-kit": {
+   "at": "2026-12-10T11:42:43Z",
+   "bt": "2026-12-10T11:42:43Z",
+   "sig": "198uxuc.48"
+  },
   "cn1-every-batch-starts-with-a-canary-and-sto": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1873,6 +1878,11 @@
    "bt": "2026-12-04T13:23:41Z",
    "sig": "1pbt5g5.p4"
   },
+  "issue-stop-gate-jobs-lost": {
+   "at": "2026-12-10T11:42:43Z",
+   "bt": "2026-12-10T11:42:43Z",
+   "sig": "n0f7qe.ho"
+  },
   "k1-checks-that-check": {
    "at": "2026-12-10T11:08:38Z",
    "bt": "2026-12-10T11:08:38Z",
@@ -1912,6 +1922,11 @@
    "at": "2026-12-05T05:57:03Z",
    "bt": "2026-12-05T05:57:03Z",
    "sig": "bq1xab.m0"
+  },
+  "lq1-lands-never-refuse-each-other-and-say-th": {
+   "at": "2026-12-10T11:42:43Z",
+   "bt": "2026-12-10T11:42:43Z",
+   "sig": "1c6giy5.3z"
   },
   "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
    "at": "2026-12-04T07:13:03Z",
