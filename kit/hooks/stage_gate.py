@@ -105,7 +105,6 @@ _QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 _REDIRECT = re.compile(r"(?<![<>=-])(?:\d|&)?>>?\|?[ \t]*([^\s;&|<>()]+)")
 _PY_OPEN = re.compile(r"""open\(\s*(['"])([^'"]+)\1\s*,\s*(?:mode\s*=\s*)?(['"])[^'"]*[wax+][^'"]*\3""")
 _PY_WRITE_TEXT = re.compile(r"""Path\(\s*(['"])([^'"]+)\1\s*\)\.write_(?:text|bytes)\(""")
-_SPLIT = re.compile(r"\|\||&&|[;|\n]")
 
 
 def _words(seg):
@@ -113,6 +112,38 @@ def _words(seg):
         return shlex.split(seg, comments=True)
     except ValueError:
         return seg.split()
+
+
+_VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+
+
+def _expand(word, known):
+    """`$f` from the command's own assignments or the environment; a name neither gives stays (an unknown path)."""
+    if "$" not in word:
+        return word
+    return _VAR.sub(lambda m: known.get(m.group(1) or m.group(2), os.environ.get(m.group(1) or m.group(2), m.group(0))), word)
+
+
+def _segments(cmd):
+    """The command's simple commands, each a list of words, split on ; && || | & and newlines outside quotes."""
+    lexer = shlex.shlex(cmd.replace("\n", " ; "), posix=True, punctuation_chars=";&|()")
+    lexer.whitespace_split = True
+    lexer.commenters = "#"
+    try:
+        tokens = list(lexer)
+    except ValueError:                               # an unbalanced quote: the words as they are
+        tokens = cmd.split()
+    out, cur = [], []
+    for tok in tokens:
+        if tok and set(tok) <= set(";&|()"):
+            if cur:
+                out.append(cur)
+            cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        out.append(cur)
+    return out
 
 
 def bash_targets(cmd):
@@ -136,8 +167,15 @@ def bash_targets(cmd):
         if t.startswith("&") or t in ("/dev/null", "/dev/stderr", "/dev/stdout"):
             continue
         out.append(t.strip("\"'"))
-    for seg in _SPLIT.split(outer):
-        w = _words(seg.strip())
+    known = {}
+    for w in _segments(outer):                      # LQ1: split outside quotes (a sed script's `;` is not a command)
+        if w and all(re.match(r"^[A-Za-z_]\w*=", x) for x in w):
+            for x in w:                              # f=docs/x.md; sed -i ... $f: the name is the file
+                n, _, v = x.partition("=")
+                if "$(" not in v and "`" not in v:
+                    known[n] = _expand(v, known)
+            continue
+        w = [_expand(x, known) for x in w]
         while w and re.match(r"^\w+=", w[0]):        # FOO=1 cmd
             w = w[1:]
         if w and w[0] in ("sudo", "env", "command", "nohup", "time"):

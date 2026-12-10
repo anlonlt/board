@@ -285,6 +285,27 @@ class LiveLog(unittest.TestCase):
         self.assertIn(suite_lines.head("PASS", "tests/test_n6_since_static.py"), text)       # the lines `tail -3` cut are in the log
 
 
+sys.path.insert(0, str(ROOT / "kit" / "hooks"))
+import guard_rules  # noqa: E402
+import stage_gate  # noqa: E402
+
+
+class GuardReadsVariables(unittest.TestCase):
+    """The guard refused LQ1's `D=/tmp/x && rm -rf $D`; a sed script's `;` made TR's words "7, of, 11" files."""
+
+    def test_I1_a_variable_the_command_sets_is_its_path(self):
+        self.assertIsNone(guard_rules.check("D=/tmp/lq1-x && rm -rf $D"))
+        self.assertIsNone(guard_rules.check("D=/tmp/lq1-x; rm -rf ${D}/a"))
+        self.assertEqual(stage_gate.bash_targets('f=.kit/run/form/tr.md; sed -i "s/^- 7 of 11 x; 0 rest/- 8/; s/a/b/" $f'),
+                         [".kit/run/form/tr.md"])
+
+    def test_stress_I1_an_unknown_or_outside_variable_is_still_refused(self):
+        self.assertTrue(guard_rules.check("rm -rf $LQ1_UNSET_NAME"))
+        self.assertTrue(guard_rules.check("D=/home/x && rm -rf $D"))
+        self.assertTrue(guard_rules.check("D=$(pwd) && rm -rf $D"))
+        self.assertIn("kit/x.py", stage_gate.bash_targets("f=kit/x.py; echo 'a; b' > $f"))
+
+
 class DocsLine(unittest.TestCase):
     def test_I5_a_docs_line_runs_only_the_suites_that_read_it(self):
         d = tempfile.mkdtemp()
