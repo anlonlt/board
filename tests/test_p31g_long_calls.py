@@ -75,6 +75,17 @@ def hook(tool_input, role, platform="web"):
     return p.returncode, p.stderr
 
 
+def hook_out(tool_input, role, platform="web"):
+    """As hook(), with what the hook printed on stdout (its PreToolUse JSON)."""
+    data = {"tool_name": "Bash", "session_id": "p31g-test-%s" % uuid.uuid4().hex[:8], "cwd": str(ROOT),
+            "tool_input": tool_input}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("HARMONIZE_", "CLAUDE_CODE_REMOTE", "KIT_"))}
+    env.update({"KIT_TEST": "1", "KIT_ROLE": role, "CLAUDE_PROJECT_DIR": str(ROOT)})
+    p = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hook.py"), platform, "PreToolUse"],
+                       input=json.dumps(data), capture_output=True, text=True, timeout=60, env=env, cwd=str(ROOT))
+    return p.returncode, p.stdout + p.stderr
+
+
 class Refusal(unittest.TestCase):
     def test_I1_foreground_land_is_refused_with_the_background_form(self):
         why = refusal(LAND)
@@ -153,18 +164,17 @@ class Guides(unittest.TestCase):
 class RealHook(unittest.TestCase):
     """I7: this repo's own hook entry, as the live orchestrator's Claude Code calls it."""
 
-    def test_I7_the_real_hook_refuses_the_orchestrator_s_foreground_land_only(self):
-        rc, err = hook({"command": LAND}, "orchestrator")
-        self.assertEqual(rc, 2, err)
-        self.assertIn("run_in_background: true", err)
-        self.assertIn("orchestrator", err)
-        self.assertNotIn("git rm", err, "not the deletion refusal's ways out")
-        rc, err = hook({"command": LAND, "run_in_background": True}, "orchestrator")
-        self.assertEqual(rc, 0, err)
-        rc, err = hook({"command": LAND + " --bg"}, "orchestrator")
-        self.assertEqual(rc, 0, err)
-        rc, err = hook({"command": LAND}, "part")
-        self.assertEqual(rc, 0, err)
+    def test_I7_the_real_hook_backgrounds_every_session_s_foreground_land(self):
+        # D8 / D15: prebaked, never refused: the same call comes back with run_in_background set, for any role
+        for role in ("orchestrator", "part"):
+            rc, out = hook_out({"command": LAND}, role)
+            self.assertEqual(rc, 0, out)
+            ui = json.loads(out)["hookSpecificOutput"]["updatedInput"]
+            self.assertIs(ui["run_in_background"], True)
+            self.assertEqual(ui["command"], LAND)
+        rc, out = hook_out({"command": LAND, "run_in_background": True}, "orchestrator")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("updatedInput", out)
 
     def test_stress_I7_the_real_hook_on_cli_refuses_the_suite_and_passes_a_grep(self):
         rc, err = hook({"command": "python3 scripts/run_all_tests.py --all"}, "orchestrator", "cli")
