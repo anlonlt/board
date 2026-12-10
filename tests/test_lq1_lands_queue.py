@@ -306,6 +306,14 @@ class GuardReadsVariables(unittest.TestCase):
         self.assertIn("kit/x.py", stage_gate.bash_targets("f=kit/x.py; echo 'a; b' > $f"))
 
 
+class LedgerWords(unittest.TestCase):
+    def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
+        from kitcore import cli
+        a = cli.kit_parser(["part"], ["x"], ["cli"]).parse_args(
+            ["ledger", "decide", "--summary", "land", "first", "--theme", "land", "first", "--scope", "project"])
+        self.assertEqual((a.summary, a.theme, a.scope), ("land first", "land first", "project"))
+
+
 class DocsLine(unittest.TestCase):
     def test_I5_a_docs_line_runs_only_the_suites_that_read_it(self):
         d = tempfile.mkdtemp()
