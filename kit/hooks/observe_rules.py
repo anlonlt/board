@@ -277,7 +277,7 @@ WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3, "fullrun": 1}  # more than 
 # a correction of the orchestrator, in English (his chat language on this board); matched on his words alone
 CORRECTION = re.compile("|".join((
     r"\bwhy (?:the \w+ )?(?:did|didn't|did not|do|don't|are|aren't|were|weren't|was|wasn't|have|haven't|has|hasn't|is|isn't|would|wouldn't)"
-    r" (?:you|i|we|it|there|this|that|nobody|no one)\b",
+    r" (?:you|your|i|we|it|there|this|that|nobody|no one)\b",                 # K2: "why didn't your find work"
     r"\bwhy (?:not|no|on earth|the hell|the fuck)\b",
     r"\b(?:isn't|aren't|wasn't|shouldn't|weren't|didn't|doesn't|don't|won't|can't)\s+(?:you|it|that|this|everything|anything|the \w+)\s+"
     r"(?:be |have |already |just |even |literally )?(?:suppose|supposed|meant|aware|marked|done|doing|know|knew|see|saw|check|a fucking|a failure)",

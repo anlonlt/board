@@ -540,3 +540,11 @@ theme: no fixed text in tests
 source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
 because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
 created_at: 2026-12-10T12:57:04Z
+
+## O92 (observation, active): K2's part said nothing planned R17's regex from a hand grep of post titles, without kit.py find (R20); S1J's NR1 plans it. Not caught: no R20 breach detector in usage.py, and observe's correction match misses 'why didn't your'
+scope: project
+enforced_by: open
+theme: part-error
+quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:21:22Z

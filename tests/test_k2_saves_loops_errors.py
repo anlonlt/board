@@ -515,5 +515,16 @@ class PartChoice(unittest.TestCase):
         self.assertIn("YOUR RETRY: do it, then", orch)
 
 
+class CorrectionSeen(unittest.TestCase):
+    def test_I10_why_didnt_your_is_a_correction(self):
+        import observe_rules as O
+        self.assertTrue(O.correction_of("why didn't your find command work properly ?"))
+        self.assertTrue(O.correction_of("Why did you not use find?"))
+
+    def test_stress_I10_a_plain_question_is_not(self):
+        import observe_rules as O
+        self.assertFalse(O.correction_of("What time is it there?"))
+
+
 if __name__ == "__main__":
     unittest.main()
