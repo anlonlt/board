@@ -13,7 +13,7 @@
  "part": "GC1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "held: Owner stopped launches; GC1 goes first when he lifts it",
+ "status": "in progress",
  "subtasks": [
   {
    "n": 1,
@@ -49,6 +49,6 @@
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T17:36:39Z",
+ "updated_at": "2026-12-10T17:38:13Z",
  "work_branch": "worktree-par1-parallel-gates"
 }
