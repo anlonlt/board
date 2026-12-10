@@ -134,7 +134,7 @@
     "parts": {
       "memory": true,
       "board": true,
-      "clerk": true,
+      "clerk": false,
       "orchestrator": true
     },
     "survey": "skipped: the kit's own repo: testing the Claude Code CLI workflow on its own board",
