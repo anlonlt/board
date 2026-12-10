@@ -21,10 +21,22 @@ rules, the page's capabilities, and native comment threads. Measure each on the 
 | 1a | Rules for BW1 ("each role writes only its own fields") | **not adopted** | Rules work on paths and sharing levels, not fields, and every kit role is the same account (the owner). |
 | 1b | Required fields refused by the store | **not adopted** | The store checks no schema: a write that deleted a post's `title` was accepted. |
 | 1c | `pageOnly`: a path only the page may write | **adopted → A1a** | Any write from Claude to such a path is refused, the owner's included. That makes the owner's signals impossible to forge from a session. |
-| 2a | Uploads as the drop box | **adopted → A1b** | `assets` is already declared and in use (366 files). The drop box only needs the page's upload button and a pointer on the post. |
-| 2b | Asking Claude from the page (`sample`) | **not yet** | The contract allows it. Cost, consent and the phone can only be measured in a viewer: the probe page measures them. |
-| 2c | Connectors for the Link Readers | **adopted → A1c (a fix)** | The live board declares none of them, so every Link Reader fails today. The page also calls tool names the owner's connectors do not have. |
+| 2a | Uploads as the drop box | **adopted → A1b** | `assets` is already declared and in use (366 files). The phone's first upload was refused as `unsupported_type`, so the drop box checks the type and zips any other file (zip is accepted). |
+| 2b | Asking Claude from the page (`sample`) | **adopted → A1d** | It works on the phone: 2.9 s for the first answer, 1.3 s for the next, and it read the store through a page tool. It runs on the owner's own account. |
+| 2c | Connectors for the Link Readers | **adopted → A1c (a fix)** | The live board declares none of them, so every Link Reader fails today, and the page calls tool names the owner's connectors do not have. Declared, they answer on the phone in 4.3-5.2 s. |
 | 3 | Native comment threads instead of comments as data | **not adopted** | Already used, as the wake relay only (528 threads). A thread adds a resolve state that no one reads, and loses the board's structure. |
+
+## The phone (probe page, 2026-12-10, Claude Android app 1.261205.13)
+
+| Check | Answer | Time |
+|---|---|---|
+| What the page can use | `db`, `user`, `assets`, `sample`, `mcp`: available (`comments`: null, because the probe does not declare it). `sample.limits()`: 256 KiB prompt, 16 tools, tiers `quick` `default` `complex` `inherit` | 9 ms |
+| Upload | refused: `unsupported_type`. Accepted: png, jpeg, gif, webp, svg, mp4, webm, **zip**, pdf, woff2/woff/ttf/otf, csv, markdown, json, plain text, css, javascript. The file's own type was not recorded | 55 ms |
+| Ask Claude, with one store tool | "There are 2 probe rows saved." (the tool counted 2); then "3 rows" (3). `modelApplied` empty | 2,889 ms, then 1,279 ms |
+| Gmail `list_labels` | ok, 5,149 bytes | 5,196 ms |
+| Google Drive `list_recent_files` | ok, 31,815 bytes | 4,296 ms |
+| Claude Code Remote `list_triggers` | ok, 14,173 bytes | 4,600 ms |
+| Claude Code Remote `send_message` | `blocked_by_policy`: "an artifact can't use this Claude Code Remote tool, and no organization or connector setting changes that" | 121 ms |
 
 ## 1. The store's server-side rules
 
@@ -92,9 +104,11 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
   - With `assets: {}`, only Editors and above get the namespace. The owner is above, so the owner's phone qualifies.
     `{assets: {upload: "interact"}}` would open it to Contributors.
   - Store the asset `id` on the post: it serves at `/_blob/<id>`.
-- **Not measured here:** the upload from the phone itself. Button 2 of the probe page does it and saves the size and
-  time.
-- **Verdict:** adopted. Nothing is to declare: the drop box is an upload control on the post that writes
+- **Phone (probe):** the first upload was refused in 55 ms as `unsupported_type`. The accepted types are listed in
+  the phone table above; zip is one of them. Phone files such as voice notes (m4a) or Word documents (docx) are
+  not.
+- **Verdict:** adopted. Nothing is to declare. The drop box checks the file's type before it uploads, and wraps any
+  other type in a stored zip (no compression, no library). It is an upload control on the post that writes
   `{drops: [{id, name, type, size, at}]}`. `kit.py artifact read` then lists those files for the session the post
   names. → row **A1b**.
 
@@ -109,8 +123,12 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
     this session cannot measure one.
 - **Not measured:** the answer time, the consent prompt and the phone. Button 3 of the probe asks once, with one board
   tool, and saves the time, the model used and what the tool saw.
-- **Verdict:** not yet; no row until the probe's numbers are in. If the phone answers within a few seconds, it becomes
-  "the owner gets an answer with no session running", limited to what the page passes in.
+- **Phone (probe):** it answered in 2.9 s the first time and 1.3 s the next, with no consent prompt left to answer.
+  It called the page's store tool and reported its count correctly.
+- **Verdict:** adopted → row **A1d**. The owner can ask the board a question and get an answer with no session
+  running. Claude reads only what the page's read-only tools return (posts, comments, the Trains), up to 16 tools
+  and 256 KiB of prompt. The cost lands on the owner's own account and is not shown; the page says so beside the
+  box.
 
 ### 2c. Connectors for the Link Readers
 - **Tried:** `kit/claude/artifact_ui.js` (the readers), `build_artifact_page.py` (their declaration), the live
@@ -124,8 +142,8 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
     Drive has `read_file_content` and `download_file_content`; the page calls `google_drive_fetch`.
   - The contract offers `listTools()` and `describeTool()`, so the page can learn real names and schemas instead of
     guessing.
-- **Not measured:** the phone. Button 4 calls Gmail `list_labels`, Drive `list_recent_files`, and Claude Code Remote
-  `list_triggers` and `send_message`, and saves each code and time.
+- **Phone (probe):** with the connectors declared, Gmail, Drive and `list_triggers` answered in 4.3-5.2 s.
+  `send_message` was refused as `blocked_by_policy`, for good.
 - **Verdict:** adopted, as a fix. → row **A1c**:
   - declare the readers the owner's connectors actually have;
   - pick each reader's tool from `listTools()`, not a hard-coded name;
@@ -172,3 +190,34 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish of the board that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors and tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Ask the board: a question box on the page (`sample`, `quick` tier), answered from read-only store tools, no session | Claude Code (`web`) | Antigravity | no | todo |
+| A1e | The store's tools by capability, never by name: every hook and printed call handles each store-tool form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a form that stops working is detected and the kit switches, saying so once, never insisting | Claude Code (`web`) | Antigravity | yes | todo |
+
+## Found after: the kit knows the store's tools by one name (owner, 2026-12-10)
+
+The owner asked whether the kit should notice when the store's commands change and adapt to them. Their example:
+the old store commands stopped working, and a hook kept pushing agents back to them. This session shows the gap:
+- The board's `PreToolUse` matcher (`.claude/settings.json`, from `kit/hook.py`'s TABLE) names `ArtifactData` only.
+  This session's store tools are `mcp__claude-artifacts__db_get`, `db_list`, `db_query` and `db_write`, so its four
+  writes to the live board **never reached the guard**: no scope check, no check on hand-written fields, no BW1
+  version pin.
+- `board_store.WRITE_TOOL = "ArtifactData"` is the name 22 files print in their instructions (108 places), the
+  TYPING line in `observe_rules.py:1068` among them. `artifact.py:349` adds a `db_query` fallback, but only for
+  reads. A session without `ArtifactData` is told to call a tool it does not have.
+- `board_store.mcp_input` relies on an observation of 2026-12-04, that the harness wraps an MCP call as `ArtifactData`
+  with `mcp_call`. In this session it did not: the calls arrived under their own names.
+
+→ row **A1e**. Its shape:
+- One table in `board_store` lists each form of the store's tools: its name pattern, how its input maps to
+  `{collection, doc_id, op, data, version}`, and how its reply maps back.
+- Hooks normalise every call to that shape and match every form.
+- The printed calls use the form this session has actually used, recorded on its first store call (`ArtifactData`
+  by default).
+- A refused tool switches the session to the other form: "No such tool", or an input that fails validation. The kit
+  says so once and never prints the dead form again.
+- `kit.py doctor` reads the tool's contract version (`describe_capabilities db`). A change is said and logged as a
+  redo row, never adapted silently.
+
+Tests:
+- an MCP `db_write` outside scope is refused, as `ArtifactData` is;
+- after one "No such tool: ArtifactData", nothing the kit prints names `ArtifactData`.

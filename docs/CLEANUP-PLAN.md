@@ -284,6 +284,8 @@ Kind: move | change
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Ask the board: a question box on the page (`sample`), answered from read-only store tools, no session | Claude Code (`web`) | Antigravity | no | todo |
+| A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
@@ -2963,6 +2965,29 @@ stays the stage gate, `done` and the owner's rules.
   - **A1c** The Link Readers work: `build_artifact_page.py` declares the readers the owner's connectors carry, each
     reader takes its tool from `listTools()`/`describeTool()` (Gmail `get_thread`, Drive `read_file_content` today),
     `send_message` leaves the declaration, the page moves to the current contract. Checked on the phone (probe button 4).
+  - **Phone numbers (probe, 2026-12-10):**
+    - `sample` answered in 2.9 s, then 1.3 s, and read the store through a page tool;
+    - Gmail, Drive and `list_triggers` answered in 4.3-5.2 s;
+    - `send_message` was refused as `blocked_by_policy`;
+    - the first upload was refused as `unsupported_type`, so A1b checks the type and zips any other file (zip is
+      accepted).
+  - **A1d** Ask the board: a question box on the page. `sample` (`quick` tier) answers from read-only page tools over
+    the store (posts, comments, Trains), with no session running. The page says the answer runs on the owner's
+    account. Checked on the phone.
+  - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically
+    updates artifact commands and adapts the kit to them ... a hook kept trying to force agents to reuse the old
+    commands"). Found:
+    - the `PreToolUse` matcher names `ArtifactData` only, so A1's `mcp__claude-artifacts__db_write` calls to the live
+      board never reached the guard;
+    - `WRITE_TOOL` prints `ArtifactData` in 108 places, to sessions that may not have it.
+    Build:
+    - one table of the store-tool forms in `board_store` (name pattern, input to `{collection, doc_id, op, data,
+      version}`, reply back);
+    - hooks normalise every call and match every form;
+    - printed calls use the form the session has used;
+    - a "No such tool" or an input that fails validation switches the form, said once, never insisted on;
+    - `doctor` reads the contract version, and a change becomes a redo row.
+    Tests: an MCP write outside scope is refused; after one dead-form failure, the dead form is never printed again.
 - **C1 The carte at the moment of decision** (from P5.1c's measure, 2026-12-09: on this repo no carte 62%, carte 52%,
   oracle 89%: the carte made answers worse; on Harmonize no carte is already 93%). What it lacks: it is a module index,
   not situations; its traps are one global list that misleads (t5 10->5, t12 7->2, t9 6->3); it skips `scripts/`,
