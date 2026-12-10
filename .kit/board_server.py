@@ -4302,6 +4302,7 @@ def _funnel_allowed(root_dir):
 
 
 _FUNNEL_SAID = {}
+_FUNNEL_ROOT = [None]          # the board's root, for <run>/funnel.log (set by _ensure_funnel_async)
 
 
 def _funnel_say(msg, root_dir=None):
@@ -4314,7 +4315,7 @@ def _funnel_say(msg, root_dir=None):
     try:
         if first:                       # the console once per cause; the log every time, so the repeats are counted
             sys.stderr.write(line + "\n")
-        run = os.environ.get("KIT_RUN_DIR") or os.path.join(root_dir or os.getcwd(), ".kit", "run")
+        run = os.environ.get("KIT_RUN_DIR") or os.path.join(root_dir or _FUNNEL_ROOT[0] or os.getcwd(), ".kit", "run")
         os.makedirs(run, exist_ok=True)
         with open(os.path.join(run, "funnel.log"), "a", encoding="utf-8") as fh:
             fh.write(line + "\n")
@@ -4322,7 +4323,7 @@ def _funnel_say(msg, root_dir=None):
         pass
 
 
-def _take_funnel(port, root_dir=None):
+def _take_funnel(port):
     """Point the funnel at this board. -> "" when taken, else the reason (said, never swallowed: R8)."""
     try:
         r = subprocess.run(["tailscale", "funnel", "--bg", str(port)], capture_output=True, text=True, timeout=15)
@@ -4336,7 +4337,7 @@ def _take_funnel(port, root_dir=None):
         if r.returncode == 0:
             return ""
         why = "tailscale funnel --bg %s exited %d: %s" % (port, r.returncode, (r.stderr or r.stdout or "").strip()[-300:])
-    _funnel_say(why, root_dir)
+    _funnel_say(why)
     return why
 
 
@@ -4362,15 +4363,16 @@ def _ensure_funnel_async(port, root_dir, every=60):
     is gone. Best effort, never blocks."""
     if not _funnel_allowed(root_dir):
         return
+    _FUNNEL_ROOT[0] = root_dir
 
     def _run():
-        _take_funnel(port, root_dir)
+        _take_funnel(port)
         while True:
             time.sleep(every)
             try:
                 if _funnel_lost(port):
                     _funnel_say("the funnel pointed at a board that stopped: taking it back for port %s" % port, root_dir)
-                    _take_funnel(port, root_dir)
+                    _take_funnel(port)
             except Exception as e:  # noqa: BLE001  the loop goes on, the cause is said
                 _funnel_say("the funnel check failed: %s" % e, root_dir)
 

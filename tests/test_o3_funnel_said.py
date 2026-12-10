@@ -16,6 +16,7 @@ import board_server as bs  # noqa: E402
 class FunnelSaid(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix="o3-")
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
         bs._FUNNEL_SAID.clear()
         p = mock.patch.dict(os.environ, {"KIT_RUN_DIR": self.d})
         p.start(); self.addCleanup(p.stop)
