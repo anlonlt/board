@@ -4,6 +4,11 @@
  "column": "info",
  "created_at": "2026-12-10T23:22:50Z",
  "differs": "RED-LR1-LEAN-RESUME-3: that one capped resume's trains section; this fixes the owner's-decisions section of resume, which now counts none from a 2-hour-old owner comment",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-10T23:23:36Z",
+  "bytes": 2951
+ },
  "from": "orchestrator",
  "launched_at": "2026-12-10T23:23:17Z",
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
@@ -18,7 +23,7 @@
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-10T23:23:17Z",
+ "updated_at": "2026-12-10T23:23:36Z",
  "work_branch": "main",
  "working_by": "owner"
 }
