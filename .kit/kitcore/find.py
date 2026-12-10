@@ -73,7 +73,8 @@ def catch_up(root, home=None, ix=None):
     if usage:
         ix._tree("usage", usage, "chats/")
     ix._files("chats", sorted(glob.glob(os.path.join(root, ".kit", "run", "chats", "*.md"))))
-    for d, files in _fi.transcript_files(home, TRANSCRIPTS):
+    ix.transcripts = _fi.transcript_files(home, TRANSCRIPTS)
+    for d, files in ix.transcripts:
         ix._files("transcripts:" + d, files)
     ix.commit()
     return ix, changed, branches, mirror, usage
@@ -160,7 +161,7 @@ def find(words, root=None, home=None):
                 places.setdefault(chats, []).append(((path, n), lambda key=key, n=n, path=path: "%s:%d:%s" % (path, n, _line_of(blob_text(key), n))))
     hits, searched, more = [], [], {}
     order = ([board, hist] if mirror else []) + [commits, unm, docs, code, chats] + \
-        ["the runtime's transcripts (%s)" % d for d, _ in _fi.transcript_files(home, TRANSCRIPTS)]
+        ["the runtime's transcripts (%s)" % d for d, _ in ix.transcripts]
     if not mirror:
         searched.append("the board: no %s branch here (`git fetch origin %s`)" % (MIRROR, MIRROR))
     for place in order:

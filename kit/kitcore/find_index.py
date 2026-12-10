@@ -82,7 +82,8 @@ class Index:
         if v and v[0] != VERSION:
             raise sqlite3.DatabaseError("index version %s, this kit's %s" % (v[0], VERSION))
         db.execute("insert or replace into meta values('version', ?)", (VERSION,))
-        db.execute("pragma quick_check").fetchone()
+        # no `pragma quick_check`: measured, it read the whole 450 MB index at every find (71 of 74 s); a file that is not
+        # a database fails at the first statement above, and that is rebuilt from nothing
         db.commit()
         return db
 
@@ -140,9 +141,16 @@ class Index:
         p.wait()
         return len(todo)
 
+    def tips(self):
+        """{ref: commit} of every branch here, in one call (one rev-parse a branch was 1.2 s of a 2.4 s find)."""
+        if not hasattr(self, "_tips"):
+            raw = _out(self.root, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/remotes")
+            self._tips = dict(ln.split(" ", 1) for ln in raw.splitlines() if " " in ln)
+        return self._tips
+
     def _tree(self, place, ref, prefix=""):
         """A ref's files as they are at its tip, under `place`; nothing read when the tip has not moved."""
-        tip = _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
+        tip = self.tips().get(ref) or _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
         old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
         if old and old[0] == tip:
             return 0
@@ -246,7 +254,7 @@ class Index:
         self.read[place] = self.read.get(place, 0) + n
         return n
 
-    def _files(self, place, paths, first_line_only=False):
+    def _files(self, place, paths):
         """Local files: an append-only one (a transcript) is read from where the last catch-up stopped; one that shrank
         or was rewritten is read again (its old lines stay in the index and fail the check against the file)."""
         n = 0
@@ -256,19 +264,23 @@ class Index:
             except OSError:
                 continue
             row = self.db.execute("select size, mtime, done from files where path=?", (f,)).fetchone()
-            if row and row[0] == st.st_size and row[1] == st.st_mtime:
+            if row and row[1] == st.st_mtime and row[0] <= st.st_size:
                 continue
-            start = row[2] if row and st.st_size >= row[0] and f.endswith(".jsonl") else 0
+            grown = bool(row) and st.st_size >= row[0] and f.endswith(".jsonl")    # appended to: read only the new end
+            off, first = (row[0], row[2]) if grown else (0, 0)
             src = self._src("file", f, place)
-            if not row or start == 0:
+            if not grown:
                 self.db.execute("delete from occ where src=?", (src,))
             try:
-                with open(f, encoding="utf-8", errors="replace") as fh:
-                    lines = fh.read().splitlines()
+                with open(f, "rb") as fh:
+                    fh.seek(off)
+                    data = fh.read()
             except OSError:
                 continue
-            self._add(src, ((i + 1, ln) for i, ln in enumerate(lines) if i >= start))
-            self.db.execute("insert or replace into files values(?,?,?,?)", (f, st.st_size, st.st_mtime, len(lines)))
+            whole = len(data) if not f.endswith(".jsonl") else data.rfind(b"\n") + 1   # a line still being written waits
+            lines = data[:whole].decode("utf-8", "replace").splitlines()
+            self._add(src, ((first + i + 1, ln) for i, ln in enumerate(lines)))
+            self.db.execute("insert or replace into files values(?,?,?,?)", (f, off + whole, st.st_mtime, first + len(lines)))
             n += 1
             if not n % 50:
                 self.db.commit()
@@ -311,8 +323,11 @@ def transcript_files(home=None, dirs=()):
     for d in dirs:
         full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
         if os.path.isdir(full):
-            out.append((d, sorted(glob.glob(os.path.join(full, "**", "*.jsonl"), recursive=True) +
-                                  glob.glob(os.path.join(full, "**", "*.md"), recursive=True))))
+            found = []
+            for top, dirs, names in os.walk(full):      # one walk (two recursive globs were 0.8 s here); hidden
+                dirs[:] = [x for x in dirs if not x.startswith(".") and x != "tool-results"]   # folders skipped, as glob did
+                found += [os.path.join(top, n) for n in names if n.endswith((".jsonl", ".md"))]
+            out.append((d, sorted(found)))
     return out
 
 
