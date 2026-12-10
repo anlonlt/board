@@ -287,7 +287,7 @@ Kind: move | change
 | O3 | The funnel's errors are said, never swallowed (R8), and its breaks logged | Claude Code | Antigravity on `cli` | no | todo |
 | O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
 | O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
-| O6 | The page's tests hold the owner's own bar (one-row phone header; viewer lifetime and remembered sizes) | Antigravity | Claude Code | no | todo |
+| O6 | The page's asks left partial: the one-row phone header tested at his bar; the media demo post's title; split trains drawn as forks | Antigravity | Claude Code | no | todo |
 | O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
@@ -2981,8 +2981,11 @@ stays the stage gate, `done` and the owner's rules.
     2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of
     the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform
     with neither an equivalent nor a recorded reason elsewhere.
-  - **O6 The page's tests at his bar:** he asked twice for a one-row phone header; `test_page_ux.js:112` passes at two
-    rows. Viewer lifetime and remembered sizes (asked 2026-11-22) have no test.
+  - **O6 The page's asks left partial** (2026-11-21/22): he asked twice for a one-row phone header ("should never be two
+    rows"); `test_page_ux.js:112` passes at two rows (the build is V-e, Phase V; the test takes his bar now). The demo's
+    media post is still titled "Planned: PDF & audio inline preview" though the viewers are built, with an emoji
+    against DESIGN-PRINCIPLES § 3. "Related trains should show by their arrow ... a split from a same origin": the
+    Trains view counts children and says a split in text; no fork is drawn.
   - **O7 Appendix F's two features get rows:** "suggest where a step runs" (C200) and "send long tests to web" (C291)
     wait "for P4.4" in Appendix F; P4.4 is done and neither has a row or a test.
   - Already planned from the same census: N5 (the scripting reflex), P2.3b (the work-in-progress save: "impossible to do
