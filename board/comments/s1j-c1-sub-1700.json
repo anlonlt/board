@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T17:00:00Z",
+ "from": "orchestrator",
+ "post_id": "s1j-what-sessions-know",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "For C1 (the owner, 2026-12-10: \"whose job is it to check job coherence check with the module/pillar/track ? What would have allowed you to know that fl1 needs to fit with the rest of board memory flow and already existing and planned stuff ? Carte ?\"). `kit.py carte --memory` already held both answers: distil.py's line \"P4.1: the memory's flow ... failures -> clusters -> entries -> checks\" (FL1 is that flow reading the breach log, not a new design) and the memory trap \"the ledger write took an owner rule with enforced_by: open\" (the orchestrator's R34 and K2's O95 repeated it today). The orchestrator never looked. C1's push points must include `kit.py sub` (adding an item to a job), not only `step new` and the intent: today eight items went in through `sub` (NR1, NL1, OC1, KV1, FL1, OW1, DG1, TS2) with no carte line, no name check, three of them duplicates."
+}
