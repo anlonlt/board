@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T18:40:02Z",
+ "from": "orchestrator",
+ "post_id": "pl-pillars",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "Context from the owner (chat, 2026-12-10), for this job's intent, not a rule:\nPillars are human-facing: the common language between the owner and the agents. They come from looking at every feature built or planned and every train, and how they fit together into the project's moat. Some pillars are ordinary, a few are the real core. They are close to how he would present the project to a group, so people know why to choose it over others. They reorder priorities and warn him when he sprawls into features or detail away from them.\nThey are not an answer to each of his questions. Start from the goals already written for this project: docs/KIT-GOALS.md section 0 (the seven goals from his founding comment, 2026-11-19)."
+}

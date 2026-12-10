@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T18:40:02Z",
+ "from": "orchestrator",
+ "post_id": "s1j-what-sessions-know",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "Context from the owner (chat, 2026-12-10), for this job's intent, not a rule:\nThemes are the subjects principles revolve around (design, user interaction, source use, ...). Each theme is pulled in proactively by what the prompt or task is about, never only when asked: anything visual or design-related brings the design principles and their outstanding rules; user interaction may be there from the start; a domain theme comes in as soon as its words appear (his Harmonize example: Modal, Hugging Face, dataset collection bring the AI-training theme). Themes are AI-facing and tested just in time. Repeated offences need no theme: the breach records already hold them.\nToday the ledger has 67 themed entries under 67 different free-text themes, so nothing clusters."
+}
