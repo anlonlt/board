@@ -123,7 +123,16 @@ class Runner(unittest.TestCase):
         self.assertIn("SUMMARY: 1 passed (1 of them in part), 0 failed, 1 not checked here (needs: board_copy)", r.stdout)
         self.assertIn("  PARTLY tests/test_partly.py: test_real needs board_copy", r.stdout)
         memo = json.loads((self.d / ".kit" / "run" / "tests.json").read_text())
-        self.assertFalse((memo.get("tests/test_partly.py") or {}).get("deps"), "a part not checked: not remembered as passed")
+        self.assertEqual(memo["tests/test_partly.py"]["partly"], ["board_copy"])
+        self.assertNotIn("test_partly", self.run_("--list").stdout, "unchanged and still unmet here: not run again")
+        (self.d / ".kit" / "board_data").mkdir(parents=True)
+        (self.d / ".kit" / "board_data" / "board.db").write_text("")
+        self.assertIn("its needs (board_copy) are met here now", self.run_("--list").stdout)
+        r = self.run_("--keep-going", "--main", "none", "test_partly")
+        self.assertIn("SUMMARY: 1 passed, 0 failed", r.stdout)
+        memo = json.loads((self.d / ".kit" / "run" / "tests.json").read_text())
+        self.assertNotIn("partly", memo["tests/test_partly.py"])
+        self.assertNotIn("test_partly", self.run_("--list").stdout)
 
     def test_an_unknown_need_fails_the_suite(self):
         self.write("tests/test_typo.py", "import unittest\nNEEDS = ('board_cpy',)\n\n\nclass T(unittest.TestCase):\n"
