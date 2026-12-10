@@ -478,11 +478,10 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
     lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1")
-    try:
-        r = subprocess.run(cmd, shell=True, cwd=w, capture_output=True, text=True, timeout=lim, env=env)
-    except subprocess.TimeoutExpired:
+    rc, text = stream(cmd, w, lim, env)                 # LQ1: each line said as it comes (a background land shows it live)
+    if rc is None:
         return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
-    text = r.stdout + r.stderr
+    r = subprocess.CompletedProcess(cmd, rc, text, "")
     if out is not None:
         out.append(text)
     v = suite_lines.parse(text)
@@ -507,6 +506,36 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
         return "suite(s) its changes touch fail on the merged tree (%s)%s" % ("; ".join(why), suite_output(text, failed)), notes
     return "", notes
+
+
+def stream(cmd, cwd, limit, env, say=None):
+    """(exit code, the whole output) of a shell command, each line printed as it comes (the owner, 2026-12-10: "The point of
+    running things in background isn't just to delay having to run the same things in foreground"); (None, output so
+    far) past `limit` seconds, the command stopped."""
+    import threading
+    say = say or (lambda ln: print(ln, end="", flush=True))
+    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         bufsize=1, start_new_session=True)
+    got, late = [], []
+    def stop():
+        late.append(1)
+        try:
+            os.killpg(p.pid, 9)                             # the suites under the shell too
+        except OSError:
+            p.kill()
+    t = threading.Timer(limit, stop)
+    t.start()
+    try:
+        for ln in p.stdout:
+            got.append(ln)
+            try:
+                say(ln)
+            except (OSError, ValueError):
+                pass
+        rc = p.wait()
+    finally:
+        t.cancel()
+    return (None if late else rc), "".join(got)
 
 
 def suite_output(text, names, n=25):

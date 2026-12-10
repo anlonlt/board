@@ -494,6 +494,28 @@ class TaskListStartsFromThePost(unittest.TestCase):
         self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {}}, "p1", read=lambda: (_ for _ in ()).throw(ValueError())))
 
 
+class GateStreams(unittest.TestCase):
+    """A background land showed nothing until its gate ended: each line is said as it comes."""
+
+    def test_I3_the_first_line_is_said_before_the_run_ends(self):
+        from kitcore import landing
+        seen = []
+        t0 = time.monotonic()
+        rc, text = landing.stream("echo first; sleep 1.5; echo last", ".", 30, dict(os.environ),
+                                  say=lambda ln: seen.append((ln.strip(), time.monotonic() - t0)))
+        self.assertEqual((rc, text), (0, "first\nlast\n"))
+        self.assertLess(seen[0][1], 1.0)                                # not held until the end
+        self.assertGreater(seen[1][1], 1.0)
+
+    def test_stress_I3_a_run_past_its_limit_is_stopped_with_what_it_said(self):
+        from kitcore import landing
+        t0 = time.monotonic()
+        rc, text = landing.stream("echo a; sleep 20; echo b", ".", 1, dict(os.environ), say=lambda ln: None)
+        self.assertIsNone(rc)
+        self.assertEqual(text, "a\n")
+        self.assertLess(time.monotonic() - t0, 10)
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
