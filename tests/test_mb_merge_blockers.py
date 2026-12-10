@@ -139,7 +139,7 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(refused, "")
         self.assertTrue(any("tests/test_a.py" in n and "flaky" in n for n in notes), notes)
 
-    def test_stress_I7_two_claims_at_once_the_first_wins(self):
+    def test_I7_two_claims_at_once_the_first_wins(self):
         w = repo_with_origin(self.t)
         w2 = os.path.join(self.t, "w2")
         subprocess.run(["git", "clone", "-q", os.path.join(self.t, "origin.git"), w2], check=True, capture_output=True)
@@ -406,6 +406,42 @@ class FunctionLevel(Temp):
         got = rat.main_checkout_memo(wt)
         self.assertEqual(list(got), ["tests/test_g.py"])
         self.assertEqual(rat.main_checkout_memo(w), {}, "the main checkout borrows from no one")
+
+
+class FlakyStillRuns(Temp):
+    def test_stress_I2_a_known_flaky_suite_is_still_run_and_a_pass_is_a_pass(self):
+        w = repo_with_origin(self.t)
+        a = rat.Flaky(w, {}, self.t)
+        a.claim("tests/test_k.py", "S-first")
+        Path(self.t, "count").write_text("5")                    # passes now
+        res, text = run_one("tests/test_k.py", flaky_suite(self.t), rat.Flaky(w, {}, self.t), GreenMain())
+        self.assertEqual(res[0][1], True, "never skipped: it ran and passed")
+        self.assertEqual(suite_lines.parse(text)["passed"], ["tests/test_k.py"])
+
+
+# ---------------------------------------------------------------- I9 [goal]: on this repo
+class GoalOnThisRepo(unittest.TestCase):
+    def test_I9_goal_a_one_function_change_here_is_matched_by_function(self):
+        """This repo, as it is: a change inside steps.trains_close is that function, not every steps.py reader."""
+        w = tempfile.mkdtemp(prefix="kit-mb-goal-")
+        self.addCleanup(__import__("shutil").rmtree, w, True)
+        wt = os.path.join(w, "t")
+        self.assertEqual(git(str(ROOT), "worktree", "add", "-q", "--detach", wt, "HEAD").returncode, 0)
+        self.addCleanup(git, str(ROOT), "worktree", "remove", "--force", wt)
+        f = os.path.join(wt, "kit", "kitcore", "steps.py")
+        text = Path(f).read_text()
+        Path(f).write_text(text.replace('    t = _norm_train(train)\n    posts = _all_posts(db_path)\n    if not posts and',
+                                        '    t = _norm_train(train)  # goal probe\n    posts = _all_posts(db_path)\n    if not posts and', 1))
+        self.assertEqual(rat.changed_fns("HEAD", wt), {"kit/kitcore/steps.py": {"trains_close"}})
+
+    def test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module(self):
+        memo = rat.main_checkout_memo(str(ROOT)) or rat._read_json(rat.MEMO)
+        traced = {k: (v.get("deps") or {}).get("fns") or {} for k, v in memo.items() if isinstance(v, dict)}
+        importers = [k for k, f in traced.items() if "kit/kitcore/steps.py" in f]
+        if len(importers) < 5:
+            self.skipTest("not checked here: no traces of this repo's suites in this clone")
+        ran = [k for k in importers if rat.why_since(memo, k, ["kit/kitcore/steps.py"], {"kit/kitcore/steps.py": {"trains_close"}})]
+        self.assertLess(len(ran), len(importers) // 2, (len(ran), len(importers)))
 
 
 if __name__ == "__main__":
