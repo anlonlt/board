@@ -132,7 +132,7 @@
  },
  "from": "orchestrator",
  "handoff": "The orchestrator: `kit.py gates` before deciding on a gate; `kit.py fix-claim --list` lists the open bug-fix claims for the next fix job. The planned piece (C1's situations per role and its carte_ab.py measure) needs cleanup/P5.1c-carte-blind landed first. The first `kit.py find` in a clone builds the index (minutes, once); later ones read only what is new.",
- "heartbeat": "2026-12-10T21:13:51Z",
+ "heartbeat": "2026-12-10T23:16:11Z",
  "held": {
   "at": "2026-12-10T17:19:17Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -394,12 +394,17 @@
    "n": 10,
    "status": "done",
    "title": "D17 (the owner, 2026-12-10: a kit shouldn't block something I ask explicitly): the guard lets a guarded command through "
+  },
+  {
+   "n": 11,
+   "status": "done",
+   "title": "The guard makes pgrep/pkill -f unable to match their own shell"
   }
  ],
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T22:52:35Z",
+ "updated_at": "2026-12-10T23:16:12Z",
  "verdict": "Gates are measured from real land records (the clean-exit refusal caught nothing and is deleted), lands claim first and re-merge without a cap, fixes are claimed atomically, and find answers from an index.",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
