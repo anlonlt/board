@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T15:45:59Z",
+ "created_at": "2026-12-10T15:51:04Z",
  "rows": [
   {
    "at": 15,
@@ -552,7 +552,7 @@
    "name": "Web",
    "note": "Next: The Artifact board",
    "post": "w1j-the-artifact-board",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The Artifact board",
     "The web clerk and hand-overs"
@@ -561,5 +561,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T15:45:59Z"
+ "updated_at": "2026-12-10T15:51:04Z"
 }
