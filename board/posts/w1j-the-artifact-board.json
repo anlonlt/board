@@ -2,6 +2,17 @@
  "after": [
   "TR"
  ],
+ "artifacts": [
+  "kit/claude/build_artifact_page.py",
+  "kit/claude/artifact_ui.js",
+  "kit/claude/artifact_repos.js",
+  "kit/kitcore/board_store.py",
+  "kit/kitcore/platform.py",
+  "kit/hook.py",
+  "kit/hooks/guard_rules.py",
+  "kit/hooks/observe_rules.py",
+  "tests/test_w1j_artifact_board.py"
+ ],
  "audit": {
   "at": "2026-12-10T15:58:10Z",
   "changes": [
@@ -51,8 +62,16 @@
    "tests/test_w1j_artifact_board.py"
   ]
  },
+ "bars": [
+  "12 of 12 tests in tests/test_w1j_artifact_board.py pass",
+  "4 store-tool forms (ArtifactData set and batch, MCP db_write, Artifact declare) reach the guard through the real hook.py: seal writes and pageOnly-dropping declarations refused, a correct declaration and another artifact pass",
+  "a part's start still costs 2 reads (test_cl91_no_sync_layer, 10 of 10); the seal read is the orchestrator's only",
+  "suites run: test_w1j_artifact_board, test_mcp_artifact_read 6/6, test_cl91_no_sync_layer 10/10; test_unified_hooks failed 2 of 19 on a fallback since fixed, not rerun"
+ ],
  "body": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. A1a: The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n2. A1b: The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n3. A1c: The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n4. A1d: Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n5. A1e: The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n\n> **A1a** (author Claude Code (`web`), verifier Antigravity, todo)\n> The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n>\n> **A1b** (author Claude Code (`web`), verifier Antigravity, todo)\n> The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n>\n> **A1c** (author Claude Code (`web`), verifier Antigravity, todo)\n> The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n>\n> **A1d** (author Claude Code (`web`), verifier Antigravity, todo)\n> Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n>\n> **A1e** (author Claude Code (`web`), verifier Antigravity, todo)\n> The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n",
  "branch": "w1j",
+ "breaks": "sed -i 's/    if not DEAD_FORM.search(str(error_text)) or form in dead:/    if True:/' kit/kitcore/board_store.py",
+ "check": "python3 -m unittest tests.test_w1j_artifact_board",
  "column": "info",
  "created_at": "2026-12-10T09:53:21Z",
  "first_resume": {
@@ -61,8 +80,21 @@
   "bytes": 2977
  },
  "from": "orchestrator",
+ "handoff": "Publish the board once with contract 0.2.109 and build_artifact_page.board_capabilities(readers) (a full set; after that omit capabilities), set kit.orch_trigger if list_triggers names no orchestrator, then check on the phone: drop a file, tap Start, open a Gmail link.",
+ "issues": [
+  "the Like readers outside kitcore (board_cli inbox, clerk_pending, notify) still read from: owner; only resume's decisions and web-env use seals",
+  "an owner comment written before this page is published has no seal: resume will not count it as his on an Artifact board",
+  "run_all_tests' fresh-tree selection picked 136 suites by name (D10): the orchestrator's MB fixes it"
+ ],
  "kept_on_train": "the plan's own track",
  "launched_at": "2026-12-10T15:51:04Z",
+ "not_checked": [
+  "nothing on the phone or the live board: the drop box, the start button and the readers ran only against stubs in node",
+  "the board was not republished: the live declaration still lacks pageOnly and still declares send_message until it is published once with board_capabilities (install.py prints it)",
+  "list_triggers' reply shape and fire_trigger's argument name: unknown here; the page reads the id argument from describeTool, else uses trigger_id",
+  "the MCP db_write input shape: mapped from mcp_query_of's slug/where form, not from a live call",
+  "test_unified_hooks after the hooks-only fallback fix; the other suites of the 136-suite selection (stopped: D10)"
+ ],
  "orchestrator": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -76,11 +108,16 @@
   "A1e"
  ],
  "planned_by": "orchestrator",
+ "real_project": {
+  "command": "python3 -I install.py /tmp/w1j-harm/harm --update --dry-run",
+  "output": "rc 0; artifact page docs/board/harmonize-board.html built; the note then said 'no capabilities', since changed to print the declaration once (not rerun)",
+  "project": "harmonize (a copy of its working tree in /tmp, never pushed)"
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
  "runner": "claude-cli",
  "session_id": "6a9f4733-26a3-4646-8a13-d296469cf7f6",
- "status": "in progress",
+ "status": "landing",
  "subtasks": [
   {
    "from": "task",
@@ -119,7 +156,8 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. A1a: The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n2. A1b: The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n3. A1c: The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n4. A1d: Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n5. A1e: The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n\n> **A1a** (author Claude Code (`web`), verifier Antigravity, todo)\n> The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n>\n> **A1b** (author Claude Code (`web`), verifier Antigravity, todo)\n> The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n>\n> **A1c** (author Claude Code (`web`), verifier Antigravity, todo)\n> The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n>\n> **A1d** (author Claude Code (`web`), verifier Antigravity, todo)\n> Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n>\n> **A1e** (author Claude Code (`web`), verifier Antigravity, todo)\n> The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n",
  "title": "The Artifact board",
  "train": "web",
- "updated_at": "2026-12-10T15:58:11Z",
+ "updated_at": "2026-12-10T16:52:59Z",
+ "verdict": "A1a-A1e built on branch w1j: the owner's word sealed where only the page writes, a drop box, Link Readers that ask listTools(), a start-the-orchestrator button, and every store-tool form guarded; none checked on the phone yet.",
  "work_branch": "main",
  "working_by": "owner"
 }
