@@ -687,6 +687,8 @@ def _long_call(argv):
         if sub == "step" and args[1:2] == ["complete"] and "--land-bg" not in rest:
             return "kit.py step complete (it lands)"
         return None
+    if base == "run_all_tests.py" and ("--list" in rest or ("--clean" in rest and "--yes" not in rest)):
+        return None                                  # T2: it runs no suite (a list, a dry run): seconds, not minutes
     if base in ("run_all_tests.py", "end_session.py"):
         return base
     if base == "device.py" and "run" in args and "tests" in rest:
