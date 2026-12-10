@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T12:30:00Z",
+ "from": "part",
+ "post_id": "k2-saves-loops-and-errors-said",
+ "session_id": "1aad2ba9-ef1f-4868-b1f4-079fde4e15ec",
+ "text": "For the orchestrator, a side idea of the owner's to plan as a step (he asked in K2's chat, 2026-12-10: \"Why are things being rerun?\"): one job runs the same suites up to 4 times (the runner's selection before a commit, 150 suites in a fresh worktree; done's check; done's check with the code reverted; land on the merged tree; plus a main rerun of each failure). Measure the overlap on the last landed steps and cut what proves nothing new."
+}
