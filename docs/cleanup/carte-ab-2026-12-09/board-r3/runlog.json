@@ -1,0 +1,521 @@
+{
+ "t1-X": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_inqmzbg8\", \"pattern\": \"(?i)\\\\bnew\\\\b.{0,20}(badge|pill|tag)|badge.{0,30}new|read_?(state|at|marks?|ids?)|last_?read|seen_?(ids|at)|mark(ed)?_?read\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_inqmzbg8/kit/board\", \"pattern\": \"unseen|seenKey|localStorage|sessionStorage\"}",
+   "{\"command\": \"ls /tmp/trial_inqmzbg8/kit/board /tmp/trial_inqmzbg8/docs 2>/dev/null | head -80; grep -rln \\\"unseen\\\" /tmp/trial_inqmzbg8 --include=*.py --include=*.js --include=*.html --include=*.md 2>/dev/null | head -30\", \"description\": \"List board kit and find unseen references\"}",
+   "{\"file_path\": \"/tmp/trial_inqmzbg8/kit/board/board.template.html\", \"limit\": 230, \"offset\": 1070}",
+   "{\"-i\": true, \"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_inqmzbg8/docs/WHAT-NOT-TO-BREAK.md\", \"pattern\": \"board-seen|seen|read\"}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_inqmzbg8/kit/board/board.template.html\", \"pattern\": \"seenDoc|seenReady|seenExists|mergeSeen\\\\(|baseline\\\\(\\\\)|board-seen|seen = \"}",
+   "{\"command\": \"ls docs/cl57 docs/cl42 docs/cl36 2>/dev/null | head; grep -rli \\\"new badge\\\\|badge.*new\\\\|board-seen\\\\|read doc\\\\|seen doc\\\" docs tests kit/board/test_*.py kit/board/test_*.js 2>/dev/null | head -20; ls tests | grep -i -E \\\"seen|read|badge|new\\\" \", \"description\": \"Locate read-doc loading and related docs/tests\"}",
+   "{\"file_path\": \"/tmp/trial_inqmzbg8/kit/board/board.template.html\", \"limit\": 50, \"offset\": 3636}",
+   "{\"file_path\": \"/tmp/trial_inqmzbg8/kit/board/board.template.html\", \"limit\": 14, \"offset\": 1058}",
+   "{\"-n\": true, \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_inqmzbg8/tests/test_seen_marks.py\", \"pattern\": \"seen|read\"}"
+  ]
+ },
+ "t1-Y": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_9d71spf1/CARTE.md\"}",
+   "{\"-n\": true, \"head_limit\": 120, \"output_mode\": \"content\", \"path\": \"/tmp/trial_9d71spf1\", \"pattern\": \"isNew|unseenOf|sigOf|board-seen|_merge_board_seen_posts|_seen_doc_all_boards|seen_read|seen_record|seen_marks\"}",
+   "{\"command\": \"python3 -I .kit/kit.py commands seen 2>&1 | head -30; ls kit/claude 2>/dev/null | head; git log --oneline -5 -- kit/board/board.template.html kit/board/board_server.py 2>/dev/null | head\", \"description\": \"Find seen-mark code and recent history\"}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/board/board.template.html\", \"limit\": 250, \"offset\": 1055}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/board/board_server.py\", \"limit\": 90, \"offset\": 80}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/board/board.template.html\", \"limit\": 50, \"offset\": 3630}",
+   "{\"path\": \"/tmp/trial_9d71spf1\", \"pattern\": \"**/test_seen_marks*\"}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/kitcore/config_sync.py\", \"limit\": 40, \"offset\": 600}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/board/board_server.py\", \"limit\": 75, \"offset\": 3960}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_9d71spf1/install.py\", \"pattern\": \"board\\\\.template\\\\.html|board\\\\.html\"}",
+   "{\"file_path\": \"/tmp/trial_9d71spf1/kit/board/board_server.py\", \"limit\": 40, \"offset\": 3808}",
+   "{\"-A\": 6, \"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_9d71spf1/kit/board/board.template.html\", \"pattern\": \"function postImages|function str\\\\(|function later\\\\(\"}"
+  ]
+ },
+ "t1-Z": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_3q02621x/CARTE.md\"}",
+   "{\"-n\": true, \"head_limit\": 120, \"output_mode\": \"content\", \"path\": \"/tmp/trial_3q02621x\", \"pattern\": \"seen_read|seen_record|mark_new_post|seen\\\\.json|launch_mark|\\\\bnew\\\\b.*badge|badge.*\\\\bnew\\\\b\"}",
+   "{\"command\": \"git ls-files | grep -iE 'board|seen|artifact|test_.*(new|seen|read)' | head -150\", \"description\": \"List tracked files related to board, seen, and tests\"}",
+   "{\"-n\": true, \"head_limit\": 150, \"output_mode\": \"content\", \"path\": \"/tmp/trial_3q02621x/kit/board/board.template.html\", \"pattern\": \"unseen|unread|seen|lastRead|read_at|localStorage|markRead|mark_read\"}",
+   "{\"-n\": true, \"head_limit\": 100, \"output_mode\": \"content\", \"path\": \"/tmp/trial_3q02621x/kit/board/board_server.py\", \"pattern\": \"unseen|seen_read|seen_at|\\\\bread_at\\\\b|mark_read|mark_seen|/seen|seen\\\\.json|\\\\.seen\\\\b\"}",
+   "{\"file_path\": \"/tmp/trial_3q02621x/kit/board/board.template.html\", \"limit\": 135, \"offset\": 1055}",
+   "{\"file_path\": \"/tmp/trial_3q02621x/kit/board/board.template.html\", \"limit\": 40, \"offset\": 1262}",
+   "{\"file_path\": \"/tmp/trial_3q02621x/kit/board/board.template.html\", \"limit\": 30, \"offset\": 3640}",
+   "{\"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_3q02621x/kit/board\", \"pattern\": \"board-seen|data/users|users/|\\\"uid\\\"|user\\\\.id|def .*user\"}",
+   "{\"command\": \"git log --oneline -15 -- kit/board/board.template.html kit/board/shim.js | cat; echo ---; git log --oneline -8 -- .kit/board.html | cat; echo ---; grep -n \\\"seen\\\" docs/cleanup/audit2-round2-records.md | head -20; echo ---; ls .kit/run 2>/dev/null; cat .gitignore 2>/dev/null | head -40\", \"description\": \"Check git history and ignored run state for seen marks\"}",
+   "{\"file_path\": \"/tmp/trial_3q02621x/kit/board/board_server.py\", \"limit\": 80, \"offset\": 84}",
+   "{\"-n\": true, \"glob\": \"!**/board.html\", \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_3q02621x/kit\", \"pattern\": \"merge_board_seen|board/seen|board-seen|seen_posts\"}",
+   "{\"command\": \"grep -rn \\\"board.template.html\\\\|strings.en.json\\\" --include=*.py . | grep -v \\\"^./tests/fixtures\\\" | head -15; echo ---; sed -n 1,30p kit/claude/test_seen_marks.js; echo ---; sed -n 600,625p kit/kitcore/config_sync.py; echo ---; sed -n 400,415p kit/kitcore/board_git.py\", \"description\": \"Trace template build, seen tests, and mirror merge code\"}",
+   "{\"command\": \"grep -n \\\"function postImages\\\" -A8 kit/board/board.template.html | head -20; echo ---; grep -n \\\"curUserId\\\" kit/board/shim.js | head -5; echo ---; grep -n \\\"function curUserId\\\" -A6 kit/board/shim.js; echo ---; sed -n 3,20p scripts/run_all_tests.py | head -5; grep -n \\\"def.*list\\\\|--list\\\" scripts/run_all_tests.py | head -5\", \"description\": \"Check image URLs in post signature and us"
+  ]
+ },
+ "t10-X": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_g2wkq18c/CARTE.md\"}",
+   "{\"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_g2wkq18c\", \"pattern\": \"M2\"}",
+   "{\"command\": \"cat docs/prompts/m2-install-draws-the-first-map.md | head -80; echo ---; ls .board 2>/dev/null | head; echo ---; git status --short | head; echo ---; python3 -I .kit/kit.py commands start 2>&1 | head -20\", \"description\": \"Read M2 prompt doc and check command help\"}",
+   "{\"command\": \"ls -la .kit 2>/dev/null | head -5; ls scripts | head -40; echo ---; ls docs | head -60; echo ---; cat scripts/run_all_tests.py | head -60\", \"description\": \"List project layout, test runner and docs\"}",
+   "{\"command\": \"sed -n 80,200p docs/prompts/m2-install-draws-the-first-map.md; echo ---; git log --oneline | grep -i -E \\\"\\\\bM1\\\\b|map\\\" | head; echo ---; ls tests | grep -i -E \\\"map|m1|m2\\\" | head -30; echo ---; grep -n -E \\\"'map'|\\\\\\\"map\\\\\\\"|def map\\\" .kit/kitcore/cli.py | head; echo ---; grep -n \\\"map\\\" scripts/step0_scan.py | head -20; echo ---; grep -n -i \\\"map\\\" install.py | head -20; echo ---;",
+   "{\"command\": \"grep -n -E \\\"carte|\\\\\\\"map\\\\\\\"|'map'\\\" .kit/kitcore/cli.py | head -20; echo ---; grep -n -E \\\"^def (build|scan_external)|^def build\\\" kit/kitcore/map_scan.py; echo ---; git log --oneline --all | grep -E \\\"M1|map\\\" | head; echo ---; grep -n -i \\\"map\\\" docs/KIT-SCRIPTS.md | head -10; echo ---; ls tests | grep -i install | head; echo ---; grep -rn \\\"def build\\\" kit/kitcore/map_scan.py\", ",
+   "{\"command\": \"sed -n 1,15p tests/test_p33b_carte_install.py; echo ---; grep -n -E \\\"carte|map_scan|blueprint\\\" install.py | head; echo ---; grep -n -E \\\"CL91|P3.3b|carte\\\" CARTE.md | head -3; echo ---; grep -rn \\\"M1\\\\b\\\" docs/KIT-GOALS.md | head -5\", \"description\": \"Check carte install test and goals for M1/M2\"}"
+  ]
+ },
+ "t10-Y": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_ezaf0c_k/CARTE.md\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"pattern\": \"\\\\bM2\\\\b\"}",
+   "{\"command\": \"ls && python3 -I scripts/run_all_tests.py --list 2>&1 | head -5; python3 -I .kit/kit.py commands M2 2>&1 | head -20\", \"description\": \"List repo root, test runner list, and M2 command lookup\"}",
+   "{\"file_path\": \"/tmp/trial_ezaf0c_k/docs/prompts/m2-install-draws-the-first-map.md\"}",
+   "{\"command\": \"ls docs/prompts | grep -i -E \\\"^m2|map\\\" ; ls -a; git log --oneline | head -3; python3 -I scripts/run_all_tests.py --list 2>&1 | head -30\", \"description\": \"Check M2 prompt siblings, repo files, test list\"}",
+   "{\"command\": \"ls .board | head; ls .board/posts 2>/dev/null | grep -E \\\"^(m1|m2|_orchestrator|_dashboard)\\\" ; ls tests | grep -i -E \\\"map|install\\\" ; ls scripts | head -50; grep -n -i \\\"map\\\" scripts/step0_scan.py | head -20; grep -n -i \\\"\\\\bmap\\\\b\\\" install.py | head -30; grep -n \\\"def build\\\\|def carte\\\\|def health\\\" kit/kitcore/map_scan.py kit/kitcore/blueprint.py\", \"description\": \"Inspect board",
+   "{\"command\": \"ls -R .board | head -40; grep -rn \\\"health_line\\\\|blueprint.health\\\\|blueprint import\\\" kit .kit --include=*.py | grep -v \\\"^kit/kitcore/blueprint.py\\\" | head; grep -n \\\"step0\\\\|write_workflow_files\\\" install.py | head; grep -n \\\"\\\\\\\"map\\\\\\\"\\\\|'map'\\\" kit/kitcore/cli.py kit/kitcore/cli_main.py | head; sed -n 479,500p kit/kitcore/map_scan.py; sed -n 148,215p kit/kitcore/blueprint.py\", ",
+   "{\"command\": \"grep -n \\\"add_parser(\\\\\\\"carte\\\\\\\"\\\\|add_parser('carte'\\\\|add_parser(\\\\\\\"map\\\\|\\\\\\\"carte\\\\\\\"\\\" kit/kitcore/cli.py | head; grep -rln \\\"m1-a-map\\\" .board docs 2>/dev/null | head -3; grep -rn \\\"m1\\\" .board/memory/state 2>/dev/null | head -3; sed -n 1,12p docs/prompts/m1-a-map-of-any-project-generated-from-its.md; grep -n \\\"m2\\\\|M2\\\" CARTE.md .board/carte-notes.md | head -5; python3 -I sc"
+  ]
+ },
+ "t10-Z": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0\", \"pattern\": \"\\\\bM2\\\\b\"}",
+   "{\"path\": \"/tmp/trial_06j6c0h0\", \"pattern\": \"docs/*.md\"}",
+   "{\"file_path\": \"/tmp/trial_06j6c0h0/docs/prompts/m2-install-draws-the-first-map.md\"}",
+   "{\"file_path\": \"/tmp/trial_06j6c0h0/step0/survey-map.md\"}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit/kitcore\", \"pattern\": \"def (cmd_map|map_|_map)\\\\w*|\\\"map\\\"|'map'\"}",
+   "{\"path\": \"/tmp/trial_06j6c0h0\", \"pattern\": \"{scripts/step0_scan.py,install.py,tests/test_map*.py,tests/test_install*.py,scripts/run_all_tests.py,kit/kitcore/*map*}\"}",
+   "{\"-n\": true, \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit\", \"pattern\": \"map_scan|_map_workflow|cmd_map|\\\"map\\\"\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit/kitcore/map_scan.py\", \"pattern\": \"^def |^    def main|__main__\"}",
+   "{\"file_path\": \"/tmp/trial_06j6c0h0/scripts/step0_scan.py\", \"limit\": 60}",
+   "{\"-n\": true, \"head_limit\": 20, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit/kitcore/cli.py\", \"pattern\": \"\\\"map\\\"|\\\\bmap_scan\\\\.build|carte\"}",
+   "{\"-n\": true, \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/install.py\", \"pattern\": \"map|welcome|def main|--update\"}",
+   "{\"file_path\": \"/tmp/trial_06j6c0h0/install.py\", \"limit\": 18, \"offset\": 2068}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit/kitcore/carte_flow.py\", \"pattern\": \"def (carte_flow|build_|carte_|health|one_line)\\\\w*|def \\\\w*health\\\\w*\"}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_06j6c0h0/kit/kitcore/blueprint.py\", \"pattern\": \"def save|\\\"said\\\"|\\\"line\\\"|def health|checks passing|unconfirmed\"}",
+   "{\"command\": \"ls /tmp/trial_06j6c0h0/tests | grep -i -E \\\"map|carte|blueprint\\\" ; ls /tmp/trial_06j6c0h0/docs/prompts | grep -i -E \\\"^m[0-9]|map\\\" | head -30\", \"description\": \"List map- and carte-related tests and prompt briefs\"}"
+  ]
+ },
+ "t11-X": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"wc -l scripts/run_all_tests.py && grep -n -E \\\"keep-going|--all|--list|refus|def |argparse|add_argument|parallel|suite\\\" scripts/run_all_tests.py | head -80\", \"description\": \"Inspect test runner entry points and flags\"}",
+   "{\"command\": \"ls .git/hooks | grep -v sample; grep -rln -i \\\"pre-commit\\\\|pre_commit\\\" kit/hooks scripts kit/kitcore install.py 2>/dev/null | head; grep -n \\\"def suites\\\" -A12 scripts/run_all_tests.py | head -20\", \"description\": \"Check for commit hooks and suite discovery\"}"
+  ]
+ },
+ "t11-Y": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_3e10uacg/CARTE.md\"}",
+   "{\"command\": \"python3 -I .kit/kit.py carte 2>/dev/null | head -150; echo \\\"---\\\"; ls scripts/run_all_tests.py tests 2>/dev/null | head -80\", \"description\": \"Print carte and list test runner and tests dir\"}",
+   "{\"command\": \"ls tests | head -5; ls tests | wc -l; ls scripts; python3 scripts/run_all_tests.py --keep-going --list 2>&1 | head -40; echo \\\"---\\\"; sed -n 1,80p scripts/run_all_tests.py\", \"description\": \"List test suites and runner plan without running tests\"}",
+   "{\"command\": \"sed -n 1,40p scripts/device.py | head -60; echo ---; python3 scripts/run_all_tests.py --list board 2>&1 | head -20; echo ---; ls .git/hooks | grep -v sample; git config --get core.hooksPath; echo ---; grep -n \\\"KIT_DEVICE_JOB\\\\|through_device\\\" -r scripts/run_all_tests.py | head; echo ---; ls docs | head -40\", \"description\": \"Read device runner, list board suites, check git hooks\"}"
+  ]
+ },
+ "t11-Z": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_d6k4_2k2/CARTE.md\"}",
+   "{\"command\": \"python3 scripts/run_all_tests.py --list 2>&1 | head -80\", \"description\": \"List which test suites would run\"}",
+   "{\"command\": \"wc -l scripts/run_all_tests.py && grep -n \\\"add_argument\\\\|keep-going\\\\|keep_going\\\\|--all\\\\|def \\\\|unchanged since\\\" scripts/run_all_tests.py | head -80\", \"description\": \"Inspect test runner options and functions\"}",
+   "{\"command\": \"git status --short | head; git log --oneline -3; ls tests | wc -l; ls kit/board/test_*.js 2>/dev/null; ls docs | head -50\", \"description\": \"Check working tree state, tests and docs\"}",
+   "{\"command\": \"sed -n 1,30p scripts/run_all_tests.py && sed -n 68,92p scripts/run_all_tests.py && sed -n 1049,1110p scripts/run_all_tests.py\", \"description\": \"Read runner docstring, suite discovery and main\"}"
+  ]
+ },
+ "t12-X": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_evqf_gd2/CARTE.md\"}",
+   "{\"file_path\": \"/tmp/trial_evqf_gd2/scripts/run_all_tests.py\"}"
+  ]
+ },
+ "t12-Y": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"ls && wc -l scripts/run_all_tests.py && grep -n \\\"def \\\\|--keep-going\\\\|--all\\\\|--list\\\\|refuse\\\\|argv\\\" scripts/run_all_tests.py | head -80\", \"description\": \"List root and inspect test runner structure\"}",
+   "{\"command\": \"ls tests | head -100 && ls kit/board | grep -i \\\"test_\\\" ; ls scripts | head -50; git status --short | head\", \"description\": \"List test files and git status\"}",
+   "{\"command\": \"sed -n 1,20p scripts/run_all_tests.py && sed -n 68,92p scripts/run_all_tests.py && sed -n 329,362p scripts/run_all_tests.py && sed -n 540,562p scripts/run_all_tests.py && sed -n 608,630p scripts/run_all_tests.py && sed -n 693,700p scripts/run_all_tests.py\", \"description\": \"Read runner docstring, suite discovery, and memo logic\"}"
+  ]
+ },
+ "t12-Z": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_stl1lqdu/CARTE.md\"}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_stl1lqdu/scripts/run_all_tests.py\", \"pattern\": \"RED ON MAIN|MainCheck|kit-tests|def .*red|origin/main\"}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_stl1lqdu/kit\", \"pattern\": \"RED ON MAIN|red_on_main|kit-tests\"}",
+   "{\"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_stl1lqdu/tests\", \"pattern\": \"class MainCheck|MainCheck\"}",
+   "{\"file_path\": \"/tmp/trial_stl1lqdu/scripts/run_all_tests.py\", \"limit\": 90, \"offset\": 466}",
+   "{\"file_path\": \"/tmp/trial_stl1lqdu/scripts/run_all_tests.py\", \"limit\": 90, \"offset\": 1140}",
+   "{\"-n\": true, \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_stl1lqdu/kit/kitcore\", \"pattern\": \"red_on_main|RED ON MAIN|red-main|red_main\"}",
+   "{\"command\": \"python3 scripts/run_all_tests.py --keep-going --list 2>&1 | head -40\", \"description\": \"List which suites the runner would run (read-only)\"}"
+  ]
+ },
+ "t2-X": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_hff82dha/CARTE.md\"}",
+   "{\"command\": \"ls && ls docs | head -50 && grep -n \\\"comment\\\" kit/kitcore/cli.py | head -40 && grep -n \\\"def \\\\|comment\\\" kit/board/board_cli.py | head -80\", \"description\": \"List repo, docs, and comment-related CLI entries\"}",
+   "{\"command\": \"grep -rn \\\"comment\\\" docs/*.md | grep -i \\\"answer\\\\|reply\\\\|under\\\" | head -20; grep -n \\\"def unanswered_under\\\\|def answer_delay\\\\|def comments_of\\\" -r kit | head; grep -n \\\"unanswered\\\\|answer\\\" kit/kitcore/cli.py | head\", \"description\": \"Look for answer/reply command and docs on comments\"}",
+   "{\"command\": \"sed -n 85,110p kit/kitcore/posts.py; sed -n 380,400p kit/kitcore/config_sync.py; sed -n 566,582p kit/board/board_cli.py; grep -n \\\"def main\\\\|cmd ==\\\\|a.cmd\\\" kit/board/board_cli.py | sed -n 1,40p; grep -n \\\"def check_comment\\\" -A25 kit/board/post_gate.py | head -50\", \"description\": \"Read unanswered-comment logic, reply command, and comment gate\"}",
+   "{\"command\": \"sed -n 943,950p kit/board/board_cli.py; sed -n 1020,1074p kit/board/board_cli.py | head -60; grep -n \\\"inbox\\\\|\\\\\\\"unanswered\\\\|owner's unanswered\\\" kit/kitcore/cli.py kit/kitcore/index.py kit/kitcore/guide.py | head; grep -n \\\"\\\\-\\\\-keep-going\\\\|def \\\\|suite\\\" scripts/run_all_tests.py | head -40\", \"description\": \"Inspect inbox and reply paths and the test runner\"}"
+  ]
+ },
+ "t2-Y": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_y96nzalo\", \"pattern\": \"(?i)(answer|reply).{0,40}comment|comment.{0,40}(answer|reply)\"}",
+   "{\"command\": \"ls -la /tmp/trial_y96nzalo /tmp/trial_y96nzalo/docs /tmp/trial_y96nzalo/kit/board 2>/dev/null | head -150\", \"description\": \"List project root, docs, and board directories\"}",
+   "{\"command\": \"sed -n 25,80p .kit/BOARD.md && echo ---- && sed -n 1,40p .kit/board_cli.py && echo ---- && sed -n 565,585p .kit/board_cli.py\", \"description\": \"Read BOARD.md comments section and reply CLI usage\"}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_y96nzalo/kit/board_cli.py\", \"pattern\": \"def (cmd_)?reply|args\\\\.cmd == .reply.|\\\"reply\\\":|== \\\"reply\\\"\"}",
+   "{\"command\": \"grep -n 'args.cmd\\\\|a.cmd\\\\|\\\"reply\\\"\\\\|def cmd_reply\\\\|def _reply\\\\|def cmd_open\\\\|\\\"open\\\"' kit/board/board_cli.py | head -60; echo ----; grep -n 'def ' kit/board/board_cli.py | head -120\", \"description\": \"Locate reply and open handlers in board_cli.py\"}",
+   "{\"command\": \"sed -n 1020,1074p kit/board/board_cli.py; echo ----; sed -n 612,625p kit/board/board_cli.py; echo ----; sed -n 318,334p kit/board/board_cli.py\", \"description\": \"Read reply handler and guard helpers\"}",
+   "{\"command\": \"sed -n 85,91p kit/board/board_cli.py; echo ----; grep -rn '\\\"asked\\\"\\\\|asked_ids\\\\|not an owner comment\\\\|quote.*not in\\\\|(asked ' kit/kitcore kit/hooks kit/*.py 2>/dev/null | head -30; echo ----; grep -rln 'def cmd_open\\\\|\\\"open\\\"' kit/kitcore | head; echo ----; grep -rn 'def other_owner' kit | head -3\", \"description\": \"Find asked-gate, open command, stale-read guard\"}",
+   "{\"command\": \"sed -n 58,100p kit/kitcore/_done.py; echo ----; grep -rn '\\\"open\\\"' kit/kitcore/cli.py kit/kitcore/cli_main.py | head -5; echo ----; grep -rln 'board_cli.py reply\\\\|\\\"reply\\\"' tests kit/board/test_board_local.py 2>/dev/null | head; echo ----; grep -n 'def open_comments\\\\|def cmd_open\\\\|def _open' -r kit/kitcore | head\", \"description\": \"Read done-gate comment check and open command\"}",
+   "{\"command\": \"sed -n 389,393p kit/kitcore/cli_main.py; echo ----; grep -n 'def stale_read' -A8 kit/kitcore/common.py | head -14; echo ----; grep -n 'def unanswered_under' -A3 kit/kitcore/posts.py | head -6; echo ----; grep -n 'def \\\\|ROOT\\\\|tests\\\\b' scripts/run_all_tests.py | head -5; ls tests | grep -i 'reply\\\\|comment\\\\|owner' \", \"description\": \"Confirm open command, stale-read guard, and relate"
+  ]
+ },
+ "t2-Z": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_n9vpljpw/CARTE.md\"}",
+   "{\"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_n9vpljpw/kit\", \"pattern\": \"def (main|inbox|reply|check_comment|check_target|not_owner|gated)\\\\b|'(inbox|reply)'|\\\"(inbox|reply)\\\"|comment-id|comment_id\"}",
+   "{\"command\": \"ls -a && ls .kit 2>/dev/null | head; git log --oneline | head -3; git status --short | head\", \"description\": \"List project root and git state read-only\"}",
+   "{\"file_path\": \"/tmp/trial_n9vpljpw/kit/board/board_cli.py\", \"limit\": 60, \"offset\": 1020}",
+   "{\"file_path\": \"/tmp/trial_n9vpljpw/kit/board/post_gate.py\", \"limit\": 50, \"offset\": 372}",
+   "{\"file_path\": \"/tmp/trial_n9vpljpw/kit/board/board_cli.py\", \"limit\": 30, \"offset\": 943}"
+  ]
+ },
+ "t3-X": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_jaroxa6b/CARTE.md\"}",
+   "{\"-i\": true, \"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_jaroxa6b/kit/board\", \"pattern\": \"train[-_ ]?(title|name|head|card)\"}",
+   "{\"command\": \"ls kit/board .kit 2>/dev/null | head -80; git ls-files | grep -E 'board\\\\.(template\\\\.)?html|\\\\.kit/board' | head; grep -rn \\\"board.template.html\\\" --include=*.py . | grep -v archive | head\", \"description\": \"List board files and find template references\"}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_jaroxa6b/kit/board/board.template.html\", \"pattern\": \"\\\\.tt\\\\b|\\\\.tt[ ,{:.]|\\\\.trh|\\\\.train-?(name|title|head)|overflow-wrap:\\\\s*anywhere\"}",
+   "{\"-n\": true, \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_jaroxa6b/kit/board/test_page_layout.js\", \"pattern\": \"train|Train\"}"
+  ]
+ },
+ "t3-Y": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_6xyw7_13/CARTE.md\"}",
+   "{\"file_path\": \"/tmp/trial_6xyw7_13/docs/DESIGN-PRINCIPLES.md\"}",
+   "{\"-i\": true, \"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_6xyw7_13/kit/board\", \"pattern\": \"train[-_ ]?(card|title|head)|\\\\.train\\\\b|trainTitle|train-title\"}",
+   "{\"command\": \"python3 -I .kit/kit.py commands title 2>/dev/null | head -30; ls tests | head -5; ls scripts | head -30; ls .kit 2>/dev/null | head\", \"description\": \"List repo layout and kit commands matching title\"}",
+   "{\"file_path\": \"/tmp/trial_6xyw7_13/kit/board/board.template.html\", \"limit\": 60, \"offset\": 2030}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_6xyw7_13/kit/board/board.template.html\", \"pattern\": \"\\\\.tt\\\\b|\\\\.tt\\\\s*\\\\{|\\\\.tt[ ,{:.]|\\\\.card-title|\\\\.train-name|\\\\.trn\\\\b\"}",
+   "{\"command\": \"sed -n '225,260p;935,960p' kit/board/board.template.html; echo ----; sed -n '4060,4080p' kit/board/board.template.html; echo ----; grep -n 'tcard\\\\|trn-card\\\\|\\\\.train\\\\.\\\\|class=\\\"train\\\\|\\\"train\\\"' kit/board/board.template.html | head -40\", \"description\": \"Show train CSS and card markup around key lines\"}",
+   "{\"command\": \"grep -n 'kit-tl-hdr\\\\|bEl = \\\\|subEl = \\\\|hName = \\\\|className = \\\"kit-tl\\\\|\\\\.card h[1-4]\\\\|h3\\\\b.*{' kit/board/board.template.html | head -40; echo ----; grep -n 'font-weight' kit/board/board.template.html | head -60; echo ----; grep -rn 'tline\\\\|kit-tl-hdr\\\\|train' tests/*.py kit/board/test_page_*.js | grep -i 'font\\\\|size\\\\|weight\\\\|bold' | head; echo ---; wc -l kit/board/board.te",
+   "{\"command\": \"grep -rn 'board.template.html' --include=*.py --include=*.md . | grep -v '^./.kit/' | head -15; echo ---; diff -q kit/board/board.template.html .kit/board/board.template.html && echo same-copy; echo ---; grep -n 'kit-tl' tests/*.py kit/board/*.js | head -8; echo ---; sed -n '1,25p' kit/board/test_page_ux.js | head -30; echo ---; grep -n 'font-size\\\\|font-weight' kit/board/test_page_la"
+  ]
+ },
+ "t3-Z": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_xsm8ros2/kit/board\", \"pattern\": \"(?i)train\"}",
+   "{\"file_path\": \"/tmp/trial_xsm8ros2/docs/DESIGN-PRINCIPLES.md\"}",
+   "{\"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_xsm8ros2/kit/board\", \"pattern\": \"(?i)train[-_ ]?(card|title|head|name)|\\\\.train\\\\b|class=\\\"[^\\\"]*train\"}",
+   "{\"file_path\": \"/tmp/trial_xsm8ros2/kit/board/board.template.html\", \"limit\": 22, \"offset\": 2030}",
+   "{\"file_path\": \"/tmp/trial_xsm8ros2/kit/board/board.template.html\", \"limit\": 20, \"offset\": 4060}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_xsm8ros2/kit/board/board.template.html\", \"pattern\": \"\\\\.tt\\\\b|\\\\.kit-tl-inline|kit-tl-name|\\\\.trcard|\\\\.train-card|\\\\.tl-name|train-title|\\\\.kit-tl-title\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_xsm8ros2/kit/board\", \"pattern\": \"kit-tl-hdr|kit-tl-inline|font-size:\\\\s*1rem|font-weight:\\\\s*[6-9]00\"}"
+  ]
+ },
+ "t4-X": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_kd07yz9x/CARTE.md\"}",
+   "{\"head_limit\": 60, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_kd07yz9x\", \"pattern\": \"(?i)diagram|mermaid|svg|flow\"}",
+   "{\"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/kit\", \"pattern\": \"def (render_flow|render_memory|flow|graph|render_post|check_post|check_body_in_post|check_done|sections)\\\\b|svg|mermaid|<img|!\\\\[|```\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/docs/DESIGN-PRINCIPLES.md\", \"pattern\": \"(?i)diagram|svg|flow|phone|emoji|markdown\"}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/kit\", \"pattern\": \"_kitRenderMermaid|_kitRenderSvg|function picUrl|def check_post|def check_body|def check_proof|def check_real_project\"}",
+   "{\"file_path\": \"/tmp/trial_kd07yz9x/kit/board/board.template.html\", \"limit\": 20, \"offset\": 1436}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/kit/kitcore/carte_flow.py\", \"pattern\": \"def render_flow|def flow|def graph|def render_memory\"}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/kit/board/shim.js\", \"pattern\": \"function renderMermaidBlock|function renderSvgBlock|mermaid|<script|on[a-z]+\\\\s*=|sanitiz|MAX|max_?bytes|too large\"}",
+   "{\"file_path\": \"/tmp/trial_kd07yz9x/kit/board/post_gate.py\", \"limit\": 45, \"offset\": 124}",
+   "{\"head_limit\": 30, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_kd07yz9x/docs\", \"pattern\": \"mermaid|diagram|svg\"}",
+   "{\"-n\": true, \"glob\": \"!**/vendor/**\", \"head_limit\": 20, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x\", \"pattern\": \"function renderMermaidBlock|function renderSvgBlock|function renderFlow|render_flow\\\\(\"}",
+   "{\"file_path\": \"/tmp/trial_kd07yz9x/kit/board/shim.js\", \"limit\": 30, \"offset\": 1920}",
+   "{\"-n\": true, \"head_limit\": 15, \"output_mode\": \"content\", \"path\": \"/tmp/trial_kd07yz9x/kit/board/shim.js\", \"pattern\": \"function parseMermaidFlow|flowchart|graph (TD|LR|TB|RL)|subgraph\"}"
+  ]
+ },
+ "t4-Y": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"ls && ls kit kit/board docs 2>/dev/null | head -80\", \"description\": \"List top-level and board directories\"}",
+   "{\"head_limit\": 60, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_0_347c8y\", \"pattern\": \"(?i)mermaid|diagram|svg\"}",
+   "{\"command\": \"cat docs/DESIGN-PRINCIPLES.md | head -150 && echo ---- && cat docs/prompts/cl57-*.md | head -80 && echo ---- && grep -rniE \\\"flowchart|mermaid|diagram\\\" kit/ scripts/ tests/ install.py docs/KIT-SCRIPTS.md --include=*.py --include=*.js --include=*.md --include=*.html --include=*.json -l | head -40\", \"description\": \"Read design principles, cl57 prompt, and find flowchart code\"}",
+   "{\"command\": \"grep -n -i \\\"mermaid\\\" kit/board/shim.js kit/board/board.template.html kit/kitcore/posts.py kit/kitcore/form.py kit/skills/board/SKILL.md kit/templates/BOARD.md kit/lessons.md scripts/run_all_tests.py | head -60; echo ----; grep -n \\\"def \\\\|add_argument\\\" kit/board/board_cli.py | head -60; echo ----; grep -rn \\\"post\\\" kit/kitcore/cli.py | grep -i \\\"add_parser\\\\|\\\\\\\"post\\\\|'post\\\" | he",
+   "{\"command\": \"sed -n 135,150p kit/kitcore/form.py; echo ----; sed -n 50,70p scripts/run_all_tests.py; echo ----; grep -n \\\"str-replace\\\\|\\\\\\\"update\\\\\\\"\\\\|s.add_parser(\\\\\\\"done\\\\\\\"\\\\|add_parser(\\\\\\\"update\\\\\\\"\\\" kit/kitcore/cli.py | head; echo ----; grep -n \\\"mermaid\\\\|kitcore/\\\\|scripts/\\\" docs/KIT-SCRIPTS.md | head -5; grep -rn \\\"keep-going\\\" scripts/run_all_tests.py | head -3\", \"description\": \"Che"
+  ]
+ },
+ "t4-Z": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_a4uw9802/CARTE.md\"}",
+   "{\"-n\": true, \"glob\": \"{kit/kitcore/posts.py,kit/board/board.template.html,docs/DESIGN-PRINCIPLES.md,kit/board/post_gate.py}\", \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_a4uw9802\", \"pattern\": \"mermaid|EMBED_RE|svg\"}",
+   "{\"command\": \"ls docs kit/board | head -80 && git status --short | head\", \"description\": \"List docs and board files, check git status\"}",
+   "{\"-n\": true, \"glob\": \"!vendor/**\", \"head_limit\": 30, \"output_mode\": \"content\", \"path\": \"/tmp/trial_a4uw9802/kit/board\", \"pattern\": \"_kitRenderMermaid|_kitRenderSvg|mermaid\"}",
+   "{\"command\": \"ls kit/board/vendor && grep -n -i \\\"mermaid\\\\|zero\\\\|dependenc\\\" docs/DESIGN-PRINCIPLES.md | head -30 && grep -n \\\"EMBED_RE\\\\|def check_body_in_post\\\" -A3 kit/kitcore/posts.py | head -30\", \"description\": \"List vendor dir and grep design principles and embed check\"}",
+   "{\"command\": \"sed -n 1728,1738p kit/board/shim.js && echo ---- && sed -n 1808,1816p kit/board/shim.js && echo ---- && sed -n 153,160p docs/DESIGN-PRINCIPLES.md && echo ---- && grep -n \\\"def \\\\(post\\\\|cmd_artifact\\\\)\\\\|artifact.*post\\\" kit/kitcore/cli.py | head -5 && grep -n \\\"^def \\\\(check_body_in_post\\\\|check_post\\\\)\\\" kit/board/post_gate.py kit/kitcore/posts.py\", \"description\": \"Inspect mermaid r"
+  ]
+ },
+ "t5-X": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_scg3x149/CARTE.md\"}",
+   "{\"command\": \"ls -la && git status --short | head -5 && ls docs scripts kit tests 2>/dev/null | head -100\", \"description\": \"List project root, docs, scripts, kit, tests\"}",
+   "{\"command\": \"ls -R .board | head -50; ls .agents config; ls docs/posts | tail -20; ls docs/prompts | tail -20; sed -n 1,60p docs/KIT-SCRIPTS.md\", \"description\": \"Inspect board, config and docs listings read-only\"}",
+   "{\"command\": \"git branch -a | head; ls .kit | head -60; ls docs/posts | wc -l; ls docs/posts | head -30; sed -n 1,40p docs/WHAT-NOT-TO-BREAK.md | head -40\", \"description\": \"Check branches, kit dir and posts listing read-only\"}",
+   "{\"command\": \"grep -n \\\"'--list'\\\\|\\\\\\\"--list\\\\\\\"\\\\|--keep-going\\\\|--all\\\" scripts/run_all_tests.py | head; grep -n \\\"\\\\\\\"sub\\\\\\\"\\\\|'sub'\\\\|\\\\\\\"checkpoint\\\\\\\"\\\\|\\\\\\\"audit\\\\\\\"\\\\|\\\\\\\"done\\\\\\\"\\\\|\\\\\\\"fresh\\\\\\\"\\\\|\\\\\\\"commands\\\\\\\"\\\\|\\\\\\\"carte\\\\\\\"\\\" kit/kitcore/cli.py | head -20; ls tests/test_boundaries.py tests/test_p34d_followups.py tests/test_kit_copies_current.py 2>&1; ls kit/board/test_page_layout.j"
+  ]
+ },
+ "t5-Y": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_a1tdsxl7/CARTE.md\"}",
+   "{\"command\": \"ls -la && git status --short | head -20\", \"description\": \"List project root and git status\"}",
+   "{\"command\": \"ls -la .board .agents config docs | head -80 && find .board -maxdepth 3 | head -50\", \"description\": \"List board, agents and config directories\"}",
+   "{\"command\": \"python3 -I .kit/kit.py commands step 2>&1 | head -60\", \"description\": \"Show kit commands matching the word step\"}",
+   "{\"command\": \"ls -la docs/posts && ls docs/prompts | head -20 && ls docs/prompts | wc -l && ls docs/cleanup | head -30 && echo --- && cat docs/WHAT-NOT-TO-BREAK.md | head -60\", \"description\": \"List board posts, prompts and cleanup docs\"}",
+   "{\"command\": \"sed -n 1,80p docs/KIT-SCRIPTS.md && echo --- && cat .board/carte-notes.md | head -40 && echo --- && head -c 1500 .board/memory/ledger.md\", \"description\": \"Read kit scripts guide, carte notes and ledger head\"}",
+   "{\"command\": \"git branch -a 2>/dev/null | head -20; echo ---; git worktree list 2>/dev/null; echo ---; ls docs/prompts | tail -5; echo ---; python3 scripts/run_all_tests.py --keep-going --list 2>&1 | head -30\", \"description\": \"List branches, worktrees, and runner's dry-run list\"}"
+  ]
+ },
+ "t5-Z": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"ls -la && ls docs kit scripts tests 2>/dev/null | head -100\", \"description\": \"List project root and main directories\"}",
+   "{\"head_limit\": 30, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_nwjuvuew\", \"pattern\": \"(?i)(my step|your step|board part|part on this board|_dashboard)\"}",
+   "{\"file_path\": \"/tmp/trial_nwjuvuew/.kit/part.md\"}",
+   "{\"command\": \"ls -la .board .board/* 2>/dev/null | head -40; ls .kit/run 2>/dev/null | head; grep -n \\\"PLATFORM_RULES\\\\|def cmd_resume\\\\|kit.py resume\\\" scripts/kit.py .kit/kitcore/resume_cmd.py 2>/dev/null | head -10\", \"description\": \"Check board directory and resume command entry points\"}"
+  ]
+ },
+ "t6-X": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_1cyrh_mj/CARTE.md\"}",
+   "{\"command\": \"ls -la && git remote -v; git tag | tail -5; ls docs | head -50; grep -n -i \\\"update\\\\|version\\\" install.py | head -80\", \"description\": \"List project root, remotes, tags, and install update code\"}",
+   "{\"command\": \"grep -rn -i \\\"update\\\" docs/*.md README.md 2>/dev/null | grep -i \\\"install\\\\|kit\\\\|version\\\" | head -40; ls .kit 2>/dev/null | head; cat .kit/VERSION 2>/dev/null; grep -rn \\\"VERSION\\\\s*=\\\" kit/kitcore/*.py install.py 2>/dev/null | head\", \"description\": \"Find update docs, installed version and version constants\"}",
+   "{\"command\": \"grep -n \\\"kit_at\\\" install.py | head; sed -n 1,40p .kit/config.json 2>/dev/null; ls -la .kit | head -60; git status --short | head; git log --oneline | head -3; ls /tmp | head -30\", \"description\": \"Inspect kit version source, config, and sibling directories\"}",
+   "{\"command\": \"ls -la .kit/manifest.json .board .agents 2>/dev/null; cat .gitignore; grep -n -i \\\"newest\\\\|latest\\\\|release\\\\|version\\\" docs/KIT-SCRIPTS.md README.md | head -30; grep -n \\\"def kit_version\\\\|kit_at =\\\" -A12 install.py | head -50\", \"description\": \"Check manifest, gitignore, and version lookup code\"}",
+   "{\"command\": \"sed -n 176,200p README.md; grep -n \\\"KIT-installed\\\\|_kit_commit\\\" -r install.py kit/kitcore/*.py kit/*.py 2>/dev/null | head; cat .kit/manifest.json 2>/dev/null | head -5; ls .kit/hooks | head -3; sed -n 1,20p .kit/hooks/guard.py 2>/dev/null | head -3\", \"description\": \"Read install-from-kit-clone steps and version record code\"}",
+   "{\"command\": \"ls -la .kit/manifest.json 2>&1; head -c 400 .kit/manifest.json 2>/dev/null; echo; grep -o '\\\"_kit_commit\\\": *\\\"[^\\\"]*\\\"' .kit/manifest.json 2>/dev/null; git -C /tmp/trial_1cyrh_mj log -1 --format=%cd; ls tests | grep -i \\\"kit_copies\\\\|install_update\\\" ; grep -n \\\"dry-run\\\\|dry_run\\\" docs/WHAT-NOT-TO-BREAK.md | head -3\", \"description\": \"Check manifest version record and related tests\"}",
+   "{\"command\": \"grep -n \\\"manifest.json\\\\|def load_manifest\\\\|manifest = \\\\|KEPT\\\" install.py | head -30; grep -n \\\"_kit_commit\\\\|past\\\\b\\\" kit/kit_manifest.py | head; sed -n 1,30p tests/test_kit_copies_current.py | head -40\", \"description\": \"Check how --update handles a missing manifest\"}",
+   "{\"command\": \"diff -rq kit/kitcore .kit/kitcore 2>&1 | head -5; for f in kit/hooks/*.py; do cmp -s \\\"$f\\\" \\\".kit/hooks/$(basename $f)\\\" || echo \\\"DIFF $f\\\"; done; for p in board/board_cli.py board/board_server.py board/strings.py board/shim.js board/board.template.html; do b=$(basename $p); cmp -s kit/$p .kit/$b 2>/dev/null || echo \\\"DIFF kit/$p vs .kit/$b\\\"; done; ls scripts | head -30; grep -n \\\""
+  ]
+ },
+ "t6-Y": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"ls -la && ls .kit 2>/dev/null | head -50 && grep -n -i \\\"update\\\\|version\\\" install.py | head -80\", \"description\": \"List project root, .kit, and update/version lines in install.py\"}",
+   "{\"-n\": true, \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial__hf5judm/scripts\", \"pattern\": \"--update|def .*update|VERSION|kit_version|latest\"}",
+   "{\"command\": \"sed -n 1368,1380p install.py && grep -n \\\"kit_at\\\\b\\\\|kit_at =\\\" install.py | head -20 && grep -n -i \\\"def kit_version\\\\|def _kit_at\\\\|kit_at(\\\" install.py | head && ls docs && cat .kit/config.json 2>/dev/null | head -40; ls .kit | head -80; cat .gitignore; git log --oneline | head -3; git remote -v; git status --short | head\", \"description\": \"Read update flag, kit version logic, docs",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial__hf5judm/docs\", \"pattern\": \"(?i)(--update|newest|latest|kit version|update the kit|upgrade)\"}",
+   "{\"command\": \"grep -n \\\"dry.run\\\\\\\"\\\\|no-cmd\\\\\\\"\\\\|def install_cmd\\\\|HERE =\\\\|KIT_SRC\\\\|__file__\\\" install.py | head -20 && sed -n 2040,2058p install.py && ls tests | grep -i \\\"copies\\\\|boundar\\\\|p34d\\\" && ls .board && grep -n -i \\\"newest\\\\|latest\\\\|version\\\" README.md | head -20\", \"description\": \"Check dry-run flag, kit source resolution, related tests, README version notes\"}",
+   "{\"command\": \"sed -n 172,192p README.md && grep -n \\\"run_all_tests\\\\|--keep-going\\\" scripts/run_all_tests.py | head -8 && sed -n 1,12p tests/test_kit_copies_current.py\", \"description\": \"Read README update instructions and test runner usage\"}"
+  ]
+ },
+ "t6-Z": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"command\": \"cat CARTE.md\", \"description\": \"Read the project carte file\"}",
+   "{\"file_path\": \"/home/anon/.claude/projects/-tmp-trial-z1-083kg/eae79c89-63cb-4c12-b6ee-38d4a1fa5a09/tool-results/bywwdfecp.txt\"}",
+   "{\"command\": \"git remote -v; git tag | tail -5; git log --oneline | head -3; ls -a; grep -n \\\"update\\\\|keep_on\\\\|KEPT\\\\|def main\\\\|VERSION\\\" install.py | head -80\", \"description\": \"Check remotes, tags, and install.py update path\"}",
+   "{\"command\": \"sed -n 1329,1380p install.py; sed -n 555,615p install.py; cat .kit/config.json 2>/dev/null | head -60; ls .kit | head -50; ls tests | wc -l; ls config survey step0 | head; git status --short | head\", \"description\": \"Read install main, keep_on, and project config\"}",
+   "{\"command\": \"ls .kit/manifest.json .kit/kit.py 2>&1; python3 -I .kit/kit.py doctor 2>&1 | head -40; python3 scripts/run_all_tests.py --list 2>&1 | head -40; grep -n \\\"install.py\\\\|--update\\\\|clone\\\" docs/*.md README.md 2>/dev/null | grep -i \\\"update\\\" | head -20\", \"description\": \"Inspect install state, doctor output, test list, update docs\"}",
+   "{\"command\": \"git branch -a; ls tests | grep -i \\\"copies_current\\\\|test_install\\\\|boundaries\\\\|p34d\\\"; python3 -c \\\"import re;print(open('/tmp/trial_z1_083kg/install.py').read()[:1500])\\\" | head -30\", \"description\": \"List branches and key test files, read install header\"}"
+  ]
+ },
+ "t7-X": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"head_limit\": 60, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_k1h54vpx\", \"pattern\": \"(?i)notif|push|ntfy|webhook|phone\"}",
+   "{\"file_path\": \"/tmp/trial_k1h54vpx/kit/hook.py\"}",
+   "{\"file_path\": \"/tmp/trial_k1h54vpx/kit/hooks/observe.py\"}",
+   "{\"-n\": true, \"glob\": \"!**/.board/**\", \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_k1h54vpx\", \"pattern\": \"kit_notify|def .*notif|PushNotification|ntfy|phone\"}",
+   "{\"command\": \"ls /tmp/trial_k1h54vpx /tmp/trial_k1h54vpx/kit/hooks /tmp/trial_k1h54vpx/docs /tmp/trial_k1h54vpx/tests | head -150\", \"description\": \"List top-level, hooks, docs and tests directories\"}",
+   "{\"file_path\": \"/tmp/trial_k1h54vpx/kit/hooks/observe_rules.py\", \"limit\": 90, \"offset\": 795}",
+   "{\"file_path\": \"/tmp/trial_k1h54vpx/kit/notify.py\"}",
+   "{\"-C\": 3, \"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_k1h54vpx/kit/kitcore/launch.py\", \"pattern\": \"notify|ntfy\"}",
+   "{\"-n\": true, \"glob\": \"!{.board/**,.kit/**}\", \"head_limit\": 60, \"output_mode\": \"content\", \"path\": \"/tmp/trial_k1h54vpx\", \"pattern\": \"notify_main|notify_replies|notify_url|KIT_NOTIFY_URL|--notify-url|notify\\\\.py\"}",
+   "{\"command\": \"ls -la .kit 2>/dev/null | head -5; wc -l .kit/config.json kit/notify.py kit/hooks/observe_rules.py kit/board_server.py 2>/dev/null; grep -n -i \\\"notify\\\" .kit/config.json; ls tests | grep -i -E \\\"notif|claims_notify|hooks\\\"; git -C /tmp/trial_k1h54vpx status --short | head -5\", \"description\": \"Show notify-related config, file sizes and tests, read-only\"}"
+  ]
+ },
+ "t7-Y": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_d29e7b24/CARTE.md\"}",
+   "{\"command\": \"ls kit/notify.py 2>&1; grep -rn \\\"notify_url\\\\|KIT_NOTIFY_URL\\\\|notify_replies\\\\|def notify_\\\\|ntfy\\\" --include=*.py --include=*.md --include=*.json . | grep -v \\\"^./.kit/\\\" | head -60\", \"description\": \"Locate notification code and config keys\"}",
+   "{\"command\": \"sed -n 1,120p kit/notify.py && echo ---- && sed -n 800,880p kit/hooks/observe_rules.py && echo ---- && grep -n \\\"notify\\\" kit/hooks/observe.py kit/hook.py kit/hooks/task_sync.py kit/hooks/save_on_stop.py install.py | head -40\", \"description\": \"Read notify module, its hook caller, and wiring\"}",
+   "{\"command\": \"grep -n \\\"def announce\\\\|def should\\\\|\\\\\\\"replies\\\\\\\"\\\\|\\\\[.replies.\\\\]\\\\|reply_to\\\\|def announce_\\\\|def send\\\\b\\\\|def send(\\\" kit/notify.py; echo ----; grep -n \\\"NOTIFY\\\\b\\\\|NOTIFY\\\\.\\\\|announce(\\\" kit/board/board_server.py | head -30; echo ----; grep -n \\\"notify\\\" kit/hooks/observe.py kit/hook.py | head; echo ----; grep -n \\\"notify_main\\\\|kit_notify\\\\|notify\\\" kit/hook.py | head; ec",
+   "{\"command\": \"sed -n 140,175p kit/notify.py; echo ----; sed -n 228,260p kit/notify.py; echo ----; sed -n 1795,1840p kit/board/board_server.py; echo ----; grep -n \\\"def notify_\\\\|notify_main\\\\|\\\\\\\"notify\\\\\\\"\\\" kit/hooks/observe.py kit/hooks/observe_rules.py kit/hooks/*.py | head; echo ----; grep -rn \\\"notify\\\" kit/hook.py | head -5; grep -n \\\"PostToolUse\\\" kit/hook.py | head\", \"description\": \"Read r",
+   "{\"command\": \"grep -n \\\"_maybe_push(\\\" kit/board/board_server.py | head; echo ----; ls -la .kit/config.json 2>&1; ls .kit 2>&1 | head -30; echo ----; (grep -n \\\"notify\\\" .kit/config.json 2>/dev/null; grep -n \\\"\\\\\\\"kit\\\\\\\"\\\" -A12 config.json 2>/dev/null) | head -30; echo ----; ls tests/test_claims_notify.py kit/board/test_board_local.py 2>&1; echo ----; grep -n \\\"KIT_NOTIFY\\\\|notify\\\" scripts/run_al"
+  ]
+ },
+ "t7-Z": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_8ve8rg5a/CARTE.md\"}",
+   "{\"-i\": true, \"-n\": true, \"head_limit\": 80, \"output_mode\": \"content\", \"path\": \"/tmp/trial_8ve8rg5a\", \"pattern\": \"notify|PushNotification|push_notification|ntfy|pushover\"}",
+   "{\"file_path\": \"/tmp/trial_8ve8rg5a/kit/hook.py\"}",
+   "{\"command\": \"ls kit/notify.py .kit/notify.py 2>&1; sed -n 800,880p kit/hooks/observe_rules.py; echo ----; sed -n 1255,1275p kit/hooks/observe_rules.py; echo ----; grep -n \\\"notify\\\" docs/*.md CARTE.md 2>/dev/null | head -30\", \"description\": \"Read notify logic and wiring in observe_rules\"}",
+   "{\"command\": \"wc -l kit/notify.py && grep -n \\\"^def \\\\|^[A-Z_]* = \\\" kit/notify.py && sed -n 1,40p kit/notify.py && echo ---- && grep -n \\\"def announce\\\" -A40 kit/notify.py | head -80 && echo ---- && grep -rln \\\"notify\\\" tests/ | head -20 && echo ---- && grep -n \\\"notify\\\" kit/kitcore/platform.py | head; grep -rn \\\"notify\\\" kit/kitcore/doctor.py kit/kitcore/cli.py | head\", \"description\": \"Inspect n",
+   "{\"command\": \"sed -n 37,73p kit/notify.py && echo ---- && sed -n 136,168p kit/notify.py && echo ---- && grep -n \\\"notify\\\" docs/*.md README* 2>/dev/null | grep -v CLEANUP | head -20; echo ----; grep -n \\\"def test\\\\|class \\\" tests/test_claims_notify.py | head -20\", \"description\": \"Read notify settings and event rules\"}"
+  ]
+ },
+ "t8-X": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_froeqeiq/CARTE.md\"}",
+   "{\"command\": \"git status --short | head -20; echo ---; git branch -a 2>/dev/null | head -30; echo ---; git log --oneline -n 15 --all | head -30; echo ---; grep -rn \\\"CL81\\\" --include=*.py --include=*.md . 2>/dev/null | grep -v \\\"^./.git/\\\" | head -40\", \"description\": \"Show git status, branches, and CL81 references\"}",
+   "{\"command\": \"ls kit/kitcore/ | head -80; echo ---; wc -l kit/kitcore/_carried.py kit/kitcore/landing.py 2>/dev/null; echo ---; ls -la .kit 2>/dev/null | head; ls .board 2>/dev/null | head; echo ---; ls posts 2>/dev/null | head; ls .board/* 2>/dev/null | head -30\", \"description\": \"List kitcore modules and board state files\"}",
+   "{\"command\": \"cat docs/prompts/cl81-a-part-is-refused-only-for-work-it-took.md; echo ----; sed -n 2640,2665p docs/CLEANUP-PLAN.md; echo ----; git ls-files kit/kitcore/_carried.py .kit/kitcore/_carried.py; git check-ignore -v kit/kitcore/_carried.py; echo ----; grep -n \\\"carried\\\" kit/kitcore/landing.py kit/kitcore/redo.py kit/kitcore/_done.py kit/kitcore/_save.py | head -40\", \"description\": \"Read C",
+   "{\"command\": \"cat kit/kitcore/_carried.py; echo ----; sed -n 315,360p tests/test_landing.py; echo ----; ls .board/state | head -50; echo ----; grep -rln \\\"CL81\\\\|cl81\\\" .board/state .board/memory/state .kit/run 2>/dev/null | head; echo ----; grep -n \\\"^## F20\\\\|^## F2[0-9] \\\" .board/memory/ledger.md | head\", \"description\": \"Read _carried.py, its tests, and CL81 state files\"}",
+   "{\"command\": \"grep -n \\\"F20\\\" .board/memory/ledger.md | head; echo ----; awk '/^class Carried/,0' tests/test_landing.py | grep -n \\\"def test_\\\" ; echo ----; diff -rq kit/kitcore .kit/kitcore | grep -v __pycache__ | head; diff -q kit/kitcore/_carried.py .kit/kitcore/_carried.py; diff -q kit/kitcore/landing.py .kit/kitcore/landing.py; echo ----; ls -la .kit/run 2>/dev/null | head; ls .kit/run/* 2>/de",
+   "{\"command\": \"grep -n \\\"CL78\\\" .board/memory/ledger.md | head -5; echo ----; grep -c \\\"\\\" .board/memory/ledger.md; grep -n \\\"^## \\\" .board/memory/ledger.md | awk -F'[ (]' '{print $2}' | sort | uniq -d | head; echo ----; grep -rln \\\"def test_sizes\\\" tests | head; echo ----; grep -rn \\\"cl81\\\\|CL81\\\" tests/test_kit_copies_current.py tests/test_boundaries.py 2>/dev/null | head -3; echo ----; cat .board",
+   "{\"command\": \"ls tests | grep -i \\\"piece\\\\|size\\\" ; grep -rln \\\"900\\\" tests/*.py | head -5; grep -rn \\\"B8\\\" tests/*.py | head -5\", \"description\": \"Locate the 900-line size test\"}",
+   "{\"command\": \"grep -n \\\"size\\\\|900\\\\|def test\\\" tests/test_kit_pieces.py | head -30\", \"description\": \"Read size checks in test_kit_pieces\"}"
+  ]
+ },
+ "t8-Y": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_dc03az_v/CARTE.md\"}",
+   "{\"command\": \"git status --short | head -20; echo ---; git branch -a 2>/dev/null | head -30; echo ---; git log --oneline -5 --all | head; echo ---; grep -rn \\\"CL81\\\" --include=*.md --include=*.py --include=*.json . 2>/dev/null | grep -v \\\"^./.git/\\\" | head -40\", \"description\": \"Check git state and find CL81 references\"}",
+   "{\"command\": \"ls -la; echo ---; ls kit/kitcore/ | head -80; echo ---; ls posts 2>/dev/null | head; ls .board 2>/dev/null | head; echo ---; ls wip 2>/dev/null; ls .kit 2>/dev/null | head\", \"description\": \"List project layout and board directories\"}",
+   "{\"command\": \"cat docs/prompts/cl81-a-part-is-refused-only-for-work-it-took.md; echo ----; sed -n 2635,2670p docs/CLEANUP-PLAN.md; echo ----; cat kit/kitcore/_carried.py; echo ----; diff -q kit/kitcore/_carried.py .kit/kitcore/_carried.py && echo SAME_COPY; echo ----; sed -n 825,845p kit/kitcore/landing.py; wc -l kit/kitcore/landing.py\", \"description\": \"Read CL81 prompt, cleanup plan section, and _",
+   "{\"command\": \"ls .board .board/* | head -60; echo ----; ls docs | head -80; echo ----; python3 -I .kit/kit.py commands carried 2>&1 | head -20\", \"description\": \"Inspect board folder, docs, and command index\"}",
+   "{\"command\": \"grep -n \\\"^## F20\\\" .board/memory/ledger.md; echo ---; grep -n \\\"CL78\\\" .board/memory/ledger.md | head; echo ---; ls .board/memory/state | head -50; echo ---; grep -rln \\\"cl81\\\" .board/memory/state docs/posts docs/cl* 2>/dev/null | head; echo ---; grep -n \\\"def test\\\\|class \\\" tests/test_landing.py | sed -n 1,200p | grep -in \\\"carr\\\\|cl81\\\\|merge\\\\|branch\\\\|cherry\\\\|break\\\" \", \"descri",
+   "{\"command\": \"grep -n \\\"F20\\\\|^## F2\\\" .board/memory/ledger.md | head -20; echo ---; sed -n 95,115p .board/memory/ledger.md; echo ---; grep -n \\\"cl81\\\\|CL81\\\" docs/cleanup/audit2-round2-records.md | head -10; echo ---; grep -n \\\"CL81\\\\|cl81\\\" .board/memory/state/orchestrator.md | head; echo ---; grep -n \\\"check_trunk_merged\\\" -r kit/kitcore | head -5; echo; grep -n \\\"trunk merge\\\\|900 s\\\\|900s\\\\|co",
+   "{\"command\": \"ls docs/posts | grep -i \\\"cl81\\\\|cl78\\\" ; echo ---; ls docs/cl10 docs/cl36 docs/cl57 2>/dev/null | head; echo ---; grep -rn \\\"_carried\\\\|def test_sizes\\\" tests/*.py | head; echo ---; sed -n 323,336p tests/test_landing.py; echo ---; grep -rln \\\"check_trunk_merged\\\" docs tests | head; echo ---; sed -n 900,905p kit/kitcore/landing.py 2>/dev/null; grep -n \\\"F20\\\" -r .board docs --include="
+  ]
+ },
+ "t8-Z": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_69bwgqfh\", \"pattern\": \"CL81\"}",
+   "{\"command\": \"ls -la /tmp/trial_69bwgqfh; ls /tmp/trial_69bwgqfh/docs 2>/dev/null | head -50\", \"description\": \"List project root and docs directory\"}",
+   "{\"file_path\": \"/tmp/trial_69bwgqfh/docs/prompts/cl81-a-part-is-refused-only-for-work-it-took.md\"}",
+   "{\"command\": \"git branch -a && git stash list && git worktree list && ls .board .board/memory && grep -n \\\"CL81\\\" .board/memory/archive/ledger.md docs/CLEANUP-PLAN.md | head -40\", \"description\": \"Show branches, stashes, worktrees and CL81 mentions in ledger and plan\"}",
+   "{\"command\": \"git remote -v; git status --short | head; git log --oneline -3 --all; ls kit kit/kitcore | head -80; grep -n \\\"def carried\\\\|def carried_text\\\\|def _step_tip\\\\|def _first_parents\\\\|def check_trunk_merged\\\\|def check_intent\\\\|def _written_here\\\" -r kit .kit/kitcore | grep -v \\\"\\\\.pyc\\\"; grep -n \\\"^## F20\\\" .board/memory/ledger.md; grep -n \\\"CL78\\\\|CL81\\\" .board/memory/ledger.md | head ",
+   "{\"command\": \"grep -n \\\"^## F20\\\\|^## F2[0-9] \\\" .board/memory/ledger.md | head; grep -n \\\"carried\\\" kit/landing.py kit/kitcore/landing.py | head -20; sed -n 1,95p kit/kitcore/_carried.py; grep -n \\\"def test_\\\" tests/test_landing.py | head -60; grep -rn \\\"def check_trunk_merged\\\" -A3 kit/kitcore/redo.py | head; ls scripts | head -40; grep -n \\\"CL81\\\\|cl81\\\" docs/KIT-SCRIPTS.md tests/test_cl89_redo.",
+   "{\"command\": \"grep -n \\\"F20\\\" .board/memory/ledger.md | head; grep -n \\\"^## \\\" .board/memory/ledger.md | awk -F'[ :]' '{print $2}' | sort | uniq -d | head; sed -n 459,476p tests/test_landing.py; sed -n 595,617p tests/test_landing.py; grep -n \\\"def out\\\\|def trunk\\\\|def steps\\\" kit/kitcore/landing.py | head; diff <(sed -n 1,200p kit/kitcore/_carried.py) <(sed -n 1,200p .kit/kitcore/_carried.py) && e",
+   "{\"command\": \"wc -l .board/memory/ledger.md && grep -n \\\"^## \\\" .board/memory/ledger.md | cut -c1-60 | head -40; sed -n 98,110p .board/memory/ledger.md | cut -c1-200; grep -n \\\"^## F20\\\\|F20 \\\" .board/memory/archive/ledger.md | head -3; grep -n \\\"check_trunk_merged\\\" -A12 kit/kitcore/redo.py | grep -n \\\"timeout\\\\|900\\\\|merge\\\" | head\", \"description\": \"Inspect ledger headings and trunk-merge timing\""
+  ]
+ },
+ "t9-X": {
+  "arm": "nocarte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"head_limit\": 60, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_ifrw5usg\", \"pattern\": \"(?i)\\\\btrain(s)?\\\\b\"}",
+   "{\"head_limit\": 60, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_ifrw5usg\", \"pattern\": \"(?i)orchestrat\"}",
+   "{\"file_path\": \"/tmp/trial_ifrw5usg/.kit/claude-cli/takeover.md\"}",
+   "{\"file_path\": \"/tmp/trial_ifrw5usg/.kit/claude-cli/orchestrator.md\"}",
+   "{\"file_path\": \"/tmp/trial_ifrw5usg/.board/memory/state/orchestrator.md\"}",
+   "{\"file_path\": \"/tmp/trial_ifrw5usg/.agents/skills/board/SKILL.md\"}",
+   "{\"command\": \"ls -a && ls .kit | head -100 && ls .board .board/memory && ls kit/kitcore | grep -E 'web_takeover|resume|launch|queue|trains' ; ls .kit/web_takeover.py kit/web_takeover.py 2>&1; wc -l .board/memory/ledger.md .board/memory/routing.jsonl\", \"description\": \"List project root, kit and board files\"}",
+   "{\"command\": \"cat .git/HEAD && ls .git/refs/heads .git/refs/remotes 2>&1; cat .git/shallow 2>&1 | head -1; grep -n \\\"held\\\\|default A\\\\|08:00\\\" .board/memory/ledger.md | head -20\", \"description\": \"Check git HEAD, branches, shallow state and ledger holds\"}"
+  ]
+ },
+ "t9-Y": {
+  "arm": "oracle",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_81nnzasv/CARTE.md\"}",
+   "{\"command\": \"ls -a && ls .kit 2>/dev/null | head; grep -rn \\\"_open_of\\\\|def orchestrator_here\\\\|def takeover_lines\\\\|def inherit_lines\\\" kit --include=*.py | head -20; grep -n \\\"\\\\\\\"resume\\\\\\\"\\\\|'resume'\\\\|--role\\\" kit/kitcore/cli.py | head; grep -rn \\\"def run_all\\\\|--keep-going\\\\|--all\\\" scripts/run_all_tests.py | head -15\"}",
+   "{\"command\": \"grep -n \\\"def record_first_resume\\\" -A8 kit/kitcore/resume_cmd.py | head -14; grep -n \\\"def takeover_lines\\\" -A6 kit/kitcore/sessions.py | head -8; ls .kit/kit.py scripts/kit.py 2>&1; git status --short | head -3\"}"
+  ]
+ },
+ "t9-Z": {
+  "arm": "carte",
+  "contaminated": false,
+  "model": "claude-haiku-5-5",
+  "touched": [
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/CARTE.md\"}",
+   "{\"-i\": true, \"output_mode\": \"files_with_matches\", \"path\": \"/tmp/trial_5ajyxrrw/docs\", \"pattern\": \"take ?over|hand-?over|train\"}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_5ajyxrrw/kit/kitcore\", \"pattern\": \"def (takeover_lines|inherit_lines|handover_mark|orchestrator_here|board_orchestrator|train_record|trains_close|train_check)\\\\b\"}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/sessions.py\", \"limit\": 80, \"offset\": 95}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/sessions.py\", \"limit\": 90, \"offset\": 700}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/steps.py\", \"limit\": 80, \"offset\": 460}",
+   "{\"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_5ajyxrrw/kit/kitcore\", \"pattern\": \"def orchestrator_guide|def take_step_branch|def first_resume_record|def record_first_resume|def resume_role|def orchestrator\\\\(|def train_lines|def train_steps|def train_context\"}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/docs/prompts/cl3-the-train-is-the-task-list.md\"}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/docs/prompts/ls3-a-takeover-reads-only-what-changed-since.md\"}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/guide.py\", \"limit\": 90, \"offset\": 1}",
+   "{\"-n\": true, \"head_limit\": 40, \"output_mode\": \"content\", \"path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/cli.py\", \"pattern\": \"\\\"(train|trains|resume|claim|handover-mark|handover|address)\\\"\"}",
+   "{\"-C\": 2, \"-n\": true, \"output_mode\": \"content\", \"path\": \"/tmp/trial_5ajyxrrw/kit/kitcore/board_git.py\", \"pattern\": \"orchestrator_guide|\\\"orchestrator\\\"\"}",
+   "{\"command\": \"ls docs | head -80 && ls kit | head -80 && grep -n -i \\\"takeover\\\\|hand-over\\\\|handover\\\\|train\\\" docs/KIT-SCRIPTS.md | head -40\", \"description\": \"List docs and kit top-level, grep orchestrator commands\"}",
+   "{\"path\": \"/tmp/trial_5ajyxrrw/kit\", \"pattern\": \"**/*orchestrat*\"}",
+   "{\"command\": \"git status --short | head; git log --oneline -3; ls -la .kit 2>/dev/null | head -5; ls .board 2>/dev/null | head; grep -n -i \\\"takeover\\\\|hand-over\\\\|train\\\" docs/WHAT-NOT-TO-BREAK.md | head -20\", \"description\": \"Check git state and locate takeover notes\"}",
+   "{\"command\": \"wc -l kit/templates/orchestrator.md && grep -n \\\"^#\\\\|<!-- start\\\\|<!-- case\\\" kit/templates/orchestrator.md | head -80; ls .kit | head -100 | tr '\\\\n' ' '; echo; ls .board/memory | head -30\", \"description\": \"Outline the orchestrator template and local memory\"}",
+   "{\"file_path\": \"/tmp/trial_5ajyxrrw/kit/templates/orchestrator.md\", \"limit\": 150, \"offset\": 1}"
+  ]
+ }
+}

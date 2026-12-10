@@ -1,0 +1,69 @@
+{
+ "arms": [
+  "nocarte",
+  "carte",
+  "oracle"
+ ],
+ "seal": {
+  "t1": {
+   "X": "carte",
+   "Y": "nocarte",
+   "Z": "oracle"
+  },
+  "t10": {
+   "X": "nocarte",
+   "Y": "oracle",
+   "Z": "carte"
+  },
+  "t11": {
+   "X": "carte",
+   "Y": "nocarte",
+   "Z": "oracle"
+  },
+  "t12": {
+   "X": "oracle",
+   "Y": "carte",
+   "Z": "nocarte"
+  },
+  "t2": {
+   "X": "nocarte",
+   "Y": "oracle",
+   "Z": "carte"
+  },
+  "t3": {
+   "X": "carte",
+   "Y": "nocarte",
+   "Z": "oracle"
+  },
+  "t4": {
+   "X": "oracle",
+   "Y": "carte",
+   "Z": "nocarte"
+  },
+  "t5": {
+   "X": "nocarte",
+   "Y": "oracle",
+   "Z": "carte"
+  },
+  "t6": {
+   "X": "nocarte",
+   "Y": "oracle",
+   "Z": "carte"
+  },
+  "t7": {
+   "X": "oracle",
+   "Y": "carte",
+   "Z": "nocarte"
+  },
+  "t8": {
+   "X": "carte",
+   "Y": "nocarte",
+   "Z": "oracle"
+  },
+  "t9": {
+   "X": "oracle",
+   "Y": "carte",
+   "Z": "nocarte"
+  }
+ }
+}

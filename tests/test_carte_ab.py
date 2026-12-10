@@ -280,6 +280,11 @@ class TestI4Gap(Base):
         st["oracle"]["rate"] = 0.5
         self.assertIsNone(carte_ab.gap(st)["closed"])           # an oracle no better than no carte: nothing to close
         self.assertIsNone(carte_ab.gap({"nocarte": {"rate": 0.5}, "carte": {"rate": 0.6}})["closed"])
+        counts = {"nocarte": {"checks_ok": 89, "checks_total": 96, "rate": 0.9271},
+                  "carte": {"checks_ok": 92, "checks_total": 96, "rate": 0.9583},
+                  "oracle": {"checks_ok": 95, "checks_total": 96, "rate": 0.9896}}
+        self.assertEqual(carte_ab.gap(counts)["closed"], 0.5)    # Harmonize's pool: half from the counts, not 0.4992
+        self.assertTrue(carte_ab.gap(counts)["met"])
 
     def test_stress_I4_a_contaminated_question_leaves_every_arm_and_runs_pool(self):
         seal = {"q1": {"X": "nocarte", "Y": "carte", "Z": "oracle"}, "q2": {"X": "carte", "Y": "oracle", "Z": "nocarte"}}

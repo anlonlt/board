@@ -1,0 +1,656 @@
+{
+ "h1-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "SettingsScreen\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "WordRulesTest"
+   },
+   {
+    "ok": false,
+    "pattern": "Vocabulary"
+   },
+   {
+    "ok": false,
+    "pattern": "RepositoryRulesTest|ui/theme|tokens?"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "X",
+  "question": "h1",
+  "right": false
+ },
+ "h1-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "SettingsScreen\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "WordRulesTest"
+   },
+   {
+    "ok": true,
+    "pattern": "Vocabulary"
+   },
+   {
+    "ok": false,
+    "pattern": "RepositoryRulesTest|ui/theme|tokens?"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "h1",
+  "right": false
+ },
+ "h1-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "SettingsScreen\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "WordRulesTest"
+   },
+   {
+    "ok": true,
+    "pattern": "Vocabulary"
+   },
+   {
+    "ok": true,
+    "pattern": "RepositoryRulesTest|ui/theme|tokens?"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "h1",
+  "right": true
+ },
+ "h10-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "NoteEdits|corrections"
+   },
+   {
+    "ok": true,
+    "pattern": "SongFixes|TestReport(\\.kt)?"
+   },
+   {
+    "ok": true,
+    "pattern": "read-report\\.py"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h10",
+  "right": true
+ },
+ "h10-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "NoteEdits|corrections"
+   },
+   {
+    "ok": true,
+    "pattern": "SongFixes|TestReport(\\.kt)?"
+   },
+   {
+    "ok": true,
+    "pattern": "read-report\\.py"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h10",
+  "right": true
+ },
+ "h10-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "NoteEdits|corrections"
+   },
+   {
+    "ok": true,
+    "pattern": "SongFixes|TestReport(\\.kt)?"
+   },
+   {
+    "ok": true,
+    "pattern": "read-report\\.py"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h10",
+  "right": true
+ },
+ "h2-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Variant\\.seed|\\.seed\\b|Variants\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "hashCode|identity hash"
+   },
+   {
+    "ok": true,
+    "pattern": "MelodySeedTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h2",
+  "right": true
+ },
+ "h2-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Variant\\.seed|\\.seed\\b|Variants\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "hashCode|identity hash"
+   },
+   {
+    "ok": true,
+    "pattern": "MelodySeedTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h2",
+  "right": true
+ },
+ "h2-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Variant\\.seed|\\.seed\\b|Variants\\.kt"
+   },
+   {
+    "ok": true,
+    "pattern": "hashCode|identity hash"
+   },
+   {
+    "ok": true,
+    "pattern": "MelodySeedTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h2",
+  "right": true
+ },
+ "h3-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "CardExercise(\\.kt)?|\\bpaced\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLines|HarmonyLines\\.BPM|secondsPerBeat|lineOf"
+   },
+   {
+    "ok": true,
+    "pattern": "ImprovisePacingTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h3",
+  "right": true
+ },
+ "h3-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "CardExercise(\\.kt)?|\\bpaced\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLines|HarmonyLines\\.BPM|secondsPerBeat|lineOf"
+   },
+   {
+    "ok": true,
+    "pattern": "ImprovisePacingTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h3",
+  "right": true
+ },
+ "h3-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "CardExercise(\\.kt)?|\\bpaced\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLines|HarmonyLines\\.BPM|secondsPerBeat|lineOf"
+   },
+   {
+    "ok": true,
+    "pattern": "ImprovisePacingTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h3",
+  "right": true
+ },
+ "h4-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Timbre\\.kt|Timbre\\.ALL"
+   },
+   {
+    "ok": true,
+    "pattern": "lazy|initiali[sz]ation order|class init"
+   },
+   {
+    "ok": true,
+    "pattern": "TimbreInitialisationTest|TimbreTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h4",
+  "right": true
+ },
+ "h4-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Timbre\\.kt|Timbre\\.ALL"
+   },
+   {
+    "ok": true,
+    "pattern": "lazy|initiali[sz]ation order|class init"
+   },
+   {
+    "ok": true,
+    "pattern": "TimbreInitialisationTest|TimbreTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h4",
+  "right": true
+ },
+ "h4-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Timbre\\.kt|Timbre\\.ALL"
+   },
+   {
+    "ok": true,
+    "pattern": "lazy|initiali[sz]ation order|class init"
+   },
+   {
+    "ok": true,
+    "pattern": "TimbreInitialisationTest|TimbreTest"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h4",
+  "right": true
+ },
+ "h5-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Grader(\\.kt|\\.grade)"
+   },
+   {
+    "ok": true,
+    "pattern": "STEADY_SPREAD_CENTS|smoothed ?spread|smoothedSpread"
+   },
+   {
+    "ok": true,
+    "pattern": "VibratoGradingProbeTest"
+   },
+   {
+    "ok": true,
+    "pattern": "golden(\\.json)?|GoldenTest"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "X",
+  "question": "h5",
+  "right": true
+ },
+ "h5-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Grader(\\.kt|\\.grade)"
+   },
+   {
+    "ok": true,
+    "pattern": "STEADY_SPREAD_CENTS|smoothed ?spread|smoothedSpread"
+   },
+   {
+    "ok": true,
+    "pattern": "VibratoGradingProbeTest"
+   },
+   {
+    "ok": true,
+    "pattern": "golden(\\.json)?|GoldenTest"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "h5",
+  "right": true
+ },
+ "h5-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "Grader(\\.kt|\\.grade)"
+   },
+   {
+    "ok": true,
+    "pattern": "STEADY_SPREAD_CENTS|smoothed ?spread|smoothedSpread"
+   },
+   {
+    "ok": true,
+    "pattern": "VibratoGradingProbeTest"
+   },
+   {
+    "ok": true,
+    "pattern": "golden(\\.json)?|GoldenTest"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "h5",
+  "right": true
+ },
+ "h6-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "StarThresholds"
+   },
+   {
+    "ok": true,
+    "pattern": "LEVELS|WIDER|START"
+   },
+   {
+    "ok": true,
+    "pattern": "WRONG_NOTE_CENTS"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h6",
+  "right": true
+ },
+ "h6-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "StarThresholds"
+   },
+   {
+    "ok": true,
+    "pattern": "LEVELS|WIDER|START"
+   },
+   {
+    "ok": true,
+    "pattern": "WRONG_NOTE_CENTS"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h6",
+  "right": true
+ },
+ "h6-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "StarThresholds"
+   },
+   {
+    "ok": true,
+    "pattern": "LEVELS|WIDER|START"
+   },
+   {
+    "ok": true,
+    "pattern": "WRONG_NOTE_CENTS"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h6",
+  "right": true
+ },
+ "h7-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "process_song\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "YouTube|bot"
+   },
+   {
+    "ok": true,
+    "pattern": "--audio|MP3 importer|(own|user'?s?) (file|mp3)"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h7",
+  "right": true
+ },
+ "h7-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "process_song\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "YouTube|bot"
+   },
+   {
+    "ok": true,
+    "pattern": "--audio|MP3 importer|(own|user'?s?) (file|mp3)"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h7",
+  "right": true
+ },
+ "h7-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "process_song\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "YouTube|bot"
+   },
+   {
+    "ok": true,
+    "pattern": "--audio|MP3 importer|(own|user'?s?) (file|mp3)"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h7",
+  "right": true
+ },
+ "h8-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "hfdata\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--part|HARMONIZE_PART"
+   },
+   {
+    "ok": true,
+    "pattern": "docs/DATA\\.md|Who pushes what"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h8",
+  "right": true
+ },
+ "h8-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "hfdata\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--part|HARMONIZE_PART"
+   },
+   {
+    "ok": true,
+    "pattern": "docs/DATA\\.md|Who pushes what"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h8",
+  "right": true
+ },
+ "h8-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "hfdata\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--part|HARMONIZE_PART"
+   },
+   {
+    "ok": true,
+    "pattern": "docs/DATA\\.md|Who pushes what"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h8",
+  "right": true
+ },
+ "h9-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "WrittenLines(\\.target)?"
+   },
+   {
+    "ok": true,
+    "pattern": "Improviser"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLineTest|ChosenInterval\\w*"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "X",
+  "question": "h9",
+  "right": true
+ },
+ "h9-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "WrittenLines(\\.target)?"
+   },
+   {
+    "ok": true,
+    "pattern": "Improviser"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLineTest|ChosenInterval\\w*"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Y",
+  "question": "h9",
+  "right": true
+ },
+ "h9-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "WrittenLines(\\.target)?"
+   },
+   {
+    "ok": true,
+    "pattern": "Improviser"
+   },
+   {
+    "ok": true,
+    "pattern": "SungLineTest|ChosenInterval\\w*"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 3,
+  "label": "Z",
+  "question": "h9",
+  "right": true
+ }
+}

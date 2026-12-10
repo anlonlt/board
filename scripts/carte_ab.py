@@ -646,7 +646,12 @@ def _means(s):
 def gap(stats):
     """map3's bar: the share of the gap between no carte and the oracle that the carte closes; met at half or more.
     {"closed", "met", "why"}; closed is None when an arm has no clean trial or the oracle is no better than no carte."""
-    r = {n: (stats.get(n) or {}).get("rate") for n in ARMS}
+    def rate(s):   # from the counts, never the rounded rate: 3 of 6 checks is half, not 0.4992
+        s = s or {}
+        if s.get("checks_total"):
+            return s["checks_ok"] / float(s["checks_total"])
+        return s.get("rate")
+    r = {n: rate(stats.get(n)) for n in ARMS}
     if any(r[n] is None for n in ARMS):
         return {"closed": None, "met": None, "why": "an arm has no clean trial"}
     width = r["oracle"] - r["nocarte"]
