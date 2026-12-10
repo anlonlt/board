@@ -158,5 +158,77 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(git(w, "ls-remote", "origin", rat.FLAKY_REF + "*").stdout.strip(), "")
 
 
+# ---------------------------------------------------------------- I3: F2
+from test_landing import Repo  # noqa: E402
+
+NOT_HERE = ("printf '[NOT CHECKED] tests/test_x.py: needs board_copy\\n====\\nSUMMARY: 0 passed, 0 failed, 1 not checked "
+            "here (needs: board_copy), 0 unchanged since they passed (0 s)\\n  NOT CHECKED tests/test_x.py: needs board_copy\\n'")
+
+
+class OwedOnTheMerge(Repo):
+    def setUp(self):
+        self.conf = dict(Repo.conf, land_suites=NOT_HERE)
+        super().setUp()
+
+    def branch(self, name, f, text):
+        self.g("checkout", "-q", "-b", name)
+        self.put(f, text)
+        self.g("push", "-q", "origin", name)
+        self.g("checkout", "-q", "main")
+
+    def note(self, ref="origin/main"):
+        self.g("fetch", "-q", "origin", "+refs/notes/kit-tests:refs/notes/kit-tests")
+        r = self.g("notes", "--ref", "kit-tests", "show", ref)
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+
+    def test_I3_a_land_that_cannot_run_a_suite_notes_it_owed_and_lands(self):
+        self.branch("fix/x", "docs/x.md", "x\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/x")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.note().get("owed"), {"tests/test_x.py": "needs board_copy"})
+        # the next land here still cannot run it: the debt is carried, not lost
+        self.branch("fix/y", "docs/y.md", "y\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/y")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.note().get("owed"), {"tests/test_x.py": "needs board_copy"})
+
+
+class OwedGate(unittest.TestCase):
+    def setUp(self):
+        self.w = tempfile.mkdtemp(prefix="kit-mb-owed-")
+        self.addCleanup(__import__("shutil").rmtree, self.w, True)
+        for f in ("scripts/run_all_tests.py", "tests/test_x.py", "tests/test_r.py", "tests/test_n.py"):
+            os.makedirs(os.path.dirname(os.path.join(self.w, f)), exist_ok=True)
+            Path(self.w, f).write_text("")
+
+    def gate(self, text, owed):
+        from kitcore import landing
+        seen = []
+
+        def stream(cmd, cwd, lim, env, say=None):
+            seen.append(cmd)
+            return 0, text
+        with mock.patch.object(landing, "stream", stream):
+            left, notes = landing.owed_gate(self.w, "HEAD", owed)
+        return left, notes, seen
+
+    def test_I3_the_next_land_that_can_run_it_runs_it_and_green_clears_it(self):
+        text = suite_lines.head("PASS", "tests/test_x.py", " (1 tests, 0.1 s)") + "\nSUMMARY: 1 passed, 0 failed\n"
+        left, notes, seen = self.gate(text, {"tests/test_x.py": "needs board_copy"})
+        self.assertEqual(left, {})
+        self.assertIn("test_x.py", seen[0])
+        self.assertTrue(any("cleared" in n and "tests/test_x.py" in n for n in notes), notes)
+
+    def test_stress_I3_red_stays_owed_not_runnable_stays_and_a_deleted_suite_clears(self):
+        text = (suite_lines.head("FAIL", "tests/test_r.py") + "\n" + suite_lines.head("NOT CHECKED", "tests/test_n.py", ": needs agy")
+                + "\nSUMMARY: 0 passed, 1 failed\n" + suite_lines.list_line("FAIL", "tests/test_r.py") + "\n")
+        left, notes, seen = self.gate(text, {"tests/test_r.py": "needs board_copy", "tests/test_n.py": "needs agy",
+                                             "tests/test_gone.py": "needs agy"})
+        self.assertEqual(set(left), {"tests/test_r.py", "tests/test_n.py"})
+        self.assertTrue(left["tests/test_r.py"].startswith("red here"))
+        self.assertEqual(left["tests/test_n.py"], "needs agy")
+        self.assertNotIn("test_gone.py", seen[0])
+
+
 if __name__ == "__main__":
     unittest.main()

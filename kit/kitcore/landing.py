@@ -819,6 +819,8 @@ def _land(pid):
         return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more: `git push origin %s`" % (pid, seen[:9], br, br)
     s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
                                    # never a second review
+    owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
+    still, onotes = dict(owed), []
     with _Tree("origin/" + t) as w:
         since = None
         for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
@@ -842,7 +844,10 @@ def _land(pid):
             refused, notes = suites_gate(w, base, {} if second else s, pid, out=ran, since=since)
             if refused:
                 return 1, "land %s: NOT LANDED%s: %s" % (pid, " (second pass, on the trunk that moved)" if second else "", refused)
-            for n in notes:
+            if not second:
+                still, onotes = owed_gate(w, base, owed)
+            still.update(suite_lines.unchecked_map("".join(ran)))      # F2: what this pass could not run here
+            for n in notes + onotes:
                 print("land %s: %s" % (pid, n))
             merged = head
             head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
@@ -864,6 +869,10 @@ def _land(pid):
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land %s: NOT LANDED: the push was taken but origin/%s does not hold %s: `git fetch origin %s`" % (pid, t, head[:9], t)
+    if still or owed:                                   # F2: the debt as it stands now, on the merge
+        said = owed_write(head, still)
+        print("land %s: %s" % (pid, said or ("owed to the next land that can run them: %s" % "; ".join(
+            "%s (%s)" % kv for kv in sorted(still.items())) if still else "owed suites: none left")))
     state.forget()                                      # what was read before the push is read again (facts, below)
     rc, txt = _record_land(pid, br, t, head)
     return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
@@ -909,6 +918,8 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
     if contains(tip, "origin/" + t):
         return 0, "land --branch %s: already on %s" % (br, t)
     rt = runtime_files(base, tip)
+    owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
+    still = dict(owed)
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
         since, gates = None, []
@@ -932,6 +943,10 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
                 return 1, "land --branch %s: NOT LANDED%s: %s" % (br, " (second pass, on the trunk that moved)" if second else "", refused)
             summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
             gates.append(summary)
+            if not second:
+                still, onotes = owed_gate(w, base, owed)
+                notes += onotes
+            still.update(suite_lines.unchecked_map("".join(ran)))      # F2: what this pass could not run here
             nc = unchecked_lines("".join(ran))
             body = [("Gate (the suites named, D10: %s, on the merged tree): %s" % (suites, gates[0])) if suites else
                     "Gate (the runner's own selection on the merged tree): %s" % gates[0],
@@ -959,6 +974,10 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land --branch %s: NOT LANDED: the push was taken but origin/%s does not hold %s" % (br, t, head[:9])
+    if still or owed:                                   # F2: the debt as it stands now, on the merge
+        said = owed_write(head, still)
+        notes.append(said or ("owed: %s" % "; ".join("%s (%s)" % kv for kv in sorted(still.items())) if still else
+                              "owed suites: none left"))
     if post:
         rc, so, se = _kit("landing", "--post", post, "--mark", head)
         notes.append("job %s: landed, in Done" % post if rc == 0 else
