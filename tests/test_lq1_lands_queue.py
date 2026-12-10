@@ -265,6 +265,7 @@ class RunsSideBySide(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, d, True)
         os.mkdir(os.path.join(d, "kit-tests-mz7ftqj7"))            # k2's land gate, beside LQ1's run (2026-12-10)
         os.mkdir(os.path.join(d, "kit-land-abc"))
+        os.mkdir(os.path.join(d, "kit-done-6baqeliy"))                # another session's done, beside it
         open(os.path.join(d, "kit-tests-left"), "w").close()           # a file a suite left: still its fault
         self.assertEqual(rat.stray_after(d, set(), settle=0.1), ["kit-tests-left"])
 
