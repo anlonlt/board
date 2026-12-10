@@ -112,7 +112,7 @@ class Fixture(unittest.TestCase):
         self.git("commit", "-qm", msg)
 
     def run_(self, *a):
-        return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "plan_to_board.py"), "--root", str(self.d)] + list(a),
+        return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "archive" / "plan_to_board.py"), "--root", str(self.d)] + list(a),
                               capture_output=True, text=True, env=self.env, timeout=600)
 
     def posts(self):

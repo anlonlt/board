@@ -176,7 +176,7 @@ Kind: move | change
 ### Metrics                  (`python3 scripts/cleanup_metrics.py` before → after)
 ```
 
-### 0.3 Status table (rule 7: an open row is an item of a job, § 0.4; the Status column is `plan_to_board.py --table`'s)
+### 0.3 Status table (rule 7: an open row is an item of a job, § 0.4; a job's status lives on the board; this column is the history as of the import, 2026-12-10)
 
 | PR | Title | Author | Verifier | Baton? | Status |
 |---|---|---|---|---|---|
@@ -310,8 +310,9 @@ Kind: move | change
 A row of § 0.3 is the cleanup's unit of review, not a unit of work: one job per row would start a session for each
 small change (the owner, 2026-12-10: "if a job per bug fix was already too much before, how is making the plan 111 jobs
 not going to waste tokens"). So each open row is an **item** of one job below (no item count: the limit audit,
-2026-12-10, found the old 6 was a p90, never an outcome), and a done row stays here as history, never a job. `scripts/plan_to_board.py`
-reads these two tables; a row added to § 0.3 goes into a job here in the same change.
+2026-12-10, found the old 6 was a p90, never an outcome), and a done row stays here as history, never a job. These tables were put on the
+board once (`scripts/archive/plan_to_board.py`, 2026-12-10); a new row is added by the orchestrator, as an item of a job
+(`kit.py sub`) or a job of its own (`kit.py step new`, whose dependency and split checks then apply).
 
 | Track | Goal |
 |---|---|
