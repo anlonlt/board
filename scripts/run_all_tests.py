@@ -933,11 +933,10 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
             out("\n".join(l for l in text.splitlines() if re.match(r"(?:test\w* \(|.* \.\.\. \w|(?:FAIL|ERROR): |(?:not )?ok \d+ - )", l)))
         m = memo.setdefault(name, {})
         m["seconds"] = round(dt, 1)
-        if part:                                    # T1: a part not checked here: not remembered as a pass
-            m.pop("deps", None)
-            m.pop("stamps", None)
-            m["failed"] = False
-        elif ok and (listen or folders is not None):
+        m.pop("partly", None)
+        if part:                                    # T1: what was not checked is remembered, so it runs again once it can
+            m["partly"] = sorted({n for u in part.values() for n in u})
+        if ok and (listen or folders is not None):
             deps = {"files": sorted(files.under(*folders)), "lists": []} if folders is not None else read_trace(base + ".trace", files, name)
             if deps:
                 deps["files"] = sorted(set(deps["files"]) | ({name} if os.path.exists(os.path.join(REPO_ROOT, name)) else set()))
@@ -1248,6 +1247,7 @@ def main(argv=None):
             print("--since %s: not a commit here" % a.since)
             return 2
     here = []                                          # TS1: what this branch changed, read once, when needed
+    needs = Needs()
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
@@ -1272,6 +1272,12 @@ def main(argv=None):
                     here.append(changed_here())
                 hit = static_hit(s[0], here[0])
                 reason = ("never passed here; " + hit) if hit else None
+        if reason == "" and (memo.get(s[0]) or {}).get("partly"):
+            try:                                       # T1: checked in part last time; its needs met here now: again
+                if not needs._unmet(memo[s[0]]["partly"]):
+                    reason = "checked in part last time; its needs (%s) are met here now" % ", ".join(memo[s[0]]["partly"])
+            except ValueError:
+                reason = "checked in part last time; a need it named is unknown now"
         if reason:
             todo.append((s, reason))
         elif reason == "":
@@ -1285,7 +1291,6 @@ def main(argv=None):
     # file the step changed (static_hit included), and land must keep working
     named = [w for w in a.words if sum(w in x[0] for x in all_suites) < len(all_suites)]
     full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
-    needs = Needs()
     if a.list:
         for s, reason in todo:
             try:
