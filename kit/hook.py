@@ -25,14 +25,14 @@ GUARD, PLAIN = True, False
 ANY = None                        # an event without tools
 try:                              # A1e: the tool behind each verb comes from the platform matrix, never a name here
     from kitcore.platform import tool_pattern as _tp  # noqa: E402
-except ImportError:               # a hooks-only copy (no kitcore): those rows run on every tool, the hook filters itself
-    _tp = None
+except ImportError:               # a hooks-only copy (no kitcore): the built-in names only, as before A1e
+    def _tp(verb, runtime):
+        return {"board": "ArtifactData", "send": "mcp__claude-code-remote__send_message|SendMessage",
+                "create_session": "mcp__claude-code-remote__create_session" if runtime == "web" else None}.get(verb)
 
 
 def _tools(*parts):
-    """A matcher from literal tools and (verb, runtime) pairs of the platform matrix; ANY when kitcore is absent."""
-    if _tp is None:
-        return ANY
+    """A matcher from literal tools and (verb, runtime) pairs of the platform matrix."""
     return "|".join(p if isinstance(p, str) else _tp(*p) for p in parts if isinstance(p, str) or _tp(*p))
 
 
