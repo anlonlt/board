@@ -19,6 +19,12 @@
  "device": "penguin",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
+ "handover_from": {
+  "at": "2026-12-10T15:25:39Z",
+  "device": "penguin",
+  "from": "b3be2d5e-e936-4d86-abbb-12d220b3f7dd",
+  "name": "board-orchestrator"
+ },
  "leads": "claude-code-web",
  "orchestrator": "049ae1e7-061a-4906-8d4f-b7e4672face1",
  "orchestrator_device": "penguin",
@@ -33,5 +39,5 @@
  "session_name": "",
  "started_at": "2026-12-10T09:50:06Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-10T09:50:07Z"
+ "updated_at": "2026-12-10T15:25:39Z"
 }
