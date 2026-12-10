@@ -369,5 +369,44 @@ class OneGatePerChange(Temp):
         self.assertFalse(landing.gate_record(self.w, self.base, GREEN), "work not committed is not the tree land merges")
 
 
+# ---------------------------------------------------------------- I1 (D10): function-level selection from the traces
+class FunctionLevel(Temp):
+    def repo(self):
+        w = repo_with_origin(self.t)
+        Path(w, "mod.py").write_text("A = 1\n\n\ndef f():\n    return 1\n\n\ndef g():\n    return 2\n")
+        git(w, "add", "mod.py")
+        git(w, "commit", "-q", "-m", "mod")
+        return w, git(w, "rev-parse", "HEAD").stdout.strip()
+
+    def test_I1_a_one_function_change_picks_only_the_suites_whose_trace_ran_it(self):
+        w, base = self.repo()
+        Path(w, "mod.py").write_text("A = 1\n\n\ndef f():\n    return 1\n\n\ndef g():\n    return 3\n")
+        fns = rat.changed_fns(base, w)
+        self.assertEqual(fns, {"mod.py": {"g"}})
+        memo = {"tests/test_f.py": {"deps": {"files": ["mod.py"], "fns": {"mod.py": ["", "f"]}, "lists": []}},
+                "tests/test_g.py": {"deps": {"files": ["mod.py"], "fns": {"mod.py": ["", "g"]}, "lists": []}}}
+        self.assertEqual(rat.why_since(memo, "tests/test_f.py", ["mod.py"], fns), "")
+        self.assertTrue(rat.why_since(memo, "tests/test_g.py", ["mod.py"], fns))
+
+    def test_stress_I1_blank_lines_and_a_new_constant_are_not_a_module_wide_change(self):
+        w, base = self.repo()
+        Path(w, "mod.py").write_text("A = 1\nNEW = 2\n\n\n# a note\n\ndef f():\n    return 1\n\n\ndef g():\n    return 2\n\n\n"
+                                     "def h():\n    return NEW\n")
+        self.assertEqual(rat.changed_fns(base, w), {"mod.py": {"NEW", "h"}})
+        Path(w, "mod.py").write_text("import os\nA = 1\n\n\ndef f():\n    return 1\n\n\ndef g():\n    return 2\n")
+        self.assertEqual(rat.changed_fns(base, w), {"mod.py": {""}}, "real top-level code is every importer's")
+
+    def test_stress_I1_a_fresh_worktree_borrows_the_main_checkouts_trace_never_its_pass(self):
+        w, _ = self.repo()
+        os.makedirs(os.path.join(w, ".kit", "run"))
+        Path(w, ".kit", "run", "tests.json").write_text(json.dumps({"tests/test_g.py": {"deps": {"files": ["mod.py"]},
+                                                                                        "stamps": {"x": "1"}}}))
+        wt = os.path.join(self.t, "wt")
+        git(w, "worktree", "add", "-q", "--detach", wt, "HEAD")
+        got = rat.main_checkout_memo(wt)
+        self.assertEqual(list(got), ["tests/test_g.py"])
+        self.assertEqual(rat.main_checkout_memo(w), {}, "the main checkout borrows from no one")
+
+
 if __name__ == "__main__":
     unittest.main()
