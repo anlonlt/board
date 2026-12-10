@@ -167,6 +167,7 @@ def contains(a, b):
 
 # ---------------------------------------------------------------- land
 def _fetch(*refs):
+    # signal: git's own exit decides; 300 s only stops a fetch that hangs
     return all(git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (r, r), timeout=300).returncode == 0 for r in refs)
 
 

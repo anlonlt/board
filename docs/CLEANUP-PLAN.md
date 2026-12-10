@@ -261,6 +261,8 @@ Kind: move | change
 | A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
+| LA1 | No count refuses work: `step new`'s 6-piece and 12-step caps and `plan_to_board`'s 6-item job cap gone (each was a p90 or agy's list, never an outcome); a step splits by separate groups of files, a train ends when its goal is met (`docs/cleanup/limit-audit-2026-12-10.md`) | Claude Code | Antigravity | no | done |
+| LA2 | `distil.PARTS_A_DAY = 1`, the audit's one arbitrary limit left (off by default, never fired): one automatic part open at a time instead of one a day, when `kit.distil.open_parts` is first turned on (`docs/cleanup/limit-audit-2026-12-10.md`) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
 | O3 | No output discarded on a failure path, as one check, not a patch per place (the owner, 2026-12-10: "discarding output is a common theme"; CL46, R8, the funnel; on 12-10 `land`'s rerun on main threw away the failing suite's text and the profile it detected, and five hand runs found it): a lint fails any subprocess call whose result leads to a refusal, a FAIL or a red, and whose captured stdout/stderr is not in what is printed; `land`'s refusal shows the main rerun's last lines and the detected platform | Claude Code | Antigravity on `cli` | no | todo |
 | O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
@@ -307,8 +309,8 @@ Kind: move | change
 
 A row of § 0.3 is the cleanup's unit of review, not a unit of work: one job per row would start a session for each
 small change (the owner, 2026-12-10: "if a job per bug fix was already too much before, how is making the plan 111 jobs
-not going to waste tokens"). So each open row is an **item** of one job below, at most 6 items a job (the kit's split
-limit, `steps.SPLIT_MAX_PIECES`), and a done row stays here as history, never a job. `scripts/plan_to_board.py`
+not going to waste tokens"). So each open row is an **item** of one job below (no item count: the limit audit,
+2026-12-10, found the old 6 was a p90, never an outcome), and a done row stays here as history, never a job. `scripts/plan_to_board.py`
 reads these two tables; a row added to § 0.3 goes into a job here in the same change.
 
 | Track | Goal |
@@ -328,7 +330,7 @@ reads these two tables; a row added to § 0.3 goes into a job here in the same c
 | W1j | web | The Artifact board | A1a, A1b, A1c, A1d, A1e |
 | W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2, CA7 |
 | R1j | platforms | Runtime parity | N1, N2, N3, O2, O5, O7 |
-| R2j | platforms | Account limits | O1, V7a, V7b, V7c |
+| R2j | platforms | Account limits | O1, LA2, V7a, V7b, V7c |
 | B1j | owner | The owner's view | W1, W3, O6, CA3 |
 | B2j | owner | Board V2 page | V1, V2, V3, V4, V5, V6 |
 | S1j | know | What sessions know | M1, C1, N4, V1a, CA6, CA8 |
