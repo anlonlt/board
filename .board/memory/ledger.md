@@ -581,3 +581,19 @@ quote: Anything that goes against the rule ledger is a breach, unless it follows
 source: the owner in LQ1's chat, 2026-12-10
 because: the usage row knew 3 breach kinds; LQ1 broke a dozen entries none matched
 created_at: 2026-12-10T15:03:24Z
+
+## D17 (decision, active): Themes are AI-facing subjects that principles revolve around (design, user interaction, source use, AI training...), each with when it is inserted: always at start (user interaction), when the prompt or task touches it (design: any visual work brings the design principles and their outstanding rules), or only when asked (AI training); entries are filed under these, never a free-text theme
+scope: project
+enforced_by: code:kit/ledger.py#def propose_principle
+theme: memory, themes
+quote: themes where subjects around which revolved principles, like design, user interaction, source use, AI training ... so any prompt or request related to anything design based, visual based, etc. would automatically insert design principles (and outstanding rules) whereas anything that revolves around user interaction might be inserted from the start, and anything regarding how to train AI ... would only show up when the prompt asks for it
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T18:28:25Z
+
+## D18 (decision, active): Pillars are human-facing: the project's few core pillars, its moat and its users, the common language between the owner and the agents, close to how he would present the project to others; they reorder priorities and warn him when work sprawls into features or detail away from them
+scope: project
+enforced_by: code:kit/kitcore/distil.py#def propose
+theme: memory, pillars
+quote: pillars are human facing, common language between the owner, who might sometimes get lost in feature or detail sprawl, and might need help getting back to working on the core pillars of their project, their moat, and potential users ... and alert you if you seem to be letting yourself sprawl
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T18:28:26Z
