@@ -124,7 +124,9 @@ class Index:
             except OSError:
                 pass
         threading.Thread(target=feed, daemon=True).start()
-        for sha in todo:
+        for i, sha in enumerate(todo):
+            if i and not i % 200:                       # measured: one transaction over 12,000 blobs grew a 450 MB WAL
+                self.db.commit()                        # and slowed every lookup; a commit lets it checkpoint
             hdr = p.stdout.readline().split()
             if len(hdr) < 3:                            # "<sha> missing"
                 self._src("blob", sha)
@@ -159,15 +161,42 @@ class Index:
         self.read[place] = self.read.get(place, 0) + n
         return n
 
+    def _read_blobs(self, shas):
+        """{sha: text} of these blobs (binary ones left out), one `git cat-file --batch` fed by a thread."""
+        out = {}
+        if not shas:
+            return out
+        p = common.git_stream("cat-file", "--batch", cwd=self.root)
+
+        def feed():
+            try:
+                p.stdin.write(("\n".join(shas) + "\n").encode())
+                p.stdin.close()
+            except OSError:
+                pass
+        threading.Thread(target=feed, daemon=True).start()
+        for sha in shas:
+            hdr = p.stdout.readline().split()
+            if len(hdr) < 3:
+                continue
+            data = p.stdout.read(int(hdr[2]))
+            p.stdout.read(1)
+            if b"\0" not in data[:8000]:
+                out[sha] = data.decode("utf-8", "replace")
+        p.wait()
+        return out
+
     def _history(self, place, ref, prefix):
-        """Every version a file under `prefix` had on `ref`, read from the commits since the last catch-up only."""
+        """What each version of a file under `prefix` on `ref` brought: only the lines a version added over the previous
+        version of that file (measured: every line of every version was 387 s and 600 MB for this board's 12,207
+        versions), read from the commits since the last catch-up only."""
         tip = _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
         old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
         if not tip or (old and old[0] == tip):
             return 0
         rng = ["%s..%s" % (old[0], tip)] if old and old[0] and _out(self.root, "merge-base", "--is-ancestor", old[0], tip,
                                                                      rc=True) == 0 else [tip]
-        raw = _out(self.root, "log", "--format=@%h", "--raw", "--no-abbrev", "--no-renames", *rng, "--", prefix)
+        raw = _out(self.root, "log", "--reverse", "--format=@%h", "--raw", "--no-abbrev", "--no-renames", *rng, "--", prefix)
         rows, commit = [], ""
         for ln in raw.splitlines():
             if ln.startswith("@"):
@@ -175,10 +204,21 @@ class Index:
             elif ln.startswith(":"):
                 meta, _, path = ln.partition("\t")
                 parts = meta.split()
-                if len(parts) >= 4 and set(parts[3]) != {"0"}:
-                    rows.append((place, commit, path, parts[3]))
-        n = self._blobs([r[3] for r in rows])
-        self.db.executemany("insert into refmap values(?,?,?,?)", rows)
+                if len(parts) >= 4:
+                    rows.append((commit, path, parts[2], parts[3]))      # the version before, the version after
+        n = 0
+        for i in range(0, len(rows), 500):
+            part = rows[i:i + 500]
+            texts = self._read_blobs(sorted({x for r in part for x in r[2:] if set(x) != {"0"}}))
+            for commit, path, before, after in part:
+                if set(after) == {"0"} or after not in texts:
+                    continue
+                had = {ln.strip().lower() for ln in texts.get(before, "").splitlines()}
+                src = self._src("hblob", after)
+                self._add(src, ((k, ln) for k, ln in enumerate(texts[after].splitlines(), 1) if ln.strip().lower() not in had))
+                self.db.execute("insert into refmap values(?,?,?,?)", (place, commit, path, after))
+                n += 1
+            self.db.commit()
         self.db.execute("insert or replace into tips values(?, ?)", (place, tip))
         self.read[place] = self.read.get(place, 0) + n
         return n
@@ -230,6 +270,8 @@ class Index:
             self._add(src, ((i + 1, ln) for i, ln in enumerate(lines) if i >= start))
             self.db.execute("insert or replace into files values(?,?,?,?)", (f, st.st_size, st.st_mtime, len(lines)))
             n += 1
+            if not n % 50:
+                self.db.commit()
         self.read[place] = self.read.get(place, 0) + n
         return n
 

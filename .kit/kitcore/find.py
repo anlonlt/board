@@ -138,7 +138,9 @@ def find(words, root=None, home=None):
                 full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
                 places.setdefault("the runtime's transcripts (%s)" % d, []).append(((key, n), lambda key=key, n=n, full=full: "%s:%d" % (os.path.relpath(key, full), n)))
             continue
-        for place, ref, path in ix.db.execute("select place, ref, path from refmap where blob=?", (key,)).fetchall():
+        rows = ix.db.execute("select place, ref, path from refmap where blob=?", (key,)).fetchall()
+        rows = [r for r in rows if (r[0] == "board-history") == (kind == "hblob")]   # a version's own lines are history's
+        for place, ref, path in rows:
             k = (place, ref, path, n)
             if k in seen:
                 continue
