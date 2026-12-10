@@ -1,4 +1,20 @@
 {
+ "audit": {
+  "at": "2026-12-10T23:24:31Z",
+  "changes": [],
+  "classes": {
+   "change": 0,
+   "helper": 3,
+   "out": 4
+  },
+  "hits": 7,
+  "queries": [
+   "owner_seals"
+  ],
+  "tests": [
+   "tests/test_cl28_brief.py ResumeCarriesWhatTheBriefAdded.test_the_owners_recent_decisions_only [cross-entry]"
+  ]
+ },
  "body": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "branch": "red-cl28-brief",
  "column": "info",
@@ -23,7 +39,7 @@
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-10T23:23:44Z",
+ "updated_at": "2026-12-10T23:24:32Z",
  "work_branch": "main",
  "working_by": "owner"
 }
