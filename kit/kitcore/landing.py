@@ -588,6 +588,80 @@ def note_unchecked(w, lines):
     return out("rev-parse", "HEAD", cwd=w)
 
 
+NOTES = "kit-tests"     # the runner's notes on trunk commits; F2 adds "owed": {suite: why} on each land's merge
+
+
+def owed_read(ref):
+    """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
+    "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
+    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
+        r = git("notes", "--ref", NOTES, "show", sha)
+        if r.returncode:
+            continue
+        try:
+            d = json.loads(r.stdout)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("owed"), dict):
+            return dict(d["owed"]), sha
+    return {}, ""
+
+
+def owed_write(sha, owed, since=""):
+    """F2: the debt as it stands after this land, on its merge commit (the note's other keys kept), pushed. '' or why
+    not pushed (said, never a reason to undo the land)."""
+    r = git("notes", "--ref", NOTES, "show", sha)
+    try:
+        d = json.loads(r.stdout) if r.returncode == 0 else {}
+    except ValueError:
+        d = {}
+    d = d if isinstance(d, dict) else {}
+    d["owed"] = dict(sorted(owed.items()))
+    if since:
+        d["owed_since"] = since
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
+        json.dumps(d, sort_keys=True), sha)
+    p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
+    return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
+
+
+def owed_gate(w, base, owed, ran=None):
+    """F2 (the owner, 2026-12-10: "a suite this runtime cannot run is owed, not a reason to wait"): the suites owed on the
+    trunk run on the merged tree `w` with the rest. (still owed {suite: why}, notes). Green clears one; not runnable here
+    it stays owed; red stays owed, named with the commits since it was owed (where its break is), never this land's
+    block: it is not this change's."""
+    if not owed or not os.path.isfile(os.path.join(w, "scripts", "run_all_tests.py")):
+        return dict(owed), []
+    have = [n for n in owed if os.path.isfile(os.path.join(w, n))]
+    gone = [n for n in owed if n not in have]
+    notes = ["owed suite gone from the tree, cleared: %s" % ", ".join(gone)] if gone else []
+    if not have:
+        return {}, notes
+    words = " ".join(shlex.quote(os.path.basename(n)) for n in have)
+    cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
+        sys.executable, words, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+    env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
+    env.update(PYTHONDONTWRITEBYTECODE="1")
+    rc, text = stream(cmd, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)
+    if ran is not None:
+        ran.append(text or "")
+    v = suite_lines.parse(text or "")
+    left, paid = {}, []
+    for n in have:
+        if n in v["passed"]:
+            paid.append(n)
+        elif n in v["failed"] or n in v["red"] or n in v["slow"]:
+            left[n] = "red here, owed since %s" % owed[n] if not str(owed[n]).startswith("red here") else owed[n]
+            notes.append("owed suite %s is red on the merged tree: not this change's; its break is among the commits "
+                         "since it was owed (%s)" % (n, owed[n]))
+        else:
+            left[n] = owed[n]
+    if paid:
+        notes.append("owed suite(s) run here and green, cleared: %s" % ", ".join(paid))
+    return left, notes
+
+
 def unshallow(root):
     """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
     one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""

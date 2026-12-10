@@ -91,3 +91,13 @@ def unchecked(text):
         if m:
             out.append("%s (%s%s)" % (m.group(2), "in part: " if m.group(1) == "PARTLY" else "", m.group(3).strip()))
     return out
+
+
+def unchecked_map(text):
+    """F2: {suite: why} of what the run left not checked here ("needs x", "in part: ...")."""
+    out = {}
+    for ln in str(text or "").splitlines():
+        m = _NOT.match(ln)
+        if m:
+            out[m.group(2)] = ("in part: " if m.group(1) == "PARTLY" else "") + m.group(3).strip()
+    return out
