@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T16:50:00Z",
+ "from": "orchestrator",
+ "post_id": "lq1-lands-never-refuse-each-other-and-say-th",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "Watch by hand (OW1 not built yet) of lq1-seed (a part's task list from its post), first launch after it landed: MB. Result: no TaskCreate in MB's first 6 tool calls. Not valid: MB's worktree was made from the orchestrator's local main, 44 commits behind origin (no lq1-seed in it); MB merged main only at its 4th call. Also seen: MB piped `kit.py start` into `head` and read resume twice. Next check: the next launch, from an up-to-date main."
+}
