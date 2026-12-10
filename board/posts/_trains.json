@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-06T21:21:57Z",
+ "created_at": "2026-12-10T09:45:45Z",
  "rows": [
   {
    "also": [],
@@ -125,13 +125,7 @@
     "RED-LG3-DONE-ITERATIONS-4",
     "RED-INSTALL-PRESENT-RUNT-5",
     "RED-DY1-GROWING-DATA-3",
-    "RED-CB1-CLAIM-BATCH-3",
-    "RED-MAP6-MODULES-2",
-    "RED-G2-GOAL-REVIEW",
-    "RED-RA1-RESUME-ACCURACY-2",
-    "RED-RED-EM2-BEHIND-TRUNK-3",
-    "RED-LS4-PART-STAGES-3",
-    "RED-IA1-INTEGRATED-4"
+    "RED-CB1-CLAIM-BATCH-3"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -315,10 +309,10 @@
    ],
    "parent": "",
    "part": "P-takeover",
-   "post": "cl66-two-orchestrators-each-keep-their-addres",
+   "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -554,7 +548,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -611,7 +605,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -633,7 +627,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -652,23 +646,10 @@
   },
   {
    "also": [],
-   "children": [
-    "R2"
-   ],
-   "parent": "P-release",
-   "part": "R1",
-   "post": "demo-done-3",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1661,7 +1642,7 @@
    "post": "cl66-two-orchestrators-each-keep-their-addres",
    "prompt": "",
    "session": "session_01AE1HGmFFPewQTKqVqEDTW1",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -1770,10 +1751,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
+   "post": "r9-a-new-step-is-compared-with-every-open-a",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
+   "state": "held",
    "store": []
   },
   {
@@ -2660,7 +2641,7 @@
    "post": "bg1-the-orchestrator-never-blocks-land-done",
    "prompt": "",
    "session": "session_01AE1HGi8xHrw5tj7C1DocNr",
-   "state": "held",
+   "state": "done",
    "store": []
   },
   {
@@ -2854,17 +2835,6 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-IA1-INTEGRATED-4",
-   "post": "red-ia1-inte-red-on-main-tests-test-ia1-integrated-py-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-CL54-PROMPT-FROM-POS-4",
    "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
    "prompt": "",
@@ -2930,17 +2900,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "RED-G2-GOAL-REVIEW",
-   "post": "red-g2-goal-red-on-main-tests-test-g2-goal-review-py",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-enforced-memory",
    "part": "BL2",
    "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
@@ -2964,41 +2923,8 @@
    "also": [],
    "children": [],
    "parent": "P-green-main",
-   "part": "RED-LS4-PART-STAGES-3",
-   "post": "red-ls4-part-red-on-main-tests-test-ls4-part-stages-p-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RED-EM2-BEHIND-TRUNK-3",
-   "post": "red-red-em2-red-on-main-tests-test-red-em2-behind-tr-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
    "part": "RED-CB1-CLAIM-BATCH-3",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-RA1-RESUME-ACCURACY-2",
-   "post": "red-ra1-resu-red-on-main-tests-test-ra1-resume-accura-2",
    "prompt": "",
    "session": "",
    "state": "held",
@@ -3025,19 +2951,8 @@
    "session": "session_01AE1HGhAkfbPhrn2zZSvXrs",
    "state": "held",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-MAP6-MODULES-2",
-   "post": "red-map6-mod-red-on-main-tests-test-map6-modules-py-2",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-06T21:21:57Z"
+ "updated_at": "2026-12-10T09:45:45Z"
 }
