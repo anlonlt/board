@@ -155,6 +155,16 @@ def kitcore(root):
 
 
 # ---------------------------------------------------------------- the board, through the kit's own commands
+def said_whole(text, n=300):
+    """CA4: the last lines of a tool's words, cut only at a line's start, so a URL in them is never cut in two."""
+    out = []
+    for ln in reversed(text.splitlines()):
+        if out and sum(len(x) + 1 for x in out) + len(ln) > n:
+            break
+        out.insert(0, ln)
+    return "\n".join(out)
+
+
 class Kit:
     def __init__(self, root):
         self.root = root
@@ -169,7 +179,7 @@ class Kit:
     def posts(self):
         rc, so, se = self.run(self.cli, "list", "posts", "--all")
         if rc:
-            raise SystemExit("cannot read the board: %s" % (se or so).strip()[-300:])
+            raise SystemExit("cannot read the board: %s" % said_whole((se or so).strip()))
         return {d["id"]: d.get("data") or {} for d in json.loads(so).get("docs") or []}
 
 

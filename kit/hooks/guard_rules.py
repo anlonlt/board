@@ -777,20 +777,26 @@ def bash_main(data, claude) -> int:
             print(json.dumps({"decision": "allow"}))
         return 0
     hook_path = os.path.relpath(os.path.abspath(__file__), project_dir(data))
-    msg = (
-        f"REFUSED: {reason}.\n\n"
-        f"The kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
-        "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
-        "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
-        "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
-        "If the owner explicitly asked for this exact command, say so and ask them to run it."
-    )
+    msg = f"REFUSED: {reason}."
+    if DELETION.search(reason):                   # CA4: the deletion footer only under a deletion's refusal
+        msg += (
+            f"\n\nThe kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
+            "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
+            "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
+            "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
+            "If the owner explicitly asked for this exact command, say so and ask them to run it."
+        )
     if claude:
         print(msg, file=sys.stderr)
         return 2
     print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
     return 0
 
+
+
+# CA4: the refusals that lose work (verdict's deletions); a push to the trunk, a PR merge or a secret's add are not
+DELETION = re.compile(r"recursive (?:rm|delete)|-delete\b|^find |git branch -D|git clean|reset --hard|force push|"
+                      r"deleting a remote branch")
 
 
 def secrets():

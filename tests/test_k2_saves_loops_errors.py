@@ -439,5 +439,120 @@ class NoOtherProjectsCode(unittest.TestCase):
         self.assertEqual(guard_rules.project_role_var({"cwd": d}), "MY_APP_ROLE")
 
 
+# ---------------------------------------------------------------- CA4: text that is true, and exits right
+
+KIT = ROOT / "scripts" / "kit.py"
+
+
+class TrueText(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "kit"))
+        self.d = tempfile.mkdtemp(prefix="k2-ca4-")
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+
+    def guard(self, cmd):
+        os.makedirs(os.path.join(self.d, ".kit"), exist_ok=True)
+        data = {"hook_event_name": "PreToolUse", "session_id": "ca4", "cwd": self.d, "tool_name": "Bash",
+                "tool_input": {"command": cmd}}
+        r = subprocess.run([sys.executable, "-I", str(HOOKS / "guard.py")], input=json.dumps(data), capture_output=True,
+                           text=True, timeout=60, env=dict(ENV, CLAUDE_PROJECT_DIR=self.d))
+        return r.returncode, r.stderr
+
+    def test_I6_a_push_refusal_has_no_deletion_footer_and_a_deletion_keeps_it(self):
+        rc, err = self.guard("git push origin main")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("REFUSED: a push to the trunk", err)
+        self.assertNotIn("deletion", err)
+        rc, err = self.guard("rm -rf /home/someone/project")
+        self.assertEqual(rc, 2, err)
+        self.assertIn("work lost to a deletion cannot be recovered", err)
+
+    def test_stress_I6_a_force_push_and_git_clean_are_deletions(self):
+        import guard_rules
+        for reason in ("a force push", "git clean", "git reset --hard", "find -delete outside /tmp",
+                       "git branch -D (force-deleting a branch)"):
+            self.assertTrue(guard_rules.DELETION.search(reason), reason)
+        for reason in ("a pull request merged by hand: ...", "git add of a file the config never lets in (.env)"):
+            self.assertFalse(guard_rules.DELETION.search(reason), reason)
+
+    def test_I6_hold_says_the_rule_its_reason_failed(self):
+        from unittest import mock
+        from kitcore import queue_order, config_sync
+        with mock.patch.object(config_sync, "_board_request", return_value={"data": {"status": "planned"}}), \
+                mock.patch.object(config_sync, "_resolve_board_token", return_value="t"):
+            r = queue_order.hold("s1", why="later", url="http://127.0.0.1:1")
+        self.assertFalse(r["ok"])
+        self.assertIn("at least %d characters" % queue_order.HOLD_WHY_MIN, r["error"])
+        self.assertIn('got 5: "later"', r["error"])
+
+    def test_I6_land_on_a_planned_step_says_planned(self):
+        from unittest import mock
+        from kitcore import landing
+        with mock.patch.object(landing, "_kit", return_value=(0, json.dumps({"steps": [], "post_status": "planned"}), "")):
+            self.assertIn("s1 is planned, not complete: `kit.py done s1` first", landing.not_landable("s1"))
+        with mock.patch.object(landing, "_kit", return_value=(0, json.dumps({"steps": [], "post_status": None}), "")):
+            self.assertEqual(landing.not_landable("nope"), "no post nope on this board")
+
+    def test_I6_not_found_exits_1(self):
+        r = subprocess.run([sys.executable, "-I", str(KIT), "portfolio"], capture_output=True, text=True, timeout=60,
+                           cwd=str(ROOT), env=ENV)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("portfolio: pass", r.stdout)
+        from kitcore import cli_main
+        self.assertTrue(cli_main.NOT_FOUND.match("no post nope in the copy"))
+        self.assertFalse(cli_main.NOT_FOUND.match("s1 · a title · todo"))
+
+    def test_stress_I6_guide_with_an_unknown_case_exits_1_and_lists_the_cases(self):
+        r = subprocess.run([sys.executable, "-I", str(KIT), "guide", "nope"], capture_output=True, text=True, timeout=60,
+                           cwd=str(ROOT), env=ENV)
+        from kitcore import guide
+        if not guide.guide_cases():
+            self.skipTest("SKIP: no orchestrator guide in this checkout")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("no case nope", r.stdout)
+        self.assertIn("done:", r.stdout)
+
+    def test_stress_I6_redo_refused_for_a_post_that_does_not_exist_writes_no_row(self):
+        from unittest import mock
+        from kitcore import redo, steps
+        with mock.patch.object(steps, "_all_posts", return_value={"s1": {"branch": "k2"}}):
+            self.assertIsNone(redo._redo_post_for("nope"))
+            self.assertEqual(redo._redo_post_for("k2"), "s1")
+            self.assertEqual(redo._redo_post_for("s1"), "s1")
+        with mock.patch.object(steps, "_all_posts", return_value={}):
+            self.assertEqual(redo._redo_post_for("nope"), "nope", "a board that cannot be read refuses nothing")
+
+    def test_I6_bad_json_is_one_line(self):
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "board" / "board_cli.py"), "--url", "http://127.0.0.1:9",
+                            "--token", "t", "set", "posts", "x", "--data", "notjson"],
+                           capture_output=True, text=True, timeout=60, env=ENV)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertRegex(r.stderr.strip(), r"^error: --data is not JSON \(.*\): notjson$")
+
+    def test_stress_I6_no_cut_url_and_no_None(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import plan_to_board
+        url = "https://claude.ai/artifact/Ek79" + "a" * 40
+        said = plan_to_board.said_whole("x" * 400 + "\nthe board at " + url + " refused")
+        self.assertIn(url, said)
+        from kitcore import cli_main
+        self.assertEqual(cli_main.heartbeat_said(None), "no heartbeat yet")
+        self.assertEqual(cli_main.heartbeat_said(3), "heartbeat 3m ago")
+
+    def test_I6_the_index_names_real_paths(self):
+        from kitcore import index
+        missing = []
+        for _, cmd, _ in index.COMMANDS:
+            for part in cmd.split(" / "):
+                first = part.split()[0] if part.split() else ""
+                if first.endswith(".py") and first not in ("install.py",) and not first.startswith("scripts/"):
+                    if not (ROOT / ".kit" / first.replace(".kit/", "")).exists():
+                        missing.append(part)
+                elif first.startswith("scripts/") and not (ROOT / first).exists():
+                    missing.append(part)
+        self.assertEqual(missing, [])
+
+
 if __name__ == "__main__":
     unittest.main()

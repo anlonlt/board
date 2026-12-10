@@ -162,6 +162,23 @@ def steps(*args):
         return None
 
 
+def not_landable(pid):
+    """CA4: why a post is not in the landing list, from what the board says of it: planned, or no work on a branch yet,
+    or no such post."""
+    try:
+        rc, so, _ = _kit("landing", "--post", pid)
+        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+    except (OSError, ValueError, AttributeError):
+        st = ""
+    if st is None:
+        return "no post %s on this board" % pid
+    if not st:
+        return "not in the landing list (the board could not say why)"
+    if str(st).lower().startswith("planned"):
+        return "%s is planned, not complete: `kit.py done %s` first" % (pid, pid)
+    return "nothing to land: its status is %s and it has no work of its own on a branch" % st
+
+
 def contains(a, b):
     """b holds every commit of a."""
     return bool(a and b) and git("merge-base", "--is-ancestor", a, b).returncode == 0
@@ -606,7 +623,7 @@ def land(pid):
         return 1, "land %s: NOT LANDED: the board cannot be read here" % pid
     s = next((x for x in got if x["post"] == pid), None)
     if s is None:
-        return 1, "land %s: no such step on this board" % pid
+        return 1, "land %s: %s" % (pid, not_landable(pid))
     if s.get("landed"):
         if s.get("found"):                              # CL71: its reviewed commit was on the trunk already: marked now
             return 0, "land %s: already on the trunk at %s (marked landed)%s" % (pid, str(s["landed"])[:9], (

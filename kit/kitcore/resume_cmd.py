@@ -362,8 +362,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "heartbeat %sm ago" % ldr.get("age_min") if ldr.get("age_min") is not None else "no lease yet"), ""]
         if lrole == "subordinate" and ldr.get("active"):
             out += [
-                "## Subordinate mode: local orchestrator leads (%s on `%s`, heartbeat %sm ago)" % (
-                    ldr.get("platform") or "local", ldr.get("device") or "computer", ldr.get("age_min")),
+                "## Subordinate mode: local orchestrator leads (%s on `%s`, %s)" % (
+                    ldr.get("platform") or "local", ldr.get("device") or "computer",
+                    "heartbeat %sm ago" % ldr.get("age_min") if ldr.get("age_min") is not None else "no heartbeat yet"),
                 "- The local orchestrator takes precedence: it owns `_orchestrator`, `_dashboard`, `_trains`, and owner Q&A.",
                 "- Do NOT overwrite `_orchestrator.session_id`, do NOT rebuild/push `_dashboard`/`_trains`, and do NOT write to the Artifact while a local part runs.",
                 "- Launch ONLY unclaimed non-local steps that share no files with running local parts, and push updates to git (`origin/%s`) via `web_takeover.py save`." % K("BRANCH"),
