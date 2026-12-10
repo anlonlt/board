@@ -19,11 +19,14 @@
  "device": "penguin",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
- "handover_from": {
-  "at": "2026-12-10T15:25:39Z",
+ "handover_from": null,
+ "handover_taken": {
+  "at": "2026-12-10T15:25:38Z",
+  "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "device": "penguin",
   "from": "b3be2d5e-e936-4d86-abbb-12d220b3f7dd",
-  "name": "board-orchestrator"
+  "name": "board-orchestrator",
+  "taken_at": "2026-12-10T15:27:26Z"
  },
  "leads": "claude-code-web",
  "orchestrator": "049ae1e7-061a-4906-8d4f-b7e4672face1",
