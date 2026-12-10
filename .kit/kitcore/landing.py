@@ -466,7 +466,7 @@ def suite_output(text, names, n=25):
         i = next((k for k, ln in enumerate(lines) if re.match(r"^\[(?:FAIL|RED ON MAIN)\] %s\b" % re.escape(name), ln)), None)
         if i is None:
             continue
-        j = next((k for k in range(i + 1, len(lines)) if re.match(r"^\[|^={10}|^SUMMARY", lines[k])), len(lines))
+        j = next((k for k in range(i + 1, len(lines)) if re.match(r"^\[|^={60}$|^SUMMARY", lines[k])), len(lines))
         block = [ln for ln in lines[i:j] if ln.strip()]
         out.append("\n".join(block[:1] + block[1:][-n:]))
     return ("\n" + "\n".join(out)) if out else ""
