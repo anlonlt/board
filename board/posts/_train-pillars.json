@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-10T09:53:15Z",
+ "from": "orchestrator",
+ "goal": "The board helps with the project's architecture (Phase 5)",
+ "kind": "train",
+ "status": "open",
+ "title": "Train pillars",
+ "train": "pillars"
+}

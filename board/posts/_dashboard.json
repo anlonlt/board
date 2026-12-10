@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:47:07Z",
+ "created_at": "2026-12-10T09:53:17Z",
  "rows": [
   {
    "at": 16,
@@ -388,8 +388,20 @@
    "train": "P-canary"
   },
   {
-   "at": 6,
+   "at": 0,
    "key": "S",
+   "name": "Checks",
+   "note": "Next: Checks that check",
+   "post": "k1-checks-that-check",
+   "state": "ready",
+   "steps": [
+    "Checks that check"
+   ],
+   "train": "P-checks"
+  },
+  {
+   "at": 6,
+   "key": "T",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -407,7 +419,7 @@
   },
   {
    "at": 10,
-   "key": "T",
+   "key": "U",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
@@ -430,7 +442,7 @@
   },
   {
    "at": 1,
-   "key": "U",
+   "key": "V",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -443,7 +455,7 @@
   },
   {
    "at": 0,
-   "key": "V",
+   "key": "W",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -455,7 +467,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "X",
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -467,7 +479,7 @@
   },
   {
    "at": 0,
-   "key": "X",
+   "key": "Y",
    "name": "One pass",
    "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -479,7 +491,7 @@
   },
   {
    "at": 0,
-   "key": "Y",
+   "key": "Z",
    "name": "Platforms",
    "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
    "post": "pl1-antigravity-web-resumes-the-board-on-mai",
@@ -491,7 +503,7 @@
   },
   {
    "at": 0,
-   "key": "Z",
+   "key": "26",
    "name": "Real data",
    "note": "Next: Features hold on growing real data: resume fits its budget by itself, a rule cannot ent...",
    "post": "dy1-features-hold-on-growing-real-data-resum",
@@ -503,7 +515,7 @@
   },
   {
    "at": 1,
-   "key": "26",
+   "key": "27",
    "name": "Redo log",
    "note": "Next: A red on main is confirmed on a clean main before it becomes a step, and closes itself...",
    "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
@@ -516,7 +528,7 @@
   },
   {
    "at": 0,
-   "key": "27",
+   "key": "28",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -528,7 +540,7 @@
   },
   {
    "at": 0,
-   "key": "28",
+   "key": "29",
    "name": "Tests cheap",
    "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
@@ -540,5 +552,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T09:47:07Z"
+ "updated_at": "2026-12-10T09:53:17Z"
 }

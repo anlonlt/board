@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-10T09:53:15Z",
+ "from": "orchestrator",
+ "goal": "The trunk moves only through `land`, and a test says where it was not checked",
+ "kind": "train",
+ "status": "open",
+ "title": "Train landing",
+ "train": "landing"
+}

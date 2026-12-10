@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:47:07Z",
+ "created_at": "2026-12-10T09:53:17Z",
  "rows": [
   {
    "also": [],
@@ -382,6 +382,19 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "K1"
+   ],
+   "parent": "",
+   "part": "P-checks",
+   "post": "k1-checks-that-check",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2951,8 +2964,19 @@
    "session": "session_01AE1HGhAkfbPhrn2zZSvXrs",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-checks",
+   "part": "K1",
+   "post": "k1-checks-that-check",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T09:47:07Z"
+ "updated_at": "2026-12-10T09:53:17Z"
 }
