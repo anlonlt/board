@@ -318,12 +318,10 @@ def resume_brief(m, role, post=None, db_path=None):
         except Exception:  # noqa: BLE001 - no carte here: the brief says none
             mods = []
         rules = _owner_rules("part", train=p.get("train"), files=sorted(files))
-        try:
-            pr = _memory._principle_lines("part", train=p.get("train"), files=sorted(files))
+        try:                                          # the ledger's start set is `rules`; the rest comes just in time
+            pr = _memory.principles_for("part", p.get("train"))
         except Exception as e:  # noqa: BLE001 - said, never hidden
             pr = ["the principles could not be read: %s" % e]
-        mine = {"- **%s**:" % i for i, _ in rules}                     # his rules are their own section, once
-        pr = [ln for ln in pr if not any(str(ln).startswith(x) for x in mine)]
         return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr, rules=rules)
     try:
         ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
@@ -334,11 +332,11 @@ def resume_brief(m, role, post=None, db_path=None):
 
 
 def _owner_rules(role, train=None, files=None):
-    """P4.1 step 5: the owner's R*/D* titles for the brief; a ledger that cannot be read is said, never hidden (M15)."""
+    """P4.1 step 5: the brief's start set (principles, R*/D*, the rest counted); a ledger that cannot be read is said, never hidden (M15)."""
     try:
         return _memory.owner_rule_rows(role, train=train, files=files)
     except Exception as e:  # noqa: BLE001
-        return [("ledger", "the owner's rules and decisions could not be read: %s" % e)]
+        return {"rules": [("ledger", "the owner's rules and decisions could not be read: %s" % e)]}
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):

@@ -60,27 +60,34 @@ def first_clause(text):
     return t[:min(cut)] if cut else t
 
 
-RULES_HEAD = "## The owner's rules and decisions (%d; one: `kit.py ledger show <id>`)"
+RULES_HEAD = "## Start set: %d principles, %d of his rules and decisions (one: `kit.py ledger show <id>`)"
 NOT_SHOWN = "- not shown (the brief's %d bytes): %s: `python3 -I .kit/kit.py ledger show <id>`"
+REST = "- %d more in the ledger come just in time (by file, at your first edit), never here"
 
 
-def owner_lines(rules, budget):
-    """P4.1 step 5: every active R*/D* title this role sees, one line each (`- **R6**: <summary>`), within `budget`
-    bytes: whole titles cut to WIDTH; else each title's first clause; else the ids that do not fit, named on one line
-    with the command that prints them. The bar is never raised here."""
-    rows = [(str(i), str(t or "")) for i, t in (rules or ())]
-    if not rows:
+def owner_lines(start, budget):
+    """P4.1 step 5, the owner (2026-12-10): a session's start set within `budget` bytes: the distilled principles, then
+    his rules and decisions (R*, D*) for this role, one line each (`- **R6**: <summary>`): whole titles cut to WIDTH;
+    else each title's first clause; else the ids that do not fit, on one line with the command that prints them. One
+    closing line counts the rest of the ledger, which comes just in time. The bar is never raised here."""
+    start = start if isinstance(start, dict) else {"rules": list(start or ())}
+    pr, ru = list(start.get("principles") or ()), list(start.get("rules") or ())
+    rows = [(str(i), str(t or "")) for i, t in pr + ru]
+    rest = int(start.get("rest") or 0)
+    if not rows and not rest:
         return []
-    head = RULES_HEAD % len(rows)
+    head = RULES_HEAD % (len(pr), len(ru))
+    tail = [REST % rest] if rest else []
+    lines = [head]
     for short in (lambda t: t, first_clause):
         lines = [head] + [_cut("- **%s**: %s" % (i, short(t)), WIDTH) for i, t in rows]
-        if _size(lines) <= budget:
-            return lines
+        if _size(lines + tail) <= budget:
+            return lines + tail
     for k in range(len(rows) - 1, -1, -1):
         lines = lines[:k + 1] + [NOT_SHOWN % (BRIEF_BYTES, ", ".join(i for i, _ in rows[k:]))]
-        if _size(lines) <= budget or k == 0:
-            return lines
-    return lines
+        if _size(lines + tail) <= budget or k == 0:
+            return lines + tail
+    return lines + tail
 
 
 def orchestrator(posts, open_comments=(), ready=(), rules=()):
