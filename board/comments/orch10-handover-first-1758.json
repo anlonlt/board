@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T17:58:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "For the next orchestrator, first: check that `cleanup/r26-shared-files` and `cleanup/orch-state-1756` are on main (`git branch -r --merged origin/main`); land each that is not, bare, with run_in_background. Until the state branch lands, .board/memory/state/orchestrator.md on main still lists this morning's one-off steps: they are all done, do not redo them."
+}
