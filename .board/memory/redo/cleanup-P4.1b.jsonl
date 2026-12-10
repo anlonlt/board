@@ -1,0 +1,1 @@
+{"at": "2026-12-09T20:00:00Z", "detail": "kit.py find searched ~/.gemini/antigravity/brain only, not Antigravity CLI's ~/.gemini/antigravity-cli/brain (a10ab73c5)", "fault": "its own", "kind": "intent", "minutes": null, "redone": "verify", "refusals": 1, "step": "cleanup-P4.1b", "tokens": null, "why": ""}

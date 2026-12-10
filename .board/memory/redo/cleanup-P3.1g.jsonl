@@ -1,0 +1,1 @@
+{"at": "2026-12-09T20:00:00Z", "detail": "Guides.test_I6 patched board_git._platform while guide('done') reads platform.detect: green on Claude Code, red on agy (a10ab73c5)", "fault": "its own", "kind": "breaks", "minutes": null, "redone": "verify", "refusals": 1, "step": "cleanup-P3.1g", "tokens": null, "why": ""}

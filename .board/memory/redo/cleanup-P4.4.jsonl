@@ -1,0 +1,1 @@
+{"at": "2026-12-09T20:00:00Z", "detail": "kitcore/landing.py grew to 940 lines past B8's 900 (the cap is retired since, R18: never measured; 77404f4fd)", "fault": "its own", "kind": "check", "minutes": null, "redone": "verify", "refusals": 1, "step": "cleanup-P4.4", "tokens": null, "why": ""}
