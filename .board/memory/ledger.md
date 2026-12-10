@@ -557,3 +557,19 @@ theme: parallel work, queue
 quote: Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T15:46:56Z
+
+## D14 (decision, active): The carte says where a change goes before any code is read: each module's line names the platform-matrix rows it reads, so a behaviour that differs by runtime is found as a matrix row (kitcore/platform.py), never by grepping after the fact
+scope: project
+enforced_by: code:kit/kitcore/blueprint.py#def format_line
+theme: carte, platform matrix, where code goes
+quote: And would you have known to edit the matrix without me telling you ? Isn't carte supposed to help you know that ?
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T16:00:04Z
+
+## D15 (decision, active): The orchestrator never works in the foreground: every fix, run or land goes to a background session or agent, so the owner's message is answered at once; a message waiting in its queue is a failure
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def long_call_refusal
+theme: orchestrator, background, responsiveness
+quote: You're still not backgrounding stuff. If you're got a message queue like you do right now, is a failure
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T16:02:27Z

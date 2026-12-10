@@ -45,5 +45,16 @@ class CloudStart(unittest.TestCase):
         self.assertTrue(why)
 
 
+class CarteNamesTheMatrix(unittest.TestCase):
+    """D14: the carte says which platform-matrix rows a module reads, so a runtime's behaviour is found as a row."""
+
+    def test_launch_line_names_its_rows(self):
+        from kitcore import blueprint as B
+        rows = {r["path"]: r for r in B.module_index()}
+        self.assertIn("launcher", rows["kit/kitcore/launch.py"]["matrix"])
+        self.assertIn("cloud_start", rows["kit/kitcore/launch.py"]["matrix"])
+        self.assertEqual(rows["kit/kitcore/blueprint.py"]["matrix"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

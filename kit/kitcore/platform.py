@@ -1,4 +1,4 @@
-"""kitcore.platform: capabilities-first runtime & host detection (Decision D1 / P1.2).
+"""kitcore.platform: the platform matrix: a behaviour that differs by runtime is one row of ROW_FROM_CAPS here (from a capability), never an if in its caller; capabilities-first detection (D1 / P1.2).
 
 A platform is a named row of capability values. Code asks `has("board_io", "artifact_mcp")`
 or `caps()`, never `platform == "web"`. Environment sniffing lives ONLY here.
