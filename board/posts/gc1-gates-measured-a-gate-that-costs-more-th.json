@@ -394,17 +394,12 @@
    "n": 10,
    "status": "done",
    "title": "D17 (the owner, 2026-12-10: a kit shouldn't block something I ask explicitly): the guard lets a guarded command through "
-  },
-  {
-   "n": 11,
-   "status": "open",
-   "title": "Redone 2 times for one cause, its own: real project (95 min, 45443611 tokens): make it impossible here (a check before t"
   }
  ],
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T22:22:06Z",
+ "updated_at": "2026-12-10T22:52:35Z",
  "verdict": "Gates are measured from real land records (the clean-exit refusal caught nothing and is deleted), lands claim first and re-merge without a cap, fixes are claimed atomically, and find answers from an index.",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
