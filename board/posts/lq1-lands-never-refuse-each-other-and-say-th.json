@@ -2,6 +2,20 @@
  "after": [
   "TR"
  ],
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "kit/hooks/guard_rules.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/landing.py",
+  "kit/kitcore/launch.py",
+  "kit/kitcore/suite_lines.py",
+  "scripts/run_all_tests.py",
+  "tests/test_l1_land_only.py",
+  "tests/test_landing_features.py",
+  "tests/test_lq1_lands_queue.py",
+  "tests/test_p31g_long_calls.py",
+  "tests/test_t2_no_waste.py"
+ ],
  "audit": {
   "at": "2026-12-10T11:41:52Z",
   "changes": [
@@ -48,8 +62,19 @@
    "runs: tests/test_cl85_red_on_main.py, tests/test_run_all_tests.py, tests/test_cl54_prompt_from_post.py, tests/test_l1_land_only.py"
   ]
  },
- "body": "Survey: landing.py gate, runner lines, launch's trunk push, the --since selection",
+ "bars": [
+  "2 of 2 lands started together land, the second waiting for the first (test_I1); 3 of 3 in the stress, and a killed holder frees the lock",
+  "1 land whose trunk moved during its gate lands on its second pass, which reruns the suites since its own first merge only (test_I2); a trunk that moves on both passes stops after 2 gates, never a loop",
+  "the runner's line \"fails on ff579d96f too (rerun alone there 2 times): red on main\" is land's cause, read from the runner's real output (test_I3)",
+  "BG2's docs line: 20 suites picked before, 8 now, every one a traced reader of CLEANUP-PLAN.md (same tree and memo; before: 12 \"failed last time\" in other runs of this clone, 1 only naming the file)",
+  "launch on main: local main's commit is the same before and after; the prompt is on the step's branch (test_I4)",
+  "every test run prints its live log's path first and writes the whole run there as it runs; `| head` closing early stops neither (test_I3 live log; the owner, 2026-12-10, after 4 hidden outputs)",
+  "0 false \"[FAIL] left in /tmp\" when another run or land is going beside it (LQ1's own run failed on k2's folder)"
+ ],
+ "body": "Lands now wait in line instead of refusing each other, and when the trunk moves during a land's tests, the land merges again and reruns only what the new commits reach instead of telling you to land again. When the tests stop a land, it now quotes the test runner's own verdict, so a suite red on main is named as red on main.\n\n### What changed\n- `kit/kitcore/suite_lines.py` (new): the runner's verdict lines, written by `scripts/run_all_tests.py` and read by land with one parser.\n- `kit/kitcore/landing.py`: `land` and `land --branch` take the clone's lock (flock in git's common folder) and wait for a running land; a push refused because the trunk moved merges the new trunk and reruns the suites with `--since <its first merge>`, at most once; the gate reads `suite_lines.parse`.\n- `scripts/run_all_tests.py`: prints through `suite_lines`; a `--since` run prints `[WHY] <suite>: <reason>` first; a suite that failed last time but rests on files the change does not touch is not rerun; a document named in a suite's text is a mention, not a dependency.\n- `kit/kitcore/launch.py`: `prompt_off_trunk` moves launch's prompt commit off local main once the step's branch holds it; create_session pushes it to the step's branch, never to main; a failed `claude --bg` start removes the worktree and branch it made.\n\n### Also in this step (the owner, in chat)\n- D8 in the ledger: prebake, never refuse for a retry (BG2's words were only a plan row: CA8 folded § 0.1, not the rows' quotes).\n- `scripts/run_all_tests.py`: a live log per run under .kit/run/test-runs/; another run's kit-tests-* or a land's kit-land-* folder is not this run's leftover; a document counts for a suite with no record only when a line of it opens or reads it.\n- Findings for TS1 and CL85's intents: the fresh worktree and the record left by other branches were cases their intent stage should have listed. No kit version is stamped in failure logs (only usage.py has the kit commit): a step worth planning.\n\n### Why BG2 ran 20 suites for one docs line\nMeasured with `run_all_tests.py --list --since` on 88e5d9026's docs line, with this clone's memo: before, 20 = 12 \"failed last time\" (failures other branches' runs left in this clone's memo), 1 \"names CLEANUP-PLAN.md\" (a mention), 7 \"touches docs/CLEANUP-PLAN.md\". After (the new runner committed under the same docs line): 8, all \"touches docs/CLEANUP-PLAN.md\" (their traced reads: the ledger checks, carte and resume read the plan).",
  "branch": "lq1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_lq1_lands_queue -v",
  "column": "info",
  "created_at": "2026-12-10T11:34:01Z",
  "first_resume": {
@@ -58,7 +83,72 @@
   "bytes": 2718
  },
  "from": "orchestrator",
+ "handoff": "LD's CA5 row is done here (launch's prompt commit on the step's branch; a failed start removes what it made). `kitcore.suite_lines` is the one reader and writer of the runner's verdict lines: a new line shape goes there. The land lock is `<git common dir>/kit-land.lock`.",
  "heartbeat": "2026-12-10T12:15:41Z",
+ "intent": {
+  "at": "2026-12-10T12:17:42Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two lands at once in one clone both land; the second waits, said in one line"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the trunk moved during the gate: land merges again and reruns only the suites the new commits reach, then pushes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "land reads the runner's verdict as printed: red on main, failed, too long, not checked, files left behind, a cut run"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "launch from main leaves main as it was; the step's branch holds the prompt; a failed start leaves no worktree or branch"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "BG2's real runner line from its refused land (the chat, 2026-12-10) is read as red on main, and a docs-only change runs only the suites that read the file"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "the second pass covers them: a trunk moved by another clone's land is merged again once",
+    "outside": true,
+    "text": "lands from two different clones (two computers) are not queued by a lock in one clone"
+   }
+  ],
+  "found": [
+   "BG2's 20 suites: 12 were \"failed last time\", failures recorded in this clone's memo by other branches' runs, unrelated to its docs line; that, not the docs mention, was most of the 612 s",
+   "the runner can exit non-zero with no SUMMARY (BG2's tail ends at the red line); land now says \"stopped before its SUMMARY\" and still reads every per-suite verdict printed before",
+   "the runner also fails a run for files left in the temp folder with no suite named; land said \"did not run\" for that too; now it names it",
+   "a part's `step complete` lands from its own worktree: the lock lives in git's common folder, shared by every worktree of the clone, not in one worktree's .kit/run"
+  ],
+  "goal": "\"didn't you fix that lands with a queue? Did you put it in instead of just telling me?\"; \"shouldn't priority be on what stops anything from merging or causes loops first ?\"",
+  "real": "the BG2 runner line verbatim (test_I3), and the selection measured on this repo at 88e5d9026",
+  "rules": [
+   "AGENTS.md: R22/D7: only named or the runner's own selection, never a full run",
+   "AGENTS.md: R24: code in kit/kitcore, `install.py . --update` keeps .kit equal",
+   "AGENTS.md: R26: kit code is the baton: this step holds it (the prompt: \"First after TR: the owner put merge blockers first\")",
+   "AGENTS.md: R28: the old line regexes in landing.py are deleted, replaced by kitcore/suite_lines.py",
+   "AGENTS.md: R30: the trunk moves only through land: launch's prompt commit no longer sits on local main"
+  ],
+  "updated_at": "2026-12-10T12:17:42Z"
+ },
  "kind": "bug",
  "launched_at": "2026-12-10T11:34:49Z",
  "launched_out_of_order": {
@@ -72,6 +162,11 @@
   ],
   "why": "it takes CA5 from LD and goes first, by the owner's priority on merge blockers; K2 touches no landing code"
  },
+ "not_checked": [
+  "the BG2 runner's exit 1 with no SUMMARY was not reproduced: its cause is unknown; land now names a cut run instead of \"did not run\"",
+  "a machine with no flock (Windows): lands are not queued there, said in one line",
+  "launch's agy and create_session paths: covered by code reading, the test runs the cli path"
+ ],
  "orchestrator": "b3be2d5e-e936-4d86-abbb-12d220b3f7dd",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -121,7 +216,8 @@
  "task": "Lands never refuse each other, and a land says its real cause (the owner, 2026-12-10, in the orchestrator's chat: \"didn't you fix that lands with a queue? Did you put it in instead of just telling me?\"; earlier: \"shouldn't priority be on what stops anything from merging or causes loops first ?\").\n\nSeen 2026-12-10 on penguin (cli): cleanup/BG2-prebake (one row in docs/CLEANUP-PLAN.md) was refused 4 times before it landed at 88e5d9026:\n- twice \"origin/main moved while it merged (nothing pushed): land again\": another land, and the orchestrator's own `launch` (its prompt commit ff579d96f pushed to main), moved the trunk during the 10-min gate;\n- once \"the suites its changes touch did not run on the merged tree (exit 1)\", while the runner had printed \"tests/test_cl30_kit_scripts.py fails on ff579d96f too (rerun alone there 2 times): red on main, not this change's; the run goes on\": `landing.py` (~line 440) reads only \"  RED ON MAIN <suite>\" and \"  FAIL <suite>\", so it missed the runner's own verdict and printed the wrong cause;\n- its gate took 612 s for 20 suites (102 unchanged) for one docs line.\nThe orchestrator then chained lands by hand with shell wait loops: that is this step's job.\n\n1. One land at a time per clone: a second `land` waits for the running one (a lock under .kit/run/, said in one line), never starts a gate that will be refused.\n2. Main moved during the gate: land merges the new trunk again and reruns only the suites the new commits reach, then pushes; it says \"land again\" only when that second pass fails.\n3. Land reads the runner's verdict as the runner prints it (red on main, flaky, owed): one parser shared with the runner, tested on the runner's real output lines.\n4. `launch` never pushes to the trunk (CA5: its prompt goes on the step's branch); take CA5 from LD into this step.\n5. Why 20 suites for a docs line: list what selected each (a suite that names CLEANUP-PLAN.md is a mention, not a dependency); a docs-only change runs only the suites that read that file.\nTests: two lands at once both land; a land whose trunk moved lands on the second pass; land prints the runner's red-on-main line as its cause.\nKit code (kit/kitcore/landing.py, scripts/run_all_tests.py): the baton (R26). First after TR: the owner put merge blockers first.\n",
  "title": "Lands never refuse each other and say their real cause",
  "train": "landing",
- "updated_at": "2026-12-10T12:15:42Z",
+ "updated_at": "2026-12-10T12:17:43Z",
+ "verdict": "Two lands at once both land, a moved trunk lands on a second pass, the runner's red-on-main line is the land's cause, launch keeps its prompt off main, and BG2's docs line runs 8 suites, not 20.",
  "work_branch": "main",
  "working_by": "owner"
 }
