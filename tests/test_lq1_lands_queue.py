@@ -100,8 +100,14 @@ class TwoLandsAtOnce(Lands):
         before = set(os.listdir(tempfile.gettempdir()))
         dead = self.land("c4")
         time.sleep(1.5)
-        os.killpg(dead.pid, 9)                                      # the land and its gate, as a crash leaves them
+        os.killpg(dead.pid, 9)                                      # the land, as a crash leaves it
         dead.communicate()
+        gate = os.path.join(self.t, "gate.sh")                     # its gate runs in a process group of its own
+        for pid in subprocess.run(["pgrep", "-f", gate], capture_output=True, text=True).stdout.split():
+            try:
+                os.killpg(os.getpgid(int(pid)), 9)
+            except OSError:
+                pass
         for n in set(os.listdir(tempfile.gettempdir())) - before:  # its throwaway tree, which a crash cannot remove
             if n.startswith("kit-land-"):
                 __import__("shutil").rmtree(os.path.join(tempfile.gettempdir(), n), True)
