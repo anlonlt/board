@@ -1,6 +1,6 @@
 """A train is one goal (the owner, 2026-11-26: "isn't the train kind of long?" - `cli` held 46 steps of a dozen goals).
 `kit.py trains new <id> --goal` writes its record (`_train-<id>`); `trains close` stops new steps on it; `step new`
-refuses a closed train, a train with no record and no step yet, and a train at TRAIN_MAX_STEPS; the orchestrator's
+refuses a closed train, and a train with no record and no step yet (never a step count); the orchestrator's
 resume names trains past their size or age and steps "in progress" nobody touched for a day.
 
 Run via: python3 -m unittest tests.test_trains -v
@@ -62,11 +62,13 @@ class Trains(unittest.TestCase):
             self.assertEqual(r["open_steps_kept"], ["CL9"]); self.assertEqual(b.posts["cli-open"]["train"], "cli")
             self.assertIn("is closed (its goal is met)", kit._step_new.step_new("cli", "CL50", "x", task="t")["error"])
 
-    def test_a_full_train_is_refused_unless_kept_with_a_reason(self):
-        with Board(steps("cli", kit._steps.TRAIN_MAX_STEPS)) as b:
-            self.assertTrue(kit._step_new.step_new("cli", "CL50", "x", task="t").get("train_full"))
-            r = kit._step_new.step_new("cli", "CL50", "x", task="t", keep_train="the last piece of this goal")
-            self.assertNotIn("error", r); self.assertEqual(b.posts[r["post"]]["kept_on_train"], "the last piece of this goal")
+    def test_an_open_train_takes_a_step_whatever_its_count(self):
+        # limit audit (2026-12-10): the 12-step cap matched agy's update_steps list, not a measure of trains (the owner:
+        # "a sliding window, not a cap"); a train ends when its goal is met (trains close, LR1's autoclose), not at a count
+        with Board(steps("cli", 40)) as b:
+            r = kit._step_new.step_new("cli", "CL50", "x", task="t")
+            self.assertNotIn("error", r); self.assertIn(r["post"], b.posts)
+        self.assertFalse(hasattr(kit._steps, "TRAIN_MAX_STEPS"))
 
     def test_an_unreadable_board_is_an_error_not_an_empty_one(self):
         kit._config_sync.BOARD_ERRORS.append("the board server refused or failed: HTTP Error 401")
@@ -83,7 +85,7 @@ class OrchestratorSees(unittest.TestCase):
         posts.update(steps("demo", 3))
         posts["demo-now"] = {"part": "D9", "train": "demo", "status": "in progress", "updated_at": "2026-11-26T11:00:00Z"}
         out = "\n".join(kit._steps.train_lines(posts, now=NOW))
-        self.assertIn("train `cli`: 15 steps (at most 12)", out); self.assertNotIn("train `demo`", out)
+        self.assertIn("train `cli`: open 6.5 days (at most 4); 1 open", out); self.assertNotIn("15 steps", out); self.assertNotIn("train `demo`", out)
         self.assertIn("`cli-live` (CL8)", out); self.assertNotIn("demo-now", out)
 
     def test_a_closed_train_is_not_named_again(self):

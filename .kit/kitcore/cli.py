@@ -3,6 +3,13 @@ kit.py made a real module; main() and its dispatch are kitcore/cli_main.py, piec
 import argparse
 
 
+
+class _Words(argparse.Action):
+    """The words given to a text option, joined with spaces."""
+
+    def __call__(self, parser, ns, values, option_string=None):
+        setattr(ns, self.dest, " ".join(values))
+
 def kit_parser(roles, integrated_states, welcome_runtimes):
     """kit.py's argparse: every command and its arguments (P3.4: out of main(), which parses and dispatches). The three
     choices lists are kit.py's ROLES, INTEGRATED_STATES and WELCOME_RUNTIMES, handed in by main()."""
@@ -48,9 +55,12 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--refines", default="", help="the principle or field this one hardens; observe/decide: the live rule or decision this correction rewrites (EM5)")
     s.add_argument("--topic", default="", help="observe/decide: the topic of a rule (one live rule per topic, EM5; default: its theme)")
     s.add_argument("target", nargs="?", default=None, help="id for confirm/propose or summary for observe/decide")
-    s.add_argument("--summary", default=""); s.add_argument("--quote", default=""); s.add_argument("--source", default="")
-    s.add_argument("--scope", default=None, help="all|project|role:<r>|train:<t>|files:<glob> (observe: project; propose: the rows' own)"); s.add_argument("--theme", default=""); s.add_argument("--kind", default="observation")
-    s.add_argument("--enforced-by", dest="enforced_by", default="", help="test:|hook:|code:|refusal: (none: the entry is open, EM1)"); s.add_argument("--because", default=""); s.add_argument("--rejected", default="")
+    # LQ1 (D8): a text option takes every word up to the next option, so `--theme land first` is not a usage error that
+    # writes no entry (2026-12-10: two of the owner's rules were lost that way)
+    w = dict(nargs="+", action=_Words, default="")
+    s.add_argument("--summary", **w); s.add_argument("--quote", **w); s.add_argument("--source", **w)
+    s.add_argument("--scope", default=None, help="all|project|role:<r>|train:<t>|files:<glob> (observe: project; propose: the rows' own)"); s.add_argument("--theme", **w); s.add_argument("--kind", default="observation")
+    s.add_argument("--enforced-by", dest="enforced_by", default="", help="test:|hook:|code:|refusal: (none: the entry is open, EM1)"); s.add_argument("--because", **w); s.add_argument("--rejected", **w)
     s.add_argument("--check", dest="design_check", default="", help="design: the check (test:<file>[::Class.test], hook:, refusal:<file>#<text>) on main or the step's branch")
     s.add_argument("--breaks", dest="design_breaks", default="", help="design: a command that breaks what the check guards; the check must then fail")
     s.add_argument("--replaces", default=""); s.add_argument("--subsumes", default="", help="comma-separated observation/rule ids")
@@ -90,6 +100,9 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--verified-by", default="", help="L1, rule 6: the verdict's link when the branch changes what behaves "
                    "differently by runtime")
     s.add_argument("--title", default="", help="L1: the merge commit's title after `Land <branch>: `")
+    s.add_argument("--post", dest="job", default="", help="T1: with --branch, the post this work is: marked landed once on the trunk")
+    s.add_argument("--suites", nargs="+", default=[], help="LQ1 (D10): with --branch, the words of the suites the change touches: "
+                   "those run on the merged tree instead of the runner's selection, named in the merge commit")
     s = sp.add_parser("reviewed", aliases=["inspected"], help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")

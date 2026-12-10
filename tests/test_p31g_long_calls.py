@@ -81,7 +81,7 @@ class Refusal(unittest.TestCase):
         self.assertTrue(why, "a foreground kit.py land must be refused")
         self.assertIn("kit.py land", why)
         self.assertIn("run_in_background: true", why)
-        self.assertIn("--bg", why, "land and done name P3.1b's --bg form")
+        self.assertNotIn("--bg", why, "never the detached --bg form: its output reached no chat (2026-12-10, O3)")
         self.assertIn("notification", why)
 
     def test_stress_I1_land_hidden_behind_cd_env_and_a_pipe_is_still_refused(self):

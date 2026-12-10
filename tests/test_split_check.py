@@ -1,6 +1,6 @@
 """The split check (the owner, 2026-11-26: "isn't an orchestrator supposed to dynamically create posts that allow
-concurrent sessions?"): CL44 grew to 12+ unrelated items in one part. `step new` refuses a step of many pieces or of
-separate groups of files, names the groups, and takes --keep-whole "<why>" (recorded); the orchestrator's resume lists
+concurrent sessions?"): CL44 grew to 12+ unrelated items in one part. `step new` refuses a step of
+separate groups of files (never a piece count: limit audit, 2026-12-10), names the groups, and takes --keep-whole "<why>" (recorded); the orchestrator's resume lists
 open steps that are several steps.
 
 Run via: python3 -m unittest tests.test_split_check -v
@@ -41,9 +41,12 @@ class SplitCheck(unittest.TestCase):
     def test_a_focused_step_passes(self):
         self.assertEqual(kit._steps.split_check(kit._guide.task_pieces(SMALL)), "")
 
-    def test_too_many_pieces_in_one_file_is_flagged(self):
-        many = "\n".join("%d. `kit/hook.py`: fix %d." % (i, i) for i in range(1, 9))
-        self.assertIn("8 pieces", kit._steps.split_check(kit._guide.task_pieces(many)))
+    def test_many_pieces_in_one_group_of_files_pass(self):
+        # limit audit (2026-12-10): the 6-piece cap was the board's p90, not a measure: the 7 steps that held 7 to 19
+        # pieces all ended complete or merged. What CL44 showed is unrelated groups of files, and that is what splits.
+        many = "\n".join("%d. `kit/hook.py`: fix %d." % (i, i) for i in range(1, 13))
+        self.assertEqual(kit._steps.split_check(kit._guide.task_pieces(many)), "")
+        self.assertFalse(hasattr(kit._steps, "SPLIT_MAX_PIECES"))
 
     def test_a_hub_file_alone_does_not_join_everything(self):
         ps = [{"n": i, "title": "t%d" % i, "files": ["scripts/kit.py", f]} for i, f in

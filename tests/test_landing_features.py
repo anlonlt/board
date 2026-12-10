@@ -71,7 +71,9 @@ class BG1Background(unittest.TestCase):
         with mock.patch.dict(os.environ, {"KIT_BG_RESULT": path}):
             self.lc.bg_record("done", "s1", 1, "NOT DONE: s1\nreport: verdict missing")
         self.assertEqual(json.load(open(path))["rc"], 1)
-        self.assertIn("FAILED (rc 1)", self.lc.bg_lines(self.t)[-1])
+        failed = self.lc.bg_lines(self.t)
+        self.assertTrue(any("FAILED (rc 1)" in x for x in failed), failed)
+        self.assertIn("    NOT DONE: s1", failed, "a failure is said whole, not its last line (O3)")
         self.assertIsNone(self.lc.bg_record("done", "s1", 0, ""))   # not a background run: nothing written
 
     def test_bg1_land_bg_starts_the_detached_run_and_lands_nothing_here(self):

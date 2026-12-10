@@ -140,6 +140,33 @@ def on_prompt(root, st):
                 + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
+def seed_hint(root, st, pid, read=None):
+    """W3/LQ1: a part whose task list holds nothing yet is given its post's open pieces at its first prompt, once, so its
+    list starts from the post (LQ1's list was empty after a restart, and its post missed what it did). No hook can create
+    a task, so the pieces come back as the TaskCreate calls to make. None when there is nothing to say."""
+    if st.get("seeded") or st.get("tasks"):
+        return None
+    st["seeded"] = True
+    if read is None:
+        def read():
+            cli = os.path.join(root, ".kit", "board_cli.py")
+            r = subprocess.run([sys.executable, "-I", cli, "get", "posts", pid], capture_output=True, text=True, timeout=10, cwd=root)
+            d = json.loads(r.stdout or "{}")
+            return d.get("data", d)
+    try:
+        post = read() or {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    rows = [x for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")
+            and x.get("status") not in ("done", "dropped")]
+    if not rows:
+        return None
+    return ("Your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
+            "its title as the subject (a planned one stays pending): each then reaches the post as you work." % (
+                pid, len(rows), "; ".join("%s (%s)" % (x["title"][:80], x.get("status") or "open") for x in rows[:12])
+                + (" and %d more" % (len(rows) - 12) if len(rows) > 12 else "")))
+
+
 def on_update(root, st, ti):
     pid = st["tasks"].get(str(ti.get("taskId") or ""))
     if not pid:
@@ -282,6 +309,17 @@ def part_post(data, st):
         return step
     if role not in ("", "part", "orchestrator"):
         return ""
+    if role != "orchestrator":
+        # LQ1: the worktree's recorded step (CL50) holds across a restarted session and a branch switch, where the first
+        # prompt and the branch no longer name the post (LQ1's tasks stopped reaching its post after its restart)
+        la = _landing(project_dir(data))
+        try:
+            rec = la.recorded_step(project_dir(data)) if la is not None and hasattr(la, "recorded_step") else ""
+        except Exception:
+            rec = ""
+        if rec:
+            st["part_post"] = rec
+            return rec
     if st.get("part_post") is None or (not st["part_post"] and role == "part"):
         first = _first_prompt(data)
         m = None
@@ -470,6 +508,8 @@ def main():
         piece = part_post(data, st)
         msg = st.pop("step_note", None)                      # CL50: KIT_POST names another step: said once
         if piece:
+            if event == "UserPromptSubmit" and not is_agy:
+                msg = seed_hint(project_dir(data), st, piece) or msg
             if name == "update_steps":
                 args = tc.get("args") if isinstance(tc.get("args"), dict) else (data.get("tool_input") or {})
                 on_agy_steps(project_dir(data), st, args, piece)

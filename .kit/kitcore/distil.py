@@ -15,6 +15,8 @@ import time
 from kitcore import memory as _memory
 from kitcore import state as _state
 
+# measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched again;
+# the same count as ledger.distil_candidates(min_cluster=3), which this passes on
 MIN_CLUSTER = 3
 PARTS_A_DAY = 1
 REPAIRS = "repairs"
