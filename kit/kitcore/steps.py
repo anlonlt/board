@@ -493,13 +493,20 @@ def trains_close(train, why="", db_path=None):
     posts = _all_posts(db_path)
     if not posts and _config_sync.BOARD_ERRORS:
         return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
+    # CA2 (R8, command audit 2026-12-10 § 2): a close is the fact "its goal is met": never without its reason, never
+    # with a step still open on it
+    if not str(why or "").strip():
+        return {"error": "train %s: say why it closes: `kit.py trains close %s --why \"...\"`" % (t, t)}
+    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if (not _state.is_closed(q))]
+    if still:
+        return {"error": "train %s has %d open step(s): %s; finish or drop each first (`kit.py step drop`)" % (
+            t, len(still), ", ".join(still[:8]))}
     rec = dict(train_record(posts, t) or {"title": "Train %s" % t, "kind": "train", "train": t, "goal": "",
                                           "column": "info", "created_at": _now_z()})
-    rec.update({"status": "closed", "why_closed": str(why or ""), "closed_at": _now_z()})
+    rec.update({"status": "closed", "why_closed": str(why).strip(), "closed_at": _now_z()})
     if not _board_write("set", "posts", "_train-" + t, rec):
         return {"error": "the board did not take the close of train %s" % t}
-    still = [q.get("part") or pid for pid, q in train_steps(posts, t) if (not _state.is_closed(q))]
-    return {"train": t, "ok": True, "closed": True, "open_steps_kept": still}
+    return {"train": t, "ok": True, "closed": True, "why": str(why).strip()}
 
 
 def train_check(posts, train):
