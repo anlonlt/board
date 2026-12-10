@@ -276,7 +276,7 @@ def commit_verdict(data, root):
     dirty = hook_written(root, data, dirty)
     gate = running_tests(root) if dirty else ""
     if gate:                                         # T2: a commit waits for the run's SUMMARY (commit only on green)
-        note = ("Uncommitted, and a test run is going (%s): commit by name when its SUMMARY is green." % gate
+        note = ("Uncommitted, and a test run is going (%s): commit by name when its SUMMARY is green; use the wait (R34): look into what is open meanwhile." % gate
                 + ("\n" + note if note else "")).strip()
         dirty = ""
     if dirty:

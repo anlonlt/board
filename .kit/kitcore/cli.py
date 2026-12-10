@@ -183,6 +183,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("action", choices=["post", "read", "where"]); s.add_argument("args", nargs="*")
     s.add_argument("--again", action="store_true", help="post: after REFUSED TWICE, re-read once more")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
+    s = sp.add_parser("kit-update", help="kit/up's first step: the kit source fast-forwarded on its trunk and installed here; "
+                      "one line, never a block (exit 10: installed)")
     s = sp.add_parser("reconcile", help="the board here vs its git copy: the newer copy of each post and comment wins")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None); s.add_argument("--branch", default=None)
     s.add_argument("--db", default=None); s.add_argument("--no-push", action="store_true")
