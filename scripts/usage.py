@@ -1289,6 +1289,14 @@ BREACH_RULES = {
                                         "only after a change",
     "test run killed at its timeout": "a long run goes in the background, never killed at a foreground timeout",
     "same test rerun": "run only the failing test until it passes, then the suite once (WASTE suite)",
+    # LQ1 (the owner, 2026-12-10: "Were all your failures automatically logged ?"): what LQ1 did that matched none above
+    "a kill that matched its own command": "a kill by pattern names a pid or a file, never text its own command line holds "
+                                           "(LQ1 killed its own land twice with exit 144)",
+    "a test run's output hidden by a pipe": "a long run goes in the background with its live log, never piped into "
+                                            "tail, grep or head in the foreground (the owner: four hidden outputs)",
+    "his rule not recorded": "D9-D11: a rule he states goes into the ledger in the same turn, with the check that holds it",
+    "said, not done": "D8/D9: a turn that says it will fix or run something runs it; saying it and ending is a failure "
+                      "(the owner, 2026-12-10: \"Why do you say that then not run anything ? That in itself is a failure\")",
 }
 _SUITE_SEG = re.compile(r"^\s*(?:nohup\s+|timeout\s+\S+\s+|\w+=\S*\s+)*python3?\s+(?:-\w+\s+)*\S*run_all_tests\.py\b"
                         r"(?!.*--(?:list|help)\b)")
@@ -1370,6 +1378,87 @@ def breaches(path):
             if same[key] >= SAME_TEST_RUNS and (key, id(same)) not in told:
                 told.add((key, id(same)))
                 hit("same test rerun", n, at, cmd)
+    out += _turn_breaches(path)
+    return out
+
+
+_SELF_KILL = re.compile(r"\b(?:pkill\s+(?:-\S+\s+)*-f|xargs\s+(?:-\S+\s+)*kill)\b")
+_PIPED = re.compile(r"\|\s*(?:tail|grep|head)\b")
+_RULE = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule)\b", re.I)
+_PROMISE = re.compile(r"(?:\bI'll\b|\bI will\b|\bFixing (?:it|them|that|all|both|the)\b.{0,40}\bnow\b|\bnow\.\s*$|\bnext\b[^.]{0,60}\.\s*$)", re.I)
+_NOT_HIS = ("<task-notification", "[SYSTEM NOTIFICATION", "<cross-session", "Board comment from the owner", "Your prompt is ",
+            "Another Claude session sent", "[Request interrupted")
+
+
+def _turn_breaches(path):
+    """LQ1: the breaches seen across a turn: his rule with no `ledger decide` after it; a last word that promises work with
+    no tool call after it; a kill that matched its own command; a test run piped in the foreground."""
+    out, turn = [], None
+
+    def close(t):
+        if not t:
+            return
+        if t["rule"] and not t["ledger"]:
+            out.append({"kind": "his rule not recorded", "rule": BREACH_RULES["his rule not recorded"], "at": t["at"],
+                        "line": t["n"], "evidence": t["prompt"][:200]})
+        if t["last_text"] and _PROMISE.search(t["last_text"]) and not t["after"]:
+            out.append({"kind": "said, not done", "rule": BREACH_RULES["said, not done"], "at": t["at"], "line": t["text_n"],
+                        "evidence": re.sub(r"\s+", " ", t["last_text"])[-200:]})
+
+    res = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = [ln for ln in fh]
+    except OSError:
+        return []
+    events = []
+    for n, line in enumerate(lines):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        c = (e.get("message") or {}).get("content")
+        at = str(e.get("timestamp") or "")
+        if e.get("type") == "user" and isinstance(c, str):
+            events.append(("prompt", n, at, c))
+            continue
+        for b in c if isinstance(c, list) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_result":
+                res[b.get("tool_use_id")] = _text(b.get("content"))
+            elif b.get("type") == "text" and e.get("type") == "user":
+                events.append(("prompt", n, at, b.get("text") or ""))
+            elif b.get("type") == "text":
+                events.append(("text", n, at, b.get("text") or ""))
+            elif b.get("type") == "tool_use":
+                events.append(("tool", n, at, (b.get("name"), b.get("input") or {}, b.get("id"))))
+    for kind, n, at, x in events:
+        if kind == "prompt":
+            if any(str(x).lstrip().startswith(s) for s in _NOT_HIS):
+                continue
+            close(turn)
+            turn = {"n": n, "at": at, "prompt": re.sub(r"\s+", " ", str(x)).strip(), "rule": bool(_RULE.search(str(x))) and len(str(x)) >= 20,
+                    "ledger": False, "last_text": "", "text_n": n, "after": False}
+        elif kind == "text" and turn:
+            turn["last_text"], turn["text_n"], turn["after"] = x, n, False
+        elif kind == "tool":
+            name, inp, tid = x
+            cmd = str(inp.get("command") or "") if name == "Bash" else ""
+            if turn:
+                turn["after"] = True
+                if "ledger decide" in cmd or "ledger observe" in cmd:
+                    turn["ledger"] = True
+            r = str(res.get(tid, ""))
+            if cmd and _SELF_KILL.search(cmd) and r.lstrip().startswith("Exit code 144"):
+                out.append({"kind": "a kill that matched its own command", "rule": BREACH_RULES["a kill that matched its own command"],
+                            "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+            if cmd and "<<" not in cmd and _suite_run(cmd) and _PIPED.search(cmd) and not inp.get("run_in_background"):
+                out.append({"kind": "a test run's output hidden by a pipe", "rule": BREACH_RULES["a test run's output hidden by a pipe"],
+                            "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+    close(turn)
     return out
 
 
