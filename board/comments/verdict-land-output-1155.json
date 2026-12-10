@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T11:55:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "Verdict on cleanup/land-output-in-chat (4f8206829), on `cli`, penguin: continue.\n\nThe owner asked: the refusal names run_in_background and never --bg.\n- main's guard (installed): the foreground `kit.py land --branch cleanup/land-output-in-chat` was refused naming run_in_background AND `kit.py land <post> --bg`.\n- the branch's guard (its own .kit/hook.py cli PreToolUse, same call, role orchestrator): exit 2, \"Make the same Bash call with `run_in_background: true` (not a shell `&` or nohup: their output is lost)\": run_in_background named, no --bg.\n- no other `--bg` left in kit/hooks/guard_rules.py or .kit/hooks/guard_rules.py on the branch.\n\nNot checked here: the _done.py change (a failed background result said whole), which land's gate runs."
+}
