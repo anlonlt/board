@@ -205,7 +205,7 @@ def keep(m, db_path=None):
     return txt or "git copy: kept", r.returncode == 0
 
 
-SUB_STATES = ("open", "doing", "done")
+SUB_STATES = ("open", "doing", "done", "planned")      # planned (D8): next, after the land; never holds it
 
 
 def task_pieces(text):
@@ -243,6 +243,11 @@ def pieces_of(p):
 
 def pieces_open(p):
     return [x for x in pieces_of(p) if _state.row_status(x) not in ("done", "dropped")]
+
+
+def pieces_holding(p):
+    """D8: the pieces that hold `done`: open ones, not one planned for after the land."""
+    return [x for x in pieces_open(p) if _state.row_status(x) != "planned"]
 
 
 _PLAIN_WORDS = set("""that this with from what when where which while each every their there them they then than your have here
@@ -534,7 +539,7 @@ def subtask_lines(p, taking_over=False, task_shown=True):
     pieces_file(str(p.get("id") or ""), p)
     pid = p.get("id") or "<post>"
     n = [_state.row_status(x) for x in rows]
-    mark = {"done": "x", "doing": "~", "dropped": "-"}
+    mark = {"done": "x", "doing": "~", "dropped": "-", "planned": ">"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
     task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
     from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
@@ -543,8 +548,8 @@ def subtask_lines(p, taking_over=False, task_shown=True):
     out += ["- [%s] %d. %s" % (mark.get(_state.row_status(x), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
-                   "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "
-                   "first that is not done." % pid)
+                   "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`; one for after "
+                   "the land: `--status planned` (shown as next, never holds the land). Go on from the first that is not done." % pid)
     return out
 
 

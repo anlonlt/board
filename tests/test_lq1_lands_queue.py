@@ -403,6 +403,22 @@ class LandNamedSuites(unittest.TestCase):
         self.assertIn("--since", argv)
 
 
+class PlannedPieces(unittest.TestCase):
+    """D8: next items stay on the post as planned pieces; they never hold done or the land."""
+
+    def test_I1_a_planned_piece_does_not_hold_done(self):
+        from kitcore import guide
+        p = {"subtasks": [{"title": "a", "status": "done"}, {"title": "next thing", "status": "planned"}]}
+        self.assertEqual(guide.pieces_holding(p), [])
+        self.assertEqual([x["title"] for x in guide.pieces_open(p)], ["next thing"])   # still listed as next
+        self.assertIn("planned", guide.SUB_STATES)
+
+    def test_stress_I1_open_and_doing_pieces_still_hold_it(self):
+        from kitcore import guide
+        p = {"subtasks": [{"title": "a", "status": "open"}, {"title": "b", "status": "doing"}, {"title": "c", "status": "planned"}]}
+        self.assertEqual([x["title"] for x in guide.pieces_holding(p)], ["a", "b"])
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
