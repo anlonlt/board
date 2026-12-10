@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T19:25:26Z",
+ "from": "orchestrator",
+ "post_id": "pl-pillars",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "Board pillars, confirmed by the owner in chat, 2026-12-10 (this job writes them to .board/memory/pillars.md and tags each train):\nCore (the moat):\n1. Your corrections stick: every correction becomes a rule with a check, breaches read from transcripts, rules distilled into principles; memory enforced, not only stored.\n2. Any agent, anywhere: runs on each runtime through its own native agent tooling (tasks, hooks, subagents, background sessions), on desktop, web and sandboxed platforms (Claude Code web, Antigravity web, LMArena); work saved through crashes, resets and usage limits and carried on in another runtime.\n3. A team that runs itself, steered from the phone: hand-overs, no recap, where we are and trains at a glance, one-tap answers that cost what yes costs.\n4. Parallel agents without collisions: claims on fixes and lands, queue only where files overlap, lands that merge themselves (core once GC1 works).\nExpected (table stakes, done well):\n5. A live control room (views, windows, phone first).\n6. Everything readable in one place (docs, deliverables, linked sources through the viewer own connectors).\n7. Share safely with people and other AIs.\n8. Every claim traceable to its source (git the one store, no server, zero dependencies, anchors, find)."
+}
