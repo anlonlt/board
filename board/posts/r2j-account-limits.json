@@ -2,6 +2,45 @@
  "after": [
   "K2"
  ],
+ "audit": {
+  "at": "2026-12-10T15:26:57Z",
+  "changes": [
+   "kit/kitcore/distil.py:21",
+   "kit/kitcore/distil.py:23",
+   "kit/kitcore/distil.py:260",
+   "kit/kitcore/distil.py:265",
+   "kit/kitcore/distil.py:271",
+   "kit/kitcore/index.py:333",
+   "scripts/archive/limits_audit.py:19",
+   "scripts/archive/limits_audit.py:23",
+   "scripts/archive/limits_audit.py:24",
+   "scripts/archive/limits_audit.py:25",
+   "scripts/archive/limits_audit.py:37",
+   "scripts/archive/limits_audit.py:39",
+   "scripts/archive/limits_audit.py:337",
+   "tests/test_boundaries.py:37"
+  ],
+  "classes": {
+   "change": 14,
+   "helper": 44,
+   "out": 81
+  },
+  "hits": 139,
+  "queries": [
+   "limits_audit",
+   "PARTS_A_DAY|distil-opened|OPENED\\b",
+   "ms1_timeouts_baseline",
+   "kit-usage",
+   "rate_limit",
+   "def push\\(|refs/heads/kit-usage|USAGE_BRANCH"
+  ],
+  "tests": [
+   "tests/test_ms1_measured_limits.py (restored; adds the live-tree check: `limits_audit.py --check` on this repo refuses nothing)",
+   "tests/test_limits_record.py: `kit.py limits record` on each V7a fixture, the write leaves the tree clean, two accounts from two clones both appear after a fetch (through `kit.py limits record` and `kit.py limits show`) [cross-entry]",
+   "tests/test_lq1_lands_queue.py, tests/test_distil_auto.py: LA2's one-open-at-a-time in distil.open_parts",
+   "tests/test_boundaries.py, tests/test_cl37_usage.py (run, not changed beyond the moved path)"
+  ]
+ },
  "body": "O1: restore MS1's limits check; then LA2, V7a probe of Claude Code CLI, V7b limits record",
  "branch": "r2j",
  "column": "info",
@@ -78,7 +117,7 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. O1: Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason)\n2. V7a: Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n3. V7b: Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n4. V7c: Account limits: one chip per account in the header bar, with its platform mark\n\n> **O1** (author Claude Code, verifier Antigravity, todo)\n> - **O1 Limits measured, never guessed** (\"is anything based on arbitrary limits ... ?\", 2026-12-09; \"something I've\n>     been asking to be done quite often\", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`\n>     and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a\n>     new numeric limit in `kit/` needs a `measured:` or `signal:` comment; the ~120 that carry one stay; only R18's narrow\n>     test is left today.\n>\n> **V7a** (author Antigravity (agy, cli, agy_web) + Claude Code (web), verifier the other one, todo)\n> Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n>\n> **V7b** (author Claude Code, verifier Antigravity, todo)\n> Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n>\n> **V7c** (author Antigravity, verifier Claude Code, todo)\n> Account limits: one chip per account in the header bar, with its platform mark\n",
  "title": "Account limits",
  "train": "platforms",
- "updated_at": "2026-12-10T15:25:36Z",
+ "updated_at": "2026-12-10T15:26:58Z",
  "work_branch": "main",
  "working_by": "owner"
 }
