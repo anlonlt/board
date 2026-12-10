@@ -167,6 +167,11 @@ first-time reader never takes them for the Board.
    is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
    change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
    run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
+   **A step reaches the trunk only through `kit.py land`** (owner, 2026-12-09), which reruns the runner's own selection
+   (the suites the change's files reach, by the runner's trace) on the merged tree: never a direct commit to the trunk,
+   never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
+   lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
+   the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
@@ -265,6 +270,7 @@ Kind: move | change
 | N1 | A runtime's question tool becomes a question post (AskUserQuestion; agy's ask) | Claude Code | Antigravity | no | todo |
 | N2 | Antigravity's plan and walkthrough files become `form` and the done report | Antigravity | Claude Code | no | todo |
 | N3 | A wakeup or a scheduled task becomes a Default post with its due time | Claude Code | Antigravity | no | todo |
+| N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2842,6 +2848,29 @@ stays the stage gate, `done` and the owner's rules.
   what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms
   the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned
   one; a cancelled one closes its post.
+
+- **N4 Claude Code's code review before a step lands, its findings on the post** (owner, 2026-12-09: "Yes").
+  - **Why, measured** (`.board/memory/redo/`, 145 rows to 2026-12-05): 27 redos were breakage (a step's own breaks, a
+    conflict with the trunk, main red), and 92 of 327 steps carry a repair word in their title. The kit's review
+    (the consultant) asks whether a part did what it claims, rerunning 1 in 5 of its checks; nothing reads the diff for
+    a bug no check covers. A bug found after landing becomes a new part (no live session holds it, D6); found before,
+    it is fixed in the step.
+  - **When:** at `kit.py step complete` of a step that is a milestone (`needs_review`) or touches a module another
+    pillar owns (`_touches_other_pillar`), beside the kit's review, never instead: `/code-review medium` on the step's
+    branch against the trunk. Not on every step (cost; F35's measure of reviews that found nothing new). Never `ultra`
+    (the owner's own command, billed).
+  - **Its findings on the post:** the `ReportFindings` list (file, line, severity, summary, failure scenario,
+    verdict) is written onto the step's post by the existing PostToolUse hook (`task_sync`'s case, no new hook): the
+    orchestrator acts on each (F33), a dropped one with `kit.py acted <finding>`. `land` refuses while an
+    `important` finding is neither fixed (a later commit on the step) nor `acted`: inside its existing checks, a case
+    of check 4, not a new check (rule 3).
+  - **agy steps:** the review runs from a Claude Code session on the step's branch (rule 6: runtime-dependent).
+  - **Tests:** a findings list becomes the post's findings; `land` refuses an open `important` one and passes once
+    it is fixed or acted; a step that is neither a milestone nor cross-pillar starts no code review.
+- **The redo log, back on (R7, 2026-12-09):** today's 5 regressions and 3 red-on-main tests are logged
+  (`.board/memory/redo/cleanup-*.jsonl`; `fault`/`kind` as written, the detail in `detail`): "another step: breaks"
+  4 times. The kit's own churn (loops, stale copies, relaunches: 67 of 145 rows to 2026-12-05) is measured again on
+  the 10 real steps of Phase 5's gate, before P5.2.
 
 #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)
 - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and
