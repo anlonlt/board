@@ -72,6 +72,13 @@ class GhPr(unittest.TestCase):
         self.assertEqual(calls[0][1], "/repos/o/r/pulls?state=all&head=o:feat")
         self.assertEqual(out[0]["head_sha"], "abc123")
 
+    def test_comment_posts_on_the_pr_and_needs_a_body(self):
+        rc, out, calls = run(["comment", "7", "--body", "verified"], [(201, {"html_url": "https://github.com/o/r/pull/7#c1"})])
+        self.assertEqual(rc, 0)
+        self.assertEqual(calls[0][:3], ("POST", "/repos/o/r/issues/7/comments", {"body": "verified"}))
+        rc, out, calls = run(["comment", "7"], [])
+        self.assertEqual((rc, calls), (1, []))
+
     def test_the_token_is_never_printed(self):
         with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "secret-xyz"}):
             self.assertEqual(gh_pr.token(), "secret-xyz")

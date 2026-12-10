@@ -9,6 +9,7 @@ computer. This is that, once:
     python3 -I scripts/gh_pr.py find  --head BRANCH [--state open|closed|all]
     python3 -I scripts/gh_pr.py show  N
     python3 -I scripts/gh_pr.py merge N [--method merge|squash|rebase] [--sha HEAD_SHA] [--title T]
+    python3 -I scripts/gh_pr.py comment N (--body TEXT | --body-file F)      # e.g. a verifier's verdict (rule 6)
 
 The repository is origin's (`git remote get-url origin`, a github.com URL), or `--repo owner/name`. The token is
 `$GITHUB_TOKEN` / `$GH_TOKEN`, else git's own credential helper (`git credential fill` for github.com), the one `git
@@ -106,6 +107,12 @@ def run(a, tok, repo):
     if a.cmd == "show":
         st, d = call("GET", "%s/%d" % (base, a.number), None, tok)
         return (0, brief(d)) if st == 200 else (1, d)
+    if a.cmd == "comment":
+        text = _body(a)
+        if not text:
+            return 1, {"message": "comment: --body or --body-file"}
+        st, d = call("POST", "/repos/%s/issues/%d/comments" % (repo, a.number), {"body": text}, tok)
+        return (0, {"number": a.number, "comment": d.get("html_url")}) if st == 201 else (1, d)
     if a.cmd == "merge":
         sha = a.sha
         if not sha:
@@ -143,6 +150,10 @@ def parser():
     f.add_argument("--state", default="all", choices=("open", "closed", "all"))
     s = sub.add_parser("show")
     s.add_argument("number", type=int)
+    c = sub.add_parser("comment")
+    c.add_argument("number", type=int)
+    c.add_argument("--body")
+    c.add_argument("--body-file")
     m = sub.add_parser("merge")
     m.add_argument("number", type=int)
     m.add_argument("--method", default="merge", choices=("merge", "squash", "rebase"))
@@ -158,7 +169,7 @@ def main(argv=None):
         print(json.dumps({"message": "no github.com origin here: pass --repo owner/name"}))
         return 1
     tok = token()
-    if not tok and a.cmd in ("open", "edit", "merge"):
+    if not tok and a.cmd in ("open", "edit", "merge", "comment"):
         print(json.dumps({"message": "no token: set GITHUB_TOKEN, or let git's credential helper hold one for github.com"}))
         return 1
     rc, out = run(a, tok, repo)
