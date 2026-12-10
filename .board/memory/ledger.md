@@ -496,16 +496,6 @@ theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
 
-## R34 (rule, active): A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before its third time; a kit command that exists is used, never redone by hand
-scope: project
-enforced_by: test:tests/test_k2_saves_loops_errors.py::HandRepeats; code:scripts/usage.py#def repeats(
-theme: work done by hand again
-quote: another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that token efficiency planning unless I explicitly asked
-source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/CLEANUP-PLAN.md N5
-design: k2-saves-loops-and-errors-said
-design_at: 2026-12-10T11:45:19Z
-created_at: 2026-12-10T12:00:00Z
-
 ## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
 scope: project
 enforced_by: test:tests/test_lq1_lands_queue.py
@@ -540,3 +530,22 @@ theme: no fixed text in tests
 source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
 because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
 created_at: 2026-12-10T12:57:04Z
+
+## D12 (decision, active): Anything that goes against the ledger is a breach, unless it follows D10 (a known problem is not run just because a rule says run); each is read from the transcript into the usage rows, never left to a session
+scope: project
+enforced_by: code:scripts/usage.py#def _turn_breaches
+theme: every ledger breach logged
+quote: Anything that goes against the rule ledger is a breach, unless it follows the know problem rule
+source: the owner in LQ1's chat, 2026-12-10
+because: the usage row knew 3 breach kinds; LQ1 broke a dozen entries none matched
+created_at: 2026-12-10T15:03:24Z
+
+## R34 (rule, active): A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before its third time; a kit command that exists is used, never redone by hand
+scope: project
+enforced_by: test:tests/test_k2_saves_loops_errors.py::HandRepeats; code:scripts/usage.py#def repeats(
+theme: work done by hand again
+quote: another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that token efficiency planning unless I explicitly asked
+source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/CLEANUP-PLAN.md N5
+design: k2-saves-loops-and-errors-said
+design_at: 2026-12-10T11:45:19Z
+created_at: 2026-12-10T12:00:00Z

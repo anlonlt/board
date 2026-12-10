@@ -572,6 +572,37 @@ def rat_usage():
     return usage
 
 
+class BreachLogRead(Repo):
+    """FL1 (k1-fl1b-1620): the breaches the usage rows hold, read by distil: a rule broken 3 times is a fix item; his rule
+    not recorded is a ledger draft; one line reaches the orchestrator."""
+
+    def rows(self, rows, day="2026-12-10"):
+        self.g("checkout", "-q", "--orphan", "kit-usage")
+        self.g("rm", "-rqf", ".")
+        self.put("usage/%s.jsonl" % day, "".join(json.dumps(r) + "\n" for r in rows))
+        self.g("push", "-q", "origin", "kit-usage")
+        self.g("checkout", "-q", "main")
+        self.g("fetch", "-q", "origin", "+refs/heads/kit-usage:refs/remotes/origin/kit-usage")
+
+    def test_I6_a_rule_broken_three_times_and_his_unrecorded_rule_are_said(self):
+        import datetime
+        from kitcore import distil
+        b = lambda k, e="x": {"kind": k, "evidence": e}
+        self.rows([{"session_id": "s1", "breaches": [b("said, not done")] * 2 + [b("his rule not recorded", "always land first")]},
+                   {"session_id": "s2", "breaches": [{"kind": "said, not done", "rule_id": "D9", "evidence": "y"}]}])
+        lines = distil.breach_lines(self.d, today=datetime.date(2026, 12, 10))
+        self.assertTrue(any(ln.startswith("D9 broken 3 times in 2 sessions") for ln in lines), lines)
+        self.assertTrue(any("always land first" in ln for ln in lines), lines)
+
+    def test_stress_I6_below_three_or_no_usage_branch_says_nothing_about_it(self):
+        import datetime
+        from kitcore import distil
+        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 10)), [])   # no kit-usage branch
+        self.rows([{"session_id": "s1", "breaches": [{"kind": "same test rerun", "evidence": "x"}] * 2}])
+        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 10)), [])
+        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 30)), [])  # out of the week
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli

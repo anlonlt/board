@@ -379,6 +379,15 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
+        try:                                          # FL1: the breach log, one line: the rule broken most this week
+            from kitcore import distil as _distil
+            from kitcore import carte_entries as _ce
+            bl = _distil.breach_lines(K("ROOT"), _memory._load_ledger_mod(), _ce.memory_dir(K("ROOT")))
+            if bl:
+                out += ["Breaches (FL1, the usage rows): %s%s" % (bl[0], " (+%d more lines at the next land)" % (len(bl) - 1)
+                                                                  if len(bl) > 1 else ""), ""]
+        except Exception:                             # never fails a resume
+            pass
         # P4.1 step 5: his rules and decisions right after the first section, never past the 30,000 characters a tool
         # result shows inline (TOOL_OUTPUT_FITS_CHARS, R18), where a session never reads
         pl = _memory._principle_lines("orchestrator")

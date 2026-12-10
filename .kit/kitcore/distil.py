@@ -68,6 +68,63 @@ def _widen(led, md, before, after, baseline):
     return out
 
 
+# FL1: the ledger entry each breach kind breaks (scripts/usage.py tags its rows with it; older rows are read by kind)
+BREACH_IDS = {"suite rerun with nothing changed": "R22", "same test rerun": "R22", "test run killed at its timeout": "D12",
+              "a kill that matched its own command": "D12", "a test run's output hidden by a pipe": "D8",
+              "his rule not recorded": "D12", "said, not done": "D9"}
+BREACH_DAYS = 7        # signal: FL1's window; a week of sessions shows a rule broken again, not one bad day
+BREACH_RIPE = 3        # M10's ripeness: a kind fixed three times becomes a check; a rule broken three times, a fix item
+
+
+def breaches_read(root, days=BREACH_DAYS, today=None):
+    """FL1: the breaches the usage rows hold (P4.1c's Stop read, on the kit-usage branch every clone fetches), the last
+    `days` days: ({rule id: [breach]}, [his rules not recorded, each a breach]). ({}, []) when there is no such branch."""
+    import datetime
+    from kitcore import common
+    day = today or datetime.date.today()
+    by, drafts = {}, []
+    for i in range(days):
+        d = (day - datetime.timedelta(days=i)).isoformat()
+        r = common.git("show", "origin/kit-usage:usage/%s.jsonl" % d, cwd=root)
+        if r.returncode:
+            continue
+        for ln in r.stdout.splitlines():
+            try:
+                row = json.loads(ln)
+            except ValueError:
+                continue
+            for b in row.get("breaches") or []:
+                b = dict(b, session=row.get("session_id"), part=row.get("part"))
+                by.setdefault(b.get("rule_id") or BREACH_IDS.get(b.get("kind"), "D12"), []).append(b)
+                if b.get("kind") == "his rule not recorded":
+                    drafts.append(b)
+    return by, drafts
+
+
+def breach_lines(root, led=None, md=None, **kw):
+    """FL1: one line per rule broken BREACH_RIPE times or more (a fix item for the job that owns its check), and his rules
+    not recorded (each a ledger draft to write with its check), at most 3 of them named."""
+    by, drafts = breaches_read(root, **kw)
+    checks = {}
+    if led is not None and md:
+        checks = {e["id"]: e.get("enforced_by") or "no check" for e in led.load_entries(md)}
+    out = []
+    for rid, bs in sorted(by.items(), key=lambda x: -len(x[1])):
+        if len(bs) >= BREACH_RIPE:
+            kinds = sorted({b.get("kind") for b in bs})
+            out.append("%s broken %d times in %d sessions (%s): a fix item for the job that owns its check (%s)" % (
+                rid, len(bs), len({b.get("session") for b in bs}), ", ".join(kinds)[:120], checks.get(rid, "?")[:80]))
+    seen = []
+    for b in drafts:
+        e = str(b.get("evidence") or "")[:140]
+        if e and e not in seen:
+            seen.append(e)
+    if seen:
+        out.append("his rules said in chat and not recorded (%d): %s%s: each a ledger draft with its check" % (
+            len(seen), "; ".join('"%s"' % x for x in seen[:3]), " and %d more" % (len(seen) - 3) if len(seen) > 3 else ""))
+    return out
+
+
 def run(md, now=None):
     """Steps 1-4 on the memory `md`. -> {wrote, filed, proposed: [ids], fix: [...], widen: [...], said: [lines]}."""
     led = _led()
@@ -93,6 +150,10 @@ def run(md, now=None):
                                "ledger veto %s`" % (pid, ", ".join(cl["ids"]), cl["theme"], pid, pid))
         else:
             res["said"].append("cluster %s not proposed: %s" % (cl["theme"], r.get("error")))
+    try:                                                 # FL1: what happened, read beside what should hold
+        res["said"] += breach_lines(os.path.dirname(os.path.dirname(os.path.abspath(md))), led, md)
+    except Exception as e:  # noqa: BLE001 - said, never fails the land
+        res["said"].append("the breach log could not be read: %s" % e)
     res["fix"] = unchecked(md, led)
     res["widen"] = _widen(led, md, before, after, baseline=not rows)
     return res
