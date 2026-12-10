@@ -230,6 +230,26 @@ def unquoted_decision(root, data):
         return ""
 
 
+def running_tests(root):
+    """T2: the command of a test run going on now in this checkout (device.py's job registry), or ''."""
+    import importlib.util
+    for p in (os.path.join(root, ".kit", "device.py"), os.path.join(root, "scripts", "device.py")):
+        if not os.path.isfile(p):
+            continue
+        try:
+            spec = importlib.util.spec_from_file_location("kit_device_for_stop", p)
+            dev = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(dev)
+            here = {os.path.abspath(root) + os.sep, os.path.realpath(root) + os.sep}
+            for j in dev.running_jobs():
+                if j.get("kind") == "tests" and any(h in str(j.get("cmd") or "") for h in here):
+                    return str(j.get("cmd") or "")[:80]
+        except Exception:  # noqa: BLE001
+            return ""
+        return ""
+    return ""
+
+
 def commit_verdict(data, root):
     """(reason to refuse the stop once this turn or None, a note to show). kit_stop's pass."""
     note = memory_sweep(root, data)
@@ -254,6 +274,11 @@ def commit_verdict(data, root):
     unpushed = (rc == 0 and ahead not in ("", "0")) or bool(no_upstream_unpushed)
     pushed, failed = (push(root) if unpushed else (False, ""))
     dirty = hook_written(root, data, dirty)
+    gate = running_tests(root) if dirty else ""
+    if gate:                                         # T2: a commit waits for the run's SUMMARY (commit only on green)
+        note = ("Uncommitted, and a test run is going (%s): commit by name when its SUMMARY is green." % gate
+                + ("\n" + note if note else "")).strip()
+        dirty = ""
     if dirty:
         why.append("%d tracked files changed and not committed" % len(dirty.splitlines()))
     if failed:

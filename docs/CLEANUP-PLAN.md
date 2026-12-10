@@ -183,9 +183,10 @@ first-time reader never takes them for the Board.
    on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
    verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
    sandbox, unseen, until the owner asked.
-   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: on its branch with the
-   trunk merged in, `python3 scripts/run_all_tests.py --keep-going --since origin/<trunk>` (the runner's selection from
-   the files changed, the one `land` runs), green; the PR names that run.
+   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: `kit.py land --branch`
+   runs `run_all_tests.py --keep-going --since origin/<trunk>` on the merged tree itself, once. Before each commit only
+   the runner's own selection runs (`--keep-going`, no `--since`: what changed since it last passed here), never the
+   whole branch again for a small change (the owner, 2026-12-10).
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. **Each open row of § 0.3 is an item of a job** (§ 0.4: about ten jobs, not one per row; the owner,
