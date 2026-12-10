@@ -495,3 +495,11 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## R34 (rule, active): While a test run goes on in the background, use the wait: investigate the open question instead of idling
+scope: project
+enforced_by: code:kit/hooks/save_on_stop.py#use the wait (R34)
+quote: Can't you find that out since you don't do anything while tests run anyway?
+design: issue-stop-gate-jobs-lost
+design_at: 2026-12-10T11:29:22Z
+created_at: 2026-12-10T11:29:22Z

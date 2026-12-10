@@ -6,7 +6,15 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 cd "$ROOT"
+
+# First the kit itself (kit.py kit-update): its source fast-forwarded on its trunk and installed here; one line, never
+# a block. Exit 10 = installed: this file may have changed under us, so the fresh copy opens (one `if`, read whole).
+if [ -z "${KIT_UP_UPDATED:-}" ] && [ -f ".kit/kit.py" ]; then
+  KU=0; python3 -I .kit/kit.py kit-update || KU=$?
+  if [ "$KU" -eq 10 ]; then export KIT_UP_UPDATED=1; exec bash "$SELF" "$@"; fi
+fi
 
 PORT="${KIT_BOARD_PORT:-8765}"
 HAS_BOARD=1
