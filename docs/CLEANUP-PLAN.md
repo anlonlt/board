@@ -296,6 +296,8 @@ Kind: move | change
 | O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
 | M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
 | T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
+| H1 | `resume` shows the open pull requests and the plan's open rows: no hand-over document is ever needed | Claude Code | a `web` session | yes | todo |
+| H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2639,45 +2641,28 @@ distillation that never ran by itself.
   after it). After `08bccc6b6`: `6ac4675ff` (cu1), `279556ee6` (post_gate), `77404f4fd` (caps no longer fail), `bbbc3e5d0` (sparse
   refusal), `b41bdadd1` (em5 follows P4.1 step 5): none is runtime-dependent, so by rule 6 (as rewritten 2026-12-09)
   they land on their green suites. The lessons fold (PR #7) changes a hook and install: Antigravity verifies it first.
-- **Hand-over, 2026-12-10 (Claude Code `cli`, session `6ca9b8e3`): everything open is a PR or a row of this plan.**
-  A fresh session starts as rule 0 says (a worktree of `origin/main`, `python3 -I .kit/kit.py resume --role
-  orchestrator`), then reads this block. Antigravity is away: rule 6's verifier is an independent Claude Code `web`
-  session.
-  - **Open PRs** (`python3 -I scripts/gh_pr.py show <n>`; `gh_pr.py` lands with #10):
-    - **#9** plan only (V1a, N1-N6, A1, C1, M1, T1, O1-O7, rule 6 made precise, this hand-over, the census of his
-      chats in `docs/cleanup/census-chats-2026-12-09*.md`): **merge first**, so every later session reads it on `main`.
-    - **#10** `scripts/gh_pr.py` (open/edit/find/show/merge/comment) and `redo link` reading the board as the kit does:
-      not runtime-dependent; merge on its green suites.
-    - **#11** P5.1c (the carte measured blind: bar not met on board, the carte made answers worse): not
-      runtime-dependent; Harmonize's keys and runs moved to Harmonize (`kit-update-2026-12-09`,
-      `docs/board/carte-ab-2026-12-09/`); the branch's earlier commits still hold them (a public PR's history).
-    - **#13** D6 fixes (O3 funnel errors said, O6 demo, T1 cl37, N6 `--since` in a fresh clone): its gate's result is
-      in the PR; O3's live funnel check waits for a computer (`cli`/`agy`).
-    - **#8** P5.1b (step 0 reads where the project lives): runtime-dependent: verify from a `web` session; the
-      browser route on `agy` is "on agy when available".
-    - **#12** A1 (the Artifact tool measured), opened by the owner's web session: its verdicts become rows.
-    - **#14** M1's first fix (`fix/rules-in-brief`): the brief holds the principles and every R*/D* its role's scope
-      matches (14 of 14 on the live ledger; orchestrator 1,263 -> 2,839 bytes, part 1,954 -> 2,493, under 3,000), the
-      rest counted ("21 more come just in time"); the full resume prints decisions at char 1,625 (was 33,990) and rules
-      at 3,605 (was 35,970), still 37,541 chars, over RESUME_MAX_BYTES (M1's later part); `kit.py ledger show <id>`
-      prints that one entry (it printed the whole ledger). Not runtime-dependent; `--since` gate: 79 passed, 3 red on
-      main, 1 stray temp folder of an overlapping run. Merge it before M1's trigger and theme parts.
-  - **A web verifier's prompt** (rule 6), one per PR: "Repo `anlonlt/board`, PR #<n>, branch `<branch>`, commit
-    `<sha>`. You are the verifier (Claude Code `web`, not the author). Fetch, check out that commit merged with
-    `origin/main`, run `python3 scripts/run_all_tests.py --keep-going --since origin/main` plus the words the PR names,
-    and the PR's own checks; post the verdict as a PR comment (`python3 -I scripts/gh_pr.py comment <n> --body-file
-    <f>` or your GitHub tool), naming the commit and each runner line; list what only `agy` can test."
-  - **Harmonize:** branch `kit-update-2026-12-09` holds the kit update (77 written, 35 updated, 25 removed; its
-    `merge=union` lines kept) and board's carte measure; after board's PRs merge: `install.py <a full worktree of
-    harmonize> --update` from `main`, the page republished by a web session (`board-publish`), then merge it. Never
-    in `~/harmonize` itself (a sparse clone: `install.py` refuses it).
-  - **The owner's open decisions:** revoke the GitHub token he pasted in an Antigravity chat (copies on his computer
-    were redacted on 2026-12-10; the paste reached Antigravity's servers) and give git a new one with Pull requests:
-    write; whether PR #11's older commits (Harmonize's keys) may stay in the public PR's history.
-  - **Next work, in the order above** (the order block under M1): M1 (after `fix/rules-in-brief`), O1 with P0.5, N5,
-    then V1a with N1-N4, C1, P2.4b, the rest; P5.2-P5.4 after 10 real steps landed through `kit.py land`.
-  - **Off GitHub, on his computer:** Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`);
-    the Claude Code memory notes (`~/.claude/projects/-home-anon/memory/`).
+- **Hand-over, 2026-12-10 (Claude Code `cli`, session `6ca9b8e3`), by commands, never a list that goes stale** (owner:
+  "any handovers and resumes could 100% rely on commands, not external documents"). A fresh session: a worktree of
+  `origin/main`, `python3 -I .kit/kit.py resume --role orchestrator`; the cleanup's own state, until H1 puts it in
+  `resume`: `python3 -I scripts/gh_pr.py list` (the open PRs, each naming its plan rows and what it waits on) and this
+  plan's status table (§ 0.3, rows not `done`). Antigravity is away: rule 6's verifier is an independent `web` session
+  (its prompt: rule 6). His open decisions are question posts on the board (`kit.py ask`), which `resume` lists.
+  Off GitHub: Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`).
+- **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
+  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
+  PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
+  rows not `done`, one line each, in its "Work not on the trunk yet" section; `--brief` counts them. Tests: a fixture
+  with two open PRs and three open rows prints five lines; no network: one line naming the command to run.
+- **H2 A hand-over reads what its successor will read** (owner, 2026-12-10: "should any handoff automatically run
+  resume to check what the session that succeeds it gets the right information?"). `handover.py`, before it stops the
+  session, runs `resume --brief` and `resume` for the role and checks: both exit 0; the brief is under BRIEF_BYTES and
+  the full read under what a session gets inline (TOOL_OUTPUT_FITS_CHARS); the owner's rules a role needs are in the
+  brief (M1); everything the session holds open appears in it: its tasks not completed, its branches not on the
+  trunk, its open PRs, its unanswered questions to the owner. A gap is said and the hand-over stops until it is fixed
+  (D6) or put on the board, where `resume` shows it. On 2026-12-10 this would have caught at once that the brief held
+  none of his rules and the full read printed them past the cut. Also: `handover.py`'s docstring drops
+  `state/orchestrator.md` (CL28: memory holds only what no post holds). Tests: a fixture session with an open task
+  the board lacks is stopped and names it; one whose brief is over 3,000 bytes is stopped; a clean one hands over.
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
      `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
