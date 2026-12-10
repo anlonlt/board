@@ -4301,11 +4301,44 @@ def _funnel_allowed(root_dir):
         return True
 
 
-def _take_funnel(port):
+_FUNNEL_SAID = {}
+_FUNNEL_ROOT = [None]          # the board's root, for <run>/funnel.log (set by _ensure_funnel_async)
+
+
+def _funnel_say(msg, root_dir=None):
+    """O3 (R8, owner: "why does this keep breaking?"): a funnel failure is said with its cause, once per distinct
+    cause on stderr (the 60 s loop would repeat it), and every time in <run>/funnel.log, so the next session counts the
+    breaks. Never raises."""
+    first = not _FUNNEL_SAID.get(msg)
+    _FUNNEL_SAID[msg] = True
+    line = "%s funnel: %s" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), msg)
     try:
-        subprocess.run(["tailscale", "funnel", "--bg", str(port)], capture_output=True, text=True, timeout=15)
-    except Exception:
+        if first:                       # the console once per cause; the log every time, so the repeats are counted
+            sys.stderr.write(line + "\n")
+        run = os.environ.get("KIT_RUN_DIR") or os.path.join(root_dir or _FUNNEL_ROOT[0] or os.getcwd(), ".kit", "run")
+        os.makedirs(run, exist_ok=True)
+        with open(os.path.join(run, "funnel.log"), "a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+    except Exception:  # noqa: BLE001  saying it must never break the board
         pass
+
+
+def _take_funnel(port):
+    """Point the funnel at this board. -> "" when taken, else the reason (said, never swallowed: R8)."""
+    try:
+        r = subprocess.run(["tailscale", "funnel", "--bg", str(port)], capture_output=True, text=True, timeout=15)
+    except FileNotFoundError:
+        why = "tailscale is not installed here: the board is not reachable from the phone"
+    except subprocess.TimeoutExpired:
+        why = "tailscale funnel --bg %s did not answer in 15 s" % port
+    except Exception as e:  # noqa: BLE001
+        why = "tailscale funnel --bg %s failed: %s" % (port, e)
+    else:
+        if r.returncode == 0:
+            return ""
+        why = "tailscale funnel --bg %s exited %d: %s" % (port, r.returncode, (r.stderr or r.stdout or "").strip()[-300:])
+    _funnel_say(why)
+    return why
 
 
 def _answers(port):
@@ -4330,6 +4363,7 @@ def _ensure_funnel_async(port, root_dir, every=60):
     is gone. Best effort, never blocks."""
     if not _funnel_allowed(root_dir):
         return
+    _FUNNEL_ROOT[0] = root_dir
 
     def _run():
         _take_funnel(port)
@@ -4337,9 +4371,10 @@ def _ensure_funnel_async(port, root_dir, every=60):
             time.sleep(every)
             try:
                 if _funnel_lost(port):
+                    _funnel_say("the funnel pointed at a board that stopped: taking it back for port %s" % port, root_dir)
                     _take_funnel(port)
-            except Exception:
-                pass
+            except Exception as e:  # noqa: BLE001  the loop goes on, the cause is said
+                _funnel_say("the funnel check failed: %s" % e, root_dir)
 
     threading.Thread(target=_run, daemon=True).start()
 

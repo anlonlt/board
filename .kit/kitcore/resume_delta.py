@@ -286,65 +286,40 @@ REAL_PROJECT_AREAS = ("compact", "install", "resume", "hook", "artifact")
 
 
 def _kit_lessons_paths():
-    """The kit's own lessons (shipped with the kit: kit/lessons.md here, .kit/lessons.md in a project), then this
-    project's (the memory's lessons/*.md)."""
-    out = [p for p in (os.path.join(K("ROOT"), "kit", "lessons.md"), os.path.join(K("ROOT"), ".kit", "lessons.md")) if os.path.isfile(p)]
-    out = out[:1]                                    # the kit repo has both (the source and its install): read one
-    out += sorted(glob.glob(os.path.join(_artifact._resolve_memory_dir(), "lessons", "*.md")))
-    return out
+    """The files that hold lessons (the owner, 2026-12-09: the lessons are rows of the ledger): the kit's ledger layer
+    (kit/ledger.md here, .kit/ledger.md in a project), an old kit/lessons.md, this project's ledger.md, then the old
+    lessons/*.md of its memory (still read, never dropped)."""
+    md = _artifact._resolve_memory_dir()
+    led = _memory._load_ledger_mod()
+    if led is None or not hasattr(led, "kit_ledger_path"):
+        return []
+    kit = led.kit_ledger_path(K("ROOT"))
+    own = led.ledger_path(md)
+    return ([kit] if kit else []) + led.legacy_lesson_paths(K("ROOT"), md, project=False) + \
+        ([own] if os.path.isfile(own) else []) + led.legacy_lesson_paths(K("ROOT"), md, kit=False)
 
 
 def parse_lessons(text, source=""):
-    """[{id, title, roles, files, from, where, check, text, source}] from lesson Markdown: `## <id>: <title>`, then `roles:`,
-    optional `files:` (globs), `from:` (where it was first written), `where: attached` (only a project that has another
-    repo attached, or the kit's own) and `check:` (what enforces it, M7: test:/hook:/code:/refusal:) lines, then the
-    lesson itself."""
-    out, cur = [], None
-    for n, line in enumerate(text.splitlines(), 1):
-        m = LESSON_HEAD.match(line)
-        if m:
-            cur = {"id": m.group(1), "title": m.group(2), "roles": [], "files": [], "from": "", "where": "", "check": "", "replaces": "",
-                   "replaced_by": "", "confirmed": "", "text": [], "source": source, "_file": source, "line": n}
-            out.append(cur)
-            continue
-        if cur is None:
-            continue
-        kv = re.match(r"^(roles|files|from|where|check|replaces|replaced_by|confirmed)\s*:\s*(.*)$", line.strip(), re.I)
-        if kv and not cur["text"]:
-            k, v = kv.group(1).lower(), kv.group(2).strip()
-            cur[k] = [x.strip() for x in re.split(r"[,\s]+", v) if x.strip()] if k in ("roles", "files") else v
-            continue
-        if line.strip() or cur["text"]:
-            cur["text"].append(line.rstrip())
-    for c in out:
-        c["roles"] = [r.lower() for r in c["roles"]]
-        c["text"] = "\n".join(c["text"]).strip()
-    return out
+    """[{id, title, roles, files, from, where, check, text, source}] from lesson Markdown in the old file format (kit/ledger.py
+    parse_lesson_md: `## <id>: <title>`, then `roles:`, `files:`, `from:`, `where: attached`, `check:`, then the lesson)."""
+    return _led_call("parse_lesson_md", text, source) or []
 
 
 def all_lessons():
-    """The live lessons: a lesson the archive holds as replaced is gone, even from an installed .kit/lessons.md (M8)."""
-    out = []
-    for p in _kit_lessons_paths():
-        try:
-            with open(p, encoding="utf-8") as fh:
-                out += parse_lessons(fh.read(), os.path.relpath(p, K("ROOT")))
-        except OSError:
-            continue
+    """The live lessons, rows of the ledger (kit/ledger.py lessons): a lesson the archive holds as replaced is gone, even
+    from an installed .kit/ledger.md (M8)."""
+    out = _led_call("lessons", _artifact._resolve_memory_dir(), K("ROOT")) or []
     gone = {x["id"] for x in archived_lessons() if x.get("replaced_by")}
     return [x for x in out if x["id"] not in gone]
 
 
 def _lessons_archive():
+    """The old lessons archive: a lesson that leaves an old-format file goes there (one that leaves the ledger: its archive)."""
     return os.path.join(_artifact._resolve_memory_dir(), "archive", "lessons.md")
 
 
 def archived_lessons():
-    try:
-        with open(_lessons_archive(), encoding="utf-8") as fh:
-            return parse_lessons(fh.read(), os.path.relpath(_lessons_archive(), K("ROOT")))
-    except OSError:
-        return []
+    return _led_call("archived_lessons", _artifact._resolve_memory_dir(), K("ROOT")) or []
 
 
 def _touches(globs, files):
@@ -434,7 +409,8 @@ def memory_entries():
             rows = led.load_entries(_artifact._resolve_memory_dir(), kit_root=K("ROOT"))
         except (OSError, ValueError):
             rows = []
-        out += [r for r in rows if _state.parse_status(r).raw == "active" and r.get("kind") in getattr(led, "CHECKED_KINDS", ())]
+        out += [r for r in rows if _state.parse_status(r).raw == "active" and r.get("kind") in getattr(led, "CHECKED_KINDS", ())
+                and not led.is_routed_lesson(r)]                    # a lesson is in all_lessons() above
     return out
 
 
@@ -565,8 +541,9 @@ def lesson_add(lid, roles, title, text, files=(), frm="", check="", replaces="")
 
 
 def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
-    """A lesson into the memory. It names its check (M7): without one it is written "unchecked" and the answer proposes
-    one; a remedy that is only "be careful" with no check is refused."""
+    """A lesson into the memory: a row of kind `lesson` in its ledger.md (one store, the owner 2026-12-09). It names its
+    check (M7): without one it is written "unchecked" and the answer proposes one; a remedy that is only "be careful" with
+    no check is refused."""
     roles = [r.strip().lower() for r in roles if r.strip()]
     if not roles:
         return {"error": "a lesson needs its roles (--roles %s): one no role reads is never read" % ",".join(ROLES)}
@@ -590,24 +567,16 @@ def _lesson_add(lid, roles, title, text, files=(), frm="", check=""):
         r = _led_call("check_entry", K("ROOT"), {"id": lid, "check": check}, run=False)
         if r and _state.parse_status(r).raw == "fail":
             return {"error": "--check %s: %s" % (check, r["why"])}
-    d = os.path.join(_artifact._resolve_memory_dir(), "lessons")
-    os.makedirs(d, exist_ok=True)
-    path = os.path.join(d, "%s.md" % lid)
-    body = ["## %s: %s" % (lid, title.strip()), "roles: %s" % ", ".join(roles)]
-    if files:
-        body.append("files: %s" % ", ".join(files))
-    if frm:
-        body.append("from: %s" % frm)
-    if check:
-        body.append("check: %s" % check)
-    body.append("confirmed: %s" % datetime.now(timezone.utc).strftime("%Y-%m-%d"))     # M8: dated from the day it is written
-    body += ["", text.strip(), ""]
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(body))
+    r = _led_call("add_lesson", _artifact._resolve_memory_dir(), K("ROOT"), lid, roles, title.strip(), text.strip(), list(files),
+                  frm, check, datetime.now(timezone.utc).strftime("%Y-%m-%d"))      # M8: dated from the day it is written
+    if not r or r.get("error"):
+        return {"error": (r or {}).get("error") or "kit/ledger.py not found: a lesson is a row of the ledger"}
+    path = r["path"]
     out = {"ok": True, "lesson": lid, "path": os.path.relpath(path, K("ROOT"))}
     if not check:
-        out["unchecked"] = ("nothing runs it: it is given to sessions as unchecked. Add its check: a `check:` line under its "
-                            "heading%s" % ((", proposed: `check: %s`" % proposed) if proposed else ""))
+        out["unchecked"] = ("nothing runs it: it is given to sessions as unchecked. Add its check: `kit.py lesson add %s ... "
+                            "--check <check>` again (its ledger row's `enforced_by:`)%s"
+                            % (lid, (", proposed: `--check \"%s\"`" % proposed) if proposed else ""))
         out["proposed_check"] = proposed
     return out
 

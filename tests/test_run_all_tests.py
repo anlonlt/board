@@ -275,17 +275,19 @@ class CleansUp(Runner):
 
 class SessionMarksAreNotLeftovers(unittest.TestCase):
     """CL83: the hooks of the session running the tests write their per-session marks in the temp folder while the run
-    goes on (kit-say-<id>, kit-stop-<id>); the runner failed the run naming them. Each such mark a hook writes is one
-    the runner knows as session state."""
+    goes on; the runner failed the run naming them. Each such mark a hook writes is one the runner knows as session
+    state. (P2 renamed the hooks: kit_*.py became guard.py, stage_gate.py, save_on_stop.py, observe.py ...; every hook
+    module is read, and the marks are today's, not kit-say-/kit-stop-.)"""
 
     def test_every_hook_session_mark_is_session_state(self):
         import re
         sys.path.insert(0, str(ROOT / "scripts"))
         import run_all_tests
         marks = set()
-        for f in (ROOT / "kit" / "hooks").glob("kit_*.py"):
-            marks |= set(re.findall(r'gettempdir\(\),\s*"(kit-[a-z-]+-)%s"', f.read_text(encoding="utf-8")))
-        self.assertTrue({"kit-say-", "kit-stop-"} <= marks, marks)
+        for f in (ROOT / "kit" / "hooks").glob("*.py"):
+            if not f.name.startswith("test_"):
+                marks |= set(re.findall(r'gettempdir\(\),\s*"(kit-[a-z-]+)', f.read_text(encoding="utf-8")))
+        self.assertTrue({"kit-orch-role-", "kit-handover-", "kit-memory-jit-"} <= marks, marks)
         for m in sorted(marks):
             self.assertTrue((m + "abc").startswith(run_all_tests.SESSION_STATE), m)
 

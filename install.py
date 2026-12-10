@@ -15,7 +15,7 @@ Copies, renders and merges; never deletes, never replaces what it did not write:
   .claude/hooks/kit/, .claude/settings.json, .claude/skills/*, .claude/agents/kit-cards.md
                       (--runtime local, the default: the same hooks for the Claude Code CLI, merged into settings.json)
   .kit/claude-cli/    the orchestrator / consultant / guide for a Claude Code CLI session (--runtime local)
-  .board/memory/      lessons/, state/ (the orchestrator's timers) (or .story/ if already present)
+  .board/memory/      ledger.md (lessons included), state/ (the orchestrator's timers) (or .story/ if already present)
 """
 import argparse
 import hashlib
@@ -1656,7 +1656,8 @@ def main(argv=None):
             for _kf in sorted(os.listdir(_kc_dir)):
                 if _kf.endswith(".py"):
                     ins.put(".kit/kitcore/" + _kf, rd("kit", "kitcore", _kf))
-        ins.put(".kit/lessons.md", rd("kit", "lessons.md"))     # CL32: the kit's lessons, tagged with their roles
+        ins.put(".kit/ledger.md", rd("kit", "ledger.md"))       # CL32: the kit's lessons, tagged with their roles: its ledger layer
+        ins.put(".kit/lessons.md", rd("kit", "lessons.md"))     # now a pointer to it: an old copy's lessons are not read twice
         ins.put(".kit/board_server.py", rd("kit", "board", "board_server.py"))   # also the Artifact mode's local copy
         ins.put(".kit/shim.js", rd("kit", "board", "shim.js"))
         ins.put(".kit/board_cli.py", rd("kit", "board", "board_cli.py"))
@@ -1733,9 +1734,10 @@ def main(argv=None):
                 for f in ("orchestrator", "ORCHESTRATOR", "consultant", "clerk", "part", "takeover"):
                     ins.put(".kit/claude-cli/%s.md" % f, render_template(f + ".md", c, "cli"))
     mdir = c["kit"].get("memory_dir") or ".board/memory"
-    # CL28: memory holds only what no post holds (lessons; state/ for the orchestrator's timers); what waits on the
-    # owner is a question post and a defect an issue post, so no awaits.md nor issues/ is made any more
-    for d in ("state", "lessons"):
+    # CL28: memory holds only what no post holds (the ledger, its lessons included; state/ for the orchestrator's timers);
+    # what waits on the owner is a question post and a defect an issue post, so no awaits.md nor issues/ is made any more.
+    # No lessons/ either: a lesson is a ledger row (`kit.py lesson add`); a project's old lessons/*.md is still read.
+    for d in ("state",):
         if not os.path.isdir(os.path.join(t, mdir, d)):
             ins.put("%s/%s/.gitkeep" % (mdir, d), "")
     gi = os.path.join(t, ".gitignore")
@@ -1971,18 +1973,18 @@ def main(argv=None):
                         ),
                     }),
                     ("demo-viewer-later", {
-                        "title": "Planned: PDF & audio inline preview",
-                        "column": "info",
-                        "status": "later",
+                        "title": "PDF, audio and video open inline",
+                        "column": "done",
+                        "status": "done",
                         "part": "V4",
                         "train": "viewer",
                         "parent": "V3",
                         "priority": 3,
                         "created_at": ts(1),
-                        "verdict": "Queued for next wave after HTML and image viewer sign-off.",
-                        "body": "Extend the unified viewer to preview repo PDFs and audio clips inline with timestamped comments.",
+                        "verdict": "Built: a repo PDF, audio or video file opens in the viewer, like HTML and images.",
+                        "body": "The unified viewer previews the repo's PDFs, audio and video inline (O6: the demo said 'Planned' after they were built).",
                     }),
-                    ("demo-todo", {"title": "Try replying or tapping 👍", "column": "todo", "part": "D2", "train": "demo", "parent": "D1", "priority": 2, "minutes": 2, "created_at": ts(15), "body": "Leave a comment below or tap **👍 Like** to test the live round-trip."}),
+                    ("demo-todo", {"title": "Try replying or tapping Like", "column": "todo", "part": "D2", "train": "demo", "parent": "D1", "priority": 2, "minutes": 2, "created_at": ts(15), "body": "Leave a comment below or tap **Like** to test the live round-trip."}),
                     ("demo-todo-2", {"title": "Review release checklist for v0.1", "column": "todo", "part": "R3", "train": "release", "parent": "R2", "priority": 1, "minutes": 5, "created_at": ts(16), "body": "CI is green across all 6 suites. Confirm tag name and changelog notes before publishing."}),
                     ("demo-question", {"title": "Pick your preferred workflow mode", "column": "question", "part": "D3", "train": "demo", "parent": "D2", "priority": 2, "created_at": ts(8), "options": ["Live 30-min listener", "Manual '.' check"], "default_option": "Live 30-min listener", "body": "One-tap answers let you decide from your phone without typing."}),
                     ("demo-q-2", {"title": "Default Done lane window", "column": "question", "part": "R4", "train": "release", "parent": "R3", "priority": 2, "created_at": ts(7), "options": ["Last 7 days (Recommended)", "Last 30 days", "Show all"], "default_option": "Last 7 days (Recommended)", "body": "Keeping Done scoped to recent cards prevents an infinite scroll wall at production volume."}),
@@ -1999,7 +2001,7 @@ def main(argv=None):
                     if not store.get_doc("posts", dpid).get("exists"):
                         store.set_doc("posts", dpid, ddoc)
                 demo_comments = [
-                    ("demo-cmt-1", {"post_id": "demo-todo", "from": "D1", "text": "Ready for your check — tap 👍 if the layout looks good on your screen.", "created_at": ts(4)}),
+                    ("demo-cmt-1", {"post_id": "demo-todo", "from": "D1", "text": "Ready for your check — tap Like if the layout looks good on your screen.", "created_at": ts(4)}),
                     ("demo-cmt-2", {"post_id": "demo-todo", "from": "owner", "text": "Looks crisp! Can we also verify dark mode?", "reply_to": "demo-cmt-1", "read": True, "delivered": True, "created_at": ts(3)}),
                     ("demo-cmt-3", {"post_id": "demo-todo", "from": "D1", "text": "Checked dark mode: per-lane tinted cards and ≥ 4.5:1 contrast both pass.", "reply_to": "demo-cmt-2", "created_at": ts(2)}),
                     ("demo-cmt-4", {"post_id": "demo-question", "from": "orchestrator", "text": "Defaulting to **Live 30-min listener** if you don't tap another option.", "created_at": ts(10)}),

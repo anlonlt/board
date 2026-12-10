@@ -420,6 +420,17 @@ def redo_reclassify(root=None):
     return out
 
 
+def _board_as_read():
+    """{post id: post}: the local board.db and the git copy (board-mirror), the newer per post (CL16), {} on failure."""
+    try:
+        import argparse
+        from kitcore import compact as _compact, config_sync as _config_sync
+        posts, _c = _compact._load_board_docs(_config_sync.mirror_dir(argparse.Namespace(mirror=None)))
+        return posts or {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _redo_on_board(post, db_path=None, open_only=False):
     """True when `post` is a post of the board that can carry the cause: not one made only on a lost local copy, not
     held or dropped (rd-relaunch-... was held for D6: no one works on it). `open_only`: nor finished (landed, merged)."""
@@ -428,7 +439,9 @@ def _redo_on_board(post, db_path=None, open_only=False):
     try:
         p = _posts._get_post(post, db_path=db_path)
     except Exception:  # noqa: BLE001
-        return False
+        p = None
+    if not p and not db_path:      # a worktree with no board, or a stale local copy: the board as the kit reads it (D4)
+        p = _board_as_read().get(post)
     if not p:
         return False
     st = _state.parse_status(p).raw.lower() if isinstance(p, dict) else ""

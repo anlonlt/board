@@ -2,7 +2,7 @@
 
 Instead of dumping every `files:<glob>` rule into Turn 1 of `kit.py resume`, this hook injects only
 the 1-3 active ledger entries whose `files:<glob>` scope matches the file about to be edited, and the lessons
-(`lessons.md`, the memory's `lessons/*.md`) whose `files:` do — once per (session, entry_id), right at the moment the agent needs them.
+(the ledger's rows of kind lesson, the kit's layer included; an old `lessons/*.md` too) whose `files:` do — once per (session, entry_id), right at the moment the agent needs them.
 """
 import fnmatch
 import glob
@@ -85,27 +85,19 @@ def _write_seen(path, ids):
         pass
 
 
-def lessons(root, mdir, rel_paths, role):
-    """The lessons tied to files that match one of these (the same files `kit.py lessons` reads; a lesson with no `files:` is
-    resume's, and `where: attached` is judged there too: an edited kit file says the rest)."""
-    kit = [p for p in (os.path.join(root, "kit", "lessons.md"), os.path.join(root, ".kit", "lessons.md")) if os.path.isfile(p)][:1]
+def lessons(root, mdir, rel_paths, role, ledger=None):
+    """The lessons tied to files that match one of these (the ledger's lessons, as `kit.py lessons` reads them; a lesson
+    with no `files:` is resume's, and `where: attached` is judged there too: an edited kit file says the rest)."""
+    ledger = ledger if ledger is not None else _load_ledger_module(root)
+    if ledger is None or not hasattr(ledger, "lessons"):
+        return []
     out = []
-    for p in kit + sorted(glob.glob(os.path.join(mdir, "lessons", "*.md"))):
-        try:
-            with open(p, encoding="utf-8") as fh:
-                text = fh.read()
-        except (OSError, UnicodeDecodeError):
+    for x in ledger.lessons(mdir, root):
+        if not x["files"] or not (role in x["roles"] or "all" in x["roles"]):
             continue
-        for m in re.finditer(r"(?ms)^## (\S+?):\s*([^\n]+)\n(.*?)(?=^## |\Z)", text):
-            head = dict((k.lower(), v) for k, v in re.findall(r"(?mi)^(roles|files|where|from|check):[ \t]*(.*)$", m.group(3)))
-            globs = [x for x in re.split(r"[,\s]+", head.get("files", "")) if x]
-            roles = [x.lower() for x in re.split(r"[,\s]+", head.get("roles", "")) if x]
-            if not globs or not (role in roles or "all" in roles):
-                continue
-            if any(fnmatch.fnmatch(f, g) or fnmatch.fnmatch(os.path.basename(f), g) for g in globs for f in rel_paths):
-                body = re.sub(r"(?mi)^(roles|files|from|where|check):.*$", "", m.group(3))
-                out.append({"id": m.group(1), "kind": "lesson", "summary": m.group(2).strip() + ". " + " ".join(body.split()),
-                            "check": head.get("check", "").strip(), "from": head.get("from", ""), "_file": p})
+        if any(fnmatch.fnmatch(f, g) or fnmatch.fnmatch(os.path.basename(f), g) for g in x["files"] for f in rel_paths):
+            out.append({"id": x["id"], "kind": "lesson", "summary": x["title"].strip() + ". " + " ".join(x["text"].split()),
+                        "check": x["check"], "from": x["from"], "_file": x["_file"]})
     return out
 
 
@@ -120,7 +112,7 @@ def note(data, root):
     rel_paths = [os.path.relpath(p, root) if os.path.isabs(p) else p for p in raw_paths]
     ledger = _load_ledger_module(root)
     mdir = _memory_dir(root, data)
-    hits = lessons(root, mdir, rel_paths, role or "part")
+    hits = lessons(root, mdir, rel_paths, role or "part", ledger)
     if ledger is not None:
         hits += ledger.for_files(mdir, rel_paths, kit_root=root, role=role)
     if not hits:

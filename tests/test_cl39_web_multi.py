@@ -90,17 +90,17 @@ class InstallMultiRepo(unittest.TestCase):
     def test_user_hooks_33_idempotent_user_lines_kept(self):
         r = self.uh("install")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("19 hooks", r.stdout)   # P2.2: stage_gate.py replaces kit_session_start, kit_intent_gate, kit_brief_guard x3, kit_say_it_once x3 (web 9 rows -> 4, -4); P2.5: no TaskCompleted row (-1); P2.4: observe.py replaces eight hooks (web 18 rows -> 7, -11); P2.3: save_on_stop.py replaces six hooks (-6); P2.1: guard.py replaces kit_guard, the orchestrator guard and the say-it-once PreToolUse (-2); IG1: + kit_intent_gate.py PreToolUse; RG2: + kit_brief_guard.py UserPromptSubmit; LG1: + kit_loop.py PreToolUse, PostToolUse, PostToolUseFailure; M16: kit_owner_signal.py on UserPromptSubmit and PostToolUse; BW1: PostToolUseFailure
+        self.assertIn("18 hooks", r.stdout)   # P4.1: kit_memory_jit is no longer a hook (its job runs inside stage_gate), 19 -> 18; before it: P2.1-P2.5
         first = self.user.read_bytes()
         s = json.loads(first)
-        self.assertEqual(n_hooks(s), 19 + 1)   # P2.2: -4 (stage_gate.py); P2.5: -1; P2.4: -11 (observe.py); P2.3: -6 (save_on_stop.py); P2.1: -2 (guard.py); IG1: + kit_intent_gate.py
+        self.assertEqual(n_hooks(s), 18 + 1)   # P4.1: -1 (kit_memory_jit into stage_gate); P2.2: -4 (stage_gate.py); P2.5: -1; P2.4: -11 (observe.py); P2.3: -6 (save_on_stop.py); P2.1: -2 (guard.py); IG1: + kit_intent_gate.py
         self.assertEqual(s["model"], "opus")
         self.assertIn("echo mine", json.dumps(s))
         r = self.uh("install")
         self.assertIn("0 changed", r.stdout)
         self.assertEqual(self.user.read_bytes(), first)
         r = self.uh("remove")
-        self.assertIn("19 lines", r.stdout)
+        self.assertIn("18 lines", r.stdout)
         s = json.loads(self.user.read_text())
         self.assertEqual(n_hooks(s), 1)
 

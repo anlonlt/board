@@ -272,13 +272,14 @@ class CommandIndex(unittest.TestCase):
 
     def test_it_comes_with_the_kits_own_files(self):
         kit = load_kit()
-        k3 = next(x for x in kit._resume_delta.parse_lessons(open(os.path.join(ROOT, "kit", "lessons.md"), encoding="utf-8").read()) if x["id"] == "K3")
+        k3 = next(x for x in kit._resume_delta.all_lessons() if x["id"] == "K3")       # the kit's ledger layer (kit/ledger.md)
         for f, want in ((".kit/board_cli.py", True), ("scripts/kit.py", True), ("scripts/new_board_sync.py", True), ("src/app.jsx", False),
                         ("scripts/compte-lignes.cjs", False), ("pipeline/train.py", False)):
             self.assertEqual(kit._resume_delta._touches(k3["files"], [f]), want, f)
             with tempfile.TemporaryDirectory() as d:
                 os.makedirs(os.path.join(d, ".kit"))
-                shutil.copy(os.path.join(ROOT, "kit", "lessons.md"), os.path.join(d, ".kit", "lessons.md"))
+                for g in ("ledger.md", "ledger.py"):                         # as installed: the kit's ledger layer and its reader
+                    shutil.copy(os.path.join(ROOT, "kit", g), os.path.join(d, ".kit", g))
                 env = dict({k: v for k, v in os.environ.items() if not k.startswith("KIT_")}, CLAUDE_PROJECT_DIR=d, KIT_ROLE="part")
                 r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "stage_gate.py")], capture_output=True, text=True, env=env,
                                    input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Write", "cwd": d, "session_id": "k3-%s-%s" % (os.getpid(), f),
