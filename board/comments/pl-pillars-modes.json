@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T19:08:41Z",
+ "from": "orchestrator",
+ "post_id": "pl-pillars",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "Context from the owner (chat, 2026-12-10), for this job intent: how pillars are found, for any project (code, a thesis, a school Power BI service).\nStep 0 asks once: is this project meant to be distinct or faithful?\n- Distinct: survey a range of comparable works, never a single competitor (for board: Pad, FlowState, Beads, Storybloq and more; for a thesis: the papers on nearby questions). Compare and contrast, keep the contrast. Each pillar is tagged core (only we do it) or expected (everyone does it).\n- Faithful (compliance, a replication, a migration, a contribution to someone else project, writing to a spec): find the pillars of the reference and adopt them as the project own; the check is fidelity, not difference.\nSame engine both ways: gather the references, extract their pillars, then contrast (distinct) or adopt (faithful). Agents propose, the owner confirms; 3 to 5 pillars; each train names one; resume shows the week share of work per pillar, repairs apart, with a sprawl alert. Offered at step 0 only when the project runs several threads."
+}
