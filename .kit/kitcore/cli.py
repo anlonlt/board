@@ -100,6 +100,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--verified-by", default="", help="L1, rule 6: the verdict's link when the branch changes what behaves "
                    "differently by runtime")
     s.add_argument("--title", default="", help="L1: the merge commit's title after `Land <branch>: `")
+    s.add_argument("--post", dest="job", default="", help="T1: with --branch, the post this work is: marked landed once on the trunk")
     s = sp.add_parser("reviewed", aliases=["inspected"], help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")

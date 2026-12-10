@@ -335,6 +335,48 @@ class DoneLands(Repo):
         self.assertEqual(self.remote("s1"), "")                       # nothing pushed either
 
 
+class DoneGateSinceTrunk(Repo):
+    """LQ1's done picked 98 suites: its branch's diff from an old base carried the trunk's own later changes."""
+
+    def gate(self):
+        from kitcore import _done, landing
+        log = os.path.join(self.t, "base.log")
+        with mock.patch.object(landing, "kit_cfg", lambda: {"land_suites": "echo {base} >> %s" % log}):
+            said = _done.suites_green({"branch": "s1"}, "s1", self.d)
+        return said, Path(log).read_text().split() if os.path.exists(log) else []
+
+    def test_I3_dones_gate_reads_since_the_trunk_as_it_is_now(self):
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("mine.txt", "mine\n")
+        self.g("push", "-q", "origin", "s1")
+        other = self.clone("o")
+        self.put("theirs.py", "X = 1\n", d=other)
+        self.g("push", "-q", "origin", "main", d=other)
+        self.g("fetch", "-q", "origin")
+        said, bases = self.gate()
+        self.assertEqual(said, "")
+        self.assertEqual(bases, [self.remote("main")])                  # not where s1 left main
+
+    def test_stress_I3_a_branch_on_the_current_trunk_reads_since_it(self):
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("mine.txt", "mine\n")
+        self.g("push", "-q", "origin", "s1")
+        self.g("fetch", "-q", "origin")
+        said, bases = self.gate()
+        self.assertEqual(bases, [self.remote("main")])
+
+
+class LandBranchPost(unittest.TestCase):
+    def test_I1_land_branch_takes_its_post(self):
+        from kitcore import cli, cli_main
+        a = cli.kit_parser(["part"], ["x"], ["cli"]).parse_args(["land", "--branch", "b1", "--post", "p1"])
+        self.assertEqual((a.branch, a.job), ("b1", "p1"))
+        seen = []
+        with mock.patch.object(cli_main._board_facts, "_landing", lambda *x: seen.append(x) or (0, "")):
+            cli_main.main(["land", "--branch", "b1", "--post", "p1"])
+        self.assertIn("p1", seen[0])                                    # reaches landing.land_branch's post
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
