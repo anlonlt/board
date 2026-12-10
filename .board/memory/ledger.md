@@ -305,3 +305,11 @@ enforced_by: test:tests/test_p41c_breaches.py::Breaches; code:scripts/usage.py#d
 theme: every breach is logged
 source: chat 2026-12-05 (orchestrator 8's chat, then BL1's); origin/bl1 R19 (his words there); ported by docs/CLEANUP-PLAN.md P4.1c
 created_at: 2026-12-09T07:42:03Z
+
+## R22 (rule, active): Before a commit, only the runner's own selection; the full --since gate runs once, at land, never per commit
+scope: project
+enforced_by: test:tests/test_t2_no_waste.py::TheRule
+theme: tests
+quote: definitely change the rule about full suites before commit so that a literal application never wastes test reruns for small changes
+source: owner, 2026-12-10, chat
+created_at: 2026-12-10T08:29:38Z
