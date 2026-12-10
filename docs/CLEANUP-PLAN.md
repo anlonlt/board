@@ -2754,7 +2754,20 @@ distillation that never ran by itself.
         view; the task list is a drawer.
       - `web_claude_ai`: the task list beside the chat shows it too.
       - Still to see: the iPhone app's and the desktop app's values.
-      - He says the chat route holds only in the Android app (and maybe iPhone, not tested). Still to measure: the web in a desktop browser, and
+      - He says the chat route holds only in the Android app (and maybe iPhone, not tested).
+    - **The browser, measured (2026-12-10, Claude Code web in a browser, `client_platform: web_claude_ai`):**
+
+      | | Browser | Android app |
+      |---|---|---|
+      | In view with no click | **yes**, below the chat | no: a drawer three taps deep |
+      | Items shown | a **sliding window**: the 2 previous tasks, the current one, then the rest (of 14, it showed 3 to 14) | 12 with the drawer fully open |
+      | Description | **not shown** | after a tap |
+      | Title length | **whole, even at 200 characters**, wrapped over several lines | (not measured) |
+      | Running task | its **`subject`**; the `activeForm` is not shown | its `subject` |
+
+      Consequence: in the browser the list is a front page, but only its titles are read. A "Your call" task carries
+      the whole question, its options and its default **in its subject**; the description is for the agent. The
+      `activeForm` adds nothing he sees; the subject says it all. Still to measure: the web in a desktop browser, and
       the Claude Code CLI.
     - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
       - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
