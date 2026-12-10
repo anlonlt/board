@@ -1688,7 +1688,8 @@ def main(argv=None):
             import build_artifact_page  # noqa: E402
             readers = c["kit"].get("mcp_readers")
             talk_lang = (c.get("language") or {}).get("talk") or ""
-            page_out = build_artifact_page.build(page_out, KIT, c["board_url"], c.get("project") or "board", mcp_readers=readers, talk=talk_lang)
+            page_out = build_artifact_page.build(page_out, KIT, c["board_url"], c.get("project") or "board", mcp_readers=readers,
+                                                 talk=talk_lang, orch_trigger=c["kit"].get("orch_trigger") or "")
             notes.append("artifact publish: contract %s, capabilities = %s (a full set; the guard refuses one that "
                          "drops the owner's pageOnly path)" % (build_artifact_page.CONTRACT, json.dumps(
                              build_artifact_page.board_capabilities(readers or []))))
@@ -2065,12 +2066,16 @@ def main(argv=None):
         sys.path.insert(0, os.path.join(KIT, "kit", "claude"))
         import build_artifact_page  # noqa: E402
         apage = build_artifact_page.build(render(rd("kit", "board", "board.template.html"), c), KIT, art, c.get("project") or "board",
-                                          mcp_readers=c["kit"].get("mcp_readers"), talk=(c.get("language") or {}).get("talk") or "")
+                                          mcp_readers=c["kit"].get("mcp_readers"), talk=(c.get("language") or {}).get("talk") or "",
+                                          orch_trigger=c["kit"].get("orch_trigger") or "")
         guide = c["kit"].get("board_guide")
         if guide:
             apage = apage.replace("<code>.kit/BOARD.md</code>", "<code>%s</code>" % guide)
         ins.put(c["kit"]["page_out"], apage)
-        notes.append("artifact page: %s; publish it to %s (Artifact publish, same url, no capabilities)" % (c["kit"]["page_out"], art))
+        notes.append("artifact page: %s; publish it to %s (Artifact publish, same url; W1j, once: contract %s, capabilities = %s, "
+                     "a full set the guard checks; after that, no capabilities)" % (
+                         c["kit"]["page_out"], art, build_artifact_page.CONTRACT,
+                         json.dumps(build_artifact_page.board_capabilities(c["kit"].get("mcp_readers") or []))))
     ins.finish()
     if not a.dry_run:   # P3.3b (m2): the first carte, then at each --update what changed, and its health in one line
         try:
