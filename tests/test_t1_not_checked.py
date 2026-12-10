@@ -188,19 +188,16 @@ class LandBranch(Repo):
         self.g("push", "-q", "origin", name)
         self.g("checkout", "-q", "main")
 
-    def test_land_branch_writes_what_was_not_checked_and_asks_for_a_verdict(self):
+    def test_land_branch_lands_and_writes_what_it_owes(self):
+        # the owner, 2026-12-10: a suite this runtime cannot run is owed to the next land that can, never a block (F2;
+        # T2's demand for a verdict stopped every ledger change landed from the web)
         self.branch("fix/x", "docs/x.md", "x\n")
-        before = self.remote()
         r = self.run_("landing.py", "land", "--branch", "fix/x")
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn("not checked here", r.stdout)
-        self.assertIn("--verified-by", r.stdout)
-        self.assertEqual(self.remote(), before)
-        r = self.run_("landing.py", "land", "--branch", "fix/x", "--verified-by", "https://example.invalid/v")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("owed", r.stdout)
         msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
-        self.assertIn("Not checked here: tests/test_x.py (needs board_copy)", msg)
-        self.assertIn("verified by: https://example.invalid/v", msg)
+        self.assertIn("Not checked here (owed to the next land that can run them): tests/test_x.py (needs board_copy)", msg)
+        self.assertNotIn("verified by", msg)
 
 
 if __name__ == "__main__":

@@ -985,7 +985,7 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
             continue
         if st != "active" or e.get("kind") == "fix" or is_routed_lesson(e):    # a lesson: resume's "Lessons for ..."
             continue
-        if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision"):   # P4.1: his rules and decisions always show
+        if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision", "principle"):   # P4.1: his principles, rules and decisions always show
             hook_count += 1
             continue
         if not _matches_scope(e, role, train=train, files=files, resume=skip_file_scoped):
@@ -1007,6 +1007,26 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
         "proposed_principles": proposed,
         "hook_enforced_count": hook_count,
     }
+
+
+def _id_key(eid):
+    m = re.match(r"([A-Za-z]*)(\d*)", str(eid))
+    return (m.group(1), int(m.group(2)) if m.group(2) else 0, str(eid))
+
+
+def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
+    """P4.1 step 5 and the owner (2026-12-10): a session's start set: the active distilled principles, then his rules and
+    decisions (R*, D*) this role needs at start, by the ledger's own scoping (`for_resume`), as (id, summary), each by
+    number; and how many other active entries the ledger holds (they come just in time: by file at the first edit)."""
+    d = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root)
+    pr = sorted(d["principles"], key=lambda e: _id_key(e["id"]))
+    rows = [e for e in d["decisions"] + d["active"] if e.get("kind") in ("rule", "decision")]
+    rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
+    shown = {e["id"] for e in pr + rows}
+    # the rest is his ledger alone: the kit's own folded lessons (PR #7) are not his rules, so they are not counted here
+    rest = sum(1 for e in load_entries(memory_dir) if e.get("status") == "active" and e["id"] not in shown)
+    return {"principles": [(e["id"], _flat(e.get("summary") or "")) for e in pr],
+            "rules": [(e["id"], _flat(e.get("summary") or "")) for e in rows], "rest": rest}
 
 
 def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_file_scoped=False):

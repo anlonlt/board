@@ -306,10 +306,192 @@ theme: every breach is logged
 source: chat 2026-12-05 (orchestrator 8's chat, then BL1's); origin/bl1 R19 (his words there); ported by docs/CLEANUP-PLAN.md P4.1c
 created_at: 2026-12-09T07:42:03Z
 
-## R22 (rule, active): Before a commit, only the runner's own selection; the full --since gate runs once, at land, never per commit
+## P1 (principle, active): Mobile first, nothing leaves the screen: design for the phone, then widen; every header, title, button row and table fits the width (wraps, ellipsis, or scrolls inside its own box); every hover has a touch equivalent; screenshots at 390 and 1280 px, light and dark
 scope: project
-enforced_by: test:tests/test_t2_no_waste.py::TheRule
-theme: tests
-quote: definitely change the rule about full suites before commit so that a literal application never wastes test reruns for small changes
-source: owner, 2026-12-10, chat
-created_at: 2026-12-10T08:29:38Z
+enforced_by: test:kit/board/test_page_layout.js
+theme: mobile first
+quote: everything should fit in one row on mobile header instead of having to scroll
+source: docs/DESIGN-PRINCIPLES.md § 1
+created_at: 2026-12-10T09:30:35Z
+
+## P2 (principle, active): Zero chrome, a gesture before a button: pinch to zoom the content, edge swipes for side panes, shift-click opens a window, long-press selects, swipe in Focus; such an action gets no button
+scope: project
+enforced_by: code:kit/board/board.template.html#touchstart
+theme: zero chrome
+quote: there shoudn't be a button to pop out a post - we already have the shift click
+source: docs/DESIGN-PRINCIPLES.md § 2
+created_at: 2026-12-10T09:30:35Z
+
+## P3 (principle, active): Icon first, zero emoji: a control is a monochrome inline SVG (currentColor, stroke 2) with aria-label and title; never the word beside it, never an emoji or dingbat in anything drawn (stored protocol text that is never drawn may keep its emoji)
+scope: project
+enforced_by: test:tests/test_no_emoji.py
+theme: icon first
+quote: and what is up with all the emojis
+source: docs/DESIGN-PRINCIPLES.md § 3
+created_at: 2026-12-10T09:30:35Z
+
+## P4 (principle, active): Progressive disclosure with fade: show what matters now, the rest one gesture away; unused chrome fades to semi-transparent icon outlines; planned items are gray and semi-transparent; long text ends with '... see more', never a fade
+scope: project
+enforced_by: code:kit/board/board.template.html#see more
+theme: progressive disclosure
+quote: the header literally fades out, and the buttons become transparent
+source: docs/DESIGN-PRINCIPLES.md § 4
+created_at: 2026-12-10T09:30:35Z
+
+## P5 (principle, active): Pointer-aware drawers, each with its touch gesture: side panes open when the pointer reaches their edge (left: documents, right: outline), on the phone by an edge swipe with its handle; they never shrink the canvas and never open by themselves
+scope: project
+enforced_by: test:kit/board/test_page_phone_bars.js
+theme: pointer-aware drawers
+quote: no sidebar should automatically open until i to the usual mouse or phone gestures
+source: docs/DESIGN-PRINCIPLES.md § 5
+created_at: 2026-12-10T09:30:35Z
+
+## P6 (principle, active): Scroll containment: scrolling inside a window, drawer, pane or modal never scrolls the board behind it
+scope: project
+enforced_by: code:kit/board/board.template.html#overscroll-behavior: contain
+theme: scroll containment
+quote: scrolling when the mouse is on the document browser should never scroll the board open in the background
+source: docs/DESIGN-PRINCIPLES.md § 6
+created_at: 2026-12-10T09:30:35Z
+
+## P7 (principle, active): OS-style windows: floating views move by their header, come to front on click, resize from 8 edges and corners with the usual cursors and no buttons; snap only when a header is dragged to a screen edge; windows stay open across views; on the phone a window is a full sheet
+scope: project
+enforced_by: code:kit/board/shim.js#nwse-resize
+theme: os windows
+quote: basically like any window on computer
+source: docs/DESIGN-PRINCIPLES.md § 7
+created_at: 2026-12-10T09:30:35Z
+
+## P8 (principle, active): The interface learns him, per device: window sizes and places, text size, viewer sizes, which ## sections he opens or folds (two same-way toggles of a heading apply everywhere); a reload shows exactly the same screen
+scope: project
+enforced_by: test:tests/test_sections.py
+theme: interface learns
+quote: on a forced refresh during update, the screen actually stays exactly the same
+source: docs/DESIGN-PRINCIPLES.md § 8
+created_at: 2026-12-10T09:30:35Z
+
+## P9 (principle, active): Two layers in every post and comment: first what he must know or do (a line or short paragraph, and what he decides on); then, under folding ## sections, the agents' full audit (checked, not checked, commits, files)
+scope: project
+enforced_by: refusal:kit/kitcore/form.py#he reads this first
+theme: two layers
+quote: the author can always surface the information it things the user should know, the important stuff, and the rest can be revealed
+source: docs/DESIGN-PRINCIPLES.md § 9
+created_at: 2026-12-10T09:30:35Z
+
+## P10 (principle, active): What it costs him and the agents: a Like costs what 'yes' costs; say it once, on the board (chat and messages only point to it); do it, don't ask (the board shows him only what only he can decide)
+scope: project
+enforced_by: refusal:kit/hooks/guard_rules.py#Say it once
+theme: cost to him
+quote: likes should be the equivalent token cost of me saying yes in chat
+source: docs/DESIGN-PRINCIPLES.md § 10
+created_at: 2026-12-10T09:30:35Z
+
+## P11 (principle, active): Editorial Markdown typography: real h1-h4 with anchors, a 72ch measure, 1.65 line-height, real lists and task checkboxes, fenced code, styled blockquotes, tables whose columns fit their content and scroll sideways on the phone
+scope: project
+enforced_by: code:kit/board/board.template.html#72ch
+theme: editorial markdown
+quote: why does our markdown viewer look so ugly
+source: docs/DESIGN-PRINCIPLES.md § 11
+created_at: 2026-12-10T09:30:35Z
+
+## P12 (principle, active): One 5-state color language in Lanes, Where we are, trains and the task list: you (orange, steady), running (blue, blinking), default (purple, fading), done (green), later/blocked (gray, semi-transparent)
+scope: project
+enforced_by: code:kit/board/board.template.html#--question
+theme: five states
+quote: the labels you stays stuck, runs blinks, default fades on and off
+source: docs/DESIGN-PRINCIPLES.md § 12
+created_at: 2026-12-10T09:30:35Z
+
+## P13 (principle, active): Zero dependencies, live updates: stdlib Python and vanilla HTML/CSS/JS only (a test that needs Playwright says SKIP, never pass); server and page changes reach the open page by themselves, keeping its state
+scope: project
+enforced_by: code:kit/board/shim.js#window.location.reload
+theme: zero dependencies
+quote: they should only have to use it once, and everything stays up
+source: docs/DESIGN-PRINCIPLES.md § 13
+created_at: 2026-12-10T09:30:35Z
+
+## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
+scope: project
+enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
+theme: scoped tests
+quote: a literal application never wastes test reruns for small changes
+source: AGENTS.md 1 (the owner, 2026-12-10)
+created_at: 2026-12-10T09:30:35Z
+
+## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
+scope: project
+enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
+theme: cards
+source: AGENTS.md 2
+created_at: 2026-12-10T09:30:35Z
+
+## R24 (rule, active): Where code goes: scripts/kit.py is a thin shell; commands are parsed in kitcore/cli.py, dispatched in cli_main.py, live in kit/kitcore/; the five hooks are kit/hooks/*.py wired only through kit/hook.py's TABLE; one-off audits go to scripts/archive/; run `kit.py commands <word>` before writing one (reuse, never rebuild); after a change under kit/, `install.py . --update` keeps .kit/ equal to it
+scope: project
+enforced_by: test:tests/test_kit_copies_current.py
+theme: code layout
+source: AGENTS.md 3 (P4.4)
+created_at: 2026-12-10T09:30:35Z
+
+## R25 (rule, active): The boundary lints: B1 no git subprocess outside kitcore/common.py and the allowlist; B2 no platform sniffing or comparison with a platform's name outside kitcore/platform.py (ask for a capability); B3 no status read outside state.py and board_store.py; B4 no board I/O tokens outside board_store.py and the allowlist; B5 no literal collection in an ArtifactData example
+scope: project
+enforced_by: test:tests/test_boundaries.py; test:tests/test_p34d_followups.py
+theme: boundaries
+source: AGENTS.md 4
+created_at: 2026-12-10T09:30:35Z
+
+## R26 (rule, active): One baton: only one open change may touch scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/ or install.py at a time (the plan's status table says who holds it); a change marked parallel-safe may run beside it
+scope: project
+enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |
+theme: one baton
+source: docs/CLEANUP-PLAN.md § 0.1 rule 1
+created_at: 2026-12-10T09:30:35Z
+
+## R27 (rule, active): Move changes change no behaviour: a `move:` change only relocates code (bodies byte-identical but imports and module prefixes); behaviour goes in a separate `change:`; a move that needs a behaviour change is split
+scope: project
+enforced_by: code:docs/CLEANUP-PLAN.md#### 0.2 The PR description template
+theme: move only
+source: docs/CLEANUP-PLAN.md § 0.1 rule 2
+created_at: 2026-12-10T09:30:35Z
+
+## R28 (rule, active): Delete before you add: a change that adds a hook, guard or check deletes what it replaces in the same change; the count of hooks, done checks and status functions never goes up between two changes; a test is deleted only in the change that deletes the mechanism it guards, and the change names that pairing
+scope: project
+enforced_by: code:scripts/cleanup_metrics.py#status_functions
+theme: delete before add
+source: docs/CLEANUP-PLAN.md § 0.1 rule 3
+created_at: 2026-12-10T09:30:35Z
+
+## R29 (rule, active): Branches: cleanup/<id>-<slug> cut from the latest origin/main; merge origin/main into it before verification; never force-push, never rebase a shared branch
+scope: project
+enforced_by: refusal:kit/hooks/guard_rules.py#a force push
+theme: branches
+source: docs/CLEANUP-PLAN.md § 0.1 rule 5
+created_at: 2026-12-10T09:30:35Z
+
+## R30 (rule, active): The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it reruns the runner's selection on the merged tree; a runtime-dependent change lands with an independent session's verdict on another runtime (`--verified-by <link>`), its link in the merge commit; a pull request is only a mirror; the guard refuses an agent's push or PR merge to the trunk; while Antigravity is not available, the verifier is an independent Claude Code web session started from the branch, and what only agy can test stays open, marked 'on agy when available'
+scope: project
+enforced_by: test:tests/test_l1_land_only.py
+theme: land only
+source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
+created_at: 2026-12-10T09:30:35Z
+
+## R31 (rule, active): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board by plan_to_board.py; the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
+scope: project
+enforced_by: test:tests/test_plan_to_board.py
+theme: plan on the board
+quote: if a job per bug fix was already too much before, how is making the plan 111 jobs not going to waste tokens
+source: docs/CLEANUP-PLAN.md § 0.1 rule 7 (the owner, 2026-12-10)
+created_at: 2026-12-10T09:30:35Z
+
+## R32 (rule, active): Docstrings, commit and PR text are plain English and short; no new prose rules in tests
+scope: project
+enforced_by: code:docs/CLEANUP-PLAN.md#### 5.3 Meta-tests to remove
+theme: plain short
+source: docs/CLEANUP-PLAN.md § 0.1 rule 8
+created_at: 2026-12-10T09:30:35Z
+
+## R33 (rule, active): No rule is lost by a deletion: before deleting or rewriting a test, hook or code anchor, run `kit.py ledger check`; every live entry whose enforced_by names it is re-pointed in the same change; an entry is retired only with the owner's agreement
+scope: project
+enforced_by: test:tests/test_rules_kept.py
+theme: rules kept
+source: docs/CLEANUP-PLAN.md § 0.1 rule 9
+created_at: 2026-12-10T09:30:35Z

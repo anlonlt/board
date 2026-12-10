@@ -190,7 +190,7 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                 self.assertNotIn("**%s**" % x["id"], out)
         res = "\n".join(led.format_resume(MEM, "orchestrator", kit_root=ROOT))
         for e in live(MEM):
-            if e["kind"] in ("rule", "decision"):         # P4.1 step 5: his, shown even with a check
+            if e["kind"] in ("rule", "decision", "principle"):   # P4.1 step 5, #14: his, shown even with a check
                 if e.get("status") == "active" and led._matches_scope(e, "orchestrator"):
                     self.assertIn("**%s**" % e["id"], res, "%s is his and is hidden" % e["id"])
             elif led.is_hook_enforced(e):
