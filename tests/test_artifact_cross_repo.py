@@ -30,6 +30,12 @@ sys.path[:] = _path        # install.py adds kit/board: it would shadow tests/te
 HANG_S = 1800
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_built_page": ("node",),
+}
+
+
 def git(cwd, *a):
     return subprocess.run(["git", "-C", str(cwd)] + list(a), capture_output=True, text=True, check=True).stdout
 

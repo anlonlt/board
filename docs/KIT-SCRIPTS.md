@@ -17,6 +17,7 @@ old hook table, with names that no longer exist) is in git: `git show 736205b32:
 | `kit/templates/` | the 4 role templates (orchestrator, part, clerk, consultant) and the doc templates | rendered into `.kit/` |
 | `scripts/usage.py` | the usage ledger: a row per session, its chat log and its breaches (R21), on the `kit-usage` branch | `.kit/usage.py` |
 | `scripts/run_all_tests.py` | the scoped test runner (`--keep-going` always; never every suite) | not installed |
+| `scripts/plan_to_board.py` | the cleanup plan's rows as jobs on tracks, Appendix F's closed posts hidden; `--dry-run` (default), `--apply` (idempotent), `--table` (the status table from the board) | not installed |
 | `scripts/gh_pr.py` | pull requests without `gh`: open, edit, find, show, merge (pinned to the head it read); the token from `$GITHUB_TOKEN` or git's credential helper, never printed (N5) | not installed |
 | `scripts/cleanup_metrics.py` | the cleanup's measure (lines, hooks, checks, status functions) | not installed |
 | `scripts/archive/` | one-off audits and measures, kept for their numbers, never run by the kit (P4.2) | not installed |

@@ -14,6 +14,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SYNC = os.path.join(ROOT, "kit", "claude", "kit_artifact_sync.py")
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_kit_copy_is_current": ("kit_installed",),
+}
+
+
 def batch(out):
     files = sorted(glob.glob(os.path.join(out, "batch-*.json")))
     return [e for f in files for e in json.load(open(f, encoding="utf-8"))]

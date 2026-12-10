@@ -561,6 +561,10 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        if getattr(a, "branch", ""):
+            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title)
+            print(txt)
+            return rc
         if a.all:
             if not a.said.strip():
                 print("land --all: NOT LANDED: --said \"<his words>\" (the owner's \"merge everything\") is required: the "
@@ -620,6 +624,9 @@ def main(argv=None):
             return 0
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _steps._now_z()}
+            cur = _posts._get_post(a.post, db_path=a.db) or {}
+            if cur.get("column") != "done":                # T1: a landed job leaves Updates for Done by itself
+                fields.update(column="done", done_at=cur.get("done_at") or fields["landed_at"])
             fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
             ok = _steps._board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))

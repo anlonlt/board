@@ -23,6 +23,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 import kit  # noqa: E402
 
+# T1: I6 reads the local copy of the live board; where there is none (a web session) it is not checked here
+NEEDS_FOR = {"test_I6_the_kit_count_on_todays_loop_records": ("board_copy",)}
 PID = "lg9-demo-step"
 T0 = 1_800_000_000.0
 BOARD_DB = os.path.join(ROOT, ".kit", "board_data", "board.db")
@@ -156,7 +158,7 @@ class I6RealBoard(Guarded):
 
     def loops(self):
         if not os.path.isfile(BOARD_DB):
-            self.fail("no local copy of the live board here (%s)" % BOARD_DB)
+            self.skipTest("not checked here: needs board_copy")
         con = sqlite3.connect("file:%s?mode=ro" % BOARD_DB, uri=True)
         try:
             rows = con.execute("select doc_id, data from docs where collection='posts'").fetchall()

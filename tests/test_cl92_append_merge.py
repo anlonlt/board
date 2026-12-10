@@ -29,6 +29,12 @@ MODS = ".board/map/modules/"
 EXTRA = ("kit/append_merge.py", "kit/ledger.py")      # what land and the driver read next to landing.py
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_real_CL89_hand_merge_is_what_the_kit_merges": ("full_history",),
+}
+
+
 def entry(eid, summary, status="active", created="2026-11-30T01:00:00Z", kind="observation", **f):
     e = ledger.parse_ledger("## %s (%s, %s): %s\nscope: project\n" % (eid, kind, status, summary))[0]
     e.pop("_file", None)

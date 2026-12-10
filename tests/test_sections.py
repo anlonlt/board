@@ -7,6 +7,12 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "Sections": ("node",),
+}
+
+
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class Sections(unittest.TestCase):
     def test_render_and_learn(self):

@@ -26,6 +26,13 @@ import ledger as led  # noqa: E402
 MEM = os.path.join(ROOT, ".board", "memory")
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I2_goal_cl89_holds_on_the_real_log": ("board_copy",),
+    "test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input": ("board_copy",),
+}
+
+
 def live_posts():
     """The board as the kit reads it (D4, CL16): the local board.db and the git copy, the newer per post. The archived
     g2 reader took board.db alone, so a stale local copy (38 posts beside the mirror's 336) turned these goals red."""

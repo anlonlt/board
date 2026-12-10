@@ -15,6 +15,12 @@ refusal prints the command to use. --list and --clean run no suite and need neit
     --main REV: where a failed suite is rerun alone (default origin/<trunk>); red there too, it is "red on main": the
                 run goes on past it, and land stops until it is fixed (P3.1a: no board step for it)
     --max-seconds N: a suite over N s is rerun alone; over N alone too, it fails "too long" (land: 600)
+    --as PLATFORM --list: what that platform's profile would leave not checked (T1); runs nothing
+
+T1: a suite declares what it needs at its top level, read with ast (never imported): NEEDS = ("board_copy", ...) for
+the whole suite, NEEDS_FOR = {"test_name": (...)} for some of its tests (they skip themselves when it is not met). A
+need is a fact kitcore.probe observes, `git_ref:<name>` or `cap:<axis>=<value>`, never a platform's name. Unmet here,
+the suite is "not checked here": not run, not counted as passed, never "red on main", and left pending (no record).
 
 A suite is one test file. While it runs, scripts/test_trace.py notes the files of this repo that it and its child processes
 read, and which functions they execute; its pass is remembered with their contents (.kit/run/tests.json, git-ignored). It
@@ -63,6 +69,9 @@ SCRIPTS = [
     ("kit/clerk/test_clerk_pending.py", [sys.executable, "kit/clerk/test_clerk_pending.py"]),
     ("kit/import/test_kit_import.py", [sys.executable, "kit/import/test_kit_import.py"]),
 ]
+# T1: what a script suite of SCRIPTS needs that its own file cannot declare (a .js file is not read with ast)
+PAGE_NEEDS = ("node", "browser")
+SCRIPT_NEEDS = {n: PAGE_NEEDS for n, _ in SCRIPTS if n.endswith(".js")}
 
 
 def suites(root=REPO_ROOT):
@@ -126,6 +135,77 @@ def set_names(n):
             return []
         out += [x.id for x in e]
     return out
+
+
+def declared_needs(name, root=REPO_ROOT):
+    """T1: (NEEDS, NEEDS_FOR) a suite declares at its top level, read with ast (no import); SCRIPT_NEEDS for a script."""
+    if name in SCRIPT_NEEDS:
+        return tuple(SCRIPT_NEEDS[name]), {}
+    whole, part = (), {}
+    try:
+        with open(os.path.join(root, name), encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+    except (OSError, ValueError, SyntaxError):
+        return whole, part
+    for n in tree.body:
+        if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) \
+                and n.targets[0].id in ("NEEDS", "NEEDS_FOR"):
+            try:
+                v = ast.literal_eval(n.value)
+            except ValueError:
+                continue
+            if n.targets[0].id == "NEEDS" and isinstance(v, (tuple, list)):
+                whole = tuple(str(x) for x in v)
+            elif n.targets[0].id == "NEEDS_FOR" and isinstance(v, dict):
+                part = {str(k): tuple(str(x) for x in (w if isinstance(w, (tuple, list)) else (w,))) for k, w in v.items()}
+    return whole, part
+
+
+def load_probe(root=REPO_ROOT):
+    """kitcore.probe from this repo's kit/, or None (a repo without the kit: needs are not judged)."""
+    base = os.path.join(root, "kit")
+    if not os.path.isdir(os.path.join(base, "kitcore")):
+        return None
+    if base not in sys.path:
+        sys.path.insert(0, base)
+    try:
+        from kitcore import probe
+        return probe
+    except Exception:  # noqa: BLE001
+        return None
+
+
+class Needs:
+    """T1: what each suite needs and this run lacks. `platform`: judge by that profile's facts (--as), not here."""
+
+    def __init__(self, root=REPO_ROOT, platform=None):
+        self.root, self.platform, self._got, self.probe = root, platform, None, load_probe(root)
+
+    def got(self):
+        if self._got is None and self.probe:
+            self._got = self.probe.profile_facts(self.platform) if self.platform else self.probe.facts(self.root)
+        return self._got
+
+    def _unmet(self, needs):
+        if not needs or not self.probe:
+            return []
+        return self.probe.unmet(needs, self.got(), platform=self.platform)
+
+    def __call__(self, name, cmd=None):
+        """(whole: the needs unmet for the whole suite, part: {test: its unmet needs}, error: '' or why it fails)."""
+        if cmd and not self.platform and not shutil.which(cmd[0]) and not os.path.exists(cmd[0]):
+            return [os.path.basename(cmd[0])], {}, ""
+        whole, part = declared_needs(name, self.root)
+        try:
+            w = self._unmet(whole)
+            p = {t: u for t, u in ((t, self._unmet(n)) for t, n in sorted(part.items())) if u}
+        except ValueError as e:
+            return [], {}, str(e)
+        return w, p, ""
+
+
+def part_text(part):
+    return "; ".join("%s needs %s" % (t, ", ".join(u)) for t, u in sorted(part.items()))
 
 
 class Files:
@@ -794,13 +874,17 @@ def suite_limit(given=0):
 
 
 def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
-        on_red=None):
+        on_red=None, needs=None, unchecked=None):
     """The results: every suite run, at most `jobs` at once, each whatever failed before it (TS1: never stopped at a
     failure, never held behind a canary). `on_done(name, ok, seconds)` after each suite. CL52: each suite has its own temp
     folder (TMPDIR) under the run's folder `work`; what it leaves there fails it, named in its result line, and the
     run's folder is removed at the end, whatever happened. CL85: `main` (a MainCheck): a failed suite is rerun there
     alone; red there too, it is "red on main" (its result's third field is "red-main"): `on_red(name)` and the run goes
-    on. `max_s`: a suite past it is stopped, its result "slow" (the caller reruns it alone)."""
+    on. `max_s`: a suite past it is stopped, its result "slow" (the caller reruns it alone). T1: `needs(name, cmd)` (a
+    Needs): a suite whose needs are not met here is not started, its result "not-checked" (ok None); one checked in
+    part passes with what was not checked named. `unchecked` ({name: (kind, text)}) is filled with both."""
+    unchecked = {} if unchecked is None else unchecked
+    parts = {}
     own_work = work is None
     work = work or tempfile.mkdtemp(prefix="kit-tests-")
     live, results, ears, pending = {}, [], Listeners(out), []
@@ -837,14 +921,21 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         results.append((name, ok, dt, "red-main" if red else ""))
         n = re.search(r"^Ran (\d+) tests?", text, re.M)
         skip = re.findall(r"^SKIP.*$", text, re.M)
-        out("[%s] %s (%s%.1f s)%s%s" % ("PASS" if ok else ("RED ON MAIN" if red else "FAIL"), name, (n.group(1) + " tests, ") if n else "", dt,
-                                      (" " + skip[0][:90]) if skip else "",
-                                      (" LEFT %d: %s%s" % (len(left), ", ".join(left[:4]),
-                                       ", ..." if len(left) > 4 else "")) if left else ""))
+        part = parts.pop(name, None) if ok else None
+        if part:
+            unchecked[name] = ("part", part_text(part))
+        out("[%s] %s (%s%.1f s)%s%s%s" % ("PASS" if ok else ("RED ON MAIN" if red else "FAIL"), name, (n.group(1) + " tests, ") if n else "", dt,
+                                        (" " + skip[0][:90]) if skip else "",
+                                        (" LEFT %d: %s%s" % (len(left), ", ".join(left[:4]),
+                                         ", ..." if len(left) > 4 else "")) if left else "",
+                                        (" partly not checked here: " + part_text(part)) if part else ""))
         if env.get("KIT_TESTS_VERBOSE"):           # CL80: the test names, for done to read
             out("\n".join(l for l in text.splitlines() if re.match(r"(?:test\w* \(|.* \.\.\. \w|(?:FAIL|ERROR): |(?:not )?ok \d+ - )", l)))
         m = memo.setdefault(name, {})
         m["seconds"] = round(dt, 1)
+        m.pop("partly", None)
+        if part:                                    # T1: what was not checked is remembered, so it runs again once it can
+            m["partly"] = sorted({n for u in part.values() for n in u})
         if ok and (listen or folders is not None):
             deps = {"files": sorted(files.under(*folders)), "lists": []} if folders is not None else read_trace(base + ".trace", files, name)
             if deps:
@@ -870,9 +961,20 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         while queue or live or pending:
             while queue and len(live) < jobs and not pending:   # RM1: a main recheck waits alone
                 name, cmd, folders = queue.pop(0)
-                if not shutil.which(cmd[0]) and not os.path.exists(cmd[0]):
-                    out("SKIP %s: %s is not installed (say so; not a pass)" % (name, cmd[0]))
+                whole, part, err = needs(name, cmd) if needs else (
+                    ([os.path.basename(cmd[0])] if not shutil.which(cmd[0]) and not os.path.exists(cmd[0]) else []), {}, "")
+                if err:                                    # T1: a need misspelled fails, never skips
+                    results.append((name, False, 0.0, ""))
+                    out("[FAIL] %s: %s (T1: a need is a fact of kitcore.probe.FACTS, git_ref:<name> or cap:<axis>=<value>)"
+                        % (name, err))
                     continue
+                if whole:                                  # T1: not run, not passed, never red on main, left pending
+                    results.append((name, None, 0.0, "not-checked"))
+                    unchecked[name] = ("whole", "needs " + ", ".join(whole))
+                    out("[NOT CHECKED] %s: needs %s" % (name, ", ".join(whole)))
+                    continue
+                if part:
+                    parts[name] = part
                 start(name, cmd, folders)
             if pending and not live:                   # RM1: no other suite runs now: each failed one is rerun on main
                 for args in pending:
@@ -1080,6 +1182,32 @@ def unshallow(root):
     return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % ((f.stderr or f.stdout).strip()[-200:] or "no reason given")
 
 
+def list_as(platform, listing):
+    """T1: `--as PLATFORM --list`: every suite that platform's profile would leave not checked, by its capabilities;
+    runs nothing."""
+    if not listing:
+        print("--as needs --list: it says what a platform would leave not checked, and runs nothing", flush=True)
+        return 2
+    probe = load_probe()
+    if not probe:
+        print("--as: no kit/kitcore here to read a profile from", flush=True)
+        return 2
+    pl = probe.P.norm_platform(platform)
+    if not pl:
+        print("--as %s: no such platform (%s)" % (platform, ", ".join(probe.P.PLATFORMS)), flush=True)
+        return 2
+    needs = Needs(platform=pl)
+    n = 0
+    for name, cmd, _ in suites():
+        whole, part, err = needs(name, cmd)
+        if whole or part or err:
+            n += 1
+            print("%-44s %s" % (name, ("not checked on %s: needs %s" % (needs.platform, ", ".join(whole))) if whole else
+                                ("partly not checked on %s: %s" % (needs.platform, part_text(part))) if part else "FAIL: " + err))
+    print("%d suite(s) not checked, or checked only in part, on %s" % (n, needs.platform))
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if "--clean" in argv:
@@ -1094,11 +1222,14 @@ def main(argv=None):
     ap.add_argument("--since", default="", help="CL85: the suites the files changed since this commit touch (land, on a merged tree)")
     ap.add_argument("--main", default="", help="CL85: where a failed suite is rerun alone (default origin/<trunk>; 'none': not rerun)")
     ap.add_argument("--max-seconds", type=float, default=0, help="CL85: a suite over this, alone too, fails as too long")
+    ap.add_argument("--as", dest="as_platform", default="", help="T1, with --list: what this platform would leave not checked")
     a = ap.parse_args(argv)
     no = refusal(a, argv)
     if no:
         print(no, flush=True)
         return 2
+    if a.as_platform:
+        return list_as(a.as_platform, a.list)
     shallow = "" if a.list else unshallow(REPO_ROOT)
     if shallow:
         print("REFUSED: no test runs on %s (a shallow clone is forbidden: TS1). Make it whole, then run again:\n"
@@ -1116,6 +1247,7 @@ def main(argv=None):
             print("--since %s: not a commit here" % a.since)
             return 2
     here = []                                          # TS1: what this branch changed, read once, when needed
+    needs = Needs()
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
@@ -1140,6 +1272,12 @@ def main(argv=None):
                     here.append(changed_here())
                 hit = static_hit(s[0], here[0])
                 reason = ("never passed here; " + hit) if hit else None
+        if reason == "" and (memo.get(s[0]) or {}).get("partly"):
+            try:                                       # T1: checked in part last time; its needs met here now: again
+                if not needs._unmet(memo[s[0]]["partly"]):
+                    reason = "checked in part last time; its needs (%s) are met here now" % ", ".join(memo[s[0]]["partly"])
+            except ValueError:
+                reason = "checked in part last time; a need it named is unknown now"
         if reason:
             todo.append((s, reason))
         elif reason == "":
@@ -1155,7 +1293,13 @@ def main(argv=None):
     full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
     if a.list:
         for s, reason in todo:
-            print("%-44s %s" % (s[0], reason))
+            try:
+                whole, part, err = needs(s[0], s[1])
+            except Exception as e:  # noqa: BLE001
+                whole, part, err = [], {}, str(e)
+            print("%-44s %s%s" % (s[0], reason, (" (not checked here: needs %s)" % ", ".join(whole)) if whole else
+                                  (" (partly not checked here: %s)" % part_text(part)) if part else
+                                  (" (FAIL: %s)" % err) if err else ""))
         print("%d to run, %d unchanged since they passed" % (len(todo), len(same)))
         if full:
             print("that run would be refused: it starts every suite (a full run); name the suites it touches")
@@ -1199,13 +1343,15 @@ def main(argv=None):
         note_green(REPO_ROOT, check.sha, [name], red=True)          # P3.1a: no RED post; land stops on it
 
     say = lambda *x: print(*x, flush=True)  # noqa: E731
+    unchecked = {}
     try:
         results = run([s for s, _ in todo], memo, files, max(1, a.j), env, say,
-                      work=work, main=check, max_s=a.max_seconds or None, on_red=on_red)
+                      work=work, main=check, max_s=a.max_seconds or None, on_red=on_red, needs=needs, unchecked=unchecked)
         slow = [r[0] for r in results if r[3] == "slow"]
         if slow:                                       # CL85: past the limit with others running: alone now, one at a time
             again = run([s for s in [x for x, _ in todo] if s[0] in slow], memo, files, 1, env, say,
-                        listen=False, work=work, main=check, max_s=a.max_seconds, on_red=on_red)
+                        listen=False, work=work, main=check, max_s=a.max_seconds, on_red=on_red, needs=needs,
+                        unchecked=unchecked)
             results = [r for r in results if r[3] != "slow"] + [(n, ok, dt, "too long" if k == "slow" else k) for n, ok, dt, k in again]
             for n, ok, dt, k in again:
                 if k == "slow":
@@ -1233,17 +1379,24 @@ def main(argv=None):
     if strayed:
         print("[FAIL] left in %s past the suites' own temp folders: %s" % (temp_root, ", ".join(strayed[:8])))
         changed = changed + strayed
-    failed = [r[0] for r in results if not r[1] and r[3] != "red-main"]
+    failed = [r[0] for r in results if not r[1] and r[3] not in ("red-main", "not-checked")]
     red = [r[0] for r in results if r[3] == "red-main"]
+    passed = [r[0] for r in results if r[1]]
+    in_part = [n for n in passed if (unchecked.get(n) or ("",))[0] == "part"]
+    nc = sorted(n for n in unchecked if n not in failed and n not in red)
+    lacking = sorted({w for n in nc for w in re.findall(r"needs ([^;]+)", unchecked[n][1]) for w in w.split(", ")})
     print("=" * 60)
-    print("SUMMARY: %d passed, %d failed%s, %d unchanged since they passed (%.0f s)" % (
-        len(results) - len(failed) - len(red), len(failed) + bool(changed),
+    print("SUMMARY: %d passed%s, %d failed%s%s, %d unchanged since they passed (%.0f s)" % (
+        len(passed), (" (%d of them in part)" % len(in_part)) if in_part else "", len(failed) + bool(changed),
         (", %d red on main (not this change's; land stops until it is fixed)" % len(red)) if red else "",
+        (", %d not checked here (needs: %s)" % (len(nc), ", ".join(lacking))) if nc else "",
         len(same), time.monotonic() - t0))
     for n in failed:
         print("  FAIL " + n)
     for n in red:
         print("  RED ON MAIN " + n)
+    for n in nc:                                       # T1: land reads these lines into its merge commit
+        print("  %s %s: %s" % ("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()
     if old:
         print("%d folder(s) left in %s by past test runs: `python3 scripts/run_all_tests.py --clean` lists them, --yes removes them"

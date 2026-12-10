@@ -458,6 +458,22 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
     return "", notes
 
 
+def unchecked_lines(text):
+    """T1: what the run left not checked here, from its SUMMARY lines: ["<suite> (needs x)", "<suite> (in part: ...)"]."""
+    return ["%s (%s%s)" % (name, "in part: " if kind == "PARTLY" else "", why.strip())
+            for kind, name, why in re.findall(r"(?m)^  (NOT CHECKED|PARTLY) (\S+): (.+)$", text or "")]
+
+
+def note_unchecked(w, lines):
+    """T1: the merge commit at HEAD of `w` names what was not checked here; its new sha, or '' when nothing to say."""
+    if not lines or not out("rev-parse", "-q", "--verify", "HEAD^2", cwd=w):
+        return ""
+    msg = out("log", "-1", "--format=%B", cwd=w).rstrip()
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-verify", "-m", msg,
+        "-m", "Not checked here: " + "; ".join(lines), cwd=w)
+    return out("rev-parse", "HEAD", cwd=w)
+
+
 def unshallow(root):
     """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
     one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""
@@ -629,6 +645,7 @@ def land(pid):
             return 1, "land %s: NOT LANDED: %s" % (pid, refused)
         for n in notes:
             print("land %s: %s" % (pid, n))
+        head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
         refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
         if refused:
             return 1, refused
@@ -645,6 +662,88 @@ def land(pid):
     rc, txt = _record_land(pid, br, t, head)
     return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
                       % " ".join(c[:9] for c in gen) if gen else "")
+
+
+# L1 (the owner, 2026-12-10: "the trunk moves only through land; a PR is not a second record"): work with no post
+# (a cleanup branch, a fix done in chat) lands the same way as a step: merged on the trunk as it is now, the runner's
+# own selection on the merged tree (suites_gate), one push. Rule 6: a change that behaves differently by runtime lands
+# only with the verdict of an independent session on another runtime, named in the merge commit beside the gate.
+RUNTIME_PATHS = ("kit/hooks/", "kit/hook.py", "kit/handover.py", "kit/kitcore/platform.py", "kit/kitcore/probe.py", "install.py",
+                 "kit/board/", "kit/claude/", "kit/up", ".claude/settings.json")
+
+
+def runtime_files(base, tip):
+    """The files between the trunk and the branch that behave differently by runtime (rule 6)."""
+    files = out("diff", "--name-only", "%s...%s" % (base, tip)).split()
+    return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
+
+
+def land_branch(br, verified_by="", title="", post=""):
+    """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
+    red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
+    reached is said, never a reason to undo the land)."""
+    shallow = unshallow(ROOT)
+    if shallow:
+        return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
+    t = trunk()
+    if not br or br == t:
+        return 1, "land --branch: NOT LANDED: name a branch other than the trunk (%s)" % t
+    if not kit_cfg().get("trunk_push"):
+        return 1, "land --branch %s: NOT LANDED: the owner has not given the permission to push %s (kit.trunk_push)" % (br, t)
+    if not _fetch(t):
+        return 1, "land --branch %s: NOT LANDED: cannot fetch origin/%s" % (br, t)
+    if not _fetch(br):
+        return 1, "land --branch %s: NOT LANDED: origin/%s is not there: `git push origin %s`" % (br, br, br)
+    tip, base = out("rev-parse", "origin/" + br), out("rev-parse", "origin/" + t)
+    if contains(tip, "origin/" + t):
+        return 0, "land --branch %s: already on %s" % (br, t)
+    rt = runtime_files(base, tip)
+    if rt and not verified_by.strip():
+        return 1, ("land --branch %s: NOT LANDED: it changes what behaves differently by runtime (%s): rule 6 lands it with "
+                   "the verdict of an independent session on another runtime: `kit.py land --branch %s --verified-by "
+                   "<that verdict's link>`" % (br, ", ".join(rt[:6]) + (" ..." if len(rt) > 6 else ""), br))
+    with _Tree("origin/" + t) as w:
+        msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
+        m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q",
+                "--no-ff", "--no-edit", "-m", msg, tip, cwd=w)
+        if m.returncode and _resolve_generated(w, t):
+            m = m.__class__(m.args, 0, m.stdout, m.stderr)
+        if m.returncode:
+            files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
+            git("merge", "--abort", cwd=w)
+            return 1, "land --branch %s: NOT LANDED: conflict with %s in %s: merge origin/%s on it, push, then land again" % (
+                br, t, " ".join(files) or "?", t)
+        ran = []
+        refused, notes = suites_gate(w, base, {}, br, out=ran)
+        if refused:
+            return 1, "land --branch %s: NOT LANDED: %s" % (br, refused)
+        summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
+        nc = unchecked_lines("".join(ran))
+        if nc and not verified_by.strip():          # T1: a suite this runtime cannot run is checked by another one
+            return 1, ("land --branch %s: NOT LANDED: not checked here: %s; rule 6 lands it with the verdict of an "
+                       "independent session on a runtime that has what they need: `kit.py land --branch %s --verified-by "
+                       "<that verdict's link>`" % (br, "; ".join(nc), br))
+        body = ["Gate (the runner's own selection on the merged tree): %s" % summary]
+        if nc:
+            body.append("Not checked here: " + "; ".join(nc))
+        if rt or nc:
+            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join((rt + [n.split()[0] for n in nc])[:6]),
+                                                                   verified_by.strip()))
+        git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
+            "-m", "\n".join(body), cwd=w)
+        head = out("rev-parse", "HEAD", cwd=w)
+        if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
+            return 1, "land --branch %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): land again" % (br, t)
+    _fetch(t)
+    if not contains(head, "origin/" + t):
+        return 1, "land --branch %s: NOT LANDED: the push was taken but origin/%s does not hold %s" % (br, t, head[:9])
+    if post:
+        rc, so, se = _kit("landing", "--post", post, "--mark", head)
+        notes.append("job %s: landed, in Done" % post if rc == 0 else
+                     "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, (so + se).strip()[-160:] or
+                                                                                      "the board did not answer", post, head[:9]))
+    return 0, "land --branch %s: on %s at %s (%s)%s" % (br, t, head[:9], summary,
+                                                         "".join("\nland --branch %s: %s" % (br, n) for n in notes))
 
 
 def land_all(said):
@@ -777,6 +876,9 @@ def main(argv=None):
     if cmd == "land" and len(a) > 1 and a[1] == "--all":
         said = a[a.index("--said") + 1] if "--said" in a[:-1] else ""
         rc, txt = land_all(said)
+    elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
+        opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
+        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"))
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":

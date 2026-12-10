@@ -28,6 +28,12 @@ BOARD_DB = os.path.join(ROOT, ".kit", "board_data", "board.db")
 CREATED = "2026-01-01T00:00:00Z"            # every fixture commit is made after the post
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "Goal": ("board_copy",),
+}
+
+
 def load_gate():
     spec = importlib.util.spec_from_file_location("bt1_post_gate", os.path.join(ROOT, "kit", "board", "post_gate.py"))
     mod = importlib.util.module_from_spec(spec)
