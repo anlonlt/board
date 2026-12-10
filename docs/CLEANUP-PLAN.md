@@ -3004,7 +3004,7 @@ readers (code, Power BI, Markdown/LaTeX/Word, any folder).
     question asks "where does this project live?" and names every gap; `--check-external` asks "changed since the
     snapshot?" (GitHub: the remote's HEAD; Hugging Face: the Hub's `sha`; others: a probe).
   - **Accept, on Harmonize** (a full worktree of `anlonlt/harmonize` at `340c1f9e`): sources = its GitHub repo (read:
-    this clone) and its Hugging Face store `altoanon/harmonize-data` (route: export, the Hub API), plus `anlonlt/board`
+    this clone) and its private Hugging Face store (route: export, the Hub API), plus `anlonlt/board`
     (a link of the same account). The store was fetched by its route: the Hub answered 401 (a private dataset), so
     the record names the gap ("private dataset, the Hub API answers 401 without the owner's HF_TOKEN"), in
     `workflow.md` and in the question. Nothing was written to Harmonize.
