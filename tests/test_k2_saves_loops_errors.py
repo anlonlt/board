@@ -1,0 +1,137 @@
+"""K2: saves, loops and errors said (P2.3b, P2.4b, N5, O3, O4, CA4 of docs/CLEANUP-PLAN.md § 0.3).
+
+Each case of the step's intent has a test named for it (test_I<n>_...) and a stress variant (test_stress_I<n>_...).
+"""
+import gzip
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HOOKS = ROOT / "kit" / "hooks"
+OBSERVE = HOOKS / "observe.py"
+ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
+sys.path.insert(0, str(HOOKS))
+
+
+def git(cwd, *a, check=True):
+    return subprocess.run(["git", "-C", str(cwd), "-c", "user.name=t", "-c", "user.email=t@t"] + list(a),
+                          capture_output=True, text=True, check=check)
+
+
+class Project(unittest.TestCase):
+    """A clone with the kit's save in .kit/, its origin a bare repo next to it."""
+
+    def setUp(self):
+        self.t = Path(tempfile.mkdtemp(prefix="k2-"))
+        self.addCleanup(__import__("shutil").rmtree, self.t, True)
+        self.origin = self.t / "origin.git"
+        git(self.t, "init", "-q", "--bare", str(self.origin))
+        self.p = self.t / "p"
+        git(self.t, "init", "-q", "-b", "work", str(self.p))
+        (self.p / ".kit").mkdir()
+        (self.p / ".kit" / "landing.py").write_bytes((ROOT / "kit" / "landing.py").read_bytes())
+        __import__("shutil").copytree(ROOT / "kit" / "kitcore", self.p / ".kit" / "kitcore")
+        (self.p / ".kit" / "config.json").write_text(json.dumps({"kit": {"wip": "push"}}))
+        (self.p / ".git" / "info" / "exclude").write_text(".kit/\n")
+        (self.p / "a.txt").write_text("0\n")
+        git(self.p, "add", "a.txt")
+        git(self.p, "commit", "-qm", "base")
+        git(self.p, "remote", "add", "origin", str(self.origin))
+        git(self.p, "push", "-q", "-u", "origin", "work")
+
+    def remote(self, ref):
+        return git(self.origin, "rev-parse", "-q", "--verify", ref, check=False).stdout.strip()
+
+    def observe(self, payload, **env):
+        return subprocess.run([sys.executable, "-I", str(OBSERVE)], input=json.dumps(payload), capture_output=True,
+                              text=True, timeout=60, env=dict(ENV, CLAUDE_PROJECT_DIR=str(self.p), KIT_HOOK_RUNTIME="cli",
+                                                              KIT_LOOP="0", **env))
+
+    def edit_payload(self, sid="k2-session"):
+        return {"hook_event_name": "PostToolUse", "session_id": sid, "cwd": str(self.p), "tool_name": "Edit",
+                "tool_input": {"file_path": str(self.p / "a.txt"), "old_string": "0", "new_string": "1"},
+                "tool_response": {"filePath": str(self.p / "a.txt")}}
+
+
+# ---------------------------------------------------------------- P2.3b: the work-in-progress bound, without the race
+
+class MidTurnSave(Project):
+    def _wait_remote(self, ref, timeout=40):
+        end = time.time() + timeout
+        while time.time() < end:
+            got = self.remote(ref)
+            if got:
+                return got
+            time.sleep(0.3)
+        return ""
+
+    def test_I1_mid_turn_save_through_the_observe_hook(self):
+        """A session cut mid-turn (no Stop ever runs): its uncommitted edit is on origin's wip/<branch>, saved by the
+        PostToolUse part of observe.py once wip_minutes passed; the branch and its index are untouched."""
+        head = git(self.p, "rev-parse", "HEAD").stdout.strip()
+        (self.p / "a.txt").write_text("edited mid-turn\n")
+        stamp = self.p / ".kit" / "run" / "wip-last"
+        stamp.parent.mkdir(parents=True, exist_ok=True)
+        stamp.write_text("0")
+        os.utime(stamp, (time.time() - 6 * 60, time.time() - 6 * 60))          # the last save 6 minutes ago
+        r = self.observe(self.edit_payload(), KIT_POST="k2-step")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        sha = self._wait_remote("refs/heads/wip/work")
+        self.assertTrue(sha, "the mid-turn save reached origin's wip/work: %s" % (
+            (self.p / ".kit" / "run" / "wip-mid-turn.log").read_text() if (self.p / ".kit" / "run" / "wip-mid-turn.log").exists() else ""))
+        self.assertEqual(git(self.origin, "show", sha + ":a.txt").stdout, "edited mid-turn\n")
+        self.assertEqual(git(self.p, "rev-parse", "HEAD").stdout.strip(), head, "no commit on the branch")
+        self.assertEqual(git(self.p, "status", "--porcelain", "--untracked-files=no").stdout.strip(), "M a.txt",
+                         "the working index is untouched")
+
+    def test_stress_I1_a_second_call_within_the_bound_saves_nothing(self):
+        """Inside wip_minutes no save starts, however many calls come; the first call of a session only starts the clock."""
+        import observe_rules as O
+        now = time.time()
+        self.assertFalse(O.wip_due(str(self.p), now), "the first call starts the clock")
+        self.assertFalse(O.wip_due(str(self.p), now + 60))
+        self.assertFalse(O.wip_due(str(self.p), now + 4 * 60))
+        self.assertTrue(O.wip_due(str(self.p), now + 5 * 60 + 1))
+        self.assertFalse(O.wip_due(str(self.p), now + 5 * 60 + 2))
+        (self.p / ".kit" / "config.json").write_text(json.dumps({"kit": {"wip_minutes": 1}}))
+        self.assertTrue(O.wip_due(str(self.p), now + 6 * 60 + 3))
+
+    def test_stress_I1_fifty_mid_turn_saves_while_the_agent_commits(self):
+        """P2.3's recorded race (index.lock), measured on the mid-turn save: 50 saves while the agent adds and commits
+        in a loop give 0 index.lock errors, and every commit on the branch is the agent's own."""
+        errors = []
+
+        def agent():
+            for i in range(120):
+                with open(self.p / "a.txt", "a") as fh:
+                    fh.write("%d\n" % i)
+                (self.p / ("f%d.txt" % i)).write_text("n%d\n" % i)
+                for step in (("add", "-A"), ("commit", "-qm", "c%d" % i)):
+                    r = git(self.p, *step, check=False)
+                    if "index.lock" in r.stderr:
+                        errors.append(r.stderr.strip()[:120])
+        th = threading.Thread(target=agent)
+        th.start()
+        env = dict(ENV, KIT_POST="k2-step", GIT_OPTIONAL_LOCKS="0")
+        for _ in range(50):
+            r = subprocess.run([sys.executable, "-I", str(self.p / ".kit" / "landing.py"), "save", "--mid-turn"],
+                               cwd=str(self.p), capture_output=True, text=True, timeout=120, env=env)
+            if "index.lock" in r.stdout + r.stderr:
+                errors.append((r.stdout + r.stderr).strip()[:120])
+        th.join()
+        self.assertEqual(errors, [])
+        subjects = git(self.p, "log", "--format=%s", "work").stdout.split()
+        self.assertTrue(all(re.fullmatch(r"c\d+|base", s) for s in subjects), subjects[:5])
+        self.assertTrue(self.remote("refs/heads/wip/work"))
+
+
+if __name__ == "__main__":
+    unittest.main()

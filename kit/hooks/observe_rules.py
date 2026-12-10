@@ -5,6 +5,8 @@
     error hash), and the loop breaker: the same call failing the same way REPEAT times in a row gets ONE line telling
     the session to stop (a part: `kit.py loop <post> --kind repeat`). It never denies a tool (LG1's lockout is gone);
   - a part's activity line on its step (PreToolUse, PostToolUse, Stop; at most every 15 s, detached);
+  - the work in progress saved every `wip_minutes` (5) during a turn (P2.3b): `landing.py save --mid-turn`, detached,
+    in its own index onto refs/wip/<branch> (pushed to wip/<branch>), so it never races the agent's own commits;
   - the owner's corrections into the ledger and the waste line, once a turn (M16, ledger O18);
   - the Artifact board's records: the versions its replies name, a refused write's next step, a web launch's second
     half (CL72, BW1, LN1);
@@ -1253,6 +1255,63 @@ def loop_main():
     return 0
 
 
+# ---------------------------------------------------------------- work in progress, mid-turn (P2.3b)
+# P2.3 saved only at Stop, so a session cut mid-turn lost the whole turn ("impossible to do 25 minutes and not save
+# anything"). This save is the snapshot in its own index (GIT_INDEX_FILE) onto refs/wip/<branch>: it never touches the
+# working index or the branch, so it cannot meet the agent's own `git add`/`commit` (tests/test_k2_saves_loops_errors.py
+# runs it 50 times while the agent commits). Stop still makes a part's checkpoint commit.
+
+# measured: CL55's kit_wip saved every 5 minutes (wip_minutes, its config default) from 2026-11-24 to P2.3; audit 2
+# round 2 (R4) names it as the bound to restore
+WIP_MINUTES = 5
+
+
+def wip_due(root, now=None):
+    """True once every `kit.wip_minutes` (5) per clone: the stamp .kit/run/wip-last is moved on. The first call only
+    starts the clock."""
+    now = time.time() if now is None else now
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            every = float(((json.load(fh) or {}).get("kit") or {}).get("wip_minutes") or WIP_MINUTES) * 60
+    except (OSError, TypeError, ValueError, AttributeError):
+        every = WIP_MINUTES * 60
+    stamp = os.path.join(root, ".kit", "run", "wip-last")
+    try:
+        last = os.path.getmtime(stamp)
+    except OSError:
+        last = None
+    if last is not None and now - last < every:
+        return False
+    try:
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        with open(stamp, "w", encoding="utf-8") as fh:
+            fh.write(str(now))
+        os.utime(stamp, (now, now))
+    except OSError:
+        return False
+    return last is not None
+
+
+def wip_main():
+    """PostToolUse: the mid-turn save, detached (the hook never waits on a push). KIT_WIP=0 skips it (tests)."""
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    if not isinstance(data, dict) or os.environ.get("KIT_WIP") == "0":
+        return 0
+    root = project_dir(data)
+    script = os.path.join(root, ".kit", "landing.py")
+    if not os.path.isfile(script) or not wip_due(root):
+        return 0
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    log = os.path.join(root, ".kit", "run", "wip-mid-turn.log")
+    with open(log, "a", encoding="utf-8") as fh:            # its words kept (O3): a failed save is also in wip-status.json
+        subprocess.Popen([sys.executable, "-I", script, "save", "--quiet", "--mid-turn"], cwd=root, env=env,
+                         stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, start_new_session=True)
+    return 0
+
+
 # ---------------------------------------------------------------- the event: which parts run, their outputs merged
 
 EDITS = "Bash|Edit|Write|MultiEdit"
@@ -1268,6 +1327,7 @@ ROUTES = {
         (activity_main, {"web": EDITS + "|mcp__claude-code-remote__send_message", "cli": EDITS + "|SendMessage",
                          "agy": AGY_EDITS + "|send_message"}),
         (signal_main, {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}),
+        (wip_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS}),
         (loop_main, ALL)],
     "PostToolUseFailure": [(records_main, {"web": "ArtifactData", "cli": "ArtifactData"}), (loop_main, {"web": None, "cli": None})],
     "UserPromptSubmit": [(signal_main, {"web": None, "cli": None}), (typing_main, {"web": None, "cli": None}),
