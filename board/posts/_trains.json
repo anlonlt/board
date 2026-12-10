@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:29:40Z",
+ "created_at": "2026-12-10T10:31:58Z",
  "rows": [
   {
    "also": [],
@@ -13,7 +13,6 @@
     "CL52",
     "CL56",
     "CL59",
-    "CL69",
     "CL71",
     "CL72",
     "CL73",
@@ -21,14 +20,15 @@
     "BD1",
     "BD2",
     "LF1",
+    "CL69",
     "CL46"
    ],
    "parent": "",
    "part": "P-board-data",
-   "post": "cl69-a-real-project-run-is-done-where-harmoni",
+   "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -252,7 +252,6 @@
   {
    "also": [],
    "children": [
-    "CL74",
     "CL75",
     "CL76",
     "CL77",
@@ -261,7 +260,8 @@
     "CL87",
     "G1",
     "G2",
-    "RV1"
+    "RV1",
+    "CL74"
    ],
    "parent": "",
    "part": "P-reviews",
@@ -3194,5 +3194,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T10:29:40Z"
+ "updated_at": "2026-12-10T10:31:58Z"
 }

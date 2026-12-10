@@ -1,14 +1,14 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:29:40Z",
+ "created_at": "2026-12-10T10:31:58Z",
  "rows": [
   {
-   "at": 16,
+   "at": 15,
    "key": "A",
    "name": "Board data",
-   "note": "Next: A real-project run is done where Harmonize already is: the computer orchestrator, never add_repo on the web",
-   "post": "cl69-a-real-project-run-is-done-where-harmoni",
-   "state": "ready",
+   "note": "Next: BD1 and CN1 land: their branches take main and land",
+   "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
+   "state": "done",
    "steps": [
     "The board travels in git, always current (mirror synced on every step)",
     "A web session reconciles its Artifact with GitHub at its start",
@@ -25,8 +25,7 @@
     "CL72 on its goal: a hand-written write that completes another session's step passes the...",
     "Reconcile and save never put back an older copy of a post: newer by updated_at, and onl...",
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
-    "BD1 and CN1 land: their branches take main and land",
-    "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
+    "BD1 and CN1 land: their branches take main and land"
    ],
    "train": "P-board-data"
   },
@@ -228,7 +227,6 @@
     "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
     "The owner's goal is tested on real data before done, and land refuses a pending real run",
     "Re-test by goal: board-data and green-main steps (9) on the live board and git",
-    "A part starts its own review at Done",
     "Review only what a test cannot judge: no review when done passes, unless the step touch...",
     "CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
     "A step's intent decides its review: manual case, train close, shared ground or no real..."
@@ -591,5 +589,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T10:29:40Z"
+ "updated_at": "2026-12-10T10:31:58Z"
 }
