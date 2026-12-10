@@ -374,5 +374,49 @@ class PieceTitles(unittest.TestCase):
         self.assertEqual(len(out), 2, out)                                  # under 24 characters: never a prefix match
 
 
+class Carte(unittest.TestCase):
+    def test_I3_carte_words_print_only_their_modules_with_traps_and_every_kit_file_is_read(self):
+        from kitcore import blueprint
+        full = blueprint.carte(str(ROOT))
+        mods = [ln.split(" ", 1)[0] for ln in full.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        for f in ("install.py", "scripts/run_all_tests.py", "kit/landing.py", "kit/kitcore/landing.py"):
+            self.assertIn(f, mods)
+        out = blueprint.carte(str(ROOT), words=["landing"]).splitlines()
+        self.assertLess(len(out), len(full.splitlines()) / 3)
+        at = out.index(next(ln for ln in out if ln.startswith("kit/kitcore/landing.py ")))
+        self.assertTrue(out[at + 1].startswith("    trap (landing):"), out[at:at + 2])     # its trap, under it
+        self.assertNotIn("## Traps\n", "\n".join(out))                                   # never one global list
+
+    def test_stress_I3_an_unknown_area_a_word_nothing_holds_and_the_audit_lookup(self):
+        import tempfile
+        from kitcore import blueprint, goal_audit
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "kit", "kitcore"))
+        os.makedirs(os.path.join(d, ".board"))
+        Path(d, "kit", "kitcore", "landing.py").write_text('"""The land."""\n')
+        Path(d, ".board", "carte-notes.md").write_text("# n\n\n## Traps\n\n- **landing:** a known trap. *Guard:* none now.\n"
+                                                       "- **nowhere:** a stray trap. *Guard:* none now.\n\n## Do not believe\n\n"
+                                                       "- **map:** \"a claim\". *Why not:* gone.\n")
+        out = blueprint.carte(d)
+        self.assertIn("Traps on no module", out)
+        self.assertIn("a stray trap", out)
+        self.assertNotIn("kit/kitcore/landing.py", blueprint.carte(d, words=["zzzz-nothing"]))
+        got = goal_audit.carte_lines(d, [".kit/kitcore/landing.py", "kit/kitcore/landing.py", "other.py"])
+        self.assertEqual(sum(1 for ln in got if ln.startswith("kit/kitcore/landing.py")), 1)    # .kit/ is kit/'s, once
+        self.assertTrue(any("a known trap" in ln for ln in got))
+
+    def test_stress_I3_every_command_and_file_the_notes_name_exists(self):
+        import re
+        from kitcore import blueprint
+        text = Path(ROOT, blueprint.NOTES_REL).read_text()
+        cmds = set(re.findall(r"`kit\.py ([a-z][a-z-]*)", text))
+        self.assertTrue(cmds)
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--help"], capture_output=True, text=True)
+        known = set(re.findall(r"[a-z][a-z-]+", r.stdout))
+        self.assertEqual(sorted(c for c in cmds if c not in known), [])
+        for f in re.findall(r"`((?:kit|scripts|tests|docs)/[\w./-]+\.(?:py|js|md))", text):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, f)), f)
+
+
 if __name__ == "__main__":
     unittest.main()

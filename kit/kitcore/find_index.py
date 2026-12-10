@@ -1,0 +1,269 @@
+"""kitcore.find_index: the index `kit.py find` answers from (SQLite FTS5, trigram), caught up at each query.
+
+GC1 (the owner, 2026-12-10: "find is supposed to be like a web search"; the orchestrator's spec under GC1's post). No role
+keeps it: each find first reads only what is new since the last one (each ref's tip, the board mirror's history since
+its last read, each local file's size and time), then answers from the index. Every line is stored once, however many
+branches or versions carry it (the 1 MB kit.py of twenty branches is mostly the same lines), with where it occurs. The
+file lives in the main checkout's .kit/run/ (every worktree of the clone shares it) and is rebuilt from nothing when it
+is missing or unreadable. A match is a candidate from the trigram index, checked against the stored line.
+"""
+import glob
+import hashlib
+import os
+import sqlite3
+import threading
+import time
+
+from kitcore import common
+
+CHUNK = 2000            # a longer line is stored as pieces of this many characters, overlapping by OVER (a phrase across
+OVER = 200              # a cut is still in one piece unless it is longer than OVER)
+SCHEMA = (
+    "create table if not exists meta(k text primary key, v text)",
+    "create table if not exists lines(id integer primary key, h blob unique, text text)",
+    "create virtual table if not exists t using fts5(text, tokenize='trigram', content='lines', content_rowid='id')",
+    "create table if not exists srcs(id integer primary key, kind text, key text, label text, unique(kind, key))",
+    "create table if not exists occ(line integer, src integer, n integer)",
+    "create index if not exists occ_line on occ(line)",
+    "create index if not exists occ_src on occ(src)",
+    "create table if not exists refmap(place text, ref text, path text, blob text)",
+    "create index if not exists refmap_blob on refmap(blob)",
+    "create index if not exists refmap_place on refmap(place)",
+    "create table if not exists tips(place text primary key, sha text)",
+    "create table if not exists files(path text primary key, size integer, mtime real, done integer)",
+)
+VERSION = "2"
+
+
+def db_path(root):
+    """The main checkout's .kit/run/find.sqlite (a worktree shares its clone's index)."""
+    r = common.git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root)
+    d = r.stdout.strip() if r.returncode == 0 else ""
+    base = os.path.dirname(d) if d and os.path.basename(d) == ".git" else root
+    return os.path.join(base, ".kit", "run", "find.sqlite")
+
+
+def _pieces(line):
+    line = line.strip().lower()
+    if len(line) <= CHUNK:
+        return [line]
+    return [line[i:i + CHUNK] for i in range(0, len(line) - OVER, CHUNK - OVER)]
+
+
+class Index:
+    def __init__(self, root, path=None):
+        self.root = root
+        self.path = path or db_path(root)
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        self.read = {}                                  # place -> what this catch-up read (counted for the caller)
+        try:
+            self.db = self._open()
+        except sqlite3.DatabaseError:                   # unreadable: rebuilt from nothing (never a reason to fail find)
+            for p in (self.path, self.path + "-wal", self.path + "-shm"):
+                if os.path.exists(p):
+                    os.remove(p)
+            self.db = self._open()
+
+    def _open(self):
+        db = sqlite3.connect(self.path, timeout=60)
+        db.execute("pragma journal_mode=wal")
+        db.execute("pragma synchronous=normal")
+        for s in SCHEMA:
+            db.execute(s)
+        v = db.execute("select v from meta where k='version'").fetchone()
+        if v and v[0] != VERSION:
+            raise sqlite3.DatabaseError("index version %s, this kit's %s" % (v[0], VERSION))
+        db.execute("insert or replace into meta values('version', ?)", (VERSION,))
+        db.execute("pragma quick_check").fetchone()
+        db.commit()
+        return db
+
+    # ------------------------------------------------------------ writing
+    def _src(self, kind, key, label=""):
+        self.db.execute("insert or ignore into srcs(kind, key, label) values(?,?,?)", (kind, key, label))
+        return self.db.execute("select id from srcs where kind=? and key=?", (kind, key)).fetchone()[0]
+
+    def _add(self, src, numbered):
+        """Index `numbered` [(n, line)] for source id `src`: each distinct line stored once, its place recorded."""
+        rows = []
+        for n, line in numbered:
+            for p in _pieces(line):
+                if len(p) >= 3:
+                    rows.append((n, hashlib.blake2b(p.encode("utf-8", "replace"), digest_size=10).digest(), p))
+        if not rows:
+            return 0
+        top = self.db.execute("select coalesce(max(id), 0) from lines").fetchone()[0]
+        self.db.executemany("insert or ignore into lines(h, text) values(?, ?)", [(h, p) for _, h, p in rows])
+        self.db.execute("insert into t(rowid, text) select id, text from lines where id > ?", (top,))
+        self.db.execute("create temp table if not exists cur(n integer, h blob)")
+        self.db.execute("delete from cur")
+        self.db.executemany("insert into cur values(?, ?)", [(n, h) for n, h, _ in rows])
+        self.db.execute("insert into occ(line, src, n) select lines.id, ?, cur.n from cur join lines on lines.h = cur.h", (src,))
+        return len(rows)
+
+    def _blobs(self, shas):
+        """Index the blobs not indexed yet (one `git cat-file --batch`, fed by a thread: never a full pipe both ways)."""
+        known = {r[0] for r in self.db.execute("select key from srcs where kind='blob'")}
+        todo = sorted({s for s in shas if s and s not in known})
+        if not todo:
+            return 0
+        p = common.git_stream("cat-file", "--batch", cwd=self.root)
+
+        def feed():
+            try:
+                p.stdin.write(("\n".join(todo) + "\n").encode())
+                p.stdin.close()
+            except OSError:
+                pass
+        threading.Thread(target=feed, daemon=True).start()
+        for sha in todo:
+            hdr = p.stdout.readline().split()
+            if len(hdr) < 3:                            # "<sha> missing"
+                self._src("blob", sha)
+                continue
+            data = p.stdout.read(int(hdr[2]))
+            p.stdout.read(1)
+            src = self._src("blob", sha)
+            if b"\0" in data[:8000]:                    # binary: known, nothing to search
+                continue
+            self._add(src, enumerate(data.decode("utf-8", "replace").splitlines(), 1))
+        p.wait()
+        return len(todo)
+
+    def _tree(self, place, ref, prefix=""):
+        """A ref's files as they are at its tip, under `place`; nothing read when the tip has not moved."""
+        tip = _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
+        old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
+        if old and old[0] == tip:
+            return 0
+        rows = []
+        if tip:
+            ls = _out(self.root, "ls-tree", "-r", "--full-tree", tip, *([prefix] if prefix else []))
+            for ln in ls.splitlines():
+                meta, _, path = ln.partition("\t")
+                parts = meta.split()
+                if len(parts) == 3 and parts[1] == "blob":
+                    rows.append((place, ref, path, parts[2]))
+        n = self._blobs([r[3] for r in rows])
+        self.db.execute("delete from refmap where place=?", (place,))
+        self.db.executemany("insert into refmap values(?,?,?,?)", rows)
+        self.db.execute("insert or replace into tips values(?, ?)", (place, tip))
+        self.read[place] = self.read.get(place, 0) + n
+        return n
+
+    def _history(self, place, ref, prefix):
+        """Every version a file under `prefix` had on `ref`, read from the commits since the last catch-up only."""
+        tip = _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
+        old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
+        if not tip or (old and old[0] == tip):
+            return 0
+        rng = ["%s..%s" % (old[0], tip)] if old and old[0] and _out(self.root, "merge-base", "--is-ancestor", old[0], tip,
+                                                                     rc=True) == 0 else [tip]
+        raw = _out(self.root, "log", "--format=@%h", "--raw", "--no-abbrev", "--no-renames", *rng, "--", prefix)
+        rows, commit = [], ""
+        for ln in raw.splitlines():
+            if ln.startswith("@"):
+                commit = ln[1:]
+            elif ln.startswith(":"):
+                meta, _, path = ln.partition("\t")
+                parts = meta.split()
+                if len(parts) >= 4 and set(parts[3]) != {"0"}:
+                    rows.append((place, commit, path, parts[3]))
+        n = self._blobs([r[3] for r in rows])
+        self.db.executemany("insert into refmap values(?,?,?,?)", rows)
+        self.db.execute("insert or replace into tips values(?, ?)", (place, tip))
+        self.read[place] = self.read.get(place, 0) + n
+        return n
+
+    def _commits(self, place):
+        """Every commit message of every ref, read once: only commits no earlier catch-up saw."""
+        tips = sorted(set(_out(self.root, "for-each-ref", "--format=%(objectname)", "refs/heads", "refs/remotes").split()))
+        key = hashlib.sha1(" ".join(tips).encode()).hexdigest()
+        old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
+        if old and old[0] == key:
+            return 0
+        seen = self.db.execute("select v from meta where k='commit_tips'").fetchone()
+        nots = ["^" + s for s in (seen[0].split() if seen else []) if _out(self.root, "cat-file", "-t", s) == "commit"]
+        raw = _out(self.root, "log", "--format=%H%x1f%h %ad %D %s%x1f%B%x1e", "--date=short", *tips, *nots) if tips else ""
+        n = 0
+        for rec in raw.split("\x1e"):
+            parts = rec.strip("\n").split("\x1f")
+            if len(parts) < 3:
+                continue
+            src = self._src("commit", parts[0], parts[1])
+            self._add(src, enumerate(parts[2].splitlines(), 1))
+            n += 1
+        self.db.execute("insert or replace into meta values('commit_tips', ?)", (" ".join(tips),))
+        self.db.execute("insert or replace into tips values(?, ?)", (place, key))
+        self.read[place] = self.read.get(place, 0) + n
+        return n
+
+    def _files(self, place, paths, first_line_only=False):
+        """Local files: an append-only one (a transcript) is read from where the last catch-up stopped; one that shrank
+        or was rewritten is read again (its old lines stay in the index and fail the check against the file)."""
+        n = 0
+        for f in paths:
+            try:
+                st = os.stat(f)
+            except OSError:
+                continue
+            row = self.db.execute("select size, mtime, done from files where path=?", (f,)).fetchone()
+            if row and row[0] == st.st_size and row[1] == st.st_mtime:
+                continue
+            start = row[2] if row and st.st_size >= row[0] and f.endswith(".jsonl") else 0
+            src = self._src("file", f, place)
+            if not row or start == 0:
+                self.db.execute("delete from occ where src=?", (src,))
+            try:
+                with open(f, encoding="utf-8", errors="replace") as fh:
+                    lines = fh.read().splitlines()
+            except OSError:
+                continue
+            self._add(src, ((i + 1, ln) for i, ln in enumerate(lines) if i >= start))
+            self.db.execute("insert or replace into files values(?,?,?,?)", (f, st.st_size, st.st_mtime, len(lines)))
+            n += 1
+        self.read[place] = self.read.get(place, 0) + n
+        return n
+
+    def commit(self):
+        self.db.commit()
+
+    # ------------------------------------------------------------ reading
+    def lines_matching(self, phrase):
+        """Ids of the stored lines holding `phrase` (case-insensitive), from the trigram index, each checked."""
+        p = " ".join(phrase.strip().lower().split())
+        words = [w for w in p.split() if len(w) >= 3]
+        if not words:                                   # a trigram index needs 3 characters: the stored lines are read
+            return [r[0] for r in self.db.execute("select id from lines where instr(text, ?) > 0", (p,))]
+        # each word a term (its trigrams, in order), the whole phrase checked on the stored line
+        q = " AND ".join('"%s"' % w.replace('"', '""') for w in words)
+        return [r[0] for r in self.db.execute(
+            "select lines.id from t join lines on lines.id = t.rowid where t match ? and instr(lines.text, ?) > 0", (q, p))]
+
+    def text(self, line_id):
+        r = self.db.execute("select text from lines where id=?", (line_id,)).fetchone()
+        return r[0] if r else ""
+
+
+def _out(root, *a, rc=False):
+    try:
+        r = common.git(*a, cwd=root, timeout=300)   # signal: git's own exit decides; the number only stops a hung call
+    except Exception:  # noqa: BLE001 - a git that cannot run reads as nothing
+        return 1 if rc else ""
+    if rc:
+        return r.returncode
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def transcript_files(home=None, dirs=()):
+    out = []
+    for d in dirs:
+        full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
+        if os.path.isdir(full):
+            out.append((d, sorted(glob.glob(os.path.join(full, "**", "*.jsonl"), recursive=True) +
+                                  glob.glob(os.path.join(full, "**", "*.md"), recursive=True))))
+    return out
+
+
+def now():
+    return time.time()

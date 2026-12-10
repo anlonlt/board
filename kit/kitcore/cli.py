@@ -179,10 +179,12 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
     s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
-    s.add_argument("action", nargs="?", choices=["add", "confirm", "flow"], default=None,
+    s.add_argument("action", nargs="?", default=None,
                    help="P3.3c: add (an entry the scan cannot see, with its check and link, into workflow.md) | confirm <id> "
-                   "(the date a browser check was done) | P3.3d: flow <point> (find the leak: each link's check run from there)")
+                   "(the date a browser check was done) | P3.3d: flow <point> (find the leak: each link's check run from there) | "
+                   "C1: any other words: only the modules and traps that hold one")
     s.add_argument("id_", metavar="id", nargs="?", default=None)
+    s.add_argument("more", nargs="*", default=[], help="C1: more words")
     s.add_argument("--root", default=None)
     s.add_argument("--external", action="store_true", help="include external workflow summary on consumer projects")
     s.add_argument("--id", default=None); s.add_argument("--kind", default="external-service"); s.add_argument("--name", default=None)

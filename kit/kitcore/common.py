@@ -215,6 +215,13 @@ def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     return subprocess.run(argv, capture_output=True, text=text, check=check, timeout=timeout, **kw)
 
 
+def git_stream(*args, cwd=None):
+    """A git process with pipes both ways (`cat-file --batch`): the caller feeds stdin from a thread and reads stdout."""
+    target = cwd if cwd is not None else root()
+    return subprocess.Popen(["git", "-C", target] + list(args), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL)
+
+
 # signal: the unshallow fetch's own exit decides; the number only stops a fetch that stalls, and the message says so
 def ensure_full_history(repo_root=None, timeout=900):
     """TS1: ensure this clone has full git history (unshallow if shallow).
