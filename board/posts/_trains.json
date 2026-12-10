@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:53:17Z",
+ "created_at": "2026-12-10T09:53:28Z",
  "rows": [
   {
    "also": [],
@@ -387,7 +387,8 @@
   {
    "also": [],
    "children": [
-    "K1"
+    "K1",
+    "K2"
    ],
    "parent": "",
    "part": "P-checks",
@@ -493,14 +494,16 @@
   {
    "also": [],
    "children": [
-    "PL1"
+    "PL1",
+    "R1j",
+    "R2j"
    ],
    "parent": "",
    "part": "P-platforms",
-   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
+   "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "idle",
    "store": []
   },
   {
@@ -554,6 +557,20 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "W1j",
+    "W2j"
+   ],
+   "parent": "",
+   "part": "P-web",
+   "post": "w1j-the-artifact-board",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2975,8 +2992,63 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-checks",
+   "part": "K2",
+   "post": "k2-saves-loops-and-errors-said",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-web",
+   "part": "W1j",
+   "post": "w1j-the-artifact-board",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-web",
+   "part": "W2j",
+   "post": "w2j-the-web-clerk-and-hand-overs",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "R1j",
+   "post": "r1j-runtime-parity",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "R2j",
+   "post": "r2j-account-limits",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T09:53:17Z"
+ "updated_at": "2026-12-10T09:53:28Z"
 }

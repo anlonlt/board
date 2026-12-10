@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:53:17Z",
+ "created_at": "2026-12-10T09:53:28Z",
  "rows": [
   {
    "at": 16,
@@ -395,7 +395,8 @@
    "post": "k1-checks-that-check",
    "state": "ready",
    "steps": [
-    "Checks that check"
+    "Checks that check",
+    "Saves, loops and errors said"
    ],
    "train": "P-checks"
   },
@@ -490,14 +491,16 @@
    "train": "P-one-pass"
   },
   {
-   "at": 0,
+   "at": 1,
    "key": "Z",
    "name": "Platforms",
-   "note": "Next: Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
-   "post": "pl1-antigravity-web-resumes-the-board-on-mai",
-   "state": "done",
+   "note": "Next: Runtime parity",
+   "post": "r1j-runtime-parity",
+   "state": "ready",
    "steps": [
-    "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap..."
+    "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
+    "Runtime parity",
+    "Account limits"
    ],
    "train": "P-platforms"
   },
@@ -549,8 +552,21 @@
     "No full suite, ever: run_all_tests refuses --all and any run without --keep-going"
    ],
    "train": "P-tests-cheap"
+  },
+  {
+   "at": 0,
+   "key": "30",
+   "name": "Web",
+   "note": "Next: The Artifact board",
+   "post": "w1j-the-artifact-board",
+   "state": "ready",
+   "steps": [
+    "The Artifact board",
+    "The web clerk and hand-overs"
+   ],
+   "train": "P-web"
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T09:53:17Z"
+ "updated_at": "2026-12-10T09:53:28Z"
 }
