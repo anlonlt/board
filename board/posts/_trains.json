@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:56:19Z",
+ "created_at": "2026-12-10T11:19:49Z",
  "rows": [
   {
    "also": [],
@@ -19,31 +19,11 @@
     "G2F-CL72",
     "BD1",
     "BD2",
-    "LF1",
-    "CL69",
-    "CL46"
+    "LF1"
    ],
    "parent": "",
    "part": "P-board-data",
    "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "BW1",
-    "CB1",
-    "OF1",
-    "q-of1-is-built-and-tested-may-it-move-to-a",
-    "OW1",
-    "DW1"
-   ],
-   "parent": "",
-   "part": "P-board-writes",
-   "post": "of1-the-orchestrator-s-commands-do-not-fail",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -88,8 +68,7 @@
     "CL43",
     "CL44",
     "CL57",
-    "CL58",
-    "cl27-q-trains-view"
+    "CL58"
    ],
    "parent": "",
    "part": "P-cli",
@@ -120,12 +99,7 @@
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-INSTALL-PRESENT-RUNT-5",
-    "RED-CB1-CLAIM-BATCH-3",
-    "RED-LG3-DONE-ITERATIONS-4",
-    "RED-DY1-GROWING-DATA-3",
-    "RED-CL54-PROMPT-FROM-POS-4",
-    "FB1",
-    "CL86"
+    "RED-CB1-CLAIM-BATCH-3"
    ],
    "parent": "",
    "part": "P-green-main",
@@ -145,29 +119,11 @@
     "BG1",
     "LS4",
     "q-ls4-how-should-a-stage-be-enforced-so-no",
-    "ST1",
-    "q-st1-the-fresh-session-trials-can-t-start",
-    "LS3"
+    "ST1"
    ],
    "parent": "",
    "part": "P-lean-start",
    "post": "st1-test-the-three-stage-options-on-fresh-se",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "MAP1",
-    "MAP2",
-    "MAP6",
-    "q-map4-needs-the-french-repo-which-this-we"
-   ],
-   "parent": "",
-   "part": "P-map",
-   "post": "map6-the-map-is-one-whole-made-of-domain-modu",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -191,29 +147,11 @@
     "M14",
     "M15",
     "M16",
-    "M19",
-    "M17",
-    "M2",
-    "M18"
+    "M19"
    ],
    "parent": "",
    "part": "P-memory",
    "post": "m19-any-role-s-correction-is-logged-and-foun",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "NL1",
-    "LG3",
-    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
-   ],
-   "parent": "",
-   "part": "P-no-loops",
-   "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -252,35 +190,9 @@
   {
    "also": [],
    "children": [
-    "CL76",
-    "CL77",
-    "CL78",
-    "CL87",
-    "G1",
-    "G2",
-    "q-cl77-done-attach-anlonlt-harmonize-so-i",
-    "RV1",
-    "CL75",
-    "CL74"
-   ],
-   "parent": "",
-   "part": "P-reviews",
-   "post": "g2-re-test-by-goal-board-data-and-green-mai",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
     "R4",
     "R5",
-    "R6",
-    "antigravity-macos-local",
-    "guest-antigravity-app-local",
-    "R9",
-    "R3"
+    "R6"
    ],
    "parent": "",
    "part": "P-runners",
@@ -304,8 +216,7 @@
     "CL62",
     "CL64",
     "CL82",
-    "CL93",
-    "CL66"
+    "CL93"
    ],
    "parent": "",
    "part": "P-takeover",
@@ -346,8 +257,7 @@
     "QU1",
     "LG1",
     "LG2",
-    "LN1",
-    "QU2"
+    "LN1"
    ],
    "parent": "",
    "part": "P-autonomy",
@@ -360,15 +270,16 @@
   {
    "also": [],
    "children": [
-    "BT3",
-    "BT2"
+    "BW1",
+    "CB1",
+    "OF1"
    ],
    "parent": "",
-   "part": "P-board-truth",
-   "post": "bt3-the-board-follows-the-facts-in-one-write",
+   "part": "P-board-writes",
+   "post": "of1-the-orchestrator-s-commands-do-not-fail",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -426,10 +337,7 @@
     "EM5",
     "EM6",
     "GT2",
-    "IG1",
-    "EM4",
-    "BL2",
-    "BL1"
+    "IG1"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -496,11 +404,40 @@
   {
    "also": [],
    "children": [
+    "MAP1",
+    "MAP2",
+    "MAP6"
+   ],
+   "parent": "",
+   "part": "P-map",
+   "post": "map6-the-map-is-one-whole-made-of-domain-modu",
+   "prompt": "",
+   "session": "",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
     "MS1"
    ],
    "parent": "",
    "part": "P-measured",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
+   "prompt": "",
+   "session": "",
+   "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "NL1",
+    "LG3"
+   ],
+   "parent": "",
+   "part": "P-no-loops",
+   "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -592,14 +529,19 @@
   {
    "also": [],
    "children": [
-    "RG1"
+    "CL76",
+    "CL77",
+    "CL78",
+    "CL87",
+    "G1",
+    "G2"
    ],
    "parent": "",
-   "part": "P-review-gate",
-   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
+   "part": "P-reviews",
+   "post": "g2-re-test-by-goal-board-data-and-green-mai",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -634,7 +576,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -691,7 +633,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -713,7 +655,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -735,7 +677,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1104,17 +1046,6 @@
    "also": [],
    "children": [],
    "parent": "P-cli",
-   "part": "cl27-q-trains-view",
-   "post": "cl27-q-trains-view",
-   "prompt": "",
-   "session": "session_01AE1HGi6fNGNJHpoLWAamdM",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-cli",
    "part": "CL29",
    "post": "cl29-kit-compact-keeps-a-project-s-story-chec",
    "prompt": "",
@@ -1302,17 +1233,6 @@
    "also": [],
    "children": [],
    "parent": "P-memory",
-   "part": "M2",
-   "post": "m2-install-draws-the-first-map",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-memory",
    "part": "M4",
    "post": "m4-map-readers-beyond-code-power-bi-documen",
    "prompt": "",
@@ -1389,34 +1309,12 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
-   "part": "R3",
-   "post": "r3-the-kit-suggests-where-a-step-runs-from",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-board-data",
    "part": "CL45",
    "post": "cl45-a-web-session-reconciles-its-artifact-wi",
    "prompt": "",
    "session": "session_01AE1HGkKV7HtTWfm1NM2pbv",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-data",
-   "part": "CL46",
-   "post": "cl46-end-session-says-why-a-push-failed",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -1556,17 +1454,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
-   "part": "antigravity-macos-local",
-   "post": "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-takeover",
    "part": "CL55",
    "post": "cl55-work-in-progress-is-on-github-within-min",
@@ -1584,17 +1471,6 @@
    "prompt": "",
    "session": "session_01AE1HGh3YKbEHRwHCUwdyNq",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-runners",
-   "part": "guest-antigravity-app-local",
-   "post": "r1-antigravity-on-the-web-how-far-it-antigravity-app--ed2a38",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -1721,28 +1597,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-takeover",
-   "part": "CL66",
-   "post": "cl66-two-orchestrators-each-keep-their-addres",
-   "prompt": "",
-   "session": "session_01AE1HGmFFPewQTKqVqEDTW1",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-data",
-   "part": "CL69",
-   "post": "cl69-a-real-project-run-is-done-where-harmoni",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-agy",
    "part": "A1",
    "post": "a1-install-cmd-skips-linked-git-worktrees-s",
@@ -1775,17 +1629,6 @@
   },
   {
    "also": [],
-   "children": [],
-   "parent": "R6",
-   "part": "R8",
-   "post": "r8-queue-and-launch-enforce-cross-step-prer",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
    "children": [
     "CL79"
    ],
@@ -1806,39 +1649,6 @@
    "prompt": "",
    "session": "session_01AE1HGgqiRtQ1f39ZXndGMM",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "CL74",
-   "post": "cl74-a-part-starts-its-own-review-at-done-a-r",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "CL75",
-   "post": "cl75-review-only-what-a-test-cannot-judge-no",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-runners",
-   "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -1980,39 +1790,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-runners",
-   "part": "R9",
-   "post": "r9-a-test-run-too-long-for-this-computer-ru",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "CL86",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-map",
    "part": "MAP1",
    "post": "map1-run-water-through-the-map-kit-py-map-flo",
@@ -2024,8 +1801,7 @@
   {
    "also": [],
    "children": [
-    "MAP5",
-    "MAP2V"
+    "MAP5"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -2104,17 +1880,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-memory",
-   "part": "M17",
-   "post": "m17-a-session-that-ignores-the-say-it-once-h",
-   "prompt": "",
-   "session": "session_01AE1HGgxANLf4KFGVNhsn7a",
-   "state": "closed",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-reviews",
    "part": "G1",
    "post": "g1-the-owner-s-goal-is-tested-on-real-data",
@@ -2170,17 +1935,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "MAP2",
-   "part": "MAP2V",
-   "post": "map2v-an-agy-runner-double-checks-map2-keys-ta",
-   "prompt": "",
-   "session": "",
-   "state": "closed",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-canary",
    "part": "CN1",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -2225,34 +1979,12 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-enforced-memory",
-   "part": "EM4",
-   "post": "em4-a-question-s-default-is-the-owner-s-pred",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "MAP2",
    "part": "MAP5",
    "post": "map5-the-map-s-plumbing-board-s-routes-connec",
    "prompt": "",
    "session": "session_01AE1HGiwHr397hDJ6eYeBoE",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-memory",
-   "part": "M18",
-   "post": "m18-the-ledger-s-repeated-fixes-become-valve",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -2313,17 +2045,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-no-loops",
-   "part": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-map",
    "part": "MAP6",
    "post": "map6-the-map-is-one-whole-made-of-domain-modu",
@@ -2352,17 +2073,6 @@
    "prompt": "",
    "session": "session_01AE1HGhEQvUaX2oozSFv55x",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-review-gate",
-   "part": "RG1",
-   "post": "rg1-a-part-s-end-session-never-merges-onto-m",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -2407,17 +2117,6 @@
    "prompt": "",
    "session": "session_01AE1HGky5YrBcEeEecadaJH",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-reviews",
-   "part": "RV1",
-   "post": "rv1-a-step-s-intent-decides-its-review-manua",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -2506,28 +2205,6 @@
    "prompt": "",
    "session": "session_01AE1HGisiHSZybEtJDZ7BSp",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-autonomy",
-   "part": "QU2",
-   "post": "qu2-shared-registries-can-never-conflict-and",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-writes",
-   "part": "DW1",
-   "post": "dw1-every-artifact-write-the-kit-prints-has",
-   "prompt": "",
-   "session": "",
-   "state": "held",
    "store": []
   },
   {
@@ -2698,17 +2375,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-lean-start",
-   "part": "LS3",
-   "post": "ls3-a-takeover-reads-only-what-changed-since",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-takeover",
    "part": "CL93",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -2775,17 +2441,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-board-writes",
-   "part": "q-of1-is-built-and-tested-may-it-move-to-a",
-   "post": "q-of1-is-built-and-tested-may-it-move-to-a",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-board-data",
    "part": "LF1",
    "post": "lf1-bd1-and-cn1-land-their-branches-take-mai",
@@ -2841,17 +2496,6 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-green-main",
-   "part": "FB1",
-   "post": "fb1-a-bug-goes-to-the-step-that-caused-it-or",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-integrate",
    "part": "BT1",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -2874,78 +2518,12 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-map",
-   "part": "q-map4-needs-the-french-repo-which-this-we",
-   "post": "q-map4-needs-the-french-repo-which-this-we",
-   "prompt": "",
-   "session": "",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-truth",
-   "part": "BT2",
-   "post": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
-   "prompt": "",
-   "session": "session_01AE1HGkNvEkdgYjnFzeqMx6",
-   "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-enforced-memory",
-   "part": "BL1",
-   "post": "bl1-every-breach-a-part-or-the-orchestrator",
-   "prompt": "",
-   "session": "session_01AE1HGj9jwjBNMBdDxws2ux",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-green-main",
    "part": "RED-BD1-NEWER-BY-UPDATED",
    "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
    "prompt": "",
    "session": "",
    "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-CL54-PROMPT-FROM-POS-4",
-   "post": "red-cl54-pro-red-on-main-tests-test-cl54-prompt-from-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-LG3-DONE-ITERATIONS-4",
-   "post": "red-lg3-done-red-on-main-tests-test-lg3-done-iteratio-4",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-lean-start",
-   "part": "q-st1-the-fresh-session-trials-can-t-start",
-   "post": "q-st1-the-fresh-session-trials-can-t-start",
-   "prompt": "",
-   "session": "",
-   "state": "you",
    "store": []
   },
   {
@@ -2984,55 +2562,11 @@
   {
    "also": [],
    "children": [],
-   "parent": "P-enforced-memory",
-   "part": "BL2",
-   "post": "bl2-a-breaching-agent-is-stopped-at-once-and",
-   "prompt": "",
-   "session": "",
-   "state": "closed",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-green-main",
-   "part": "RED-DY1-GROWING-DATA-3",
-   "post": "red-dy1-grow-red-on-main-tests-test-dy1-growing-data-3",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
    "parent": "P-green-main",
    "part": "RED-CB1-CLAIM-BATCH-3",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-truth",
-   "part": "BT3",
-   "post": "bt3-the-board-follows-the-facts-in-one-write",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-board-writes",
-   "part": "OW1",
-   "post": "ow1-a-part-writes-only-its-own-post-cl59-bro",
-   "prompt": "",
-   "session": "session_01AE1HGhAkfbPhrn2zZSvXrs",
    "state": "held",
    "store": []
   },
@@ -3192,5 +2726,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T10:56:19Z"
+ "updated_at": "2026-12-10T11:19:49Z"
 }
