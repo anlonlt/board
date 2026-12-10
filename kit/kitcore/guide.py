@@ -63,6 +63,15 @@ def guide(case=None):
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, K("ROOT"))]) + "\n"
 
 
+def guide_cases():
+    """The names of the guide's cases (CA4: `guide <case>` tells an unknown one); [] when there is no guide here."""
+    p = orchestrator_guide()
+    if not p:
+        return []
+    with open(p, encoding="utf-8") as fh:
+        return [c[0] for c in guide_parts(fh.read())[1]]
+
+
 def _sessions():
     from kitcore import sessions                       # sessions imports guide: read at call time
     return sessions
@@ -132,9 +141,10 @@ def owner_lines(platform=None):
     return out + (["- " + how] if how else [])
 
 
-def autonomy_lines():
+def autonomy_lines(role="orchestrator"):
+    """The autonomy block of `role`'s resume (K2: a part's is its own, never the orchestrator's launch-and-plan lines)."""
     g = _posts._post_gate()
-    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config()) if g else []
+    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config(), role=role) if g else []
 
 
 def _board_answers():

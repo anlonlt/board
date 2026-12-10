@@ -574,6 +574,8 @@ def _redo_post_for(post, db_path=None):
     if post in posts:
         return post
     hit = next((k for k, q in posts.items() if isinstance(q, dict) and post and str(q.get("branch") or "") == post), "")
+    if not hit and post and posts:                    # CA4: the board was read and has no such post or branch
+        return None
     return hit or post or "board"
 
 
@@ -605,6 +607,11 @@ def redo_cli(a):
         print(json.dumps(r, ensure_ascii=False))
         return 1 if any(x.get("error") for x in r) else 0
     pid = _redo_post_for(a.post, db_path=a.db)
+    if pid is None and _redo_skip():                  # no row is written here anyway: the reason it is skipped says it
+        pid = a.post
+    elif pid is None:                                 # CA4: never a row for a post that does not exist (R8: exit 1)
+        print(json.dumps({"redo": None, "error": "no post or branch %s on this board" % a.post}, ensure_ascii=False))
+        return 1
     if a.action == "refused":
         r = redo_refused(pid, a.redo_cmd, [a.why or "%s refused" % a.redo_cmd])
     elif a.action == "passed":

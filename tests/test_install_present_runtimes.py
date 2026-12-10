@@ -88,8 +88,8 @@ class PresentRuntimes(unittest.TestCase):
         # (CL30: kit_board_guard.py was such a hook too, observe.py since P2.4; and the kit's guards present there are wired, task_sync.py
         # here, while its other hooks, kit_pre_compact.py, stay as the project has them)
         self.assertEqual(sorted(p.name for p in self.cl.iterdir()),
-                         ["guard.py", "guard_rules.py", "memory_jit.py", "observe.py", "observe_rules.py",
-                          "save_on_stop.py", "sessions.py", "stage_gate.py", "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate (CL38's message guard is guard.py)  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
+                         ["guard.py", "guard_rules.py", "loop_kinds.py", "memory_jit.py", "observe.py", "observe_rules.py",
+                          "save_on_stop.py", "sessions.py", "stage_gate.py", "task_sync.py"])  # P2.4b: loop_kinds.py, observe.py's helper  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate (CL38's message guard is guard.py)  # P2.3: save_on_stop.py (and its sessions.py) for kit_queue_stop, kit_usage, kit_wip  # M12: CL62's queue Stop too (this test ran only once kit_pre_compact.py had a past version)  # CL37's usage hook, CL38's message guard, the JIT memory
         st = json.loads((self.t / ".claude" / "settings.json").read_text())
         cmds = [h["command"] for ev in st["hooks"].values() for g in ev for h in g["hooks"]]
         self.assertTrue(cmds and all(any(g in c for g in ("guard.py", "stage_gate.py", "task_sync.py",
@@ -124,7 +124,7 @@ class PresentRuntimes(unittest.TestCase):
         out = r.stdout + r.stderr
         self.assertEqual(r.returncode, 0, out)
         self.assertEqual((self.cl / "stage_gate.py").read_bytes(), (HOOKS / "stage_gate.py").read_bytes(), out)
-        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py",
+        self.assertEqual(sorted(p.name for p in self.cl.iterdir()), ["guard.py", "guard_rules.py", "loop_kinds.py",
                                                                       "memory_jit.py", "observe.py", "observe_rules.py",
                                                                       "save_on_stop.py", "sessions.py", "stage_gate.py",
                                                                       "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate, kit_say_it_once   # P2.5: new since the baseline, so it arrives  # P2.3: save_on_stop.py for kit_queue_stop, kit_usage, kit_wip  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop

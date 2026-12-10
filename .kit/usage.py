@@ -1270,6 +1270,10 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     row["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     row["recorded_by"] = "usage.py"
     found = breaches(transcript)                          # R19 (P4.1c): logged with the row, never printed
+    hand, shapes = repeats(transcript, earlier_shapes(root, row.get("session_id")))     # N5: the same, never printed
+    found += hand
+    if shapes:
+        row["hand_shapes"] = shapes
     if found:
         row["breaches"] = found
     save_local(root, row)
@@ -1467,6 +1471,128 @@ def _turn_breaches(path):
                             "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
     close(turn)
     return out
+
+
+# ---------------------------------------------------------------- N5: work done by hand again
+# The owner, 2026-11-26: "another thing that would help with context would be for AI to have the reflex to automatically
+# script anything that it might deem useful ... Seems like ai would've never had that token efficiency planning unless I
+# explicitly asked". The rule (ledger R34): a task done again becomes one script before its third time. Each shell
+# command is read as its shape (program, sub-command, flags; ids, paths, hashes, numbers and quoted text removed; a
+# heredoc by its first statements); a shape run 3 times in a session, or 3 times over 2 sessions, that no script written
+# in between replaced, is one breach row. A kit command or a script run from its file is already the script; reading
+# and routine git are not work to script.
+# measured: 2026-12-09, one session sent a pull request by hand 7 times, synced .kit/ by hand about 6 times and reran
+# the runner's "red on main too?" by hand 4 times; the rule says before the third time
+HAND_RUNS = 3
+BREACH_RULES["work done by hand again"] = ("N5 (R34): a task done again becomes one script with one entry point before "
+                                           "its third time; a kit command that exists is used, never redone by hand")
+_ROUTINE = {"cd", "ls", "cat", "head", "tail", "less", "wc", "grep", "rg", "find", "echo", "pwd", "sed", "awk", "nl",
+            "diff", "tree", "stat", "file", "jq", "sort", "uniq", "date", "which", "type", "du", "df", "true", "sleep",
+            "printf", "readlink", "realpath", "mkdir", "touch", "kill", "ps", "env", "export", "source", "cut", "tr",
+            "xargs", "tee", "pgrep", "for", "do", "done", "while", "if", "then", "else", "fi", "{", "}", "(", ")", "test",
+            "[", "rm", "cp", "mv", "basename", "dirname", "set", "unset", "exit", "return", "read", "local", "~<v>",
+            "break", "continue", "exec", ":", "uptime", "cmp", "free", "nproc", "id", "whoami", "hostname", "uname"}
+_ROUTINE_GIT = {"status", "log", "diff", "show", "add", "commit", "push", "fetch", "branch", "rev-parse", "checkout",
+                "switch", "remote", "ls-files", "ls-remote", "config", "blame", "grep", "stash", "rm", "mv", "restore",
+                "ls-tree", "rev-list", "merge-base", "cat-file", "for-each-ref", "show-ref", "describe", "reflog",
+                "shortlog", "name-rev", "init", "symbolic-ref", "worktree list"}
+# measured: on this machine's 60 largest Claude Code transcripts (2026-12-10), 2 statements made distinct edit
+# scripts one shape (11 sessions flagged for `p=...; s=open(p).read()`); 4 keep a repeated script and part distinct ones
+HEREDOC_STATEMENTS = 4
+_WRITES_FILE = re.compile(r"open\([^)]*['\"][wa]b?\+?['\"]|\.write_(?:text|bytes)\(|json\.dump\(|os\.replace\(|shutil\.(?:copy|move)")
+_QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+_VALUE = re.compile(r"(?:https?://[^/\s]+)?(?:/[\w.@%+~:-]*)+|\b[0-9a-f]{7,40}\b|\b\d[\w.:-]*|[\w.-]+\.(?:py|sh|js|json|md|txt|html)\b")
+
+
+def _seg_shape(seg):
+    seg = re.sub(r"^[\w]+=\$\(|^\$?\(+|\)+$", "", seg.strip())          # `n=$(grep ...)`, `(cd x` are their command
+    words = [w for w in seg.split() if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w)]
+    while words and words[0].lstrip("($") in ("time", "timeout", "nohup", "sudo", "env"):
+        words = words[2:] if words[0].lstrip("($") == "timeout" else words[1:]
+    if not words or not words[0].lstrip("($"):
+        return ""
+    prog = os.path.basename(words[0].lstrip("($"))
+    sub = next((w for w in words[1:] if not w.startswith("-") and w not in ("<v>", "-")), "")
+    if prog in _ROUTINE or (prog == "git" and sub in _ROUTINE_GIT):
+        return ""
+    script = any(not w.startswith("-") and w != "<s>" for w in words[1:])
+    if re.fullmatch(r"python[0-9.]*|node|bash|sh", prog) and script or KIT_CMD.search(seg) or TEST_CMD.search(seg):
+        return ""                                          # a script run from its file, a kit command, the tests: scripted
+    flags = sorted({w.split("=")[0] for w in words[1:] if w.startswith("-") and len(w) < 30})
+    return " ".join([prog] + ([sub] if sub and prog in ("git", "gh", "docker", "npm", "kubectl") else []) + flags)
+
+
+def cmd_shape(cmd):
+    """A shell command's shape, '' for one that is no work to script (reading, routine git, a script or kit command)."""
+    cmd = str(cmd or "")
+    m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\n(.*?)(?:\n\1\b|$)", cmd, re.S)
+    c = None if m else re.search(r"\b(python[0-9.]*|node)\s+(?:-\w+\s+)*-[ce]\s+(['\"])(.*?)\2", cmd, re.S)
+    head = cmd[:m.start()] if m else (cmd[:c.start()] + c.group(1) + " -" + cmd[c.end():]) if c else cmd
+    heredoc = ""
+    if m or c:                                             # inline code by its first statements, values taken out
+        code = m.group(2) if m else c.group(3)
+        if _WRITES_FILE.search(code):
+            return ""                                      # code that writes a file is an edit, like Edit: not a repeat
+        stmts = [x.strip() for x in re.split(r"[\n;]", code) if x.strip() and not x.strip().startswith("#")][:HEREDOC_STATEMENTS]
+        heredoc = " <<" + "; ".join(re.sub(r"\s+", " ", _VALUE.sub("<v>", _QUOTED.sub("<s>", x)))[:60] for x in stmts)
+    head = _VALUE.sub("<v>", _QUOTED.sub("<s>", head))
+    # a pipeline is its first command (what follows a single | only filters what it printed)
+    segs = [re.split(r"(?<!\|)\|(?!\|)", seg)[0] for seg in re.split(r"&&|\|\||;|\n", head)]
+    shapes = [x for x in (_seg_shape(seg.strip()) for seg in segs) if x]
+    if heredoc and not shapes:
+        prog = os.path.basename((head.split() or [""])[0])
+        shapes = [prog + " -"] if prog else []
+    return (" && ".join(dict.fromkeys(shapes)) + heredoc) if shapes else ""
+
+
+def _script_written(name, inp):
+    p = str(inp.get("file_path") or "") if name in _WRITES else ""
+    return bool(re.search(r"\.(?:py|sh|js|mjs)$", p)) and not re.search(r"(?:^|/)tests?/|test_[^/]*$", p)
+
+
+def hand_shapes(path):
+    """{shape: [the lines it ran at]} of a Claude Code transcript's shell commands; a shape seen before a script was
+    written is closed by it (its count starts again)."""
+    runs = {}
+    for n, at, name, inp, _res in _tool_calls(path):
+        if _script_written(name, inp):
+            runs = {k: [] for k in runs}                     # the work written down: what ran by hand before is closed
+            continue
+        if name != "Bash":
+            continue
+        shape = cmd_shape(inp.get("command"))
+        if shape:
+            runs.setdefault(shape, []).append((n, at, str(inp.get("command") or "")))
+    return runs
+
+
+def repeats(path, earlier=None):
+    """N5's breach rows: a shape run HAND_RUNS times in this session, or that often with the runs of earlier sessions
+    (`earlier`: {shape: runs}, at least one), each once. -> (rows, {shape: runs here}) for the usage row."""
+    out, counts = [], {}
+    for shape, runs in hand_shapes(path).items():
+        if not runs:
+            continue
+        counts[shape] = len(runs)
+        before = int((earlier or {}).get(shape) or 0)
+        if len(runs) >= HAND_RUNS or (before and before + len(runs) >= HAND_RUNS):
+            k = max(0, HAND_RUNS - before - 1) if len(runs) < HAND_RUNS else HAND_RUNS - 1
+            n, at, cmd = runs[min(k, len(runs) - 1)]
+            out.append({"kind": "work done by hand again", "rule": BREACH_RULES["work done by hand again"], "at": at,
+                        "line": n, "shape": shape, "count": len(runs) + before, "sessions": 2 if before else 1,
+                        "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+    return out, counts
+
+
+def earlier_shapes(root, session_id=""):
+    """{shape: runs} over this clone's earlier usage rows (their `hand_shapes`)."""
+    got = {}
+    for r in local_rows(root):
+        if r.get("session_id") == session_id:
+            continue
+        for k, v in (r.get("hand_shapes") or {}).items():
+            got[k] = got.get(k, 0) + int(v or 0)
+    return got
 
 
 # ---------------------------------------------------------------- claude-code-remote records

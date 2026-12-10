@@ -266,8 +266,10 @@ def _git_in_progress(cwd=None):
     return ""
 
 
-def save():
-    """(exit code, text). One commit on wip/<branch>: parents HEAD and the last save, so nothing is ever forced."""
+def save(mid_turn=False):
+    """(exit code, text). One commit on wip/<branch>: parents HEAD and the last save, so nothing is ever forced.
+    `mid_turn` (P2.3b, the observe hook every `wip_minutes`): only this snapshot, built in its own index and kept on
+    refs/wip/, never a part's checkpoint, which commits on the branch and could race the agent's own commits."""
     name = wip_name()
     head = L.out("rev-parse", "-q", "--verify", "HEAD")
     op = _git_in_progress() if head else ""
@@ -289,7 +291,7 @@ def save():
     marks = conflict_hits(head, tree)                          # CL71: never a commit with conflict markers in it
     if marks:
         return said(1, "save: %s" % conflict_text(marks))
-    pb = part_branch()
+    pb = "" if mid_turn else part_branch()
     if pb:
         hits = secret_hits(push_base(head), tree)             # read here too, whatever kit.py this clone has
         if hits:

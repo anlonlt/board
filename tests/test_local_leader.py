@@ -111,7 +111,7 @@ class LocalLeaderWorkflow(unittest.TestCase):
         self.kit._sessions.inherit_lines = lambda p: []
         self.kit._sessions.unreached_lines = lambda p: []
         self.kit._guide.owner_lines = lambda: []
-        self.kit._guide.autonomy_lines = lambda: []
+        self.kit._guide.autonomy_lines = lambda *a, **k: []
         self.kit._memory._launch_workflow = lambda: []
         self.kit._resume_cmd.audit_lines = lambda: []
         self.kit._resume_delta.lessons_for = lambda r: []
