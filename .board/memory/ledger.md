@@ -564,3 +564,11 @@ theme: part-error
 quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
 created_at: 2026-12-10T14:31:36Z
+
+## O95 (observation, active): K2's part started done knowing its selection would run 149 suites (D5: over 20 min is a bug; LQ1 had named the fresh-worktree selection as the open fix) and let it run 9 min before the owner said so
+scope: project
+enforced_by: open
+theme: part-error
+quote: Um, so you're not respecting the know problem rule
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:39:23Z
