@@ -258,6 +258,16 @@ class LaunchOffTrunk(TL.Base):
         self.assertFalse(os.path.isdir(os.path.join(repo, ".claude", "worktrees", r["branch"])))
 
 
+class RunsSideBySide(unittest.TestCase):
+    def test_I1_another_runs_work_folder_is_not_left_by_this_one(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        os.mkdir(os.path.join(d, "kit-tests-mz7ftqj7"))            # k2's land gate, beside LQ1's run (2026-12-10)
+        os.mkdir(os.path.join(d, "kit-land-abc"))
+        open(os.path.join(d, "kit-tests-left"), "w").close()           # a file a suite left: still its fault
+        self.assertEqual(rat.stray_after(d, set(), settle=0.1), ["kit-tests-left"])
+
+
 class DocsLine(unittest.TestCase):
     def test_I5_a_docs_line_runs_only_the_suites_that_read_it(self):
         d = tempfile.mkdtemp()

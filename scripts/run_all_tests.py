@@ -44,8 +44,30 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tempfile
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit"))
-from kitcore import suite_lines  # noqa: E402  LQ1: the verdict lines land reads, written from one module
+
+
+def _suite_lines():
+    """LQ1: kitcore.suite_lines, the verdict lines land reads, from kit/ or the installed .kit/; a runner copied alone
+    into a scratch repo (the suites' own fixtures) gets the same lines from this fallback."""
+    import importlib.util
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for base in ("kit", ".kit"):
+        f = os.path.join(here, base, "kitcore", "suite_lines.py")
+        if os.path.isfile(f):
+            spec = importlib.util.spec_from_file_location("kit_suite_lines", f)
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+            return m
+
+    class Fallback:
+        head = staticmethod(lambda kind, name, rest="": "[%s] %s%s" % (kind, name, rest))
+        red_line = staticmethod(lambda name, sha, times: "  %s fails on %s too (rerun alone there %d times): red on main, "
+                                "not this change's; the run goes on" % (name, sha, times))
+        list_line = staticmethod(lambda kind, name, why="": "  %s %s%s" % (kind, name, (": " + why) if why else ""))
+    return Fallback
+
+
+suite_lines = _suite_lines()
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEMO = os.path.join(REPO_ROOT, ".kit", "run", "tests.json")
@@ -1044,13 +1066,19 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
 
 # signal: a test's temp file that is still there after its suite ended is the stray; 3 s only lets a closing process
 # finish deleting
+# LQ1: another test run's work folder, or a land's throwaway tree, started beside this one: each removes its own
+# (2026-12-10: k2's land gate made this run fail with "[FAIL] left in /tmp ...: kit-tests-mz7ftqj7")
+OTHER_RUNS = ("kit-tests-", "kit-land-")
+
+
 def stray_after(temp_root, temp_before, settle=3.0):
     """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
     live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
     suites) is not left behind (2026-12-04: CN1 reran done three times over one such name)."""
     def look():
         return {n for n in set(os.listdir(temp_root)) - temp_before if (n.startswith(TEST_PREFIXES) or BARE_TMP.match(n)
-                or re.match(r"^(?:kit|cl\d)", n)) and not n.startswith(SESSION_STATE)}
+                or re.match(r"^(?:kit|cl\d)", n)) and not n.startswith(SESSION_STATE)
+                and not (n.startswith(OTHER_RUNS) and os.path.isdir(os.path.join(temp_root, n)))}
     first = look()
     if first and settle:
         time.sleep(settle)
