@@ -900,7 +900,8 @@ TEST_MARKS = (".kit", ".git", ".board", ".claude", "board_data", "board.db", "AG
 BARE_TMP = re.compile(r"^tmp[a-z0-9_]{8}$")
 # what the kit's hooks keep in the temp folder for a live session (any session working now writes them): not a test's
 SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledger-",
-                 "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-")  # CL83: the hooks' marks of the session running the tests
+                 "kit-say-", "kit-stop-", "kit-post-", "kit-prompt-", "kit-queue-stop-", "kit-typing-",
+                 "kit-signal-", "kit-orchestrator-session", "kit-cards-reminder-last")   # P2.4's observe_rules writes these too  # CL83: the hooks' marks of the session running the tests
 
 
 # signal: a test's temp file that is still there after its suite ended is the stray; 3 s only lets a closing process
