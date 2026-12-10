@@ -119,7 +119,8 @@ class LoopCauses(unittest.TestCase):
             if f.endswith(".jsonl"):
                 with open(os.path.join(d, f)) as fh:
                     (designed if f == "_designed.jsonl" else rows).extend(json.loads(x) for x in fh if x.strip())
-        posts, _ = g2.board_posts()
+        import argparse     # the board as the kit reads it (board.db + git copy, D4), not a stale board.db alone (as cu1, 6ac4675ff)
+        posts, _ = kit._compact._load_board_docs(kit._config_sync.mirror_dir(argparse.Namespace(mirror=None)))
         return g2, g2.World(redo=rows * times, designed=designed, posts=posts)
 
     def test_I3_a_loop_row_keeps_its_kind_and_the_kit_counts_it_as_the_goal_does(self):

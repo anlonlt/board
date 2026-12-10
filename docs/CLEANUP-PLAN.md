@@ -172,6 +172,9 @@ first-time reader never takes them for the Board.
    never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
    lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
    the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
+   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: on its branch with the
+   trunk merged in, `python3 scripts/run_all_tests.py --keep-going --since origin/<trunk>` (the runner's selection from
+   the files changed, the one `land` runs), green; the PR names that run.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
