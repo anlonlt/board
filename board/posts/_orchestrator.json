@@ -1,22 +1,37 @@
 {
+ "addr_cli_penguin": {
+  "at": "2026-12-10T09:50:07Z",
+  "device": "penguin",
+  "name": "board-orchestrator",
+  "platform": "cli",
+  "session_id": "board-orchestrator"
+ },
+ "addr_legacy": {
+  "at": "2026-12-10T09:50:06Z",
+  "device": "penguin",
+  "legacy": true,
+  "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1"
+ },
  "body": "Orchestrator of the board kit's own repository (anlonlt/board): it reads the board, launches each step as a part on its own branch, merges what is reviewed and answers the owner here. Start it with `python3 -I .kit/kit.py resume --role orchestrator`.",
- "claimed_at": "2026-12-05T04:30:00Z",
+ "claimed_at": "2026-12-10T09:50:06Z",
  "column": "info",
  "created_at": "2026-11-20T02:50:36Z",
+ "device": "penguin",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
  "leads": "claude-code-web",
- "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "orchestrator_device": "penguin",
+ "orchestrator_name": "board-orchestrator",
  "orchestrator_unreached": null,
  "part": "orchestrator",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
- "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "review_orchestrator_device": "penguin",
+ "review_orchestrator_name": "board-orchestrator",
  "runtime": "claude-web",
- "session_id": "session_01AE1HGgUh8Sv1kgtfVmCydq",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
  "session_name": "",
+ "started_at": "2026-12-10T09:50:06Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-05T04:30:00Z"
+ "updated_at": "2026-12-10T09:50:07Z"
 }
