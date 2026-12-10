@@ -188,9 +188,9 @@ first-time reader never takes them for the Board.
    the files changed, the one `land` runs), green; the PR names that run.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
-   deletes `kit_wip`. **Each row of § 0.3 is a job on the board** (T2, the owner, 2026-12-10), on its phase's track,
-   made by `python3 -I scripts/plan_to_board.py --apply` (`--dry-run` first): **the status lives on the job**, and the
-   table is regenerated from the board (`plan_to_board.py --table`), never edited by hand. This file keeps the reasons
+   deletes `kit_wip`. **Each open row of § 0.3 is an item of a job** (§ 0.4: about ten jobs, not one per row; the owner,
+   2026-12-10), made by `python3 -I scripts/plan_to_board.py --apply` (`--dry-run` first): **the status lives on the
+   job**, and the Status column is regenerated from the board (`plan_to_board.py --table`), never edited by hand. This file keeps the reasons
    and the measurements. **It reaches the trunk only through `kit.py land --branch <branch> --post <job>`** (L1, the
    owner, 2026-12-10: "isn't this just offloading stuff from board to GitHub?"), which moves the job to Done; the merge
    commit `land` writes carries the gate's SUMMARY, what was not checked on that runtime and, for a runtime-dependent
@@ -217,7 +217,7 @@ Kind: move | change
 ### Metrics                  (`python3 scripts/cleanup_metrics.py` before → after)
 ```
 
-### 0.3 Status table (rule 7: each row is a job; the Status column is `plan_to_board.py --table`'s, from the board)
+### 0.3 Status table (rule 7: an open row is an item of a job, § 0.4; the Status column is `plan_to_board.py --table`'s)
 
 | PR | Title | Author | Verifier | Baton? | Status |
 |---|---|---|---|---|---|
@@ -333,6 +333,38 @@ Kind: move | change
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
+
+### 0.4 Jobs: the open rows, grouped (what goes on the board)
+
+A row of § 0.3 is the cleanup's unit of review, not a unit of work: one job per row would start a session for each
+small change (the owner, 2026-12-10: "if a job per bug fix was already too much before, how is making the plan 111 jobs
+not going to waste tokens"). So each open row is an **item** of one job below, at most 6 items a job (the kit's split
+limit, `steps.SPLIT_MAX_PIECES`), and a done row stays here as history, never a job. `scripts/plan_to_board.py`
+reads these two tables; a row added to § 0.3 goes into a job here in the same change.
+
+| Track | Goal |
+|---|---|
+| checks | The kit's checks test what they claim, and its saves never lose work |
+| web | The board works on the web: the Artifact store, the clerk and hand-overs |
+| platforms | Every runtime does what the others do, and its limits are measured |
+| owner | The owner sees and steers the work without effort, with or without the page |
+| know | Each session knows what it needs at the moment it needs it |
+| pillars | The board helps with the project's architecture (Phase 5) |
+| landing | The trunk moves only through `land`, and a test says where it was not checked |
+
+| Job | Track | Title | Rows |
+|---|---|---|---|
+| K1 | checks | Checks that check | P0.5, P0.6, G1, N6, T1 |
+| K2 | checks | Saves, loops and errors said | P2.3b, P2.4b, N5, O3, O4 |
+| W1j | web | The Artifact board | A1a, A1b, A1c, A1d, A1e |
+| W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2 |
+| R1j | platforms | Runtime parity | N1, N2, N3, O2, O5, O7 |
+| R2j | platforms | Account limits | O1, V7a, V7b, V7c |
+| B1j | owner | The owner's view | W1, W3, O6 |
+| B2j | owner | Board V2 page | V1, V2, V3, V4, V5, V6 |
+| S1j | know | What sessions know | M1, C1, N4, V1a |
+| PL | pillars | Pillars | P5.1b, P5.1c, P5.2, P5.3, P5.4 |
+| LD | landing | Land only through `land`; not checked here | L1, T2 |
 
 Why the split: Antigravity runs on the owner's computer, with the local board server, a real browser, the `agy`
 runtime and the Harmonize checkout. It takes the PRs whose proof needs those, and verifies every PR on `cli`/`agy`.
