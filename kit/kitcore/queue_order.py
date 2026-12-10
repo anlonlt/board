@@ -685,7 +685,7 @@ def start_now_refusal(rows):
     return "\n".join(out)
 
 
-# a reason the owner can read: "later" or "wait" says nothing (8 characters: the shortest that names a cause)
+# signal: the owner reads the reason; "later" or "wait" says nothing, 8 characters is the shortest that names a cause
 HOLD_WHY_MIN = 8
 
 

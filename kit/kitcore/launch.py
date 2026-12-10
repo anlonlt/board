@@ -500,6 +500,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     src = branch
                     pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % branch, timeout=180, cwd=K("ROOT"))
                 else:
+                    # signal: git's own exit decides; the timeout only stops a push that hangs
                     pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=K("ROOT")) if src == base else None
                 if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
                     inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \

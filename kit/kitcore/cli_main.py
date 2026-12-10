@@ -84,6 +84,9 @@ def main(argv=None):
             return 2
     if a.cmd == "probe":
         return _probe.cli(a, K("ROOT"))
+    if a.cmd == "limits":
+        from kitcore import limits as _limits
+        return _limits.cli(a, K("ROOT"), cfg={"kit": _posts._kit_config()})
     if a.cmd == "fresh":
         sess = a.session
         if not sess and not sys.stdin.isatty():      # a SessionStart line of its own: Claude Code's payload on stdin

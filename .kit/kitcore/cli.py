@@ -133,6 +133,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                       "tools this AI session has (step 0); differences from the platform's profile are reported, never applied")
     s.add_argument("--reprobe", action="store_true"); s.add_argument("--tools", default=None)
     s.add_argument("--complete", action="store_true"); s.add_argument("--json", action="store_true")
+    s = sp.add_parser("limits", help="V7b: each account's limits, read from its platform (V7a), saved to kit-usage")
+    s.add_argument("action", choices=["record", "show", "statusline"]); s.add_argument("--platform", default=None)
+    s.add_argument("--account", default=None); s.add_argument("--file", default=None)
+    s.add_argument("--push", action="store_true"); s.add_argument("--fetch", action="store_true")
+    s.add_argument("--json", action="store_true")
     s = sp.add_parser("start", help="P3.2b: a session's first command: its setup (a part's step branch, an orchestrator's "
                       "lease), then its brief; a second run is harmless")
     s.add_argument("--role", choices=list(roles), default=None, help="default: KIT_ROLE, else orchestrator")

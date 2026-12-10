@@ -1,0 +1,18 @@
+{
+ "version": "2.1.341",
+ "model": {
+  "id": "claude-haiku-5-5",
+  "display_name": "Haiku 5.5"
+ },
+ "rate_limits": {
+  "five_hour": {
+   "used_percentage": 42,
+   "resets_at": 1796919600
+  },
+  "seven_day": {
+   "used_percentage": 46,
+   "resets_at": 1797181200
+  }
+ },
+ "session_id": "00000000-0000-0000-0000-000000000000"
+}

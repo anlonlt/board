@@ -1316,8 +1316,8 @@ def loop_main():
 # working index or the branch, so it cannot meet the agent's own `git add`/`commit` (tests/test_k2_saves_loops_errors.py
 # runs it 50 times while the agent commits). Stop still makes a part's checkpoint commit.
 
-# measured: CL55's kit_wip saved every 5 minutes (wip_minutes, its config default) from 2026-11-24 to P2.3; audit 2
-# round 2 (R4) names it as the bound to restore
+# measured: CL55's kit_wip saved every 5 minutes (wip_minutes, its config default) in git history from 2026-11-24 to
+# P2.3; audit 2 round 2 (R4) names it as the bound to restore
 WIP_MINUTES = 5
 
 

@@ -214,6 +214,7 @@ def land_after_done(pid, root):
         return ""
     if g("status", "--porcelain", "--untracked-files=no").stdout.strip():
         return "land: not now: this tree has changes not committed: commit them, then `python3 -I .kit/kit.py land %s`" % pid
+    # signal: git's own exit decides; the timeout only stops a push that hangs
     if g("push", "-q", "origin", "HEAD:refs/heads/%s" % br, timeout=180).returncode:
         return "land: not now: the push of %s was refused: push it, then `python3 -I .kit/kit.py land %s`" % (br, pid)
     rc, txt = L.land(pid)
