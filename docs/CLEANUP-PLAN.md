@@ -172,6 +172,11 @@ first-time reader never takes them for the Board.
    never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
    lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
    the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
+   **While Antigravity is not available** (owner, 2026-12-10): the verifier of a runtime-dependent change is an
+   independent Claude Code **web** session (not the author's, started from the PR's branch, its prompt naming repo,
+   branch, the commit to verify and the words to run): it verifies what `web` can, and the PR lists what only `agy` can
+   test, marked "on agy when available"; the change lands on the web verdict, and the `agy` list stays open in the
+   status table.
    **The verifier's verdict is a comment on the PR** (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
    on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
    verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
@@ -2999,8 +3004,7 @@ stays the stage gate, `done` and the owner's rules.
   - measured by `scripts/carte_ab.py` with a fourth arm, `brief` (only that lookup): first beat no carte (62%), then
     half the gap to the oracle (76%), at no more tokens than no carte. Harmonize needs tasks whose traps are not
     written in its repo (no carte is at 93% there).
-- **The owner's chat asks left partial** (census of his chats, 2026-12-09, `/home/anon/.claude/jobs/6ca9b8e3/tmp/census-chats.md`
-  on his computer: 137 built, 8 planned, 11 partial, 0 lost; the board-comment census is `audit2-round2-records.md`):
+- **The owner's chat asks left partial** (census of his chats, 2026-12-09, `docs/cleanup/census-chats-2026-12-09.md` and its page rows: 137 built, 8 planned, 11 partial, 0 lost; the board-comment census is `audit2-round2-records.md`):
   - **O1 Limits measured, never guessed** ("is anything based on arbitrary limits ... ?", 2026-12-09; "something I've
     been asking to be done quite often", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`
     and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a
