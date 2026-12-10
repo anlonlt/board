@@ -304,7 +304,7 @@ Kind: move | change
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
-| O3 | The funnel's errors are said, never swallowed (R8), and its breaks logged | Claude Code | Antigravity on `cli` | no | todo |
+| O3 | No output discarded on a failure path, as one check, not a patch per place (the owner, 2026-12-10: "discarding output is a common theme"; CL46, R8, the funnel; on 12-10 `land`'s rerun on main threw away the failing suite's text and the profile it detected, and five hand runs found it): a lint fails any subprocess call whose result leads to a refusal, a FAIL or a red, and whose captured stdout/stderr is not in what is printed; `land`'s refusal shows the main rerun's last lines and the detected platform | Claude Code | Antigravity on `cli` | no | todo |
 | O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
 | O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
 | O6 | The page's asks left partial: the one-row phone header tested at his bar; the media demo post's title; split trains drawn as forks | Antigravity | Claude Code | no | todo |
@@ -321,6 +321,14 @@ Kind: move | change
 | F1 | A flaky test is known once, not fixed by every session: a suite that fails and then passes alone on main is recorded flaky by the runner itself, no model call: the record is a git ref (`refs/kit/flaky/<suite>`), the one store every runtime's runner reaches without a model (a web session has no local board, and only its model can read the Artifact board); the push is the claim, atomic (the first wins, the others are refused): it names its session, which may fix it if cheap; a refused or existing claim reports "flaky (known, taken by S)" and goes on (one push against each parallel part fixing it; the record reaches the orchestrator for the next bug-fix job); later runs still run it and show a failure as "flaky (known)", never blocking, never skipped (owner, 2026-12-10) | Claude Code | a `web` session | no | todo |
 | F2 | A suite this runtime cannot run is owed, not a reason to wait: `land` notes it on the merge (git note `kit-tests`, "owed: <suite> (needs board_copy)") and lands; the next `land` on a runtime that has the need runs the owed suites on its merged tree with the rest; green clears them; red is bisected only among the commits since the suite last passed, and the commit that broke it gets the fix job. Replaces T2's `--verified-by` demand for not-checked suites (owner, 2026-12-10) | Claude Code | a `cli` session | no | todo |
 | G1 | Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection | Claude Code | a `web` session | no | todo |
+| CA1 | No refusal a project or runtime cannot clear: done's capability-matrix check only in the kit's repo; the guard's trunk-push and `rm -r` rules read the command's real target; no "ask the owner to run it" where he has no terminal; `plan_to_board.py --dry-run` without a board; `attach` clones on a computer (`docs/cleanup/command-audit-2026-12-10.md` § 1) | Claude Code | a `web` session | yes | todo |
+| CA2 | No land or verdict that checked nothing: `land`/`step complete` refuse when no suites are named (`kit.land_suites` from install), never "suites: off" by absence; `reviewed` refuses an unknown review id or a step not complete; `trains close` needs `--why` and no open step; a measure never records a refusal's size (`docs/cleanup/command-audit-2026-12-10.md` § 2) | Claude Code | a `web` session | yes | todo |
+| CA3 | One board, one reader: `resume`/`train` ask the board at `local_board_url()` (never a file's presence); `web_takeover` and `kit_cards` use it and write under `.kit/run/`; one post count; one platform answer for `welcome` and `artifact` (`docs/cleanup/command-audit-2026-12-10.md` § 3) | Claude Code | a `web` session | yes | todo |
+| CA4 | Text that is true and exits right: the deletion footer only on deletions; `hold` says the rule its `--why` failed; `land` on a planned step says planned; rc=1 on every not-found; bad JSON said in one line; no cut URL, no `None`; the index names real paths (`docs/cleanup/command-audit-2026-12-10.md` § 4) | Claude Code | a `web` session | no | todo |
+| CA5 | A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5) | Claude Code | a `web` session | yes | todo |
+| CA6 | Say it once in the commands: no task-list paragraph with 0 steps, no "run lessons check" from lessons check, no delete hint with none to delete, no `--keep-train` hint for a missing train, a device cap that holds still (`docs/cleanup/command-audit-2026-12-10.md` § 6) | Claude Code | a `web` session | no | todo |
+| CA7 | No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7) | Claude Code | a `web` session | no | todo |
+| CA8 | Rules in one place, the ledger: each rule copied in `AGENTS.md`, `DESIGN-PRINCIPLES.md`, § 0.1, `KIT-SCRIPTS.md` or a template becomes one ledger entry with its check, the copy a pointer to its id; the design principles, § 0.1 rule 3 and the B1-B5 lints get entries (`docs/cleanup/command-audit-2026-12-10.md` § 8) | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -358,16 +366,16 @@ reads these two tables; a row added to § 0.3 goes into a job here in the same c
 | Job | Track | Title | Rows |
 |---|---|---|---|
 | K1 | checks | Checks that check | P0.5, P0.6, G1, N6, T1, F1 |
-| K2 | checks | Saves, loops and errors said | P2.3b, P2.4b, N5, O3, O4, F2 |
+| K2 | checks | Saves, loops and errors said | P2.3b, P2.4b, N5, O3, O4, CA4 |
 | W1j | web | The Artifact board | A1a, A1b, A1c, A1d, A1e |
-| W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2 |
+| W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2, CA7 |
 | R1j | platforms | Runtime parity | N1, N2, N3, O2, O5, O7 |
 | R2j | platforms | Account limits | O1, V7a, V7b, V7c |
-| B1j | owner | The owner's view | W1, W3, O6 |
+| B1j | owner | The owner's view | W1, W3, O6, CA3 |
 | B2j | owner | Board V2 page | V1, V2, V3, V4, V5, V6 |
-| S1j | know | What sessions know | M1, C1, N4, V1a |
+| S1j | know | What sessions know | M1, C1, N4, V1a, CA6, CA8 |
 | PL | pillars | Pillars | P5.1b, P5.1c, P5.2, P5.3, P5.4 |
-| LD | landing | Land only through `land`; not checked here | L1, T2 |
+| LD | landing | Land only through `land`; not checked here | L1, T2, CA1, CA2, CA5, F2 |
 
 Why the split: Antigravity runs on the owner's computer, with the local board server, a real browser, the `agy`
 runtime and the Harmonize checkout. It takes the PRs whose proof needs those, and verifies every PR on `cli`/`agy`.

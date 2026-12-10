@@ -317,16 +317,26 @@ def resume_brief(m, role, post=None, db_path=None):
             mods = [r["path"] for r in blueprint.module_index(K("ROOT")) if _board_git._kit_copy_key(r["path"]) in keys]
         except Exception:  # noqa: BLE001 - no carte here: the brief says none
             mods = []
-        try:
-            pr = _memory._principle_lines("part", train=p.get("train"), files=sorted(files))
+        rules = _owner_rules("part", train=p.get("train"), files=sorted(files))
+        try:                                          # the ledger's start set is `rules`; the rest comes just in time
+            pr = _memory.principles_for("part", p.get("train"))
         except Exception as e:  # noqa: BLE001 - said, never hidden
             pr = ["the principles could not be read: %s" % e]
-        return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr)
+        return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr, rules=rules)
     try:
         ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
     except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash
         ready = []
-    return _resume_core.orchestrator(posts, open_comments=_config_sync._open_of(comments or {}, empty=False), ready=ready)
+    return _resume_core.orchestrator(posts, open_comments=_config_sync._open_of(comments or {}, empty=False), ready=ready,
+                                     rules=_owner_rules(role))
+
+
+def _owner_rules(role, train=None, files=None):
+    """P4.1 step 5: the brief's start set (principles, R*/D*, the rest counted); a ledger that cannot be read is said, never hidden (M15)."""
+    try:
+        return _memory.owner_rule_rows(role, train=train, files=files)
+    except Exception as e:  # noqa: BLE001
+        return {"rules": [("ledger", "the owner's rules and decisions could not be read: %s" % e)]}
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
@@ -368,6 +378,12 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
+        # P4.1 step 5: his rules and decisions right after the first section, never past the 30,000 characters a tool
+        # result shows inline (TOOL_OUTPUT_FITS_CHARS, R18), where a session never reads
+        pl = _memory._principle_lines("orchestrator")
+        if pl:
+            out += pl[1:] if not str(pl[0]).strip() else pl
+            out.append("")
         # LS2: no redo block here any more (the owner, 2026-12-04: history a taking-over session cannot act on); a
         # repeat of a counted cause is said just in time (redo_jit_line), the week by `resume --redo` or `redo show`
         try:
@@ -427,7 +443,6 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += [""] + ol
         if then:
             out += ["", "## His rules and decisions with no check yet (plan each check now)"] + then[:8]
-        out += _memory._principle_lines("orchestrator")
         pref = os.path.join(_artifact._resolve_memory_dir(), "preferences.md")
         if os.path.isfile(pref):
             with open(pref, encoding="utf-8") as fh:
