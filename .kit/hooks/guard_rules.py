@@ -785,13 +785,18 @@ def bash_main(data, claude) -> int:
         return 0
     slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
     full = capacity_refusal(command, project_dir(data)) if not reason else None
-    if slow and not full:
+    fixed = self_match_fix(command) if not reason and claude and tname == "Bash" else command
+    if (slow or fixed != command) and not full:
         # D8 / D15 (the owner, 2026-12-10): prebake, never refuse for a retry: a long call from any session goes to the
         # background by itself (the same call, run_in_background set), so no session waits in the foreground
-        ti = dict(data.get("tool_input") or {}, run_in_background=True)
+        ti = dict(data.get("tool_input") or {}, command=fixed)
+        if slow:
+            ti["run_in_background"] = True
+        why = "; ".join(x for x in ("D8: a long run goes to the background by itself" if slow else "",
+                                    "D8: pgrep/pkill -f made unable to match its own shell" if fixed != command else "") if x)
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "allow",
-            "permissionDecisionReason": "D8: a long run goes to the background by itself", "updatedInput": ti}}))
+            "permissionDecisionReason": why, "updatedInput": ti}}))
         return 0
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "
@@ -827,6 +832,29 @@ def bash_main(data, claude) -> int:
     print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
     return 0
 
+
+
+# D6/D8 (GC1, 2026-12-10): `until ! pgrep -f X` never ended, and `pkill -f X` killed its own shell: the shell running the
+# command holds X in its own command line, so the pattern matched it. The first character of the pattern becomes a
+# bracket class ([X]...), which matches the same processes and never the text "[X]..." of the command itself.
+SELF_MATCH = re.compile(r"""(\bp(?:grep|kill)\b(?:\s+-[A-Za-z]+(?:\s+\S+)?)*?\s+-[A-Za-z]*f[A-Za-z]*\s+)(["']?)([A-Za-z0-9_/.])""")
+
+
+def self_match_fix(command):
+    """The command with every `pgrep -f`/`pkill -f` pattern unable to match the shell that runs it (an unquoted one is
+    quoted too: a bare [x]... would be a shell glob)."""
+    cmd = str(command or "")
+    out, at = [], 0
+    for m in SELF_MATCH.finditer(cmd):
+        out.append(cmd[at:m.start()])
+        if m.group(2):
+            out.append("%s%s[%s]" % (m.group(1), m.group(2), m.group(3)))
+            at = m.end()
+        else:
+            tok = re.match(r"[^\s;&|)]*", cmd[m.start(3):]).group(0)
+            out.append("%s'[%s]%s'" % (m.group(1), tok[0], tok[1:].replace("'", "'\\''")))
+            at = m.start(3) + len(tok)
+    return "".join(out) + cmd[at:]
 
 
 # D17 (the owner, 2026-12-10: "a kit shouldn't block something I ask explicitly"): a guarded command goes through when it
