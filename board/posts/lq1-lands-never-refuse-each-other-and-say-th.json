@@ -58,7 +58,7 @@
   "bytes": 2718
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-10T11:50:45Z",
+ "heartbeat": "2026-12-10T12:15:41Z",
  "kind": "bug",
  "launched_at": "2026-12-10T11:34:49Z",
  "launched_out_of_order": {
@@ -87,25 +87,25 @@
   {
    "from": "task",
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "One land at a time per clone"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "Main moved during the gate"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "Land reads the runner's verdict as the runner prints it (red on main, flaky, owed)"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "doing",
+   "status": "done",
    "title": "launch never pushes to the trunk (CA5"
   },
   {
@@ -114,14 +114,14 @@
    ],
    "from": "task",
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Why 20 suites for a docs line"
   }
  ],
  "task": "Lands never refuse each other, and a land says its real cause (the owner, 2026-12-10, in the orchestrator's chat: \"didn't you fix that lands with a queue? Did you put it in instead of just telling me?\"; earlier: \"shouldn't priority be on what stops anything from merging or causes loops first ?\").\n\nSeen 2026-12-10 on penguin (cli): cleanup/BG2-prebake (one row in docs/CLEANUP-PLAN.md) was refused 4 times before it landed at 88e5d9026:\n- twice \"origin/main moved while it merged (nothing pushed): land again\": another land, and the orchestrator's own `launch` (its prompt commit ff579d96f pushed to main), moved the trunk during the 10-min gate;\n- once \"the suites its changes touch did not run on the merged tree (exit 1)\", while the runner had printed \"tests/test_cl30_kit_scripts.py fails on ff579d96f too (rerun alone there 2 times): red on main, not this change's; the run goes on\": `landing.py` (~line 440) reads only \"  RED ON MAIN <suite>\" and \"  FAIL <suite>\", so it missed the runner's own verdict and printed the wrong cause;\n- its gate took 612 s for 20 suites (102 unchanged) for one docs line.\nThe orchestrator then chained lands by hand with shell wait loops: that is this step's job.\n\n1. One land at a time per clone: a second `land` waits for the running one (a lock under .kit/run/, said in one line), never starts a gate that will be refused.\n2. Main moved during the gate: land merges the new trunk again and reruns only the suites the new commits reach, then pushes; it says \"land again\" only when that second pass fails.\n3. Land reads the runner's verdict as the runner prints it (red on main, flaky, owed): one parser shared with the runner, tested on the runner's real output lines.\n4. `launch` never pushes to the trunk (CA5: its prompt goes on the step's branch); take CA5 from LD into this step.\n5. Why 20 suites for a docs line: list what selected each (a suite that names CLEANUP-PLAN.md is a mention, not a dependency); a docs-only change runs only the suites that read that file.\nTests: two lands at once both land; a land whose trunk moved lands on the second pass; land prints the runner's red-on-main line as its cause.\nKit code (kit/kitcore/landing.py, scripts/run_all_tests.py): the baton (R26). First after TR: the owner put merge blockers first.\n",
  "title": "Lands never refuse each other and say their real cause",
  "train": "landing",
- "updated_at": "2026-12-10T11:50:46Z",
+ "updated_at": "2026-12-10T12:15:42Z",
  "work_branch": "main",
  "working_by": "owner"
 }
