@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:32:02Z",
+ "created_at": "2026-12-10T10:32:07Z",
  "rows": [
   {
    "also": [],
@@ -274,17 +274,17 @@
   {
    "also": [],
    "children": [
-    "R3",
     "R4",
     "R5",
     "R6",
     "antigravity-macos-local",
     "guest-antigravity-app-local",
-    "R9"
+    "R9",
+    "R3"
    ],
    "parent": "",
    "part": "P-runners",
-   "post": "r3-the-kit-suggests-where-a-step-runs-from",
+   "post": "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -421,22 +421,22 @@
     "EM3",
     "EM2",
     "EM1",
-    "EM4",
     "LW1",
     "GT1",
     "EM5",
     "EM6",
     "GT2",
     "IG1",
+    "EM4",
     "BL2",
     "BL1"
    ],
    "parent": "",
    "part": "P-enforced-memory",
-   "post": "em4-a-question-s-default-is-the-owner-s-pred",
+   "post": "ig1-a-part-cannot-write-code-before-its-inte",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -3192,5 +3192,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T10:32:02Z"
+ "updated_at": "2026-12-10T10:32:07Z"
 }

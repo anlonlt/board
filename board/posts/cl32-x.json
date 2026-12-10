@@ -2,7 +2,11 @@
  "column": "info",
  "landed": "219f713ccc01a9308ceb9a454e87b383c893dbff",
  "landed_at": "2026-11-27T09:10:52Z",
+ "removed": true,
+ "removed_at": "2026-12-10T10:31:57Z",
+ "removed_by": "TR",
  "stalled_at": "2026-12-08T03:35:41Z",
  "status": "stalled: its session ended (not running); its work: branch cl32, no commit of its own on the trunk",
- "updated_at": "2026-12-08T03:35:41Z"
+ "superseded_by": "none: an empty post (no title, no task; branch cl32)",
+ "updated_at": "2026-12-10T10:32:09Z"
 }
