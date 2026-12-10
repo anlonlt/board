@@ -288,6 +288,7 @@ class LiveLog(unittest.TestCase):
 
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 import guard_rules  # noqa: E402
+import observe_rules  # noqa: E402,F401
 import stage_gate  # noqa: E402
 
 
@@ -437,6 +438,23 @@ class TasksFollowTheStep(Repo):
 
     def test_stress_I4_no_recorded_step_falls_back_as_before(self):
         self.assertEqual(self.post_of("hello"), "")
+
+
+class RulesFromChat(unittest.TestCase):
+    """His rules said in chat reached no ledger until he asked twice: the hook hands the session the command, his quote in it."""
+
+    def test_I6_a_rule_he_states_comes_back_with_his_quote_in_the_command(self):
+        import observe_rules
+        said = "Aren't you supposed to land it immediately, then do anything else after"
+        hint = observe_rules.rule_hint(said, today="2026-12-10")
+        self.assertIn("ledger decide", hint)
+        self.assertIn(said, hint)
+        self.assertIn("2026-12-10", hint)
+
+    def test_stress_I6_a_question_a_thanks_or_a_relayed_comment_gets_none(self):
+        import observe_rules
+        for p in ("How many suits ?", "thanks", "Board comment from the owner: you should always x", ""):
+            self.assertEqual(observe_rules.rule_hint(p), "", p)
 
 
 class LedgerWords(unittest.TestCase):
