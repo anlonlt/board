@@ -78,10 +78,16 @@ class CheckCanFail(T.Stubbed):
         self.assertEqual(rc, 0, txt)
         self.assertIn("no check on the post", txt)
 
+    def suites_on(self):
+        """D13: done runs suites only with kit.done_runs_suites; these tests are about that run, so it is on."""
+        cfg = T.kit._posts._kit_config
+        return unittest.mock.patch.object(T.kit._posts, "_kit_config", lambda *a, **k: dict(
+            cfg(*a, **k) or {}, kit=dict((cfg(*a, **k) or {}).get("kit") or {}, done_runs_suites=True)))
+
     def test_it_runs_only_once_the_suites_pass(self):
         self.branch_test(REAL)
         self.post.update(check=CHECK, breaks="echo nothing > other.txt")
-        with unittest.mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None: "suites: red on x: fix them"):
+        with self.suites_on(), unittest.mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None: "suites: red on x: fix them"):
             rc, fx, txt = self.fixes()
         self.assertEqual([l[:15] for l in fx], ["  fix: suites: "], txt)
 
@@ -97,7 +103,7 @@ class CheckCanFail(T.Stubbed):
     def test_P39e_a_check_its_suites_just_ran_green_is_not_run_again(self):
         self.branch_test(REAL.replace("'fixed'", "'other'"))       # run on its own, it would fail before breaks
         self.post.update(check=CHECK, breaks=BREAKS)
-        with self.suites("[PASS] test_fix.py (1 tests, 0.1 s)\ntest_fix (test_fix.Fix.test_fix) ... ok\n"):
+        with self.suites_on(), self.suites("[PASS] test_fix.py (1 tests, 0.1 s)\ntest_fix (test_fix.Fix.test_fix) ... ok\n"):
             rc, txt = self.done()
         self.assertEqual(rc, 0, txt)
         self.assertIn("not run again before breaks", txt)

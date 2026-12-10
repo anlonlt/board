@@ -143,10 +143,12 @@ def on_prompt(root, st):
 STAGES = ("brief", "survey", "build", "check", "land")      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"], lower case
 
 
-def stage_of(ti):
-    """V1a: the stage a task is (Claude Code `metadata: {"stage": ...}`, or a subject that is a stage's name), or ""."""
+def stage_of(ti, by_title=False):
+    """V1a: the stage a task is, or "": Claude Code marks it (`metadata: {"stage": ...}`); agy's update_steps has no
+    metadata, so there (`by_title`) a step whose title is a stage's name is one. A Claude Code task titled "Check" with no
+    mark stays a piece."""
     meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
-    name = str(meta.get("stage") or ti.get("subject") or ti.get("title") or "").strip().lower()
+    name = str(meta.get("stage") or (ti.get("title") if by_title else "") or "").strip().lower()
     return name if name in STAGES else ""
 
 
@@ -426,7 +428,7 @@ def on_agy_steps(root, st, ti, post):
             continue
         if subtasks is None:
             subtasks = _post_subtasks(root, post)
-        if stage_of({"title": title}):                  # V1a: a stage sets the post's stage, never a piece
+        if stage_of({"title": title}, by_title=True):   # V1a: a stage sets the post's stage, never a piece
             if mapped in ("doing", "done"):
                 kit(root, ["stage", post, title.lower()] + (["--done"] if mapped == "done" else []), raw=True)
             prev[key] = mapped
