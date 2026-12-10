@@ -495,3 +495,13 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## R34 (rule, active): A background session that has finished, or has sat blocked past a measured bar, is stopped by the kit itself, never left holding a device slot
+scope: project
+enforced_by: open
+theme: sessions
+quote: Old background sessions should be automatically stopped.
+source: owner, 2026-12-10, chat
+design: as1-old-background-sessions-stopped-by-the-k
+design_at: 2026-12-10T10:18:49Z
+created_at: 2026-12-10T10:18:49Z
