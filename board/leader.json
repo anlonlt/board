@@ -1,10 +1,10 @@
 {
  "artifact_sync_due": false,
- "device": "sandbox",
- "heartbeat": "2026-12-07T22:28:53Z",
+ "device": "penguin",
+ "heartbeat": "2026-12-10T09:47:35Z",
  "leader": "local",
- "platform": "agy",
- "session_id": "",
- "started_at": "2026-12-07T22:11:28Z",
+ "platform": "cli",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "started_at": "2026-12-10T09:47:35Z",
  "ttl_minutes": 60
 }
