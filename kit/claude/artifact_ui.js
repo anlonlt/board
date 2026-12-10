@@ -121,6 +121,88 @@
     });
   }, true);
 
+  /* A1b: the drop box. A file the owner drops on a post (from the phone too) goes to the Artifact's assets and is
+     named on the post: drops: [{id, name, type, size, at}]; `kit.py artifact read` lists them for the session. The
+     page's upload refuses some types (`unsupported_type`, text/html among them), so a text file of such a type goes
+     up as text/plain (same bytes, its real name and type kept on the post) and any other in a stored zip. */
+  var DROP_MAX = 20 * 1024 * 1024;
+  var DROP_OK = /^(image\/(png|jpeg|gif|webp|svg\+xml)|video\/(mp4|webm)|application\/(zip|pdf|json|javascript)|font\/(woff2?|ttf|otf)|text\/(csv|markdown|plain|css|javascript))$/;
+  var DROP_TEXT = /\.(html?|xml|log|ya?ml|toml|ini|cfg|conf|py|kt|java|c|h|cpp|rs|go|rb|sh|ts|tsx|jsx|sql|txt|md|csv|json)$/i;
+  var CRC_T = null;
+  function crc32(u8) {
+    if (!CRC_T) { CRC_T = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+    var x = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) x = CRC_T[(x ^ u8[i]) & 255] ^ (x >>> 8);
+    return (x ^ 0xFFFFFFFF) >>> 0;
+  }
+  function storedZip(name, u8) {                 /* one file, method 0 (stored): no library, no compression */
+    var nm = new TextEncoder().encode(name), crc = crc32(u8), n = u8.length;
+    function hdr(sig, len) { var b = new DataView(new ArrayBuffer(len)); b.setUint32(0, sig, true); return b; }
+    var lh = hdr(0x04034b50, 30); lh.setUint16(4, 20, true); lh.setUint16(8, 0, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, n, true); lh.setUint32(22, n, true); lh.setUint16(26, nm.length, true); lh.setUint16(6, 0x0800, true);
+    var ch = hdr(0x02014b50, 46); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, n, true); ch.setUint32(24, n, true); ch.setUint16(28, nm.length, true);
+    var cdOff = 30 + nm.length + n, cdLen = 46 + nm.length;
+    var eo = hdr(0x06054b50, 22); eo.setUint16(8, 1, true); eo.setUint16(10, 1, true); eo.setUint32(12, cdLen, true); eo.setUint32(16, cdOff, true);
+    return new Blob([lh.buffer, nm, u8, ch.buffer, nm, eo.buffer], { type: "application/zip" });
+  }
+  function dropBlob(file) {                      /* {blob, how}: what goes up for this file */
+    var type = file.type || "";
+    if (DROP_OK.test(type)) return Promise.resolve({ blob: file, how: "as is" });
+    if (/^text\//.test(type) || DROP_TEXT.test(file.name)) return Promise.resolve({ blob: new Blob([file], { type: "text/plain" }), how: "as text/plain" });
+    return file.arrayBuffer().then(function (ab) { return { blob: storedZip(file.name, new Uint8Array(ab)), how: "in a zip" }; });
+  }
+  function dropOn(pid, file) {
+    var c = window.claude;
+    if (file.size > DROP_MAX) return Promise.reject({ code: "too_large", message: file.name + " is over 20 MiB" });
+    return Promise.all([c.use("assets"), c.use("db")]).then(function (r) {
+      var as = r[0], raw = r[1];
+      if (!as || !raw) throw { code: "not_granted", message: "Uploads are not available in this view." };
+      var db = window.__KIT_WRAP_DB__ ? window.__KIT_WRAP_DB__(raw) : raw;
+      return dropBlob(file).then(function (b) {
+        return as.upload(b.blob).then(function (up) {
+          var ref = db.doc("posts/" + pid);
+          return ref.get().then(function (snap) {
+            var d = (snap && snap.exists && snap.data()) || {};
+            var drops = (Array.isArray(d.drops) ? d.drops : []).concat([{ id: up.id, name: file.name, type: file.type || "", size: file.size,
+                                                                         sent: b.how, at: new Date().toISOString() }]);
+            return ref.update({ drops: drops }).then(function () { return { up: up, how: b.how }; });
+          });
+        });
+      });
+    });
+  }
+  window.__KIT_DROP__ = { blob: dropBlob, zip: storedZip, crc32: crc32, on: dropOn };
+  var dropAllowed = null;                        /* use("assets") non-null: this viewer may upload (Editors and up) */
+  (window.claude && window.claude.use ? window.claude.use("assets") : Promise.resolve(null)).then(function (a) {
+    dropAllowed = !!a; addDropButton();
+  }, function () { dropAllowed = false; });
+  function addDropButton() {
+    var share = document.getElementById("ai-share");
+    if (!dropAllowed || !share || document.getElementById("kit-drop")) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "kit-drop"; b.className = share.className;
+    b.title = "Drop a file on this post"; b.setAttribute("aria-label", b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+    var inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.hidden = true;
+    b.onclick = function () { inp.value = ""; inp.click(); };
+    inp.onchange = function () {
+      var pid = openPostId(), files = [].slice.call(inp.files || []);
+      if (!pid || !files.length) return;
+      (function next(i) {
+        if (i >= files.length) return;
+        note("Sending " + files[i].name + "...");
+        dropOn(pid, files[i]).then(function (r) {
+          note("Dropped " + files[i].name + (r.how === "as is" ? "" : " (sent " + r.how + ")") + ": the session sees it at its next board read.");
+          next(i + 1);
+        }, function (e) { note("Not sent: " + ((e && e.message) || (e && e.code) || "error") + "."); });
+      })(0);
+    };
+    share.parentNode.insertBefore(b, share);
+    share.parentNode.insertBefore(inp, share);
+  }
+  addDropButton();
+  new MutationObserver(addDropButton).observe(document.documentElement, { childList: true, subtree: true });
+
   /* Pictures named by repository path (imgUrl -> /_api/repo-asset?path=...): an <img> request never reaches api(),
      so the src is rewritten to the asset the sync uploaded (kit_docs/_index.assets: {path: "/_blob/<id>"}). */
   var assetMap = null;
@@ -237,6 +319,39 @@
     return map[code] || ("Could not read via " + s + " (" + (code || "error") + ")" + (retryable ? "; try again in a moment." : "."));
   }
 
+  /* A1c: a reader never hard-codes its connector's tool name. Each adapter lists the forms it knows ({tool, arg});
+     listTools(server) says which this viewer's connector carries, and describeTool() names the id argument when
+     the connector publishes a schema. With no listTools (an older shell) the first form is tried. */
+  var TOOLS_SEEN = {};
+  function toolNames(mcp, server) {
+    if (!TOOLS_SEEN[server]) {
+      TOOLS_SEEN[server] = (mcp.listTools ? mcp.listTools(server) : Promise.reject({ code: "bad_request" })).then(function (r) {
+        var names = {};
+        ((r && r.servers) || []).forEach(function (sv) { (sv.tools || []).forEach(function (t) { names[t.name] = true; }); });
+        return names;
+      }, function () { return null; });
+    }
+    return TOOLS_SEEN[server];
+  }
+  function pickForm(mcp, server, forms) {
+    return toolNames(mcp, server).then(function (names) {
+      var got = names ? forms.filter(function (f) { return names[f.tool]; }) : forms.slice(0, 1);
+      if (!got.length) { var e = new Error("no reader tool"); e.code = "not_in_manifest"; throw e; }
+      var f = got[0];
+      if (!mcp.describeTool) return f;
+      return mcp.describeTool(server, f.tool).then(function (d) {
+        var req = (d && d.inputSchema && d.inputSchema.required) || [];
+        return req.length === 1 && !f.list ? { tool: f.tool, arg: req[0], list: f.list } : f;
+      }, function () { return f; });
+    });
+  }
+  function callForm(mcp, server, forms, id) {
+    return pickForm(mcp, server, forms).then(function (f) {
+      var input = {}; input[f.arg] = f.list ? [id] : id;
+      return mcp.callTool(server, f.tool, input, CACHE_OPT);
+    });
+  }
+
   /* Built-in connector adapters */
   var FILE_RE = /\.(docx?|xlsx?|pptx?|pdf|txt|csv|md|json|xml|html?|rtf|odt|ods)$/i;
   var ADAPTERS = [
@@ -288,16 +403,18 @@
       id: "gmail",
       label: "Gmail",
       server: "Gmail",
-      tools: ["gmail_read_thread", "gmail_get_message"],
+      tools: ["get_thread", "get_message"],
+      forms: [{ tool: "get_thread", arg: "threadId" }, { tool: "gmail_read_thread", arg: "thread_id" }],
+      messageForms: [{ tool: "get_message", arg: "messageId" }, { tool: "gmail_get_message", arg: "message_id" }],
       match: function (href) {
         var m = /^https:\/\/mail\.google\.com\/mail\/u\/\d+\/[^#]*#[^/]+\/([A-Za-z0-9_-]{8,})/i.exec(href);
         if (!m) return null;
         return { href: href, id: m[1], title: "Gmail thread " + m[1].slice(0, 10) };
       },
       read: function (mcp, item) {
-        var srv = this.server;
-        return mcp.callTool(srv, "gmail_read_thread", { thread_id: item.id }, CACHE_OPT).catch(function () {
-          return mcp.callTool(srv, "gmail_get_message", { message_id: item.id }, CACHE_OPT);
+        var srv = this.server, ad = this;
+        return callForm(mcp, srv, ad.forms, item.id).catch(function () {
+          return callForm(mcp, srv, ad.messageForms, item.id);
         }).then(function (rr) {
           var t = resultText(rr);
           var objs = jsonObjects(t);
@@ -314,14 +431,15 @@
       id: "gdrive",
       label: "Google Drive",
       server: "Google Drive",
-      tools: ["google_drive_fetch"],
+      tools: ["read_file_content"],
+      forms: [{ tool: "read_file_content", arg: "fileId" }, { tool: "google_drive_fetch", arg: "document_ids", list: true }],
       match: function (href) {
         var m = /^https:\/\/(?:docs|drive)\.google\.com\/(?:document|spreadsheets|presentation|file)\/d\/([A-Za-z0-9_-]{10,})/i.exec(href);
         if (!m) return null;
         return { href: href, id: m[1], title: "Google Drive " + m[1].slice(0, 10) };
       },
       read: function (mcp, item) {
-        return mcp.callTool(this.server, "google_drive_fetch", { document_ids: [item.id] }, CACHE_OPT).then(function (rr) {
+        return callForm(mcp, this.server, this.forms, item.id).then(function (rr) {
           var t = resultText(rr);
           var objs = jsonObjects(t);
           var nm = (objs[0] && (objs[0].title || objs[0].name)) || "";
@@ -531,11 +649,89 @@
   window.addEventListener("click", openFrom, true);
   window.addEventListener("keydown", function (ev) { if (ev.key === "Enter") openFrom(ev); }, true);
 
+  /* A1d: start the orchestrator from the page. When no orchestrator has written for 30 minutes (posts/_orchestrator's
+     updated_at; the kit's own "stalled" bar) and none was started in the last 10, the header's button fires its
+     scheduled task (Claude Code Remote fire_trigger, allowed to a page): a fresh session, 16.5 s from the tap and about
+     $0.31 measured, on the owner's account. The trigger: window.__KIT_ORCH_TRIGGER__ (build --orch-trigger), else the
+     one list_triggers names with "orchestrator". The fire carries no text: its text would arrive as a second turn. */
+  var REMOTE = "Claude Code Remote", ALIVE_MS = 30 * 60000, AGAIN_MS = 10 * 60000;
+  function orchState(db) {
+    return db.doc("posts/_orchestrator").get().then(function (snap) {
+      var d = (snap && snap.exists && snap.data()) || {}, now = Date.now();
+      var seen = Date.parse(d.updated_at || "") || 0, asked = Date.parse(d.start_requested_at || "") || 0;
+      return { running: now - seen < ALIVE_MS, starting: now - asked < AGAIN_MS, seen: d.updated_at || "", asked: d.start_requested_at || "" };
+    });
+  }
+  function triggerOf(objs) {
+    var want = window.__KIT_ORCH_TRIGGER__, list = [];
+    (function walk(x) {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (!x || typeof x !== "object") return;
+      if ((x.id || x.trigger_id) && (x.name || x.title || x.description)) list.push(x);
+      Object.keys(x).forEach(function (k) { if (typeof x[k] === "object") walk(x[k]); });
+    })(objs);
+    var idOf = function (t) { return String(t.id || t.trigger_id); };
+    if (want) return list.filter(function (t) { return idOf(t) === want; }).map(idOf)[0] || want;
+    var proj = String(window.__KIT_PROJECT__ || "").toLowerCase();
+    var orch = list.filter(function (t) { return /orchestrator/i.test(String(t.name || t.title || t.description)); });
+    var mine = orch.filter(function (t) { return proj && String(t.name || t.title || t.description).toLowerCase().indexOf(proj) >= 0; });
+    return (mine[0] || (orch.length === 1 ? orch[0] : null)) ? idOf(mine[0] || orch[0]) : "";
+  }
+  function startOrchestrator() {
+    var c = window.claude;
+    return Promise.all([c.use("mcp"), c.use("db")]).then(function (r) {
+      var mcp = r[0], raw = r[1];
+      if (!mcp || !raw) throw { message: "Starting a session is not available in this view." };
+      var db = window.__KIT_WRAP_DB__ ? window.__KIT_WRAP_DB__(raw) : raw;
+      return orchState(db).then(function (st) {
+        if (st.running) return "An orchestrator is running (last write " + st.seen.slice(11, 16) + " UTC): write to it under Ask the orchestrator.";
+        if (st.starting) return "An orchestrator was started at " + st.asked.slice(11, 16) + " UTC: it answers in about 20 s.";
+        return mcp.callTool(REMOTE, "list_triggers", {}).then(function (lr) {
+          var t = resultText(lr), id = triggerOf(lr && lr.payload ? [lr.payload] : []) || triggerOf(jsonObjects(t));
+          if (!id) throw { message: "No scheduled task named for the orchestrator (install.py --orch-trigger <id>)." };
+          var arg = mcp.describeTool ? mcp.describeTool(REMOTE, "fire_trigger").then(function (d) {
+            var req = (d && d.inputSchema && d.inputSchema.required) || []; return req[0] || "trigger_id";
+          }, function () { return "trigger_id"; }) : Promise.resolve("trigger_id");
+          return arg.then(function (k) {
+            var input = {}; input[k] = id;
+            return mcp.callTool(REMOTE, "fire_trigger", input);
+          }).then(function () {
+            return db.doc("posts/_orchestrator").update({ start_requested_at: new Date().toISOString() }).then(function () {
+              return "Orchestrator starting: about 20 s, on your Claude account (about $0.30 a start).";
+            });
+          });
+        });
+      });
+    });
+  }
+  window.__KIT_ORCH_START__ = { state: orchState, trigger: triggerOf, start: startOrchestrator };
+  function addStartButton() {
+    var hdr = document.querySelector("header.top");
+    if (!hdr || document.getElementById("kit-orch-start")) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "kit-orch-start"; b.className = "btn small kit-icon-btn";
+    b.title = "Start the orchestrator (when none runs)"; b.setAttribute("aria-label", b.title);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    b.onclick = function () {
+      b.disabled = true;
+      startOrchestrator().then(function (msg) { note(msg); if (window.toast) window.toast(msg); },
+        function (e) { var m = "Not started: " + mcpErrorText(e && e.code, REMOTE, e && e.retryable).replace(/\.$/, "") + ((e && !e.code && e.message) ? " (" + e.message + ")" : "") + "."; note(m); if (window.toast) window.toast(m); })
+        .then(function () { b.disabled = false; });
+    };
+    hdr.appendChild(b);
+  }
+  var startAllowed = null;
+  (window.claude && window.claude.use ? window.claude.use("mcp") : Promise.resolve(null)).then(function (m) {
+    startAllowed = !!m; if (startAllowed) addStartButton();
+  }, function () { startAllowed = false; });
+  new MutationObserver(function () { if (startAllowed) addStartButton(); }).observe(document.documentElement, { childList: true, subtree: true });
+
   /* Public hooks for tests & custom adapters */
   window.__KIT_MCP_READER__ = {
     adapters: ADAPTERS,
     matchLink: matchLink,
-    register: function (ad) { if (ad && ad.id) ADAPTERS.push(ad); }
+    register: function (ad) { if (ad && ad.id) ADAPTERS.push(ad); },
+    pickForm: pickForm
   };
   window.__KIT_SP__ = {
     spFile: function (a) { return ADAPTERS[0].match(a.getAttribute("data-mcp-href") || a.getAttribute("data-sp-href") || a.getAttribute("href") || ""); },
