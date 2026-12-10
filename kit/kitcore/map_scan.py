@@ -220,6 +220,10 @@ def run_other_readers(root, out_rel, cfg, home_dir=None):
     wf = workflow_reader(root, all_files, cfg, home_dir=home_dir)
     if wf:
         res["workflow"] = wf
+    from kitcore import sources as _sources   # P5.1b: spreadsheets, PDF text and slides in .board/sources/, and their gaps
+    sr = _sources.sources_reader(root, cfg)
+    if sr:
+        res["sources"] = sr
     return res
 
 

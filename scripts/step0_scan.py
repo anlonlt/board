@@ -665,6 +665,18 @@ def _load_map_scan():
 _load_kit_map = _load_map_scan
 
 
+def _load_sources():
+    """kitcore.sources (P5.1b) beside this script (kit/ or .kit/), else None."""
+    km = _load_kit_map()
+    if km is None:
+        return None
+    try:
+        from kitcore import sources
+        return sources
+    except ImportError:
+        return None
+
+
 def build_workflow_question(project_name, external_data, checks=None, map_rel=".board/map/areas/workflow.md",
                             workflow_md_rel=".board/memory/workflow.md"):
     """Build ONE board question for the owner to confirm or correct Step 0's discovered workflow."""
@@ -705,7 +717,11 @@ def build_workflow_question(project_name, external_data, checks=None, map_rel=".
         "- **External data sources:** %s" % _fmt_list(("external-datasource",)),
         "- **Browser profiles:** %s" % _fmt_list(("browser-profile",)),
         "- **Secret locations (never values):** %s" % (", ".join(secret_locs[:8]) if secret_locs else "(none found)"),
+        "- **Sources (where it lives, each with its route):** %s" % _fmt_list(("source",)),
     ]
+    sk = _load_sources()
+    if sk:                                                     # P5.1b: where it lives, and every gap by name
+        body_lines += [""] + ["**%s**" % q if i == 0 else q for i, q in enumerate(sk.question_lines(things))]
     if checks:
         body_lines.append("- **Checks:** %d of %d runnable pass (%d failed); %d browser probe(s) (%d confirmed)." % (
             checks["passed"], checks["runnable"], checks["failed"], checks["probes_total"], checks["probes_confirmed"]))
@@ -727,7 +743,7 @@ def build_workflow_question(project_name, external_data, checks=None, map_rel=".
     }
 
 
-def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
+def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True, connectors=None):
     """Discover external workflow things, build concise workflow.md text, and build the owner's confirmation question."""
     km = _load_kit_map()
     target = os.path.abspath(target_dir)
@@ -735,7 +751,7 @@ def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
     if km is None:
         return {"summary": "workflow: kitcore.map_scan unavailable", "things": [], "links": [], "checks": None,
                 "workflow_md": "", "confirm_question": build_workflow_question(proj_name, {})}
-    ext = km.scan_external(target, home_dir=home_dir)
+    ext = km.scan_external(target, home_dir=home_dir, cfg={"connectors": connectors})
     chk = km.check_external(target, home_dir=home_dir, network=network) if run_checks else None
     wf_md = km.render_workflow_md(proj_name, ext)
     q = build_workflow_question(proj_name, ext, checks=chk)
@@ -750,14 +766,14 @@ def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
 
 
 def write_workflow_files(target_dir, home_dir=None, memory_dir=None, map_out=None, write_map=True,
-                         force_workflow_md=False, run_checks=False, network=True):
+                         force_workflow_md=False, run_checks=False, network=True, connectors=None):
     """Step 0 writer: populate workflow.md (uncheckable headings only) + .board/map (things, links, checks) + question."""
     km = _load_kit_map()
     if km is None:
         raise RuntimeError("kitcore.map_scan not found next to step0_scan.py")
     target = os.path.abspath(target_dir)
     proj_name = os.path.basename(target.rstrip(os.sep)) or "project"
-    ext = km.scan_external(target, home_dir=home_dir)
+    ext = km.scan_external(target, home_dir=home_dir, cfg={"connectors": connectors})
     wf_path, wf_text = km.write_workflow_md(target, memory_dir=memory_dir, external_data=ext, home_dir=home_dir,
                                             force=force_workflow_md)
     built_out = None
@@ -1279,7 +1295,41 @@ def main(argv=None):
     ap.add_argument("--map-out", default=None, help="Override map output directory for --write-workflow")
     ap.add_argument("--check-external", action="store_true", help="Run live checks on discovered external workflow things")
     ap.add_argument("--no-network", action="store_true", help="Skip network checks when --check-external is set")
+    ap.add_argument("--connectors", default=None, help="P5.1b: the connectors THIS session has, as the AI lists its own "
+                    "tools (comma list, e.g. google_drive,notion,claude-in-chrome): each source's route is picked from them")
+    ap.add_argument("--sources", action="store_true", help="P5.1b: print where the project lives (each source, its route, its gaps)")
+    ap.add_argument("--record-source", metavar="SLUG", help="P5.1b: write .board/sources/SLUG/manifest.json for a copy "
+                    "fetched into that folder (step0/sources.md)")
+    ap.add_argument("--origin", help="with --record-source: the source's URL or id")
+    ap.add_argument("--route", choices=("connector", "export", "browser", "owner"), help="with --record-source: how it was read")
+    ap.add_argument("--version", default=None, help="with --record-source: the source's version or modified time")
+    ap.add_argument("--unreadable", action="append", default=[], metavar="WHAT: WHY",
+                    help="with --record-source: what could not be read and why (repeatable)")
     a = ap.parse_args(argv)
+
+    if a.record_source or a.sources:
+        sk = _load_sources()
+        if sk is None:
+            print("step0: kitcore.sources not found next to step0_scan.py", file=sys.stderr)
+            return 2
+        if a.record_source:
+            if not (a.origin and a.route):
+                print("step0: --record-source needs --origin and --route", file=sys.stderr)
+                return 2
+            try:
+                man = sk.record_snapshot(a.target, a.record_source, a.origin, a.route, version=a.version,
+                                         unreadable=a.unreadable)
+            except ValueError as e:
+                print("step0: %s" % e, file=sys.stderr)
+                return 2
+            read = sk.read_snapshot(a.target, sk._slug(a.record_source))
+            print(json.dumps({"manifest": man, "read": read}, indent=2, ensure_ascii=False))
+            return 0
+        km = _load_kit_map()
+        ext = km.scan_external(os.path.abspath(a.target), home_dir=a.home, cfg={"connectors": a.connectors})
+        srcs = [t for t in ext["things"] if t.get("kind") == "source"]
+        print("\n".join(sk.workflow_lines(srcs)))
+        return 0
 
     if a.architecture or a.write_architecture:
         if a.write_architecture:
@@ -1297,7 +1347,7 @@ def main(argv=None):
     profile["architecture"] = arch if arch is not None else scan_architecture(a.target, ref=a.arch_ref)
     if a.write_workflow:
         written = write_workflow_files(a.target, home_dir=a.home, memory_dir=a.memory_dir, map_out=a.map_out,
-                                       run_checks=a.check_external, network=not a.no_network)
+                                       run_checks=a.check_external, network=not a.no_network, connectors=a.connectors)
         profile["workflow"] = {
             "summary": written["summary"],
             "things": written["things"],
@@ -1309,7 +1359,8 @@ def main(argv=None):
             "confirm_question": written["confirm_question"],
         }
     elif a.check_external:
-        profile["workflow"] = scan_workflow(a.target, home_dir=a.home, run_checks=True, network=not a.no_network)
+        profile["workflow"] = scan_workflow(a.target, home_dir=a.home, run_checks=True, network=not a.no_network,
+                                            connectors=a.connectors)
     device_survey(save=True)  # the cap is the machine's: ~/.config/board-kit/device.json, never the repo
     if a.out_json:
         os.makedirs(os.path.dirname(os.path.abspath(a.out_json)), exist_ok=True)

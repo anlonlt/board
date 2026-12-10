@@ -880,5 +880,9 @@ def scan_external(root, all_files=None, cfg=None, home_dir=None):
     counts = {k: sum(1 for t in things if t["kind"] == k) for k in EXTERNAL_KINDS}
     parts = [("%d %s" % (v, k.replace("external-", ""))) for k, v in counts.items() if v]
     summary = "workflow: %d external things (%s), %d links" % (len(things), ", ".join(parts) or "none", len(links))
-    return {"things": things, "links": links, "flags": flags, "files": seen, "summary": summary}
+    res = {"things": things, "links": links, "flags": flags, "files": seen, "summary": summary}
+    if cfg.get("sources", True):   # P5.1b: where the project lives, each with its route and its gaps (kitcore/sources.py)
+        from kitcore import sources as _sources
+        _sources.attach(root, res, connectors=_sources.connectors_from(cfg.get("connectors")), clis=cfg.get("clis"))
+    return res
 

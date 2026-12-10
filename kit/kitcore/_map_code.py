@@ -647,7 +647,8 @@ def list_all(root, out_rel=None):
     for f in files:
         f = f.replace("\\", "/")
         parts = f.split("/")
-        if any(p.startswith(".") or p in SKIP_DIRS for p in parts[:-1]):
+        snap = parts[:2] == [".board", "sources"]   # P5.1b: the sources' snapshot is read like the repo's own files
+        if any((p.startswith(".") and not snap) or p in SKIP_DIRS for p in parts[:-1]):
             continue
         if out_rel and (f == out_rel or f.startswith(out_rel.rstrip("/") + "/")):
             continue

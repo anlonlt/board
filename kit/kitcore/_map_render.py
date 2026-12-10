@@ -63,6 +63,11 @@ def workflow_card(r):
     return "\n".join(L) + "\n"
 
 
+def _sources_lines(things):
+    from kitcore import sources as _sources   # P5.1b
+    return _sources.workflow_lines(things)
+
+
 def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/workflow.md", existing_text=None):
     """Generate the concise workflow memory file (M9 §4): ONLY what cannot be checked, pointing at the map for the rest.
 
@@ -74,7 +79,8 @@ def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/wo
     clis = [t["id"].split(":", 1)[-1] for t in things if t.get("kind") == "external-cli"]
 
     # Preserve ALL owner-edited content (prose, any list style, custom sections) from existing workflow.md
-    standard_headings = ("Runners", "The cycle of a change", "Limits", "The owner's habits")
+    standard_headings = ("Runners", "Sources (where this project lives)", "What could not be read (gaps)",
+                         "The cycle of a change", "Limits", "The owner's habits")
     preserved = {}
     extra_sections = []   # [(heading, lines)] for any custom ## sections the owner added
     if existing_text:
@@ -120,6 +126,9 @@ def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/wo
         "",
         "## Runners",
     ] + runner_lines + [
+        "",
+        "## Sources (where this project lives)",
+    ] + _sources_lines(things) + [
         "",
         "## The cycle of a change",
     ] + _keep_or("The cycle of a change", [

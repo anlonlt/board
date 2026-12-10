@@ -39,6 +39,7 @@ For every approved connector, pull a lightweight read-only sample:
 #### 1B. Past AI Chats & Local Workspace (If Available)
 - If chat/session history exists: measure active projects, repeated instructions, forgotten context, usage/action-budget limits, re-approval friction, and autonomy vs. feature-sprawl habits.
 - If running in a local repository: run `python3 -I scripts/step0_scan.py .` (if available) to gather local transcript metrics, sibling projects, colour palettes, and repo connector links.
+- **Where the project lives (P5.1b):** follow `step0/sources.md`: list each place outside the repo with its route (connector, export, browser, owner), read it into `.board/sources/`, and name every gap.
 - If the user is **brand new to AI (0 prior chats)**: skip chat metrics cleanly — rely on Part 1A (connected MCPs) and ask at most 2 short clarifying questions if any top project is unclear.
 
 #### 1C. Runners & Aesthetics
