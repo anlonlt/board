@@ -2639,6 +2639,41 @@ distillation that never ran by itself.
   after it). After `08bccc6b6`: `6ac4675ff` (cu1), `279556ee6` (post_gate), `77404f4fd` (caps no longer fail), `bbbc3e5d0` (sparse
   refusal), `b41bdadd1` (em5 follows P4.1 step 5): none is runtime-dependent, so by rule 6 (as rewritten 2026-12-09)
   they land on their green suites. The lessons fold (PR #7) changes a hook and install: Antigravity verifies it first.
+- **Hand-over, 2026-12-10 (Claude Code `cli`, session `6ca9b8e3`): everything open is a PR or a row of this plan.**
+  A fresh session starts as rule 0 says (a worktree of `origin/main`, `python3 -I .kit/kit.py resume --role
+  orchestrator`), then reads this block. Antigravity is away: rule 6's verifier is an independent Claude Code `web`
+  session.
+  - **Open PRs** (`python3 -I scripts/gh_pr.py show <n>`; `gh_pr.py` lands with #10):
+    - **#9** plan only (V1a, N1-N6, A1, C1, M1, T1, O1-O7, rule 6 made precise, this hand-over, the census of his
+      chats in `docs/cleanup/census-chats-2026-12-09*.md`): **merge first**, so every later session reads it on `main`.
+    - **#10** `scripts/gh_pr.py` (open/edit/find/show/merge/comment) and `redo link` reading the board as the kit does:
+      not runtime-dependent; merge on its green suites.
+    - **#11** P5.1c (the carte measured blind: bar not met on board, the carte made answers worse): not
+      runtime-dependent; Harmonize's keys and runs moved to Harmonize (`kit-update-2026-12-09`,
+      `docs/board/carte-ab-2026-12-09/`); the branch's earlier commits still hold them (a public PR's history).
+    - **#13** D6 fixes (O3 funnel errors said, O6 demo, T1 cl37, N6 `--since` in a fresh clone): its gate's result is
+      in the PR; O3's live funnel check waits for a computer (`cli`/`agy`).
+    - **#8** P5.1b (step 0 reads where the project lives): runtime-dependent: verify from a `web` session; the
+      browser route on `agy` is "on agy when available".
+    - **#12** A1 (the Artifact tool measured), opened by the owner's web session: its verdicts become rows.
+    - **`fix/rules-in-brief`** (M1's first fix: principles and the role's rules in the brief, the rest counted; the full
+      resume prints them near its top): a PR when its session ends; then M1's trigger and theme parts.
+  - **A web verifier's prompt** (rule 6), one per PR: "Repo `anlonlt/board`, PR #<n>, branch `<branch>`, commit
+    `<sha>`. You are the verifier (Claude Code `web`, not the author). Fetch, check out that commit merged with
+    `origin/main`, run `python3 scripts/run_all_tests.py --keep-going --since origin/main` plus the words the PR names,
+    and the PR's own checks; post the verdict as a PR comment (`python3 -I scripts/gh_pr.py comment <n> --body-file
+    <f>` or your GitHub tool), naming the commit and each runner line; list what only `agy` can test."
+  - **Harmonize:** branch `kit-update-2026-12-09` holds the kit update (77 written, 35 updated, 25 removed; its
+    `merge=union` lines kept) and board's carte measure; after board's PRs merge: `install.py <a full worktree of
+    harmonize> --update` from `main`, the page republished by a web session (`board-publish`), then merge it. Never
+    in `~/harmonize` itself (a sparse clone: `install.py` refuses it).
+  - **The owner's open decisions:** revoke the GitHub token he pasted in an Antigravity chat (copies on his computer
+    were redacted on 2026-12-10; the paste reached Antigravity's servers) and give git a new one with Pull requests:
+    write; whether PR #11's older commits (Harmonize's keys) may stay in the public PR's history.
+  - **Next work, in the order above** (the order block under M1): M1 (after `fix/rules-in-brief`), O1 with P0.5, N5,
+    then V1a with N1-N4, C1, P2.4b, the rest; P5.2-P5.4 after 10 real steps landed through `kit.py land`.
+  - **Off GitHub, on his computer:** Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`);
+    the Claude Code memory notes (`~/.claude/projects/-home-anon/memory/`).
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
      `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
