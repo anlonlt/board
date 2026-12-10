@@ -25,8 +25,8 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sessions import board_store, config, is_claude_payload, memory_dir, project_dir  # noqa: E402
@@ -590,6 +590,25 @@ def on_tool(data):
     return " ".join(said)
 
 
+# LQ1 (D8): his words that state a rule; the ledger takes an entry only with the check that holds it (EM2), so the hook
+# hands the session the command, his quote in it, at the turn he said it (2026-12-10: four of his rules said in LQ1's
+# chat reached no ledger until he asked twice)
+RULE_SHAPED = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule|isn't .{0,30}(?:rule|supposed))\b", re.I)
+
+
+def rule_hint(prompt, today=None):
+    """The context line for a prompt of his that states a rule, or ""."""
+    p = str(prompt or "")
+    if any(p.lstrip().startswith(x) for x in NOT_HIS) or not RULE_SHAPED.search(p) or len(p) < 20:
+        return ""
+    quote = re.sub(r"\s+", " ", p).strip()[:300].replace('"', "'")
+    return ("The owner states a rule in this message. It is not in the ledger until you record it, at once, with the check "
+            "that holds it (one place, the ledger): python3 -I .kit/kit.py ledger decide --summary <the rule, one line> "
+            "--quote \"%s\" --source \"the owner in chat, %s\" --scope project --theme <a few words> "
+            "--enforced-by <test:|code:|refusal:...>. Already recorded: say which entry holds it." % (
+                quote, today or time.strftime("%Y-%m-%d")))
+
+
 def signal_main():
     try:
         data = json.load(sys.stdin)
@@ -599,6 +618,9 @@ def signal_main():
     try:
         if ev == "UserPromptSubmit":
             on_prompt(data)
+            hint = rule_hint(data.get("prompt"))
+            if hint:
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": hint}}, ensure_ascii=False))
         elif ev == "PostToolUse":
             text = on_tool(data)
             if text:
