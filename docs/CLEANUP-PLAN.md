@@ -2997,6 +2997,28 @@ stays the stage gate, `done` and the owner's rules.
     - it never reads the page: republishing to take the wake costs a whole page read (+64k measured);
     - the orchestrator refuses to run without a confirmed clerk.
     Measured on the probe: a Haiku turn at 107k of context costs $0.007, against $0.31 for a fresh Opus answer.
+    **Built (2026-12-10, this PR):** `handover.py`'s web call (`web_call`) carries the clerk's `model` and `effort`
+    from `kit.claude_cli_roles.clerk` (default `haiku`, `low`); `install.py` writes `effort: low`; the platform
+    matrix gets the axis `clerk_start`: `orchestrator_starts_clerk` in the terminal and agy,
+    `clerk_starts_orchestrator` on the web, `none` elsewhere (`tests/test_a1f_web_clerk.py`). Still to build: the
+    hand-over on the web, and the orchestrator's refusal without a confirmed clerk.
+    **The hand-over limit is a price limit** (the kit's own table, `scripts/usage.py`, checked against the probe's
+    measured turn to the cent). Haiku 5.5 bills a request over 100k tokens at the higher tier:
+
+    | | under 100k | over 100k |
+    |---|---|---|
+    | cache read ($ per M tokens) | 0.01 | 0.05 |
+    | cache write, 1 h ($ per M tokens) | 0.20 | 1.00 |
+    | output ($ per M tokens) | 0.50 | 2.50 |
+
+    - **A warm model call**, at a context of 65k (the middle of a 50-80k cycle), costs $0.0007; at 225k (the middle
+      of the old 200-250k rotation), $0.011, 17 times more.
+    - **A cold wake**, more than an hour after the last, rewrites the whole context to the cache: $0.013 at 65k,
+      $0.225 at 225k, $0.34 at BC32's 340k.
+    - **A hand-over** (a new clerk's 50k first write plus its set-up) is about $0.01-0.02: the price of one warm wake
+      at 225k, and a tenth of one cold wake there.
+    - So the clerk hands over just under the tier, at **90k**, leaving one wake's growth of margin. It starts at 50k
+      (Claude Code's floor, measured), which leaves about 40k of room, 8 to 13 forwards at 3-5k each.
     Measure: whether one comment wakes several subscribed sessions (if it does, the parts subscribe themselves and the
     clerk only starts the orchestrator).
   - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically

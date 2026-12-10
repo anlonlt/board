@@ -192,6 +192,30 @@ def source_url(c=None):
     return "https://github.com/%s" % m.group(1) if u and m else ""
 
 
+def web_call(role, name, gen, prompt, c, k):
+    """The claude-code-remote `create_session` call that starts a web successor. A1f (2026-12-10): the clerk's model
+    and effort ride on the call, as `--model` does in the terminal; before, the web clerk ran on Haiku only where a
+    project's own script said so (Harmonize's next-clerk.py) and on the caller's model elsewhere. `inherit` = no field."""
+    call = {"title": "%s %d" % (name, gen), "prompt": prompt,
+            "tags": ["orchestrator" if role == "orchestrator" else "board-clerk"]}   # CL30: the guard reads them
+    r = (k.get("claude_cli_roles") or {}).get(role) or {}
+    model = r.get("model") or ("haiku" if role == "clerk" else "inherit")
+    effort = r.get("effort") or ("low" if role == "clerk" else "inherit")
+    if model != "inherit":
+        call["model"] = model
+    if effort != "inherit":
+        call["effort"] = effort
+    src = source_url(c)
+    if src:                                    # M16 (F31): the successor's checkout; the guard refuses one without
+        call["source_url"] = src
+    we = k.get("web_env") or {}
+    if we.get("on") and we.get("environment_id"):
+        # CL39: the environment holding every repo (its setup script installs the hooks at user level): the
+        # successor has them all from its first turn and never needs add_repo
+        call["environment_id"] = we["environment_id"]
+    return call
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--role", choices=["orchestrator", "clerk"], required=True)
@@ -225,16 +249,7 @@ def main():
 
     if cli == "web":
         # CL26: a script cannot start a cloud session, and killing CLAUDE_PID would end this one with no successor.
-        call = {"title": "%s %d" % (name, gen), "prompt": prompt,
-                "tags": ["orchestrator" if a.role == "orchestrator" else "board-clerk"]}   # CL30: the guard reads them
-        src = source_url(c)
-        if src:                                    # M16 (F31): the successor's checkout; the guard refuses one without
-            call["source_url"] = src
-        we = k.get("web_env") or {}
-        if we.get("on") and we.get("environment_id"):
-            # CL39: the environment holding every repo (its setup script installs the hooks at user level): the
-            # successor has them all from its first turn and never needs add_repo
-            call["environment_id"] = we["environment_id"]
+        call = web_call(a.role, name, gen, prompt, c, k)
         plan = {"how": "web", "cli": "web", "create_session": call}
         if a.dry_run:
             print(json.dumps(plan, indent=1))

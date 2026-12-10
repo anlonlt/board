@@ -146,7 +146,7 @@ DEFAULT_KIT = {
     "main_branch": "main",
     "trunk_push": False,
     # Claude Code CLI role models (--runtime local): `inherit` = the session's model (no `model` on the Agent call).
-    "claude_cli_roles": {"clerk": {"model": "haiku"}, "part": {"model": "inherit"}, "consultant": {"model": "opus"},
+    "claude_cli_roles": {"clerk": {"model": "haiku", "effort": "low"}, "part": {"model": "inherit"}, "consultant": {"model": "opus"},
                          "cards": {"model": "haiku"}},
     # Every Claude Code CLI session of the kit runs in this mode (sessions in different modes hold each other's messages).
     "claude_permission_mode": "best",
