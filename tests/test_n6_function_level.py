@@ -49,7 +49,7 @@ class SinceCount(Temp):
         self.assertEqual(git(str(ROOT), "worktree", "add", "-q", "--detach", w, "HEAD").returncode, 0)
         self.addCleanup(git, str(ROOT), "worktree", "remove", "--force", w)
         with open(os.path.join(w, "kit", "kitcore", "redo.py"), "a") as fh:
-            fh.write("\n# N6 probe\n")
+            fh.write("\nimport os as _n6_probe  # top-level code: every suite that ran redo.py\n")
         env = {k: v for k, v in os.environ.items() if not k.startswith("KIT_TESTS_LOG")}
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--since", "HEAD"], cwd=w,
                            capture_output=True, text=True, env=env, timeout=300)
