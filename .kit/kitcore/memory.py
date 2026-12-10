@@ -290,6 +290,9 @@ def memory_check_text(days=None):
     return out
 
 
+RUNTIME_DIRS = (".kit/run/", ".kit/board_data/", ".kit/run", ".kit/board_data")
+
+
 def _changed_files(root=None, base=None):
     """The files this branch changes against the trunk (committed and not)."""
     if root is None:
@@ -304,7 +307,9 @@ def _changed_files(root=None, base=None):
             break
     st = _common.git("status", "--porcelain", cwd=root).stdout
     files.update(l[3:].split(" -> ")[-1] for l in st.splitlines() if len(l) > 3)
-    return sorted(files)
+    # the kit's own runtime files are never a project change (a form, a board copy: their paths hold "resume",
+    # "artifact"...; post_gate's fixture read as touching three areas on 2026-12-10, the runner's NOISE skips them too)
+    return sorted(f for f in files if not f.startswith(RUNTIME_DIRS))
 
 
 def real_project_areas(root=None, base=None):

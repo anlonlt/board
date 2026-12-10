@@ -94,5 +94,21 @@ class LandSaysWhy(unittest.TestCase):
         self.assertNotIn("test_b", said)
 
 
+class RuntimeFilesAreNoChange(unittest.TestCase):
+    def test_the_kits_run_files_touch_no_area(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+        subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "1"],
+                       check=True)
+        for rel in (".kit/run/resume/x.json", ".kit/run/artifact/out/p.json", ".kit/board_data/compact.db"):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            open(os.path.join(d, rel), "w").close()
+        subprocess.run(["git", "-C", d, "config", "status.showUntrackedFiles", "all"], check=True)
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import memory
+        self.assertEqual(memory.real_project_areas(d), [])
+
+
 if __name__ == "__main__":
     unittest.main()
