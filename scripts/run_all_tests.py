@@ -570,7 +570,7 @@ def changed_fns(rev, root=REPO_ROOT):
         m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", ln)
         if m and cur:
             a, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-            spans.setdefault(cur, []).append((a, a + max(n, 1) - 1))
+            spans.setdefault(cur, []).append((a, a + max(n, 1) - 1, n == 0))
     out = {}
     for f, sp in spans.items():
         try:
@@ -582,9 +582,9 @@ def changed_fns(rev, root=REPO_ROOT):
         lines = text.splitlines()
         defs = [d for d in ast.walk(tree) if isinstance(d, (ast.FunctionDef, ast.AsyncFunctionDef))]
         names = set()
-        for a, b in sp:
-            for k in range(a, b + 1):              # a blank or comment line added between two functions is no code
-                if a != b and k - 1 < len(lines) and (not lines[k - 1].strip() or lines[k - 1].lstrip().startswith("#")):
+        for a, b, gone in sp:
+            for k in range(a, b + 1):              # a blank or comment line added is no code (a deletion is: line a)
+                if not gone and k - 1 < len(lines) and (not lines[k - 1].strip() or lines[k - 1].lstrip().startswith("#")):
                     continue
                 around = [d for d in defs if d.lineno - len(d.decorator_list) <= k <= (d.end_lineno or d.lineno)]
                 if around:
@@ -597,6 +597,20 @@ def changed_fns(rev, root=REPO_ROOT):
                        for t in (st.targets if isinstance(st, ast.Assign) else [st.target]) if isinstance(t, ast.Name)]
                 names.update(put or [""])
         out[f] = names
+    return out
+
+
+def same_files(path):
+    """N6: the paths one kit file is run from: kit/<x> is installed as .kit/<x> (kit/board/<x> as .kit/<x>), and
+    scripts/kit.py as .kit/kit.py; a suite's trace names the copy it ran."""
+    p = path.replace(os.sep, "/")
+    out = {p}
+    if p.startswith("kit/board/"):
+        out.add(".kit/" + p[len("kit/board/"):])
+    elif p.startswith("kit/"):
+        out.add(".kit/" + p[len("kit/"):])
+    elif p == "scripts/kit.py":
+        out.add(".kit/kit.py")
     return out
 
 
@@ -613,6 +627,13 @@ def why_since(memo, name, changed, fns=None):
     # (BG2's one docs line ran 11 such suites, 2026-12-10): what it rests on decides, as for any other
     own = set(deps.get("files") or []) | set(deps.get("fns") or {})
     ran = deps.get("fns") or {}
+    wide = {}                                          # N6: a change to kit/<x> is one to the .kit/<x> a suite ran
+    for f in changed:
+        for g in same_files(f):
+            wide.setdefault(g, f)
+    if fns:
+        fns = dict(fns, **{g: fns[f] for g, f in wide.items() if f in fns and g not in fns})
+    changed = list(wide)
     # N6/D10: a python file this suite's trace ran functions of counts only when the change touches one of them (its
     # top level included): a one-function change to kitcore/steps.py picked every suite that imports kit.py
     hit = sorted(f for f in own & set(changed)
