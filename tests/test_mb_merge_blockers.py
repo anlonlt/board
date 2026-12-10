@@ -1,0 +1,162 @@
+"""MB (the owner, 2026-12-10: "So shouldn't priority be on what stops anything from merging or causes loops first ?"):
+nothing stops a land that should pass, and nothing makes a session redo one by hand.
+
+- I1 (N6): a fresh clone's `--since` picks the suites a kitcore change reaches and says how many it picked by reading.
+- I2 (F1): a suite that fails, then passes alone, is recorded once as refs/kit/flaky/<suite>; later it never blocks.
+- I3 (F2): what a land cannot run here is owed in the merge's kit-tests note; the next land that can runs and clears it.
+- I4 (CA2): no land or verdict that checked nothing.
+- I5 (CA5): a checkpoint commits the step's files, never the kit's uncommitted install.
+- I6 (DG1): land does not rerun the suites done ran green on the very same merged tree.
+- I7 [outside]: two claims at once: the first wins; a suite that fails alone again is the change's failure.
+
+Run via: python3 -m unittest tests.test_mb_merge_blockers -v
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "kit"))
+sys.path.insert(0, str(ROOT / "scripts"))
+from kitcore import suite_lines  # noqa: E402
+import run_all_tests as rat  # noqa: E402
+
+
+def git(d, *a):
+    return subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True)
+
+
+def repo_with_origin(t):
+    """A clone `w` of a bare origin, with one commit."""
+    origin, w = os.path.join(t, "origin.git"), os.path.join(t, "w")
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", origin], check=True)
+    subprocess.run(["git", "clone", "-q", origin, w], check=True, capture_output=True)
+    for k, v in (("user.name", "t"), ("user.email", "t@t")):
+        git(w, "config", k, v)
+    Path(w, "a.txt").write_text("a\n")
+    git(w, "add", "a.txt")
+    git(w, "commit", "-q", "-m", "one")
+    git(w, "push", "-q", "origin", "HEAD:main")
+    return w
+
+
+class Temp(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp(prefix="kit-mb-")
+        self.addCleanup(__import__("shutil").rmtree, self.t, True)
+
+
+# ---------------------------------------------------------------- I1: N6
+class SinceCount(Temp):
+    def test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading(self):
+        """On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are
+        picked by reading their code, and the list says how many were picked that way."""
+        w = os.path.join(self.t, "fresh")
+        self.assertEqual(git(str(ROOT), "worktree", "add", "-q", "--detach", w, "HEAD").returncode, 0)
+        self.addCleanup(git, str(ROOT), "worktree", "remove", "--force", w)
+        with open(os.path.join(w, "kit", "kitcore", "redo.py"), "a") as fh:
+            fh.write("\n# N6 probe\n")
+        env = {k: v for k, v in os.environ.items() if not k.startswith("KIT_TESTS_LOG")}
+        r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--since", "HEAD"], cwd=w,
+                           capture_output=True, text=True, env=env, timeout=300)
+        picked = {ln.split()[0] for ln in r.stdout.splitlines() if "never passed here; " in ln}
+        for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py", "tests/test_cu1_one_pass.py"):
+            self.assertIn(t, picked)
+        counts = [ln for ln in r.stdout.splitlines() if ln.startswith("%d of " % len(picked))]
+        self.assertEqual(len(counts), 1, r.stdout[-600:])
+        self.assertLess(len(picked), len(rat.suites()) // 4, "a kitcore change never selects every suite (TS1)")
+
+    def test_stress_I1_a_traced_suite_keeps_its_trace(self):
+        """A suite with a record of what it reads is chosen by that record, never by reading its code."""
+        memo = {"tests/test_x.py": {"deps": {"files": ["kit/kitcore/other.py"], "lists": []}}}
+        self.assertEqual(rat.why_since(memo, "tests/test_x.py", ["kit/kitcore/redo.py"]), "")
+        self.assertTrue(rat.why_since(memo, "tests/test_x.py", ["kit/kitcore/other.py"]).startswith("touches"))
+        self.assertEqual(rat.why_since({}, "tests/test_x.py", ["kit/kitcore/redo.py"]), "never passed here")
+
+
+# ---------------------------------------------------------------- I2, I7: F1
+def flaky_suite(t, fails_first=1):
+    """A suite that fails its first `fails_first` runs, then passes (a counter file next to it)."""
+    n = os.path.join(t, "count")
+    code = ("import os,sys\np=%r\nk=int(open(p).read()) if os.path.exists(p) else 0\nopen(p,'w').write(str(k+1))\n"
+            "print('Ran 1 test')\nsys.exit(1 if k < %d else 0)\n" % (n, fails_first))
+    p = os.path.join(t, "suite.py")
+    Path(p).write_text(code)
+    return [sys.executable, p]
+
+
+class GreenMain:
+    """The trunk check: the suite passes there (as a flaky one does once)."""
+    sha, times = "ab12cd34ef560000", 2
+
+    def red(self, name, cmd):
+        return False
+
+
+def run_one(name, cmd, flaky, main=None):
+    lines = []
+    with mock.patch.object(rat, "save_memo", lambda m: None):
+        res = rat.run([(name, cmd, None)], {}, None, 1, dict(os.environ), out=lines.append, listen=False,
+                      main=main, flaky=flaky)
+    return res, "\n".join(lines) + "\n"
+
+
+class FlakyKnownOnce(Temp):
+    def test_I2_a_suite_that_fails_then_passes_alone_is_claimed_once_and_never_blocks(self):
+        w = repo_with_origin(self.t)
+        name = "tests/test_cl37_usage.py"
+        res, text = run_one(name, flaky_suite(self.t), rat.Flaky(w, dict(os.environ), self.t), GreenMain())
+        self.assertEqual(res[0][3], "flaky")
+        self.assertEqual(suite_lines.parse(text)["flaky"], [name])
+        self.assertEqual(suite_lines.parse(text)["failed"], [])
+        ref = rat.FLAKY_REF + name
+        self.assertTrue(git(w, "ls-remote", "origin", ref).stdout.strip(), "the claim is on origin")
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "S-other"}):
+            # a later run, another session: it still runs; failing, it is said known and taken by the first
+            Path(self.t, "count").write_text("-5")
+            res2, text2 = run_one(name, flaky_suite(self.t, 99), rat.Flaky(w, dict(os.environ), self.t), GreenMain())
+        self.assertEqual(res2[0][3], "flaky")
+        self.assertIn("known", text2)
+        self.assertNotIn("S-other", text2)
+
+    def test_I2_land_with_a_known_flaky_suite_is_not_refused(self):
+        """[cross-entry] land's gate reads the runner's FLAKY line: not a failure, said in its notes."""
+        from kitcore import landing
+        text = (suite_lines.head("FLAKY", "tests/test_a.py", ": " + suite_lines.flaky_words("S1", False)) + "\n"
+                + suite_lines.head("PASS", "tests/test_b.py") + "\nSUMMARY: 1 passed, 0 failed\n"
+                + suite_lines.list_line("FLAKY", "tests/test_a.py", rat.FLAKY_REF + "tests/test_a.py") + "\n")
+        Path(self.t, "out.txt").write_text(text)
+        with mock.patch.object(landing, "kit_cfg", lambda: {"land_suites": "cat %s/out.txt" % self.t}), \
+                mock.patch.object(landing, "new_suites", lambda w, b: []):
+            refused, notes = landing.suites_gate(self.t, "HEAD", {}, "x")
+        self.assertEqual(refused, "")
+        self.assertTrue(any("tests/test_a.py" in n and "flaky" in n for n in notes), notes)
+
+    def test_stress_I7_two_claims_at_once_the_first_wins(self):
+        w = repo_with_origin(self.t)
+        w2 = os.path.join(self.t, "w2")
+        subprocess.run(["git", "clone", "-q", os.path.join(self.t, "origin.git"), w2], check=True, capture_output=True)
+        a, b = rat.Flaky(w, {}, self.t), rat.Flaky(w2, {}, self.t)
+        self.assertIsNone(b.known("tests/test_z.py"))      # b read origin before a's claim
+        self.assertEqual(a.claim("tests/test_z.py", "S-first"), ("S-first", True))
+        b._known = {}                                        # b still believes no one holds it: its push is refused
+        self.assertEqual(b.claim("tests/test_z.py", "S-second"), ("S-first", False))
+
+    def test_stress_I7_a_suite_that_fails_alone_again_is_the_changes_failure(self):
+        w = repo_with_origin(self.t)
+        res, text = run_one("tests/test_y.py", flaky_suite(self.t, 99), rat.Flaky(w, dict(os.environ), self.t), GreenMain())
+        self.assertEqual(res[0][1], False)
+        self.assertEqual(res[0][3], "")
+        self.assertEqual(suite_lines.parse(text)["failed"], ["tests/test_y.py"])
+        self.assertEqual(git(w, "ls-remote", "origin", rat.FLAKY_REF + "*").stdout.strip(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
