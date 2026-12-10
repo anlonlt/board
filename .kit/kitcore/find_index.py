@@ -5,9 +5,11 @@ keeps it: each find first reads only what is new since the last one (each ref's 
 its last read, each local file's size and time), then answers from the index. Every line is stored once, however many
 branches or versions carry it (the 1 MB kit.py of twenty branches is mostly the same lines), with where it occurs. The
 file lives in the main checkout's .kit/run/ (every worktree of the clone shares it) and is rebuilt from nothing when it
-is missing or unreadable. A match is a candidate from the trigram index, checked against the stored line.
+is missing or unreadable. A match is a candidate from a word index (FTS5 unicode61; a trigram one took 885 s and 1.1 GB
+for the board's history alone on this clone), checked against the stored line.
 """
 import glob
+import re
 import hashlib
 import os
 import sqlite3
@@ -21,7 +23,7 @@ OVER = 200              # a cut is still in one piece unless it is longer than O
 SCHEMA = (
     "create table if not exists meta(k text primary key, v text)",
     "create table if not exists lines(id integer primary key, h blob unique, text text)",
-    "create virtual table if not exists t using fts5(text, tokenize='trigram', content='lines', content_rowid='id')",
+    "create virtual table if not exists t using fts5(text, tokenize=\"unicode61 tokenchars '_'\", content='lines', content_rowid='id')",
     "create table if not exists srcs(id integer primary key, kind text, key text, label text, unique(kind, key))",
     "create table if not exists occ(line integer, src integer, n integer)",
     "create index if not exists occ_line on occ(line)",
@@ -32,7 +34,7 @@ SCHEMA = (
     "create table if not exists tips(place text primary key, sha text)",
     "create table if not exists files(path text primary key, size integer, mtime real, done integer)",
 )
-VERSION = "2"
+VERSION = "4"
 
 
 def db_path(root):
@@ -44,10 +46,16 @@ def db_path(root):
 
 
 def _pieces(line):
-    line = line.strip().lower()
-    if len(line) <= CHUNK:
-        return [line]
-    return [line[i:i + CHUNK] for i in range(0, len(line) - OVER, CHUNK - OVER)]
+    """What one line is stored as: its paragraphs (a JSON string's escaped newlines split it, so a post's body edited
+    in one place keeps its other paragraphs stored once across versions), each cut at CHUNK characters."""
+    out = []
+    for part in line.lower().split("\\n"):
+        part = part.strip()
+        if len(part) <= CHUNK:
+            out.append(part)
+        else:
+            out += [part[i:i + CHUNK] for i in range(0, len(part) - OVER, CHUNK - OVER)]
+    return out
 
 
 class Index:
@@ -232,11 +240,12 @@ class Index:
     def lines_matching(self, phrase):
         """Ids of the stored lines holding `phrase` (case-insensitive), from the trigram index, each checked."""
         p = " ".join(phrase.strip().lower().split())
-        words = [w for w in p.split() if len(w) >= 3]
-        if not words:                                   # a trigram index needs 3 characters: the stored lines are read
+        words = re.findall(r"\w+", p)
+        if not words:                                   # nothing a word index holds (only signs): the stored lines are read
             return [r[0] for r in self.db.execute("select id from lines where instr(text, ?) > 0", (p,))]
-        # each word a term (its trigrams, in order), the whole phrase checked on the stored line
-        q = " AND ".join('"%s"' % w.replace('"', '""') for w in words)
+        # the phrase's words, each as a prefix (the phrase may end inside a word); the whole phrase is then checked on
+        # the stored line
+        q = " AND ".join('"%s"*' % w for w in words)
         return [r[0] for r in self.db.execute(
             "select lines.id from t join lines on lines.id = t.rowid where t match ? and instr(lines.text, ?) > 0", (q, p))]
 
