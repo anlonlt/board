@@ -943,6 +943,11 @@
    "bt": "2026-12-02T01:19:58Z",
    "sig": "qzg499.k"
   },
+  "_train-checks": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "d76vdq.k"
+  },
   "_train-cli": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
@@ -967,6 +972,16 @@
    "at": "2026-12-04T20:59:29Z",
    "bt": "2026-12-04T20:59:29Z",
    "sig": "4vx5zs.n"
+  },
+  "_train-know": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "14d37a.i"
+  },
+  "_train-landing": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1n2eya4.l"
   },
   "_train-lean-resume": {
    "at": "2026-12-04T07:13:03Z",
@@ -1007,6 +1022,16 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "1dqq9eb.m"
+  },
+  "_train-owner": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "mxuoa2.j"
+  },
+  "_train-pillars": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "10xn05u.l"
   },
   "_train-platforms": {
    "at": "2026-12-02T02:19:40Z",
@@ -1058,6 +1083,11 @@
    "bt": "2026-12-05T05:14:29Z",
    "sig": "pqlob4.n"
   },
+  "_train-web": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "edmmzf.h"
+  },
   "_waiting": {
    "at": "2026-11-20T03:08:38Z",
    "bt": "2026-11-20T03:08:38Z",
@@ -1072,6 +1102,21 @@
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1gwyvie.24f"
+  },
+  "as1-old-background-sessions-stopped-by-the-k": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1wyylga.12b"
+  },
+  "b1j-the-owner-s-view": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "6naq6e.8ms"
+  },
+  "b2j-board-v2-page": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "5huyai.3fg"
   },
   "bd1-reconcile-and-save-never-put-back-an-old": {
    "at": "2026-12-04T11:23:36Z",
@@ -1828,6 +1873,21 @@
    "bt": "2026-12-04T13:23:41Z",
    "sig": "1pbt5g5.p4"
   },
+  "k1-checks-that-check": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1s4m5ag.4pa"
+  },
+  "k2-saves-loops-and-errors-said": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1x2i0cw.32"
+  },
+  "ld-land-only-through-land-not-checked-here": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "17z5oyx.4sw"
+  },
   "lf1-bd1-and-cn1-land-their-branches-take-mai": {
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
@@ -2018,6 +2078,11 @@
    "bt": "2026-12-04T03:24:57Z",
    "sig": "1082jew.1sk"
   },
+  "mb-merge-blockers-and-loops-nothing-stops-a": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "jrcvvc.4gv"
+  },
   "ms1-every-number-in-the-kit-names-its-measur": {
    "at": "2026-12-04T12:45:32Z",
    "bt": "2026-12-04T12:45:32Z",
@@ -2042,6 +2107,11 @@
    "at": "2026-12-05T07:21:20Z",
    "bt": "2026-12-05T07:21:20Z",
    "sig": "1v918ph.th"
+  },
+  "pl-pillars": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1jo9zuj.6cl"
   },
   "pl1-antigravity-web-resumes-the-board-on-mai": {
    "at": "2026-12-02T02:19:40Z",
@@ -2129,10 +2199,20 @@
    "sig": "83hfrj.bvz",
    "v": []
   },
+  "r1j-runtime-parity": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1a24zhe.404"
+  },
   "r2-gemini-tasks-how-far-it-runs-the-board-k": {
    "at": "2026-11-27T00:00:53.755Z",
    "sig": "le4wse.1i8",
    "v": []
+  },
+  "r2j-account-limits": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1kefy1t.17c"
   },
   "r3-the-kit-suggests-where-a-step-runs-from": {
    "at": "2026-12-01T20:39:18Z",
@@ -2595,6 +2675,11 @@
    "bt": "2026-12-04T11:05:52Z",
    "sig": "1bcnscb.xc"
   },
+  "s1j-what-sessions-know": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "preq84.81x"
+  },
   "st1-test-the-three-stage-options-on-fresh-se": {
    "at": "2026-12-05T03:08:55Z",
    "bt": "2026-12-05T03:08:55Z",
@@ -2625,10 +2710,25 @@
    "bt": "2026-11-20T03:08:38Z",
    "sig": "1sly7hp.6t"
   },
+  "tr-triage-the-jobs-files-baton-and-order-pr": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1ax2eyg.4p"
+  },
   "ts1-no-full-suite-ever-run-all-tests-refuses": {
    "at": "2026-12-05T05:50:16Z",
    "bt": "2026-12-05T05:50:16Z",
    "sig": "19kh6rr.tv"
+  },
+  "w1j-the-artifact-board": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "16qe742.1hr"
+  },
+  "w2j-the-web-clerk-and-hand-overs": {
+   "at": "2026-12-10T11:08:38Z",
+   "bt": "2026-12-10T11:08:38Z",
+   "sig": "1rp8xjd.3yn"
   }
  }
 }
