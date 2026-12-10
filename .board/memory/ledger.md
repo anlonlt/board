@@ -549,3 +549,11 @@ source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/
 design: k2-saves-loops-and-errors-said
 design_at: 2026-12-10T11:45:19Z
 created_at: 2026-12-10T12:00:00Z
+
+## D13 (decision, active): The kit runs work in parallel: a step waits only on what it truly needs (an explicit after/blocked_by, or a file a running step changes); a mention of another part, a full device or a missing launch path is a kit bug, fixed at once, never a reason to wait
+scope: project
+enforced_by: code:kit/kitcore/queue_order.py#def step_pair
+theme: parallel work, queue
+quote: Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T15:46:56Z
