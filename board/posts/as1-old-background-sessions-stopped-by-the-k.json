@@ -1,0 +1,49 @@
+{
+ "after": [
+  "TR",
+  "K2"
+ ],
+ "body": "Old background sessions are stopped by the kit itself (the owner, 2026-12-10, in the orchestrator's chat: \"Old background sessions should be automatically stopped.\").\n\nSeen 2026-12-10: the device cap (5) refused a launch while 4 slots were held by sessions nobody used: board-r5, board-cr-r5, board-cl80 (state \"blocked\" for about 13 days, started from other checkouts) and \"antigravity cleanup regressions\" (state \"done\", 12 h). The orchestrator stopped them by hand with `claude stop <id>`; the archive guide (`kit.py guide archive`) only covers parts whose posts are in Done.\n\n1. Where the device gate counts sessions (`.kit/device.py --gate`, `launch`), a background session (`claude agents --json`, kind background) that is `done`, or `blocked` past a measured bar, is stopped (`claude stop <id>`) and said in one line, before the cap is applied. Never the clerk, never an interactive session, never the caller.\n2. A blocked part with unsaved work is checkpointed first (its branch pushed), and its post says it was stopped and why.\n3. The bar is measured (R18/O1: a `measured:` comment), not guessed.\n4. Tests: a fixture agents list with a done session and an old blocked one frees two slots; a fresh blocked one, the clerk and an interactive session are kept.\nKit code: it needs the baton (kit/kitcore or device.py; R26).\n",
+ "column": "info",
+ "created_at": "2026-12-10T10:18:39Z",
+ "from": "orchestrator",
+ "kept_on_train": "the plan's platforms track (R1j, R2j: runtimes and their limits; the device cap is one)",
+ "kind": "bug",
+ "part": "AS1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "status": "planned",
+ "subtasks": [
+  {
+   "files": [
+    ".kit/device.py"
+   ],
+   "from": "task",
+   "n": 1,
+   "status": "open",
+   "title": "Where the device gate counts sessions (.kit/device.py --gate, launch), a background session (claude..."
+  },
+  {
+   "from": "task",
+   "n": 2,
+   "status": "open",
+   "title": "A blocked part with unsaved work is checkpointed first (its branch pushed), and its post says it..."
+  },
+  {
+   "from": "task",
+   "n": 3,
+   "status": "open",
+   "title": "The bar is measured (R18/O1"
+  },
+  {
+   "from": "task",
+   "n": 4,
+   "status": "open",
+   "title": "Tests"
+  }
+ ],
+ "task": "Old background sessions are stopped by the kit itself (the owner, 2026-12-10, in the orchestrator's chat: \"Old background sessions should be automatically stopped.\").\n\nSeen 2026-12-10: the device cap (5) refused a launch while 4 slots were held by sessions nobody used: board-r5, board-cr-r5, board-cl80 (state \"blocked\" for about 13 days, started from other checkouts) and \"antigravity cleanup regressions\" (state \"done\", 12 h). The orchestrator stopped them by hand with `claude stop <id>`; the archive guide (`kit.py guide archive`) only covers parts whose posts are in Done.\n\n1. Where the device gate counts sessions (`.kit/device.py --gate`, `launch`), a background session (`claude agents --json`, kind background) that is `done`, or `blocked` past a measured bar, is stopped (`claude stop <id>`) and said in one line, before the cap is applied. Never the clerk, never an interactive session, never the caller.\n2. A blocked part with unsaved work is checkpointed first (its branch pushed), and its post says it was stopped and why.\n3. The bar is measured (R18/O1: a `measured:` comment), not guessed.\n4. Tests: a fixture agents list with a done session and an old blocked one frees two slots; a fresh blocked one, the clerk and an interactive session are kept.\nKit code: it needs the baton (kit/kitcore or device.py; R26).\n",
+ "title": "Old background sessions stopped by the kit",
+ "train": "platforms",
+ "work_branch": "main"
+}
