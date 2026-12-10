@@ -298,6 +298,8 @@ Kind: move | change
 | T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
 | H1 | `resume` shows the open pull requests and the plan's open rows: no hand-over document is ever needed | Claude Code | a `web` session | yes | todo |
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
+| W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
+| W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2648,6 +2650,29 @@ distillation that never ran by itself.
   plan's status table (§ 0.3, rows not `done`). Antigravity is away: rule 6's verifier is an independent `web` session
   (its prompt: rule 6). His two open decisions (revoke the GitHub token he pasted in an Antigravity chat; whether PR #11's earlier commits, holding Harmonize's keys, may stay in a public PR's history) are posted as question posts (`kit.py ask`) by the next orchestrator, which starts with the board up (`./.kit/up`): no board ran on this computer on 2026-12-10, so `resume` does not list them yet (H2 would have stopped this hand-over on it).
   Off GitHub: Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`).
+- **W1 The owner's view without the page** (owner, 2026-12-10: "how could a user know then what resume and everything
+  tells its agent, and whats next as a job, train, etc."). Today every view meant for him is the page; the commands
+  are the agent's (`resume --brief`, `trains list` prints JSON, `queue --for owner` only what waits on him). One
+  command, `kit.py status` (none exists: `what` and `status` are not commands), prints in his words and the 5 states
+  (DESIGN-PRINCIPLES § 12): what waits on him (with its default and when it applies), what runs (step, stage, items
+  n of m), what is next per goal, the last landings and verdicts; `--agent` prints what a session of a role reads
+  first (the brief), so he sees what his agents are told. The lead answers "where are we?" with it, in chat, on every
+  runtime; the phone push (notify) carries its lines, not only a link. Same data as the page's Home (V1's fields), so
+  page and command never disagree. Tests: a fixture board prints each state's line; a question shows its default
+  and due time; under 40 lines on the live board.
+- **W2 Headless and mixed setups** (owner, 2026-12-10: "use a cli as a runner, and claude code web as lead, or the
+  opposite, or use the antigravity app as a lead, or as a runner, without always being able or wanting to open up the
+  board's page ... never opening board, but everything syncing anyways"). What exists: the roles (lead, part, runner,
+  consultant, clerk); the leader lease (a CLI or `agy` lead holds it, a web lead is subordinate while it does, `agy_web`
+  is worker only); the board's data in git (`board-mirror`), reads and post/comment writes falling back to the git
+  copy when no server answers (CL16), except `done`'s proof gate, which needs the board server. What is missing:
+  (1) the clerk is one project-wide switch (`kit.parts.clerk`), but its need is not a platform's: it is where the
+  owner talks: board comments need a clerk to carry them to the lead; talking to the lead in chat needs none. The
+  setting becomes `kit.owner_talks: chat | board`, and `up`, `install` and the lead's template follow it; (2) the
+  board server starts without its page or a CLI (`./.kit/up --headless`), so `done`'s gate is there for a lead that
+  never opens the page; (3) a matrix test of the combinations he named (lead web + runner CLI, lead CLI + runner web,
+  lead `agy` app, runner `agy`), each landing one fixture step through git with no page opened (P3.4e's matrix, made
+  real); (4) the 10 real steps of Phase 5's gate run in his own way of working: chat with the lead, no clerk, no page.
 - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
   showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
   PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
