@@ -124,7 +124,9 @@ class Index:
             except OSError:
                 pass
         threading.Thread(target=feed, daemon=True).start()
-        for sha in todo:
+        for i, sha in enumerate(todo):
+            if i and not i % 200:                       # measured: one transaction over 12,000 blobs grew a 450 MB WAL
+                self.db.commit()                        # and slowed every lookup; a commit lets it checkpoint
             hdr = p.stdout.readline().split()
             if len(hdr) < 3:                            # "<sha> missing"
                 self._src("blob", sha)
@@ -230,6 +232,8 @@ class Index:
             self._add(src, ((i + 1, ln) for i, ln in enumerate(lines) if i >= start))
             self.db.execute("insert or replace into files values(?,?,?,?)", (f, st.st_size, st.st_mtime, len(lines)))
             n += 1
+            if not n % 50:
+                self.db.commit()
         self.read[place] = self.read.get(place, 0) + n
         return n
 
