@@ -1,6 +1,7 @@
 """D13: a CLI orchestrator starts a cloud session itself (`launch --web`): `claude --cloud` runs under a pseudo-terminal
 and the session id it prints is what the post records. A fake `claude` and `script` stand in; nothing leaves this machine."""
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -27,6 +28,7 @@ class CloudStart(unittest.TestCase):
 
     def tearDown(self):
         os.environ["PATH"] = self.path
+        shutil.rmtree(self.d, ignore_errors=True)
 
     def test_the_cli_row_says_cli_pty_and_web_says_session_api(self):
         self.assertEqual(P.PLATFORM_RULES["cloud_start"]["cli"], "cli_pty")
