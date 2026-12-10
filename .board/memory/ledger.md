@@ -467,7 +467,7 @@ theme: branches
 source: docs/CLEANUP-PLAN.md § 0.1 rule 5
 created_at: 2026-12-10T09:30:35Z
 
-## R30 (rule, active): The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it reruns the runner's selection on the merged tree; a runtime-dependent change lands with an independent session's verdict on another runtime (`--verified-by <link>`), its link in the merge commit; a pull request is only a mirror; the guard refuses an agent's push or PR merge to the trunk; while Antigravity is not available, the verifier is an independent Claude Code web session started from the branch, and what only agy can test stays open, marked 'on agy when available'
+## R30 (rule, active): The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it reruns the runner's selection on the merged tree; a runtime-dependent change lands and owes a check on the other runtimes, named in the merge commit, never a block (the owner, 2026-12-10: rule 6 measures cross-platform behaviour; a verdict's link, when there is one, goes in with `--verified-by`); a pull request is only a mirror; the guard refuses an agent's push or PR merge to the trunk; while Antigravity is not available, the verifier is an independent Claude Code web session started from the branch, and what only agy can test stays open, marked 'on agy when available'
 scope: project
 enforced_by: test:tests/test_l1_land_only.py
 theme: land only
@@ -505,3 +505,38 @@ source: owner, 2026-12-10, chat
 design: as1-old-background-sessions-stopped-by-the-k
 design_at: 2026-12-10T10:18:49Z
 created_at: 2026-12-10T10:18:49Z
+
+## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: prebake
+quote: Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done
+source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
+because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
+created_at: 2026-12-10T12:15:26Z
+
+## D9 (decision, active): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
+scope: project
+enforced_by: code:kit/kitcore/landing.py#def land_branch
+theme: land first
+quote: Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff
+source: the owner in LQ1's chat, 2026-12-10
+because: LQ1 kept every session waiting while it fixed the guard, the live log and the ledger before landing
+created_at: 2026-12-10T12:56:57Z
+
+## D10 (decision, active): A known problem is not run just because a rule says run: when a step's selection is known broken (the 98-suite fresh-tree gate), run what the change touches, name it in the commit, and fix the broken step
+scope: project
+enforced_by: code:scripts/run_all_tests.py#def why_since
+theme: no known-broken run
+quote: If we know there is a problem, we shouldn't be running the problem just because
+source: the owner in LQ1's chat, 2026-12-10
+because: LQ1's done and land each started 98 suites picked by name only in a tree with no record
+created_at: 2026-12-10T12:57:04Z
+
+## D11 (decision, active): No test rests on fixed text: a test checks facts (a suite named, a commit, pushed or not, a file there), never a sentence of output, the ledger or a doc, which any rewording breaks and sends sessions round a loop
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: no fixed text in tests
+source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
+because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
+created_at: 2026-12-10T12:57:04Z

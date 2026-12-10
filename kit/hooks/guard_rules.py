@@ -337,8 +337,33 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
     return None
 
 
+_VAR = re.compile(r"\$(?:\{(\w+)\}|(\w+))")
+
+
+def expand(words: list[str], known: dict) -> list[str]:
+    """LQ1: `$D` and `${D}` in a word, from what the command itself assigned (`D=/tmp/x && rm -rf $D`) or the
+    environment; a name neither gives stays as written (and its path stays unknown)."""
+    def one(m):
+        n = m.group(1) or m.group(2)
+        v = known.get(n, os.environ.get(n))
+        return v if v is not None else m.group(0)
+    return [_VAR.sub(one, w) if "$" in w else w for w in words]
+
+
+def assigned(words: list[str], known: dict) -> None:
+    """A segment of only `NAME=value` words sets those names for the segments after it."""
+    if words and all(re.match(r"^[A-Za-z_]\w*=", w) for w in words):
+        for w in words:
+            n, _, v = w.partition("=")
+            if "$(" not in v and "`" not in v:
+                known[n] = expand([v], known)[0]
+
+
 def check(command: str, never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main") -> str | None:
+    known = {}
     for seg in segments(command):
+        assigned(seg, known)
+        seg = expand(seg, known)
         v = verdict(seg, never_add, allow_add, cwd=cwd, trunk=trunk)
         if v:
             return v
@@ -708,8 +733,7 @@ def long_call_refusal(ti):
     for seg in segments(str(ti.get("command") or "")):
         what = _long_call(seg)
         if what:
-            bg = (" (or `%s <post> --bg`: it runs detached and `kit.py resume` shows its result once)" % what
-                  if what in ("kit.py land", "kit.py done") else "")
+            bg = ""                               # never `--bg`: detached, its output reached the chat nowhere (2026-12-10)
             return ("%s runs for minutes: the orchestrator never waits in the foreground (BG1), so the owner and the parts "
                     "always reach it. Make the same Bash call with `run_in_background: true`%s (not a shell `&` or nohup: "
                     "their output is lost) and read its result on the notification that comes when it ends; meanwhile "

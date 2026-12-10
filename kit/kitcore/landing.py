@@ -37,7 +37,7 @@ import tempfile
 import contextlib
 import io
 
-from kitcore import common, state
+from kitcore import common, state, suite_lines
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # .kit/ (or kit/): kitcore's parent
 ROOT = os.environ.get("KIT_LANDING_ROOT") or os.path.dirname(KIT)
@@ -183,9 +183,6 @@ def _check(cmd, where, timeout, out=None, env=None):
         return 124, "no answer in %d s" % timeout
 
 
-_SUITE_HEAD = re.compile(r"^\[(PASS|FAIL|RED ON MAIN)\] (\S+)")
-
-
 def check_files(cmd):
     """P3.9e: the test files a step's `check` runs, when it is only a test runner over test files (`python3 -m unittest
     tests.test_x`, `python3 -m pytest tests/test_x.py -k y`, `node --test t.js`); else [] (a script, a pipe, `&&`)."""
@@ -220,13 +217,12 @@ def suites_ran(cmd, text):
     files = check_files(cmd)
     if not files:
         return None
-    passed, own, cur = set(), [], None
+    passed = {os.path.normpath(n) for n in suite_lines.parse(text)["passed"]}
+    own, cur = [], None
     for ln in str(text or "").splitlines():
-        m = _SUITE_HEAD.match(ln)
-        if m:
-            cur = os.path.normpath(m.group(2)) if m.group(1) == "PASS" else None
-            if cur:
-                passed.add(cur)
+        if ln.startswith("["):
+            got = suite_lines.parse(ln)["passed"]
+            cur = os.path.normpath(got[0]) if got else None
         elif cur in files:
             own.append(ln)
     return "\n".join(own) if all(f in passed for f in files) else None
@@ -348,6 +344,49 @@ def land_message(s, pid):
     return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
 
 
+# ---------------------------------------------------------------- LQ1: one land at a time per clone
+def lock_path(root=None):
+    """The land lock of this clone: in git's common folder, so every worktree of the clone shares it."""
+    d = out("rev-parse", "--git-common-dir", cwd=root or ROOT)
+    d = os.path.join(root or ROOT, d) if d else os.path.join(root or ROOT, ".kit", "run")
+    return os.path.join(os.path.normpath(d), "kit-land.lock")
+
+
+@contextlib.contextmanager
+def land_lock(what, root=None):
+    """LQ1 (the owner, 2026-12-10: "didn't you fix that lands with a queue?"): a land holds this clone's lock from its
+    fetch to its push; a second land waits for it, said in one line, and never starts a gate the first would make
+    stale. The lock is the operating system's (flock): it is gone when its process ends, crashed or not."""
+    try:
+        import fcntl
+    except ImportError:                                  # no flock here: lands are not queued, said once
+        print("%s: no file lock on this system: lands in this clone are not queued" % what, flush=True)
+        yield
+        return
+    p = lock_path(root)
+    fh = open(p, "a+", encoding="utf-8")
+    try:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.seek(0)
+            held = fh.read().strip() or "another land"
+            print("%s: waits for the land running in this clone (%s)" % (what, held), flush=True)
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.seek(0)
+        fh.truncate()
+        fh.write("%s, pid %d, since %s" % (what, os.getpid(), common.now_z()))
+        fh.flush()
+        yield
+    finally:
+        try:
+            fh.seek(0)
+            fh.truncate()
+        except OSError:
+            pass
+        fh.close()                                       # closing the file releases the lock
+
+
 # ---------------------------------------------------------------- CL85: land never turns the trunk red
 SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
 # measured: the owner's rule D5 (ledger, 2026-11-29) after a 20-minute test run; the full suite run on 2026-12-04
@@ -355,18 +394,19 @@ SUITE_FILE = re.compile(r"(?:^|/)test_[^/]*\.(?:py|js)$")
 SUITE_MAX_S = 600                       # the owner's rule (ledger, 2026-11-29): a suite over 10 minutes alone is refused
 
 
-def suites_cmd(w, base):
-    """The command that runs, in the merged tree `w`, every suite the changes since `base` touch; None: no such runner.
-    kit.land_suites in .kit/config.json: a command ({base} is the trunk's commit) or "off"; default: the repo's own
-    scripts/run_all_tests.py (scoped by --since, a failure rerun alone on the trunk, a suite over 10 minutes refused)."""
+def suites_cmd(w, base, since=None):
+    """The command that runs, in the merged tree `w`, every suite the changes since `since` (default `base`) touch;
+    None: no such runner. kit.land_suites in .kit/config.json: a command ({base} is the commit the changes are read
+    from) or "off"; default: the repo's own scripts/run_all_tests.py (scoped by --since, a failure rerun alone on the
+    trunk at `base`, a suite over 10 minutes refused)."""
     c = kit_cfg().get("land_suites")
     if str(c or "").lower() == "off":
         return None
     if c:
-        return str(c).replace("{base}", base)
+        return str(c).replace("{base}", since or base)
     if os.path.isfile(os.path.join(w, "scripts", "run_all_tests.py")):
         return "%s scripts/run_all_tests.py --since %s --main %s --keep-going --max-seconds %d" % (
-            sys.executable, base, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+            sys.executable, since or base, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     return None
 
 
@@ -406,23 +446,25 @@ def copied_suites(w, added):
     return flagged
 
 
-def suites_gate(w, base, s, pid="", timeout=None, out=None):
+def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
     RED post); none takes over 10 minutes alone; an added suite all of whose tests another suite has
-    is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check."""
-    notes, added = [], new_suites(w, base)
+    is flagged (notes). Main went red on 2026-11-29 because land ran only the step's own check. LQ1: `since` (a land's
+    second pass, the trunk moved under it) runs only the suites the files changed since that commit reach; the runner's
+    verdict is read with kitcore.suite_lines, the module that prints it."""
+    notes, added = [], new_suites(w, since or base)
     if added and str(s.get("review") or "").lower() == "redirect" and not s.get("after_review"):
         return ("its review said redirect, and it adds the suite(s) %s: a step that did not fully fix lands no new test "
                 "(the owner's rule, 2026-11-29); fix what it asked on its branch first (one review per step, the owner 2026-12-04)" % ", ".join(added)), notes
     for rel, where in copied_suites(w, added):
         notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
                                                                                " (more)" if len(where) > 3 else ""))
-    cmd = suites_cmd(w, base)
+    cmd = suites_cmd(w, base, since)
     if not cmd:
         return "", notes
     memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
-    if os.path.isfile(memo):
+    if os.path.isfile(memo) and not since:              # a second pass keeps what the first one learnt in `w`
         try:
             os.makedirs(os.path.join(w, ".kit", "run"), exist_ok=True)
             shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
@@ -440,13 +482,18 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
     text = r.stdout + r.stderr
     if out is not None:
         out.append(text)
-    red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
+    v = suite_lines.parse(text)
+    red, failed, slow = v["red"], v["failed"], v["slow"]
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
-        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
-            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red), suite_output(text, red)), notes
-    failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
-    slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
+        said = "; ".join(v["red_lines"].get(x) or ("%s fails on %s too: red on main, not this change's" % (x, trunk())) for x in red)
+        return "the trunk is red already, the runner said: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
+            said, trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red), suite_output(text, red)), notes
+    if v["stray"] and not failed and not slow:
+        return "the suites left files outside their own folders (the runner's [FAIL]): %s" % "; ".join(v["stray"]), notes
     if r.returncode and not failed and not slow:
+        if not v["summary"] and (v["passed"] or v["not_checked"] or text.startswith("log: ")):     # the runner's, cut
+            return "the test runner stopped before its SUMMARY (exit %d; %d suite(s) passed before): %s" % (
+                r.returncode, len(v["passed"]), text.strip()[-300:]), notes
         return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, text.strip()[-300:]), notes
     if failed or slow:
         why = []
@@ -475,8 +522,7 @@ def suite_output(text, names, n=25):
 
 def unchecked_lines(text):
     """T1: what the run left not checked here, from its SUMMARY lines: ["<suite> (needs x)", "<suite> (in part: ...)"]."""
-    return ["%s (%s%s)" % (name, "in part: " if kind == "PARTLY" else "", why.strip())
-            for kind, name, why in re.findall(r"(?m)^  (NOT CHECKED|PARTLY) (\S+): (.+)$", text or "")]
+    return suite_lines.unchecked(text)
 
 
 def note_unchecked(w, lines):
@@ -591,7 +637,13 @@ def land_record(w, s, pid, base, tip, parts=()):
 
 
 def land(pid):
-    """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict."""
+    """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. LQ1: one land at
+    a time in this clone; a second one waits for it."""
+    with land_lock("land " + pid):
+        return _land(pid)
+
+
+def _land(pid):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land %s: NOT LANDED: %s (a shallow clone is forbidden: TS1); run `git fetch --unshallow origin`" % (pid, shallow)
@@ -641,35 +693,47 @@ def land(pid):
     s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
                                    # never a second review
     with _Tree("origin/" + t) as w:
-        m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
-                "-m", land_message(s, pid), tip, cwd=w)
-        if m.returncode and _resolve_generated(w, t):
-            m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
-        if m.returncode:
-            files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
-            git("merge", "--abort", cwd=w)
-            return 1, "land %s: NOT LANDED: conflict with %s in %s: its part merges origin/%s on %s, reruns its check, pushes, then land again" % (
-                pid, t, " ".join(files) or "?", t, br)
-        if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
-            _untrack_generated(w, tip)
-        head = out("rev-parse", "HEAD", cwd=w)
-        base = out("rev-parse", "origin/" + t)
-        ran = []
-        refused, notes = suites_gate(w, base, s, pid, out=ran)   # CL85: every suite its changes touch, on the two together
-        if refused:
-            return 1, "land %s: NOT LANDED: %s" % (pid, refused)
-        for n in notes:
-            print("land %s: %s" % (pid, n))
-        head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
-        refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
-        if refused:
-            return 1, refused
-        said, mem = land_record(w, s, pid, base, tip, parts=_board_parts())
-        for n in said:                                  # P4.0: its fixes and found work, in the ledger, one batch
-            print("land %s: %s" % (pid, n))
-        head = mem or head
-        if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
-            return 1, "land %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
+        since = None
+        for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
+            if second:
+                git("reset", "-q", "--hard", "origin/" + t, cwd=w)
+            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
+                    "-m", land_message(s, pid), tip, cwd=w)
+            if m.returncode and _resolve_generated(w, t):
+                m = m.__class__(m.args, 0, m.stdout, m.stderr)     # CL71/CL92: only generated or append files conflicted
+            if m.returncode:
+                files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
+                git("merge", "--abort", cwd=w)
+                return 1, "land %s: NOT LANDED: conflict with %s in %s: its part merges origin/%s on %s, reruns its check, pushes, then land again" % (
+                    pid, t, " ".join(files) or "?", t, br)
+            if out("rev-parse", "HEAD^2", cwd=w):          # a merge commit of its own (not a fast-forward): amend it
+                _untrack_generated(w, tip)
+            head = out("rev-parse", "HEAD", cwd=w)
+            base = out("rev-parse", "origin/" + t)
+            ran = []
+            # CL85: every suite its changes touch, on the two together; LQ1: a second pass, only what the new trunk reaches
+            refused, notes = suites_gate(w, base, {} if second else s, pid, out=ran, since=since)
+            if refused:
+                return 1, "land %s: NOT LANDED%s: %s" % (pid, " (second pass, on the trunk that moved)" if second else "", refused)
+            for n in notes:
+                print("land %s: %s" % (pid, n))
+            merged = head
+            head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
+            if not second:                              # its check ran on the first merged tree; the suites cover the rest
+                refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
+                if refused:
+                    return 1, refused
+            said, mem = land_record(w, s, pid, base, tip, parts=_board_parts())
+            for n in said:                              # P4.0: its fixes and found work, in the ledger, one batch
+                print("land %s: %s" % (pid, n))
+            head = mem or head
+            if not git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
+                break
+            if second or not _fetch(t):
+                return 1, "land %s: NOT LANDED: origin/%s moved again during its second pass (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
+            print("land %s: origin/%s moved while it merged (now %s): merged again, running only the suites its new commits reach"
+                  % (pid, t, out("rev-parse", "--short", "origin/" + t)), flush=True)
+            since = merged
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land %s: NOT LANDED: the push was taken but origin/%s does not hold %s: `git fetch origin %s`" % (pid, t, head[:9], t)
@@ -696,7 +760,12 @@ def runtime_files(base, tip):
 def land_branch(br, verified_by="", title="", post=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
-    reached is said, never a reason to undo the land)."""
+    reached is said, never a reason to undo the land). LQ1: one land at a time in this clone; a second one waits."""
+    with land_lock("land --branch " + br):
+        return _land_branch(br, verified_by, title, post)
+
+
+def _land_branch(br, verified_by="", title="", post=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -713,38 +782,51 @@ def land_branch(br, verified_by="", title="", post=""):
     if contains(tip, "origin/" + t):
         return 0, "land --branch %s: already on %s" % (br, t)
     rt = runtime_files(base, tip)
-    if rt and not verified_by.strip():
-        return 1, ("land --branch %s: NOT LANDED: it changes what behaves differently by runtime (%s): rule 6 lands it with "
-                   "the verdict of an independent session on another runtime: `kit.py land --branch %s --verified-by "
-                   "<that verdict's link>`" % (br, ", ".join(rt[:6]) + (" ..." if len(rt) > 6 else ""), br))
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
-        m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q",
-                "--no-ff", "--no-edit", "-m", msg, tip, cwd=w)
-        if m.returncode and _resolve_generated(w, t):
-            m = m.__class__(m.args, 0, m.stdout, m.stderr)
-        if m.returncode:
-            files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
-            git("merge", "--abort", cwd=w)
-            return 1, "land --branch %s: NOT LANDED: conflict with %s in %s: merge origin/%s on it, push, then land again" % (
-                br, t, " ".join(files) or "?", t)
-        ran = []
-        refused, notes = suites_gate(w, base, {}, br, out=ran)
-        if refused:
-            return 1, "land --branch %s: NOT LANDED: %s" % (br, refused)
-        summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
-        nc = unchecked_lines("".join(ran))
-        body = ["Gate (the runner's own selection on the merged tree): %s" % summary]
-        if nc:                                      # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
-            body.append("Not checked here (owed to the next land that can run them): " + "; ".join(nc))
-            notes.append("owed to the next land that can run them: " + "; ".join(nc))
-        if rt:
-            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join(rt[:6]), verified_by.strip()))
-        git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
-            "-m", "\n".join(body), cwd=w)
-        head = out("rev-parse", "HEAD", cwd=w)
-        if git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
-            return 1, "land --branch %s: NOT LANDED: origin/%s moved while it merged (nothing pushed): land again" % (br, t)
+        since, gates = None, []
+        for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
+            if second:
+                git("reset", "-q", "--hard", "origin/" + t, cwd=w)
+                base = out("rev-parse", "origin/" + t)
+            m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q",
+                    "--no-ff", "--no-edit", "-m", msg, tip, cwd=w)
+            if m.returncode and _resolve_generated(w, t):
+                m = m.__class__(m.args, 0, m.stdout, m.stderr)
+            if m.returncode:
+                files = out("diff", "--name-only", "--diff-filter=U", cwd=w).split()
+                git("merge", "--abort", cwd=w)
+                return 1, "land --branch %s: NOT LANDED: conflict with %s in %s: merge origin/%s on it, push, then land again" % (
+                    br, t, " ".join(files) or "?", t)
+            merged = out("rev-parse", "HEAD", cwd=w)
+            ran = []
+            refused, notes = suites_gate(w, base, {}, br, out=ran, since=since)
+            if refused:
+                return 1, "land --branch %s: NOT LANDED%s: %s" % (br, " (second pass, on the trunk that moved)" if second else "", refused)
+            summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
+            gates.append(summary)
+            nc = unchecked_lines("".join(ran))
+            body = ["Gate (the runner's own selection on the merged tree): %s" % gates[0]]
+            if second:
+                body.append("Second pass (the trunk moved during the gate; the suites its new commits reach): %s" % summary)
+            if nc:                                  # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
+                body.append("Not checked here (owed to the next land that can run them): " + "; ".join(nc))
+                notes.append("owed to the next land that can run them: " + "; ".join(nc))
+            if rt:                              # owed a check on the other runtimes, never a block (owner, 2026-12-10)
+                body.append("Runtime-dependent (%s): %s" % (", ".join(rt[:6]), ("verified by: " + verified_by.strip()) if
+                            verified_by.strip() else "owed a check on the other runtimes (cli, agy), never a block"))
+                notes.append("runtime-dependent, owed a check on the other runtimes: " + ", ".join(rt[:6]))
+            git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
+                "-m", "\n".join(body), cwd=w)
+            head = out("rev-parse", "HEAD", cwd=w)
+            if not git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
+                break
+            if second or not _fetch(t):
+                return 1, "land --branch %s: NOT LANDED: origin/%s moved again during its second pass (nothing pushed): land again" % (br, t)
+            print("land --branch %s: origin/%s moved while it merged (now %s): merged again, running only the suites its new "
+                  "commits reach" % (br, t, out("rev-parse", "--short", "origin/" + t)), flush=True)
+            since = merged
+        summary = " / second pass: ".join(gates)
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land --branch %s: NOT LANDED: the push was taken but origin/%s does not hold %s" % (br, t, head[:9])
