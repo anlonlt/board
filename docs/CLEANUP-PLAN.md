@@ -284,7 +284,8 @@ Kind: move | change
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
-| A1d | Ask the board: `sample` for a state question (1-3 s); a scheduled task fired from the page for one that needs work (a fresh session, 16.5 s, $0.31); no session kept alive | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped | Claude Code (`web`) | Antigravity | no | todo |
+| A1f | A clerk on the web: Haiku at low effort, holds the board's comment wake (registered and checked), never reads the page, hands off early | Claude Code (`web`) | Antigravity | yes | todo |
 | A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
@@ -2982,6 +2983,19 @@ stays the stage gate, `done` and the owner's rules.
       the session kept alive;
     - the fire's own text arrives as a second turn, so the question goes in the store;
     - the fresh session has `ArtifactData`, no MCP store tools and no connectors (see A1e).
+    The quick-answer tier is dropped (the owner, 2026-12-10: the orchestrator runs `resume` anyway); A1d is the page's
+    button that starts the orchestrator.
+  - **A1f** A clerk on the web (measured 2026-12-10). Today no web clerk is started: the comment wake reaches the
+    orchestrator (none of the last 100 web sessions is a clerk); the terminal clerk is Haiku, low effort
+    (`install.py:155`). Measured on Haiku, low effort:
+    - its first request was 49.8k tokens;
+    - one idle turn at 107k of context cost $0.007, against $0.31 for a fresh Opus answer;
+    - republishing the page to take the wake read the whole page (+64k tokens), and the subscription still failed
+      ("not registered for wakes"), so the comment woke the old session instead.
+    Build: a Haiku clerk that never reads the page, takes the wake by a registered and checked subscription, forwards
+    with `send_message`, and hands off early. The orchestrator refuses to run without a confirmed clerk wake.
+    Measure: whether one comment wakes several subscribed sessions (if it does, the parts subscribe themselves and the
+    clerk only starts the orchestrator).
   - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically
     updates artifact commands and adapts the kit to them ... a hook kept trying to force agents to reuse the old
     commands"). Found:

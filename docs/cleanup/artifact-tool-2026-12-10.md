@@ -69,6 +69,38 @@ Three things to keep:
 - The clerk's wake stays for what only a running session holds: forwarding to the parts with `send_message`, and
   their context.
 
+## A Haiku clerk on the web (2026-12-10)
+
+The owner's point: the clerk is needed in any case (a page can never message a session), and it can be made cheap.
+- **What exists today.** `install.py:155` starts the terminal clerk on Haiku at low effort, with a handover at 80k
+  (`context_handover.py`); on agy the clerk is a `flash_lite` subagent. On the web no clerk is started: none of the
+  owner's last 100 web sessions is a clerk (they are orchestrators 2-9, parts and reviews), so the comment wake reaches
+  the orchestrator itself. No clerk wake had been measured before this.
+- **Measured.** A session on Haiku at low effort (`create_session`, `model: haiku`, `effort: low`) was told to take the
+  probe page's wake:
+  - its first request was 49.8k tokens: Claude Code's own instructions and tools, the same floor as any session;
+  - to take the wake it republished the page "unchanged", which made it read the whole page: about 64k tokens more,
+    so 107k of context before any comment arrived. Setup cost **$0.098**;
+  - one idle turn at 107k of context cost **$0.007**. A clerk wake on Haiku is about 1/40 of a fresh Opus session's
+    answer ($0.31).
+  - The subscription failed: the clerk reported that the page's URL "is not registered for wakes". When the owner
+    commented, the wake went to **this** session (the first to publish), not to the clerk. So republishing does not
+    reliably move the wake. The test cannot say whether one comment wakes several subscribed sessions, because only one
+    session held a working subscription.
+
+**What it means for the board on the web:**
+- a clerk session on Haiku, low effort, handover early. It never reads the page: the page costs it 64k tokens on the
+  probe, and more on the board, whose page is about 50k tokens to read (lesson 31b);
+- the wake must be registered to the clerk, and checked. A wake that silently stays with an old session (here, this
+  one) is the failure to guard against: the clerk sees its subscription status, and the orchestrator refuses to run
+  without a confirmed clerk wake.
+- The page can start the orchestrator itself (`fire_trigger`, path A above), so the clerk's "start an orchestrator
+  when none runs" rule can move to a page button or to the clerk.
+
+**The quick-answer tier, dropped (the owner, 2026-12-10).** The orchestrator runs `resume` anyway to see where things
+stand and plan the parts, so a page answer from `sample` adds little that the board does not already show. A1d keeps only
+the page's button that starts the orchestrator with no session running.
+
 ## 1. The store's server-side rules
 
 **Tried:**
@@ -228,7 +260,8 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish of the board that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors and tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
-| A1d | Ask the board: a question box on the page. A state question goes to `sample` (1-3 s); a question that needs work fires a scheduled task whose fresh session answers into the store (16.5 s, $0.31); no session kept alive | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Start the orchestrator from the page: a button that fires the orchestrator's scheduled task when none runs (16.5 s to a working session, $0.31 a question); the `sample` quick answers dropped | Claude Code (`web`) | Antigravity | no | todo |
+| A1f | A clerk on the web: Haiku at low effort, holds the board's comment wake (registered and checked), never reads the page, hands off early, forwards to the parts | Claude Code (`web`) | Antigravity | yes | todo |
 | A1e | The store's tools by capability, never by name: every hook and printed call handles each store-tool form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a form that stops working is detected and the kit switches, saying so once, never insisting | Claude Code (`web`) | Antigravity | yes | todo |
 
 ## Found after: the kit knows the store's tools by one name (owner, 2026-12-10)
