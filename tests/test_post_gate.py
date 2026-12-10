@@ -139,7 +139,9 @@ class Live(unittest.TestCase):
                                     stdout=subprocess.PIPE, text=True, env=env)
         self.addCleanup(lambda: (self.srv.kill(), self.srv.wait(), self.srv.stdout.close()))
         self.url = "http://127.0.0.1:%s" % self.srv.stdout.readline().strip()
-        self.env = dict(env, KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN, KIT_NO_LAUNCH="1")
+        # the proof gate is what this fixture tests, not the runtime: pinned, or a run that strips the session's markers
+        # (land's recheck on the trunk) detects another profile, whose real-project rule refused `done` (2026-12-10)
+        self.env = dict(env, KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN, KIT_NO_LAUNCH="1", KIT_PLATFORM="cli")
         # a train is one goal, written before its first step (tests/test_trains.py)
         self.assertEqual(self.run_("kit.py", "trains", "new", "t", "--goal", "the fixture's steps").returncode, 0)
 

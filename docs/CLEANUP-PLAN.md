@@ -304,7 +304,7 @@ Kind: move | change
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
-| O3 | The funnel's errors are said, never swallowed (R8), and its breaks logged | Claude Code | Antigravity on `cli` | no | todo |
+| O3 | No output discarded on a failure path, as one check, not a patch per place (the owner, 2026-12-10: "discarding output is a common theme"; CL46, R8, the funnel; on 12-10 `land`'s rerun on main threw away the failing suite's text and the profile it detected, and five hand runs found it): a lint fails any subprocess call whose result leads to a refusal, a FAIL or a red, and whose captured stdout/stderr is not in what is printed; `land`'s refusal shows the main rerun's last lines and the detected platform | Claude Code | Antigravity on `cli` | no | todo |
 | O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
 | O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
 | O6 | The page's asks left partial: the one-row phone header tested at his bar; the media demo post's title; split trains drawn as forks | Antigravity | Claude Code | no | todo |
