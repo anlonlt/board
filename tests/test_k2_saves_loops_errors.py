@@ -200,5 +200,116 @@ class LoopKinds(unittest.TestCase):
         self.assertEqual(sum(1 for r in sess if r["loop"] is False and r["fires"]), 1)
 
 
+# ---------------------------------------------------------------- N5: work done by hand again becomes a script
+
+def transcript(path, calls):
+    """A Claude Code transcript: one assistant tool_use line and its result per call (name, input)."""
+    with open(path, "w", encoding="utf-8") as fh:
+        for i, (name, inp) in enumerate(calls):
+            fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-10T10:%02d:00Z" % i,
+                                 "message": {"content": [{"type": "tool_use", "id": "t%d" % i, "name": name, "input": inp}]}}) + "\n")
+            fh.write(json.dumps({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t%d" % i,
+                                                                          "content": "ok"}]}}) + "\n")
+
+
+PR = ("curl -s -X POST -H 'Authorization: token ghp_%s' https://api.github.com/repos/anlonlt/board/pulls "
+      "-d '{\"title\": \"%s\", \"head\": \"k%d\"}'")
+
+
+class HandRepeats(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import usage
+        self.u = usage
+        self.d = tempfile.mkdtemp(prefix="k2-n5-")
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+        self.tp = os.path.join(self.d, "t.jsonl")
+
+    def bash(self, cmd):
+        return ("Bash", {"command": cmd})
+
+    def test_I3_the_same_pull_request_by_hand_three_times_is_one_breach(self):
+        transcript(self.tp, [self.bash(PR % ("a1", "one", 1)), ("Read", {"file_path": "x"}), self.bash(PR % ("b2", "two", 2)),
+                             self.bash("git status"), self.bash(PR % ("c3", "three words", 3))])
+        rows, shapes = self.u.repeats(self.tp)
+        self.assertEqual(len(rows), 1, rows)
+        self.assertEqual(rows[0]["kind"], "work done by hand again")
+        self.assertIn("R34", rows[0]["rule"])
+        self.assertEqual(rows[0]["count"], 3)
+        self.assertTrue(rows[0]["shape"].startswith("curl"), rows[0])
+        self.assertEqual(list(shapes.values()), [3])
+
+    def test_stress_I3_two_different_shapes_are_none(self):
+        transcript(self.tp, [self.bash(PR % ("a", "x", 1)), self.bash(PR % ("b", "y", 2)),
+                             self.bash("gh pr create --title t --body b"), self.bash("rsync -a kit/ .kit/")])
+        self.assertEqual(self.u.repeats(self.tp)[0], [])
+
+    def test_stress_I3_a_script_written_after_the_second_run_closes_it(self):
+        transcript(self.tp, [self.bash(PR % ("a", "x", 1)), self.bash(PR % ("b", "y", 2)),
+                             ("Write", {"file_path": os.path.join(self.d, "send_pr.py"), "content": "..."}),
+                             self.bash("python3 send_pr.py --title z"), self.bash(PR % ("c", "z", 3))])
+        self.assertEqual(self.u.repeats(self.tp)[0], [])
+
+    def test_stress_I3_a_heredoc_is_its_first_statements(self):
+        a = "python3 - <<'EOF'\nimport json\nd = json.load(open('%s'))\nprint(d['%s'])\nEOF"
+        self.assertEqual(self.u.cmd_shape(a % ("a.json", "x")), self.u.cmd_shape(a % ("b.json", "y")))
+        self.assertNotEqual(self.u.cmd_shape(a % ("a.json", "x")),
+                            self.u.cmd_shape("python3 - <<'EOF'\nimport os\nprint(os.getcwd())\nEOF"))
+        self.assertEqual(self.u.cmd_shape("python3 - <<'EOF'\np = 'a.py'\nopen(p, 'w').write('x')\nEOF"), "",
+                         "code that writes a file is an edit, not a repeat")
+        for scripted in ("python3 -I .kit/kit.py resume", "python3 scripts/run_all_tests.py --keep-going x", "git status",
+                         "python3 tools/send_pr.py --title t", "grep -n x y | head"):
+            self.assertEqual(self.u.cmd_shape(scripted), "", scripted)
+
+    def test_stress_I3_two_sessions_make_the_third_time(self):
+        transcript(self.tp, [self.bash(PR % ("a", "x", 1)), self.bash(PR % ("b", "y", 2))])
+        self.assertEqual(self.u.repeats(self.tp)[0], [])
+        rows, shapes = self.u.repeats(self.tp, earlier={self.u.cmd_shape(PR % ("z", "q", 9)): 1})
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]["sessions"], rows[0]["count"]), (2, 3))
+
+    def test_I3_the_stop_read_logs_it_in_the_usage_row_and_prints_nothing(self):
+        """The usage hook (save_on_stop's first part) writes the breach in the row; nothing is printed into the session."""
+        root = os.path.join(self.d, "proj")
+        os.makedirs(os.path.join(root, ".kit"))
+        git(self.d, "init", "-q", root)
+        self.tp = os.path.join(self.d, "n5-s1.jsonl")          # a transcript's name is its session's id
+        transcript(self.tp, [self.bash(PR % (c, c, i)) for i, c in enumerate("abc")])
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "usage.py"), "--root", root, "hook"],
+                           input=json.dumps({"transcript_path": self.tp, "session_id": "n5-s1", "hook_event_name": "Stop"}),
+                           capture_output=True, text=True, timeout=120, env=ENV)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "", "never printed into the session")
+        row = json.load(open(os.path.join(root, ".kit", "run", "usage", "n5-s1.json")))
+        self.assertEqual([b["kind"] for b in row.get("breaches") or []], ["work done by hand again"])
+        self.assertEqual(list(row["hand_shapes"].values()), [3])
+
+    def test_I3_the_kit_only_filter_is_gone_from_usage_lines(self):
+        sys.path.insert(0, str(ROOT / "kit"))
+        from kitcore import distil
+        rows = [{"session_id": "s%d" % i, "cmd_seq": [["sh:curl", 0], ["py:stdin", 0], ["sh:curl", 0]]} for i in range(3)]
+        lines = distil.usage_lines(root=str(ROOT), rows=rows)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("sh:curl", lines[0])
+
+    def test_I3_both_briefs_carry_the_reflex(self):
+        sys.path.insert(0, str(ROOT / "kit"))
+        from kitcore import resume
+        self.assertIn("scripted before the third (N5", resume.part("p1", {"task": "t", "train": "x"}))
+        self.assertIn("scripted before the third (N5", resume.orchestrator({}))
+
+    def test_I5_the_detector_on_this_machine_s_transcripts(self):
+        """His goal on real data: the Claude Code transcripts of this computer, read as the Stop read reads them. The
+        bar (measured 2026-12-10): of the 60 largest, at least one has a shape run 3+ times by hand (the 12-09 kind),
+        and at most half are flagged."""
+        import glob
+        fs = sorted(glob.glob(os.path.expanduser("~/.claude/projects/*/*.jsonl")), key=os.path.getsize, reverse=True)[:60]
+        if len(fs) < 10:
+            self.skipTest("SKIP: fewer than 10 Claude Code transcripts on this computer")
+        flagged = [f for f in fs if self.u.repeats(f)[0]]
+        self.assertGreaterEqual(len(flagged), 1)
+        self.assertLessEqual(len(flagged), len(fs) // 2, "the detector flags most sessions: its shapes are too coarse")
+
+
 if __name__ == "__main__":
     unittest.main()

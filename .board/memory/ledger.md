@@ -495,3 +495,11 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## R34 (rule, active): A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before its third time; a kit command that exists is used, never redone by hand
+scope: project
+enforced_by: test:tests/test_k2_saves_loops_errors.py::HandRepeats; code:scripts/usage.py#def repeats(
+theme: work done by hand again
+quote: another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that token efficiency planning unless I explicitly asked
+source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/CLEANUP-PLAN.md N5
+created_at: 2026-12-10T12:00:00Z
