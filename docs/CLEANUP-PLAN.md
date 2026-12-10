@@ -2742,7 +2742,10 @@ distillation that never ran by itself.
       doesn't stay in view either"). On the phone, only the chat stays in view. So what waits on him arrives in the
       chat: the question tool's dialog when he is there, and otherwise the lead's few lines of W1's
       `status --since-last` and the phone notification (notify). The board's posts are the record; the task list and
-      the page are where he goes to look. Still to measure: the web in a desktop browser, and
+      the page are where he goes to look.
+    - **The task list is kept everywhere** (the owner, 2026-12-10: "the tasklist is still good hygiene, and Claude code
+      web in browser shows the tasklist, so it should be kept"). In the browser it shows beside the chat; on the
+      phone it is the drawer. It is never the only place a decision waits. Still to measure: the web in a desktop browser, and
       the Claude Code CLI.
     - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
       - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
