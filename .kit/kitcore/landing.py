@@ -465,6 +465,40 @@ def copied_suites(w, added):
     return flagged
 
 
+GATES = "kit-gates"     # DG1: a git note on a tree: the suites ran green on exactly this tree against this trunk
+
+
+def gate_record(w, base, text):
+    """DG1 (the owner, 2026-12-10: "Why are things being rerun?"): `done`'s suites passed on the committed tree at HEAD of
+    `w` against the trunk at `base`: noted on that tree object (local, in this clone's notes). Not for a tree with work
+    not committed, nor a run that was not clean."""
+    v = suite_lines.parse(text)
+    if v["failed"] or v["red"] or v["slow"] or v["stray"] or not v["summary"]:
+        return False
+    if out("status", "--porcelain", "--untracked-files=no", cwd=w):
+        return False
+    tree = out("rev-parse", "HEAD^{tree}", cwd=w)
+    if not tree or not base:
+        return False
+    d = {"base": base, "summary": v["summary"], "unchecked": suite_lines.unchecked_map(text),
+         "kit": common.kit_commit(ROOT) or "", "at": common.now_z()}
+    return git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", GATES, "add", "-f", "-m",
+               json.dumps(d, sort_keys=True), tree, cwd=w).returncode == 0
+
+
+def gate_seen(w, base):
+    """DG1: what `done` recorded for the tree at HEAD of `w` against the trunk at `base`, or None (land runs the suites)."""
+    tree = out("rev-parse", "HEAD^{tree}", cwd=w)
+    r = git("notes", "--ref", GATES, "show", tree, cwd=w) if tree else None
+    if r is None or r.returncode:
+        return None
+    try:
+        d = json.loads(r.stdout)
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) and d.get("base") == base else None
+
+
 def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
@@ -483,8 +517,23 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
     if words and cmd and "run_all_tests.py" in cmd:     # LQ1 (D10): the suites named, run on the merged tree, no config edit
         cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
             sys.executable, " ".join(shlex.quote(x) for x in words.split()), base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
-    if not cmd:
+    seen = gate_seen(w, base) if cmd and not words and not since else None
+    if seen:                                            # DG1: one gate per change: done ran these on this very tree
+        notes.append("suites: not run again: done ran them green on this very tree against %s (%s)" % (base[:9], seen.get("summary")))
+        if out is not None:
+            un = seen.get("unchecked") if isinstance(seen.get("unchecked"), dict) else {}
+            out.append("%s\n%s\n" % (seen.get("summary") or "", "\n".join(
+                suite_lines.list_line("PARTLY", n, why[len("in part: "):]) if why.startswith("in part: ") else
+                suite_lines.list_line("NOT CHECKED", n, why) for n, why in sorted(un.items()))))
         return "", notes
+    if not cmd:
+        if str(kit_cfg().get("land_suites") or "").lower() == "off":
+            notes.append("suites: off (kit.land_suites, set on purpose): no test ran on the merged tree")
+            return "", notes
+        # CA2 (R8, command audit 2026-12-10 § 2): never "suites: off" by absence: a land that checked nothing is refused
+        return ("no suites named: this project has no scripts/run_all_tests.py and no kit.land_suites; set it in "
+                ".kit/config.json (`\"land_suites\": \"<the project's test command>\"`, {base} the commit the changes are "
+                "read from), or \"off\" to land with no test, said in each merge"), notes
     memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
     if os.path.isfile(memo) and not since:              # a second pass keeps what the first one learnt in `w`
         try:
@@ -505,6 +554,8 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
         out.append(text)
     v = suite_lines.parse(text)
     red, failed, slow = v["red"], v["failed"], v["slow"]
+    if v["flaky"]:                                      # F1: known once (refs/kit/flaky/), said, never a block
+        notes.append("flaky, not a block (refs/kit/flaky/): %s" % ", ".join(v["flaky"]))
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
         said = "; ".join(v["red_lines"].get(x) or ("%s fails on %s too: red on main, not this change's" % (x, trunk())) for x in red)
         return "the trunk is red already, the runner said: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
@@ -584,6 +635,80 @@ def note_unchecked(w, lines):
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-verify", "-m", msg,
         "-m", "Not checked here: " + "; ".join(lines), cwd=w)
     return out("rev-parse", "HEAD", cwd=w)
+
+
+NOTES = "kit-tests"     # the runner's notes on trunk commits; F2 adds "owed": {suite: why} on each land's merge
+
+
+def owed_read(ref):
+    """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
+    "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
+    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
+        r = git("notes", "--ref", NOTES, "show", sha)
+        if r.returncode:
+            continue
+        try:
+            d = json.loads(r.stdout)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("owed"), dict):
+            return dict(d["owed"]), sha
+    return {}, ""
+
+
+def owed_write(sha, owed, since=""):
+    """F2: the debt as it stands after this land, on its merge commit (the note's other keys kept), pushed. '' or why
+    not pushed (said, never a reason to undo the land)."""
+    r = git("notes", "--ref", NOTES, "show", sha)
+    try:
+        d = json.loads(r.stdout) if r.returncode == 0 else {}
+    except ValueError:
+        d = {}
+    d = d if isinstance(d, dict) else {}
+    d["owed"] = dict(sorted(owed.items()))
+    if since:
+        d["owed_since"] = since
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
+        json.dumps(d, sort_keys=True), sha)
+    p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
+    return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
+
+
+def owed_gate(w, base, owed, ran=None):
+    """F2 (the owner, 2026-12-10: "a suite this runtime cannot run is owed, not a reason to wait"): the suites owed on the
+    trunk run on the merged tree `w` with the rest. (still owed {suite: why}, notes). Green clears one; not runnable here
+    it stays owed; red stays owed, named with the commits since it was owed (where its break is), never this land's
+    block: it is not this change's."""
+    if not owed or not os.path.isfile(os.path.join(w, "scripts", "run_all_tests.py")):
+        return dict(owed), []
+    have = [n for n in owed if os.path.isfile(os.path.join(w, n))]
+    gone = [n for n in owed if n not in have]
+    notes = ["owed suite gone from the tree, cleared: %s" % ", ".join(gone)] if gone else []
+    if not have:
+        return {}, notes
+    words = " ".join(shlex.quote(os.path.basename(n)) for n in have)
+    cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
+        sys.executable, words, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+    env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
+    env.update(PYTHONDONTWRITEBYTECODE="1")
+    rc, text = stream(cmd, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)
+    if ran is not None:
+        ran.append(text or "")
+    v = suite_lines.parse(text or "")
+    left, paid = {}, []
+    for n in have:
+        if n in v["passed"]:
+            paid.append(n)
+        elif n in v["failed"] or n in v["red"] or n in v["slow"]:
+            left[n] = "red here, owed since %s" % owed[n] if not str(owed[n]).startswith("red here") else owed[n]
+            notes.append("owed suite %s is red on the merged tree: not this change's; its break is among the commits "
+                         "since it was owed (%s)" % (n, owed[n]))
+        else:
+            left[n] = owed[n]
+    if paid:
+        notes.append("owed suite(s) run here and green, cleared: %s" % ", ".join(paid))
+    return left, notes
 
 
 def unshallow(root):
@@ -743,6 +868,8 @@ def _land(pid):
         return 1, "land %s: NOT LANDED: the commit its review read (%s) is not on %s any more: `git push origin %s`" % (pid, seen[:9], br, br)
     s["after_review"] = len(new)   # one review per step (the owner, 2026-12-04): commits after it land with the suites,
                                    # never a second review
+    owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
+    still, onotes = dict(owed), []
     with _Tree("origin/" + t) as w:
         since = None
         for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
@@ -766,7 +893,10 @@ def _land(pid):
             refused, notes = suites_gate(w, base, {} if second else s, pid, out=ran, since=since)
             if refused:
                 return 1, "land %s: NOT LANDED%s: %s" % (pid, " (second pass, on the trunk that moved)" if second else "", refused)
-            for n in notes:
+            if not second:
+                still, onotes = owed_gate(w, base, owed)
+            still.update(suite_lines.unchecked_map("".join(ran)))      # F2: what this pass could not run here
+            for n in notes + onotes:
                 print("land %s: %s" % (pid, n))
             merged = head
             head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
@@ -788,6 +918,10 @@ def _land(pid):
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land %s: NOT LANDED: the push was taken but origin/%s does not hold %s: `git fetch origin %s`" % (pid, t, head[:9], t)
+    if still or owed:                                   # F2: the debt as it stands now, on the merge
+        said = owed_write(head, still)
+        print("land %s: %s" % (pid, said or ("owed to the next land that can run them: %s" % "; ".join(
+            "%s (%s)" % kv for kv in sorted(still.items())) if still else "owed suites: none left")))
     state.forget()                                      # what was read before the push is read again (facts, below)
     rc, txt = _record_land(pid, br, t, head)
     return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
@@ -833,6 +967,8 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
     if contains(tip, "origin/" + t):
         return 0, "land --branch %s: already on %s" % (br, t)
     rt = runtime_files(base, tip)
+    owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
+    still = dict(owed)
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
         since, gates = None, []
@@ -856,6 +992,10 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
                 return 1, "land --branch %s: NOT LANDED%s: %s" % (br, " (second pass, on the trunk that moved)" if second else "", refused)
             summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
             gates.append(summary)
+            if not second:
+                still, onotes = owed_gate(w, base, owed)
+                notes += onotes
+            still.update(suite_lines.unchecked_map("".join(ran)))      # F2: what this pass could not run here
             nc = unchecked_lines("".join(ran))
             body = [("Gate (the suites named, D10: %s, on the merged tree): %s" % (suites, gates[0])) if suites else
                     "Gate (the runner's own selection on the merged tree): %s" % gates[0],
@@ -883,6 +1023,10 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land --branch %s: NOT LANDED: the push was taken but origin/%s does not hold %s" % (br, t, head[:9])
+    if still or owed:                                   # F2: the debt as it stands now, on the merge
+        said = owed_write(head, still)
+        notes.append(said or ("owed: %s" % "; ".join("%s (%s)" % kv for kv in sorted(still.items())) if still else
+                              "owed suites: none left"))
     if post:
         rc, so, se = _kit("landing", "--post", post, "--mark", head)
         notes.append("job %s: landed, in Done" % post if rc == 0 else

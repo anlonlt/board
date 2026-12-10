@@ -131,8 +131,13 @@ def suites_green(p, pid, root, timeout=None, out=None):
         for c in cmds:
 # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
 # stopped at SUITE_MAX_S
-            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=out,
+            whole = []
+            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=whole,
                                 env={"KIT_TESTS_VERBOSE": "1"})
+            if out is not None:
+                out += whole
+            if not rc and c is cmds[0]:
+                L.gate_record(w, base, "".join(whole))   # DG1: land merging to this very tree runs them no second time
             if rc:
                 failed = re.findall(r"(?m)^  FAIL (\S+)$", text) or [text.strip()[-160:]]
                 return ("suites: red on %s's branch (%s): fix them, then %s" % (
@@ -177,7 +182,7 @@ def secrets_in_diff(p, root, warn=None):
 
 
 
-def check_can_fail(p, pid, root, timeout=None, suites_text=""):
+def check_can_fail(p, pid, root, timeout=None, suites_text="", runs=None):
     """Check 5, after the suites (P3.1d restores CL9's prove_check and CL87's hollow tests): (errors, notes). The post's
     `check` passes on the step's own branch, fails once `breaks` is applied, and no test it printed passes while proving
     nothing. A `manual:` check is the review's; a post with no check is said, not refused (Appendix B #3). P3.9e: when
@@ -198,7 +203,7 @@ def check_can_fail(p, pid, root, timeout=None, suites_text=""):
                 for k, why in sorted(bad.items())]
     green = L.suites_ran(raw_check, suites_text)
     return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
-                                green=green)
+                                green=green, runs=runs)
 
 def land_after_done(pid, root):
     """D8/D9 (the owner, 2026-12-10: "Aren't you supposed to land it immediately"): a done that says OK pushes the step's
@@ -259,13 +264,13 @@ def done(pid, db_path=None, root=None):
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
     err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
+    ran, runs = [], {}
     if not err:                                                          # 5, last: the slow one
-        ran = []
         sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
                           out=ran)
         e_c, n_c = ([], []) if sg else check_can_fail(       # 5: the step's own check can fail (P3.1d)
             p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
-            suites_text="".join(ran))
+            suites_text="".join(ran), runs=runs)
         warn += n_c
         err += [sg] if sg else e_c
     g = _posts()._post_gate()
@@ -301,7 +306,9 @@ def done(pid, db_path=None, root=None):
                         "orchestrator: a part sends only its own post)" % x["send"] if x.get("send") else "")
                     if x.get("post") else "; not handed: %s" % x.get("error")
                     for x in rd.get("raised") or [])))
-    lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done" % pid])
+    # CA2 (mb-intent-1455, D8): an OK says what it proved, never a bare OK (R8): its intent's cases, each counted only
+    # when a test carrying its id ran and passed in this done's runs
+    lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done; %s" % (pid, _form().cases_line(p, "".join(ran) + str(runs.get("before") or "")))])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
     landed = land_after_done(pid, root or L.ROOT) if not err else None
     if landed:

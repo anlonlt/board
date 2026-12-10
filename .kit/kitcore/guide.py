@@ -388,6 +388,25 @@ def _git_in_progress(cwd=None):
     return ""
 
 
+def _kit_install_prefixes(root):
+    """CA5: the paths install.py writes the kit's own files to (kit_manifest.PREFIXES), when this project has not
+    committed its kit install (git tracks no file under .kit/); () when it has (this repo: .kit/ is tracked, its new
+    files are the step's) or the list cannot be read."""
+    if _common.git("ls-files", "--", ".kit/", cwd=root).stdout.strip():
+        return ()
+    import importlib.util
+    for cand in (os.path.join(root, ".kit", "kit_manifest.py"), os.path.join(root, "kit", "kit_manifest.py")):
+        if os.path.isfile(cand):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_manifest_ck", cand)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return tuple(mod.PREFIXES)
+            except Exception:  # noqa: BLE001 - no list: nothing is left out for it
+                return ()
+    return (".kit/",)
+
+
 def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False):
     cfg = _posts._kit_config()
     k = cfg.get("kit") or {}
@@ -421,10 +440,17 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     tracked = [x for x in _common.git("diff", "--name-only", cwd=K("ROOT")).stdout.splitlines() + sorted(staged)
                if x not in staged or os.path.exists(os.path.join(K("ROOT"), x)) and not _launch._git_ok("check-ignore", "-q", "--no-index", x)]
     untracked = _common.git("ls-files", "--others", "--exclude-standard", "-z", cwd=K("ROOT")).stdout.split("\0")
-    to_add, left = [], []
+    to_add, left, kit_left = [], [], []
+    # CA5 (command audit 2026-12-10 § 5): a checkpoint is the step's files: an uncommitted kit install (102 files) is
+    # never swept into the step's branch
+    install = _kit_install_prefixes(K("ROOT"))
+    new = set(x for x in untracked if x)
     for f in sorted(set(x for x in tracked + untracked if x)):
         low = f.lower().replace("\\", "/")
         if low.startswith(".kit/run/") or low.startswith(".kit/board_data/"):
+            continue
+        if f in new and install and any(low == pre or low.startswith(pre) for pre in install):
+            kit_left.append(f)
             continue
         if any(fnmatch.fnmatch(low, p.lower()) or fnmatch.fnmatch(os.path.basename(low), p.lower()) for p in never):
             if not low.startswith(".kit/"):
@@ -463,6 +489,8 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     msg = "checkpoint(%s): %s" % (label, str(message or "save progress").strip()[:120])
     if left:
         msg += "\n\nLeft out (secret-named, never committed): %s" % ", ".join(left[:20])
+    if kit_left:
+        msg += "\n\nLeft out (the kit's install, not committed in this project): %d file(s)" % len(kit_left)
     c_args = []
     if not _common.git("config", "user.name", cwd=K("ROOT")).stdout.strip():
         c_args += ["-c", "user.name=board kit"]
@@ -482,7 +510,7 @@ def _checkpoint_commit(post=None, message=None, push=False, on_step_branch=False
     pushed = _checkpoint_push(br, la) if (push or k.get("checkpoint_push")) else False
     if isinstance(pushed, dict):
         return dict(pushed, committed=True, sha=sha, message=msg, **({"step_note": note} if note else {}))
-    res = {"ok": True, "committed": True, "branch": br, "sha": sha, "message": msg, "pushed": pushed, "left_out": left}
+    res = {"ok": True, "committed": True, "branch": br, "sha": sha, "message": msg, "pushed": pushed, "left_out": left, "kit_left_out": len(kit_left)}
     return dict(res, step_note=note) if note else res
 
 
