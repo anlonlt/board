@@ -20,12 +20,13 @@ board's git copy (`origin/board-mirror`, 336 posts, 207 steps, 28 trains), git h
 | `BRIEF_BYTES = 3000` (the brief's 3,000-byte bar) | `kit/kitcore/resume.py` | cuts the brief: the owner's rule titles to their first clause, then to ids only | Not measured: it is the owner's own answer (`q-resume-s-size-bar`, CLEANUP-PLAN P3.2). Today the orchestrator's brief is 2,839 bytes with 14 rules, each title cut at 100 characters. The measured ceiling is 30,000 characters (`TOOL_OUTPUT_FITS_CHARS`, CU1). | **Kept** (his decision, not the agent's to change); its cost is said here for him. |
 
 Also without a source, now sourced: `distil.MIN_CLUSTER = 3` (the ledger's measured `min_cluster`, M10), `find.LIMIT = 8`
-(a display cut, the rest counted), and one new literal timeout each in `install.py`, `kit/kitcore/find.py`,
-`kit/kitcore/landing.py` (hang guards). `limits_audit.py --check` now refuses one: `PARTS_A_DAY`.
+(a display cut, the rest counted), and the new literal timeout in `kit/kitcore/find.py` and in `kit/kitcore/landing.py` (hang guards).
+`limits_audit.py --check` now refuses two: `PARTS_A_DAY`, and `install.py`'s 9th unsourced timeout (8 in the
+baseline), left as found: a change to `install.py` needs a verdict from another runtime to land (rule 6).
 
 ## Not acted on, said
 
-- **146 literal timeouts with no source** (of 174; frozen per file in `tests/ms1_timeouts_baseline.json`; the most in
+- **147 literal timeouts with no source** (of 174; frozen per file in `tests/ms1_timeouts_baseline.json`; the most in
   board_server.py 14, compact.py 10, install.py 8, board_git.py 8). Each stops a call that hangs; none refuses work.
 - **224 bare numbers inside comparisons** (`if gap < 300`) are not read by the audit (its own note).
 - **MS1's check is not run any more**: `tests/test_ms1_measured_limits.py` was deleted in P4.2; row O1 restores it.

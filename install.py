@@ -522,7 +522,6 @@ def trunk(t, k, named, log):
     import subprocess
 
     def git(*a):
-        # signal: git's own exit decides; 60 s only stops a call that hangs
         r = subprocess.run(["git", "-C", t] + list(a), capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout
 
