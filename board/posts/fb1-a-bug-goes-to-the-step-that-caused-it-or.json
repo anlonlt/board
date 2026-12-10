@@ -14,6 +14,8 @@
  "kind": "feature",
  "part": "FB1",
  "planned_by": "orchestrator",
+ "removed": true,
+ "removed_at": "2026-12-10T09:53:42Z",
  "repo": "anlonlt/board",
  "status": "held: built into P4.1 + P5.2 (repairs on pillar/module, CLEANUP-PLAN Appendix F)",
  "subtasks": [
@@ -42,9 +44,10 @@
    "title": "Before a step lands, every suite its files touch runs (CL85 already does on land)"
   }
  ],
+ "superseded_by": "docs/CLEANUP-PLAN.md P4.1",
  "task": "The owner, 2026-12-05 (chat): \"what process would there be to make sure that's the whole 17 parts that ended up being able to be integrated into one thing instead of wasting a bunch of credits with different parts that are actually just a bunch of bug fixes which should have been already fixed beforehand anyway doesn't end up sprawling into a bunch of parts chasing bugs.\"\n\n## The rule this step builds\nA bug never gets a part of its own when work already open or just landed can take it. At `step new --kind bug` (and `kit.py red`, which today opens a RED-* step per red suite):\n1. The bug goes to the step whose change caused it: the step that last touched the failing file or test (git blame of the failing lines against the landed steps' commits) is reopened with the bug as a piece, and its part fixes it, never a new part.\n2. If no single step caused it, it joins the open bug step on the same module (the map's modules), one bug step per module at a time; a second bug there becomes a piece of the first, refused as a new step.\n3. Only a bug with no cause and no open step on its module gets a step, and it is a batch: it names every red and open bug in its module.\n4. Before a step lands, every suite its files touch runs (CL85 already does on land); a bug found there is the landing step's, not a new step.\n\n## Prove it on the real history\nReplay the last 7 days of steps from the board and git: count how many bug steps (RED-*, fix, the 17 IA1 integrated) the rule would have folded, into which steps, and the sessions and tokens that would have saved (the usage ledger). A test per rule, each proved to fail under a break.\n",
  "title": "A bug goes to the step that caused it or the open bug step on its module, never a new part",
  "train": "green-main",
- "updated_at": "2026-12-05T04:24:04Z",
+ "updated_at": "2026-12-10T09:53:46Z",
  "work_branch": "main"
 }

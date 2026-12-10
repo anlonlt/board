@@ -13,9 +13,12 @@
   "Drop MAP4 for now"
  ],
  "priority": 1,
+ "removed": true,
+ "removed_at": "2026-12-10T09:53:42Z",
  "result": "Superseded by CLEANUP-PLAN P3.3 (manual map retired for carte.py).",
  "status": "closed",
+ "superseded_by": "docs/CLEANUP-PLAN.md P3.3",
  "title": "MAP4 needs the French repo, which this web part may not attach",
  "train": "map",
- "updated_at": "2026-12-06T17:14:55Z"
+ "updated_at": "2026-12-10T09:53:46Z"
 }

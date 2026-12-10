@@ -18,6 +18,8 @@
  },
  "part": "M18",
  "planned_by": "orchestrator",
+ "removed": true,
+ "removed_at": "2026-12-10T09:53:42Z",
  "repo": "anlonlt/board",
  "status": "held: built into P4.1 (memory -> checks, CLEANUP-PLAN Appendix F)",
  "subtasks": [
@@ -49,8 +51,10 @@
    "title": "Tests for each valve"
   }
  ],
+ "superseded_by": "docs/CLEANUP-PLAN.md P4.1",
  "task": "MAP2's oracle (a carte stating every trap outright) reached 89% with Haiku, not 100%: the last 11% is behaviour a document cannot force. And 94 of 99 ledger entries are enforced only by review.\n\n1. From the ledger, the fixes whose theme repeats (platform leak, stale board copy, conflict with the trunk, two copies out of sync, orchestrator errors): for each, the code point where the wrong action happens and a refusal there that names the right command (a valve), or a written reason it cannot be one.\n2. The ledger entry's `enforced_by` names the valve's test once it exists; `kit.py ledger` lists the entries still enforced by review only.\n3. Measure: MAP2's oracle arm rerun after the valves; the bar: the oracle's misses drop.\n4. Tests for each valve.\n",
  "title": "The ledger's repeated fixes become valves in the code",
  "train": "memory",
+ "updated_at": "2026-12-10T09:53:46Z",
  "work_branch": "map2"
 }

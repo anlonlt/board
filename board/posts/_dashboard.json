@@ -1,13 +1,13 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:53:40Z",
+ "created_at": "2026-12-10T09:53:46Z",
  "rows": [
   {
    "at": 16,
    "key": "A",
    "name": "Board data",
-   "note": "Next: end_session says why a push failed",
-   "post": "cl46-end-session-says-why-a-push-failed",
+   "note": "Next: A real-project run is done where Harmonize already is: the computer orchestrator, never add_repo on the web",
+   "post": "cl69-a-real-project-run-is-done-where-harmoni",
    "state": "ready",
    "steps": [
     "The board travels in git, always current (mirror synced on every step)",
@@ -26,31 +26,13 @@
     "Reconcile and save never put back an older copy of a post: newer by updated_at, and onl...",
     "receive seeds a fresh server from the real mirror without a 409, and redo prints no war...",
     "BD1 and CN1 land: their branches take main and land",
-    "end_session says why a push failed",
     "A real-project run is done where Harmonize already is: the computer orchestrator, never..."
    ],
    "train": "P-board-data"
   },
   {
-   "at": 4,
-   "key": "B",
-   "name": "Board writes",
-   "note": "Next: Every Artifact write the kit prints has its db_write fallback",
-   "post": "dw1-every-artifact-write-the-kit-prints-has",
-   "state": "ready",
-   "steps": [
-    "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
-    "claim takes several posts and prints one batch: one read, one write",
-    "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
-    "OF1 is built and tested; may it move to a clean branch?",
-    "Every Artifact write the kit prints has its db_write fallback",
-    "A part writes only its own post: CL59 brought onto main, and a hook refuses every other..."
-   ],
-   "train": "P-board-writes"
-  },
-  {
    "at": 46,
-   "key": "C",
+   "key": "B",
    "name": "Cli",
    "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
    "post": "cl27-q-trains-view",
@@ -108,10 +90,10 @@
   },
   {
    "at": 17,
-   "key": "D",
+   "key": "C",
    "name": "Green main",
-   "note": "Next: Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
+   "note": "Next: Red on main: tests/test_bd1_newer_by_updated_at.py",
+   "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
    "state": "ready",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
@@ -131,8 +113,6 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_install_present_runtimes.py",
-    "Tests from partial fixes and suites over 10 minutes are deleted",
-    "A bug goes to the step that caused it or the open bug step on its module, never a new part",
     "Red on main: tests/test_bd1_newer_by_updated_at.py",
     "Red on main: tests/test_cl54_prompt_from_post.py",
     "Red on main: tests/test_lg3_done_iterations.py",
@@ -143,7 +123,7 @@
   },
   {
    "at": 8,
-   "key": "E",
+   "key": "D",
    "name": "Lean start",
    "note": "Next: ST1: the fresh-session trials can't start from this web session: where should they run?",
    "post": "q-st1-the-fresh-session-trials-can-t-start",
@@ -157,35 +137,17 @@
     "Map a part's session stage by stage: which guidance and hook fire at which point",
     "LS4: how should a stage be enforced so no step is ever skipped?",
     "Test the three stage options on fresh sessions: token cost and steps followed",
-    "A takeover reads only what changed since the last hand-over, not the whole board",
     "ST1: the fresh-session trials can't start from this web session: where should they run?"
    ],
    "train": "P-lean-start"
   },
   {
-   "at": 5,
-   "key": "F",
-   "name": "Map",
-   "note": "Next: MAP4 needs the French repo, which this web part may not attach",
-   "post": "q-map4-needs-the-french-repo-which-this-we",
-   "state": "done",
-   "steps": [
-    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
-    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
-    "An agy runner double-checks MAP2: keys, tables, a rerun, what was not proved",
-    "The map's plumbing: board's routes, connected map-added, flow on a command file",
-    "The map is one whole made of domain modules that parts update, anchored by name, render...",
-    "MAP4 needs the French repo, which this web part may not attach"
-   ],
-   "train": "P-map"
-  },
-  {
-   "at": 17,
-   "key": "G",
+   "at": 15,
+   "key": "E",
    "name": "Memory",
-   "note": "Next: Install draws the first map",
-   "post": "m2-install-draws-the-first-map",
-   "state": "ready",
+   "note": "Next: Any role's correction is logged and found work is planned before done",
+   "post": "m19-any-role-s-correction-is-logged-and-foun",
+   "state": "done",
    "steps": [
     "A map of any project, generated from its code",
     "Map readers beyond code: Power BI, documents, any folder",
@@ -202,16 +164,13 @@
     "The usage ledger says what each review found: verdict and found-new per review row, cos...",
     "An error a session starts from is said and exits non-zero, never a task printed as if a...",
     "The orchestrator's repeated errors become kit refusals: stray ids, missing --after, ove...",
-    "A session that ignores the say-it-once hook is logged by itself",
-    "Any role's correction is logged and found work is planned before done",
-    "Install draws the first map",
-    "The ledger's repeated fixes become valves in the code"
+    "Any role's correction is logged and found work is planned before done"
    ],
    "train": "P-memory"
   },
   {
    "at": 2,
-   "key": "H",
+   "key": "F",
    "name": "No loops",
    "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
    "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
@@ -225,7 +184,7 @@
   },
   {
    "at": 3,
-   "key": "I",
+   "key": "G",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -240,7 +199,7 @@
   },
   {
    "at": 3,
-   "key": "J",
+   "key": "H",
    "name": "Release",
    "note": "Next: Review release checklist for v0.1",
    "post": "demo-todo-2",
@@ -255,7 +214,7 @@
   },
   {
    "at": 8,
-   "key": "K",
+   "key": "I",
    "name": "Reviews",
    "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
    "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
@@ -278,7 +237,7 @@
   },
   {
    "at": 4,
-   "key": "L",
+   "key": "J",
    "name": "Runners",
    "note": "Next: The kit suggests where a step runs, from the devices and platforms it remembers",
    "post": "r3-the-kit-suggests-where-a-step-runs-from",
@@ -298,8 +257,8 @@
    "train": "P-runners"
   },
   {
-   "at": 12,
-   "key": "M",
+   "at": 11,
+   "key": "K",
    "name": "Takeover",
    "note": "Next: A hand-over moves the outgoing orchestrator's parts to its successor",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -315,7 +274,6 @@
     "A kit fix reaches every project on update: no project keeps a fork of a kit hook",
     "The orchestrator cannot end a turn with a start-now step not launched or held",
     "Resume sees whether a web part is alive: never 'stalled' from an empty local list",
-    "Two orchestrators each keep their address: a takeover never replaces the other one's",
     "The local orchestrator leads, CLI included: the lease is claimed and renewed by resume,...",
     "A hand-over moves the outgoing orchestrator's parts to its successor"
    ],
@@ -323,7 +281,7 @@
   },
   {
    "at": 0,
-   "key": "N",
+   "key": "L",
    "name": "Orchestrator state (web session T2 -> the next orchestrator, 2026-12-10)",
    "note": "",
    "post": "P-orchestrator",
@@ -335,7 +293,7 @@
   },
   {
    "at": 1,
-   "key": "O",
+   "key": "M",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -347,37 +305,37 @@
    "train": "P-agy"
   },
   {
-   "at": 4,
-   "key": "P",
+   "at": 3,
+   "key": "N",
    "name": "Autonomy",
-   "note": "Next: Shared registries can never conflict, and a new one a part adds is caught before it can",
-   "post": "qu2-shared-registries-can-never-conflict-and",
-   "state": "ready",
+   "note": "Next: Launching a part is one command, two tool calls at most",
+   "post": "ln1-launching-a-part-is-one-command-two-tool",
+   "state": "done",
    "steps": [
     "The queue orders and runs steps by map modules, commands and shared ground",
     "Any loop is caught, measured on the real loops first: the part stops, pushes and hands...",
     "kit.py loop honours --board-url and the trunk-chase rule is tested on real history",
-    "Launching a part is one command, two tool calls at most",
-    "Shared registries can never conflict, and a new one a part adds is caught before it can"
+    "Launching a part is one command, two tool calls at most"
    ],
    "train": "P-autonomy"
   },
   {
-   "at": 1,
-   "key": "Q",
-   "name": "Board truth",
-   "note": "Next: The board follows the facts in one write: many changed posts go to the page as one batch",
-   "post": "bt3-the-board-follows-the-facts-in-one-write",
-   "state": "ready",
+   "at": 2,
+   "key": "O",
+   "name": "Board writes",
+   "note": "Next: The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
+   "post": "of1-the-orchestrator-s-commands-do-not-fail",
+   "state": "done",
    "steps": [
-    "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the rea...",
-    "The board follows the facts in one write: many changed posts go to the page as one batch"
+    "Each role writes only its own fields: a queue merged by a zero-token script, or field m...",
+    "claim takes several posts and prints one batch: one read, one write",
+    "The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop..."
    ],
-   "train": "P-board-truth"
+   "train": "P-board-writes"
   },
   {
    "at": 0,
-   "key": "R",
+   "key": "P",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -389,7 +347,7 @@
   },
   {
    "at": 0,
-   "key": "S",
+   "key": "Q",
    "name": "Checks",
    "note": "Next: Checks that check",
    "post": "k1-checks-that-check",
@@ -402,7 +360,7 @@
   },
   {
    "at": 6,
-   "key": "T",
+   "key": "R",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -419,8 +377,8 @@
    "train": "P-demo"
   },
   {
-   "at": 10,
-   "key": "U",
+   "at": 9,
+   "key": "S",
    "name": "Enforced memory",
    "note": "Next: A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
    "post": "em4-a-question-s-default-is-the-owner-s-pred",
@@ -435,15 +393,13 @@
     "The swear filter keeps the sentence whole, and the lessons count line points where they...",
     "goal-test counts a git subprocess on this repo as reading real data",
     "A part cannot write code before its intent: a hook refuses the first edit, not done at...",
-    "A breaching agent is stopped at once and freed only by the orchestrator's decision on i...",
-    "A question's default is the owner's predicted choice, learnt from memory",
-    "Every breach a part or the orchestrator makes is logged from its transcript, and every..."
+    "A question's default is the owner's predicted choice, learnt from memory"
    ],
    "train": "P-enforced-memory"
   },
   {
    "at": 1,
-   "key": "V",
+   "key": "T",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -456,7 +412,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "U",
    "name": "Know",
    "note": "Next: What sessions know",
    "post": "s1j-what-sessions-know",
@@ -468,7 +424,7 @@
   },
   {
    "at": 0,
-   "key": "X",
+   "key": "V",
    "name": "Landing",
    "note": "Next: Land only through `land`; not checked here",
    "post": "ld-land-only-through-land-not-checked-here",
@@ -480,7 +436,7 @@
   },
   {
    "at": 0,
-   "key": "Y",
+   "key": "W",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -491,8 +447,23 @@
    "train": "P-lean-resume"
   },
   {
+   "at": 3,
+   "key": "X",
+   "name": "Map",
+   "note": "Next: The map is one whole made of domain modules that parts update, anchored by name, render...",
+   "post": "map6-the-map-is-one-whole-made-of-domain-modu",
+   "state": "done",
+   "steps": [
+    "Run water through the map: kit.py map flow walks the links from any point and runs thei...",
+    "Agents judge the map: a blind A/B test, map vs no map, picks the format",
+    "The map's plumbing: board's routes, connected map-added, flow on a command file",
+    "The map is one whole made of domain modules that parts update, anchored by name, render..."
+   ],
+   "train": "P-map"
+  },
+  {
    "at": 0,
-   "key": "Z",
+   "key": "Y",
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -504,7 +475,7 @@
   },
   {
    "at": 0,
-   "key": "26",
+   "key": "Z",
    "name": "One pass",
    "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -516,7 +487,7 @@
   },
   {
    "at": 0,
-   "key": "27",
+   "key": "26",
    "name": "Owner",
    "note": "Next: The owner's view",
    "post": "b1j-the-owner-s-view",
@@ -529,7 +500,7 @@
   },
   {
    "at": 0,
-   "key": "28",
+   "key": "27",
    "name": "Pillars",
    "note": "Next: Pillars",
    "post": "pl-pillars",
@@ -541,7 +512,7 @@
   },
   {
    "at": 1,
-   "key": "29",
+   "key": "28",
    "name": "Platforms",
    "note": "Next: Runtime parity",
    "post": "r1j-runtime-parity",
@@ -555,7 +526,7 @@
   },
   {
    "at": 0,
-   "key": "30",
+   "key": "29",
    "name": "Real data",
    "note": "Next: Features hold on growing real data: resume fits its budget by itself, a rule cannot ent...",
    "post": "dy1-features-hold-on-growing-real-data-resum",
@@ -567,7 +538,7 @@
   },
   {
    "at": 1,
-   "key": "31",
+   "key": "30",
    "name": "Redo log",
    "note": "Next: A red on main is confirmed on a clean main before it becomes a step, and closes itself...",
    "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
@@ -580,7 +551,7 @@
   },
   {
    "at": 0,
-   "key": "32",
+   "key": "31",
    "name": "Review gate",
    "note": "Next: A part's end_session never merges onto main: its work lands after its review",
    "post": "rg1-a-part-s-end-session-never-merges-onto-m",
@@ -592,7 +563,7 @@
   },
   {
    "at": 0,
-   "key": "33",
+   "key": "32",
    "name": "Tests cheap",
    "note": "Next: No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
    "post": "ts1-no-full-suite-ever-run-all-tests-refuses",
@@ -604,7 +575,7 @@
   },
   {
    "at": 0,
-   "key": "34",
+   "key": "33",
    "name": "Web",
    "note": "Next: The Artifact board",
    "post": "w1j-the-artifact-board",
@@ -617,5 +588,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T09:53:40Z"
+ "updated_at": "2026-12-10T09:53:46Z"
 }

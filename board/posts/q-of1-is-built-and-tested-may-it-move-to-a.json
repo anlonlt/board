@@ -12,9 +12,12 @@
   "No, keep of1 and let the orchestrator land it"
  ],
  "priority": 1,
+ "removed": true,
+ "removed_at": "2026-12-10T09:53:42Z",
  "result": "Built into CLEANUP-PLAN P1.4 (board_store).",
  "status": "closed",
+ "superseded_by": "docs/CLEANUP-PLAN.md P1.4",
  "title": "OF1 is built and tested; may it move to a clean branch?",
  "train": "board-writes",
- "updated_at": "2026-12-06T17:14:56Z"
+ "updated_at": "2026-12-10T09:53:46Z"
 }

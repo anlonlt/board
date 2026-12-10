@@ -191,6 +191,8 @@
   "needs_real": true,
   "sha": "5c0b6bb40168d22e3732aa5391cd09589d247c11"
  },
+ "removed": true,
+ "removed_at": "2026-12-10T09:53:42Z",
  "review": "redirect",
  "review_id": "CR-train-takeover-4",
  "review_orchestrator": "session_01AE1HGioER4HUVmfFkDhQDA",
@@ -227,10 +229,11 @@
    "title": "Resume's \"Your start\" says so, and a test shows a web takeover leaves the agy entry in place"
   }
  ],
+ "superseded_by": "docs/CLEANUP-PLAN.md P3.4",
  "task": "Owner, 2026-11-27 in chat: \"Why are you taking over antigravity orchestrator messages?\" Earlier (02:31, q-two-orchestrators): two orchestrators can run at once, the agy one handles the parts it took, the web one the others.\n\nFound: `kit.py resume --role orchestrator` \"Your start\" tells every new orchestrator to write its own id into `_orchestrator.session_id`, so the clerk routes the owner's words to it alone. Web orchestrator 3 did that at 03:26 and took the Antigravity orchestrator's messages until 03:50.\n\nDone when:\n1. `_orchestrator` holds one address per live orchestrator (by runtime/device), and the takeover step adds or replaces only its own platform's entry.\n2. The clerk sends the owner's words to the orchestrator that owns the post the comment is on (the part's `orchestrator` field, CL49), else to every live orchestrator listed.\n3. Resume's \"Your start\" says so, and a test shows a web takeover leaves the agy entry in place. `python3 scripts/run_all_tests.py` green.\n",
  "title": "Two orchestrators each keep their address: a takeover never replaces the other one's",
  "train": "takeover",
- "updated_at": "2026-12-09T05:11:03Z",
+ "updated_at": "2026-12-10T09:53:46Z",
  "verdict": "Yes: a web takeover now writes only the web's own address, the Antigravity entry stays, and the clerk routes your words to the post's own orchestrator or, when none owns it, to every live one.",
  "working_by": ""
 }

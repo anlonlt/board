@@ -1,13 +1,12 @@
 {
  "column": "info",
- "created_at": "2026-12-10T09:53:40Z",
+ "created_at": "2026-12-10T09:53:46Z",
  "rows": [
   {
    "also": [],
    "children": [
     "CL16",
     "CL45",
-    "CL46",
     "CL47",
     "CL48",
     "CL51",
@@ -21,11 +20,12 @@
     "G2F-CL72",
     "BD1",
     "BD2",
-    "LF1"
+    "LF1",
+    "CL46"
    ],
    "parent": "",
    "part": "P-board-data",
-   "post": "cl46-end-session-says-why-a-push-failed",
+   "post": "cl69-a-real-project-run-is-done-where-harmoni",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -35,18 +35,18 @@
    "also": [],
    "children": [
     "BW1",
-    "DW1",
     "CB1",
     "OF1",
     "q-of1-is-built-and-tested-may-it-move-to-a",
-    "OW1"
+    "OW1",
+    "DW1"
    ],
    "parent": "",
    "part": "P-board-writes",
-   "post": "dw1-every-artifact-write-the-kit-prints-has",
+   "post": "of1-the-orchestrator-s-commands-do-not-fail",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -104,7 +104,6 @@
    "children": [
     "CL83",
     "CL85",
-    "CL86",
     "CL88",
     "CL90",
     "CL91",
@@ -119,17 +118,18 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "FB1",
     "RED-BD1-NEWER-BY-UPDATED",
     "RED-CL54-PROMPT-FROM-POS-4",
     "RED-LG3-DONE-ITERATIONS-4",
     "RED-INSTALL-PRESENT-RUNT-5",
     "RED-DY1-GROWING-DATA-3",
-    "RED-CB1-CLAIM-BATCH-3"
+    "RED-CB1-CLAIM-BATCH-3",
+    "FB1",
+    "CL86"
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "cl86-tests-from-partial-fixes-and-suites-over",
+   "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -142,12 +142,12 @@
     "LS2",
     "RA1",
     "RG2",
-    "LS3",
     "BG1",
     "LS4",
     "q-ls4-how-should-a-stage-be-enforced-so-no",
     "ST1",
-    "q-st1-the-fresh-session-trials-can-t-start"
+    "q-st1-the-fresh-session-trials-can-t-start",
+    "LS3"
    ],
    "parent": "",
    "part": "P-lean-start",
@@ -167,7 +167,7 @@
    ],
    "parent": "",
    "part": "P-map",
-   "post": "q-map4-needs-the-french-repo-which-this-we",
+   "post": "map6-the-map-is-one-whole-made-of-domain-modu",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -177,7 +177,6 @@
    "also": [],
    "children": [
     "M1",
-    "M2",
     "M4",
     "M5",
     "M6",
@@ -192,16 +191,17 @@
     "M14",
     "M15",
     "M16",
+    "M19",
     "M17",
-    "M18",
-    "M19"
+    "M2",
+    "M18"
    ],
    "parent": "",
    "part": "P-memory",
-   "post": "m2-install-draws-the-first-map",
+   "post": "m19-any-role-s-correction-is-logged-and-foun",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -303,9 +303,9 @@
     "CL61",
     "CL62",
     "CL64",
-    "CL66",
     "CL82",
-    "CL93"
+    "CL93",
+    "CL66"
    ],
    "parent": "",
    "part": "P-takeover",
@@ -345,23 +345,23 @@
    "children": [
     "QU1",
     "LG1",
-    "QU2",
     "LG2",
-    "LN1"
+    "LN1",
+    "QU2"
    ],
    "parent": "",
    "part": "P-autonomy",
-   "post": "qu2-shared-registries-can-never-conflict-and",
+   "post": "ln1-launching-a-part-is-one-command-two-tool",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
    "also": [],
    "children": [
-    "BT2",
-    "BT3"
+    "BT3",
+    "BT2"
    ],
    "parent": "",
    "part": "P-board-truth",
@@ -427,8 +427,8 @@
     "EM6",
     "GT2",
     "IG1",
-    "BL1",
-    "BL2"
+    "BL2",
+    "BL1"
    ],
    "parent": "",
    "part": "P-enforced-memory",
@@ -631,7 +631,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -688,7 +688,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -710,7 +710,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -732,7 +732,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -1834,10 +1834,10 @@
    "children": [],
    "parent": "P-runners",
    "part": "R9",
-   "post": "r9-a-new-step-is-compared-with-every-open-a",
+   "post": "r9-a-test-run-too-long-for-this-computer-ru",
    "prompt": "",
-   "session": "session_01AE1HGhUUGFxWxDSfXyD6S6",
-   "state": "held",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2023,8 +2023,8 @@
   {
    "also": [],
    "children": [
-    "MAP2V",
-    "MAP5"
+    "MAP5",
+    "MAP2V"
    ],
    "parent": "P-map",
    "part": "MAP2",
@@ -3158,5 +3158,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T09:53:40Z"
+ "updated_at": "2026-12-10T09:53:46Z"
 }
