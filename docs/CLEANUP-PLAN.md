@@ -274,6 +274,7 @@ Kind: move | change
 | N2 | Antigravity's plan and walkthrough files become `form` and the done report | Antigravity | Claude Code | no | todo |
 | N3 | A wakeup or a scheduled task becomes a Default post with its due time | Claude Code | Antigravity | no | todo |
 | N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
+| N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2870,6 +2871,28 @@ stays the stage gate, `done` and the owner's rules.
   - **agy steps:** the review runs from a Claude Code session on the step's branch (rule 6: runtime-dependent).
   - **Tests:** a findings list becomes the post's findings; `land` refuses an open `important` one and passes once
     it is fixed or acted; a step that is neither a milestone nor cross-pillar starts no code review.
+- **N5 Work an agent does by hand again becomes a script** (owner, 2026-11-26 17:52, Claude Code chat: "another
+  thing that would help with context would be for AI to have the reflex to automatically script anything that it might
+  deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that
+  token efficiency planning unless I explicitly asked"; asked again 2026-12-09, "Yes").
+  - **What happened to it:** the session that heard it proposed a detector (`kit.py repeats`) and a part's rule. Only a
+    report was built (M6: `usage.py repeated_sequences`; P4.1b: one line in the orchestrator's brief, kit commands only,
+    3+ sessions); the rule never was, and no ledger held it (this project's ledger began 2026-11-27 02:44 UTC). On
+    2026-12-09 one session built and sent a pull request by hand 7 times, synced `.kit/` by hand about 6 times and
+    redid the runner's own "red on main too?" rerun by hand 4 times: nothing flagged it.
+  - **The rule** (a ledger `R` entry with his quote, landed with its check, never before: a quoted rule with no check
+    turns `test_em2_ledger_checks` red): a task an agent expects to do again becomes one script with one entry point
+    (a kit command when it is the kit's), before its third time; a kit command that exists is used, never redone by hand.
+  - **The detector**, in `usage.py`'s Stop read (the one R21's breaches use; no new hook): every command of the
+    session normalized (tool, program, sub-command, flags; ids, paths, hashes, numbers and quoted text removed; a
+    heredoc by its first statements); a shape run 3 times in one session, or in 2 sessions, that no script or kit
+    command replaced, is one breach row of N5's rule (R21: logged as the session's own fault, never printed into it,
+    never a stop), with the shape and its count. `distil.usage_lines` reads all commands, not only the kit's.
+  - **The reflex:** one line in the part and orchestrator briefs: "a thing done twice by hand is scripted before the
+    third (N5)". The detector makes it measured, not hoped for.
+  - **Tests:** a transcript fixture with the same `curl ... api.github.com/.../pulls` shape 3 times is one breach;
+    two different shapes are none; a script written after the second run closes it; a heredoc's shape is its first
+    statements; the kit-only filter is gone from `usage_lines`.
 - **The redo log, back on (R7, 2026-12-09):** today's 5 regressions and 3 red-on-main tests are logged
   (`.board/memory/redo/cleanup-*.jsonl`; `fault`/`kind` as written, the detail in `detail`): "another step: breaks"
   4 times. The kit's own churn (loops, stale copies, relaunches: 67 of 145 rows to 2026-12-05) is measured again on
