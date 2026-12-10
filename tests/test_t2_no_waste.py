@@ -20,10 +20,13 @@ import save_on_stop as s  # noqa: E402
 
 
 class TheRule(unittest.TestCase):
-    def test_agents_md_says_the_full_gate_is_never_per_commit(self):
-        with open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8") as fh:
+    def test_the_ledger_says_the_full_gate_is_never_per_commit(self):
+        # CA8: the rule lives in the ledger (R22); AGENTS.md only points to it
+        with open(os.path.join(ROOT, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertIn("Never the `--since` gate per commit", text)
+        self.assertIn("never `--since` per commit", text)
+        with open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8") as fh:
+            self.assertIn("R22", fh.read())
 
 
 class GuardLetsAListThrough(unittest.TestCase):
