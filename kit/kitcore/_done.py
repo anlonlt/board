@@ -260,7 +260,7 @@ def done(pid, db_path=None, root=None):
         pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (
             "; ".join("%d. %s" % (x["n"], x["title"][:60]) for x in left)[:300],
             _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
-    err += pieces
+    err += pieces + _form().plan_errors(p)                              # 7, V1a: each plan Item ticked, its cases named
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w

@@ -13,6 +13,15 @@ from datetime import datetime, timezone
 from kitcore import common
 
 KIT_DIRS = ("kit/kitcore", "kit/board", "kit/hooks")
+# C1 (P5.1c's measure: the carte skipped scripts/, install.py and kit/*.py): every file of the kit is read
+KIT_MORE_DIRS = ("kit", "scripts")
+KIT_FILES = ("install.py",)
+# C1: each trap of the notes on its module, never one global list (an area names where the trap lives)
+AREA_MODULES = {"artifact-board": "kit/kitcore/artifact.py", "board-store": "kit/kitcore/board_store.py",
+                "board-ui": "kit/board/board_server.py", "git-merge": "kit/kitcore/landing.py", "install-config": "install.py",
+                "landing": "kit/kitcore/landing.py", "map": "kit/kitcore/blueprint.py", "memory": "kit/kitcore/memory.py",
+                "orchestrator": "kit/kitcore/queue_order.py", "part-lifecycle": "kit/kitcore/_done.py",
+                "test-runner": "scripts/run_all_tests.py"}
 SKIP_PREFIXES = ("test_",)
 
 
@@ -126,8 +135,13 @@ def module_index(root=None, dirs=None):
         return rows
     if _is_kit_repo(r):
         rows = []
-        for d in KIT_DIRS:
+        for d in KIT_DIRS + KIT_MORE_DIRS:
             rows.extend(_scan_python_dir(r, d))
+        for f in KIT_FILES:                             # C1: a top-level file of the kit, read like the rest
+            if os.path.isfile(os.path.join(r, f)):
+                rows.extend(x for x in _scan_python_dir(r, os.path.dirname(f) or ".") if x["path"].lstrip("./") == f)
+        for x in rows:
+            x["path"] = x["path"][2:] if x["path"].startswith("./") else x["path"]
         return rows
     return _scan_consumer(r)
 
@@ -159,24 +173,72 @@ def format_line(row):
 NOTES_REL = ".board/carte-notes.md"
 
 
-def carte(root=None, dirs=None, include_external=False):
-    """Generate the one-line-per-module index (no line cap).
+def blocks(root=None):
+    """C1: {module path: [its carte line, then its traps]}, for the lookups at a decision point (the audit)."""
+    r = os.path.abspath(root or common.root())
+    notes = os.path.join(r, NOTES_REL)
+    text = ""
+    if os.path.isfile(notes):
+        with open(notes, encoding="utf-8") as fh:
+            text = fh.read()
+    by_mod = notes_parts(text)[0]
+    return {row["path"]: [format_line(row)] + ["    " + t for t in by_mod.get(row["path"], [])] for row in module_index(r)}
 
-    For the kit repo, scans `kit/kitcore/`, `kit/board/`, `kit/hooks/`.
+
+TRAP_LINE = re.compile(r"^- \*\*([a-z0-9-]+):\*\* (.*)$")
+
+
+def notes_parts(text):
+    """C1: the notes split: ({module path: [trap]}, [traps of no module], the rest of the text: claims not to believe)."""
+    by_mod, loose, rest, in_traps = {}, [], [], False
+    for ln in text.splitlines():
+        if ln.startswith("## "):
+            in_traps = ln.strip() == "## Traps"
+            if in_traps:
+                continue
+        m = TRAP_LINE.match(ln) if in_traps else None
+        if m:
+            mod = AREA_MODULES.get(m.group(1))
+            (by_mod.setdefault(mod, []) if mod else loose).append("trap (%s): %s" % (m.group(1), m.group(2)))
+        elif not in_traps or ln.strip():
+            if not in_traps:
+                rest.append(ln)
+    return by_mod, loose, "\n".join(rest).strip("\n")
+
+
+def carte(root=None, dirs=None, include_external=False, words=()):
+    """Generate the one-line-per-module index (no line cap), each module's traps under it (C1).
+
+    For the kit repo, scans `kit/kitcore/`, `kit/board/`, `kit/hooks/`, `kit/*.py`, `scripts/` and install.py.
     For consumer projects, uses `kitcore.map_scan` (TS/Next.js/Zod + optional workflow summary).
+    `words`: only the modules (with their traps) and the notes' lines that hold one of them, case-insensitive.
     """
     r = os.path.abspath(root or common.root())
     rows = module_index(r, dirs=dirs)
-    lines = [format_line(row) for row in rows]
+    notes = os.path.join(r, NOTES_REL)   # P3.3c: what no docstring says (traps, claims not to believe), kept by hand
+    text = ""
+    if os.path.isfile(notes):
+        with open(notes, encoding="utf-8") as fh:
+            text = fh.read()
+    by_mod, loose, rest = notes_parts(text)
+    ws = [w.lower() for w in words if w.strip()]
+    hit = (lambda s: any(w in s.lower() for w in ws)) if ws else (lambda s: True)  # noqa: E731
+    lines = []
+    for row in rows:
+        block = [format_line(row)] + ["    " + t for t in by_mod.get(row["path"], [])]
+        if hit("\n".join(block)):
+            lines += block
     if include_external and not _is_kit_repo(r):
         from kitcore import map_scan
         ext = map_scan.scan_external(r)
-        if ext.get("summary"):
+        if ext.get("summary") and hit(ext["summary"]):
             lines.append("# " + ext["summary"])
-    notes = os.path.join(r, NOTES_REL)   # P3.3c: what no docstring says (traps, claims not to believe), kept by hand
-    if os.path.isfile(notes):
-        with open(notes, encoding="utf-8") as fh:
-            lines += ["", fh.read().rstrip("\n")]
+    loose = [t for t in loose + [t for m, ts in by_mod.items() if m not in {x["path"] for x in rows} for t in ts] if hit(t)]
+    if loose:
+        lines += ["", "## Traps on no module read here"] + ["- " + t for t in loose]
+    if rest:
+        kept = [ln for ln in rest.splitlines() if not ws or ln.startswith("#") or hit(ln)]
+        lines += ["", "\n".join(kept).rstrip("\n")]
     return "\n".join(lines) + ("\n" if lines else "")
 
 

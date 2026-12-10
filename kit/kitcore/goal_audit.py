@@ -551,6 +551,23 @@ def _rg_hits(queries, root=None):
     return sorted(out)
 
 
+def carte_lines(root, paths):
+    """C1: at the part's intent, the carte line of each module its hits are in, with that module's traps and their guards
+    (a lookup, no model call). A hit in .kit/ is its kit/ source's."""
+    try:
+        from kitcore import blueprint
+        blocks = blueprint.blocks(root)
+    except Exception:  # noqa: BLE001 - the carte is a help here, never a reason the audit fails
+        return []
+    seen, out = set(), []
+    for p in paths:
+        k = "kit/" + p[len(".kit/"):] if p.startswith(".kit/") else p
+        if k in blocks and k not in seen:
+            seen.add(k)
+            out += blocks[k]
+    return (["", "## carte (the modules these hits are in, each with its traps: read before the first edit)"] + out) if out else []
+
+
 def _audit_parse(text):
     """The audit file: its queries, its hits [(path, line, class, text)] and its tests [(name, cross)]."""
     queries, hits, tests, part = [], [], [], ""
@@ -604,6 +621,7 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
                  "`out` (a match that is not this change). Then `python3 -I .kit/kit.py audit %s --save`." % pid, "",
                  "## queries"] + ["- " + q for q in queries] + ["", "## hits"]
         lines += ["%s:%d | %s | %s" % (p_, n, old.get((p_, t), "???"), t) for p_, n, t in hits]
+        lines += carte_lines(root, [p_ for p_, _, _ in hits])
         lines += ["", "## tests", "- <fill: a test name this part adds or runs> [cross-entry]", ""]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:

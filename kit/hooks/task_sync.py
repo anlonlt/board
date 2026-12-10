@@ -140,7 +140,7 @@ def on_prompt(root, st):
                 + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
-STAGES = ("intent", "survey", "build", "check", "land")      # V1a: kitcore/resume.STAGES, lower case
+STAGES = ("brief", "survey", "build", "check", "land")      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"], lower case
 
 
 def stage_of(ti):
@@ -169,7 +169,7 @@ def seed_hint(root, st, pid, read=None):
         return None
     rows = [x for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")
             and x.get("status") not in ("done", "dropped")]
-    stages = ("First, one TaskCreate per stage, in order: Intent, Survey, Build, Check, Land, each with metadata "
+    stages = ("First, one TaskCreate per stage, in order: Brief, Survey, Build, Check, Land, each with metadata "
               "{\"stage\": \"<name>\"}: a stage sets your post's stage and is never a piece (V1a). ")
     if not rows:
         return None                                  # the brief says the stages (resume.STAGE_LINE); nothing to add here

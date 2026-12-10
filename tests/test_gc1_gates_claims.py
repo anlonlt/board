@@ -344,6 +344,42 @@ class StageTasks(unittest.TestCase):
         self.assertTrue(any(a[:2] == ["sub", "p1"] for a in agy))
 
 
+class PlanItems(unittest.TestCase):
+    INTENT = ("goal: g\n- I1: one\n- I2: two\n- I3 [outside]: three\nreal: none: x\n"
+              "- item: Write the claims module first | cases: I1 I2 | test: test_I1_claims\n"
+              "- item: Wire the land loop | cases: I2\n")
+
+    def post(self, statuses, intent=None):
+        from kitcore import form
+        it = form.parse_intent(intent or self.INTENT)
+        rows = [{"n": i + 1, "title": t, "status": st} for i, (t, st) in enumerate(statuses)]
+        return {"intent": it, "subtasks": rows}
+
+    def test_I7_every_role_has_its_stages_and_the_plan_items_must_be_ticked(self):
+        from kitcore import form, resume
+        self.assertIn("Takeover", resume.orchestrator({}))
+        self.assertIn("Handover", resume.orchestrator({}))
+        for role, last in (("review", "Report"), ("clerk", "Rotate"), ("part", "Land")):
+            self.assertIn(" → %s, each with metadata" % last, resume.stage_line(role))
+        p = self.post([("Write the claims module first", "done"), ("Wire the land loop", "done")])
+        self.assertEqual([x["cases"] for x in p["intent"]["items"]], [["I1", "I2"], ["I2"]])
+        self.assertEqual(form.plan_errors(p), [])
+        p = self.post([("Write the claims module first", "done"), ("Wire the land loop", "doing")])
+        errs = form.plan_errors(p)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("Wire the land loop", errs[0])
+
+    def test_stress_I7_an_item_that_is_no_piece_or_names_a_case_the_intent_lacks_is_refused(self):
+        from kitcore import form
+        intent = self.INTENT + "- item: Something nobody made | cases: I9\n- item: No cases at all\n"
+        p = self.post([("Write the claims module first", "done"), ("Wire the land loop", "done")], intent)
+        errs = form.plan_errors(p)
+        self.assertTrue(any("Something nobody made" in e and "no piece" in e for e in errs), errs)
+        self.assertTrue(any("I9" in e for e in errs), errs)
+        self.assertTrue(any("names no case" in e for e in errs), errs)
+        self.assertEqual(form.plan_errors({"intent": form.parse_intent("goal: g\n- I1: x\n")}), [])   # no plan: nothing
+
+
 class PieceTitles(unittest.TestCase):
     """Found at GC1's turn 1: a task subject shortened from a piece's title made the piece twice (7 and 8)."""
     LONG = "Land claims (the owner, 2026-12-10): a land pushes refs/kit/land/<branch> first (files, suites, projected end from measu"
@@ -372,6 +408,123 @@ class PieceTitles(unittest.TestCase):
         self.assertEqual(len(out), 3, out)                                  # two would match: neither is it
         res, out = self.run_sub([{"n": 1, "title": "Fix it now", "status": "open"}], "Fix", status="open")
         self.assertEqual(len(out), 2, out)                                  # under 24 characters: never a prefix match
+
+
+class Carte(unittest.TestCase):
+    def test_I3_carte_words_print_only_their_modules_with_traps_and_every_kit_file_is_read(self):
+        from kitcore import blueprint
+        full = blueprint.carte(str(ROOT))
+        mods = [ln.split(" ", 1)[0] for ln in full.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        for f in ("install.py", "scripts/run_all_tests.py", "kit/landing.py", "kit/kitcore/landing.py"):
+            self.assertIn(f, mods)
+        out = blueprint.carte(str(ROOT), words=["landing"]).splitlines()
+        self.assertLess(len(out), len(full.splitlines()) / 3)
+        at = out.index(next(ln for ln in out if ln.startswith("kit/kitcore/landing.py ")))
+        self.assertTrue(out[at + 1].startswith("    trap (landing):"), out[at:at + 2])     # its trap, under it
+        self.assertNotIn("## Traps\n", "\n".join(out))                                   # never one global list
+
+    def test_stress_I3_an_unknown_area_a_word_nothing_holds_and_the_audit_lookup(self):
+        import tempfile
+        from kitcore import blueprint, goal_audit
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "kit", "kitcore"))
+        os.makedirs(os.path.join(d, ".board"))
+        Path(d, "kit", "kitcore", "landing.py").write_text('"""The land."""\n')
+        Path(d, ".board", "carte-notes.md").write_text("# n\n\n## Traps\n\n- **landing:** a known trap. *Guard:* none now.\n"
+                                                       "- **nowhere:** a stray trap. *Guard:* none now.\n\n## Do not believe\n\n"
+                                                       "- **map:** \"a claim\". *Why not:* gone.\n")
+        out = blueprint.carte(d)
+        self.assertIn("Traps on no module", out)
+        self.assertIn("a stray trap", out)
+        self.assertNotIn("kit/kitcore/landing.py", blueprint.carte(d, words=["zzzz-nothing"]))
+        got = goal_audit.carte_lines(d, [".kit/kitcore/landing.py", "kit/kitcore/landing.py", "other.py"])
+        self.assertEqual(sum(1 for ln in got if ln.startswith("kit/kitcore/landing.py")), 1)    # .kit/ is kit/'s, once
+        self.assertTrue(any("a known trap" in ln for ln in got))
+
+    def test_stress_I3_every_command_and_file_the_notes_name_exists(self):
+        import re
+        from kitcore import blueprint
+        text = Path(ROOT, blueprint.NOTES_REL).read_text()
+        cmds = set(re.findall(r"`kit\.py ([a-z][a-z-]*)", text))
+        self.assertTrue(cmds)
+        r = subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "kit.py"), "--help"], capture_output=True, text=True)
+        known = set(re.findall(r"[a-z][a-z-]+", r.stdout))
+        self.assertEqual(sorted(c for c in cmds if c not in known), [])
+        for f in re.findall(r"`((?:kit|scripts|tests|docs)/[\w./-]+\.(?:py|js|md))", text):
+            self.assertTrue(os.path.exists(os.path.join(ROOT, f)), f)
+
+
+def _git(r, *a):
+    return subprocess.run(["git", "-C", r] + list(a), capture_output=True, text=True, check=True,
+                          env=dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+                                   GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t"))
+
+
+class FindIndex(unittest.TestCase):
+    """The orchestrator's spec (comment gc1-index-spec-1753): a fixture repo; find a phrase; add a commit and a comment;
+    find again finds both, and the second find reads only the new pieces."""
+
+    def setUp(self):
+        import tempfile
+        self.d = tempfile.mkdtemp(prefix="gc1-find-")
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+        bare, self.r = os.path.join(self.d, "o.git"), os.path.join(self.d, "r")
+        subprocess.run(["git", "init", "-q", "--bare", bare], check=True)
+        os.makedirs(self.r)
+        r = self.r
+        _git(r, "init", "-q", "-b", "main")
+        _git(r, "remote", "add", "origin", bare)
+        Path(r, "a.py").write_text("x = 1  # the copper kettle\n")
+        _git(r, "add", "-A"); _git(r, "commit", "-qm", "base"); _git(r, "push", "-q", "origin", "main")
+        _git(r, "checkout", "-q", "--orphan", "board-mirror")
+        _git(r, "rm", "-rqf", ".")
+        os.makedirs(os.path.join(r, "board", "comments"))
+        Path(r, "board", "comments", "c1.json").write_text('{"text": "the copper kettle stays"}\n')
+        _git(r, "add", "-A"); _git(r, "commit", "-qm", "board"); _git(r, "push", "-q", "origin", "board-mirror")
+        _git(r, "checkout", "-q", "main")
+        _git(r, "fetch", "-q", "origin")
+
+    def find(self, phrase):
+        from kitcore import find
+        return find.find(phrase.split(), root=self.r, home=self.d)
+
+    def test_I5_a_new_commit_and_comment_are_found_by_the_next_find_reading_only_them(self):
+        first = self.find("copper kettle")
+        self.assertTrue(any("board now" in w for w, _ in first["hits"]), first)
+        self.assertTrue(any("the code" in w for w, _ in first["hits"]), first)
+        self.assertTrue(os.path.isfile(os.path.join(self.r, ".kit", "run", "find.sqlite")))
+        Path(self.r, "b.py").write_text("y = 2\n")
+        _git(self.r, "add", "-A"); _git(self.r, "commit", "-qm", "the silver spoon lands")
+        _git(self.r, "checkout", "-q", "board-mirror")
+        Path(self.r, "board", "comments", "c2.json").write_text('{"text": "a silver spoon too"}\n')
+        _git(self.r, "add", "-A"); _git(self.r, "commit", "-qm", "board 2"); _git(self.r, "push", "-q", "origin", "board-mirror")
+        _git(self.r, "checkout", "-q", "main"); _git(self.r, "fetch", "-q", "origin")
+        second = self.find("silver spoon")
+        places = {w for w, _ in second["hits"]}
+        self.assertTrue(any("commit messages" in w for w in places), second)
+        self.assertTrue(any("board now" in w for w in places), second)
+        self.assertEqual(second["read"].get("commits"), 2, second["read"])          # the two new commits, no more
+        self.assertEqual(second["read"].get("board"), 1, second["read"])            # the one new comment's blob
+        third = self.find("silver spoon")
+        self.assertEqual(sum(third["read"].values()), 0, third["read"])           # nothing new: nothing read
+
+    def test_stress_I5_a_rewritten_chat_a_corrupt_index_and_a_two_letter_word(self):
+        chats = os.path.join(self.r, ".kit", "run", "chats")
+        os.makedirs(chats)
+        f = os.path.join(chats, "2026-12-10-s.md")
+        Path(f).write_text("## Owner\n\nthe amber lamp\n")
+        self.assertTrue(any("chat logs" in w for w, _ in self.find("amber lamp")["hits"]))
+        Path(f).write_text("## Owner\n\nthe green lamp now\n")
+        os.utime(f, (time.time() + 5, time.time() + 5))
+        self.assertFalse(any("chat logs" in w for w, _ in self.find("amber lamp")["hits"]))   # its old line is gone
+        self.assertTrue(any("chat logs" in w for w, _ in self.find("green lamp")["hits"]))
+        db = os.path.join(self.r, ".kit", "run", "find.sqlite")
+        for p in (db + "-wal", db + "-shm"):
+            if os.path.exists(p):
+                os.remove(p)
+        Path(db).write_bytes(b"not a database at all" * 100)
+        self.assertTrue(any("board now" in w for w, _ in self.find("copper kettle")["hits"]))  # rebuilt from nothing
+        self.assertTrue(any("a.py" in ln for _, ln in self.find("x =")["hits"]))             # under 3 letters a word
 
 
 if __name__ == "__main__":
