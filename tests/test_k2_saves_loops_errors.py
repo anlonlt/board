@@ -449,7 +449,7 @@ class TrueText(unittest.TestCase):
         self.assertRegex(r.stderr.strip(), r"^error: --data is not JSON \(.*\): notjson$")
 
     def test_stress_I6_no_cut_url_and_no_None(self):
-        sys.path.insert(0, str(ROOT / "scripts"))
+        sys.path.insert(0, str(ROOT / "scripts" / "archive"))      # archived on main 2026-12-10
         import plan_to_board
         url = "https://claude.ai/artifact/Ek79" + "a" * 40
         said = plan_to_board.said_whole("x" * 400 + "\nthe board at " + url + " refused")
