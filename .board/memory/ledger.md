@@ -439,12 +439,15 @@ theme: boundaries
 source: AGENTS.md 4
 created_at: 2026-12-10T09:30:35Z
 
-## R26 (rule, active): One baton: only one open change may touch scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/ or install.py at a time (the plan's status table says who holds it); a change marked parallel-safe may run beside it
+## R26 (rule, active): No two running jobs change the same file: the queue's shared-file check (queue_facts) decides what runs together; a path of the kit alone (kitcore, hooks, install.py) no longer holds a baton
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |
+enforced_by: code:kit/kitcore/queue_order.py#def queue_facts
 theme: one baton
-source: docs/CLEANUP-PLAN.md § 0.1 rule 1
+quote: Yes
+source: owner, 2026-12-10, orchestrator's chat, to: replace R26's any-kit-path baton with no two running jobs changing the same file (K2 and LQ1 changed kit code at once and landed cleanly through LQ1's land queue)
 created_at: 2026-12-10T09:30:35Z
+rewritten_at: 2026-12-10T15:17:07Z
+said: 2
 
 ## R27 (rule, active): Move changes change no behaviour: a `move:` change only relocates code (bodies byte-identical but imports and module prefixes); behaviour goes in a separate `change:`; a move that needs a behaviour change is split
 scope: project
