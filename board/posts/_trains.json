@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T15:19:55Z",
+ "created_at": "2026-12-10T15:21:16Z",
  "rows": [
   {
    "also": [],
@@ -497,7 +497,7 @@
    "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2632,9 +2632,10 @@
    "parent": "P-platforms",
    "part": "R2j",
    "post": "r2j-account-limits",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/r2j-account-limits.md",
+   "runner": "claude-cli",
+   "session": "board-r2j",
+   "state": "running",
    "store": []
   },
   {
@@ -2738,5 +2739,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T15:19:55Z"
+ "updated_at": "2026-12-10T15:21:16Z"
 }
