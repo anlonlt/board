@@ -275,6 +275,7 @@ SPARSE_REFUSAL = ("REFUSED: %s is a sparse checkout: %d tracked file(s) are not 
 def sparse_hidden(t):
     """2026-12-09 (Harmonize's clone is sparse): the tracked paths git keeps off disk here (skip-worktree), [] if none."""
     try:
+        # signal: git's own exit decides; the timeout only stops a git call that hangs
         r = subprocess.run(["git", "-C", t, "ls-files", "-v"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return []

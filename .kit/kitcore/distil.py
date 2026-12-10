@@ -18,9 +18,8 @@ from kitcore import state as _state
 # measured: M10 on the ledger (2026-11-28): the kinds fixed three times each came back a fourth time when patched again;
 # the same count as ledger.distil_candidates(min_cluster=3), which this passes on
 MIN_CLUSTER = 3
-PARTS_A_DAY = 1
 REPAIRS = "repairs"
-OPENED = "distil-opened.json"          # when the last automatic part was opened (the run folder, never git)
+OPENED = "distil-opened.json"          # the last automatic part opened (the run folder, never git)
 
 
 def _led():
@@ -73,7 +72,7 @@ BREACH_IDS = {"suite rerun with nothing changed": "R22", "same test rerun": "R22
               "a kill that matched its own command": "D12", "a test run's output hidden by a pipe": "D8",
               "his rule not recorded": "D12", "said, not done": "D9"}
 BREACH_DAYS = 7        # signal: FL1's window; a week of sessions shows a rule broken again, not one bad day
-BREACH_RIPE = 3        # M10's ripeness: a kind fixed three times becomes a check; a rule broken three times, a fix item
+BREACH_RIPE = 3        # measured: M10 on the ledger (2026-11-28), the same 3 as MIN_CLUSTER: a kind fixed three times becomes a check; a rule broken three times, a fix item
 
 
 def breaches_read(root, days=BREACH_DAYS, today=None):
@@ -256,19 +255,32 @@ def _open_part(train, part, title, task):
     return _step_new.step_new(train, part, title, task=task, review=False)
 
 
-def open_parts(md, cfg=None, now=None, state_dir=None):
-    """Steps 3-4 with `kit.distil.open_parts` on: at most PARTS_A_DAY automatic part a day, in `repairs` (P5.4 counts
-    them). -> the post opened, or None."""
+def _still_open(pid, get_post=None):
+    """LA2: is the automatic part `pid` still running? A post closed, done or gone from the board is not."""
+    if not pid:
+        return False
+    if get_post is None:
+        from kitcore import posts as _posts
+        get_post = _posts._get_post
+    p = get_post(pid)
+    if not isinstance(p, dict):
+        return False
+    return _state.parse_status(p).kind not in (_state.Status.COMPLETE, _state.Status.CLOSED)
+
+
+def open_parts(md, cfg=None, now=None, state_dir=None, get_post=None):
+    """Steps 3-4 with `kit.distil.open_parts` on: one automatic part open at a time, in `repairs` (P5.4 counts them;
+    LA2: no pile of automatic parts, whatever the day). -> the post opened, or None."""
     if not _parts_on(cfg):
         return None
     now = time.time() if now is None else now
     p = os.path.join(state_dir or os.path.join(_memory.K("ROOT"), ".kit", "run"), OPENED)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     try:
-        last = float(json.load(open(p, encoding="utf-8")).get("at") or 0)
+        last = json.load(open(p, encoding="utf-8")).get("post") or ""
     except (OSError, ValueError, AttributeError):
-        last = 0.0
-    if now - last < 86400.0 / PARTS_A_DAY:
+        last = ""
+    if _still_open(last, get_post):
         return None
     led = _led()
     wid = widen_pending(md, led)

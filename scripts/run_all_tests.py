@@ -1076,6 +1076,7 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
 OTHER_RUNS = ("kit-tests-", "kit-land-", "kit-done-")
 
 
+# signal: a name still there after the settle is left behind; one gone in it was a live process's (CN1, 2026-12-04)
 def stray_after(temp_root, temp_before, settle=3.0):
     """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
     live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
@@ -1159,7 +1160,7 @@ def clean(argv):
 
 
 LOGS = os.path.join(REPO_ROOT, ".kit", "run", "test-runs")
-KEEP_LOGS = 20
+KEEP_LOGS = 20   # signal: each run prints its own log's path at its start; older logs only fill the run folder
 
 
 def logged(argv):
