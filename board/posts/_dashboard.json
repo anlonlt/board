@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T23:22:50Z",
+ "created_at": "2026-12-10T23:23:17Z",
  "rows": [
   {
    "at": 15,
@@ -92,7 +92,7 @@
    "name": "Green main",
    "note": "Next: Red on main: tests/test_cb1_claim_batch.py",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -563,5 +563,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T23:22:50Z"
+ "updated_at": "2026-12-10T23:23:17Z"
 }
