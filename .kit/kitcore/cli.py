@@ -224,6 +224,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("handover-mark", help="CL93: handover.py, before its last board sync: this orchestrator leaves; its "
                       "address goes on _orchestrator so the successor's resume (any container, same device) inherits its running parts")
     s.add_argument("--name", default=""); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
+    s.add_argument("--note-file", default=None, help="H3: what resume does not show; the successor's resume prints it once")
     s = sp.add_parser("acted", help="M16: what you did with a review's finding (a message to its part, or dropped: why); the Stop gate counts it")
     s.add_argument("review_id"); s.add_argument("--how", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("hold", help="CL62: do not launch this start-now step yet, and say why (on the post, in resume, to the owner)")

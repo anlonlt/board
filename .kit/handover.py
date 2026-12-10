@@ -4,7 +4,8 @@
     python3 -I .kit/handover.py --role orchestrator|clerk [--dry-run] [--name NAME] [--slug SLUG]
 
 The successor starts with an empty context and only its saved prompt; everything it needs is on the board and in
-the memory files (<memory_dir>/state/orchestrator.md), which the caller must have written, committed and pushed first.
+the hand-over note (H3: <memory_dir>/state/orchestrator.md, what resume does not show, passed to `kit.py handover-mark
+--note-file` and then emptied; the successor's resume prints it once).
 It keeps the same session NAME (`<slug>-orchestrator` / `<slug>-clerk`), so the clerk and the parts, which reach it
 by name with SendMessage, need no update.
 
@@ -162,19 +163,40 @@ def record_predecessor(name, env=None):
     return path
 
 
-def board_mark(name):
+def state_note():
+    """H3: <memory>/state/orchestrator.md when it holds anything: what resume does not show, the hand-over's note."""
+    k = config().get("kit") or {}
+    mem = k.get("memory_dir") or (".story" if os.path.isdir(os.path.join(ROOT, ".story")) else os.path.join(".board", "memory"))
+    path = os.path.join(mem if os.path.isabs(mem) else os.path.join(ROOT, mem), "state", "orchestrator.md")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return path if fh.read().strip() else ""
+    except OSError:
+        return ""
+
+
+def board_mark(name, note=""):
     """CL93: the hand-over on the board (`kit.py handover-mark`), before the last sync carries it to git: on the web the
     successor is a new container where .kit/run/handover-from.json never arrives; it reads the board. The line says
-    what happened (an Artifact write to make, or why nothing was written)."""
+    what happened (an Artifact write to make, or why nothing was written). H3: `note` (state_note()) goes with it, and
+    once written the file is emptied: the successor's resume says it once, nothing else reads it."""
     kit = os.path.join(ROOT, ".kit", "kit.py")
     if not os.path.isfile(kit):
         return "handover-mark: no .kit/kit.py here: the successor inherits only on this computer"
     try:
-        r = subprocess.run([sys.executable, "-I", kit, "handover-mark", "--name", name], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, "-I", kit, "handover-mark", "--name", name] + (["--note-file", note] if note else []),
+                           capture_output=True, text=True,
                            timeout=120, cwd=ROOT)    # signal: the call's own exit decides; this only stops a hung write
-        return (r.stdout.strip() or r.stderr.strip()[-300:] or "handover-mark: no output")
     except (OSError, subprocess.SubprocessError) as e:
         return "handover-mark: NOT DONE: %s" % e
+    out = (r.stdout.strip() or r.stderr.strip()[-300:] or "handover-mark: no output")
+    if note and r.returncode == 0:
+        try:
+            open(note, "w", encoding="utf-8").close()
+            out += "\nhandover: the note (%s) went with it; the file is emptied" % os.path.relpath(note, ROOT)
+        except OSError as e:
+            out += "\nhandover: the note went with it, but %s was NOT emptied: %s" % (note, e)
+    return out
 
 
 def source_url(c=None):
@@ -243,7 +265,7 @@ def main():
     prompt = successor_prompt(a.role, gen, cli=cli)
     if a.role == "orchestrator" and not a.dry_run:
         record_predecessor(name)
-        print("handover: " + board_mark(name))     # CL93: before the sync, so the record travels with the board
+        print("handover: " + board_mark(name, state_note()))   # CL93: before the sync, so the record travels with it
     if not a.dry_run:
         print("handover: board: " + final_board_sync())
 

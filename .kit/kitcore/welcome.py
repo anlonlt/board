@@ -48,6 +48,8 @@ def _read_welcome_memory(memory_dir):
     if os.path.isdir(state_dir):
         for path in sorted(glob.glob(os.path.join(state_dir, "*.md"))):
             wid = os.path.basename(path)[:-3]
+            if wid == "orchestrator":                 # H3: the hand-over note, said once by resume; no workstream
+                continue
             try:
                 with open(path, encoding="utf-8") as fh:
                     text = fh.read()

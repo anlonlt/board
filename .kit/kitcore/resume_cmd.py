@@ -77,8 +77,8 @@ def lease_lines(m, cli=None, session=None):
 def start_setup(m, role, post=None, db_path=None, cli=None, session=None):
     """P3.2b: `kit.py start`: the writes a session's start makes (resume makes none): a part's step branch, an
     orchestrator's lease. Lines to print; PartStop when a part cannot see git or its post."""
-    if role == "orchestrator":
-        return lease_lines(m, cli=cli, session=session)
+    if role == "orchestrator":                            # H3: the hand-over note, said once more and marked read
+        return (_sessions.note_take() if db_path is None else []) + lease_lines(m, cli=cli, session=session)
     if role != "part":
         return []
     g = _common.git("rev-parse", "--verify", "HEAD", cwd=K("ROOT"))
@@ -344,6 +344,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         pass
     out = []
     if role == "orchestrator":
+        out += _sessions.note_lines(posts)            # H3: the predecessor's note first, until `kit.py start` reads it
         out += [hook_limits_line(), _blueprint.saved_line(), ""]   # OF1: the hooks' limits; P3.3b: the carte's health
         lrole = _platform_mod.caps(cli, probe_local_board=False)["leader"]
         ldr = _board_git.read_leader(m)

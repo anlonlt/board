@@ -416,8 +416,9 @@ def claude_handover(data, root):
             "HANDOVER REQUIRED (context at %dk >= %dk): a context RESET, not a compaction; your successor resumes from "
             "the board alone (`kit.py resume`). 1. Make the trains current: every step you plan is a task with metadata "
             "{train, part} (it is its train's post), every change made with TaskUpdate; a decision or plan that exists "
-            "only in this conversation goes on the board now (a step, or a line under its post). 2. Only what the board "
-            "cannot hold goes in %s/state/orchestrator.md (open timers); commit and push. 3. Post one line under "
+            "only in this conversation goes on the board now (a step, or a line under its post). 2. Write only what resume does "
+            "not show (an open timer, a fact no post holds) into the note, %s/state/orchestrator.md: handover.py hands it "
+            "to your successor's resume once and empties it (H3); commit and push. 3. Post one line under "
             "_orchestrator: \"Hand-over: context reset at %dk; the next orchestrator takes over in a moment.\" 4. As your "
             "LAST action run `python3 -I .kit/handover.py --role orchestrator`: %s"
         ) % (used_k, limit_k, rel_mem, used_k, "it prints the `create_session` call that starts your successor: make it, then "
@@ -470,14 +471,14 @@ def agy_handover(data, root):
         orch_model = ((k.get("roles") or {}).get("orchestrator") or {}).get("model") or "inherit"
         reason = (
             "HANDOVER REQUIRED (context at %dk >= %dk): "
-            "1. Make the trains current (`kit.py step`), write %s/state/orchestrator.md (open timers, and running parts + conversation IDs if any), commit and push. "
+            "1. Make the trains current (`kit.py step`), write only what resume does not show into the note, %s/state/orchestrator.md (handover.py hands it on once and empties it, H3), commit and push. "
             "2. Post \"Hand-over: orchestrator <N+1>...\" under _orchestrator. "
             "3. If no part subagents are actively running, do a clean context RESET: run `python3 -I .kit/handover.py --role orchestrator --cli agy` as your last action (`up` opens a fresh orchestrator in this terminal that resumes via `kit.py resume`). "
-            "If part subagents are mid-flight and must stay alive, spawn your successor via invoke_subagent("
+            "If part subagents are mid-flight and must stay alive, run `python3 -I .kit/kit.py handover-mark --note-file "
+            "%s/state/orchestrator.md`, empty that file, and spawn your successor via invoke_subagent("
             "TypeName=\"self\", Role=\"Orchestrator <N+1>\", Model=\"%s\", Workspace=\"inherit\", "
-            "Prompt=\"Your prompt is %s/state/orchestrator.md: read it, rewrite _orchestrator.session_id to your conversation ID, "
-            "tell the clerk and any running parts your new ID, post your takeover notice, and continue.\")."
-        ) % (used_k, limit_k, rel_mem, orch_model, rel_mem)
+            "Prompt=\"Your prompt is one command: python3 -I .kit/kit.py resume --role orchestrator: run it and do what it says.\")."
+        ) % (used_k, limit_k, rel_mem, rel_mem, orch_model)
     else:
         target = (" (%s)" % orch_sid) if orch_sid else ""
         reason = (

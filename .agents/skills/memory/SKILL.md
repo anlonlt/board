@@ -25,7 +25,7 @@ ledger.md                 the owner's rules (R), decisions (D), fixes (F), obser
 redo/<step>.jsonl         the failure log: refusals and redo, one file per step
 workflow.md               runners, tools, accounts, limits (which runner runs which project: § Runners)
 preferences.md            "- <how the owner wants things>" lines, printed at session start
-state/orchestrator.md     the orchestrator's open timers only
+state/orchestrator.md     the hand-over note: only what resume does not show (H3: handed on once, then emptied)
 before-compaction.md      written by save_on_stop.py on Stop; gitignored
 ```
 An older project's `state/<workstream>.md`, `awaits.md` and `issues/` are read by nobody: `python3 -I .kit/kit.py compact` archives them once into `archive/` (post any open issue on the board first).

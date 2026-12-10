@@ -298,7 +298,7 @@ COMMANDS = [
     ("launch and finish", "kit.py launch <post>", "start a part: post in progress, Trains row running, then claude --bg or the create_session call"),
     ("write the board", "kit.py address [--release]", "CL66: the orchestrator's own address on _orchestrator, one per runtime and device: a takeover replaces only its own, the clerk sends the owner's words to a post's owner, else to every live one; --release gives it back"),
     ("launch and finish", "kit.py claim <post>", "take a step explicitly: your address on its post; its part and review report to you (CL49)"),
-    ("launch and finish", "kit.py handover-mark", "handover.py runs it before its last sync: your address on _orchestrator.handover_from; the successor's resume moves your running parts to it and tells each once (CL93)"),
+    ("launch and finish", "kit.py handover-mark", "handover.py runs it before its last sync: your address on _orchestrator.handover_from; the successor's resume moves your running parts to it and tells each once (CL93); `--note-file F`: what resume does not show, printed once by its resume, marked read by its start (H3)"),
     ("launch and finish", "kit.py hold <post> --why W [--release]", "a start-now step not launched yet, with the reason the owner reads (on the post, in resume and the queue, CL62)"),
     ("launch and finish", "kit.py loop <post> --kind K | --decide D", "LG1: a part stopped by a loop reports it with --kind (kind, evidence, branch pushed, \"Loop: check post <id>\"); the orchestrator decides with --decide; a bare call only reads (OF1)"),
     ("launch and finish", "kit.py unreached <post> --why W", "a part (or review) could not reach its orchestrator: the post says so, every orchestrator's resume lists it"),

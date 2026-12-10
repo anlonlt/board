@@ -315,6 +315,7 @@ Kind: move | change
 | T2 | Tests declare what they need: the runner says "not checked here" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`) | Claude Code (`web`) | Claude Code on `cli` (rule 6: runner, probe, landing) | no | built (PR #12's branch), to verify on `cli` |
 | L1 | The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror | Claude Code (`web`) | Claude Code on `cli` (rule 6: hooks) | yes | built (PR #12's branch), to verify on `cli` |
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
+| H3 | The hand-over note: what resume does not show, written once at hand-over (`handover-mark --note-file`, the state file folded in), printed once by the successor's resume, marked read by its `start` | Claude Code (`web`) | Claude Code on `cli` (rule 6: handover.py, hooks) | yes | built (`cleanup/H3-handover-note`), to verify on `cli` |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
 | W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
 | W3 | The least technical user: everything from the one-word launch, his ways remembered per platform, the page simple first, the task list as the front page everywhere, questions that never block | Claude Code | a `web` session | no | todo |
@@ -359,7 +360,7 @@ reads these two tables; a row added to § 0.3 goes into a job here in the same c
 | K1 | checks | Checks that check | P0.5, P0.6, G1, N6, T1, F1 |
 | K2 | checks | Saves, loops and errors said | P2.3b, P2.4b, N5, O3, O4 |
 | W1j | web | The Artifact board | A1a, A1b, A1c, A1d, A1e |
-| W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2 |
+| W2j | web | The web clerk and hand-overs | A1f, H1, H2, H3, W2 |
 | R1j | platforms | Runtime parity | N1, N2, N3, O2, O5, O7 |
 | R2j | platforms | Account limits | O1, V7a, V7b, V7c |
 | B1j | owner | The owner's view | W1, W3, O6 |
@@ -2873,6 +2874,18 @@ distillation that never ran by itself.
   none of his rules and the full read printed them past the cut. Also: `handover.py`'s docstring drops
   `state/orchestrator.md` (CL28: memory holds only what no post holds). Tests: a fixture session with an open task
   the board lacks is stopped and names it; one whose brief is over 3,000 bytes is stopped; a clean one hands over.
+- **H3 The hand-over note** (owner, 2026-12-10: "a function where an orchestrator can hand over by writing only what
+  isn't in resume and wouldn't be fixed by updating the board, so that it would be printed by the resume function
+  automatically into the next orchestrator's context once, then forgotten from resume until it hands over itself").
+  - **Built (`cleanup/H3-handover-note`):** `kit.py handover-mark --note-file F` keeps the note on the hand-over record
+    (`_orchestrator.handover_from`: `note`, `note_from`, `note_at`); a new hand-over replaces the record, its note with
+    it. The successor's `resume --role orchestrator` prints it first, under one heading, from the newest record
+    (`handover_from`, or `handover_taken` once its parts were inherited); its `kit.py start` prints it once more and
+    marks it read (`note_read_by`, `note_read_at`): resume writes nothing (P3.2c). `state/orchestrator.md` is the
+    note: `handover.py --role orchestrator` passes it when it holds anything, then empties it; nothing else reads it
+    (the welcome skips it, as `compact` does). The templates and `save_on_stop.py` say "write only what resume does not
+    show into the note"; agy's in-process successor gets the one resume command as its prompt.
+  - Tests: `tests/test_h3_handover_note.py` (6).
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
      `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;

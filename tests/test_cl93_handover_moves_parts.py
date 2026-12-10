@@ -190,7 +190,7 @@ class Handover(Base):
     def test_I1_handover_py_writes_the_board_record_before_its_last_sync(self):
         src = (ROOT / "kit" / "handover.py").read_text(encoding="utf-8")
         main = src.split("def main():", 1)[1]
-        self.assertLess(main.index("board_mark(name)"), main.index("final_board_sync()"))
+        self.assertLess(main.index("board_mark(name, state_note())"), main.index("final_board_sync()"))   # H3: the note rides with it
         self.assertEqual(src, (ROOT / ".kit" / "handover.py").read_text(encoding="utf-8"))
 
 

@@ -701,17 +701,77 @@ HANDOVER_KEY = "handover_from"
 HANDOVER_MAX_H = 48
 
 
-def handover_mark(name="", url=None, token=None):
+def handover_mark(name="", url=None, token=None, note=""):
     """`kit.py handover-mark`, run by handover.py before its last board sync (CL93): this orchestrator is leaving; its
-    address goes on `_orchestrator` so the successor's resume, on any machine of the same device, inherits its parts."""
+    address goes on `_orchestrator` so the successor's resume, on any machine of the same device, inherits its parts.
+    H3: `note`, what resume does not show, rides on the same record (note, note_from, note_at); a new record replaces
+    the last one, its note with it."""
     me = orchestrator_here()
     if not me:
         return {"ok": False, "error": "no session id here (kit.py whoami prints none): nothing to hand over"}
     rec = {"from": me["orchestrator"], "device": me["orchestrator_device"], "name": name or me["orchestrator_name"],
            "at": _steps._now_z()}
+    if str(note or "").strip():
+        rec.update(note=str(note).strip(), note_from=me["orchestrator"], note_at=rec["at"])
     r = _owner_write("_orchestrator", {HANDOVER_KEY: rec, "updated_at": rec["at"]}, url=url, token=token, narrow=True)
     r["record"] = rec
     return r
+
+
+def _unread_note(posts):
+    """H3: the newest hand-over record (`handover_from`, or `handover_taken` once inherit_lines consumed it) when it
+    carries a note nobody has read: (record, key), else (None, None). An older record's note is never said: a later
+    hand-over replaced it."""
+    o = (posts or {}).get("_orchestrator") if isinstance(posts, dict) else None
+    if not isinstance(o, dict):
+        return None, None
+    recs = [(o[k], k) for k in (HANDOVER_KEY, "handover_taken") if isinstance(o.get(k), dict)]
+    if not recs:
+        return None, None
+    rec, key = max(recs, key=lambda x: str(x[0].get("at") or ""))
+    if not str(rec.get("note") or "").strip() or rec.get("note_read_by"):
+        return None, None
+    me = orchestrator_here()
+    if me and str(rec.get("note_from") or rec.get("from") or "") == me["orchestrator"]:
+        return None, None                                 # the outgoing one's own note
+    return rec, key
+
+
+def note_lines(posts):
+    """H3: the successor's resume, first: the hand-over note, under one heading, until its `kit.py start` reads it."""
+    rec, _ = _unread_note(posts)
+    if not rec:
+        return []
+    return ["%s `%s` (%s; said once: `kit.py start` marks it read)" % (
+        NOTE_HEADING, rec.get("note_from") or rec.get("from") or "?", rec.get("note_at") or rec.get("at") or "?")] + \
+        str(rec["note"]).splitlines() + [""]
+
+
+NOTE_HEADING = "## The hand-over note from"
+
+
+def note_take(url=None, token=None, posts=None):
+    """H3: `kit.py start` (orchestrator): the note, said once more, and marked read on its record (note_read_by,
+    note_read_at), so no resume prints it again. resume writes nothing (P3.2c): this is the write."""
+    if posts is None:
+        try:
+            d = _config_sync._board_request(url or _board_git.local_board_url(), "doc/posts/_orchestrator",
+                                            token=_config_sync._resolve_board_token(token))
+            posts = {"_orchestrator": d.get("data") if isinstance(d.get("data"), dict) else {}}
+        except Exception:  # noqa: BLE001 - no board to read: the note stays there, and resume prints it
+            return []
+    rec, key = _unread_note(posts)
+    if not rec:
+        return []
+    me = orchestrator_here()
+    now = _steps._now_z()
+    r = _owner_write("_orchestrator", {key: dict(rec, note_read_by=(me or {}).get("orchestrator") or "?", note_read_at=now),
+                                       "updated_at": now}, url=url, token=token, narrow=True)
+    out = note_lines(posts)
+    out[0] += "" if r.get("ok") else " NOT marked read (%s): resume prints it again" % r.get("error")
+    if r.get("post_calls"):
+        out += [r["post_calls"].rstrip()]
+    return out
 
 
 def _handover_records(posts):

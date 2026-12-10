@@ -764,12 +764,21 @@ def main(argv=None):
         print(_index.adopt_text(r), end="")
         return 0
     if a.cmd == "handover-mark":
-        r = _sessions.handover_mark(a.name, url=a.board_url, token=a.token)
+        note = ""
+        if a.note_file:
+            try:
+                with open(a.note_file, encoding="utf-8") as fh:
+                    note = fh.read()
+            except OSError as e:
+                print("handover-mark: NOT written: cannot read the note %s: %s" % (a.note_file, e))
+                return 1
+        r = _sessions.handover_mark(a.name, url=a.board_url, token=a.token, note=note)
         if not r.get("ok"):
             print("handover-mark: NOT written: %s" % r.get("error"))
             return 1
-        print("handover-mark: _orchestrator.%s = %s; the successor's resume inherits its running parts" % (
-            _sessions.HANDOVER_KEY, json.dumps(r["record"])))
+        print("handover-mark: _orchestrator.%s = %s; the successor's resume inherits its running parts%s" % (
+            _sessions.HANDOVER_KEY, json.dumps(r["record"]),
+            " and prints the note once" if r["record"].get("note") else ""))
         if r.get("post_calls"):
             print(r["post_calls"].rstrip())
         return 0
