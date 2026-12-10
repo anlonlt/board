@@ -4,8 +4,8 @@
 2. A ripe cluster (3 entries of one theme) becomes a proposed principle, committed with the landing; the owner's veto
    (`kit.py ledger veto <id>`) is final: that cluster is never proposed again.
 3. An entry with no check wants a fix part; 4. a repeat of an enforced entry wants its check widened. With
-   `kit.distil.open_parts` off (the default until P4.4) both are one line in the orchestrator's brief; on, at most one
-   part a day is opened, in the `repairs` train.
+   `kit.distil.open_parts` off (the default until P4.4) both are one line in the orchestrator's brief; on, one
+   automatic part is open at a time, in the `repairs` train (LA2).
 """
 import os
 import shutil
@@ -98,19 +98,51 @@ class Flow(unittest.TestCase):
         self.assertIn({"id": r["entry"]["id"], "widen": ids[0]}, res["widen"])
         self.assertTrue([x for x in distil.brief_lines(self.md, cfg={}) if "widen the check for %s" % ids[0] in x])
 
-    def test_with_open_parts_on_at_most_one_part_a_day_is_opened_in_repairs(self):
+    def test_I6_one_automatic_part_open_at_a_time_in_repairs(self):
         led.observe(self.md, "Every save names what it wrote", kind="rule", source="c1")
         led.observe(self.md, "Every load names what it read", kind="rule", source="c2")
+        board, on = {}, {"kit": {"distil": {"open_parts": True}}}
         made = []
-        with mock.patch.object(distil, "_open_part", side_effect=lambda train, part, title, task: made.append((train, title)) or {"post": "p%d" % len(made)}):
-            distil.open_parts(self.md, cfg={"kit": {"distil": {"open_parts": True}}}, now=1000000.0, state_dir=self.w)
-            distil.open_parts(self.md, cfg={"kit": {"distil": {"open_parts": True}}}, now=1000000.0 + 3600, state_dir=self.w)
-            self.assertEqual(len(made), 1, made)
+
+        def fake(train, part, title, task):
+            pid = "p%d" % (len(made) + 1)
+            made.append((train, title))
+            board[pid] = {"status": "in progress"}
+            return {"post": pid}
+        with mock.patch.object(distil, "_open_part", side_effect=fake):
+            distil.open_parts(self.md, cfg=on, now=1000000.0, state_dir=self.w, get_post=board.get)
+            distil.open_parts(self.md, cfg=on, now=1000000.0 + 30 * 86400, state_dir=self.w, get_post=board.get)
+            self.assertEqual(len(made), 1, "the first is still open, however many days later")
             self.assertEqual(made[0][0], "repairs")
-            distil.open_parts(self.md, cfg={"kit": {"distil": {"open_parts": True}}}, now=1000000.0 + 86400 + 1, state_dir=self.w)
-            self.assertEqual(len(made), 2, made)
-            distil.open_parts(self.md, cfg={}, now=1000000.0 + 3 * 86400, state_dir=self.w)
+            board["p1"]["status"] = "complete"
+            distil.open_parts(self.md, cfg=on, now=1000000.0 + 30 * 86400 + 1, state_dir=self.w, get_post=board.get)
+            self.assertEqual(len(made), 2, "the first one closed: the next opens at once")
+            board["p2"]["status"] = "complete"
+            distil.open_parts(self.md, cfg={}, now=1000000.0 + 31 * 86400, state_dir=self.w, get_post=board.get)
             self.assertEqual(len(made), 2, "off: nothing opened")
+
+    def test_stress_I6_a_held_part_still_counts_a_vanished_one_does_not(self):
+        led.observe(self.md, "Every save names what it wrote", kind="rule", source="c1")
+        board, on = {}, {"kit": {"distil": {"open_parts": True}}}
+        made = []
+
+        def fake(train, part, title, task):
+            pid = "p%d" % (len(made) + 1)
+            made.append(pid)
+            board[pid] = {"status": "in progress"}
+            return {"post": pid}
+        with mock.patch.object(distil, "_open_part", side_effect=fake):
+            distil.open_parts(self.md, cfg=on, now=1.0, state_dir=self.w, get_post=board.get)
+            board["p1"]["status"] = "held"
+            distil.open_parts(self.md, cfg=on, now=2.0, state_dir=self.w, get_post=board.get)
+            self.assertEqual(made, ["p1"], "held is not done")
+            board["p1"] = {"status": "stalled", "column": "done"}
+            distil.open_parts(self.md, cfg=on, now=3.0, state_dir=self.w, get_post=board.get)
+            self.assertEqual(made, ["p1", "p2"], "moved to done by the owner: closed")
+            del board["p2"]
+            distil.open_parts(self.md, cfg=on, now=4.0, state_dir=self.w, get_post=board.get)
+            self.assertEqual(made, ["p1", "p2", "p3"], "gone from the board: not open")
+            self.assertFalse(hasattr(distil, "PARTS_A_DAY"))
 
     def test_his_rules_and_decisions_show_in_the_brief_even_with_a_test(self):
         """Step 5: nothing is hidden because a test exists: every active rule and decision title, one line each."""

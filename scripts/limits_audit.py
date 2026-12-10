@@ -33,7 +33,7 @@ import subprocess
 import sys
 import tokenize
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # scripts/archive/ (P4.2)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join("tests", "ms1_timeouts_baseline.json")
 # Not shipped and not run by the kit: one-off measuring tools and reviews (their numbers measure, they decide nothing).
 EXTRA = ("install.py", "scripts/run_all_tests.py", "scripts/limits_audit.py", "scripts/measure_limits.py")

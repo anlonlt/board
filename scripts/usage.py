@@ -1033,7 +1033,7 @@ def push(root, rows=None, remote="origin", tries=4):
     """Upsert the rows into the ledger branch with plumbing (a temporary index: the working tree, HEAD and the
     real index are never touched), then push it, never forced; on a race, fetch and redo."""
     rows = local_rows(root) if rows is None else rows
-    if not rows and not local_chats(root):
+    if not rows and not local_chats(root) and not local_limits(root):
         return "nothing to push"
     for attempt in range(tries):
         git(root, "fetch", "-q", remote, "+refs/heads/%s:refs/remotes/%s/%s" % (BRANCH, remote, BRANCH))
@@ -1042,16 +1042,19 @@ def push(root, rows=None, remote="origin", tries=4):
         old = ledger_rows(root, "refs/remotes/%s/%s" % (remote, BRANCH)) if parent else []
         merged = merge_rows(old, rows)
         chats = {}
-        for f in local_chats(root):
+        for d, f in [(CHATS, f) for f in local_chats(root)] + [(LIMITS, f) for f in local_limits(root)]:
             rc_b, blob = git(root, "hash-object", "-w", f)
             if rc_b == 0:
-                chats["%s/%s" % (CHATS, os.path.basename(f))] = blob
+                chats["%s/%s" % (d, os.path.basename(f))] = blob
         have = {}
         if parent:
-            _, lst = git(root, "ls-tree", "-r", parent, "--", CHATS + "/")
+            _, lst = git(root, "ls-tree", "-r", parent, "--", CHATS + "/", LIMITS + "/")
             for l in lst.splitlines():
                 meta, _, name = l.partition("\t")
                 have[name] = meta.split()[-1] if meta else ""
+        for k in [k for k in chats if k.startswith(LIMITS + "/") and have.get(k) and have[k] != chats[k]]:
+            if _seen_at(root, have[k]) > _seen_at(root, chats[k]):   # another machine read this account later
+                chats[k] = have[k]
         new_chats = {k: v for k, v in chats.items() if have.get(k) != v}
         if parent and not new_chats and sorted(json.dumps(r, sort_keys=True) for r in merged) == sorted(
                 json.dumps(r, sort_keys=True) for r in old):
@@ -1989,6 +1992,22 @@ def save_chat(root, tp, row):
     return p
 
 
+LIMITS = "limits"   # V7b: each account's newest limits reading (kitcore/limits.py), beside the chats
+
+
+def _seen_at(root, blob):
+    rc, body = git(root, "cat-file", "-p", blob)
+    try:
+        return str(json.loads(body).get("seen_at") or "") if rc == 0 else ""
+    except (ValueError, AttributeError):
+        return ""
+
+
+def local_limits(root):
+    d = os.path.join(run_dir(root), LIMITS)
+    return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".json")) if os.path.isdir(d) else []
+
+
 def local_chats(root):
     d = os.path.join(run_dir(root), CHATS)
     return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".md")) if os.path.isdir(d) else []
@@ -2035,6 +2054,22 @@ def hook(stdin_text, root=None):
     return row
 
 
+def read_agy_limits(root):
+    """V7b's no-token writer: with an `agy` account in kit.limits.accounts, `agy usage --json` read before each push
+    (kitcore/limits.py). -> the reading, or None."""
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        acc = ((cfg.get("kit") or {}).get("limits") or {}).get("accounts") or {}
+        if not (isinstance(acc, dict) and acc.get("agy")):
+            return None
+        from kitcore import limits as _limits
+        data = _limits.agy_usage()
+        return _limits.record(root, "agy", data, cfg=cfg) if data is not None else None
+    except Exception:  # noqa: BLE001 - a limits read never stops the usage push
+        return None
+
+
 def push_locked(root):
     """push() unless another push of this project is running (a lock file younger than 2 minutes)."""
     os.makedirs(run_dir(root), exist_ok=True)
@@ -2050,6 +2085,7 @@ def push_locked(root):
         return "another push is running"
     try:
         os.close(fd)
+        read_agy_limits(root)
         return push(root)
     finally:
         try:

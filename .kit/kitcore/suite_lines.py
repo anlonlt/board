@@ -9,10 +9,10 @@ import re
 
 SUITE = r"(\S+?\.(?:py|js))"                     # a suite is one test file
 RED_WORDS = "red on main, not this change's; the run goes on"
-_HEAD = re.compile(r"^\[(PASS|FAIL|RED ON MAIN|NOT CHECKED)\] %s(?=[:\s]|$)(.*)$" % SUITE)
+_HEAD = re.compile(r"^\[(PASS|FAIL|RED ON MAIN|NOT CHECKED|FLAKY)\] %s(?=[:\s]|$)(.*)$" % SUITE)
 _SLOW = re.compile(r"^\[FAIL\] %s: over (\d+) s alone" % SUITE)
 _RED = re.compile(r"^  %s fails on (\S+) too \(rerun alone there (\d+) times?\): red on main" % SUITE)
-_LIST = re.compile(r"^  (FAIL|RED ON MAIN) %s$" % SUITE)
+_LIST = re.compile(r"^  (FAIL|RED ON MAIN|FLAKY) %s(?:$|: )" % SUITE)
 _NOT = re.compile(r"^  (NOT CHECKED|PARTLY) %s: (.+)$" % SUITE)
 _STRAY = re.compile(r"^\[FAIL\] ((?:files written to|left in) .+)$")
 
@@ -27,15 +27,22 @@ def red_line(name, sha, times):
     return "  %s fails on %s too (rerun alone there %d times): %s" % (name, sha, times, RED_WORDS)
 
 
+def flaky_words(holder, new):
+    """F1: what a flaky suite's line says: who holds its claim (refs/kit/flaky/<suite>)."""
+    return "flaky (%s, taken by %s): not this change's, never a block" % ("claimed now" if new else "known", holder)
+
+
 def list_line(kind, name, why=""):
     """A SUMMARY list line: `  FAIL <suite>`, `  RED ON MAIN <suite>`, `  NOT CHECKED <suite>: needs x`."""
     return "  %s %s%s" % (kind, name, (": " + why) if why else "")
 
 
 def parse(text):
-    """What the runner said, from its whole output: {passed, failed, red, slow, not_checked, stray, red_lines, summary}.
+    """What the runner said, from its whole output: {passed, failed, red, slow, not_checked, flaky, stray, red_lines,
+    summary}.
     Each suite's own line counts, so a run cut off before its SUMMARY is still read; `summary` is "" then."""
-    v = {"passed": [], "failed": [], "red": [], "slow": [], "not_checked": [], "stray": [], "red_lines": {}, "summary": ""}
+    v = {"passed": [], "failed": [], "red": [], "slow": [], "not_checked": [], "flaky": [], "stray": [], "red_lines": {},
+         "summary": ""}
 
     def add(key, name):
         if name not in v[key]:
@@ -49,7 +56,7 @@ def parse(text):
         m = _HEAD.match(ln)
         if m:
             kind, name = m.group(1), m.group(2)
-            add({"PASS": "passed", "FAIL": "failed", "RED ON MAIN": "red", "NOT CHECKED": "not_checked"}[kind], name)
+            add({"PASS": "passed", "FAIL": "failed", "RED ON MAIN": "red", "NOT CHECKED": "not_checked", "FLAKY": "flaky"}[kind], name)
             continue
         m = _RED.match(ln)
         if m:
@@ -58,7 +65,7 @@ def parse(text):
             continue
         m = _LIST.match(ln)
         if m:
-            add("failed" if m.group(1) == "FAIL" else "red", m.group(2))
+            add({"FAIL": "failed", "RED ON MAIN": "red", "FLAKY": "flaky"}[m.group(1)], m.group(2))
             continue
         m = _NOT.match(ln)
         if m:
@@ -71,7 +78,7 @@ def parse(text):
             continue
         if ln.startswith("SUMMARY:"):
             v["summary"] = ln.strip()
-    v["failed"] = [n for n in v["failed"] if n not in v["red"] and n not in v["slow"]]
+    v["failed"] = [n for n in v["failed"] if n not in v["red"] and n not in v["slow"] and n not in v["flaky"]]
     v["passed"] = [n for n in v["passed"] if n not in v["failed"] and n not in v["red"]]
     return v
 
@@ -83,4 +90,14 @@ def unchecked(text):
         m = _NOT.match(ln)
         if m:
             out.append("%s (%s%s)" % (m.group(2), "in part: " if m.group(1) == "PARTLY" else "", m.group(3).strip()))
+    return out
+
+
+def unchecked_map(text):
+    """F2: {suite: why} of what the run left not checked here ("needs x", "in part: ...")."""
+    out = {}
+    for ln in str(text or "").splitlines():
+        m = _NOT.match(ln)
+        if m:
+            out[m.group(2)] = ("in part: " if m.group(1) == "PARTLY" else "") + m.group(3).strip()
     return out
