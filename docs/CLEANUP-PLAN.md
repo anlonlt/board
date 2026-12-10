@@ -280,7 +280,10 @@ Kind: move | change
 | N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
 | N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
 | N6 | The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded) | Claude Code | Antigravity | no | todo |
-| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | todo |
+| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | done (`docs/cleanup/artifact-tool-2026-12-10.md`; to verify by Antigravity) |
+| A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it | Claude Code (`web`) | Antigravity | yes | todo |
+| A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
+| A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
@@ -2944,6 +2947,22 @@ stays the stage gate, `done` and the owner's rules.
   - **Done when:** `docs/cleanup/artifact-tool-<date>.md` holds the three measures (what was tried, the store's or
     page's answer, the numbers) and a verdict per item (adopt / not, with why); each adopted item becomes its own row
     here. Nothing is changed on the board's data except a throwaway test post and comment, removed after.
+  - **Delivered (2026-12-10):** `docs/cleanup/artifact-tool-2026-12-10.md`. The store's rules are by path and sharing
+    level, never by field, and every kit role is the owner's account: BW1 and required fields stay in the hooks (a
+    session at `interact` deleted a post's `title` and signed a comment `owner`, both accepted). Adopted: `pageOnly` (a
+    path no Claude session may write, the owner's included) for the owner's signals (**A1a**); the drop box on `assets`,
+    already declared, 366 files (**A1b**); the Link Readers, broken on the live board (none declared, wrong tool names,
+    `send_message` never granted to a page) (**A1c**). Not adopted: native threads (already the wake relay, 528 threads,
+    reply median 16 s); `sample` waits for the phone numbers of the probe page `BYb9gEpjuTjYvu4w1PXURy`.
+  - **A1a** The owner's signals by the page only. Likes, taps and the owner's comments move to a `pageOnly` collection
+    the page writes (`repos/<b>/owner`); the kit reads the owner's word only there, never from a `from: "owner"` field
+    a session could write. The guard refuses `declare_capabilities` or a publish on the board that drops `pageOnly`.
+    Tests: a session's write there is refused (`store_read_only`); the Like reader ignores an `owner` comment elsewhere.
+  - **A1b** The drop box: an upload control on the post (`assets.upload`, 20 MiB), `{drops: [{id, name, type, size,
+    at}]}` on the post, listed with its `/_blob/` url by `kit.py artifact read`. Checked on the phone.
+  - **A1c** The Link Readers work: `build_artifact_page.py` declares the readers the owner's connectors carry, each
+    reader takes its tool from `listTools()`/`describeTool()` (Gmail `get_thread`, Drive `read_file_content` today),
+    `send_message` leaves the declaration, the page moves to the current contract. Checked on the phone (probe button 4).
 - **C1 The carte at the moment of decision** (from P5.1c's measure, 2026-12-09: on this repo no carte 62%, carte 52%,
   oracle 89%: the carte made answers worse; on Harmonize no carte is already 93%). What it lacks: it is a module index,
   not situations; its traps are one global list that misleads (t5 10->5, t12 7->2, t9 6->3); it skips `scripts/`,
