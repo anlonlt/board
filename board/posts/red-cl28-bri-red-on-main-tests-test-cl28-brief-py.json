@@ -39,6 +39,7 @@
  },
  "from": "orchestrator",
  "handoff": "Close RED-CB1-CLAIM-BATCH-3 with this step: its fix is here. A suite that reads the live repo's board settings should pin them, as the brief test now does.",
+ "heartbeat": "2026-12-10T23:35:06Z",
  "intent": {
   "at": "2026-12-10T23:33:59Z",
   "cases": [
@@ -84,14 +85,14 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "RED-CB1-CLAIM-BATCH-3: rerun tests/test_cb1_claim_batch.py on main; fix it if red, else close that post (kit.py step dro"
   }
  ],
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-10T23:33:59Z",
+ "updated_at": "2026-12-10T23:35:07Z",
  "verdict": "Both reds were test faults, not kit faults: the brief test now pins a plain local board, and the claim stress test stamps its claim after the newest real post.",
  "work_branch": "main",
  "working_by": "owner"
