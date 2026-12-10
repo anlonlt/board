@@ -474,7 +474,7 @@ theme: land only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
 created_at: 2026-12-10T09:30:35Z
 
-## R31 (rule, active): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board by plan_to_board.py; the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
+## R31 (rule, active): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board once by scripts/archive/plan_to_board.py (2026-12-10); the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
 scope: project
 enforced_by: test:tests/test_plan_to_board.py
 theme: plan on the board
