@@ -1775,3 +1775,43 @@ theme: full-suite
 source: session 101b9dab-dc67-5de0-b5bd-e2178a265654
 replaced_by: D7
 created_at: 2026-12-05T06:46:56Z
+
+## O92 (observation, replaced): K2's part said nothing planned R17's regex from a hand grep of post titles, without kit.py find (R20); S1J's NR1 plans it. Not caught: no R20 breach detector in usage.py, and observe's correction match misses 'why didn't your'
+scope: project
+enforced_by: open
+theme: part-error
+quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:21:22Z
+replaced_by: O86
+
+
+## O93 (observation, replaced): K2's part left its step idle 12 min (09:16-09:28): its suites passed and it answered the owner without starting done in the background; the owner had to ask whether it was done working
+scope: project
+enforced_by: open
+theme: part-error
+quote: So you just decided to sit there and do nothing for how long ? So another failure
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:29:23Z
+replaced_by: O86
+
+
+## O94 (observation, replaced): K2's part broke D9 (land first): its five items passed on the merged tree about 09:10 and it kept adding fixes (R17 text, correction match, ledger entries) before done, instead of done first and the rest in a second pass
+scope: project
+enforced_by: open
+theme: part-error
+quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:31:36Z
+replaced_by: O86
+
+
+## O95 (observation, replaced): K2's part started done knowing its selection would run 149 suites (D5: over 20 min is a bug; LQ1 had named the fresh-worktree selection as the open fix) and let it run 9 min before the owner said so
+scope: project
+enforced_by: open
+theme: part-error
+quote: Um, so you're not respecting the know problem rule
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:39:23Z
+replaced_by: O86
+

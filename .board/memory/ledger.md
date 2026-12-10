@@ -226,13 +226,13 @@ quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
 
-## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now enforced by Stage 1 audit (`stage_gate.py` / `kit.py audit`) and the generated module index (`kit.py carte` / `kitcore/blueprint.py`, P3.3)
+## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now enforced by Stage 1 audit (`stage_gate.py` / `kit.py audit`) and the generated module index (`kit.py carte` / `kitcore/blueprint.py`, P3.3); K2 (2026-12-10, part session 1aad2ba9): said nothing was planned without `kit.py find` (R20), sat idle 12 min, added fixes before `done` (D9), started `done` on the known 149-suite selection (D5/D10), O92-O95
 scope: project
-enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_stage_gate.py::Audit; test:tests/test_step0_scan_imports.py
+enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_k2_saves_loops_errors.py::CorrectionSeen; test:tests/test_stage_gate.py::Audit; test:tests/test_step0_scan_imports.py
 theme: part-error
-quote: Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
+quote: Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So why did you skip the map too ? What percentage of the resume prompt did you actually follow ? / So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ? / So you just decided to sit there and do nothing for how long ? So another failure / Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure / Um, so you're not respecting the know problem rule
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part), merged by EM5
-replaces: O88
+replaces: O88, O92, O93, O94, O95
 created_at: 2026-12-04T07:58:29Z
 rewritten_at: 2026-12-04T12:09:51Z
 
@@ -540,35 +540,3 @@ theme: no fixed text in tests
 source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
 because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
 created_at: 2026-12-10T12:57:04Z
-
-## O92 (observation, active): K2's part said nothing planned R17's regex from a hand grep of post titles, without kit.py find (R20); S1J's NR1 plans it. Not caught: no R20 breach detector in usage.py, and observe's correction match misses 'why didn't your'
-scope: project
-enforced_by: open
-theme: part-error
-quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
-source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:21:22Z
-
-## O93 (observation, active): K2's part left its step idle 12 min (09:16-09:28): its suites passed and it answered the owner without starting done in the background; the owner had to ask whether it was done working
-scope: project
-enforced_by: open
-theme: part-error
-quote: So you just decided to sit there and do nothing for how long ? So another failure
-source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:29:23Z
-
-## O94 (observation, active): K2's part broke D9 (land first): its five items passed on the merged tree about 09:10 and it kept adding fixes (R17 text, correction match, ledger entries) before done, instead of done first and the rest in a second pass
-scope: project
-enforced_by: open
-theme: part-error
-quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
-source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:31:36Z
-
-## O95 (observation, active): K2's part started done knowing its selection would run 149 suites (D5: over 20 min is a bug; LQ1 had named the fresh-worktree selection as the open fix) and let it run 9 min before the owner said so
-scope: project
-enforced_by: open
-theme: part-error
-quote: Um, so you're not respecting the know problem rule
-source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:39:23Z
