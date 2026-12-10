@@ -289,6 +289,8 @@ Kind: move | change
 | O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
 | O6 | The page's asks left partial: the one-row phone header tested at his bar; the media demo post's title; split trains drawn as forks | Antigravity | Claude Code | no | todo |
 | O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
+| M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
+| T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2926,6 +2928,43 @@ stays the stage gate, `done` and the owner's rules.
   read from the code) when one of them changed; the run says how many were picked that way. Tests: a fresh clone's
   `--since` on a `kitcore/redo.py` change selects `cl89_redo`, `rf1_redo_log`, `cu1_one_pass`; a traced suite keeps
   its trace.
+- **M1 What a session must know, at the moment it needs it** (owner, 2026-12-10: "resume would list the distilled
+  principles, and rules that are necessary at a session start (depending on the role), and the rest could maybe appear
+  by a hook or something else based on rule and principle themes according to the prompt or task at hand (basically,
+  the just in time stage idea applied to principles vs rules showing)"; his words of 2026-11-24: principles grouped
+  into themes "that the ai knows when it's relevant to visit").
+  - **Found, measured 2026-12-10:** the orchestrator's brief (1,263 bytes, what `start` prints) showed none of his
+    rules or decisions, against P4.1 step 5; the full resume (38,105 chars, past RESUME_MAX_BYTES 22,008) printed them
+    last, from char 33,990, beyond the 30,000 a session gets inline (TOOL_OUTPUT_FITS_CHARS): a session read none of
+    them. The first fix is on `fix/rules-in-brief` (D6): the brief holds the distilled principles and the rules and
+    decisions its role needs at start, under BRIEF_BYTES; one line counts the rest; the full resume prints them near
+    its top.
+  - **The rest, just in time by theme** (what is not built): each ledger entry and principle has its `theme` (EM3's
+    themes; P5.2's pillars when they land). At the first prompt and at each new prompt (`stage_gate`'s
+    UserPromptSubmit / agy's PreInvocation: no new hook), at `step new` (the task's words) and at a part's intent
+    (`form`'s goal and cases), the words are matched to themes (a keyword index built at landing, no model call) and
+    the matching rules and principles are printed once a session each, one line, with their id. The file-scope JIT
+    (F*/O* at the first edit of a file in their scope) stays.
+  - **The full resume back under its measured bar** (22,008 bytes, R18): what M1 sends just in time leaves it.
+  - **Tests:** a prompt naming a theme prints its rules once; a second prompt on it prints nothing; a role's start
+    shows its rules and not another role's; the brief stays under 3,000 bytes on the live ledger; the full resume under
+    22,008 on this repo.
+  - **Measured** the way P5.1c measured the carte: `carte_ab.py`'s tasks t8-t10 and t12 are role situations; an arm
+    with M1's just-in-time lines against one without.
+- **T1 `test_cl37_usage` under the runner:** it fails under `run_all_tests.py` on `main` too
+  (`TwoRepoSessions.test_every_kit_command_offers_it_detached`: "Directory not empty", a detached child still writing
+  `__pycache__` when its temp folder is removed) and passes under plain `unittest`; the runner's rerun on main passes it
+  some of the time, so a change can be refused for it. The test waits for its child (or the child writes no bytecode,
+  `PYTHONDONTWRITEBYTECODE`) before cleaning up.
+- **Order of these steps (2026-12-10, Claude Code's recommendation to the owner):** first what makes sessions see and
+  keep the rules: M1 (its brief fix first), N6, O1 with P0.5 (a retire with no reason is what lost MS1's check), N5;
+  then the bugs D6 fixes at once without a step: O3 (the funnel's swallowed errors, R8), O4's `doctor` running
+  Harmonize's checker, O6's demo title; then V1a with N1-N4, C1, P2.4b, A1 (web); then O2, O5 (only the Link Reader's
+  local equivalent and a feature table, not a broad parity test), O6's header test, O7; O6's drawn forks go into V2;
+  P5.2-P5.4 after the 10 real steps.
+- **PR #7 landed (2026-12-10, `74fb6bfc2`):** `kit.py lesson`/`lessons` folded into the ledger (one memory store),
+  verified by Antigravity at `d9ddcd1fa` on `agy`; rule 6's gate on the merged tree: 73 passed, `cl39_web_multi`,
+  `dy1_growing_data`, `run_all_tests` red on main, `cl37_usage` failing on main too under the runner (T1).
 - **A1 The Artifact tool, measured on the real board** (owner, 2026-12-10: "Write the artifact step so that I can
   launch the web session"). Runs in a Claude Code **web** session (a local session never touches the Artifact).
   Repo `anlonlt/board`, branch `cleanup/plan-V1a-stage-tasks` until it merges, then `main`. The board uses the
