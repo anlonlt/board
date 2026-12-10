@@ -475,6 +475,7 @@ def changed_since(rev, root=REPO_ROOT):
 
 
 DOC_EXT = (".md", ".txt", ".rst")
+DOC_READ = re.compile(r"\bopen\(|\.read_text\(|\bread\(|\bPath\(")
 GENERIC_STEMS = {"__init__", "README", "index", "config", "test", "tests", "main", "data", "util", "utils"}
 
 
@@ -493,8 +494,12 @@ def static_hit(name, changed, root=REPO_ROOT):
     for f in sorted(changed):
         base = os.path.basename(f)
         stem = os.path.splitext(base)[0]
-        if stem in GENERIC_STEMS or base.endswith(DOC_EXT):
-            continue                # LQ1: a suite that names a document mentions it; only a traced read counts
+        if stem in GENERIC_STEMS:
+            continue
+        if base.endswith(DOC_EXT):  # LQ1: a document a suite only names is a mention; a line that opens it is a read
+            if any(base in ln and DOC_READ.search(ln) for ln in text.splitlines()):
+                return "reads " + base
+            continue
         if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(base), text) or \
                 re.search(r"\b(?:import|from)\s+%s\b" % re.escape(stem), text):
             return "names " + base
