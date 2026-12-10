@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T15:25:35Z",
+ "created_at": "2026-12-10T15:45:59Z",
  "rows": [
   {
    "also": [],
@@ -97,13 +97,13 @@
     "RED-RESUME-ATTACHED-BOAR-2",
     "RED-LR1-LEAN-RESUME-3",
     "q-resume-s-size-bar-keep-20-000-or-use-the",
-    "RED-BD1-NEWER-BY-UPDATED",
     "RED-INSTALL-PRESENT-RUNT-5",
-    "RED-CB1-CLAIM-BATCH-3"
+    "RED-CB1-CLAIM-BATCH-3",
+    "RED-BD1-NEWER-BY-UPDATED"
    ],
    "parent": "",
    "part": "P-green-main",
-   "post": "red-bd1-newe-red-on-main-tests-test-bd1-newer-by-upda",
+   "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
    "state": "idle",
@@ -577,7 +577,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -634,7 +634,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -656,7 +656,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -678,7 +678,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -2738,5 +2738,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T15:25:35Z"
+ "updated_at": "2026-12-10T15:45:59Z"
 }
