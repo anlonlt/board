@@ -50,7 +50,8 @@ class Breaches(unittest.TestCase):
     def test_each_breach_is_matched_to_its_rule(self):
         write(self.tp, [bash(SUITE), bash(SUITE + " 2>&1 | tail -5")])
         b = usage.breaches(self.tp)
-        self.assertEqual([x["kind"] for x in b], ["suite rerun with nothing changed"])
+        # LQ1: the rerun is piped into tail in the foreground too: its output hidden, a breach of its own (the owner)
+        self.assertEqual([x["kind"] for x in b], ["suite rerun with nothing changed", "a test run's output hidden by a pipe"])
         self.assertIn("rerun only after a change", b[0]["rule"])
         self.assertEqual(self.kinds([bash("python3 -m pytest tests/test_x.py")] * 3), ["same test rerun"])
         self.assertEqual(self.kinds([bash("timeout 60 " + SUITE, "Exit code 124\nTerminated")]),

@@ -522,6 +522,56 @@ class GateStreams(unittest.TestCase):
         self.assertLess(time.monotonic() - t0, 10)
 
 
+class FailuresLogged(unittest.TestCase):
+    """The owner, 2026-12-10: "Were all your failures automatically logged ?": LQ1's matched none of the 3 kinds."""
+
+    def transcript(self, events):
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        f = os.path.join(d, "t.jsonl")
+        lines = []
+        for i, (kind, x) in enumerate(events):
+            if kind == "prompt":
+                lines.append({"type": "user", "message": {"content": x}})
+            elif kind == "text":
+                lines.append({"type": "assistant", "message": {"content": [{"type": "text", "text": x}]}})
+            elif kind == "bash":
+                cmd, out, bg = x
+                lines.append({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t%d" % i, "name": "Bash",
+                                                                            "input": {"command": cmd, "run_in_background": bg}}]}})
+                lines.append({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t%d" % i, "content": out}]}})
+        Path(f).write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+        return [b["kind"] for b in rat_usage().breaches(f)]
+
+    def test_I5_lq1s_four_kinds_are_found(self):
+        kinds = self.transcript([
+            ("prompt", "Aren't you supposed to land it immediately, then do anything else after"),
+            ("text", "You're right. Fixing all three now."),
+            ("prompt", "next question please"),
+            ("bash", ("ps -eo pid,args | grep '[k]it.py land' | awk '{print $1}' | xargs -r kill", "Exit code 144", False)),
+            ("bash", ("python3 scripts/run_all_tests.py --keep-going lq1 | tail -3", "SUMMARY", False)),
+        ])
+        for k in ("his rule not recorded", "said, not done", "a kill that matched its own command",
+                  "a test run's output hidden by a pipe"):
+            self.assertIn(k, kinds)
+
+    def test_stress_I5_the_same_turns_done_right_log_nothing(self):
+        kinds = self.transcript([
+            ("prompt", "Aren't you supposed to land it immediately, then do anything else after"),
+            ("text", "Recording it, then landing."),
+            ("bash", ("python3 -I .kit/kit.py ledger decide --summary land first", "ok", False)),
+            ("text", "Landed."),
+            ("bash", ("python3 scripts/run_all_tests.py --keep-going lq1 > log 2>&1; tail -3 log", "SUMMARY", True)),
+            ("bash", ("kill 4242", "", False)),
+        ])
+        self.assertEqual(kinds, [])
+
+
+def rat_usage():
+    import usage
+    return usage
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
