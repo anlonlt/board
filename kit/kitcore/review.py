@@ -341,6 +341,14 @@ def record(pid, verdict, review_id, commit=None):
     p = (get_post(pid) if get_post else None) or {}
     if not p:
         return {"ok": False, "why": "no post %s on this board" % pid}
+    # CA2 (R8, command audit 2026-12-10 § 2): a verdict that read nothing routes a step to land: a review id with no
+    # comment on the board, or a step that is not complete, is refused
+    if not state.is_complete(p):
+        return {"ok": False, "why": "%s is not complete (%s): a review reads a step its part finished with `kit.py done`"
+                % (pid, state.status(p))}
+    get_cmt = _HOOKS["get_comment"]() if _HOOKS.get("get_comment") else None
+    if get_cmt is not None and not get_cmt(review_id):
+        return {"ok": False, "why": "no comment %s on this board: the review's verdict is its comment; post it first" % review_id}
     br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
     sha = ""
     if commit:

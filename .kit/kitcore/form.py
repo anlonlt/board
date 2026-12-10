@@ -55,7 +55,7 @@ def form(pid, doing="", db_path=None):
         "verdict": "<fill: ONE plain sentence that answers the task, at most 240 characters>",
         "bars": "- <fill: one measured number a line, with its denominator or reference: 41 of 50 takes> %s" % ids,
         "asked": "\n".join(asked) or "(nothing of his named as this step's source)",
-        "intent": INTENT_FILL,
+        "intent": seeded_intent(p),
         "artifacts": "- auto",
         "not_checked": "- <fill: what you did NOT check, or: nothing left unchecked>",
         "check": "<fill: one command that passes only if the task is done%s>" % ("" if test.startswith("(") else "; the project's tests: " + test),
@@ -68,6 +68,28 @@ def form(pid, doing="", db_path=None):
         fh.write("Replace each <fill...>, keep the ## lines (artifacts `auto`: the files your branch changes). Then: python3 -I .kit/kit.py done %s (it sends this and checks it).\n\n%s" % (
             pid, "".join("## %s\n%s\n\n" % (k, say[k]) for k in FORM_PARTS)))
     return 0, "\n".join(out + ["%s: fill it as you go, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
+
+
+def _guide_open(p):
+    from kitcore import guide
+    return guide.pieces_open(p)
+
+
+def seeded_intent(p):
+    """mb-intent-1455 (D8: prebake, never a new refusal): the intent starts from the post: its title as the goal, one
+    case per open piece of its task list; what only the part can say ([outside], real data, findings) stays to fill.
+    No pieces: the plain template (INTENT_FILL)."""
+    rows = [x for x in _guide_open(p) if x.get("title")]
+    if not rows:
+        return INTENT_FILL
+    lines = ['goal: "%s" <fill: his own words, from the task, the train goal and his comments>' % str(p.get("title") or "").strip()]
+    lines += ["- I%d: %s <fill: the case he would expect to work, one line>" % (i, re.sub(r"\s+", " ", str(x["title"]))[:120])
+              for i, x in enumerate(rows, 1)]
+    lines += ["- I%d [outside]: <fill: a case your mechanism would NOT cover>" % (len(rows) + 1),
+              "- found: <fill: what you measured before writing this>",
+              "- rule: <fill: a rule of the project's that bears on the task, `- rule: <file>: <the rule>`>",
+              "real: <fill: the live board, the real project, or none: why>"]
+    return "\n".join(lines)
 
 
 def read_form(text):
@@ -493,6 +515,20 @@ def _carries(name, cid):
 
 def _stress_of(name, cid):
     return bool(re.search(r"(?<![A-Za-z0-9])(?i:stress)[_\s-]*%s(?![A-Za-z0-9])" % re.escape(cid), name))
+
+
+def cases_line(p, text):
+    """CA2 (mb-intent-1455, D8: no new refusal; R8: never a bare OK): how many of the post's intent cases a test carrying
+    the case's id ran and passed in `text` (a run's verbose output): "cases: 2 of 5 proved ...", "0 cases checked: ..."."""
+    from kitcore import hollow
+    cases = _intent_cases(p.get("intent") if isinstance(p.get("intent"), dict) else None)
+    if not cases:
+        return "0 cases checked: the post has no intent cases"
+    passed = [v["name"] for v in hollow.test_results(text).values() if v.get("result") == "pass"]
+    proved = [c["id"] for c in cases if any(_carries(n, c["id"]) for n in passed)]
+    rest = [c["id"] for c in cases if c["id"] not in proved]
+    return "cases: %d of %d proved by a named test that ran and passed%s" % (
+        len(proved), len(cases), ("; not by a run here: %s" % ", ".join(rest[:10])) if rest else "")
 
 
 def _test_files(root):
