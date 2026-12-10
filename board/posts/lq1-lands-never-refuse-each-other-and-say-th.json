@@ -84,7 +84,7 @@
  },
  "from": "orchestrator",
  "handoff": "LD's CA5 row is done here (launch's prompt commit on the step's branch; a failed start removes what it made). `kitcore.suite_lines` is the one reader and writer of the runner's verdict lines: a new line shape goes there. The land lock is `<git common dir>/kit-land.lock`.",
- "heartbeat": "2026-12-10T12:34:29Z",
+ "heartbeat": "2026-12-10T12:40:20Z",
  "intent": {
   "at": "2026-12-10T12:17:42Z",
   "cases": [
@@ -221,12 +221,32 @@
    "n": 6,
    "status": "done",
    "title": "guard: $VAR paths and quoted ; (rm guard, survey gate): fixed here, D6"
+  },
+  {
+   "n": 7,
+   "status": "done",
+   "title": "every test run writes a live log, its path printed first (BG2, D8)"
+  },
+  {
+   "n": 8,
+   "status": "done",
+   "title": "another run's or land's temp folder is not a leftover"
+  },
+  {
+   "n": 9,
+   "status": "done",
+   "title": "ledger: D8 prebake, and no test rests on fixed text"
+  },
+  {
+   "n": 10,
+   "status": "done",
+   "title": "the guard claim pushed as refs/kit/claim/guard-var-paths (K1/MB's claim, by hand)"
   }
  ],
  "task": "Lands never refuse each other, and a land says its real cause (the owner, 2026-12-10, in the orchestrator's chat: \"didn't you fix that lands with a queue? Did you put it in instead of just telling me?\"; earlier: \"shouldn't priority be on what stops anything from merging or causes loops first ?\").\n\nSeen 2026-12-10 on penguin (cli): cleanup/BG2-prebake (one row in docs/CLEANUP-PLAN.md) was refused 4 times before it landed at 88e5d9026:\n- twice \"origin/main moved while it merged (nothing pushed): land again\": another land, and the orchestrator's own `launch` (its prompt commit ff579d96f pushed to main), moved the trunk during the 10-min gate;\n- once \"the suites its changes touch did not run on the merged tree (exit 1)\", while the runner had printed \"tests/test_cl30_kit_scripts.py fails on ff579d96f too (rerun alone there 2 times): red on main, not this change's; the run goes on\": `landing.py` (~line 440) reads only \"  RED ON MAIN <suite>\" and \"  FAIL <suite>\", so it missed the runner's own verdict and printed the wrong cause;\n- its gate took 612 s for 20 suites (102 unchanged) for one docs line.\nThe orchestrator then chained lands by hand with shell wait loops: that is this step's job.\n\n1. One land at a time per clone: a second `land` waits for the running one (a lock under .kit/run/, said in one line), never starts a gate that will be refused.\n2. Main moved during the gate: land merges the new trunk again and reruns only the suites the new commits reach, then pushes; it says \"land again\" only when that second pass fails.\n3. Land reads the runner's verdict as the runner prints it (red on main, flaky, owed): one parser shared with the runner, tested on the runner's real output lines.\n4. `launch` never pushes to the trunk (CA5: its prompt goes on the step's branch); take CA5 from LD into this step.\n5. Why 20 suites for a docs line: list what selected each (a suite that names CLEANUP-PLAN.md is a mention, not a dependency); a docs-only change runs only the suites that read that file.\nTests: two lands at once both land; a land whose trunk moved lands on the second pass; land prints the runner's red-on-main line as its cause.\nKit code (kit/kitcore/landing.py, scripts/run_all_tests.py): the baton (R26). First after TR: the owner put merge blockers first.\n",
  "title": "Lands never refuse each other and say their real cause",
  "train": "landing",
- "updated_at": "2026-12-10T12:34:29Z",
+ "updated_at": "2026-12-10T12:40:21Z",
  "verdict": "Two lands at once both land, a moved trunk lands on a second pass, the runner's red-on-main line is the land's cause, launch keeps its prompt off main, and BG2's docs line runs 8 suites, not 20.",
  "work_branch": "main",
  "working_by": "owner"
