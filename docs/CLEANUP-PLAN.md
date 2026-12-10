@@ -327,6 +327,7 @@ Kind: move | change
 | CA5 | A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5) | Claude Code | a `web` session | yes | todo |
 | CA6 | Say it once in the commands: no task-list paragraph with 0 steps, no "run lessons check" from lessons check, no delete hint with none to delete, no `--keep-train` hint for a missing train, a device cap that holds still (`docs/cleanup/command-audit-2026-12-10.md` § 6) | Claude Code | a `web` session | no | todo |
 | CA7 | No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7) | Claude Code | a `web` session | no | todo |
+| CA8 | Rules in one place, the ledger: each rule copied in `AGENTS.md`, `DESIGN-PRINCIPLES.md`, § 0.1, `KIT-SCRIPTS.md` or a template becomes one ledger entry with its check, the copy a pointer to its id; the design principles, § 0.1 rule 3 and the B1-B5 lints get entries (`docs/cleanup/command-audit-2026-12-10.md` § 8) | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -371,7 +372,7 @@ reads these two tables; a row added to § 0.3 goes into a job here in the same c
 | R2j | platforms | Account limits | O1, V7a, V7b, V7c |
 | B1j | owner | The owner's view | W1, W3, O6, CA3 |
 | B2j | owner | Board V2 page | V1, V2, V3, V4, V5, V6 |
-| S1j | know | What sessions know | M1, C1, N4, V1a, CA6 |
+| S1j | know | What sessions know | M1, C1, N4, V1a, CA6, CA8 |
 | PL | pillars | Pillars | P5.1b, P5.1c, P5.2, P5.3, P5.4 |
 | LD | landing | Land only through `land`; not checked here | L1, T2, CA1, CA2, CA5 |
 

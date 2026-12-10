@@ -88,6 +88,12 @@ anywhere real. `end_session.py` and `handover.py` were not run (forbidden / star
 | `kit.py done` (OK) | platform | `Next: commit and push, run .kit/end_session.py, then SendMessage the orchestrator: Done.` on every runtime; `SendMessage` is one runtime's tool | the runtime's message tool from `platform.py`'s `message` capability | an agy part reads a tool it does not have |
 | `kit.py form` | O4 (no Harmonize in what ships) | the intent template: `tested on real data: the live board, this repo, Harmonize, the French repo` in every project | the project's own real data, from step 0 | already a plan row (O4): one more place it lists |
 
+### 8. Rules copied outside the ledger (the owner, relayed 2026-12-10: "rules belong in one place, the ledger")
+
+| Where | Rule broken | Evidence | Smallest fix | Cost if left |
+|---|---|---|---|---|
+| `AGENTS.md`, `docs/DESIGN-PRINCIPLES.md`, `docs/CLEANUP-PLAN.md` § 0.1, `docs/KIT-SCRIPTS.md` "Rules held in code", `kit/templates/*.md` | one place for a rule: the ledger | D7 (no full suite) is written in `AGENTS.md:7-8`, `CLEANUP-PLAN.md` § 0.1 rule 4, `KIT-SCRIPTS.md:63` and the ledger; R20 (search before absence) in `KIT-SCRIPTS.md`, `CLEANUP-PLAN.md` and the ledger; R6 (push without asking) in `templates/orchestrator.md`, `templates/consultant.md`, `CLEANUP-PLAN.md` and the ledger. Rules with no ledger entry at all: the 13 design principles (`grep -ciE "mobile first\|emoji\|gesture" .board/memory/ledger.md` -> 0), § 0.1 rule 3 (delete before you add), the B1-B5 lints in `AGENTS.md` 4 | fold: each rule one ledger entry (its check in `enforced_by`); the other files keep one line pointing to its id (`lessons --role` serves them by role) | two copies drift (this audit's kinds 1 and 2 are a check and its rule saying different things); each session reads the same rule 3 to 5 times |
+
 ## Commands that passed (ran, refusal paths included, nothing against the rules seen)
 
 - `kit.py trains new`, `trains list`
@@ -113,6 +119,6 @@ anywhere real. `end_session.py` and `handover.py` were not run (forbidden / star
 
 ## Plan rows (one per kind)
 
-`docs/CLEANUP-PLAN.md` § 0.3 rows CA1 to CA7, one per kind above (1 to 7), grouped in § 0.4: CA1, CA2, CA5 in LD
-(landing); CA3 in B1j; CA4 in K2; CA6 in S1j; CA7 in W2j. Rule 7's `plan_to_board.py --dry-run` could not run here (a
+`docs/CLEANUP-PLAN.md` § 0.3 rows CA1 to CA8, one per kind above (1 to 8), grouped in § 0.4: CA1, CA2, CA5 in LD
+(landing); CA3 in B1j; CA4 in K2; CA6 in S1j; CA7 in W2j; CA8 in S1j. Rule 7's `plan_to_board.py --dry-run` could not run here (a
 web session with no board copy: kind 1's row says why).
