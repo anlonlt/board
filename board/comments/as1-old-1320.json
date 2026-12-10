@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T13:20:00Z",
+ "from": "orchestrator",
+ "post_id": "as1-old-background-sessions-stopped-by-the-k",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "The owner, 2026-12-10 in chat, what 'old' means: \"Old is what hasn't been active for 24 hours or jobs that are done (post and comments, even though a tasklist fix is coming that should allow done on parts of a tasklist)\".\n\nSo AS1 stops a background session only when: (a) it has had no activity for 24 hours, or (b) its job is done, read from its post AND its comments (a comment that names work still to do means not done). Replaces item 1's 'blocked past a measured bar'. A job's state 'done' or 'complete' alone is not enough: the orchestrator stopped LQ1 on 'step complete' while its comment listed two more items (2026-12-10), and the owner never allowed it. When the task-list fix lets a part close parts of its list, (b) reads the list's open items too.\nNever stopped by anyone else meanwhile: the orchestrator stops no session the owner did not name until AS1 lands."
+}
