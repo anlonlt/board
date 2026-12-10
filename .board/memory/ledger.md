@@ -474,13 +474,15 @@ theme: land only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
 created_at: 2026-12-10T09:30:35Z
 
-## R31 (rule, active): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board once by scripts/archive/plan_to_board.py (2026-12-10); the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
+## R31 (rule, active): A new bug fix becomes an item of an open job (same train, or the live session that owns the area), never a job of its own
 scope: project
 enforced_by: test:tests/test_plan_to_board.py
 theme: plan on the board
-quote: if a job per bug fix was already too much before, how is making the plan 111 jobs not going to waste tokens
-source: docs/CLEANUP-PLAN.md § 0.1 rule 7 (the owner, 2026-12-10)
+quote: You couldn't add any job to it ? Instead of having a whole job for a single bug fix ?
+source: owner in orchestrator chat 2026-12-10
 created_at: 2026-12-10T09:30:35Z
+rewritten_at: 2026-12-10T23:26:14Z
+said: 2
 
 ## R32 (rule, active): Docstrings, commit and PR text are plain English and short; no new prose rules in tests
 scope: project
@@ -496,16 +498,14 @@ theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
 
-## D8 (decision, active): A guard rewrites a bad command into a working one (e.g. pgrep -f self-match in a wait loop becomes a [b]racketed pattern); it never refuses and costs a turn
+## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
 scope: project
 enforced_by: test:tests/test_lq1_lands_queue.py
 theme: prebake
-quote: Remember, guards don't refuse and wait a turn, they prebaked commands
-source: owner in orchestrator chat 2026-12-10
+quote: Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done
+source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
 because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
 created_at: 2026-12-10T12:15:26Z
-rewritten_at: 2026-12-10T23:10:04Z
-said: 2
 
 ## D9 (decision, active): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
 scope: project
