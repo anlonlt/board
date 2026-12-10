@@ -4,6 +4,7 @@ import importlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -177,6 +178,32 @@ def _continue_worktree(branch, base):
             return _checkout._make_worktree(branch, base)
         r = _common.git("worktree", "add", "-q", "-b", branch, path, "origin/" + branch, cwd=K("ROOT"))
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
+
+
+CLOUD_START_SECONDS = 120
+
+
+def cloud_start(cs, timeout=CLOUD_START_SECONDS):
+    """D13: start the create_session call's cloud session from this CLI: `claude --cloud` needs a terminal, so it runs
+    under `script`'s pseudo-terminal; the session id is read from what it prints. (session id, None) or (None, why)."""
+    if not (shutil.which("claude") and shutil.which("script")):
+        return None, "no `claude` or `script` here to start a cloud session"
+    src, out_b = cs.get("source_revision") or "main", cs.get("outcome_branch") or ""
+    prompt = ("First: `git fetch origin %s && git checkout %s`: your work starts there%s.\n\n%s"
+              % (src, src, ("; push it to branch `%s`" % out_b) if out_b and out_b != src else "", cs.get("prompt") or ""))
+    cmd = "claude --cloud " + shlex.quote(prompt)
+    try:
+        r = subprocess.run(["script", "-q", "-c", cmd, "/dev/null"], stdin=subprocess.DEVNULL, capture_output=True,
+                           text=True, timeout=timeout, cwd=K("ROOT"))
+        said = (r.stdout or "") + (r.stderr or "")
+    except subprocess.TimeoutExpired as e:
+        said = "".join(x.decode(errors="replace") if isinstance(x, bytes) else (x or "") for x in (e.stdout, e.stderr))
+    except OSError as e:
+        return None, "could not start claude --cloud: %s" % e
+    m = re.search(r"session_[A-Za-z0-9]{10,}", said)
+    if not m:
+        return None, "claude --cloud printed no session id: %s" % re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", said).strip()[-300:]
+    return m.group(0), None
 
 
 def prompt_off_trunk(commit, branch, wt=None, held=False):
@@ -516,6 +543,13 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                                      "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
                                      "prompt": prompt_text}
             sess = "pending: create_session (%s)" % name
+            if not session_id and _board_git._rule("cloud_start", pl) == "cli_pty":
+                sid, why = cloud_start(out["create_session"])     # D13: this CLI starts it itself
+                if why:
+                    return dict(out, ok=False, error=why)
+                sess = session_id = sid
+                out["cloud_session"] = "https://claude.ai/code/" + sid
+                out.pop("create_session", None)
             if inline:
                 _artifact.launch_mark(pid, prompt_text, inline=rel)
             else:
@@ -697,6 +731,8 @@ def launch_text(r):
                      "session commits it on its branch (CL40)." % r["prompt_inline"]["reason"][:160])
     if r.get("invoke_subagent"):
         lines.append("Now start it: %s" % r["invoke_subagent"])
+    if r.get("cloud_session"):
+        lines.append("Started in the cloud: %s (recorded on the post)." % r["cloud_session"])
     if r.get("create_session"):
         if r.get("post_deferred"):             # LN1: the hook after create_session records its id: that call is the last
             lines.append("Now start it, the launch's last call: the claude-code-remote `create_session` tool with %s. The hook "

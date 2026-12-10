@@ -1,4 +1,4 @@
-"""kitcore.platform: capabilities-first runtime & host detection (Decision D1 / P1.2).
+"""kitcore.platform: the platform matrix: a behaviour that differs by runtime is one row of ROW_FROM_CAPS here (from a capability), never an if in its caller; capabilities-first detection (D1 / P1.2).
 
 A platform is a named row of capability values. Code asks `has("board_io", "artifact_mcp")`
 or `caps()`, never `platform == "web"`. Environment sniffing lives ONLY here.
@@ -43,6 +43,9 @@ CAPABILITIES = {
     "hook_format": ("claude_settings", "agy_hooks", "none"),                 # P3.4d: the hook mechanism the runtime reads
     # P3.4e, R1's axis: a browser the session drives without the owner (headless) or the owner's own, signed in
     "browser": ("none", "headless", "user_chrome"),
+    # D13 (2026-12-10): how a session starts a cloud session beside the local ones: the session API's create_session,
+    # or a CLI whose cloud start needs a terminal (run under a pseudo-terminal, its session id read from what it prints)
+    "cloud_start": ("session_api", "cli_pty", "none"),
 }
 
 CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
@@ -52,37 +55,37 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git",
         "hooks": True, "leader": "subordinate",
         "cards_builder": "agent", "notify_from": "hook", "shallow_clone": True,
-        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless",
+        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "session_api",
     },
     "cli": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless",
+        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "cli_pty",
     },
     "agy": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless", "cloud_start": "none",
     },
     "cloud": {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
     },
     "arena": {
         "host": "hosted_chat", "board_io": "paste_only", "repo_access": "none",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
     },
     "generic": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
     },
     # P3.4e: Antigravity on the web (its cloud devbox). host, board_io, repo_access, hooks and leader are R1's, seen by
     # an Antigravity web session (2026-12-02, 33bba337d). The rest keep `cloud`'s values, today's behaviour there, until
@@ -91,7 +94,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none",
     },
     # P3.4e: Gemini Tasks, from R2's live measurement (2026-11-27, comments ext-gemini-tas-*): a cloud VM, network off by
     # default; with it on, a public clone, `resume` and a board write over the share's HTTP submit work; lifecycle hooks
@@ -101,7 +104,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "http_invite", "repo_access": "read_only_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none",
     },
 }
 
@@ -177,6 +180,7 @@ ROW_FROM_CAPS = {
     "cards": lambda c: c["cards_builder"],
     "launcher": lambda c: {"remote_session": "create_session", "local_process": "claude_bg",
                            "subagent": "invoke_subagent", "none": "self"}[c["spawn"]],
+    "cloud_start": lambda c: c.get("cloud_start", "none"),
     "reply_format": lambda c: {"session_api": "claude_remote", "local_agents": "claude_cli", "conversation": "agy",
                                "none": "none"}[c["message"]],
     "task_list": lambda c: {"runtime_todo": "claude_tasks", "runtime_steps": "agy_step", "kit_cli": "step_cli"}[c["task_store"]],

@@ -783,10 +783,15 @@ def bash_main(data, claude) -> int:
         print(json.dumps({"decision": "deny", "reason": canary_message(loop)}, ensure_ascii=False))
         return 0
     slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
-    if slow and is_orchestrator(data):     # BG1 / P3.1g: the parse first, the role (transcript read) only on a long call
-        print("REFUSED for the orchestrator: " + slow, file=sys.stderr)
-        return 2
     full = capacity_refusal(command, project_dir(data)) if not reason else None
+    if slow and not full:
+        # D8 / D15 (the owner, 2026-12-10): prebake, never refuse for a retry: a long call from any session goes to the
+        # background by itself (the same call, run_in_background set), so no session waits in the foreground
+        ti = dict(data.get("tool_input") or {}, run_in_background=True)
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse", "permissionDecision": "allow",
+            "permissionDecisionReason": "D8: a long run goes to the background by itself", "updatedInput": ti}}))
+        return 0
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "
                "past it the computer runs out of memory and every session crashes. Leave the step planned (do not mark it "

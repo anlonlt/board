@@ -7,6 +7,7 @@ projects (e.g. TypeScript / Next.js), delegates to `kitcore.map_scan`.
 import ast
 import json
 import os
+import re
 from datetime import datetime, timezone
 
 from kitcore import common
@@ -61,6 +62,7 @@ def _scan_python_dir(root, rel_dir):
             "public": _public_names(tree),
             "lines": src.count("\n") + (1 if src and not src.endswith("\n") else 0),
             "kind": "py",
+            "matrix": matrix_rows(src),
         })
     return rows
 
@@ -107,6 +109,7 @@ def _scan_consumer(root):
                     "public": _public_names(tree),
                     "lines": src.count("\n") + (1 if src and not src.endswith("\n") else 0),
                     "kind": "py",
+                    "matrix": matrix_rows(src),
                 })
             except (OSError, SyntaxError):
                 rows.append({"path": rel, "doc": "", "public": [], "lines": 0, "kind": "py", "unparsed": True})
@@ -129,6 +132,15 @@ def module_index(root=None, dirs=None):
     return _scan_consumer(r)
 
 
+MATRIX_CALL = re.compile(r"""(?:\brule\(|_rule\(|PLATFORM_RULES\[)\s*["']([a-z_]+)["']""")
+
+
+def matrix_rows(src):
+    """D14: the platform-matrix rows a module reads (its `_rule(<row>, pl)` calls), so the carte says where a runtime's
+    behaviour is decided: a change there is a row of kitcore/platform.py."""
+    return sorted(set(MATRIX_CALL.findall(src)))
+
+
 def format_line(row):
     """Format one module row as a single line (no cap)."""
     path = row["path"]
@@ -139,6 +151,8 @@ def format_line(row):
         parts.append("— " + doc)
     if pub:
         parts.append("[%s]" % pub)
+    if row.get("matrix"):
+        parts.append("{matrix: %s}" % ", ".join(row["matrix"]))
     return " ".join(parts)
 
 
