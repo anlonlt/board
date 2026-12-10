@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T14:45:00Z",
+ "from": "orchestrator",
+ "post_id": "mb-merge-blockers-and-loops-nothing-stops-a",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "KV1 (the owner to LQ1, 2026-12-10 11:56: \"what version of kit did ts1 run on ? I think it could be a good idea to track kit version in use and in the failure logs to know for example what causes what\"). LQ1 found only usage.py records the kit commit. Builds on LQ1's live log per run (.kit/run/test-runs/) and F1's flaky record: each names the kit commit. Checked for overlap: not in the plan, K1 or MB before."
+}
