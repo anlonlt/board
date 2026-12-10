@@ -280,6 +280,15 @@ Kind: move | change
 | N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
 | N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
 | N6 | The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded) | Claude Code | Antigravity | no | todo |
+| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | todo |
+| C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
+| O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
+| O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
+| O3 | The funnel's errors are said, never swallowed (R8), and its breaks logged | Claude Code | Antigravity on `cli` | no | todo |
+| O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
+| O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
+| O6 | The page's tests hold the owner's own bar (one-row phone header; viewer lifetime and remembered sizes) | Antigravity | Claude Code | no | todo |
+| O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2917,6 +2926,67 @@ stays the stage gate, `done` and the owner's rules.
   read from the code) when one of them changed; the run says how many were picked that way. Tests: a fresh clone's
   `--since` on a `kitcore/redo.py` change selects `cl89_redo`, `rf1_redo_log`, `cu1_one_pass`; a traced suite keeps
   its trace.
+- **A1 The Artifact tool, measured on the real board** (owner, 2026-12-10: "Write the artifact step so that I can
+  launch the web session"). Runs in a Claude Code **web** session (a local session never touches the Artifact).
+  Repo `anlonlt/board`, branch `cleanup/plan-V1a-stage-tasks` until it merges, then `main`. The board uses the
+  Artifact as a data store (`ArtifactData`, `db_*`: posts and comments) and the clerk's comment watch. Three things the
+  tool offers are unused; each is measured on the live board before anything is built, and answered with numbers:
+  1. **The store's server-side rules** (`db_rules_get`, and how rules are declared): can BW1 ("each role writes only
+     its own fields") and the posts' required fields be refused by the store itself, so a session that skips the kit's
+     code is still refused? Measure: write a post field as the wrong role through the store directly, with and without
+     a rule; say what the store answers and what it costs (latency, a rule's size limit).
+  2. **The page's declared capabilities** (`describe_capabilities`: connectors, uploads, asking Claude): (a) uploads
+     as D1's drop box (a file attached on its post, from the phone); (b) asking Claude from the page, so the owner gets
+     an answer with no session running (what it can read, what it costs, who pays); (c) connectors, for the MCP Link
+     Readers the page carries by hand today (`kit/claude/artifact_ui.js`). For each: works or not, on the phone too.
+  3. **Native comment threads** (read, reply, resolve) against the board's own comments-as-data: does a thread add
+     anything (notifications, resolve state, the owner's replies from the Claude app) the board's comments lack?
+  - **Done when:** `docs/cleanup/artifact-tool-<date>.md` holds the three measures (what was tried, the store's or
+    page's answer, the numbers) and a verdict per item (adopt / not, with why); each adopted item becomes its own row
+    here. Nothing is changed on the board's data except a throwaway test post and comment, removed after.
+- **C1 The carte at the moment of decision** (from P5.1c's measure, 2026-12-09: on this repo no carte 62%, carte 52%,
+  oracle 89%: the carte made answers worse; on Harmonize no carte is already 93%). What it lacks: it is a module index,
+  not situations; its traps are one global list that misleads (t5 10->5, t12 7->2, t9 6->3); it skips `scripts/`,
+  `install.py`, `kit/*.py` and has no Kotlin reader (568 of Harmonize's files unread); its notes are stale (`kit.py map`,
+  retired in P3.3); it doubles the tokens (x1.9, x2.1). The build:
+  - a **situations** block per role (the commands, where each refuses and how to pass, the trap and its guarding test),
+    generated from the CLI help, the guides and the refusal texts, kept true by a test;
+  - each trap **on its module or command**, never one global list; `kit.py carte <words>` prints only matching lines;
+  - every file read: `scripts/`, `install.py`, `kit/*.py`; Kotlin and shell readers for consumer projects;
+  - the notes tested: every command and file they name exists;
+  - **pushed at decision points, not read whole:** at `step new` (the modules and traps of the task's files, for the
+    step's prompt), at the part's intent (`audit` hits with their carte line, traps and guarding test), at a role's
+    `start` (its situations block): a lookup, no model call;
+  - measured by `scripts/carte_ab.py` with a fourth arm, `brief` (only that lookup): first beat no carte (62%), then
+    half the gap to the oracle (76%), at no more tokens than no carte. Harmonize needs tasks whose traps are not
+    written in its repo (no carte is at 93% there).
+- **The owner's chat asks left partial** (census of his chats, 2026-12-09, `/home/anon/.claude/jobs/6ca9b8e3/tmp/census-chats.md`
+  on his computer: 137 built, 8 planned, 11 partial, 0 lost; the board-comment census is `audit2-round2-records.md`):
+  - **O1 Limits measured, never guessed** ("is anything based on arbitrary limits ... ?", 2026-12-09; "something I've
+    been asking to be done quite often", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`
+    and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a
+    new numeric limit in `kit/` needs a `measured:` or `signal:` comment; the ~120 that carry one stay; only R18's narrow
+    test is left today.
+  - **O2 The connector deny in install and step 0** ("shouldn't the connector deny be part of the install process,
+    surveyed in step 0?", 2026-11-26): only this repo's `.claude/settings.json` has `deniedMcpServers` (`302a97da7`).
+    Step 0 surveys the connectors a project must not use (P5.1b's routes list them); install writes the deny into the
+    project's settings for every runtime that reads one; Harmonize gets it at its next `--update`.
+  - **O3 The funnel's errors said** ("why does this keep breaking?", 2026-11-22, 11-26, 11-27): retaking a dead funnel
+    is built, but `_take_funnel` swallows every error (`board_server.py:4307`), against R8. It says each failure with
+    its cause, and each break is a redo row (the kit's own fault), so its repeats are counted.
+  - **O4 Installable by anyone** ("it shouldn't keep what we're internally testing with harmonize", 2026-11-24):
+    `kitcore/doctor.py:459-497` still runs Harmonize's story checker; 29 shipped files name Harmonize (most only in an
+    origin comment). The shipped code holds no project's own logic; a test lists what names a consumer project.
+  - **O5 Parity across platforms** ("i can't have something that works somewhere with no equivalent somewhere else",
+    2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of
+    the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform
+    with neither an equivalent nor a recorded reason elsewhere.
+  - **O6 The page's tests at his bar:** he asked twice for a one-row phone header; `test_page_ux.js:112` passes at two
+    rows. Viewer lifetime and remembered sizes (asked 2026-11-22) have no test.
+  - **O7 Appendix F's two features get rows:** "suggest where a step runs" (C200) and "send long tests to web" (C291)
+    wait "for P4.4" in Appendix F; P4.4 is done and neither has a row or a test.
+  - Already planned from the same census: N5 (the scripting reflex), P2.3b (the work-in-progress save: "impossible to do
+    25 minutes and not save anything"), P2.4b (LG1's loop kinds), P5.2-P5.3 (principles by theme).
 - **The redo log, back on (R7, 2026-12-09):** today's 5 regressions and 3 red-on-main tests are logged
   (`.board/memory/redo/cleanup-*.jsonl`; `fault`/`kind` as written, the detail in `detail`): "another step: breaks"
   4 times. The kit's own churn (loops, stale copies, relaunches: 67 of 145 rows to 2026-12-05) is measured again on
