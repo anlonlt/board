@@ -47,6 +47,12 @@ class CloudStart(unittest.TestCase):
         self.assertTrue(why)
 
 
+class NeverFromATest(unittest.TestCase):
+    def test_a_test_run_never_starts_a_real_cloud_session(self):
+        # suites that launch with web=True made real cloud sessions waiting on the owner (2026-12-10)
+        self.assertTrue(L._in_tests())
+
+
 class CarteNamesTheMatrix(unittest.TestCase):
     """D14: the carte says which platform-matrix rows a module reads, so a runtime's behaviour is found as a row."""
 
