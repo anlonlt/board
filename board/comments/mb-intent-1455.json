@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T14:55:00Z",
+ "from": "orchestrator",
+ "post_id": "mb-merge-blockers-and-loops-nothing-stops-a",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "Correction to mb-intent-1435 (the owner, 2026-12-10: \"So basically, are going back to pre cleanup plan board ? We noticed board kept locking up agents and creating problems, so we reduce constraints, use reminders, tooling, etc., and now we're going back to putting everything in hard checks ?\"). No new refusal for the missing intent. D8 instead: a part's start seeds its `form` from its post's items (goal from the title, one case per item, as LQ1's lq1-seed seeds the task list); `done` says what it proved in its OK line ('0 cases checked' included, never a bare OK: R8). The stage gate is unchanged."
+}
