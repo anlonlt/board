@@ -540,3 +540,11 @@ theme: no fixed text in tests
 source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
 because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
 created_at: 2026-12-10T12:57:04Z
+
+## D12 (decision, active): A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typing; never between pieces to report
+scope: project
+enforced_by: open
+theme: autonomy, parts never stop mid-step
+quote: Why did you stop ? You're supposed to be running automatically !
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T15:10:13Z

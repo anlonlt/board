@@ -1370,6 +1370,9 @@ def main(argv=None):
     # file the step changed (static_hit included), and land must keep working
     named = [w for w in a.words if sum(w in x[0] for x in all_suites) < len(all_suites)]
     full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
+    # N6: how many were picked by reading their code (no record of a pass here), said in both a list and a run
+    read = sum(1 for _, r in todo if str(r).startswith("never passed here; "))
+    read_line = ("%d of %d picked by reading their code (no record of a pass here)" % (read, len(todo))) if read else ""
     if a.list:
         for s, reason in todo:
             try:
@@ -1380,6 +1383,8 @@ def main(argv=None):
                                   (" (partly not checked here: %s)" % part_text(part)) if part else
                                   (" (FAIL: %s)" % err) if err else ""))
         print("%d to run, %d unchanged since they passed" % (len(todo), len(same)))
+        if read_line:
+            print(read_line)
         if full:
             print("that run would be refused: it starts every suite (a full run); name the suites it touches")
         return 0
@@ -1425,6 +1430,8 @@ def main(argv=None):
     if a.since:                                        # LQ1: land's run says what selected each suite, before it runs
         for s, reason in todo:
             say("[WHY] %s: %s" % (s[0], reason))
+    if read_line:
+        say(read_line)
     unchecked = {}
     try:
         results = run([s for s, _ in todo], memo, files, max(1, a.j), env, say,
