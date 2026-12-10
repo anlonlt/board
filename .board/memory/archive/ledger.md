@@ -1782,9 +1782,8 @@ enforced_by: open
 theme: part-error
 quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:21:22Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:21:22Z
 
 ## O93 (observation, replaced): K2's part left its step idle 12 min (09:16-09:28): its suites passed and it answered the owner without starting done in the background; the owner had to ask whether it was done working
 scope: project
@@ -1792,9 +1791,8 @@ enforced_by: open
 theme: part-error
 quote: So you just decided to sit there and do nothing for how long ? So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:29:23Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:29:23Z
 
 ## O94 (observation, replaced): K2's part broke D9 (land first): its five items passed on the merged tree about 09:10 and it kept adding fixes (R17 text, correction match, ledger entries) before done, instead of done first and the rest in a second pass
 scope: project
@@ -1802,9 +1800,8 @@ enforced_by: open
 theme: part-error
 quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:31:36Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:31:36Z
 
 ## O95 (observation, replaced): K2's part started done knowing its selection would run 149 suites (D5: over 20 min is a bug; LQ1 had named the fresh-worktree selection as the open fix) and let it run 9 min before the owner said so
 scope: project
@@ -1812,6 +1809,24 @@ enforced_by: open
 theme: part-error
 quote: Um, so you're not respecting the know problem rule
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:39:23Z
 replaced_by: O86
+created_at: 2026-12-10T14:39:23Z
 
+## D8.1 (decision, replaced): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: prebake
+quote: Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done
+source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
+because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
+replaced_by: D8
+created_at: 2026-12-10T12:15:26Z
+
+## R31.1 (rule, replaced): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board once by scripts/archive/plan_to_board.py (2026-12-10); the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
+scope: project
+enforced_by: test:tests/test_plan_to_board.py
+theme: plan on the board
+quote: if a job per bug fix was already too much before, how is making the plan 111 jobs not going to waste tokens
+source: docs/CLEANUP-PLAN.md § 0.1 rule 7 (the owner, 2026-12-10)
+replaced_by: R31
+created_at: 2026-12-10T09:30:35Z
