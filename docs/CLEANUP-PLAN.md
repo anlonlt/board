@@ -300,6 +300,8 @@ Kind: move | change
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
 | W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
+| W3 | The least technical user: everything from the one-word launch, his ways of working remembered per platform, a tokenless live view in a terminal, a near-tokenless one in chat | Claude Code | a `web` session | no | todo |
+| G1 | Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2668,11 +2670,44 @@ distillation that never ran by itself.
   copy when no server answers (CL16), except `done`'s proof gate, which needs the board server. What is missing:
   (1) the clerk is one project-wide switch (`kit.parts.clerk`), but its need is not a platform's: it is where the
   owner talks: board comments need a clerk to carry them to the lead; talking to the lead in chat needs none. The
-  setting becomes `kit.owner_talks: chat | board`, and `up`, `install` and the lead's template follow it; (2) the
+  setting becomes `kit.owner_talks: chat | board`, and `up`, `install` and the lead's template follow it (PR #12's A1f
+  part 2, "the orchestrator refuses to run without a confirmed clerk", holds only under `board`); (2) the
   board server starts without its page or a CLI (`./.kit/up --headless`), so `done`'s gate is there for a lead that
   never opens the page; (3) a matrix test of the combinations he named (lead web + runner CLI, lead CLI + runner web,
   lead `agy` app, runner `agy`), each landing one fixture step through git with no page opened (P3.4e's matrix, made
   real); (4) the 10 real steps of Phase 5's gate run in his own way of working: chat with the lead, no clerk, no page.
+- **W3 The least technical user** (owner, 2026-12-10, brainstorming: "the idea should always be for the least
+  technically inclined to be able to use board ... integrated to stuff like the one word launch ... automatically saved
+  preferences on how a user likes to work on each platform ... on cli, print in a separate terminal window a colored,
+  simplified version of board, kind of using the same stuff as the install's visual interactive buttons ... viewing
+  only the necessary information to work on stuff and keep track ... basically tokenless. On claude web, and in app, if
+  the user decides not to use the board, then it would be almost tokenless printed information as agent replies").
+  Principle (a check for every W step): nothing he must remember; every view and choice is reached from the one-word
+  launch (`install_cmd`'s `~/.local/bin/<cmd>`) or said by the lead in chat.
+  - **His ways, remembered per platform:** `~/.config/board-kit/prefs.json` (machine-level, beside the board token,
+    D3), keyed by platform: where he talks (`chat` | `board`, W2), which view (`page` | `terminal` | `chat` | `none`),
+    the clerk (derived: on only where he talks on the board). Asked once, by the installer's wizard
+    (`scripts/twrp_wizard.py`) or the lead's first turn on a new platform; changed by saying so ("I'll use the page
+    again"), the lead writing it; never asked twice.
+  - **On a computer (CLI, `agy` app): a live view in its own terminal, zero model tokens.** `board watch`: the
+    wizard's curses frame (mouse and touch, its step-0 palette, stdlib only) made view-only: W1's lines (what waits on
+    him with its default, what runs: step, stage, items n of m; what is next per goal; the last landings), the 5
+    colours of § 12, refreshed from the board server or the git copy every few seconds; a tap opens the post's text,
+    never an action. The one-word launch opens it beside the lead when his view is `terminal` (a second window, or a
+    tmux pane when there is no desktop).
+  - **On the web and in the Claude app, without the page: almost tokenless.** A view in chat costs the tokens of its
+    lines: so the lead shows only what changed since he last saw it (W1's `--since-last`: a few lines, never the
+    whole state), when he asks or at a landing or a question for him; and the phone push (notify, zero model tokens)
+    carries the same lines. When the page is back (Phase V), the page is the view there.
+  - **Tests:** prefs per platform written once and read by `up` and the lead's template; `board watch` renders a
+    fixture board in the 5 colours with no model call and refuses every action key; `status --since-last` on an
+    unchanged board prints one line; a new platform's first turn asks the view once.
+- **G1 Any session's first write to a kit file names the suites that guard it** (PR #12's A1 session, 2026-12-10: "a
+  session that is not a part edits `kit/` with no guard"; `stage_gate.py` lets a non-part's edit through, and this
+  `cli` session edited `kit/` all day the same way). At the first write a session makes to a file under `kit/`,
+  `scripts/` or `install.py`, `stage_gate`'s PreToolUse (no new hook) prints once the suites that reach it
+  (`run_all_tests.py`'s own selection, N6's static fallback in a fresh clone), and the run line to use; never a block
+  (R21: logged, a breach when the session lands without having run them). M1's trigger table holds it.
 - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
   showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
   PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
@@ -3023,7 +3058,8 @@ stays the stage gate, `done` and the owner's rules.
   `PYTHONDONTWRITEBYTECODE`) before cleaning up.
 - **Order of these steps (2026-12-10, Claude Code's recommendation to the owner):** first what makes sessions see and
   keep the rules: M1 (its brief fix first), N6, O1 with P0.5 (a retire with no reason is what lost MS1's check), N5;
-  then the bugs D6 fixes at once without a step: O3 (the funnel's swallowed errors, R8), O4's `doctor` running
+  then **Phase 5's 10 real steps begin at once, his way** (owner, 2026-12-10: chat with the lead, no clerk, no page,
+  `kit.parts.clerk: false` until W2), once #9, #14, #13, #10 and #15 are in; then the bugs D6 fixes at once without a step: O3 (the funnel's swallowed errors, R8), O4's `doctor` running
   Harmonize's checker, O6's demo title; then V1a with N1-N4, C1, P2.4b, A1 (web); then O2, O5 (only the Link Reader's
   local equivalent and a feature table, not a broad parity test), O6's header test, O7; O6's drawn forks go into V2;
   P5.2-P5.4 after the 10 real steps.
