@@ -61,16 +61,23 @@ class SinceCount(Temp):
         w = os.path.join(self.t, "fresh")
         self.assertEqual(git(str(ROOT), "worktree", "add", "-q", "--detach", w, "HEAD").returncode, 0)
         self.addCleanup(git, str(ROOT), "worktree", "remove", "--force", w)
-        with open(os.path.join(w, "kit", "kitcore", "redo.py"), "a") as fh:
-            fh.write("\n# N6 probe\n")
+        f = os.path.join(w, "kit", "kitcore", "redo.py")
+        text = open(f, encoding="utf-8").read()
+        i = text.index("\n", text.index("def _redo_dir(")) + 1          # one statement inside one function
+        with open(f, "w", encoding="utf-8") as fh:
+            fh.write(text[:i] + "    _n6_probe = 1\n" + text[i:])
         env = {k: v for k, v in os.environ.items() if not k.startswith("KIT_TESTS_LOG")}
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--since", "HEAD"], cwd=w,
                            capture_output=True, text=True, env=env, timeout=300)
-        picked = {ln.split()[0] for ln in r.stdout.splitlines() if "never passed here; " in ln}
-        for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py", "tests/test_cu1_one_pass.py"):
+        rows = [ln for ln in r.stdout.splitlines() if ln.split()[:1] and ln.split()[0].endswith((".py", ".js"))]
+        picked = {ln.split()[0] for ln in rows}                  # by a trace (borrowed) or by reading its code
+        # cl89 and rf1 run _redo_dir (their traces, or their text in a clone with no trace); cu1_one_pass's trace runs
+        # no function of redo.py, so where a trace exists it is rightly not picked
+        for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py"):
             self.assertIn(t, picked)
-        counts = [ln for ln in r.stdout.splitlines() if ln.startswith("%d of " % len(picked))]
-        self.assertEqual(len(counts), 1, r.stdout[-600:])
+        read = sum(1 for ln in rows if "never passed here; " in ln)
+        if read:
+            self.assertEqual(len([ln for ln in r.stdout.splitlines() if ln.startswith("%d of %d" % (read, len(rows)))]), 1)
         self.assertLess(len(picked), len(rat.suites()) // 4, "a kitcore change never selects every suite (TS1)")
 
     def test_stress_I1_a_traced_suite_keeps_its_trace(self):
