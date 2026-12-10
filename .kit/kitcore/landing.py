@@ -713,10 +713,6 @@ def land_branch(br, verified_by="", title="", post=""):
     if contains(tip, "origin/" + t):
         return 0, "land --branch %s: already on %s" % (br, t)
     rt = runtime_files(base, tip)
-    if rt and not verified_by.strip():
-        return 1, ("land --branch %s: NOT LANDED: it changes what behaves differently by runtime (%s): rule 6 lands it with "
-                   "the verdict of an independent session on another runtime: `kit.py land --branch %s --verified-by "
-                   "<that verdict's link>`" % (br, ", ".join(rt[:6]) + (" ..." if len(rt) > 6 else ""), br))
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
         m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q",
@@ -738,8 +734,10 @@ def land_branch(br, verified_by="", title="", post=""):
         if nc:                                      # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
             body.append("Not checked here (owed to the next land that can run them): " + "; ".join(nc))
             notes.append("owed to the next land that can run them: " + "; ".join(nc))
-        if rt:
-            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join(rt[:6]), verified_by.strip()))
+        if rt:                                  # owed a check on the other runtimes, never a block (owner, 2026-12-10)
+            body.append("Runtime-dependent (%s): %s" % (", ".join(rt[:6]), ("verified by: " + verified_by.strip()) if
+                        verified_by.strip() else "owed a check on the other runtimes (cli, agy), never a block"))
+            notes.append("runtime-dependent, owed a check on the other runtimes: " + ", ".join(rt[:6]))
         git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
             "-m", "\n".join(body), cwd=w)
         head = out("rev-parse", "HEAD", cwd=w)
