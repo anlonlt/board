@@ -162,11 +162,18 @@ def bash_targets(cmd):
     outer = _HEREDOC.sub(_keep_head, cmd)             # a heredoc's body is data, not commands
     # a quoted word that is a plain path stays (`> "out.py"`); quoted text (`echo 'a > b'`, a commit message) is not a redirect
     flat = _QUOTED.sub(lambda m: m.group(0)[1:-1] if re.fullmatch(r"[\w./~+-]+", m.group(0)[1:-1]) else "Q", outer)
+    known = {}
+    for w in _segments(outer):                      # the names the command assigns, for `> $f` below
+        if w and all(re.match(r"^[A-Za-z_]\w*=", x) for x in w):
+            for x in w:
+                n, _, v = x.partition("=")
+                if "$(" not in v and "`" not in v:
+                    known[n] = _expand(v, known)
     for m in _REDIRECT.finditer(flat):
         t = m.group(1)
         if t.startswith("&") or t in ("/dev/null", "/dev/stderr", "/dev/stdout"):
             continue
-        out.append(t.strip("\"'"))
+        out.append(_expand(t.strip("\"'"), known))
     known = {}
     for w in _segments(outer):                      # LQ1: split outside quotes (a sed script's `;` is not a command)
         if w and all(re.match(r"^[A-Za-z_]\w*=", x) for x in w):
