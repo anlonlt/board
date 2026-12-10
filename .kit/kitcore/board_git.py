@@ -505,7 +505,7 @@ _rule = _platform_mod.rule
 #   artifact post <id> -> this session's own post as one pinned Artifact data update (CL91: no sync layer)
 # A write to a document that already exists needs its version: the PostToolUse hook keeps the one each reply names
 # (.kit/run/artifact/seen.json); a refused write re-reads that one document.
-ART_COLLS = ("posts", "comments")
+ART_COLLS = ("posts", "comments", "owner")      # owner: the page's seals on his comments (A1a)
 
 
 def _art_dir():

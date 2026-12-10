@@ -33,18 +33,6 @@
         ]
       }
     ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Agent|Task|ArtifactData|mcp__claude-code-remote__send_message|SendMessage|Edit|Write|MultiEdit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli PreToolUse",
-            "timeout": 35
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Bash|TaskCreate|TaskUpdate",
@@ -86,6 +74,18 @@
             "type": "command",
             "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli Stop",
             "timeout": 300
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Agent|Task|ArtifactData|mcp__claude-artifacts__db_.*|Artifact|mcp__claude-artifacts__declare_capabilities|mcp__claude-artifacts__publish.*|mcp__claude-code-remote__send_message|SendMessage|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.kit/hook.py\" cli PreToolUse",
+            "timeout": 35
           }
         ]
       }

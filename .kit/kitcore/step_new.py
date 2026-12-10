@@ -134,8 +134,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         res["next_pause"] = "for each `pause` entry: %s with its message; it pauses at its next save point" % pause_how
     if att:
         res.update({"board": att, "artifact_write": write,
-                    "next": "send the post: %s %s"
-                            % (_board_store.WRITE_TOOL, json.dumps(write, ensure_ascii=False))})
+                    "next": "send the post: %s" % _board_store.printed(write)})
     return res
 
 

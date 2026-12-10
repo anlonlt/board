@@ -749,6 +749,9 @@ def records_main():
     ev = str(data.get("hook_event_name") or "")
     name = str(data.get("tool_name") or "")
     ti = data.get("tool_input") or {}
+    said = store_form_news(root, data, ev, str(data.get("kit_store_tool") or name))   # A1e: the form this session has
+    if said:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": said}}))
     if ev == "PostToolUse" and name.endswith("create_session"):
         on_create_session(root, ti, data.get("tool_response"))
     elif ev in ("PostToolUse", "PostToolUseFailure") and name == "ArtifactData":
@@ -770,6 +773,39 @@ def records_main():
             if say:
                 print(json.dumps({"hookSpecificOutput": {"hookEventName": ev, "additionalContext": say}}))
     return 0
+
+
+NO_SUCH_TOOL = re.compile(r"No such tool available: (ArtifactData|mcp__claude-artifacts__\w+)")
+
+
+def store_form_news(root, data, ev, name):
+    """A1e: record the store tool's form this call shows (it went through, or it is dead: "No such tool" or a failed
+    input validation), and the line to say once when a form has just died, else "". A call to a tool the session lacks
+    may reach no hook, so the transcript's tail is read too (64 KiB, on a store call or a failure only)."""
+    kc = board_store(root)
+    if not hasattr(kc, "form_seen"):
+        return ""
+    base = art_dir(root)
+    if ev in ("PostToolUse", "PostToolUseFailure") and kc.store_form(name):
+        resp = data.get("error") if ev == "PostToolUseFailure" else data.get("tool_response")
+        err = ev == "PostToolUseFailure" or (isinstance(resp, dict) and bool(resp.get("is_error") or resp.get("isError")))
+        said = kc.form_seen(name, json.dumps(resp, ensure_ascii=False)[:2000] if err else None, base=base)
+        if said or not err:
+            return said
+    tp = str(data.get("transcript_path") or "")
+    if not tp or not os.path.isfile(tp):
+        return ""
+    try:
+        with open(tp, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(tp) - 65536))
+            tail = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+    dead = set(kc.forms_read(base).get("dead") or [])
+    for m in NO_SUCH_TOOL.finditer(tail):
+        if kc.store_form(m.group(1)) not in dead:
+            return kc.form_seen(m.group(1), m.group(0), base=base)
+    return ""
 
 
 BOARD_WRITE_CAUSE = "another step: board write refused (a batch or pinned update met another writer)"  # kit.py's redo cause
@@ -1460,6 +1496,12 @@ def main():
     ev = str(data.get("hook_event_name") or data.get("hookEventName") or "")
     rt = runtime_of(data)
     name, _ = _tool_of(data)
+    if name and name != "ArtifactData" and isinstance(data.get("tool_input"), dict):
+        kc = board_store(project_dir(data))             # A1e: every form of the store's tools, as the call it is
+        canon = kc.normalize(name, data["tool_input"]) if hasattr(kc, "normalize") else None
+        if canon is not None:
+            data = dict(data, tool_name="ArtifactData", tool_input=canon, kit_store_tool=name)
+            raw, name = json.dumps(data, ensure_ascii=False), "ArtifactData"
     outs, failed = [], []
     for fn, on in ROUTES.get(ev, []):
         if rt not in on:

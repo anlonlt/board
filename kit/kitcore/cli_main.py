@@ -546,6 +546,7 @@ def main(argv=None):
                     r = _artifact.artifact_ingest(url=a.board_url, token=a.token)
                     print("Read into the local copy: %d taken, %d merged field by field (changed here too)." % (
                         r["taken"], r["merged"]))
+                    print(_artifact.drops_text(r.get("drops")), end="")
                     return 0
                 print(_artifact.calls_text(_artifact.read_calls(token=a.token), "`python3 -I .kit/kit.py artifact read` again (it takes "
                                                             "what they saved into the local copy)."), end="")
