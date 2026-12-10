@@ -38,6 +38,37 @@ rules, the page's capabilities, and native comment threads. Measure each on the 
 | Claude Code Remote `list_triggers` | ok, 14,173 bytes | 4,600 ms |
 | Claude Code Remote `send_message` | `blocked_by_policy`: "an artifact can't use this Claude Code Remote tool, and no organization or connector setting changes that" | 121 ms |
 
+## A session from the page vs the clerk's wake (2026-12-10, the owner's phone)
+
+The owner asked: can the page start a real Claude Code session, and how does that compare with the clerk as it runs
+on the web? Both paths got the same question ("How many posts are in the Waiting for you column?", right answer 11),
+and both saved their answer in the probe's store.
+
+| | **A: the page fires a scheduled task** (`fire_trigger`), which starts a fresh session | **B: a comment from the page wakes a running session** (`sendToClaude`, as the board does now) |
+|---|---|---|
+| Allowed from a page | yes (`fire_trigger`: 4.8 s on the phone) | yes (`canSendToClaude`: `available`, sent in 1.8 s) |
+| Tap to answer saved | **16.5 s** (the session started 7 s after the tap, and answered 6.5 s after that) | **15.0 s** (the wake arrived 1.2 s after the tap) |
+| Answer | 11, correct | 11, correct |
+| Cost of one question | **$0.31** at list price, measured (fired from the session: 22k tokens written to cache, 365k read from cache, 2.7k output, 9 turns) | depends on the woken session's context: about 4 model calls, each rereading it. For this 314k-token session that is about 1.25M tokens read from cache, several times A. A clerk kept small (about 50k) would be about A's cost. |
+| Needs a session running | no | yes: the board's own clerk or orchestrator, kept alive |
+| Store tool it got | **`ArtifactData`** (built in); no `mcp__claude-artifacts__*`, no `mcp__claude-code-remote__send_message` | `mcp__claude-artifacts__db_*` (this session, started from the Android app) |
+| What it can do | a whole Claude Code session (Bash, git, `add_repo`), but no connectors: a scheduled task made from a session stores none | whatever the woken session can do, including `send_message` to the parts |
+
+Three things to keep:
+- **The text sent with a fire arrives as a second turn,** after the prompt's own turn has finished, so the session
+  answered twice. The page now saves the question in the store and fires with no text; the prompt reads it there.
+- **The store tool depends on how the session was started** (a scheduled task: `ArtifactData`; the Android app: MCP).
+  This is direct evidence for A1e.
+- History: the board's 464 answered relays took a median of 16 s to "Passed to the orchestrator". That is the
+  acknowledgement only. Today's full answer by path B took 15.0 s.
+
+**Verdict:** A1d gets a second tier.
+- A question about the board's state goes to `sample` (1-3 s, no session).
+- A question that needs work (code, git, a long read) fires a scheduled task: a fresh session answers in about
+  17 s for about $0.31, with no session kept alive.
+- The clerk's wake stays for what only a running session holds: forwarding to the parts with `send_message`, and
+  their context.
+
 ## 1. The store's server-side rules
 
 **Tried:**
@@ -197,7 +228,7 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish of the board that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors and tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
-| A1d | Ask the board: a question box on the page (`sample`, `quick` tier), answered from read-only store tools, no session | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Ask the board: a question box on the page. A state question goes to `sample` (1-3 s); a question that needs work fires a scheduled task whose fresh session answers into the store (16.5 s, $0.31); no session kept alive | Claude Code (`web`) | Antigravity | no | todo |
 | A1e | The store's tools by capability, never by name: every hook and printed call handles each store-tool form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a form that stops working is detected and the kit switches, saying so once, never insisting | Claude Code (`web`) | Antigravity | yes | todo |
 
 ## Found after: the kit knows the store's tools by one name (owner, 2026-12-10)

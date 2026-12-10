@@ -284,7 +284,7 @@ Kind: move | change
 | A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it | Claude Code (`web`) | Antigravity | yes | todo |
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
-| A1d | Ask the board: a question box on the page (`sample`), answered from read-only store tools, no session | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Ask the board: `sample` for a state question (1-3 s); a scheduled task fired from the page for one that needs work (a fresh session, 16.5 s, $0.31); no session kept alive | Claude Code (`web`) | Antigravity | no | todo |
 | A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
@@ -2975,6 +2975,13 @@ stays the stage gate, `done` and the owner's rules.
   - **A1d** Ask the board: a question box on the page. `sample` (`quick` tier) answers from read-only page tools over
     the store (posts, comments, Trains), with no session running. The page says the answer runs on the owner's
     account. Checked on the phone.
+    Second tier (measured 2026-12-10, phone):
+    - the page fires a scheduled task (`fire_trigger`, allowed to a page) whose fresh session reads the question from
+      the store and answers into it: 16.5 s from the tap, $0.31;
+    - the clerk's wake of a running session took 15.0 s, but its cost grows with that session's context and it needs
+      the session kept alive;
+    - the fire's own text arrives as a second turn, so the question goes in the store;
+    - the fresh session has `ArtifactData`, no MCP store tools and no connectors (see A1e).
   - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically
     updates artifact commands and adapts the kit to them ... a hook kept trying to force agents to reuse the old
     commands"). Found:
