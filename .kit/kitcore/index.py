@@ -158,7 +158,7 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
         p, pt = posts[k], part[k]
         wr = re.compile(r"(?<![\w-])(%s|%s)(?![\w])" % (re.escape(pt), re.escape(k)))
         blocks = []
-        for j, q in posts.items():
+        for j, q in sorted(posts.items()):         # cl16: the same order from board.db and from the git copy
             if j == k or part[j] == pt or st[j] in ("done", "closed"):
                 continue
             text = " ".join(str(q.get(f) or "") for f in ("parent", "status", "blocked_by", "title"))
