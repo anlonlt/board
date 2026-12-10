@@ -53,7 +53,7 @@ class SinceCount(Temp):
         env = {k: v for k, v in os.environ.items() if not k.startswith("KIT_TESTS_LOG")}
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--since", "HEAD"], cwd=w,
                            capture_output=True, text=True, env=env, timeout=300)
-        rows = [ln for ln in r.stdout.splitlines() if ln.startswith("tests/")]
+        rows = [ln for ln in r.stdout.splitlines() if ln.split()[:1] and ln.split()[0].endswith((".py", ".js"))]
         picked = {ln.split()[0] for ln in rows}                  # by a trace (borrowed) or by reading its code
         for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py", "tests/test_cu1_one_pass.py"):
             self.assertIn(t, picked)
