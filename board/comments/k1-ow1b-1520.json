@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T15:20:00Z",
+ "from": "orchestrator",
+ "post_id": "k1-checks-that-check",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "OW1's first watches also cover the owner's ask about output in backgrounded runs (to LQ1, 12:04: \"Is this not the 4th time the outputs is deleted or not shown immediately?\"; to the orchestrator: \"Wasn't there literally a fix that makes land spit out the problem directly???\"). Two suspected fixes landed 2026-12-10: land-output-in-chat (3eb402f3c: a failed background result is said whole) and LQ1's live log per test run (.kit/run/test-runs/, its path printed first). Watch: in the next 3 backgrounded `land`/`run_all_tests` calls, the background task's output holds the log path in its first lines and, on a failure, the failing suite's own text. The orchestrator wrapped its own lands in `> file; cat file` today, which bypasses both: it runs them bare from now on so the watch sees them."
+}
