@@ -290,6 +290,9 @@ def memory_check_text(days=None):
     return out
 
 
+RUNTIME_DIRS = (".kit/run/", ".kit/board_data/", ".kit/run", ".kit/board_data")
+
+
 def _changed_files(root=None, base=None):
     """The files this branch changes against the trunk (committed and not)."""
     if root is None:
@@ -304,7 +307,12 @@ def _changed_files(root=None, base=None):
             break
     st = _common.git("status", "--porcelain", cwd=root).stdout
     files.update(l[3:].split(" -> ")[-1] for l in st.splitlines() if len(l) > 3)
-    return sorted(files)
+    # the kit's own runtime files and Python's bytecode are never a project change (post_gate's fixture committed a
+    # copied __pycache__, kit.py rewrote compact/resume/artifact .pyc: three areas, the trunk red, 2026-12-10)
+    return sorted(f for f in files if not f.startswith(RUNTIME_DIRS) and "__pycache__/" not in f and not f.endswith(".pyc"))
+
+
+AREA_EVIDENCE = {}
 
 
 def real_project_areas(root=None, base=None):
@@ -313,6 +321,7 @@ def real_project_areas(root=None, base=None):
     if root is None:
         root = K("ROOT")
     hit = set()
+    AREA_EVIDENCE.clear()                       # O3: which file or function made each area, said with the refusal
     files = _changed_files(root, base)
     for f in files:
         fl = f.lower()
@@ -321,6 +330,7 @@ def real_project_areas(root=None, base=None):
         for a in _resume_delta.REAL_PROJECT_AREAS:
             if a in fl:
                 hit.add(a)
+                AREA_EVIDENCE.setdefault(a, "%s (in %s)" % (f, root))
     if any(f.endswith("kit.py") or "kitcore/" in f for f in files):       # P3.4: kit's code is in kit/kitcore/ too
         r = _common.git("diff", "-U0", "origin/main", "--", "scripts/kit.py", ".kit/kit.py", "kit/kitcore", ".kit/kitcore",
                         cwd=root)
@@ -329,6 +339,7 @@ def real_project_areas(root=None, base=None):
             for a in _resume_delta.REAL_PROJECT_AREAS:
                 if a in name:
                     hit.add(a)
+                    AREA_EVIDENCE.setdefault(a, "def %s (git diff origin/main, in %s)" % (name, root))
     return sorted(hit)
 
 
@@ -349,18 +360,19 @@ def check_real_project(p, root=None):
         return []
     cons = ", ".join(c.get("github") or c.get("name") for c in consumers()) or "a project that uses the kit"
     who = _platform_mod.real_project_mode()
+    said = "%s [from: %s]" % (", ".join(areas), "; ".join("%s: %s" % (a, AREA_EVIDENCE[a]) for a in areas if a in AREA_EVIDENCE))
     if who == "orchestrator":
         return ["real_project: your change touches %s; the run on a real project (%s) is pending: the orchestrator runs it "
                 "from its session (it holds both repos) and writes {\"project\", \"command\", \"output\"} in the post's "
-                "real_project; a part never attaches a repo (CL38)" % (", ".join(areas), cons)]
+                "real_project; a part never attaches a repo (CL38)" % (said, cons)]
     if who == "part":
         return ["real_project: your change touches %s; run the changed command on %s in a scratch local clone or read-only "
                 "(never push) and write {\"project\", \"command\", \"output\"} in the post's real_project "
                 "(`python3 -I .kit/board_cli.py update posts <post> --data '{\"real_project\": ...}'`) before Done"
-                % (", ".join(areas), cons)]
+                % (said, cons)]
     return ["real_project: your change touches %s; the dry run on a real project (%s) is pending: run it in a local clone "
             "(never push) and write {\"project\", \"command\", \"output\"} in the post's real_project"
-            % (", ".join(areas), cons)]
+            % (said, cons)]
 
 
 def consumers(extra=None):
