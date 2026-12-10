@@ -265,6 +265,7 @@ class RunsSideBySide(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, d, True)
         os.mkdir(os.path.join(d, "kit-tests-mz7ftqj7"))            # k2's land gate, beside LQ1's run (2026-12-10)
         os.mkdir(os.path.join(d, "kit-land-abc"))
+        os.mkdir(os.path.join(d, "kit-done-6baqeliy"))                # another session's done, beside it
         open(os.path.join(d, "kit-tests-left"), "w").close()           # a file a suite left: still its fault
         self.assertEqual(rat.stray_after(d, set(), settle=0.1), ["kit-tests-left"])
 
@@ -304,6 +305,42 @@ class GuardReadsVariables(unittest.TestCase):
         self.assertTrue(guard_rules.check("D=/home/x && rm -rf $D"))
         self.assertTrue(guard_rules.check("D=$(pwd) && rm -rf $D"))
         self.assertIn("kit/x.py", stage_gate.bash_targets("f=kit/x.py; echo 'a; b' > $f"))
+
+
+class DoneLands(Repo):
+    """D9: a done that says OK pushes the step's branch and lands it in the same call."""
+
+    def call(self, landed=(0, "landed")):
+        from kitcore import _done, landing
+        calls = []
+        with mock.patch.dict(os.environ, {"KIT_DONE_LAND": "1"}), \
+                mock.patch.object(landing, "land", lambda pid: calls.append(pid) or landed):
+            said = _done.land_after_done("s1", self.d)
+        return said, calls
+
+    def test_I1_an_ok_done_pushes_and_lands(self):
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("new.txt", "work\n")
+        said, calls = self.call()
+        self.assertEqual(calls, ["s1"])
+        self.assertEqual(self.remote("s1"), self.g("rev-parse", "HEAD").stdout.strip())   # pushed before the land
+
+    def test_stress_I1_uncommitted_work_or_the_trunk_lands_nothing(self):
+        said, calls = self.call()                                     # on main: nothing to land
+        self.assertEqual((said, calls), ("", []))
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("calc.py", "changed\n", commit=False)
+        said, calls = self.call()
+        self.assertEqual(calls, [])
+        self.assertEqual(self.remote("s1"), "")                       # nothing pushed either
+
+
+class LedgerWords(unittest.TestCase):
+    def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
+        from kitcore import cli
+        a = cli.kit_parser(["part"], ["x"], ["cli"]).parse_args(
+            ["ledger", "decide", "--summary", "land", "first", "--theme", "land", "first", "--scope", "project"])
+        self.assertEqual((a.summary, a.theme, a.scope), ("land first", "land first", "project"))
 
 
 class DocsLine(unittest.TestCase):

@@ -1073,7 +1073,7 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
 # finish deleting
 # LQ1: another test run's work folder, or a land's throwaway tree, started beside this one: each removes its own
 # (2026-12-10: k2's land gate made this run fail with "[FAIL] left in /tmp ...: kit-tests-mz7ftqj7")
-OTHER_RUNS = ("kit-tests-", "kit-land-")
+OTHER_RUNS = ("kit-tests-", "kit-land-", "kit-done-")
 
 
 def stray_after(temp_root, temp_before, settle=3.0):
