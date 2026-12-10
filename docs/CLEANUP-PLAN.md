@@ -2745,7 +2745,16 @@ distillation that never ran by itself.
       the page are where he goes to look.
     - **The task list is kept everywhere** (the owner, 2026-12-10: "the tasklist is still good hygiene, and Claude code
       web in browser shows the tasklist, so it should be kept"). In the browser it shows beside the chat; on the
-      phone it is the drawer. It is never the only place a decision waits. Still to measure: the web in a desktop browser, and
+      phone it is the drawer. It is never the only place a decision waits.
+    - **Where he is, per message** (measured 2026-12-10). Each of his messages carries `client_platform` in the
+      session's own event log (`list_events` on itself, claude-code-remote): `android` from the Claude app,
+      `web_claude_ai` from a browser. Seen: three messages, 05:23 and 05:25 `android`, 05:27 `web_claude_ai`. It is per
+      message: the session's `origin` stays where it was started. Use: the lead reads his last message's client.
+      - `android`: the decision and its default come in the chat (the question tool), since only the chat stays in
+        view; the task list is a drawer.
+      - `web_claude_ai`: the task list beside the chat shows it too.
+      - Still to see: the iPhone app's and the desktop app's values.
+      - He says the chat route holds only in the Android app (and maybe iPhone, not tested). Still to measure: the web in a desktop browser, and
       the Claude Code CLI.
     - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
       - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
