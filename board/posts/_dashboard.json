@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T17:11:25Z",
+ "created_at": "2026-12-10T17:18:38Z",
  "rows": [
   {
    "at": 15,
@@ -382,7 +382,8 @@
    "steps": [
     "Merge blockers and loops: nothing stops a land that should pass",
     "Lands never refuse each other and say their real cause",
-    "Land only through `land`; not checked here"
+    "Land only through `land`; not checked here",
+    "Gates measured: a gate that costs more than it catches goes"
    ],
    "train": "P-landing"
   },
@@ -561,5 +562,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T17:11:25Z"
+ "updated_at": "2026-12-10T17:18:38Z"
 }
