@@ -84,15 +84,16 @@ class LandBranch(Repo):
         self.assertIn("Gate (the runner's own selection on the merged tree): suites: off", msg)
         self.assertIn("already on main", self.land("fix/docs").stdout)
 
-    def test_runtime_dependent_needs_a_verdict(self):
+    def test_runtime_dependent_lands_and_owes_its_check(self):
+        # the owner, 2026-12-10: rule 6 measures cross-platform behaviour; it never blocks a land
         self.branch("fix/hook", "kit/hooks/x.py", "X = 1\n")
-        before = self.remote()
         r = self.land("fix/hook")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("NOT LANDED", r.stdout)
-        self.assertIn("kit/hooks/x.py", r.stdout)
-        self.assertEqual(self.remote(), before)                    # nothing pushed
-        r = self.land("fix/hook", "--verified-by", "https://example.invalid/pr/1#v")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("owed a check on the other runtimes", r.stdout)
+        msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
+        self.assertIn("Runtime-dependent (kit/hooks/x.py): owed a check on the other runtimes", msg)
+        self.branch("fix/hook2", "kit/hooks/y.py", "Y = 1\n")
+        r = self.land("fix/hook2", "--verified-by", "https://example.invalid/pr/1#v")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
         self.assertIn("verified by: https://example.invalid/pr/1#v", msg)

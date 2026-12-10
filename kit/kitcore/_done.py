@@ -432,9 +432,11 @@ def bg_lines(root=None):
         return []
     out = ["", "## Background results (shown once)"]
     for r in rows:
-        last = [x for x in str(r.get("text") or "").strip().splitlines() if x.strip()][-1:] or ["(no output)"]
+        lines = [x for x in str(r.get("text") or "").strip().splitlines() if x.strip()] or ["(no output)"]
         out.append("- %s %s: %s at %s: %s" % (r.get("cmd"), r.get("post"), "ok" if r.get("ok") else "FAILED (rc %s)" % r.get("rc"),
-                                              r.get("at"), last[0][:200]))
+                                              r.get("at"), lines[-1][:200]))
+        if not r.get("ok"):                      # O3: a failure is said whole (its last 40 lines), never its last line
+            out += ["    " + x for x in lines[-40:]]
     return out
 
 def _goal_audit():
