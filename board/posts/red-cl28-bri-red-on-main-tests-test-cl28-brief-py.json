@@ -1,18 +1,20 @@
 {
  "audit": {
-  "at": "2026-12-10T23:24:31Z",
-  "changes": [],
+  "at": "2026-12-10T23:31:54Z",
+  "changes": [
+   "tests/test_cb1_claim_batch.py:377"
+  ],
   "classes": {
-   "change": 0,
-   "helper": 3,
-   "out": 4
+   "change": 1,
+   "helper": 0,
+   "out": 0
   },
-  "hits": 7,
+  "hits": 1,
   "queries": [
-   "owner_seals"
+   "lead=\"claimed\""
   ],
   "tests": [
-   "tests/test_cl28_brief.py ResumeCarriesWhatTheBriefAdded.test_the_owners_recent_decisions_only [cross-entry]"
+   "tests/test_cb1_claim_batch.py ClaimBatch.test_stress_I6_every_real_post_at_once_takes_reads_of_30_and_batches_of_50 [cross-entry]"
   ]
  },
  "body": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
@@ -46,7 +48,7 @@
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-10T23:26:13Z",
+ "updated_at": "2026-12-10T23:31:55Z",
  "work_branch": "main",
  "working_by": "owner"
 }
