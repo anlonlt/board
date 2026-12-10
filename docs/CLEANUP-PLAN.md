@@ -285,7 +285,7 @@ Kind: move | change
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
 | A1d | Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped | Claude Code (`web`) | Antigravity | no | todo |
-| A1f | A clerk on the web: Haiku at low effort, holds the board's comment wake (registered and checked), never reads the page, hands off early | Claude Code (`web`) | Antigravity | yes | todo |
+| A1f | The web clerk in the kit: started on Haiku at low effort by the kit (`handover.py`'s web call passes no model; only Harmonize's `next-clerk.py` sets it), wake by `ArtifactComments` `watch`, automatic hand-over at 80k | Claude Code (`web`) | Antigravity | yes | todo |
 | A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
@@ -2985,15 +2985,18 @@ stays the stage gate, `done` and the owner's rules.
     - the fresh session has `ArtifactData`, no MCP store tools and no connectors (see A1e).
     The quick-answer tier is dropped (the owner, 2026-12-10: the orchestrator runs `resume` anyway); A1d is the page's
     button that starts the orchestrator.
-  - **A1f** A clerk on the web (measured 2026-12-10). Today no web clerk is started: the comment wake reaches the
-    orchestrator (none of the last 100 web sessions is a clerk); the terminal clerk is Haiku, low effort
-    (`install.py:155`). Measured on Haiku, low effort:
-    - its first request was 49.8k tokens;
-    - one idle turn at 107k of context cost $0.007, against $0.31 for a fresh Opus answer;
-    - republishing the page to take the wake read the whole page (+64k tokens), and the subscription still failed
-      ("not registered for wakes"), so the comment woke the old session instead.
-    Build: a Haiku clerk that never reads the page, takes the wake by a registered and checked subscription, forwards
-    with `send_message`, and hands off early. The orchestrator refuses to run without a confirmed clerk wake.
+  - **A1f** The web clerk, in the kit (corrected 2026-12-10, from the owner's archived sessions). Web clerks did
+    run, on Haiku: Harmonize's BC1 to BC32. The last, BC32, served 2026-11-23 to 12-05 and answered the board's 528
+    relays. But the Haiku came from Harmonize's `scripts/next-clerk.py`, rotated by hand at about 200-250k; the kit
+    never started a web clerk. `handover.py --role clerk` on the web passes no `model`, so the successor runs on the
+    caller's model. The 80k hand-over runs only in the terminal: BC32 reached 340k ($4.84). No cleanup step removed
+    the Haiku clerk: P3.5 kept the web clerk's text in `kit/templates/clerk.md`. Build:
+    - the kit starts and replaces the web clerk itself, with `model: haiku` and `effort: low` on the call;
+    - its wake by `ArtifactComments` `watch`, confirmed by a bare `watch`;
+    - the hand-over at 80k on the web too, through `get_session`'s `context_usage`;
+    - it never reads the page: republishing to take the wake costs a whole page read (+64k measured);
+    - the orchestrator refuses to run without a confirmed clerk.
+    Measured on the probe: a Haiku turn at 107k of context costs $0.007, against $0.31 for a fresh Opus answer.
     Measure: whether one comment wakes several subscribed sessions (if it does, the parts subscribe themselves and the
     clerk only starts the orchestrator).
   - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically

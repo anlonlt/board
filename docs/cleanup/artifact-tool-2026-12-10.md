@@ -72,10 +72,28 @@ Three things to keep:
 ## A Haiku clerk on the web (2026-12-10)
 
 The owner's point: the clerk is needed in any case (a page can never message a session), and it can be made cheap.
-- **What exists today.** `install.py:155` starts the terminal clerk on Haiku at low effort, with a handover at 80k
-  (`context_handover.py`); on agy the clerk is a `flash_lite` subagent. On the web no clerk is started: none of the
-  owner's last 100 web sessions is a clerk (they are orchestrators 2-9, parts and reviews), so the comment wake reaches
-  the orchestrator itself. No clerk wake had been measured before this.
+- **What exists today** (corrected 2026-12-10, after reading the owner's archived sessions; an earlier version
+  of this section said no web clerk was ever started, from the newest 100 sessions only):
+  - Web clerks did run, on Haiku: Harmonize's BC1 to BC32 (tag `board-clerk`). The last, "Harmonize BC32 board clerk"
+    (`claude-haiku-5-5`), served from 2026-11-23 to 2026-12-05. Its last turn (03:06) is the board's last "Passed to
+    the orchestrator" (03:05:35), so the 528 relays came from the clerks, not from the orchestrator.
+  - The Haiku came from **Harmonize's own script**, `scripts/next-clerk.py` ("create_session with its text verbatim
+    (model Haiku, as BC{n})"). Each orchestrator rotated the clerk by hand at about 200-250k tokens
+    (`docs/ORCHESTRATION.md`: BC28 at 201k, BC31 at 247k).
+  - **The kit never started a web clerk.** Its web orchestrator template had no clerk launch, before or after P3.5.
+    `handover.py --role clerk` on the web builds a `create_session` call with **no `model`**, so a clerk started that
+    way runs on the caller's model. The `haiku` default there (`handover.py:217`) reaches only the terminal
+    (`claude --bg --model`).
+  - **No cleanup step removed the Haiku clerk.** P3.5 (`c85f4490c`) merged `kit/claude/clerk.template.md` into
+    `kit/templates/clerk.md`, and the web clerk's text survived whole. The launch was never the kit's. Since BC32,
+    no clerk was started: the work moved to sessions the owner opens himself, and the board has had no comment since
+    2026-12-05.
+  - **BC32 was never rotated.** It reached 340k of context and cost $4.84 in total, because the web has no automatic
+    hand-over for the clerk: `save_on_stop.py`'s 80k limit runs only in the terminal, and the template asks the clerk
+    to report itself every tenth wake.
+  - **How the kit's clerk takes the wake:** `ArtifactComments` `action: "watch"` on the board (`kit/templates/clerk.md`,
+    set-up step 2), not a republish. The measurement below used a republish, which is the wrong method; that explains
+    its failed subscription.
 - **Measured.** A session on Haiku at low effort (`create_session`, `model: haiku`, `effort: low`) was told to take the
   probe page's wake:
   - its first request was 49.8k tokens: Claude Code's own instructions and tools, the same floor as any session;
@@ -261,7 +279,7 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
 | A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
 | A1c | The Link Readers work: declared connectors and tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
 | A1d | Start the orchestrator from the page: a button that fires the orchestrator's scheduled task when none runs (16.5 s to a working session, $0.31 a question); the `sample` quick answers dropped | Claude Code (`web`) | Antigravity | no | todo |
-| A1f | A clerk on the web: Haiku at low effort, holds the board's comment wake (registered and checked), never reads the page, hands off early, forwards to the parts | Claude Code (`web`) | Antigravity | yes | todo |
+| A1f | The web clerk in the kit: started on Haiku at low effort by the kit itself (today only Harmonize's `next-clerk.py` sets the model; `handover.py` on the web passes none), its wake by `ArtifactComments` `watch` (checked), handed over automatically at 80k (BC32 reached 340k, $4.84) | Claude Code (`web`) | Antigravity | yes | todo |
 | A1e | The store's tools by capability, never by name: every hook and printed call handles each store-tool form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a form that stops working is detected and the kit switches, saying so once, never insisting | Claude Code (`web`) | Antigravity | yes | todo |
 
 ## Found after: the kit knows the store's tools by one name (owner, 2026-12-10)
