@@ -45,8 +45,11 @@ class Temp(unittest.TestCase):
 
 class I1Repeat(Temp):
     def test_I1_the_same_call_failing_the_same_way_five_times_is_said_once_on_the_fifth(self):
+        import loop_kinds
         said = self.fails(obs.REPEAT + 2)
-        self.assertEqual([bool(s) for s in said], [False] * (obs.REPEAT - 1) + [True, False, False])
+        third = loop_kinds.SAME_FAIL - 1                 # P2.4b: LG1's same refusal is said first, as a notice
+        self.assertEqual([i for i, s in enumerate(said) if s], [third, obs.REPEAT - 1])
+        self.assertIn("LOOP (same refusal)", said[third])
         self.assertIn("LOOP (repeat)", said[obs.REPEAT - 1])
 
     def test_stress_I1_errors_differing_only_in_numbers_times_and_temp_paths_are_the_same_error(self):
@@ -114,7 +117,10 @@ class I5Hook(Temp):
     def test_I5_claude_gets_the_line_as_context_on_the_fifth_failure(self):
         outs = [self.run_hook(dict(bash("false", "boom", 1), hook_event_name="PostToolUseFailure", error="boom"), "cli")
                 for _ in range(obs.REPEAT)]
-        self.assertNotIn("LOOP", "".join(outs[:-1]))
+        import loop_kinds
+        third = loop_kinds.SAME_FAIL - 1                 # P2.4b: LG1's same refusal, a notice before the repeat
+        self.assertNotIn("LOOP", "".join(outs[:third] + outs[third + 1:-1]))
+        self.assertIn("LOOP (same refusal)", json.loads(outs[third])["hookSpecificOutput"]["additionalContext"])
         self.assertIn("LOOP (repeat)", json.loads(outs[-1])["hookSpecificOutput"]["additionalContext"])
 
     def test_stress_I5_agy_gets_it_injected_at_the_end_of_the_invocation(self):

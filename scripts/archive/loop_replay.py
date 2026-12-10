@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""ARCHIVED in P2.4 (brought forward from P4.2): kit/hooks/kit_loop.py, whose detect() this replays, is gone; run it at a
-commit before P2.4. LG1: replay the real loops (and normal sessions) against the old loop guards and the new one; no model call.
+"""ARCHIVED in P2.4 (brought forward from P4.2); P2.4b: kit/hooks/kit_loop.py's detect() is back as
+kit/hooks/loop_kinds.py, which this replays (`--bars`). LG1: replay the real loops (and normal sessions) against the old loop guards and the new one; no model call.
 
 Sources, each optional:
 - session traces: a directory of <session_id>.jsonl, one tool call a line {"t","tool","k","e","o"} (read from the sessions'
@@ -9,7 +9,7 @@ Sources, each optional:
 - git: the branches where the trunk was merged in again and again (`git log --all --merges`).
 
 Old guards: the repeated-call breaker (8 identical calls in a row, kit_activity.py until LG1) and NL1's done loop (done
-refused the same way twice). New: kit/hooks/kit_loop.py's detect(). For each, whether it fires and when.
+refused the same way twice). New: kit/hooks/loop_kinds.py's detect(). For each, whether it fires and when.
 
   python3 -I scripts/loop_replay.py --traces DIR [--labels FILE] [--json]
 
@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # scripts/archive/ (P4.2)
 sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
-import kit_loop  # noqa: E402
+import loop_kinds as kit_loop  # noqa: E402  (P2.4b: kit_loop's detect, restored)
 
 OLD_LOOP = 8
 
@@ -178,7 +178,7 @@ BOARD_STOPS = [   # loops a person stopped on the board that no other source hol
 
 def relaunches(root=ROOT, n=None, hours=None):
     """Steps launched again n times within `hours` (the redo log's launch rows)."""
-    import kit_loop as _k  # noqa: F401
+    import loop_kinds as _k  # noqa: F401
     n = n or 2
     hours = hours or 24
     rows = []

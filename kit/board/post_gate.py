@@ -33,8 +33,23 @@ def autonomy(cfg):
     return str(a.get("level") or "balanced")
 
 
-def autonomy_lines(cfg):
+# K2 (the owner, 2026-12-10: "Isn't resume supposed to be role scoped?"): a part read the orchestrator's lines ("launch
+# the next step", "a side idea becomes a planned step"), tried to make a step and then wrote the idea in its handoff
+PART_IDEA = ("- A side idea of his is the orchestrator's to plan, never yours to start or to put in your handoff: write it as "
+             "a comment under your own post, addressed to the orchestrator, with his words; your step's task stays the same.")
+
+
+def autonomy_lines(cfg, role="orchestrator"):
+    """What a session decides alone under the project's autonomy level, for its role: the orchestrator launches and
+    plans; a part only does its own step's work, and passes a side idea on."""
     lvl = autonomy(cfg)
+    if role == "part":
+        lines = ["- `%s`: do your own step's work without asking; launching, landing and planning steps are the "
+                 "orchestrator's." % lvl]
+        if lvl != "gated":
+            lines.append("- Ask only for: %s. Then ONE question post (`python3 -I .kit/kit.py ask --needs %s ...`); never "
+                         "a question in a thread." % ("; ".join(NEEDS.values()), "|".join(NEEDS)))
+        return lines + [PART_IDEA]
     if lvl == "full_auto":
         return ["- `full_auto`: do it, don't ask. Launch the next step, act on a review's continue or redirect, apply a question's default "
                 "at its deadline, and carry on with all that does not wait.",

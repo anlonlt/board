@@ -801,20 +801,26 @@ def bash_main(data, claude) -> int:
             print(json.dumps({"decision": "allow"}))
         return 0
     hook_path = os.path.relpath(os.path.abspath(__file__), project_dir(data))
-    msg = (
-        f"REFUSED: {reason}.\n\n"
-        f"The kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
-        "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
-        "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
-        "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
-        "If the owner explicitly asked for this exact command, say so and ask them to run it."
-    )
+    msg = f"REFUSED: {reason}."
+    if DELETION.search(reason):                   # CA4: the deletion footer only under a deletion's refusal
+        msg += (
+            f"\n\nThe kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
+            "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
+            "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
+            "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
+            "If the owner explicitly asked for this exact command, say so and ask them to run it."
+        )
     if claude:
         print(msg, file=sys.stderr)
         return 2
     print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
     return 0
 
+
+
+# CA4: the refusals that lose work (verdict's deletions); a push to the trunk, a PR merge or a secret's add are not
+DELETION = re.compile(r"recursive (?:rm|delete)|-delete\b|^find |git branch -D|git clean|reset --hard|force push|"
+                      r"deleting a remote branch")
 
 
 def secrets():
@@ -894,14 +900,22 @@ def first_prompt(path):
 
 # M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
 # transcript read again by the one role function
+def project_role_var(data=None):
+    """O4: the project's own role variable, `<PROJECT>_ROLE` from its config's `project` (a project that names its
+    sessions' role so, as the kit's first project did); never a project's name written in the kit."""
+    name = re.sub(r"\W+", "_", str(config(data).get("project") or "")).strip("_").upper()
+    return (name + "_ROLE") if name and name != "KIT" else "KIT_PROJECT_ROLE"
+
+
 def is_orchestrator(data):
     """M12: THE orchestrator test of every hook (this guard, observe.py's cards part): kit_pre_compact's
     `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
-    mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
+    mid-session all count, KIT_ROLE when nothing says. Plus <PROJECT>_ROLE (the project's own role variable, named
+    from its config's `project`) and the orchestrator branch prefix. A yes is
     kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
     200 KB of growth, the `_orchestrator` post naming another session), the rule task_sync keeps too."""
     data = data or {}
-    if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
+    if os.environ.get(project_role_var(data)) == "orchestrator":
         return True
     tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
     env = os.environ.get("KIT_ROLE") or ""
@@ -1645,6 +1659,11 @@ ASK_CHOICE_REASON = ("REFUSED (R17): you are on full_auto and your message asks 
                      "yourself. Never ask: pick the default or the best option, do it, and report what you did. A choice "
                      "only he can give (his ears or eyes, taste, money, a licence, a change of direction, deleting his "
                      "things, his access) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
+
+
+# K2 (the owner, 2026-12-10): R17 told a part to "do it" when the choice was a new step, which only the orchestrator makes
+PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch, a land, another step's work) is not yours to "
+               "do: write it as a comment under your own post, addressed to the orchestrator, with the owner's words.")
 
 
 def closing_reason(text, data):

@@ -69,6 +69,7 @@ Chat windows break down as soon as a real project lasts more than a day — even
 
 ### 3. Memory That Compounds & Trains That Stay Current
 - **Committed memory (`.board/memory/`, or existing `.story/`):** workstream state (`Next:` + `## Steps`), open questions (`awaits.md`), issues, lessons, and standing preferences — automatically injected at session start.
+- **Your own memory checker, if you have one:** before `kit.py compact` or `doctor` changes the memory, they run your project's checker on a copy of it: set `kit.memory_check` in `.kit/config.json` to its command (`{root}` becomes the folder to check), or keep one at `.claude/skills/<story|memory>/scripts/check.py`. With neither, nothing is run.
 - **At-a-glance progress ("Where we are" & "Trains"):** tracks multi-step work automatically from `## Steps` or from linked train posts (`train` + `parent`), rebuilt live on the local server or nudged by the cards part of `observe.py` in Claude Code Web.
 - **Automatic handovers & independent reviews:** orchestrators and clerks hand over before context ceilings, and a fresh **consultant** verifies route-setting milestones before you commit to the next phase.
 
