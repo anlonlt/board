@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T17:40:00Z",
+ "from": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "SV1 (the owner, 2026-12-10: \"Umm, losing something that can be recovered is unacceptable ? Can't you autopush before deleting anything ? Through the same hook that autosaves ?\"). Seen: the orchestrator's `git checkout -- .board/memory/redo/cl35-...jsonl` dropped one hook-written line that was never in git; guard_rules refuses `reset --hard` and `git clean` (DELETION, ~line 822) but sees no `checkout --`, `restore` or `reset --keep`. SV1: every discard first runs P2.3b's snapshot (landing.py save: its own index onto refs/wip/<branch>, pushed), then runs; nothing refused (D8). Checked: carte trap list, guard_rules, CA1 (same file, same job)."
+}
