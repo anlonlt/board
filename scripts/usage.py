@@ -1348,6 +1348,11 @@ def _changes(name, inp, cmd):
     return bool(cmd and _CHANGE.search(cmd))
 
 
+# FL1 (k1-fl1b-1620): each kind names the ledger entry it breaks (kitcore.distil.BREACH_IDS, one table)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit"))
+from kitcore.distil import BREACH_IDS  # noqa: E402
+
+
 def breaches(path):
     """Each breach of a rule the session was given, matched in its transcript: [{kind, rule, at, line, evidence}]."""
     out, last_suite, changed, same, told = [], None, False, {}, set()
@@ -1379,6 +1384,8 @@ def breaches(path):
                 told.add((key, id(same)))
                 hit("same test rerun", n, at, cmd)
     out += _turn_breaches(path)
+    for b in out:
+        b["rule_id"] = BREACH_IDS.get(b["kind"], "D12")
     return out
 
 
