@@ -1775,3 +1775,13 @@ theme: full-suite
 source: session 101b9dab-dc67-5de0-b5bd-e2178a265654
 replaced_by: D7
 created_at: 2026-12-05T06:46:56Z
+
+## R34 (rule, closed): While a test run goes on in the background, use the wait: investigate the open question instead of idling
+scope: project
+enforced_by: code:kit/hooks/save_on_stop.py#use the wait (R34)
+quote: Can't you find that out since you don't do anything while tests run anyway?
+design: issue-stop-gate-jobs-lost
+design_at: 2026-12-10T11:29:22Z
+created_at: 2026-12-10T11:29:22Z
+closed_by: its check code:kit/hooks/save_on_stop.py#use the wait (R34)
+closed_at: 2026-12-10

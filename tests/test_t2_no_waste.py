@@ -132,5 +132,25 @@ class RealProjectNamesItsEvidence(unittest.TestCase):
         self.assertIn("kit/resume_x.py", memory.AREA_EVIDENCE["resume"])
 
 
+class TheRunnerRegistersItsRun(unittest.TestCase):
+    """2026-12-10: the Stop hook nagged during a run: run_all_tests.py started `device.py run` with KIT_DEVICE_JOB=1
+    already set, so device.run took it for a job inside a job and never registered it; running_tests() saw nothing."""
+
+    def test_the_device_gate_is_started_without_the_inside_a_job_mark(self):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import run_all_tests as rat
+        from unittest import mock
+        seen = {}
+
+        def fake_run(argv, env=None, **kw):
+            seen["env"] = env
+            return subprocess.CompletedProcess(argv, 0)
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("KIT_DEVICE_JOB", None)
+            with mock.patch.object(rat.subprocess, "run", fake_run):
+                self.assertEqual(rat.through_device(["--keep-going", "x"]), 0)
+        self.assertNotIn("KIT_DEVICE_JOB", seen["env"] or {})
+
+
 if __name__ == "__main__":
     unittest.main()
