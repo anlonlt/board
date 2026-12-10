@@ -84,7 +84,7 @@
   "bytes": 2930
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-10T17:40:47Z",
+ "heartbeat": "2026-12-10T17:50:18Z",
  "held": {
   "at": "2026-12-10T17:19:17Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -135,15 +135,15 @@
    "title": "land --branch deletes its branch after landing"
   },
   {
-   "n": 9,
+   "n": 7,
    "status": "doing",
-   "title": "V1a from S1j: stage tasks at launch: every part's task list starts with its stages (intent, its items in order, the cart"
+   "title": "V1a in full, as docs/CLEANUP-PLAN.md #### V1a says: every role's stage tasks at launch (a part's Brief, Survey, Build, C"
   }
  ],
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T17:47:03Z",
+ "updated_at": "2026-12-10T17:50:18Z",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
 }
