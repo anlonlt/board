@@ -117,13 +117,13 @@ def record(root, platform, data, account=None, cfg=None, now=None, source=None):
     return r
 
 
+# signal: agy's own exit decides; the timeout only stops a call that hangs (it answered in under a second, 2026-12-10)
 def agy_usage(timeout=60):
     """`agy usage --json`, parsed, or None (no agy here, or it failed)."""
     exe = shutil.which("agy")
     if not exe:
         return None
     try:
-        # signal: agy's own exit decides; the timeout only stops a call that hangs (it answered in under a second)
         r = subprocess.run([exe, "usage", "--json"], capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
         return None
