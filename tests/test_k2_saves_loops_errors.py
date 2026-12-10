@@ -393,5 +393,51 @@ class OutputKept(unittest.TestCase):
         self.assertIn("could not run it on main", mc.said("tests/test_b.py"))
 
 
+# ---------------------------------------------------------------- O4: installable by anyone
+
+class NoOtherProjectsCode(unittest.TestCase):
+    def test_I7_no_checker_runs_nothing_and_the_way_to_name_one_is_documented(self):
+        sys.path.insert(0, str(ROOT / "kit"))
+        from kitcore import doctor
+        d = tempfile.mkdtemp(prefix="k2-o4-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        self.assertIsNone(doctor._memory_checker(d, {}, d), "a project with no checker runs nothing")
+        self.assertEqual(doctor._memory_checker(d, {"memory_check": "mycheck --tree {root}"}, "/x"), ["mycheck", "--tree", "/x"])
+        os.makedirs(os.path.join(d, ".agents", "skills", "memory", "scripts"))
+        open(os.path.join(d, ".agents", "skills", "memory", "scripts", "check.py"), "w").close()
+        self.assertTrue(doctor._memory_checker(d, {}, d)[-2].endswith("check.py"))
+        self.assertIn("kit.memory_check", (ROOT / "README.md").read_text())
+        self.assertNotIn("Harmonize", doctor._memory_checker.__doc__)
+
+    def test_stress_I7_no_project_name_in_shipped_code_outside_comments_and_docstrings(self):
+        """Code the kit ships (kit/, install.py) names no project: a string literal that says `harmonize` (a path, an
+        environment variable) is a project's code; its name stays only in origin comments and docstrings."""
+        import ast
+        hits = []
+        for p in sorted(ROOT.joinpath("kit").rglob("*.py")) + [ROOT / "install.py"]:
+            if p.name.startswith("test_"):
+                continue
+            tree = ast.parse(p.read_text(encoding="utf-8"))
+            docs = {id(n.body[0].value) for n in ast.walk(tree) if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef,
+                    ast.AsyncFunctionDef)) and n.body and isinstance(n.body[0], ast.Expr)}
+            for n in ast.walk(tree):
+                if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs and \
+                        re.search(r"harmonize/|HARMONIZE_|\.config/harmonize", n.value):
+                    hits.append("%s:%d" % (p.relative_to(ROOT), n.lineno))
+        self.assertEqual(hits, [])
+
+    def test_I7_the_project_role_variable_comes_from_its_config(self):
+        import guard_rules
+        d = tempfile.mkdtemp(prefix="k2-o4-")
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        os.makedirs(os.path.join(d, ".kit"))
+        with open(os.path.join(d, ".kit", "config.json"), "w") as fh:
+            json.dump({"project": "Harmonize"}, fh)
+        self.assertEqual(guard_rules.project_role_var({"cwd": d}), "HARMONIZE_ROLE")
+        with open(os.path.join(d, ".kit", "config.json"), "w") as fh:
+            json.dump({"project": "my app"}, fh)
+        self.assertEqual(guard_rules.project_role_var({"cwd": d}), "MY_APP_ROLE")
+
+
 if __name__ == "__main__":
     unittest.main()

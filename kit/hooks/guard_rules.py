@@ -870,14 +870,22 @@ def first_prompt(path):
 
 # M12: what in a transcript's new lines can make a session the orchestrator (a takeover mid-session): only then is the
 # transcript read again by the one role function
+def project_role_var(data=None):
+    """O4: the project's own role variable, `<PROJECT>_ROLE` from its config's `project` (a project that names its
+    sessions' role so, as the kit's first project did); never a project's name written in the kit."""
+    name = re.sub(r"\W+", "_", str(config(data).get("project") or "")).strip("_").upper()
+    return (name + "_ROLE") if name and name != "KIT" else "KIT_PROJECT_ROLE"
+
+
 def is_orchestrator(data):
     """M12: THE orchestrator test of every hook (this guard, observe.py's cards part): kit_pre_compact's
     `session_role` (usage.py `role_of`, the usage row's): the `_orchestrator` post's session_id, a hand-over, a takeover
-    mid-session all count, KIT_ROLE when nothing says. Plus HARMONIZE_ROLE and the orchestrator branch prefix. A yes is
+    mid-session all count, KIT_ROLE when nothing says. Plus <PROJECT>_ROLE (the project's own role variable, named
+    from its config's `project`) and the orchestrator branch prefix. A yes is
     kept for the session; M13: a no is read again by kit_pre_compact's `role_stale` (a takeover's mark in the new lines,
     200 KB of growth, the `_orchestrator` post naming another session), the rule task_sync keeps too."""
     data = data or {}
-    if os.environ.get("HARMONIZE_ROLE") == "orchestrator":
+    if os.environ.get(project_role_var(data)) == "orchestrator":
         return True
     tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
     env = os.environ.get("KIT_ROLE") or ""

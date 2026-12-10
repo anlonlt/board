@@ -920,7 +920,7 @@ def is_orchestrator(data=None):
     cur = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     if mine and (not cur or mine == cur or mine.endswith(cur) or cur.endswith(mine)):
         return True
-    # CL30: the orchestrator guard's own test (HARMONIZE_ROLE, branch prefix, the first prompt): an orchestrator that
+    # CL30: the orchestrator guard's own test (<PROJECT>_ROLE, branch prefix, the first prompt): an orchestrator that
     # never wrote the mark (every web one) was never reminded
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

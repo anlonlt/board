@@ -456,7 +456,8 @@ _SETTLED = re.compile(r"^(done|closed|archived|finished|merged|completed?|shippe
 
 def _awaits_points(text):
     """Split an awaits file into blocks [workstream | None | False, [lines]]: a point is its `- ` line and the indented
-    lines under it (None: no [workstream] tag); False marks any other line. Harmonize's story checker reads it so."""
+    lines under it (None: no [workstream] tag); False marks any other line, as a project's own checker reads it (O4:
+    the layout came from Harmonize's; nothing here is Harmonize's)."""
     blocks, cur = [], None
     for ln in text.split("\n"):
         if ln.startswith("- "):
@@ -472,7 +473,7 @@ def _awaits_points(text):
 
 
 def _next_step(text):
-    """A state's next step: Harmonize's `## Next step` section (its first line), else the kit's `Next:` line."""
+    """A state's next step: a project's `## Next step` section (its first line), else the kit's `Next:` line."""
     lines = text.split("\n")
     for i, ln in enumerate(lines):
         if ln.strip().lower().startswith("## next step"):
@@ -493,8 +494,9 @@ def _settled(step):
 
 
 def _memory_checker(base, cfg_kit, root):
-    """The project's memory checker run on `root`: `kit.memory_check` in config (a command; {root} becomes the tree
-    to check), else a story/memory skill's scripts/check.py (Harmonize: .claude/skills/story/scripts/check.py)."""
+    """O4: the project's OWN memory checker, run on `root`: `kit.memory_check` in its config (a command; {root} becomes
+    the tree to check; the way to name one, README "Your own memory checker"), else a story/memory skill's
+    scripts/check.py when the project has one; None when it has neither: then nothing is run. The kit ships no checker."""
     import shlex
     cmd = cfg_kit.get("memory_check")
     if cmd:
