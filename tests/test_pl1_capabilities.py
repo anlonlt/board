@@ -252,7 +252,11 @@ class CloudVM(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
         else:
             mw = os.path.join(self.t, "mw")
-            self.g(src, "worktree", "add", "-q", "--orphan", "-b", "board-mirror", mw)
+            if self.g(src, "worktree", "add", "-q", "--orphan", "-b", "board-mirror", mw).returncode != 0:
+                # git before 2.42 has no `worktree add --orphan` (Debian 12: 2.39): the kit's own way (artifact.py init)
+                for cwd, c in ((src, ["worktree", "add", "-q", "--detach", "--no-checkout", mw, "HEAD"]),
+                               (mw, ["symbolic-ref", "HEAD", "refs/heads/board-mirror"]), (mw, ["read-tree", "--empty"])):
+                    self.assertEqual(self.g(cwd, *c).returncode, 0, c)
             Path(mw, "board", "posts").mkdir(parents=True)
             Path(mw, "board", "posts", POST + ".json").write_text(json.dumps({
                 "title": "PL1 test step", "part": "PL1", "train": "platforms", "column": "info", "status": "in progress",

@@ -158,7 +158,7 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
         p, pt = posts[k], part[k]
         wr = re.compile(r"(?<![\w-])(%s|%s)(?![\w])" % (re.escape(pt), re.escape(k)))
         blocks = []
-        for j, q in posts.items():
+        for j, q in sorted(posts.items()):         # cl16: the same order from board.db and from the git copy
             if j == k or part[j] == pt or st[j] in ("done", "closed"):
                 continue
             text = " ".join(str(q.get(f) or "") for f in ("parent", "status", "blocked_by", "title"))
@@ -263,7 +263,7 @@ COMMANDS = [
     ("memory", "kit.py lessons [--role R] [--files F...] | lessons check [--ask]", "the lessons a role needs / refuse untagged ones, ones only a project doc holds, a \"be careful\" remedy, and run every entry's check (test:, hook:, code:, refusal:): flags one whose test is gone or fails or whose code no longer exists, lists the unchecked (M7); flags two live entries that contradict and a second claim of authority, and asks which wins (M8); SW3: closes a live rule, observation or fix whose check passes into the archive with the commit that fixed it, flags a dead file, function, command or config key named by the memory, the hooks, the guides or the workflow file, and an archived fix whose check fails again (the stop hook runs it too, printing only changes)"),
     ("memory", "kit.py lessons replace <wins> <goes> | lesson add ... --replaces <id> | ledger observe ... --replaces <id>", "an entry replaces another: the old one goes to the archive with a pointer to its successor"),
     ("memory", "kit.py lessons review [--post] [--days N] | lessons keep <id>", "entries unconfirmed for more than kit.memory.review_days, as a question post on the board (never deleted) / say one still holds"),
-    ("memory", "kit.py lesson add <id> --roles R,.. --title T --text X [--files G,..] [--from \"doc id\"]", "a lesson into the memory, tagged with its roles"),
+    ("memory", "kit.py lesson add <id> --roles R,.. --title T --text X [--files G,..] [--from \"doc id\"]", "a lesson into the memory's ledger (a row of kind lesson), tagged with its roles"),
     ("read the board", "kit.py train <train> [--zoom <part>] [--brief | --sections [PART..] | --full PART..]", "a train's steps at three depths: two lines each; their seven fields; a step whole"),
     ("read the board", "kit.py post <id> [--head N]", "one post and its comments"),
     ("plan", "kit.py trains [list | new <train> --goal G | close <train> --why W]", "the trains and their one goal each; a new train's goal before its first step; a train closed when its goal is met (step new refuses a closed or full one)"),

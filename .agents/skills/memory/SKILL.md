@@ -21,8 +21,7 @@ description: What this project keeps between sessions and where: where things st
 
 ## Layout (inside `<memory dir>/`)
 ```
-lessons/<date>-<slug>.md  a symptom, its cause, the remedy (change the tool/hook/prompt so it cannot recur)
-ledger.md                 the owner's rules (R), decisions (D), fixes (F), observations (O), principles (P), each with enforced_by
+ledger.md                 the owner's rules (R), decisions (D), fixes (F), observations (O), principles (P), lessons, each with enforced_by
 redo/<step>.jsonl         the failure log: refusals and redo, one file per step
 workflow.md               runners, tools, accounts, limits (which runner runs which project: § Runners)
 preferences.md            "- <how the owner wants things>" lines, printed at session start
@@ -32,7 +31,7 @@ before-compaction.md      written by save_on_stop.py on Stop; gitignored
 An older project's `state/<workstream>.md`, `awaits.md` and `issues/` are read by nobody: `python3 -I .kit/kit.py compact` archives them once into `archive/` (post any open issue on the board first).
 
 ## Lesson
-A mistake that cost time: `lessons/<date>-<slug>.md`: the symptom (words someone would grep), the cause, the remedy. A lesson whose remedy is "be careful" is not done: change the tool, the hook or the prompt so the mistake cannot recur, and name that change. Name it under the lesson's heading: `check: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | refusal:<file>#<text>`; `kit.py lessons check` runs every check and flags one whose test is gone or fails or whose code no longer exists; a lesson with none reaches sessions as "unchecked since <date>", never as certain (`kit.py lesson add` refuses a "be careful" remedy and proposes a check). `grep -ril '<symptom>' <memory dir>/lessons/` before diagnosing anything twice.
+A mistake that cost time: `python3 -I .kit/kit.py lesson add <id> --roles <roles> --title <the symptom, words someone would grep> --text <the cause, the remedy> [--files <globs>] --check <check>`: a row of kind `lesson` in the memory's `ledger.md` (the kit's own are in `.kit/ledger.md`; an older project's `lessons/*.md` is still read). A lesson whose remedy is "be careful" is not done: change the tool, the hook or the prompt so the mistake cannot recur, and name that change: `--check test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | refusal:<file>#<text>` (its row's `enforced_by:`); `kit.py lessons check` runs every check and flags one whose test is gone or fails or whose code no longer exists; a lesson with none reaches sessions as "unchecked since <date>", never as certain (`kit.py lesson add` refuses a "be careful" remedy and proposes a check). `grep -i '<symptom>' <memory dir>/ledger.md` before diagnosing anything twice.
 
 ## Ledger
 Written only by kit commands: `land` (one batch per landing: fixes, found work, then the flow), `kit.py ledger observe|decide`,

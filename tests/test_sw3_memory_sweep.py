@@ -333,10 +333,10 @@ class I7RealRepo(unittest.TestCase):
         self.assertEqual(res["back"], [])
 
     def test_stress_I7_k5_and_k3_checks_pass_for_real(self):
-        les = open(os.path.join(ROOT, "kit", "lessons.md"), encoding="utf-8").read()
+        les = open(os.path.join(ROOT, "kit", "ledger.md"), encoding="utf-8").read()       # the kit's lessons: its ledger layer
         checks = dict((i, b) for i, _, b in L._split_entries(les))
         for lid in ("K3", "K5"):
-            spec = [l.split(":", 1)[1].strip() for l in checks[lid].splitlines() if l.startswith("check:")]
+            spec = [l.split(":", 1)[1].strip() for l in checks[lid].splitlines() if l.startswith("enforced_by:")]
             self.assertTrue(spec, lid)
             for kind, target in L.check_specs(spec[0]):
                 self.assertEqual(L.run_check(ROOT, kind, target, run=True)["status"], "ok", (lid, target))

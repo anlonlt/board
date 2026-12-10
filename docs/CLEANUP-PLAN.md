@@ -167,6 +167,23 @@ first-time reader never takes them for the Board.
    is verified on the *other* runtime before it lands (`web` for Claude Code; `cli`/`agy` for Antigravity). Every other
    change lands, by `kit.trunk_push`, once its scoped suites (rule 4) pass on the author's runtime; a fresh session's
    run of the suites a step touches is what catches one step breaking another. The verifier's table stays the record.
+   **A step reaches the trunk only through `kit.py land`** (owner, 2026-12-09), which reruns the runner's own selection
+   (the suites the change's files reach, by the runner's trace) on the merged tree: never a direct commit to the trunk,
+   never a list of test words the author picked. Why: Phases 0-4 were committed straight to `main` with hand-picked
+   lists; P4.1b ran its own words and broke P3.8 and P3.2c, whose suites it never ran (Antigravity, 2026-12-09), and
+   the redo log saw nothing from 2026-12-05 on, since no step passed through `done` and `land`.
+   **While Antigravity is not available** (owner, 2026-12-10): the verifier of a runtime-dependent change is an
+   independent Claude Code **web** session (not the author's, started from the PR's branch, its prompt naming repo,
+   branch, the commit to verify and the words to run): it verifies what `web` can, and the PR lists what only `agy` can
+   test, marked "on agy when available"; the change lands on the web verdict, and the `agy` list stays open in the
+   status table.
+   **The verifier's verdict is a comment on the PR** (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
+   on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
+   verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
+   sandbox, unseen, until the owner asked.
+   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: on its branch with the
+   trunk merged in, `python3 scripts/run_all_tests.py --keep-going --since origin/<trunk>` (the runner's selection from
+   the files changed, the one `land` runs), green; the PR names that run.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
    deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
@@ -261,6 +278,30 @@ Kind: move | change
 | V1b-1 | Page cleanup: one CSS system, dead code, 4 live bugs | Antigravity | Claude Code | no (`kit/board/` only) | done |
 | V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | done |
 | V1b-3 | Page cleanup: observers, the write shortcut, reduced motion | Antigravity | Claude Code | no | done |
+| V1a | Stage tasks at launch; `form` is the part's ordered plan; an Item is a piece of that plan, proved by its cases | Claude Code | Antigravity (on `agy`: `update_steps`) | yes | todo |
+| N1 | A runtime's question tool becomes a question post (AskUserQuestion; agy's ask) | Claude Code | Antigravity | no | todo |
+| N2 | Antigravity's plan and walkthrough files become `form` and the done report | Antigravity | Claude Code | no | todo |
+| N3 | A wakeup or a scheduled task becomes a Default post with its due time | Claude Code | Antigravity | no | todo |
+| N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
+| N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
+| N6 | The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded) | Claude Code | Antigravity | no | todo |
+| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | todo |
+| C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
+| O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
+| O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
+| O3 | The funnel's errors are said, never swallowed (R8), and its breaks logged | Claude Code | Antigravity on `cli` | no | todo |
+| O4 | Installable by anyone: no Harmonize code in what the kit ships | Claude Code | Antigravity | no | todo |
+| O5 | Parity: a feature on one platform has its equivalent on the others, checked | Claude Code | Antigravity | no | todo |
+| O6 | The page's asks left partial: the one-row phone header tested at his bar; the media demo post's title; split trains drawn as forks | Antigravity | Claude Code | no | todo |
+| O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
+| M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
+| T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
+| H1 | `resume` shows the open pull requests and the plan's open rows: no hand-over document is ever needed | Claude Code | a `web` session | yes | todo |
+| H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
+| W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
+| W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
+| W3 | The least technical user: everything from the one-word launch, his ways remembered per platform, the page simple first, the task list as the front page everywhere, questions that never block | Claude Code | a `web` session | no | todo |
+| G1 | Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2604,6 +2645,113 @@ distillation that never ran by itself.
   after it). After `08bccc6b6`: `6ac4675ff` (cu1), `279556ee6` (post_gate), `77404f4fd` (caps no longer fail), `bbbc3e5d0` (sparse
   refusal), `b41bdadd1` (em5 follows P4.1 step 5): none is runtime-dependent, so by rule 6 (as rewritten 2026-12-09)
   they land on their green suites. The lessons fold (PR #7) changes a hook and install: Antigravity verifies it first.
+- **Hand-over, 2026-12-10 (Claude Code `cli`, session `6ca9b8e3`), by commands, never a list that goes stale** (owner:
+  "any handovers and resumes could 100% rely on commands, not external documents"). A fresh session: a worktree of
+  `origin/main`, `python3 -I .kit/kit.py resume --role orchestrator`; the cleanup's own state, until H1 puts it in
+  `resume`: `python3 -I scripts/gh_pr.py list` (the open PRs, each naming its plan rows and what it waits on) and this
+  plan's status table (§ 0.3, rows not `done`). Antigravity is away: rule 6's verifier is an independent `web` session
+  (its prompt: rule 6). His two open decisions (revoke the GitHub token he pasted in an Antigravity chat; whether PR #11's earlier commits, holding Harmonize's keys, may stay in a public PR's history) are posted as question posts (`kit.py ask`) by the next orchestrator, which starts with the board up (`./.kit/up`): no board ran on this computer on 2026-12-10, so `resume` does not list them yet (H2 would have stopped this hand-over on it).
+  Off GitHub: Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`).
+- **W1 The owner's view without the page** (owner, 2026-12-10: "how could a user know then what resume and everything
+  tells its agent, and whats next as a job, train, etc."). Today every view meant for him is the page; the commands
+  are the agent's (`resume --brief`, `trains list` prints JSON, `queue --for owner` only what waits on him). One
+  command, `kit.py status` (none exists: `what` and `status` are not commands), prints in his words and the 5 states
+  (DESIGN-PRINCIPLES § 12): what waits on him (with its default and when it applies), what runs (step, stage, items
+  n of m), what is next per goal, the last landings and verdicts; `--agent` prints what a session of a role reads
+  first (the brief), so he sees what his agents are told. The lead answers "where are we?" with it, in chat, on every
+  runtime; the phone push (notify) carries its lines, not only a link. Same data as the page's Home (V1's fields), so
+  page and command never disagree. Tests: a fixture board prints each state's line; a question shows its default
+  and due time; under 40 lines on the live board.
+- **W2 Headless and mixed setups** (owner, 2026-12-10: "use a cli as a runner, and claude code web as lead, or the
+  opposite, or use the antigravity app as a lead, or as a runner, without always being able or wanting to open up the
+  board's page ... never opening board, but everything syncing anyways"). What exists: the roles (lead, part, runner,
+  consultant, clerk); the leader lease (a CLI or `agy` lead holds it, a web lead is subordinate while it does, `agy_web`
+  is worker only); the board's data in git (`board-mirror`), reads and post/comment writes falling back to the git
+  copy when no server answers (CL16), except `done`'s proof gate, which needs the board server. What is missing:
+  (1) the clerk is one project-wide switch (`kit.parts.clerk`), but its need is not a platform's: it is where the
+  owner talks: board comments need a clerk to carry them to the lead; talking to the lead in chat needs none. The
+  setting becomes `kit.owner_talks: chat | board`, and `up`, `install` and the lead's template follow it (PR #12's A1f
+  part 2, "the orchestrator refuses to run without a confirmed clerk", holds only under `board`); (2) the
+  board server starts without its page or a CLI (`./.kit/up --headless`), so `done`'s gate is there for a lead that
+  never opens the page; (3) a matrix test of the combinations he named (lead web + runner CLI, lead CLI + runner web,
+  lead `agy` app, runner `agy`), each landing one fixture step through git with no page opened (P3.4e's matrix, made
+  real); (4) the 10 real steps of Phase 5's gate run in his own way of working: chat with the lead, no clerk, no page.
+- **W3 The least technical user** (owner, 2026-12-10, brainstorming: "the idea should always be for the least
+  technically inclined to be able to use board ... integrated to stuff like the one word launch ... automatically saved
+  preferences on how a user likes to work on each platform ... on cli, print in a separate terminal window a colored,
+  simplified version of board, kind of using the same stuff as the install's visual interactive buttons ... viewing
+  only the necessary information to work on stuff and keep track ... basically tokenless. On claude web, and in app, if
+  the user decides not to use the board, then it would be almost tokenless printed information as agent replies").
+  Principle (a check for every W step): nothing he must remember; every view and choice is reached from the one-word
+  launch (`install_cmd`'s `~/.local/bin/<cmd>`) or said by the lead in chat.
+  - **His ways, remembered per platform:** `~/.config/board-kit/prefs.json` (machine-level, beside the board token,
+    D3), keyed by platform: where he talks (`chat` | `board`, W2), which view (`page` | `terminal` | `chat` | `none`),
+    the clerk (derived: on only where he talks on the board). Asked once, by the installer's wizard
+    (`scripts/twrp_wizard.py`) or the lead's first turn on a new platform; changed by saying so ("I'll use the page
+    again"), the lead writing it; never asked twice.
+  - **The view is the board's own page, simple first** (decided 2026-12-10 after his questions: "would a simplified,
+    artifact in claude code web, and a local host page in app, be the better design (but then might as well show the
+    whole board at that point"): the page reads the board itself, so it costs no model token and stays beside the chat
+    with no scrolling; Phase V's Home is that simple view (what waits on him, what runs; the rest folded, DESIGN-PRINCIPLES
+    § 4). On the web it is the Artifact; on a computer the board server's page. No second view is kept.
+  - **Until Phase V, and whenever he works in chat:** the lead shows only what changed since he last looked (W1's
+    `status --since-last`), and every decision waiting on him goes through the runtime's question tool
+    (`AskUserQuestion`; `ask_question` on `agy`): each with its default as the recommended option, "launch the ready
+    steps" as a multi-select; N1 files each on the board, so nothing lives only in the chat. Same cost as typing (a
+    lead's turn either way), no clerk, no page. A part in the background never asks this way (N1 makes it a post).
+  - **A question never blocks** (owner, 2026-12-10: "a way to exit the question tool after a timeout ... and turn it into
+    a board post before proceeding with whatever doesn't depend on that question, so that work doesn't suddenly become
+    stuck because everyone is waiting on the lead, who's waiting itself on the user"). The question tool has no timeout
+    to set: the board's own Default is the timeout (§ 12: it applies by itself at its due time). (1) Every question is
+    first a post with its default and due time (N1), so the decision exists without the dialog. (2) The dialog opens
+    only when he is there: the hook that mirrors the tool (`task_sync`'s PreToolUse, no new hook) refuses it in a
+    background session or when he has not written in the last minutes (`kit.ask.present_min`, measured), answering
+    "filed as post <id>, default <x> at <time>: carry on with what does not depend on it". (3) Before asking, the lead
+    launches everything that does not depend on the answer; parts run in their own sessions and never wait on its
+    dialog. (4) At the due time the default applies on the board, and the lead reads it at its next turn.
+  - **The task list is the front page everywhere** (owner, 2026-12-10: "the terminal view could also be the task list
+    as front page in chat? then, there's no need for a cli specific thing. and everything works everywhere"). Claude
+    Code keeps a session's task list in view beside its chat in the terminal, on the web and in the Claude app; `agy`
+    shows `update_steps` in its panel. No CLI-only view is built. The lead's list already holds one task per job,
+    synced to the board (`task_sync`): pending, in progress, completed say what runs and what is next. It adds one task
+    per decision waiting on him, a pointer: subject "Your call: <the question, a few words> · default <x> at <time>";
+    the whole question and its options in the task's `description` (the list shows a task's `subject`, and its
+    `activeForm` while in progress, as far as known: measured), in the question tool's dialog when he is there (the
+    only place its options are buttons), and on its board post (the record); ticked when he answers or the default
+    applies; `metadata: {view: "owner"}` so `task_sync` makes no step of it (as V1a's stage tasks). Filled from W1's
+    `kit.py status`, a few short tool calls. **Measured first** (as A1 measured the store): that the list stays in view
+    on the phone in the Claude app, how many items show before it folds, and whether a task's description is shown.
+  - **On `agy`, a sliding window, not a cap** (owner, 2026-12-10): `update_steps` holds at most 12 items, so it shows
+    the tasks in progress and the next ones up to 12; each completed task frees a place for the next. The whole list
+    is a markdown file in its artifacts panel, rewritten as tasks are checked off, if that panel shows a file a script
+    writes and refreshes with no model call (measured when Antigravity is back); else the window alone.
+  - **The Antigravity app's artifact panel** (plans and walkthroughs shown beside its chat): whether a file a script
+    writes shows there and refreshes with no model call is measured when Antigravity is back; if so, it is that
+    platform's scroll-free view.
+  - **Tests:** prefs per platform written once and read by `up` and the lead's template; the lead's question
+    tool call lists each waiting decision with its default first; a "Your call" task makes no step; `status --since-last` on an
+    unchanged board prints one line; a new platform's first turn asks the view once.
+- **G1 Any session's first write to a kit file names the suites that guard it** (PR #12's A1 session, 2026-12-10: "a
+  session that is not a part edits `kit/` with no guard"; `stage_gate.py` lets a non-part's edit through, and this
+  `cli` session edited `kit/` all day the same way). At the first write a session makes to a file under `kit/`,
+  `scripts/` or `install.py`, `stage_gate`'s PreToolUse (no new hook) prints once the suites that reach it
+  (`run_all_tests.py`'s own selection, N6's static fallback in a fresh clone), and the run line to use; never a block
+  (R21: logged, a breach when the session lands without having run them). M1's trigger table holds it.
+- **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
+  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
+  PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
+  rows not `done`, one line each, in its "Work not on the trunk yet" section; `--brief` counts them. Tests: a fixture
+  with two open PRs and three open rows prints five lines; no network: one line naming the command to run.
+- **H2 A hand-over reads what its successor will read** (owner, 2026-12-10: "should any handoff automatically run
+  resume to check what the session that succeeds it gets the right information?"). `handover.py`, before it stops the
+  session, runs `resume --brief` and `resume` for the role and checks: both exit 0; the brief is under BRIEF_BYTES and
+  the full read under what a session gets inline (TOOL_OUTPUT_FITS_CHARS); the owner's rules a role needs are in the
+  brief (M1); everything the session holds open appears in it: its tasks not completed, its branches not on the
+  trunk, its open PRs, its unanswered questions to the owner. A gap is said and the hand-over stops until it is fixed
+  (D6) or put on the board, where `resume` shows it. On 2026-12-10 this would have caught at once that the brief held
+  none of his rules and the full read printed them past the cut. Also: `handover.py`'s docstring drops
+  `state/orchestrator.md` (CL28: memory holds only what no post holds). Tests: a fixture session with an open task
+  the board lacks is stopped and names it; one whose brief is over 3,000 bytes is stopped; a clean one hands over.
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at
      `77404f4fd`): 77 written, 35 updated, 25 retired removed; `.gitattributes` keeps the project's `merge=union` lines;
@@ -2787,6 +2935,236 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
   shortcuts stay (S 577-594).
 - Owner comments are kept with their quotes in `docs/design/board-v2.md`.
 - **Accept:** the owner approves it. Nothing is coded before.
+
+#### V1a Stage tasks, and the part's plan in its task list (owner, 2026-12-09: "Yes, you can add it")
+- **Why:** a task in the runtime's task list stays in front of the agent (it survives compaction, the runtime nudges
+  a stale one, and the owner sees it); a stage written only in a template does not. The intent step is plan mode moved
+  to the board (read-only until `kit.py audit --save`, the plan on the post, no approval wait: parts run unattended,
+  R17), but it lacks a plan's shape. And the pieces (`kit.py sub`) and the intent's cases (`form`, checked by `done`)
+  are two lists of one work (goal 5).
+- **1. The stages, as tasks, at launch.** The part's launch line and brief (`kit.py start`) say, as its first action:
+  create the role's stage tasks (a Specialist's Brief, Survey, Build, Check, Land; the Lead's eleven around its Jobs).
+  An instruction, not a hook: no hook can call `TaskCreate`, and none is added (rule 3).
+- **2. `form` becomes the part's plan.** Beside goal, cases, real data, found and rules, `form` holds the plan: its
+  Items in order, each naming the cases it proves and the test that proves them, and what is out of scope. After the
+  intent the part adds those Items as tasks, between Survey and Check.
+- **3. `task_sync` tells a stage from an Item.** A stage task (Claude Code: `metadata: {"stage": "<name>"}`; agy: an
+  `update_steps` item whose title is a stage name) sets the post's `stage`, never an Item: no double of the Stage bar.
+  Every other task stays a piece on the post (`kit.py sub`), as today, carrying its case ids and test from its metadata.
+- **4. Every runtime, the floor first.** The base is an ordered list (agy's `update_steps` has no dependencies or
+  metadata). On Claude Code, `addBlockedBy` adds the order (Build after Survey, Check after every Item, Land after
+  Check) and `metadata` carries cases and tests; neither is required.
+- **5. Enforcement does not move:** the stage gate (no code before the audit) and `done` (each case proved by its named
+  test, F24) are the rules; the task list is the reminder and the view. `done` adds one check inside its existing 8:
+  each Item of the plan is ticked and its cases proved.
+- **V1's `items {done, total, now}`** counts the plan's Items, done when their cases are proved.
+- **Tests:** a launched part's brief names its stage tasks; a `form` plan's Items become pieces with their cases; a
+  stage task sets `stage` and is not a piece (Claude Code metadata and agy `update_steps` both); `done` refuses an
+  Item ticked whose case is unproved; the stage gate is unchanged.
+
+#### N1-N3 Native tools mirrored on the board (owner, 2026-12-09: "Yes, you can add them")
+The pattern of `task_sync` (P2.5): an existing hook mirrors what a runtime's own tool did onto the board, so the work
+outlives the session that did it and reads the same on every runtime. No hook is added (rule 3): each is a case of
+`task_sync.py`'s PostToolUse (or agy's PostInvocation) and `save_on_stop.py`. Mirrors, never guards: what enforces
+stays the stage gate, `done` and the owner's rules.
+- **N1 A question asked with a runtime's question tool becomes a question post.** A background part cannot show
+  a dialog: today its question is written by hand or dies with the session. On `AskUserQuestion` (Claude Code), the
+  hook files a `question` post under the step: the question, its options as the post's choices, the first
+  "(Recommended)" one as the Default with its due time (DESIGN-PRINCIPLES § 12), and the step `waits_on` it. The owner's
+  tap answers it on any device; the answer reaches the session if it lives, else the step's next session through its
+  brief. Tests: a question with 3 options is one post with 3 choices and a Default; an answer reaches a dead session's
+  successor; no post for a question an interactive session answered in its own dialog (the answer is recorded once).
+- **N2 Antigravity's plan and walkthrough become the step's `form` and done report.** Antigravity keeps its own
+  `implementation_plan.md`, task list and `walkthrough.md` under `~/.gemini/antigravity-cli/brain/<conversation>/`,
+  out of every other session's reach. When an `agy` part writes them, the plan's goal, steps and checks are written
+  into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;
+  `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its
+  walkthrough fills the report; nothing is copied twice when both the file and `form` change.
+- **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`
+  (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The
+  hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:
+  what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms
+  the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned
+  one; a cancelled one closes its post.
+
+- **N4 Claude Code's code review before a step lands, its findings on the post** (owner, 2026-12-09: "Yes").
+  - **Why, measured** (`.board/memory/redo/`, 145 rows to 2026-12-05): 27 redos were breakage (a step's own breaks, a
+    conflict with the trunk, main red), and 92 of 327 steps carry a repair word in their title. The kit's review
+    (the consultant) asks whether a part did what it claims, rerunning 1 in 5 of its checks; nothing reads the diff for
+    a bug no check covers. A bug found after landing becomes a new part (no live session holds it, D6); found before,
+    it is fixed in the step.
+  - **When:** at `kit.py step complete` of a step that is a milestone (`needs_review`) or touches a module another
+    pillar owns (`_touches_other_pillar`), beside the kit's review, never instead: `/code-review medium` on the step's
+    branch against the trunk. Not on every step (cost; F35's measure of reviews that found nothing new). Never `ultra`
+    (the owner's own command, billed).
+  - **Its findings on the post:** the `ReportFindings` list (file, line, severity, summary, failure scenario,
+    verdict) is written onto the step's post by the existing PostToolUse hook (`task_sync`'s case, no new hook): the
+    orchestrator acts on each (F33), a dropped one with `kit.py acted <finding>`. `land` refuses while an
+    `important` finding is neither fixed (a later commit on the step) nor `acted`: inside its existing checks, a case
+    of check 4, not a new check (rule 3).
+  - **agy steps:** the review runs from a Claude Code session on the step's branch (rule 6: runtime-dependent).
+  - **Tests:** a findings list becomes the post's findings; `land` refuses an open `important` one and passes once
+    it is fixed or acted; a step that is neither a milestone nor cross-pillar starts no code review.
+- **N5 Work an agent does by hand again becomes a script** (owner, 2026-11-26 17:52, Claude Code chat: "another
+  thing that would help with context would be for AI to have the reflex to automatically script anything that it might
+  deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that
+  token efficiency planning unless I explicitly asked"; asked again 2026-12-09, "Yes").
+  - **What happened to it:** the session that heard it proposed a detector (`kit.py repeats`) and a part's rule. Only a
+    report was built (M6: `usage.py repeated_sequences`; P4.1b: one line in the orchestrator's brief, kit commands only,
+    3+ sessions); the rule never was, and no ledger held it (this project's ledger began 2026-11-27 02:44 UTC). On
+    2026-12-09 one session built and sent a pull request by hand 7 times, synced `.kit/` by hand about 6 times and
+    redid the runner's own "red on main too?" rerun by hand 4 times: nothing flagged it.
+  - **The rule** (a ledger `R` entry with his quote, landed with its check, never before: a quoted rule with no check
+    turns `test_em2_ledger_checks` red): a task an agent expects to do again becomes one script with one entry point
+    (a kit command when it is the kit's), before its third time; a kit command that exists is used, never redone by hand.
+  - **The detector**, in `usage.py`'s Stop read (the one R21's breaches use; no new hook): every command of the
+    session normalized (tool, program, sub-command, flags; ids, paths, hashes, numbers and quoted text removed; a
+    heredoc by its first statements); a shape run 3 times in one session, or in 2 sessions, that no script or kit
+    command replaced, is one breach row of N5's rule (R21: logged as the session's own fault, never printed into it,
+    never a stop), with the shape and its count. `distil.usage_lines` reads all commands, not only the kit's.
+  - **The reflex:** one line in the part and orchestrator briefs: "a thing done twice by hand is scripted before the
+    third (N5)". The detector makes it measured, not hoped for.
+  - **Tests:** a transcript fixture with the same `curl ... api.github.com/.../pulls` shape 3 times is one breach;
+    two different shapes are none; a script written after the second run closes it; a heredoc's shape is its first
+    statements; the kit-only filter is gone from `usage_lines`.
+- **On `agy`, from Antigravity's check of N1-N5 (2026-12-10, its session `d645dfee`):**
+  - `update_steps` takes at most **12 items**: V1a's floor is the Specialist's 5 stages and at most 7 Items at a time
+    (a longer plan shows its next 7, the rest counted); the Lead's 11 stages stay in its brief, not its step list.
+  - `agy`'s **PostToolUse gets no `tool_response`**: N1 (`ask_question`) and N3 (`schedule`, with `manage_task` to
+    cancel) are mirrored from the call's arguments at PreToolUse, and the task id N3 needs to cancel is read back from
+    the transcript at Stop.
+  - N2: the hook table's agy matcher adds `write_file|edit_file` for the brain folder's plan and walkthrough (or reads
+    them at Stop).
+  - N4: no native code review on `agy`: its steps are reviewed from a Claude Code session (as written), or by a review
+    skill / `agy -p --json-schema` later.
+  - N5: `usage.py`'s transcript read is Claude-only (`_tool_calls`); it learns `agy`'s `transcript.jsonl`
+    (`PLANNER_RESPONSE.tool_calls`: `run_command`, `write_file`).
+- **N6 The runner's selection is whole in a fresh clone** (found 2026-12-09): `run_all_tests.py --since origin/main`
+  selects a suite by the dependencies it recorded when that suite last ran in this clone; in a fresh worktree none
+  is recorded, so it picked 4 of the 11 suites a change to `kitcore/redo.py` reaches, and rule 6's gate passed on a
+  partial run. Fix: a suite with no trace here is selected by its static imports (the files it imports, and theirs,
+  read from the code) when one of them changed; the run says how many were picked that way. Tests: a fresh clone's
+  `--since` on a `kitcore/redo.py` change selects `cl89_redo`, `rf1_redo_log`, `cu1_one_pass`; a traced suite keeps
+  its trace.
+- **M1 What a session must know, at the moment it needs it** (owner, 2026-12-10: "resume would list the distilled
+  principles, and rules that are necessary at a session start (depending on the role), and the rest could maybe appear
+  by a hook or something else based on rule and principle themes according to the prompt or task at hand (basically,
+  the just in time stage idea applied to principles vs rules showing)"; his words of 2026-11-24: principles grouped
+  into themes "that the ai knows when it's relevant to visit").
+  - **Found, measured 2026-12-10:** the orchestrator's brief (1,263 bytes, what `start` prints) showed none of his
+    rules or decisions, against P4.1 step 5; the full resume (38,105 chars, past RESUME_MAX_BYTES 22,008) printed them
+    last, from char 33,990, beyond the 30,000 a session gets inline (TOOL_OUTPUT_FITS_CHARS): a session read none of
+    them. The first fix is on `fix/rules-in-brief` (D6): the brief holds the distilled principles and the rules and
+    decisions its role needs at start, under BRIEF_BYTES; one line counts the rest; the full resume prints them near
+    its top.
+  - **The rest, just in time by theme** (what is not built): each ledger entry and principle has its `theme` (EM3's
+    themes; P5.2's pillars when they land). At the first prompt and at each new prompt (`stage_gate`'s
+    UserPromptSubmit / agy's PreInvocation: no new hook), at `step new` (the task's words) and at a part's intent
+    (`form`'s goal and cases), the words are matched to themes (a keyword index built at landing, no model call) and
+    the matching rules and principles are printed once a session each, one line, with their id. The file-scope JIT
+    (F*/O* at the first edit of a file in their scope) stays.
+  - **Better than themes alone: rules keyed to the action they govern** (Claude Code's proposal, 2026-12-10, from this
+    session's own breaches, each at an action, not in a topic: R6 at a push, R17 when asking the owner, R20 when
+    claiming an absence, R18 when writing a numeric limit, D6 at the end of a turn after a problem was found and only
+    told). Each entry gets a `trigger` besides its `theme`: a tool or command (`git push`, `AskUserQuestion`/a question
+    post, a write under `kit/` with a number), a stage (`step new`, intent, `done`, Stop), or a file scope. The hooks
+    that already run there (the PreToolUse guard, `stage_gate`, `save_on_stop`'s Stop note) print the rule once a
+    session at that moment, one line; where the action can be checked (the runner refusing `--all`, the review's
+    absence flag, N4's findings), the rule is that check instead (M10's flow). Themes stay for what has no action:
+    principles, and the start brief. **Measured:** R21's breach log already names each breach's rule: a rule shown at
+    its trigger and still broken is promoted to a check; one never triggered in 30 days is proposed for the archive.
+    Example: D6's trigger is Stop with "found"/"gap"/"bug" in the turn's last message and no commit or plan row after it.
+  - **The full resume back under its measured bar** (22,008 bytes, R18): what M1 sends just in time leaves it.
+  - **Tests:** a prompt naming a theme prints its rules once; a second prompt on it prints nothing; a role's start
+    shows its rules and not another role's; the brief stays under 3,000 bytes on the live ledger; the full resume under
+    22,008 on this repo.
+  - **Measured** the way P5.1c measured the carte: `carte_ab.py`'s tasks t8-t10 and t12 are role situations; an arm
+    with M1's just-in-time lines against one without.
+- **T1 `test_cl37_usage` under the runner:** it fails under `run_all_tests.py` on `main` too
+  (`TwoRepoSessions.test_every_kit_command_offers_it_detached`: "Directory not empty", a detached child still writing
+  `__pycache__` when its temp folder is removed) and passes under plain `unittest`; the runner's rerun on main passes it
+  some of the time, so a change can be refused for it. The test waits for its child (or the child writes no bytecode,
+  `PYTHONDONTWRITEBYTECODE`) before cleaning up.
+- **Order of these steps (2026-12-10, Claude Code's recommendation to the owner):** first what makes sessions see and
+  keep the rules: M1 (its brief fix first), N6, O1 with P0.5 (a retire with no reason is what lost MS1's check), N5;
+  then **Phase 5's 10 real steps begin at once, his way** (owner, 2026-12-10: chat with the lead, no clerk, no page,
+  `kit.parts.clerk: false` until W2), once #9, #14, #13, #10 and #15 are in; then the bugs D6 fixes at once without a step: O3 (the funnel's swallowed errors, R8), O4's `doctor` running
+  Harmonize's checker, O6's demo title; then V1a with N1-N4, C1, P2.4b, A1 (web); then O2, O5 (only the Link Reader's
+  local equivalent and a feature table, not a broad parity test), O6's header test, O7; O6's drawn forks go into V2;
+  P5.2-P5.4 after the 10 real steps.
+- **PR #7 landed (2026-12-10, `74fb6bfc2`):** `kit.py lesson`/`lessons` folded into the ledger (one memory store),
+  verified by Antigravity at `d9ddcd1fa` on `agy`; rule 6's gate on the merged tree: 73 passed, `cl39_web_multi`,
+  `dy1_growing_data`, `run_all_tests` red on main, `cl37_usage` failing on main too under the runner (T1).
+- **A1 The Artifact tool, measured on the real board** (owner, 2026-12-10: "Write the artifact step so that I can
+  launch the web session"). Runs in a Claude Code **web** session (a local session never touches the Artifact).
+  Repo `anlonlt/board`, branch `cleanup/plan-V1a-stage-tasks` until it merges, then `main`. The board uses the
+  Artifact as a data store (`ArtifactData`, `db_*`: posts and comments) and the clerk's comment watch. Three things the
+  tool offers are unused; each is measured on the live board before anything is built, and answered with numbers:
+  1. **The store's server-side rules** (`db_rules_get`, and how rules are declared): can BW1 ("each role writes only
+     its own fields") and the posts' required fields be refused by the store itself, so a session that skips the kit's
+     code is still refused? Measure: write a post field as the wrong role through the store directly, with and without
+     a rule; say what the store answers and what it costs (latency, a rule's size limit).
+  2. **The page's declared capabilities** (`describe_capabilities`: connectors, uploads, asking Claude): (a) uploads
+     as D1's drop box (a file attached on its post, from the phone); (b) asking Claude from the page, so the owner gets
+     an answer with no session running (what it can read, what it costs, who pays); (c) connectors, for the MCP Link
+     Readers the page carries by hand today (`kit/claude/artifact_ui.js`). For each: works or not, on the phone too.
+  3. **Native comment threads** (read, reply, resolve) against the board's own comments-as-data: does a thread add
+     anything (notifications, resolve state, the owner's replies from the Claude app) the board's comments lack?
+  - **Done when:** `docs/cleanup/artifact-tool-<date>.md` holds the three measures (what was tried, the store's or
+    page's answer, the numbers) and a verdict per item (adopt / not, with why); each adopted item becomes its own row
+    here. Nothing is changed on the board's data except a throwaway test post and comment, removed after.
+- **C1 The carte at the moment of decision** (from P5.1c's measure, 2026-12-09: on this repo no carte 62%, carte 52%,
+  oracle 89%: the carte made answers worse; on Harmonize no carte is already 93%). What it lacks: it is a module index,
+  not situations; its traps are one global list that misleads (t5 10->5, t12 7->2, t9 6->3); it skips `scripts/`,
+  `install.py`, `kit/*.py` and has no Kotlin reader (568 of Harmonize's files unread); its notes are stale (`kit.py map`,
+  retired in P3.3); it doubles the tokens (x1.9, x2.1). The build:
+  - a **situations** block per role (the commands, where each refuses and how to pass, the trap and its guarding test),
+    generated from the CLI help, the guides and the refusal texts, kept true by a test;
+  - each trap **on its module or command**, never one global list; `kit.py carte <words>` prints only matching lines;
+  - every file read: `scripts/`, `install.py`, `kit/*.py`; Kotlin and shell readers for consumer projects;
+  - the notes tested: every command and file they name exists;
+  - **pushed at decision points, not read whole:** at `step new` (the modules and traps of the task's files, for the
+    step's prompt), at the part's intent (`audit` hits with their carte line, traps and guarding test), at a role's
+    `start` (its situations block): a lookup, no model call;
+  - measured by `scripts/carte_ab.py` with a fourth arm, `brief` (only that lookup): first beat no carte (62%), then
+    half the gap to the oracle (76%), at no more tokens than no carte. Harmonize needs tasks whose traps are not
+    written in its repo (no carte is at 93% there).
+- **The owner's chat asks left partial** (census of his chats, 2026-12-09, `docs/cleanup/census-chats-2026-12-09.md` and its page rows: 137 built, 8 planned, 11 partial, 0 lost; the board-comment census is `audit2-round2-records.md`):
+  - **O1 Limits measured, never guessed** ("is anything based on arbitrary limits ... ?", 2026-12-09; "something I've
+    been asking to be done quite often", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`
+    and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a
+    new numeric limit in `kit/` needs a `measured:` or `signal:` comment; the ~120 that carry one stay; only R18's narrow
+    test is left today.
+  - **O2 The connector deny in install and step 0** ("shouldn't the connector deny be part of the install process,
+    surveyed in step 0?", 2026-11-26): only this repo's `.claude/settings.json` has `deniedMcpServers` (`302a97da7`).
+    Step 0 surveys the connectors a project must not use (P5.1b's routes list them); install writes the deny into the
+    project's settings for every runtime that reads one; Harmonize gets it at its next `--update`.
+  - **O3 The funnel's errors said** ("why does this keep breaking?", 2026-11-22, 11-26, 11-27): retaking a dead funnel
+    is built, but `_take_funnel` swallows every error (`board_server.py:4307`), against R8. It says each failure with
+    its cause, and each break is a redo row (the kit's own fault), so its repeats are counted.
+  - **O4 Installable by anyone** ("it shouldn't keep what we're internally testing with harmonize", 2026-11-24):
+    the census read `kitcore/doctor.py:459-497` as "still runs Harmonize's story checker". Checked 2026-12-10: it runs the
+    project's OWN checker (`kit.memory_check` in its config, else a `story`/`memory` skill's `scripts/check.py` when one
+    exists), generic adaptation (goal 7: adapted to how they already work) shaped on Harmonize's layout, and nothing in
+    a project with no such file. Not a bug. Left: say it as a project's in its docstrings, document `kit.memory_check`
+    as the way, and keep project names to origin comments (29 files, harmless).
+  - **O5 Parity across platforms** ("i can't have something that works somewhere with no equivalent somewhere else",
+    2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of
+    the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform
+    with neither an equivalent nor a recorded reason elsewhere.
+  - **O6 The page's asks left partial** (2026-11-21/22): he asked twice for a one-row phone header ("should never be two
+    rows"); `test_page_ux.js:112` passes at two rows (the build is V-e, Phase V; the test takes his bar now). The demo's
+    media post is still titled "Planned: PDF & audio inline preview" though the viewers are built, with an emoji
+    against DESIGN-PRINCIPLES § 3. "Related trains should show by their arrow ... a split from a same origin": the
+    Trains view counts children and says a split in text; no fork is drawn.
+  - **O7 Appendix F's two features get rows:** "suggest where a step runs" (C200) and "send long tests to web" (C291)
+    wait "for P4.4" in Appendix F; P4.4 is done and neither has a row or a test.
+  - Already planned from the same census: N5 (the scripting reflex), P2.3b (the work-in-progress save: "impossible to do
+    25 minutes and not save anything"), P2.4b (LG1's loop kinds), P5.2-P5.3 (principles by theme).
+- **The redo log, back on (R7, 2026-12-09):** today's 5 regressions and 3 red-on-main tests are logged
+  (`.board/memory/redo/cleanup-*.jsonl`; `fault`/`kind` as written, the detail in `detail`): "another step: breaks"
+  4 times. The kit's own churn (loops, stale copies, relaunches: 67 of 145 rows to 2026-12-05) is measured again on
+  the 10 real steps of Phase 5's gate, before P5.2.
 
 #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)
 - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and

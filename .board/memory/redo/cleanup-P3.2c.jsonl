@@ -1,0 +1,1 @@
+{"at": "2026-12-09T20:00:00Z", "detail": "P4.1b made kit.py resume stamp the fresh read, against P3.2c's read-only resume test (decided: the stamp stays, the test allows that one file; a10ab73c5)", "fault": "another step", "kind": "breaks", "minutes": null, "redone": "verify", "refusals": 1, "step": "cleanup-P3.2c", "tokens": null, "why": ""}

@@ -330,6 +330,33 @@ class TwoRepoSessions(unittest.TestCase):
                     break
                 _t.sleep(0.1)
             self.assertTrue(Path(root, ".kit", "run", "usage", "s-kit.json").is_file())
+            _wait_detached(root)    # T1: the detached recorder still writes (bytecode) after its file appears
+
+
+def _wait_detached(root, seconds=15):
+    """T1 (2026-12-10): wait until no process names `root` (its detached children), so the temp folder is removed after
+    them: under the runner the child's last writes made `rmtree` fail ("Directory not empty"). Linux /proc; elsewhere no-op."""
+    import time as _t
+    if not os.path.isdir("/proc"):
+        return
+    me = os.getpid()
+    end = _t.time() + seconds
+    while _t.time() < end:
+        busy = False
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit() or int(pid) == me:
+                continue
+            try:
+                with open("/proc/%s/cmdline" % pid, "rb") as fh:
+                    cmd = fh.read().replace(b"\0", b" ").decode("utf-8", "replace")
+            except OSError:
+                continue
+            if root in cmd:
+                busy = True
+                break
+        if not busy:
+            return
+        _t.sleep(0.1)
 
 
 class InstallShallow(unittest.TestCase):
