@@ -377,6 +377,32 @@ class LandBranchPost(unittest.TestCase):
         self.assertIn("p1", seen[0])                                    # reaches landing.land_branch's post
 
 
+class LandNamedSuites(unittest.TestCase):
+    """D10: a land with --suites runs those on the merged tree: no `land_suites: off` a save could carry to the trunk."""
+
+    def gate(self, words):
+        from kitcore import landing
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        Path(d, "scripts").mkdir()
+        Path(d, "scripts", "run_all_tests.py").write_text(
+            "import sys\nopen(%r, 'w').write(' '.join(sys.argv[1:]))\nprint('SUMMARY: 1 passed, 0 failed')\n" % os.path.join(d, "argv"))
+        with mock.patch.object(landing, "kit_cfg", lambda: {}), mock.patch.object(landing, "new_suites", lambda w, b: []):
+            why = landing.suites_gate(d, "abc123", {}, "x", words=words)[0]
+        return why, Path(d, "argv").read_text().split()
+
+    def test_I2_named_suites_run_instead_of_the_selection(self):
+        why, argv = self.gate("lq1 done_checks")
+        self.assertEqual(why, "")
+        self.assertIn("lq1", argv)
+        self.assertIn("done_checks", argv)
+        self.assertNotIn("--since", argv)
+
+    def test_stress_I2_no_names_keeps_the_runners_selection(self):
+        why, argv = self.gate("")
+        self.assertIn("--since", argv)
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli

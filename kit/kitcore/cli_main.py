@@ -573,7 +573,8 @@ def main(argv=None):
     if a.cmd == "land":
         if getattr(a, "branch", ""):
             rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
-                                            *(("--post", a.job) if getattr(a, "job", "") else ()))
+                                            *(("--post", a.job) if getattr(a, "job", "") else ()),
+                                            *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)
             return rc
         if a.all:
