@@ -13,6 +13,7 @@ with no key and no harness, the contamination flags, CN1's canary and one binary
     python3 -I scripts/carte_ab.py unblind DIR [--md]      # per arm: n, checks passed, tokens, cost; the gap closed
     python3 -I scripts/carte_ab.py pool    DIR... [--md]   # several runs of one project added up (MAP2 ran 3 per pair)
     python3 -I scripts/carte_ab.py reflag  DIR             # contamination recomputed from the paths each trial touched
+    python3 -I scripts/carte_ab.py clean                   # the arms' base copies kept in the temp folder, removed
 
 The arms (at most three, labelled X, Y, Z per question, balanced):
   nocarte  the project as committed, its carte notes removed; told to read and search only, never to build a map.
@@ -29,7 +30,6 @@ paths it touched), grades.json, result.json.
 import argparse
 import glob
 import hashlib
-import io
 import json
 import os
 import random
@@ -224,36 +224,99 @@ def project_head(src):
     return r.stdout.strip()
 
 
-def workdir_for(arm, src, carte_text=None, commit="HEAD"):
-    """A clean copy of the committed project for one trial: one commit of its tree (git works, no history to dig a
-    key out of), no hooks, no session state, nothing of the benchmark; CARTE.md only in an arm that has a carte."""
-    d = tempfile.mkdtemp(prefix="trial_", dir=_trial_base())
-    tar = _common.git("archive", commit, cwd=src, text=False, timeout=600)
-    if tar.returncode:
-        shutil.rmtree(d, ignore_errors=True)
-        raise Refused("git archive %s in %s failed: %s" % (commit, src, tar.stderr[-200:]))
-    with tarfile.open(fileobj=io.BytesIO(tar.stdout)) as t:
-        try:
-            t.extractall(d, filter="data")
-        except TypeError:   # a Python without extraction filters
-            t.extractall(d)  # noqa: S202 - git's own archive of a commit
+BASE_DIR = None   # where the arms' base copies are kept (default: the temp folder); a test points it elsewhere
+
+
+def _base_root():
+    return BASE_DIR or _trial_base()
+
+
+def base_for(arm, src, carte_text=None, commit="HEAD"):
+    """The arm's copy of the committed project, built once and kept (a 500 MB project is archived and committed once
+    per arm, not once per trial): one commit of its tree (git works, no history to dig a key out of), no hooks, no
+    session state, nothing of the benchmark; CARTE.md only in an arm that has a carte. Its files are read-only:
+    trials are hard links to them."""
+    full = _common.git("rev-parse", commit + "^{commit}", cwd=src).stdout.strip() or commit
+    tag = hashlib.sha256(("%s\0%s\0%s\0%s" % (os.path.abspath(src), full, arm, carte_text or "")).encode("utf-8"))
+    d = os.path.join(_base_root(), "trialbase_" + tag.hexdigest()[:16])
+    if os.path.isfile(d + ".ok"):
+        return d
+    work = tempfile.mkdtemp(prefix="trialbase_", dir=_base_root())
+    tar_path = work + ".tar"
+    try:
+        r = _common.git("archive", "-o", tar_path, full, cwd=src, timeout=900)
+        if r.returncode:
+            raise Refused("git archive %s in %s failed: %s" % (commit, src, (r.stderr or "")[-200:]))
+        with tarfile.open(tar_path) as t:
+            try:
+                t.extractall(work, filter="data")
+            except TypeError:   # a Python without extraction filters
+                t.extractall(work)  # noqa: S202 - git's own archive of a commit
+    finally:
+        if os.path.exists(tar_path):
+            os.remove(tar_path)
     for gone in NEVER_IN_TRIAL:
-        _remove(os.path.join(d, gone))
+        _remove(os.path.join(work, gone))
     for g in NEVER_GLOBS:
-        for p in glob.glob(os.path.join(d, g)):
+        for p in glob.glob(os.path.join(work, g)):
             _remove(p)
-    _strip_ledger(os.path.join(d, ".board", "memory", "ledger.md"))
-    _remove(os.path.join(d, CARTE_FILE))
+    _strip_ledger(os.path.join(work, ".board", "memory", "ledger.md"))
+    _remove(os.path.join(work, CARTE_FILE))
     if arm == "nocarte":
-        _remove(os.path.join(d, NOTES_REL))
+        _remove(os.path.join(work, NOTES_REL))
     elif carte_text is not None:
-        with open(os.path.join(d, CARTE_FILE), "w", encoding="utf-8") as f:
+        with open(os.path.join(work, CARTE_FILE), "w", encoding="utf-8") as f:
             f.write(carte_text)
     env = dict(os.environ, GIT_AUTHOR_NAME="trial", GIT_AUTHOR_EMAIL="trial@example.invalid",
                GIT_COMMITTER_NAME="trial", GIT_COMMITTER_EMAIL="trial@example.invalid")
     for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "--no-verify", "-m", "trial copy")):
-        _common.git(*args, cwd=d, env=env, timeout=600)
+        _common.git(*args, cwd=work, env=env, timeout=900)
+    for dp, _dirs, names in os.walk(work):
+        for n in names:
+            fp = os.path.join(dp, n)
+            if not os.path.islink(fp):
+                os.chmod(fp, os.stat(fp).st_mode & ~0o222)
+    _remove(d)
+    os.replace(work, d)
+    with open(d + ".ok", "w") as f:
+        f.write(full + "\n")
     return d
+
+
+def workdir_for(arm, src, carte_text=None, commit="HEAD"):
+    """One trial's folder: hard links to the arm's base copy (new folders, the same read-only files), so a trial
+    starts at once and a session cannot change what the next one reads."""
+    base = base_for(arm, src, carte_text, commit)
+    d = tempfile.mkdtemp(prefix="trial_", dir=_trial_base())
+    r = subprocess.run(["cp", "-al", base + "/.", d], capture_output=True, text=True)
+    if r.returncode:
+        shutil.rmtree(d, ignore_errors=True)
+        raise Refused("could not link the trial copy: %s" % r.stderr.strip()[-200:])
+    return d
+
+
+def clean_bases():
+    """Remove the kept base copies; returns how many."""
+    n = 0
+    for p in glob.glob(os.path.join(_base_root(), "trialbase_*")):
+        if p.endswith(".ok"):
+            os.remove(p)
+            continue
+        _make_writable(p)
+        _remove(p)
+        n += 1
+    return n
+
+
+def _make_writable(top):
+    for dp, _dirs, names in os.walk(top):
+        for n in names:
+            fp = os.path.join(dp, n)
+            if not os.path.islink(fp):
+                try:
+                    os.chmod(fp, os.stat(fp).st_mode | 0o200)
+                except OSError:
+                    pass
 
 
 def _remove(p):
@@ -266,11 +329,13 @@ def _remove(p):
 def draw_carte(src, commit="HEAD"):
     """What `kit.py carte` prints for the project at `commit`, drawn on the copy a trial gets (this kit's blueprint)."""
     from kitcore import blueprint
-    d = workdir_for("carte", src, None, commit)
+    d = base_for("carte", src, None, commit)    # drawn on the base itself, removed after: no arm runs on it
     try:
         return blueprint.carte(root=d)
     finally:
-        shutil.rmtree(d, ignore_errors=True)
+        _make_writable(d)
+        _remove(d)
+        _remove(d + ".ok")
 
 
 def oracle_text(carte_text, key):
@@ -684,6 +749,7 @@ def main(argv=None):
     po = sub.add_parser("pool"); po.add_argument("dirs", nargs="+"); po.add_argument("--md", action="store_true")
     po.add_argument("--out", default=None)
     rf = sub.add_parser("reflag"); rf.add_argument("dir")
+    sub.add_parser("clean", help="remove the arms' kept base copies from the temp folder")
     a = ap.parse_args(argv)
     only = set(a.only.split(",")) if getattr(a, "only", None) else None
     try:
@@ -697,6 +763,8 @@ def main(argv=None):
             print("graded %d answers blind: %d right, %d/%d checks" % (
                 len(g), sum(x["right"] for x in g.values()), sum(x["checks_ok"] for x in g.values()),
                 sum(x["checks_total"] for x in g.values())))
+        elif a.cmd == "clean":
+            print("removed %d base copies" % clean_bases())
         elif a.cmd == "reflag":
             print("reflagged: %d trials changed" % reflag(a.dir))
         elif a.cmd == "unblind":

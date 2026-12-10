@@ -1,5 +1,6 @@
 """P5.1c (`map3`): the carte measured blind (scripts/carte_ab.py). Tests named for the intent cases I1-I5, ported
 from MAP2's tests/test_map_ab.py (git show 681f55d00^:tests/test_map_ab.py)."""
+import glob
 import json
 import os
 import random
@@ -65,6 +66,10 @@ class Base(unittest.TestCase):
         self.d = tempfile.mkdtemp(prefix="cab_test_")
         self.addCleanup(shutil.rmtree, self.d, ignore_errors=True)
         self.proj = fake_project(os.path.join(self.d, "proj"))
+        carte_ab.BASE_DIR = os.path.join(self.d, "bases")
+        os.makedirs(carte_ab.BASE_DIR)
+        self.addCleanup(carte_ab.clean_bases)
+        self.addCleanup(setattr, carte_ab, "BASE_DIR", None)
         self.key, _ = carte_ab.load_key(BOARD_KEY)
         self.oracle = {q["text"].strip(): q["oracle"] for q in self.key["questions"]}
 
@@ -211,6 +216,21 @@ class TestI3TrialCopy(Base):
                 self.assertFalse(os.path.exists(carte))          # a CARTE.md the project committed is gone too
             else:
                 self.assertEqual(open(carte, encoding="utf-8").read(), text)
+
+    def test_stress_I3_a_trial_cannot_change_what_the_next_one_reads(self):
+        a = carte_ab.workdir_for("carte", self.proj, "the carte\n")
+        self.addCleanup(shutil.rmtree, a, ignore_errors=True)
+        with self.assertRaises(PermissionError):
+            open(os.path.join(a, "app", "server.py"), "a").write("# changed by a trial\n")
+        os.remove(os.path.join(a, carte_ab.CARTE_FILE))             # its own folder: a removal stays in it
+        b = carte_ab.workdir_for("carte", self.proj, "the carte\n")
+        self.addCleanup(shutil.rmtree, b, ignore_errors=True)
+        self.assertEqual(open(os.path.join(b, carte_ab.CARTE_FILE)).read(), "the carte\n")
+        self.assertNotIn("changed by a trial", open(os.path.join(b, "app", "server.py")).read())
+        st = subprocess.run(["git", "-C", b, "status", "--porcelain"], capture_output=True, text=True)
+        self.assertEqual((st.returncode, st.stdout), (0, ""))
+        self.assertEqual(len(glob.glob(os.path.join(carte_ab.BASE_DIR, "trialbase_*.ok"))), 1)   # built once
+        self.assertEqual(carte_ab.clean_bases(), 1)
 
     def test_stress_I3_the_carte_is_what_kit_py_carte_prints_and_the_oracle_adds_every_trap(self):
         text = carte_ab.draw_carte(self.proj)

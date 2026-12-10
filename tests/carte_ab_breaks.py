@@ -4,7 +4,7 @@ p = "scripts/carte_ab.py"
 s = open(p).read()
 R = [('    if not seal:\n        raise Refused("empty seal")', '    return True\n    if not seal:\n        raise Refused("empty seal")'),
      ('    if sha != pl["key_sha256"]:\n        raise Refused("the key changed', '    if False:\n        raise Refused("the key changed'),
-     ('    if arm == "nocarte":\n        _remove(os.path.join(d, NOTES_REL))', '    if arm == "nocarte":\n        pass'),
+     ('    if arm == "nocarte":\n        _remove(os.path.join(work, NOTES_REL))', '    if arm == "nocarte":\n        pass'),
      ('BAR = 0.5', 'BAR = 0.3'),
      ('out["tool_calls"] += 1', 'out["tool_calls"] += 0'),
      ('    rx = FORBID.get(arm)\n    return any(', '    rx = FORBID.get(arm)\n    return False and any(')]
