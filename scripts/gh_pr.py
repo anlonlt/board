@@ -7,6 +7,7 @@ computer. This is that, once:
     python3 -I scripts/gh_pr.py open  --head BRANCH [--base main] --title T (--body TEXT | --body-file F)
     python3 -I scripts/gh_pr.py edit  N [--title T] [--body TEXT | --body-file F] [--base B]
     python3 -I scripts/gh_pr.py find  --head BRANCH [--state open|closed|all]
+    python3 -I scripts/gh_pr.py list  [--state open|closed|all]               # the cleanup's open PRs (H1)
     python3 -I scripts/gh_pr.py show  N
     python3 -I scripts/gh_pr.py merge N [--method merge|squash|rebase] [--sha HEAD_SHA] [--title T]
     python3 -I scripts/gh_pr.py comment N (--body TEXT | --body-file F)      # e.g. a verifier's verdict (rule 6)
@@ -104,6 +105,9 @@ def run(a, tok, repo):
         owner = repo.split("/")[0]
         st, d = call("GET", "%s?state=%s&head=%s:%s" % (base, a.state, owner, a.head), None, tok)
         return (0, [brief(p) for p in d]) if st == 200 else (1, d)
+    if a.cmd == "list":
+        st, d = call("GET", "%s?state=%s&per_page=100" % (base, a.state), None, tok)
+        return (0, [brief(p) for p in d]) if st == 200 else (1, d)
     if a.cmd == "show":
         st, d = call("GET", "%s/%d" % (base, a.number), None, tok)
         return (0, brief(d)) if st == 200 else (1, d)
@@ -153,6 +157,8 @@ def parser():
     f = sub.add_parser("find")
     f.add_argument("--head", required=True)
     f.add_argument("--state", default="all", choices=("open", "closed", "all"))
+    li = sub.add_parser("list")
+    li.add_argument("--state", default="open", choices=("open", "closed", "all"))
     s = sub.add_parser("show")
     s.add_argument("number", type=int)
     c = sub.add_parser("comment")

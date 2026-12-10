@@ -88,6 +88,11 @@ class GhPr(unittest.TestCase):
         rc, out, calls = run(["comment", "7"], [])
         self.assertEqual((rc, calls), (1, []))
 
+    def test_list_the_open_prs(self):
+        rc, out, calls = run(["list"], [(200, [PR, dict(PR, number=10)])])
+        self.assertEqual(calls[0][1], "/repos/o/r/pulls?state=open&per_page=100")
+        self.assertEqual([p["number"] for p in out], [9, 10])
+
     def test_the_token_is_never_printed(self):
         with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "secret-xyz"}):
             self.assertEqual(gh_pr.token(), "secret-xyz")
