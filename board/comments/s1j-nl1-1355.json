@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T13:55:00Z",
+ "from": "orchestrator",
+ "post_id": "s1j-what-sessions-know",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "Two items (the owner, 2026-12-10, in the orchestrator's chat): \"Did you not get the new rule from ledger ? You don't run things just because when you know they're broken ?\" then \"So how do you enforce this ? And why do I even have to ask you ? Why isn't this a reflex to auto add ?\"\n\nSeen: D8-D11 landed on main during the orchestrator's session (LQ1, 12:57); the orchestrator never saw them and queued a land whose gate D10 says not to run as is. memory_jit only pushes entries scoped to a file being written; nothing pushes an entry that lands after a session's start.\n\nNL1: at each turn (stage_gate's UserPromptSubmit and PreToolUse, no new hook), the entries on the trunk newer than what the session last saw are printed once: id and one line. Test: an entry landed mid-session is printed at the next turn and not twice.\nOC1: an owner correction in chat (R21's log already reads his turns) becomes, without the session asking, an item on the job it concerns with his words, and a ledger draft that names the check to build; the session only confirms where it goes. Test: a correction turn yields one item and one draft; a plain question yields none."
+}
