@@ -5,6 +5,14 @@
  "from": "orchestrator",
  "kept_on_train": "the plan's own track",
  "part": "W1j",
+ "plan": "docs/CLEANUP-PLAN.md",
+ "plan_rows": [
+  "A1a",
+  "A1b",
+  "A1c",
+  "A1d",
+  "A1e"
+ ],
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "review_auto": false,
@@ -47,5 +55,6 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. A1a: The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n2. A1b: The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n3. A1c: The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n4. A1d: Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n5. A1e: The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n\n> **A1a** (author Claude Code (`web`), verifier Antigravity, todo)\n> The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it\n>\n> **A1b** (author Claude Code (`web`), verifier Antigravity, todo)\n> The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read`\n>\n> **A1c** (author Claude Code (`web`), verifier Antigravity, todo)\n> The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current\n>\n> **A1d** (author Claude Code (`web`), verifier Antigravity, todo)\n> Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped\n>\n> **A1e** (author Claude Code (`web`), verifier Antigravity, todo)\n> The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on\n",
  "title": "The Artifact board",
  "train": "web",
+ "updated_at": "2026-12-10T09:53:43Z",
  "work_branch": "main"
 }
