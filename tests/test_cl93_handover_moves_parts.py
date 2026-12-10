@@ -26,6 +26,12 @@ NEW = {"CLAUDE_CODE_REMOTE_SESSION_ID": "cse_0rch6"}           # its successor, 
 OLD_ID, NEW_ID = "session_0rch5", "session_0rch6"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "LiveBoard": ("git_ref:board-mirror",),
+}
+
+
 def owned(part, sid, by=OLD_ID, dev="web", **kw):
     return dict(POST, **dict(dict(part=part, status="in progress", session_id=sid, orchestrator=by, orchestrator_name=by,
                                   orchestrator_device=dev), **kw))

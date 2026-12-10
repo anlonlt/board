@@ -30,6 +30,13 @@ import run_all_tests as rat  # noqa: E402
 from test_cl85_red_on_main import Repo  # noqa: E402  (the small repo with the real runner and a fake kit.py)
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green": ("git_ref:trunk",),
+    "test_stress_I8_a_hostile_part_env_does_not_turn_a_real_green_suite_red_on_main": ("git_ref:trunk",),
+}
+
+
 def counted(log, fail_until, extra=""):
     """A suite line that appends one line to `log` per run and fails while it has run fewer than `fail_until` times."""
     return ("p = %r; open(p, 'a').write('run\\n'); %s; self.assertGreater(len(open(p).read().splitlines()), %d)"

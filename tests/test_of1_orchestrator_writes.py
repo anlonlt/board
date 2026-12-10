@@ -39,6 +39,12 @@ PART_FIELDS = {"subtasks": [{"title": "1", "status": "done"}], "bars": ["3 of 3 
                "checkpoint": {"branch": "x", "sha": "abc"}}
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I6_goal_real_lg1_post_replayed": ("git_ref:board-mirror",),
+}
+
+
 class Artifact(tbw.LiveArtifact):
     """BW1's live-refusing Artifact, with the `in` filter and the `batch` a claim of several posts uses."""
 

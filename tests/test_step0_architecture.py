@@ -18,6 +18,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import step0_scan as s0  # noqa: E402
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_accept_pre_cleanup_commit_names_scripts_kit_py_top_problem": ("full_history",),
+}
+
+
 def _git(cwd, *args):
     r = subprocess.run(
         ["git", "-C", str(cwd)] + list(args),

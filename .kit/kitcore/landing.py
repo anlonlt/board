@@ -458,6 +458,22 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
     return "", notes
 
 
+def unchecked_lines(text):
+    """T1: what the run left not checked here, from its SUMMARY lines: ["<suite> (needs x)", "<suite> (in part: ...)"]."""
+    return ["%s (%s%s)" % (name, "in part: " if kind == "PARTLY" else "", why.strip())
+            for kind, name, why in re.findall(r"(?m)^  (NOT CHECKED|PARTLY) (\S+): (.+)$", text or "")]
+
+
+def note_unchecked(w, lines):
+    """T1: the merge commit at HEAD of `w` names what was not checked here; its new sha, or '' when nothing to say."""
+    if not lines or not out("rev-parse", "-q", "--verify", "HEAD^2", cwd=w):
+        return ""
+    msg = out("log", "-1", "--format=%B", cwd=w).rstrip()
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-verify", "-m", msg,
+        "-m", "Not checked here: " + "; ".join(lines), cwd=w)
+    return out("rev-parse", "HEAD", cwd=w)
+
+
 def unshallow(root):
     """TS1, the owner (via the orchestrator, 2026-12-05): a shallow clone is forbidden: tests and land never run on
     one. "" when the clone is whole, or was made whole now (`git fetch --unshallow`); else why it stays shallow."""
@@ -629,6 +645,7 @@ def land(pid):
             return 1, "land %s: NOT LANDED: %s" % (pid, refused)
         for n in notes:
             print("land %s: %s" % (pid, n))
+        head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
         refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
         if refused:
             return 1, refused
@@ -661,8 +678,10 @@ def runtime_files(base, tip):
     return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
 
 
-def land_branch(br, verified_by="", title=""):
-    """(exit code, text): `kit.py land --branch <br>`. Never forced; nothing pushed on a conflict or a red suite."""
+def land_branch(br, verified_by="", title="", post=""):
+    """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
+    red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
+    reached is said, never a reason to undo the land)."""
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -699,9 +718,17 @@ def land_branch(br, verified_by="", title=""):
         if refused:
             return 1, "land --branch %s: NOT LANDED: %s" % (br, refused)
         summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
+        nc = unchecked_lines("".join(ran))
+        if nc and not verified_by.strip():          # T1: a suite this runtime cannot run is checked by another one
+            return 1, ("land --branch %s: NOT LANDED: not checked here: %s; rule 6 lands it with the verdict of an "
+                       "independent session on a runtime that has what they need: `kit.py land --branch %s --verified-by "
+                       "<that verdict's link>`" % (br, "; ".join(nc), br))
         body = ["Gate (the runner's own selection on the merged tree): %s" % summary]
-        if rt:
-            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join(rt[:6]), verified_by.strip()))
+        if nc:
+            body.append("Not checked here: " + "; ".join(nc))
+        if rt or nc:
+            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join((rt + [n.split()[0] for n in nc])[:6]),
+                                                                   verified_by.strip()))
         git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
             "-m", "\n".join(body), cwd=w)
         head = out("rev-parse", "HEAD", cwd=w)
@@ -710,6 +737,11 @@ def land_branch(br, verified_by="", title=""):
     _fetch(t)
     if not contains(head, "origin/" + t):
         return 1, "land --branch %s: NOT LANDED: the push was taken but origin/%s does not hold %s" % (br, t, head[:9])
+    if post:
+        rc, so, se = _kit("landing", "--post", post, "--mark", head)
+        notes.append("job %s: landed, in Done" % post if rc == 0 else
+                     "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, (so + se).strip()[-160:] or
+                                                                                      "the board did not answer", post, head[:9]))
     return 0, "land --branch %s: on %s at %s (%s)%s" % (br, t, head[:9], summary,
                                                          "".join("\nland --branch %s: %s" % (br, n) for n in notes))
 
@@ -846,7 +878,7 @@ def main(argv=None):
         rc, txt = land_all(said)
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
         opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
-        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"))
+        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"))
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":

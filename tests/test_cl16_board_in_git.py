@@ -19,6 +19,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "Board": ("board_copy",),
+}
 SOURCES = (("scripts/kit.py", "kit.py"), ("kit/board/board_server.py", "board_server.py"),
            ("kit/board/board_cli.py", "board_cli.py"), ("kit/end_session.py", "end_session.py"),
            ("kit/handover.py", "handover.py"), ("kit/web_takeover.py", "web_takeover.py"))
@@ -31,6 +35,7 @@ import datetime as _dt, runpy, sys, time
 T = float(sys.argv[1])
 sys.argv = sys.argv[2:]
 _real = _dt.datetime
+
 class _Frozen(_real):
     @classmethod
     def now(cls, tz=None):

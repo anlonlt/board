@@ -19,6 +19,12 @@ import tempfile as _tf, atexit as _ax, shutil as _sh; os.environ["XDG_CONFIG_HOM
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_markdown_xss_regression": ("node",),
+}
+
+
 def _load_mod(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)

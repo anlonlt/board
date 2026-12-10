@@ -16,6 +16,12 @@ import kit  # noqa: E402
 BEFORE, MOVE = "bbd66e9c3", "7e3d0bdaf"     # scripts/kit.py whole, and the move commit that cut it into pieces
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_the_move_kept_every_line": ("full_history",),
+}
+
+
 def git_show(rev, path):
     r = subprocess.run(["git", "show", "%s:%s" % (rev, path)], cwd=ROOT, capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None

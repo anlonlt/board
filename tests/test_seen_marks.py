@@ -32,6 +32,12 @@ SEEN = "/_api/doc/data/users/owner/board-seen"
 HANG_S = 1800
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_built_page": ("node",),
+}
+
+
 def call(url, method, path, repo="", body=None):
     req = urllib.request.Request(url + path, method=method, data=json.dumps(body).encode() if body is not None else None)
     req.add_header("Content-Type", "application/json")

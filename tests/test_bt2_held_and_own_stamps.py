@@ -25,6 +25,13 @@ from test_bt1_board_follows_facts import GATE, Repo, board_posts, git  # noqa: E
 CREATED = "2026-01-01T00:00:00Z"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "Goal": ("board_copy",),
+    "LandTodayReal": ("board_copy", "full_history"),
+}
+
+
 def step(**kw):
     p = {"part": "S1", "train": "t", "title": "a step", "status": "in progress", "session_id": "loc-1",
          "created_at": CREATED, "launched_at": CREATED, "branch": "s1"}

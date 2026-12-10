@@ -19,6 +19,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_token.py", "scripts/kit.py", "kit/landing.py", "kit/end_session.py")
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "CarriedOnRealHistory": ("board_copy", "full_history"),
+}
+
+
 class Repo(unittest.TestCase):
     # G1: a demo of landing, not of his goal: its steps' goal case is tested by tests/test_g1_goal_real.py
     conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off"}

@@ -43,6 +43,13 @@ CL59_FOLD = "37f55ab8dee0f385510341bc4dfe64b9aea903e5"
 ALL = tuple(AHEAD) + ZERO + (LW1, CL93, CL59)
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I6_goal_no_listed_step_is_left_out_on_the_live_board": ("board_copy",),
+    "test_stress_I6_goal_the_command_exits_1_naming_a_step_left_out": ("board_copy",),
+}
+
+
 def git(root, *a):
     return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)
 
