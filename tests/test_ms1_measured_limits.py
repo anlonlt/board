@@ -268,6 +268,16 @@ class I7Inline(unittest.TestCase):
         self.assertEqual(inline, 2)
 
 
+_LIVE = []
+
+
+def live():
+    """The kit's own inventory, scanned once for this file (a scan of the kit takes 15 s of CPU)."""
+    if not _LIVE:
+        _LIVE.append(la.audit(ROOT))
+    return _LIVE[0]
+
+
 class I8Goal(unittest.TestCase):
     # DEFAULT_MAX_AGE_MIN went with kit_brief_guard (P2.2); TRUNK_MERGES/TRUNK_MINUTES with kit_loop (P2.4), and come
     # back here with P2.4b's trunk-chase notice (docs/CLEANUP-PLAN.md P2.4b)
@@ -276,22 +286,20 @@ class I8Goal(unittest.TestCase):
                 "DEFAULT_KIT.limits.message_chars", "kit.orchestrator.context_limit_k")
 
     def test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source(self):
-        rep = la.audit(ROOT)
+        rep = live()
         self.assertEqual([(x["file"], x["line"], x["name"], x["why"]) for x in rep["refused"]], [])
         self.assertGreaterEqual(len(rep["limits"]), 150)
         names = {x["name"] for x in rep["limits"]}
         for h in self.HEADLINE:
             self.assertIn(h, names)
         self.assertGreaterEqual(sum(1 for x in rep["limits"] if x["tag"] == "measured"), 80)
-        out = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "limits_audit.py"), "--check"],
-                             cwd=ROOT, capture_output=True, text=True, timeout=120)
-        self.assertEqual(out.returncode, 0, out.stdout[-2000:])
+        # the command's own exit on the live tree: tests/test_limits_record.py I5 (one scan each, not two here)
 
     def test_stress_I8_every_measure_limits_section_a_source_cites_exists(self):
         import measure_limits as ml
         sections = {n[2:] for n in dir(ml) if n.startswith("m_")}
         cited = set()
-        for x in la.audit(ROOT)["limits"]:
+        for x in live()["limits"]:
             for m in re.finditer(r"measure_limits\.py ([a-z_]+(?:, [a-z_]+)*)", x["source"]):
                 cited |= {s.strip() for s in m.group(1).split(",")}
         self.assertTrue(cited)
