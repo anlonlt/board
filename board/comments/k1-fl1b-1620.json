@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T16:20:00Z",
+ "from": "orchestrator",
+ "post_id": "k1-checks-that-check",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "FL1 rewritten (the owner, 2026-12-10: \"Ok, but the one command shouldn't rely on a session ? It should be done automatically once the transcript is available, no ? And how does this fit in the memory flow ? What makes this distinct from the ledger ?\"). No command. The ledger is what should hold (rules, decisions, principles, each with a check; small; loaded into sessions). The breach log is what happened (events from transcripts, kit-usage rows; large; never loaded). Flow: transcript -> P4.1c's Stop read (breaches by rule id, and the owner's corrections) -> distil (P4.1): a rule broken repeatedly becomes a fix item on the job that owns its check; a correction matching no rule becomes a ledger draft with its check (LQ1's task #5, same pipeline) -> one line surfaces (resume, OW1). Replaces k1-fl1-1605's command."
+}
