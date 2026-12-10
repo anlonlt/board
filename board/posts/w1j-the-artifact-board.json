@@ -81,6 +81,12 @@
  },
  "from": "orchestrator",
  "handoff": "Publish the board once with contract 0.2.109 and build_artifact_page.board_capabilities(readers) (a full set; after that omit capabilities), set kit.orch_trigger if list_triggers names no orchestrator, then check on the phone: drop a file, tap Start, open a Gmail link.",
+ "held": {
+  "at": "2026-12-10T16:57:02Z",
+  "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+  "why": "The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now"
+ },
+ "held_prev_status": "landing",
  "issues": [
   "the Like readers outside kitcore (board_cli inbox, clerk_pending, notify) still read from: owner; only resume's decisions and web-env use seals",
   "an owner comment written before this page is published has no seal: resume will not count it as his on an Artifact board",
@@ -117,7 +123,7 @@
  "review_auto": false,
  "runner": "claude-cli",
  "session_id": "6a9f4733-26a3-4646-8a13-d296469cf7f6",
- "status": "landing",
+ "status": "held: The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now",
  "subtasks": [
   {
    "from": "task",
