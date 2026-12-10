@@ -3014,8 +3014,11 @@ stays the stage gate, `done` and the owner's rules.
     is built, but `_take_funnel` swallows every error (`board_server.py:4307`), against R8. It says each failure with
     its cause, and each break is a redo row (the kit's own fault), so its repeats are counted.
   - **O4 Installable by anyone** ("it shouldn't keep what we're internally testing with harmonize", 2026-11-24):
-    `kitcore/doctor.py:459-497` still runs Harmonize's story checker; 29 shipped files name Harmonize (most only in an
-    origin comment). The shipped code holds no project's own logic; a test lists what names a consumer project.
+    the census read `kitcore/doctor.py:459-497` as "still runs Harmonize's story checker". Checked 2026-12-10: it runs the
+    project's OWN checker (`kit.memory_check` in its config, else a `story`/`memory` skill's `scripts/check.py` when one
+    exists), generic adaptation (goal 7: adapted to how they already work) shaped on Harmonize's layout, and nothing in
+    a project with no such file. Not a bug. Left: say it as a project's in its docstrings, document `kit.memory_check`
+    as the way, and keep project names to origin comments (29 files, harmless).
   - **O5 Parity across platforms** ("i can't have something that works somewhere with no equivalent somewhere else",
     2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of
     the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform
