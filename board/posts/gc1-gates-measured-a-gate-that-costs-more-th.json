@@ -1,4 +1,34 @@
 {
+ "artifacts": [
+  ".board/carte-notes.md",
+  "install.py",
+  "kit/hooks/guard_rules.py",
+  "kit/hooks/task_sync.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/blueprint.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/common.py",
+  "kit/kitcore/find.py",
+  "kit/kitcore/find_index.py",
+  "kit/kitcore/form.py",
+  "kit/kitcore/gate_cost.py",
+  "kit/kitcore/goal_audit.py",
+  "kit/kitcore/guide.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/land_claims.py",
+  "kit/kitcore/landing.py",
+  "kit/kitcore/memory.py",
+  "kit/kitcore/queue_order.py",
+  "kit/kitcore/redo.py",
+  "kit/kitcore/resume.py",
+  "kit/kitcore/resume_cmd.py",
+  "tests/test_done_checks.py",
+  "tests/test_gc1_gates_claims.py",
+  "tests/test_l1_land_only.py",
+  "tests/test_lq1_lands_queue.py",
+  "tests/test_p33c_carte_notes.py"
+ ],
  "audit": {
   "at": "2026-12-10T17:47:02Z",
   "changes": [
@@ -73,8 +103,19 @@
    "tests/test_lq1_lands_queue.py, tests/test_mb_merge_blockers.py, tests/test_p33c_carte_notes.py, tests/test_boundaries.py (run, not changed)"
   ]
  },
- "body": "Save point: 9 of 10 pieces done (the 10th planned); rerunning the runner's selection after merging main, then done",
+ "bars": [
+  "15 lands and 13 refusals in this computer's records (0.87 refusals a land); suites red on the merged tree caught 3 of 5 (keep); \"trunk moved\" cost 114 min over 2 refusals and caught 0 (replaced by the uncapped re-merge); \"suites did not run\" with a clean SUMMARY cost 17 min and caught 0 (deleted) (test_I8)",
+  "2 of 2 lands of different branches started together landed, each claim pushed first and gone at the end; a second land of the same branch named the holder (test_I1)",
+  "a trunk that moved 3 times: landed on the 4th pass, 4 gate runs (test_stress_I2); a refused push with the trunk still: 1 pass, said once (test_stress_I2)",
+  "find, caught up on this clone (123 unmerged branches, 12,207 board versions, transcripts): 0.6 s a query (was 21 s by full scan); the first build 279 s, once per clone; a new commit and comment found by the next find, which read 2 commits and 1 blob (test_I5)",
+  "the board history index: 30 s and 18 MB with only the lines each version added, against 885 s and 1.1 GB for every line of every version (trigram)",
+  "carte: 130 module lines (scripts/, install.py, kit/*.py now read), `carte landing` 13 lines with its trap under its module (test_I3, [goal] on this repo)",
+  "D17: a guarded command quoting words the owner typed goes through, 1 of 1, recorded; 0 of 4 pass with relayed, tool, agent or 3-word text (test_I11)"
+ ],
+ "body": "Lands now claim their branch first and run side by side; when the trunk moves under one it merges again, as often as needed, running only the tests both changes touch. Each gate's cost against what it caught is one command away: one gate that only cost time is gone, and any session can claim a bug fix so no two fix the same one.\n\n### What changed\n- **Land claims** (`kitcore/land_claims.py`): a land pushes `refs/kit/land/<branch>` before its gate, holding its files, suites and projected end (from the suites' measured times). A second land of the same branch names the holder and stops (exit 0: the first lands it). A claim past its projected end by an hour is taken over with a lease. Released when the land ends.\n- **Re-merge**: no pass cap; each pass after the first runs only the suites both the branch's changes and the trunk's new commits reach (none when they share none). A refused push with the trunk where it was is said once, never retried.\n- **Records**: every land writes one line (git common dir, `kit-lands.jsonl`): when, outcome, seconds, passes, and the done time from its proof.\n- **`kit.py gates`**: refusals per gate from the lands log and this computer's transcripts; a refusal is a catch when the branch changed before it landed, a cost when it landed unchanged.\n- **Deleted gate**: a runner exit with a clean SUMMARY no longer refuses a land (BG2: 17 min held, landed unchanged).\n- **`kit.py fix-claim <key>`**: `refs/kit/fix/<key>`, the first push wins; held, it names the holder and the session goes on; `--list` (with F1's flaky claims) and `--release`.\n- **Priority**: a bug fix to what every job runs through (gates, carte, find) ranks by all open steps, not its after-links.\n- **find**: SQLite FTS5 trigram index in the main checkout's `.kit/run/find.sqlite`, each distinct line once; each query reads only new tips, new commits, new board history and changed files.\n- **land --branch** drops its branch after landing (kit.keep_branches keeps it).\n- **V1a**: every role's stages (the plan's table) in its brief or resume; stage tasks set `stage` on the post via `kit.py stage`; the form's `- item:` lines are the plan, checked by done.\n- **C1 (built part)**: carte reads scripts/, install.py, kit/*.py; traps under their module; `kit.py carte <words>`; the audit file lists each hit module's carte line and traps; the notes' commands and files tested.\n- **Found and fixed**: `kit.py sub` made a second piece from a shortened title (this post's 7 and 8).\n\n### Cloud sessions started by my test run\nMy runner selection at 15:04 ran tests/test_cl32_roles.py and tests/test_ln1_launch_two_calls.py before `Land worktree-nocloud-in-tests` (3838239eb): those suites started real cloud sessions then, so some of the 8 waiting sessions the owner saw were likely mine. I stopped the run when the orchestrator said so, merged the fix, and ran the selection again after it.\n\n### Gates measured (2026-12-10, this computer)\n| gate | refused | caught | cost only | held | verdict |\n|---|---|---|---|---|---|\n| suites red on the merged tree | 5 | 3 | 1 | 68 min | keep |\n| trunk moved | 2 | 0 | 2 | 114 min | replaced by the uncapped re-merge |\n| suites did not run (clean SUMMARY) | 1 | 0 | 1 | 17 min | deleted |\n| git conflict | 3 | - | - | - | git's, not a gate |",
  "branch": "gc1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_gc1_gates_claims tests.test_lq1_lands_queue tests.test_p33c_carte_notes tests.test_p41b_find_chats -v",
  "checkpoint": {
   "at": "2026-12-10T21:13:51Z",
   "branch": "gc1",
@@ -90,6 +131,7 @@
   "bytes": 2930
  },
  "from": "orchestrator",
+ "handoff": "The orchestrator: `kit.py gates` before deciding on a gate; `kit.py fix-claim --list` lists the open bug-fix claims for the next fix job. The planned piece (C1's situations per role and its carte_ab.py measure) needs cleanup/P5.1c-carte-blind landed first. The first `kit.py find` in a clone builds the index (minutes, once); later ones read only what is new.",
  "heartbeat": "2026-12-10T21:13:51Z",
  "held": {
   "at": "2026-12-10T17:19:17Z",
@@ -99,7 +141,183 @@
  "held_prev_status": "planned",
  "inherited_at": "2026-12-10T20:41:44Z",
  "inherited_from": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "intent": {
+  "at": "2026-12-10T21:24:16Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two lands of different branches run side by side, each pushes refs/kit/land/<branch> first with its files, suites and projected end, and each sees the other's claim; a second land of the SAME branch is refused naming the holder; the claim goes when the land ends, landed or not"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the trunk moves under a land: it merges again and runs only the suites both its own changes and the trunk's new commits reach (none when they share none), with no cap on passes"
+   },
+   {
+    "goal": true,
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real carte and notes, `kit.py carte <words>` prints only the matching module lines, each trap is printed under its module, and the carte reads scripts/, install.py and kit/*.py too; an audit hit carries its module's carte line (the decision point)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a kit fix to gates, carte or find ranks before a step with more after-links, because every open job runs through it"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py find` answers from a SQLite FTS index that catches up at each query (only blobs and commits it has not seen are read); a word added on a branch after the first query is found by the next one"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`land --branch` deletes the remote branch after it lands (kit.keep_branches keeps it), as a step's land already does"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every role's brief or resume names its stages as tasks (a part's Brief, Survey, Build, Check, Land); a stage task sets the post's stage and is never a piece (Claude Code metadata and agy update_steps); the form's `- item:` lines are the plan and done refuses an Item not ticked or naming a case the intent lacks; a shortened task title is its piece, never a second one"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py gates` reads every land and done record (transcripts and the lands log land now writes) and says, per gate, its refusals, how many caught a real fault (the branch changed before it landed) and the minutes it held; one with no catch is named for deletion"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session that finds a bug runs `kit.py fix-claim <key>`: the first push of refs/kit/fix/<key> wins, a second is refused naming the holder, exit 0 so the session goes on; the orchestrator's list shows open claims"
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a command the guard refuses goes through when it ends `# owner said: <his words>` and he typed those words in this session (D17; first case: deleting the branches already in main), recorded in .kit/run/owner-asked.jsonl; words relayed by another session, printed by a tool or written by an agent never pass"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": "a claim cannot tell a slow live land from a dead one before its projected end",
+    "outside": true,
+    "text": "a land killed mid-way (power off) leaves its claim: a later land of that branch takes it over only after its projected end has passed, never before; lands on two clones that cannot reach origin claim nothing (said, never a block)"
+   }
+  ],
+  "found": [
+   "18 lands and 13 real refusals on 2026-12-10 in this machine's transcripts (fixture names and code greps left out): suites red on the merged tree 3 times, each a real fault (the branch changed within 2 to 45 min, then landed): a gate that catches; \"trunk moved\" 2 (BG2), already gone since D13's re-merge; \"suites did not run (exit 1)\" 1 (BG2, a gate bug: a missing board_copy read as a refusal); conflicts 2 (git, not a gate)",
+   "a post's done_at is overwritten by the land's stamp (cli_main sets done_at to landed_at when absent; done never writes it): time from done to landed cannot be read from posts; done's proof.at is the only done time, so land writes it into its record",
+   "LAND_PASSES=4 caps re-merges (D13 commit), which piece 2 removes; the second pass ran every suite the new trunk commits reach, not only those both changes reach",
+   "land --branch never deleted its branch (_record_land only for steps); 129 unmerged remote branches make find slow (89 s with one call each, 1 grep now)",
+   "the carte scans only kit/kitcore, kit/board, kit/hooks (blueprint.KIT_DIRS): scripts/run_all_tests.py, install.py, kit/*.py are unread; traps are one global list in .board/carte-notes.md",
+   "queue_rank orders damage, then -len(waiters) (after-links), then bug: a kit fix with no after-links waits behind features with links",
+   "the first find index build on this clone (122 unmerged branches, 2,890 unique blobs, 131 MB, 12,207 board history blobs, 214 MB of transcripts) is the costly one; every later find reads only what is new",
+   "my own task subjects, shorter than the post's piece titles, made pieces 7 and 8 twice: `sub` matched titles only exactly (a kit bug, fixed here)"
+  ],
+  "goal": "\"Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically\"; his words: \"measure what the gates cost against what they catch ... a gate that costs more than it catches goes (delete before you add)\"; \"imagine parallel sessions started, and each session ends up spending time fixing the same flaky test\"; \"find is supposed to be like a web search\"; train goal: \"The trunk moves only through `land`, and a test says where it was not checked\"",
+  "items": [
+   {
+    "cases": [
+     "I1"
+    ],
+    "test": "test_I1_two_lands_claim_and_a_second_of_one_branch_is_refused",
+    "title": "Land claims (the owner, 2026-12-10): a land pushes refs/kit/land/<branch> first"
+   },
+   {
+    "cases": [
+     "I2"
+    ],
+    "test": "test_I2_a_re_merge_runs_only_the_suites_both_changes_reach",
+    "title": "Re-merge runs only the suites both changes reach"
+   },
+   {
+    "cases": [
+     "I3"
+    ],
+    "test": "test_I3_carte_words_print_only_their_modules_with_traps_and_every_kit_file_is_read",
+    "title": "C1 from S1j: the carte at the moment of decision"
+   },
+   {
+    "cases": [
+     "I4"
+    ],
+    "test": "test_I4_a_kit_fix_every_job_runs_through_goes_before_a_step_with_after_links",
+    "title": "Priority ranks a kit fix by how many jobs it slows"
+   },
+   {
+    "cases": [
+     "I5"
+    ],
+    "test": "test_I5_a_new_commit_and_comment_are_found_by_the_next_find_reading_only_them",
+    "title": "find answers from an index that catches itself up"
+   },
+   {
+    "cases": [
+     "I6"
+    ],
+    "test": "test_I6_land_branch_deletes_its_branch",
+    "title": "land --branch deletes its branch after landing"
+   },
+   {
+    "cases": [
+     "I7"
+    ],
+    "test": "test_I7_every_role_has_its_stages_and_the_plan_items_must_be_ticked",
+    "title": "V1a in full, as docs/CLEANUP-PLAN.md #### V1a says"
+   },
+   {
+    "cases": [
+     "I11"
+    ],
+    "test": "test_I11_a_guarded_command_he_asked_for_in_so_many_words_goes_through_and_is_recorded",
+    "title": "D17 (the owner, 2026-12-10: a kit shouldn't block something I ask explicitly)"
+   },
+   {
+    "cases": [
+     "I8",
+     "I9"
+    ],
+    "test": "test_I8_gates_count_catches_and_costs_and_name_one_for_deletion",
+    "title": "Gates measured (kit.py gates) and any bug fix claimed (kit.py fix-claim)"
+   }
+  ],
+  "real": "this repo's origin (anlonlt/board): claims pushed to it in a scratch clone ref namespace and deleted; find's index built over this clone's 129+ branches, timed",
+  "rules": [
+   "AGENTS.md: D7 no full test suite; R22 before a commit only the runner's own selection",
+   "AGENTS.md: R24 code lives in kit/kitcore; scripts/kit.py thin; after a change under kit/ `install.py . --update`",
+   "AGENTS.md: R28 delete before you add: claims replace nothing: the land lock was already deleted (D13); fix claims reuse F1's mechanism",
+   "AGENTS.md: R25 B1: no git subprocess outside kitcore/common.py and the allowlist",
+   "AGENTS.md: D11 no test rests on fixed text",
+   "ledger D17: the kit never blocks what the owner explicitly asks (built here as the guard's `# owner said:` pass)"
+  ],
+  "updated_at": "2026-12-10T21:24:16Z"
+ },
  "launched_at": "2026-12-10T17:39:05Z",
+ "not_checked": [
+  "C1's situations per role and its measure by carte_ab.py (a paid model run; the script is only on cleanup/P5.1c-carte-blind): a planned piece",
+  "done's own \"trunk moved since you started\" check (3 refusals over 2 steps in the records) duplicates land's merge and merged check, but a done refusal's catch cannot be told from the records: measured, not deleted",
+  "the land claims on agy and a web session: the claim is plain git (no model), not run there",
+  "the transcripts on this computer hold few lands: the measure is 15 lands and 13 refusals"
+ ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -168,7 +386,8 @@
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T21:13:51Z",
+ "updated_at": "2026-12-10T21:24:16Z",
+ "verdict": "Gates are measured from real land records (the clean-exit refusal caught nothing and is deleted), lands claim first and re-merge without a cap, fixes are claimed atomically, and find answers from an index.",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
 }
