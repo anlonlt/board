@@ -1,1 +1,1 @@
-{"commit": "a9823e476b164363de7e8c638b529c343e6a1d55", "failed": ["tests/test_cl28_brief.py"], "passed": {}}
+{"commit": "a9823e476b164363de7e8c638b529c343e6a1d55", "failed": ["tests/test_cl28_brief.py", "tests/test_cb1_claim_batch.py"], "passed": {}}
