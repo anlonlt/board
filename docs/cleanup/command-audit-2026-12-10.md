@@ -94,6 +94,12 @@ anywhere real. `end_session.py` and `handover.py` were not run (forbidden / star
 |---|---|---|---|---|
 | `AGENTS.md`, `docs/DESIGN-PRINCIPLES.md`, `docs/CLEANUP-PLAN.md` § 0.1, `docs/KIT-SCRIPTS.md` "Rules held in code", `kit/templates/*.md` | one place for a rule: the ledger | D7 (no full suite) is written in `AGENTS.md:7-8`, `CLEANUP-PLAN.md` § 0.1 rule 4, `KIT-SCRIPTS.md:63` and the ledger; R20 (search before absence) in `KIT-SCRIPTS.md`, `CLEANUP-PLAN.md` and the ledger; R6 (push without asking) in `templates/orchestrator.md`, `templates/consultant.md`, `CLEANUP-PLAN.md` and the ledger. Rules with no ledger entry at all: the 13 design principles (`grep -ciE "mobile first\|emoji\|gesture" .board/memory/ledger.md` -> 0), § 0.1 rule 3 (delete before you add), the B1-B5 lints in `AGENTS.md` 4 | fold: each rule one ledger entry (its check in `enforced_by`); the other files keep one line pointing to its id (`lessons --role` serves them by role) | two copies drift (this audit's kinds 1 and 2 are a check and its rule saying different things); each session reads the same rule 3 to 5 times |
 
+**Folded (2026-12-10, the owner: "so the audit session can fold it in, no ?", relayed by the orchestrator):** the rules of
+`AGENTS.md`, `docs/DESIGN-PRINCIPLES.md` and `CLEANUP-PLAN.md` § 0.1 are ledger entries P1-P13 (principles) and R22-R33
+(rules), each with its check on main; those files now point to the ids. § 0.1 rule 7's first sentence named two deleted
+hooks (`kit_intent_gate`, `kit_wip`) and was dropped. Left for CA8: `KIT-SCRIPTS.md` and the templates; the entries whose
+check is only a `code:` anchor (P2, P4, P6, P7, P11, P12, P13, R26, R27, R32) stop nothing yet.
+
 ## Commands that passed (ran, refusal paths included, nothing against the rules seen)
 
 - `kit.py trains new`, `trains list`
