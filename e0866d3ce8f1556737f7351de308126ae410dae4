@@ -1,1 +1,1 @@
-{"commit": "e0866d3ce8f1556737f7351de308126ae410dae4", "failed": [], "passed": {"tests/test_kit_copies_current.py": 0}}
+{"commit": "e0866d3ce8f1556737f7351de308126ae410dae4", "failed": [], "passed": {"tests/test_done_checks.py": 0, "tests/test_kit_copies_current.py": 0, "tests/test_lq1_lands_queue.py": 0, "tests/test_p31d_check_can_fail.py": 0}}
