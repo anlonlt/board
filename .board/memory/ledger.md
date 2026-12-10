@@ -496,14 +496,16 @@ theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
 
-## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
+## D8 (decision, active): A guard rewrites a bad command into a working one (e.g. pgrep -f self-match in a wait loop becomes a [b]racketed pattern); it never refuses and costs a turn
 scope: project
 enforced_by: test:tests/test_lq1_lands_queue.py
 theme: prebake
-quote: Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done
-source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
+quote: Remember, guards don't refuse and wait a turn, they prebaked commands
+source: owner in orchestrator chat 2026-12-10
 because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
 created_at: 2026-12-10T12:15:26Z
+rewritten_at: 2026-12-10T23:10:04Z
+said: 2
 
 ## D9 (decision, active): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
 scope: project
