@@ -180,6 +180,11 @@
   "V7b"
  ],
  "planned_by": "orchestrator",
+ "real_project": {
+  "command": "python3 -I install.py <copy> --update; cd <copy>; python3 -I .kit/kit.py limits record --platform agy; python3 -I .kit/kit.py limits show",
+  "output": "install: updated; it refused to fold 4 of Harmonize's own hooks (CL61, as before this change: session-start.sh, pre-compact.sh, stop.sh, say_it_once.py). limits record: agy: Gemini Models weekly 100% · Claude and GPT models weekly 0% · Claude and GPT models 5h 0%. limits show: - agy (agy usage, seen 2026-12-10T15:56:05Z): the same line.",
+  "project": "anlonlt/harmonize (a scratch copy in /tmp, sparse turned off, push URL disabled; never pushed)"
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
  "runner": "claude-cli",
@@ -225,7 +230,7 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. O1: Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason)\n2. V7a: Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n3. V7b: Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n4. V7c: Account limits: one chip per account in the header bar, with its platform mark\n\n> **O1** (author Claude Code, verifier Antigravity, todo)\n> - **O1 Limits measured, never guessed** (\"is anything based on arbitrary limits ... ?\", 2026-12-09; \"something I've\n>     been asking to be done quite often\", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`\n>     and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a\n>     new numeric limit in `kit/` needs a `measured:` or `signal:` comment; the ~120 that carry one stay; only R18's narrow\n>     test is left today.\n>\n> **V7a** (author Antigravity (agy, cli, agy_web) + Claude Code (web), verifier the other one, todo)\n> Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n>\n> **V7b** (author Claude Code, verifier Antigravity, todo)\n> Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n>\n> **V7c** (author Antigravity, verifier Claude Code, todo)\n> Account limits: one chip per account in the header bar, with its platform mark\n",
  "title": "Account limits",
  "train": "platforms",
- "updated_at": "2026-12-10T15:51:28Z",
+ "updated_at": "2026-12-10T15:56:27Z",
  "verdict": "Limits are measured again (the MS1 check is back, 0 of 205 limits unsourced), each platform's quota source is probed, and account readings are recorded to the kit-usage branch; automatic repair parts are now one open at a time.",
  "work_branch": "main",
  "working_by": "owner"
