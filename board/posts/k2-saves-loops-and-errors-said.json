@@ -1,4 +1,34 @@
 {
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "README.md",
+  "docs/KIT-SCRIPTS.md",
+  "install.py",
+  "kit/board/board_cli.py",
+  "kit/hooks/guard_rules.py",
+  "kit/hooks/loop_kinds.py",
+  "kit/hooks/observe_rules.py",
+  "kit/kitcore/_map_workflow.py",
+  "kit/kitcore/_save.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/distil.py",
+  "kit/kitcore/doctor.py",
+  "kit/kitcore/guide.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/landing.py",
+  "kit/kitcore/queue_order.py",
+  "kit/kitcore/redo.py",
+  "kit/kitcore/resume.py",
+  "kit/kitcore/resume_cmd.py",
+  "scripts/archive/loop_replay.py",
+  "scripts/plan_to_board.py",
+  "scripts/usage.py",
+  "tests/test_install_present_runtimes.py",
+  "tests/test_k2_saves_loops_errors.py",
+  "tests/test_observe.py",
+  "tests/test_ts1_no_full_suite.py",
+  "tests/test_unified_hooks.py"
+ ],
  "audit": {
   "at": "2026-12-10T10:04:00Z",
   "changes": [
@@ -47,8 +77,17 @@
    "tests/test_landing.py"
   ]
  },
- "body": "Reading the six items' sources and the code they name (survey before code)",
+ "bars": [
+  "0 index.lock errors in 50 mid-turn saves while the agent commits in a loop (P2.3's recorded race, measured again)",
+  "79 of 79 recorded real loops caught by the restored kinds, 1 false notice in 24 normal sessions (same as LG1 measured)",
+  "17 of the 60 largest Claude Code transcripts on this computer have one command shape run 3+ times by hand (the N5 detector, logged only)",
+  "0 string literals in shipped kit code naming another project's path or variable (2 found and fixed)",
+  "7 of 7 CA4 texts fixed, each with its test"
+ ],
+ "body": "A session cut off mid-turn now loses at most 5 minutes of work again, saved in a way that cannot collide with the agent's own commits. The loop warnings you asked to keep (\"We need all the misses\") are back as one-line notices that never block anything. Work redone by hand a third time is now logged against the session. Seven misleading messages now tell the truth and exit with the right code.\n\n### What changed, item by item\n- **P2.3b**: every 5 minutes during a turn, observe.py starts `landing.py save --mid-turn` detached: a snapshot built in its own index onto refs/wip/<branch>, pushed to wip/<branch>; never a part's checkpoint commit (that one, on the branch, stays at Stop).\n- **P2.4b**: LG1's same refusal, refused again, cycle and trunk chase are back in observe.py, one notice per loop until the session edits something; the part lockout stays removed (his choice of 2026-12-08).\n- **N5**: usage.py's Stop read normalizes each shell command to its shape; a shape run 3 times in a session, or 3 times over 2 sessions, with no script written in between, is a breach row of R34 (logged, never printed). Both briefs carry the reflex line; distil's usage line reads every command.\n- **O3**: dropped from K2 (the owner, 2026-12-10, comment k2-o3-1140: a web session does it). What I had built is on branch `k2-o3-for-web` (commit 233b68a48): a lint `discarded_output` in tests/test_boundaries.py (2 hits in the repo, both fixed there: scripts/run_all_tests.py MainCheck._once sent the main rerun to DEVNULL, now kept and printed with the detected platform; install.py dropped tailscale's error), and its tests (OutputKept in tests/test_k2_saves_loops_errors.py). Not on k2.\n- **O4**: the doctor's checker is said as the project's own; README documents `kit.memory_check`; the map's Spotify fallback path and the guard's HARMONIZE_ROLE are gone from code.\n- **CA4**: deletion footer only on deletions; hold names its 8-character rule; land on a planned step says planned; post/guide/portfolio/redo exit 1 on not-found; bad JSON in one line; no cut URL; \"no heartbeat yet\"; the index names real paths.\n\n### Real data\n- LG1's corpus replayed: `scripts/archive/loop_replay.py --bars`: 79 loops, 79 caught, 1 of 24 normal sessions fired.\n- N5 on this computer's transcripts: 17 of 60 flagged (sessions launched by hand, the red-on-main rerun by hand, the same curl and JSON read).\n- Harmonize (a /tmp copy): see real_project on this post.\n\n### Findings that changed the task\n- HEADLINE's test was deleted in P4.2, so the trunk-chase limits have no HEADLINE to return to.\n- The first N5 shapes flagged half the sessions; pipeline filters, routine git, and heredocs that write a file are now not counted (measured 30 to 17 of 60).",
  "branch": "k2",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py --keep-going k2_saves_loops_errors observe save_on_stop p41c",
  "checkpoint": {
   "at": "2026-12-10T10:22:41Z",
   "branch": "k2",
@@ -63,7 +102,89 @@
   "bytes": 2670
  },
  "from": "orchestrator",
+ "handoff": "- The mid-turn save rides observe.py's PostToolUse (no new hook): `kit.wip_minutes` (default 5) sets the bound; KIT_WIP=0 turns it off.\n- LG1's detector is kit/hooks/loop_kinds.py; scripts/archive/loop_replay.py --bars measures it again on tests/data/lg1_*.\n- R34 is in the ledger with its check (tests/test_k2_saves_loops_errors.py::HandRepeats); usage rows now carry `hand_shapes`.\n- O3 for the web session: branch k2-o3-for-web (233b68a48), not merged into k2.\n- Guard: `<PROJECT>_ROLE` replaces HARMONIZE_ROLE (the same name for Harmonize, from its config's project).",
  "heartbeat": "2026-12-10T10:22:41Z",
+ "intent": {
+  "at": "2026-12-10T11:54:11Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a session cut mid-turn (no Stop ever runs) after more than wip_minutes of edits has its uncommitted work on origin's wip/<branch>, saved by the PostToolUse save"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a cycle with no edit (push refused, pull, push refused, three times round) and a kit command refused three times in a row with nothing done between each get one notice line, and no tool is refused"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same `curl ... api.github.com/.../pulls` shape run 3 times in one session is one N5 breach row in the usage row, never printed into the session; a script written after the second run closes it"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "O3 dropped from K2 (the owner, 2026-12-10: a web session does it, comment k2-o3-1140); its code and tests are on branch k2-o3-for-web",
+    "outside": false,
+    "text": "a subprocess whose output is thrown away while its exit code makes a red or a refusal fails the lint; land's refusal on a red-on-main suite shows main's last lines and the detected platform"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo: LG1's recorded loops replayed against the restored kinds; the N5 detector read on this machine's real transcripts"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "CA4: `kit.py post nope`, `guide nope`, `portfolio` with no args and `redo refused --post nope` exit 1; a push refusal that is not a deletion has no deletion footer; `land` on a planned step says planned; bad --data JSON is one line, no traceback"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O4: doctor in a project with no checker runs nothing and says how to name one (`kit.memory_check`)"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": "the notices are per session; the redo log counts across sessions",
+    "outside": true,
+    "text": "a loop that spans sessions (a part relaunched that redoes the same failing loop)"
+   }
+  ],
+  "found": [
+   "P2.3b: the off-branch save already uses its own index and refs/wip; only a part's checkpoint (a commit on its branch with the working index) can race. The mid-turn save is the own-index snapshot only, never the checkpoint; Stop keeps the checkpoint.",
+   "P2.4b: tests/test_ms1_measured_limits.py (HEADLINE) was deleted in P4.2 (736205b32) with limits_audit: the \"TRUNK_MERGES back into HEADLINE\" half has no test to go back into; the limits get their measurement comment instead (MS1's rule) and the replay measures them.",
+   "P2.4b: the recorded loops are still in tests/data/lg1_calls.json.gz (43 loops' sessions, 24 normal, already classed): the replay runs on them without transcripts.",
+   "O3: the funnel half (_take_funnel) was fixed on 12-10 (c73861abe): it says each failure and counts it in funnel.log. Left: the lint, and the runner's main rerun, which sends its output to DEVNULL (run_all_tests.py MainCheck._once): land's refusal cannot show it.",
+   "N5: the detector's 2-session half needs the shape of earlier sessions: the usage row keeps this session's shapes, the next Stop reads the earlier local rows."
+  ],
+  "goal": "\"The kit's checks test what they claim, and its saves never lose work\"; his words: \"impossible to do 25 minutes and not save anything\", \"We need all the misses\", \"another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful\", \"discarding output is a common theme\", \"it shouldn't keep what we're internally testing with harmonize\".",
+  "real": "the recorded loops in tests/data/lg1_calls.json.gz, this machine's Claude Code transcripts for N5",
+  "rules": [
+   "AGENTS.md: D7/R22: never a full run; before a commit only the runner's own selection (`run_all_tests.py --keep-going <words>`)",
+   "AGENTS.md: R24: code in kit/kitcore and kit/hooks; hooks wired only through hook.py's TABLE; `install.py . --update` keeps .kit/ equal to kit/",
+   "AGENTS.md: R25: boundary lints B1-B5 (no git subprocess in new kitcore code: kitcore.common.git)",
+   "AGENTS.md: R28: delete before you add: no new hook (the mid-turn save rides observe.py's PostToolUse; the loop kinds go in observe, not a new hook); the count of hooks never goes up",
+   "AGENTS.md: R8: never hide an error; R21: a breach is logged from the transcript, never printed, never a stop",
+   "AGENTS.md: R33: `kit.py ledger check` before deleting or rewriting a test or code anchor",
+   "AGENTS.md: R32: plain short docstrings, no new prose rules in tests"
+  ],
+  "updated_at": "2026-12-10T11:54:11Z"
+ },
  "kept_on_train": "the plan's own track",
  "launched_at": "2026-12-10T09:57:40Z",
  "not_after": {
@@ -73,6 +194,13 @@
   ],
   "why": "a row of the cleanup plan: its order is the plan's table"
  },
+ "not_checked": [
+  "agy: the mid-turn save and the loop notices run on agy's PostToolUse in the hook table, but no agy session ran them (Antigravity verifies)",
+  "N5 reads only Claude Code transcripts (`_tool_calls`); agy's transcript.jsonl is not read yet (Antigravity's note on N5)",
+  "The full real-project install on Harmonize: install.py --update refused the local copy (a sparse, blob-less checkout); the hooks were run there by hand instead",
+  "O3: dropped (a web session does it); my draft is on branch k2-o3-for-web",
+  "HEADLINE in tests/test_ms1_measured_limits.py: that test was deleted in P4.2; TRUNK_MERGES/TRUNK_MINUTES carry their measurement comments instead"
+ ],
  "orchestrator": "b3be2d5e-e936-4d86-abbb-12d220b3f7dd",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -146,7 +274,8 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. P2.3b: The work-in-progress bound back, with a save that cannot race (own index, `refs/wip/`)\n2. P2.4b: LG1's loop kinds back, as notices\n3. N5: Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop\n4. O3: No output discarded on a failure path, as one check, not a patch per place (the owner, 2026-12-10: \"discarding output is a common theme\"; CL46, R8, the funnel; on 12-10 `land`'s rerun on main threw away the failing suite's text and the profile it detected, and five hand runs found it): a lint fails any subprocess call whose result leads to a refusal, a FAIL or a red, and whose captured stdout/stderr is not in what is printed; `land`'s refusal shows the main rerun's last lines and the detected platform\n5. O4: Installable by anyone: no Harmonize code in what the kit ships\n6. CA4: Text that is true and exits right: the deletion footer only on deletions; `hold` says the rule its `--why` failed; `land` on a planned step says planned; rc=1 on every not-found; bad JSON said in one line; no cut URL, no `None`; the index names real paths (`docs/cleanup/command-audit-2026-12-10.md` § 4)\n\n> **P2.3b** (author Claude Code, verifier Antigravity, todo)\n> #### P2.3b The work-in-progress bound, without the race (audit 2 round 2, R4)\n> - Source: `docs/cleanup/audit2-round2-code.md` / `audit2-round2-records.md` (owner, 2026-12-08). P2.3 moved the WIP save from every `wip_minutes` (5) to Stop only, to avoid racing the agent's own commits\n>   (`index.lock`, measured). The bound went with it: a session cut mid-turn loses the whole turn. Restore the 5-minute\n>   bound with a save that cannot race: its own index (`GIT_INDEX_FILE`) and a ref under `refs/wip/`, never the\n>   working branch's index; measured on the race that P2.3 recorded.\n>\n> **P2.4b** (author Claude Code, verifier Antigravity, todo)\n> #### P2.4b LG1's loop kinds back, as notices (audit 2, #9)\n> - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: \"We need all the misses\"). LG1 caught 43 of 43 real loops with several kinds; P2.4 kept only the exact repeat. Restore the other kinds\n>   (cycles, a refused call retried, a trunk chase) inside `observe.py` as one-line notices, measured again on the\n>   recorded loops; the part lockout stays removed: the owner chose notices only (2026-12-08), recorded as P2.4's reason.\n>   The trunk chase's two limits, `TRUNK_MERGES` and `TRUNK_MINUTES` (sourced by `scripts/measure_limits.py`), go back\n>   into `tests/test_ms1_measured_limits.py`'s `HEADLINE`, taken out on 2026-12-08 while they are absent.\n>\n> **N5** (author Claude Code, verifier Antigravity, todo)\n> - **N5 Work an agent does by hand again becomes a script** (owner, 2026-11-26 17:52, Claude Code chat: \"another\n>   thing that would help with context would be for AI to have the reflex to automatically script anything that it might\n>   deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that\n>   token efficiency planning unless I explicitly asked\"; asked again 2026-12-09, \"Yes\").\n>   - **What happened to it:** the session that heard it proposed a detector (`kit.py repeats`) and a part's rule. Only a\n>     report was built (M6: `usage.py repeated_sequences`; P4.1b: one line in the orchestrator's brief, kit commands only,\n>     3+ sessions); the rule never was, and no ledger held it (this project's ledger began 2026-11-27 02:44 UTC). On\n>     2026-12-09 one session built and sent a pull request by hand 7 times, synced `.kit/` by hand about 6 times and\n>     redid the runner's own \"red on main too?\" rerun by hand 4 times: nothing flagged it.\n>   - **The rule** (a ledger `R` entry with his quote, landed with its check, never before: a quoted rule with no check\n>     turns `test_em2_ledger_checks` red): a task an agent expects to do again becomes one script with one entry point\n>     (a kit command when it is the kit's), before its third time; a kit command that exists is used, never redone by hand.\n>   - **The detector**, in `usage.py`'s Stop read (the one R21's breaches use; no new hook): every command of the\n>     session normalized (tool, program, sub-command, flags; ids, paths, hashes, numbers and quoted text removed; a\n>     heredoc by its first statements); a shape run 3 times in one session, or in 2 sessions, that no script or kit\n>     command replaced, is one breach row of N5's rule (R21: logged as the session's own fault, never printed into it,\n>     never a stop), with the shape and its count. `distil.usage_lines` reads all commands, not only the kit's.\n>   - **The reflex:** one line in the part and orchestrator briefs: \"a thing done twice by hand is scripted before the\n>     third (N5)\". The detector makes it measured, not hoped for.\n>   - **Tests:** a transcript fixture with the same `curl ... api.github.com/.../pulls` shape 3 times is one breach;\n>     two different shapes are none; a script written after the second run closes it; a heredoc's shape is its first\n>     statements; the kit-only filter is gone from `usage_lines`.\n>\n> **O3** (author Claude Code, verifier Antigravity on `cli`, todo)\n> - **O3 The funnel's errors said** (\"why does this keep breaking?\", 2026-11-22, 11-26, 11-27): retaking a dead funnel\n>     is built, but `_take_funnel` swallows every error (`board_server.py:4307`), against R8. It says each failure with\n>     its cause, and each break is a redo row (the kit's own fault), so its repeats are counted.\n>\n> **O4** (author Claude Code, verifier Antigravity, todo)\n> - **O4 Installable by anyone** (\"it shouldn't keep what we're internally testing with harmonize\", 2026-11-24):\n>     the census read `kitcore/doctor.py:459-497` as \"still runs Harmonize's story checker\". Checked 2026-12-10: it runs the\n>     project's OWN checker (`kit.memory_check` in its config, else a `story`/`memory` skill's `scripts/check.py` when one\n>     exists), generic adaptation (goal 7: adapted to how they already work) shaped on Harmonize's layout, and nothing in\n>     a project with no such file. Not a bug. Left: say it as a project's in its docstrings, document `kit.memory_check`\n>     as the way, and keep project names to origin comments (29 files, harmless).\n>\n> **CA4** (author Claude Code, verifier a `web` session, todo)\n> Text that is true and exits right: the deletion footer only on deletions; `hold` says the rule its `--why` failed; `land` on a planned step says planned; rc=1 on every not-found; bad JSON said in one line; no cut URL, no `None`; the index names real paths (`docs/cleanup/command-audit-2026-12-10.md` § 4)\n",
  "title": "Saves, loops and errors said",
  "train": "checks",
- "updated_at": "2026-12-10T11:03:12Z",
+ "updated_at": "2026-12-10T11:54:11Z",
+ "verdict": "Five items are built and tested (O3 went to a web session, as you said): the 5-minute save without the race, the loop kinds as notices, the scripting rule with its detector, no other project's code in the kit, and true refusal texts.",
  "work_branch": "main",
  "working_by": "owner"
 }
