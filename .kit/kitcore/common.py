@@ -169,6 +169,20 @@ def zstamp(t):
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def kit_commit(root):
+    """The kit in force in `root` (owner, 2026-12-10: "track kit version in use and in the failure logs"): the
+    manifest's `_kit_commit` sha, as install.py wrote it; else the last commit that changed .kit/kitcore; '' if none."""
+    try:
+        with open(os.path.join(root, ".kit", "manifest.json"), encoding="utf-8") as fh:
+            v = str(json.load(fh).get("_kit_commit") or "").split()
+        if v:
+            return v[0][:12]
+    except (OSError, ValueError):
+        pass
+    r = git("log", "-1", "--format=%h", "--", ".kit/kitcore", ".kit/kit.py", cwd=root)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def now_z():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

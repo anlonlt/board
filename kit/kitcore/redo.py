@@ -248,6 +248,7 @@ def redo_refused(pid, cmd, errors, root=None, now=None, tokens=None):
 
 
 def _redo_write(row, root=None):
+    row.setdefault("kit", _common.kit_commit(root or K("ROOT")))     # which kit the redo happened under
     d = _redo_dir(root)
     os.makedirs(d, exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9._-]", "_", str(row.get("step") or "board"))
