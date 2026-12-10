@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T16:52:59Z",
+ "created_at": "2026-12-10T17:11:25Z",
  "rows": [
   {
    "at": 15,
@@ -373,16 +373,16 @@
    "train": "P-know"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "T",
    "name": "Landing",
    "note": "Next: Land only through `land`; not checked here",
    "post": "ld-land-only-through-land-not-checked-here",
-   "state": "running",
+   "state": "ready",
    "steps": [
+    "Merge blockers and loops: nothing stops a land that should pass",
     "Lands never refuse each other and say their real cause",
-    "Land only through `land`; not checked here",
-    "Merge blockers and loops: nothing stops a land that should pass"
+    "Land only through `land`; not checked here"
    ],
    "train": "P-landing"
   },
@@ -561,5 +561,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T16:52:59Z"
+ "updated_at": "2026-12-10T17:11:25Z"
 }
