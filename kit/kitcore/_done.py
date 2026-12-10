@@ -131,8 +131,13 @@ def suites_green(p, pid, root, timeout=None, out=None):
         for c in cmds:
 # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
 # stopped at SUITE_MAX_S
-            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=out,
+            whole = []
+            rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=whole,
                                 env={"KIT_TESTS_VERBOSE": "1"})
+            if out is not None:
+                out += whole
+            if not rc and c is cmds[0]:
+                L.gate_record(w, base, "".join(whole))   # DG1: land merging to this very tree runs them no second time
             if rc:
                 failed = re.findall(r"(?m)^  FAIL (\S+)$", text) or [text.strip()[-160:]]
                 return ("suites: red on %s's branch (%s): fix them, then %s" % (

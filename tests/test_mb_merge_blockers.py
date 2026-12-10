@@ -326,5 +326,48 @@ class CheckpointStepFiles(Repo):
         self.assertIn(".kit/new_helper.py", files)
 
 
+# ---------------------------------------------------------------- I6: DG1
+GREEN = suite_lines.head("PASS", "tests/test_a.py", " (2 tests, 0.1 s)") + "\nSUMMARY: 1 passed, 0 failed, 0 unchanged since they passed (1 s)\n"
+
+
+class OneGatePerChange(Temp):
+    def setUp(self):
+        super().setUp()
+        self.w = repo_with_origin(self.t)
+        self.base = git(self.w, "rev-parse", "HEAD").stdout.strip()
+        Path(self.w, "b.txt").write_text("b\n")
+        git(self.w, "add", "b.txt")
+        git(self.w, "commit", "-q", "-m", "the step")
+
+    def land_gate(self, base=None):
+        from kitcore import landing
+        mark = os.path.join(self.t, "ran")
+        with mock.patch.object(landing, "kit_cfg", lambda: {"land_suites": "touch %s; echo 'SUMMARY: 1 passed, 0 failed'" % mark}), \
+                mock.patch.object(landing, "new_suites", lambda w, b: []):
+            refused, notes = landing.suites_gate(self.w, base or self.base, {}, "x")
+        return refused, notes, os.path.exists(mark)
+
+    def test_I6_land_after_done_on_the_same_tree_does_not_run_the_suites_again(self):
+        from kitcore import landing
+        self.assertTrue(landing.gate_record(self.w, self.base, GREEN))
+        refused, notes, ran = self.land_gate()
+        self.assertEqual(refused, "")
+        self.assertFalse(ran, "the suites ran a second time on the very tree done checked")
+        self.assertTrue(any("not run again" in n for n in notes), notes)
+
+    def test_stress_I6_another_tree_another_trunk_or_a_red_done_runs_them(self):
+        from kitcore import landing
+        self.assertTrue(landing.gate_record(self.w, self.base, GREEN))
+        self.assertTrue(self.land_gate(base="0" * 40)[2], "a trunk that moved: the suites run")
+        Path(self.w, "c.txt").write_text("c\n")
+        git(self.w, "add", "c.txt")
+        git(self.w, "commit", "-q", "-m", "after done")
+        self.assertTrue(self.land_gate()[2], "a tree done never saw: the suites run")
+        red = suite_lines.head("FAIL", "tests/test_a.py") + "\nSUMMARY: 0 passed, 1 failed\n"
+        self.assertFalse(landing.gate_record(self.w, self.base, red))
+        Path(self.w, "a.txt").write_text("dirty\n")
+        self.assertFalse(landing.gate_record(self.w, self.base, GREEN), "work not committed is not the tree land merges")
+
+
 if __name__ == "__main__":
     unittest.main()

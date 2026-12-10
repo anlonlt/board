@@ -465,6 +465,40 @@ def copied_suites(w, added):
     return flagged
 
 
+GATES = "kit-gates"     # DG1: a git note on a tree: the suites ran green on exactly this tree against this trunk
+
+
+def gate_record(w, base, text):
+    """DG1 (the owner, 2026-12-10: "Why are things being rerun?"): `done`'s suites passed on the committed tree at HEAD of
+    `w` against the trunk at `base`: noted on that tree object (local, in this clone's notes). Not for a tree with work
+    not committed, nor a run that was not clean."""
+    v = suite_lines.parse(text)
+    if v["failed"] or v["red"] or v["slow"] or v["stray"] or not v["summary"]:
+        return False
+    if out("status", "--porcelain", "--untracked-files=no", cwd=w):
+        return False
+    tree = out("rev-parse", "HEAD^{tree}", cwd=w)
+    if not tree or not base:
+        return False
+    d = {"base": base, "summary": v["summary"], "unchecked": suite_lines.unchecked_map(text),
+         "kit": common.kit_commit(ROOT) or "", "at": common.now_z()}
+    return git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", GATES, "add", "-f", "-m",
+               json.dumps(d, sort_keys=True), tree, cwd=w).returncode == 0
+
+
+def gate_seen(w, base):
+    """DG1: what `done` recorded for the tree at HEAD of `w` against the trunk at `base`, or None (land runs the suites)."""
+    tree = out("rev-parse", "HEAD^{tree}", cwd=w)
+    r = git("notes", "--ref", GATES, "show", tree, cwd=w) if tree else None
+    if r is None or r.returncode:
+        return None
+    try:
+        d = json.loads(r.stdout)
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) and d.get("base") == base else None
+
+
 def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
@@ -483,6 +517,15 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
     if words and cmd and "run_all_tests.py" in cmd:     # LQ1 (D10): the suites named, run on the merged tree, no config edit
         cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
             sys.executable, " ".join(shlex.quote(x) for x in words.split()), base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
+    seen = gate_seen(w, base) if cmd and not words and not since else None
+    if seen:                                            # DG1: one gate per change: done ran these on this very tree
+        notes.append("suites: not run again: done ran them green on this very tree against %s (%s)" % (base[:9], seen.get("summary")))
+        if out is not None:
+            un = seen.get("unchecked") if isinstance(seen.get("unchecked"), dict) else {}
+            out.append("%s\n%s\n" % (seen.get("summary") or "", "\n".join(
+                suite_lines.list_line("PARTLY", n, why[len("in part: "):]) if why.startswith("in part: ") else
+                suite_lines.list_line("NOT CHECKED", n, why) for n, why in sorted(un.items()))))
+        return "", notes
     if not cmd:
         if str(kit_cfg().get("land_suites") or "").lower() == "off":
             notes.append("suites: off (kit.land_suites, set on purpose): no test ran on the merged tree")
