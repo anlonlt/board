@@ -82,5 +82,55 @@ class StopWaitsForARunningGate(unittest.TestCase):
         self.assertIn("a test run is going", note)
 
 
+
+class LandSaysWhy(unittest.TestCase):
+    """O3 (the owner, 2026-12-10: "discarding output is a common theme"): land's refusal carries the failing suite's
+    own lines, never only its name (12-10: five hand runs to find why post_gate read red)."""
+
+    def test_the_refusal_quotes_the_failure(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import landing
+        text = ("[PASS] tests/test_a.py (1 s)\n[RED ON MAIN] tests/test_x.py (3 s)\n\n" + "=" * 70 + "\nFAIL: test_y\n" + "-" * 70 + "\n"
+                "AssertionError: NOT READY: real_project\n[PASS] tests/test_b.py (1 s)\n" + "=" * 60 + "\nSUMMARY: 2 passed\n")
+        said = landing.suite_output(text, ["tests/test_x.py"])
+        self.assertIn("AssertionError: NOT READY: real_project", said)
+        self.assertNotIn("test_b", said)
+
+
+class RuntimeFilesAreNoChange(unittest.TestCase):
+    def test_the_kits_run_files_touch_no_area(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        subprocess.run(["git", "init", "-q", "-b", "main", d], check=True)
+        subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "1"],
+                       check=True)
+        for rel in (".kit/run/resume/x.json", ".kit/run/artifact/out/p.json", ".kit/board_data/compact.db"):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            open(os.path.join(d, rel), "w").close()
+        subprocess.run(["git", "-C", d, "config", "status.showUntrackedFiles", "all"], check=True)
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import memory
+        self.assertEqual(memory.real_project_areas(d), [])
+
+
+class RealProjectNamesItsEvidence(unittest.TestCase):
+    def test_each_area_names_the_file_that_made_it(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), check=True)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("commit", "-q", "--allow-empty", "-m", "1")
+        os.makedirs(os.path.join(d, "kit"))
+        open(os.path.join(d, "kit", "resume_x.py"), "w").close()
+        g("add", "kit/resume_x.py")
+        os.makedirs(os.path.join(d, "kit", "__pycache__"))
+        open(os.path.join(d, "kit", "__pycache__", "compact.cpython-313.pyc"), "w").close()
+        g("add", "-f", "kit/__pycache__/compact.cpython-313.pyc")
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import memory
+        self.assertEqual(memory.real_project_areas(d), ["resume"])
+        self.assertIn("kit/resume_x.py", memory.AREA_EVIDENCE["resume"])
+
+
 if __name__ == "__main__":
     unittest.main()

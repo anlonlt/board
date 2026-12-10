@@ -441,8 +441,8 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
         out.append(text)
     red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
-        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`" % (
-            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red)), notes
+        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
+            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red), suite_output(text, red)), notes
     failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
     slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
     if r.returncode and not failed and not slow:
@@ -454,8 +454,22 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
         rest = [f for f in failed if f not in slow]
         if rest:
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
-        return "suite(s) its changes touch fail on the merged tree (%s)" % "; ".join(why), notes
+        return "suite(s) its changes touch fail on the merged tree (%s)%s" % ("; ".join(why), suite_output(text, failed)), notes
     return "", notes
+
+
+def suite_output(text, names, n=25):
+    """O3: the runner's own lines for these failed suites (its `[FAIL]`/`[RED ON MAIN]` line and the failure under it),
+    the last `n` of each: a refusal says why, never only a suite's name."""
+    out, lines = [], (text or "").splitlines()
+    for name in names:
+        i = next((k for k, ln in enumerate(lines) if re.match(r"^\[(?:FAIL|RED ON MAIN)\] %s\b" % re.escape(name), ln)), None)
+        if i is None:
+            continue
+        j = next((k for k in range(i + 1, len(lines)) if re.match(r"^\[|^={60}$|^SUMMARY", lines[k])), len(lines))
+        block = [ln for ln in lines[i:j] if ln.strip()]
+        out.append("\n".join(block[:1] + block[1:][-n:]))
+    return ("\n" + "\n".join(out)) if out else ""
 
 
 def unchecked_lines(text):
@@ -719,16 +733,12 @@ def land_branch(br, verified_by="", title="", post=""):
             return 1, "land --branch %s: NOT LANDED: %s" % (br, refused)
         summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
         nc = unchecked_lines("".join(ran))
-        if nc and not verified_by.strip():          # T1: a suite this runtime cannot run is checked by another one
-            return 1, ("land --branch %s: NOT LANDED: not checked here: %s; rule 6 lands it with the verdict of an "
-                       "independent session on a runtime that has what they need: `kit.py land --branch %s --verified-by "
-                       "<that verdict's link>`" % (br, "; ".join(nc), br))
         body = ["Gate (the runner's own selection on the merged tree): %s" % summary]
-        if nc:
-            body.append("Not checked here: " + "; ".join(nc))
-        if rt or nc:
-            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join((rt + [n.split()[0] for n in nc])[:6]),
-                                                                   verified_by.strip()))
+        if nc:                                      # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
+            body.append("Not checked here (owed to the next land that can run them): " + "; ".join(nc))
+            notes.append("owed to the next land that can run them: " + "; ".join(nc))
+        if rt:
+            body.append("Runtime-dependent (%s), verified by: %s" % (", ".join(rt[:6]), verified_by.strip()))
         git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
             "-m", "\n".join(body), cwd=w)
         head = out("rev-parse", "HEAD", cwd=w)
