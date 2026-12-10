@@ -41,6 +41,14 @@ def _short(line, n=220):
     return line if len(line) <= n else line[:n - 3] + "..."
 
 
+def _grep_refs(root, refs, phrase):
+    """One `git grep` over several refs: lines `<ref>:<path>:<n>:<text>`."""
+    if not refs:
+        return []
+    rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, *refs)
+    return [l for l in out.splitlines() if l] if rc == 0 else []
+
+
 def _grep_ref(root, ref, phrase, paths=()):
     rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, ref, "--", *paths)
     return [l for l in out.splitlines() if l] if rc == 0 else []
@@ -73,9 +81,13 @@ def find(words, root=None, home=None):
     trunk = _ref(root, "main") or "HEAD"
     rc, out = _git(root, "branch", "-r", "--no-merged", trunk, "--format=%(refname)")
     unmerged = [b for b in out.split() if not b.endswith(("/" + MIRROR, "/" + USAGE, "/HEAD"))] if rc == 0 else []
+    # one git grep over every unmerged branch at once (the owner, 2026-12-10: "find is supposed to be like a web
+    # search"): 129 branches one call each took 89 s; their trees share most objects, read once here
     rows = []
-    for b in unmerged:
-        rows += ["%s %s" % (b.rsplit("/", 1)[-1], l.split(":", 1)[-1]) for l in _grep_ref(root, b, phrase)]
+    for i in range(0, len(unmerged), 200):
+        for l in _grep_refs(root, unmerged[i:i + 200], phrase):
+            ref, _, rest = l.partition(":")
+            rows.append("%s %s" % (ref.rsplit("/", 1)[-1], rest))
     add("the unmerged branches' files (%d branches)" % len(unmerged), rows)
     rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, "--", "docs/")
     add("the plan and docs/", out.splitlines() if rc == 0 else [])
