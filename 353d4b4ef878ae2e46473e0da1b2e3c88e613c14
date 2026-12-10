@@ -1,1 +1,1 @@
-{"commit": "353d4b4ef878ae2e46473e0da1b2e3c88e613c14", "failed": [], "passed": {"tests/test_boundaries.py": 0, "tests/test_carte_ab.py": 0}}
+{"commit": "353d4b4ef878ae2e46473e0da1b2e3c88e613c14", "failed": [], "passed": {"tests/test_boundaries.py": 0, "tests/test_carte_ab.py": 0, "tests/test_cl36_post_body.py": 0}}
