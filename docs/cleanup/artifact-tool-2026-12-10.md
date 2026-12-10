@@ -107,8 +107,15 @@ The board declares `assets`, `comments`, `db`, `downloads`, `user`, and `mcp: [{
 - **Phone (probe):** the first upload was refused in 55 ms as `unsupported_type`. The accepted types are listed in
   the phone table above; zip is one of them. Phone files such as voice notes (m4a) or Word documents (docx) are
   not.
-- **Verdict:** adopted. Nothing is to declare. The drop box checks the file's type before it uploads, and wraps any
-  other type in a stored zip (no compression, no library). It is an upload control on the post that writes
+- **Where the limit lives (2026-12-10, the owner's file was an `.html`):** it is a rule of the platform's page
+  upload, not of the kit. The same 53-byte HTML file sent by Claude (`upload_asset`) is stored as `text/html`, and
+  again as `text/plain` under a `.txt` name, with the same sha256. A page's `assets.upload` refuses `text/html`,
+  most likely because a served `/_blob/` would then run as a page on the artifact's own origin. No declaration
+  opens it.
+- **Verdict:** adopted. Nothing is to declare. The drop box checks the file's type before it uploads:
+  - a text file of a refused type (html, xml, a log) goes up as `text/plain`, with the same bytes and its real name
+    and type kept on the post;
+  - any other refused type goes up wrapped in a stored zip (no compression, no library). It is an upload control on the post that writes
   `{drops: [{id, name, type, size, at}]}`. `kit.py artifact read` then lists those files for the session the post
   names. → row **A1b**.
 
@@ -207,7 +214,17 @@ the old store commands stopped working, and a hook kept pushing agents back to t
 - `board_store.mcp_input` relies on an observation of 2026-12-04, that the harness wraps an MCP call as `ArtifactData`
   with `mcp_call`. In this session it did not: the calls arrived under their own names.
 
-→ row **A1e**. Its shape:
+→ row **A1e**, an extension of D1's platform matrix (`kitcore/platform.py`, which already has the axes `host`,
+`board_io`, `repo_access`, `hooks` and `leader`). A new `tools` axis names, per platform, the real tool behind each
+kit verb:
+- board read and write;
+- send to a session, and create one;
+- the question tool;
+- tasks;
+- scheduled tasks and wakeups.
+
+It also names the harness events that each hook rides on. `hook.py`'s TABLE then takes its matchers from that axis,
+instead of the strings it carries by hand. Its shape:
 - One table in `board_store` lists each form of the store's tools: its name pattern, how its input maps to
   `{collection, doc_id, op, data, version}`, and how its reply maps back.
 - Hooks normalise every call to that shape and match every form.

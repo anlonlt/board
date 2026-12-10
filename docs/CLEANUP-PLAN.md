@@ -2969,8 +2969,9 @@ stays the stage gate, `done` and the owner's rules.
     - `sample` answered in 2.9 s, then 1.3 s, and read the store through a page tool;
     - Gmail, Drive and `list_triggers` answered in 4.3-5.2 s;
     - `send_message` was refused as `blocked_by_policy`;
-    - the first upload was refused as `unsupported_type`, so A1b checks the type and zips any other file (zip is
-      accepted).
+    - the first upload was refused as `unsupported_type`, so A1b checks the type. The limit is the platform's (the
+      page's upload refuses `text/html`; Claude's `upload_asset` takes it), so a refused text file goes up as `text/plain`
+      and any other refused type in a zip.
   - **A1d** Ask the board: a question box on the page. `sample` (`quick` tier) answers from read-only page tools over
     the store (posts, comments, Trains), with no session running. The page says the answer runs on the owner's
     account. Checked on the phone.
@@ -2980,7 +2981,10 @@ stays the stage gate, `done` and the owner's rules.
     - the `PreToolUse` matcher names `ArtifactData` only, so A1's `mcp__claude-artifacts__db_write` calls to the live
       board never reached the guard;
     - `WRITE_TOOL` prints `ArtifactData` in 108 places, to sessions that may not have it.
-    Build:
+    Build (an extension of D1's matrix, the owner's word):
+    - a `tools` axis in `kitcore/platform.py`: per platform, the tool behind each kit verb (board read and write,
+      send, create a session, ask, tasks, scheduled tasks) and the harness events each hook rides on; `hook.py`'s
+      TABLE takes its matchers from it;
     - one table of the store-tool forms in `board_store` (name pattern, input to `{collection, doc_id, op, data,
       version}`, reply back);
     - hooks normalise every call and match every form;
