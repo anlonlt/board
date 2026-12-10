@@ -1353,8 +1353,14 @@ def _changes(name, inp, cmd):
 
 
 # FL1 (k1-fl1b-1620): each kind names the ledger entry it breaks (kitcore.distil.BREACH_IDS, one table)
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit"))
-from kitcore.distil import BREACH_IDS  # noqa: E402
+for _d in (os.path.dirname(os.path.abspath(__file__)),                    # installed: .kit/usage.py beside .kit/kitcore
+           os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit")):   # this repo: scripts/
+    if os.path.isdir(os.path.join(_d, "kitcore")) and _d not in sys.path:
+        sys.path.insert(0, _d)
+try:
+    from kitcore.distil import BREACH_IDS  # noqa: E402
+except ImportError:                       # no kitcore here: the rows carry no rule id; distil reads them by kind
+    BREACH_IDS = {}
 
 
 def breaches(path):

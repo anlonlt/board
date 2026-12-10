@@ -352,7 +352,7 @@ def _q_is_step(q):
 
 def queue_facts(posts, areas=None, modules=None):
     """(open steps, their facts, the hub): a file or area most open steps name (more than half, 4 steps or more: kit.py
-    here) is not shared by itself, as in the split check (different functions of one big file merge cleanly);
+    here), or any Markdown file, is not shared by itself, as in the split check (different functions of one big file merge cleanly);
     `kit.queue.strict_files: true` in .kit/config.json counts it too."""
     open_ = {pid: q for pid, q in posts.items() if isinstance(q, dict) and not pid.startswith("_") and not q.get("removed")
              and str(q.get("train") or "").strip() and (not _state.is_closed(q)) and _q_is_step(q)}
@@ -365,6 +365,8 @@ def queue_facts(posts, areas=None, modules=None):
         for k in x["files"] | {"area " + a for a in x["areas"]}:
             count[k] = count.get(k, 0) + 1
     hub = set() if strict else {k for k, c in count.items() if len(f) >= 4 and c * 2 > len(f)}
+    # D13: a Markdown file steps name (a plan, an audit they read) is no clash by itself: its sections merge cleanly
+    hub |= set() if strict else {k for k in count if k.endswith(".md")}
     for x in f.values():
         x["files"] -= hub
         x["areas"] -= {k[5:] for k in hub if k.startswith("area ")}

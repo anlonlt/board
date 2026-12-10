@@ -118,6 +118,18 @@ class QueueRank(unittest.TestCase):
         r2 = {r["part"]: r for r in self.kit._queue_order.queue_rank(area, areas={"board": ["kit/board/*"]})}
         self.assertIn("area board", "; ".join(r2["Y1"]["waits"]))
 
+    def test_a_markdown_file_alone_is_no_clash(self):
+        # D13: two steps that both name a doc run side by side; a code file they share still holds one back
+        posts = {
+            "a1": step("A1", "Fix a", "Fix it.", status="in progress", session_id="s_a", files=["audit.md"]),
+            "b1": step("B1", "Feature b", "Build it.", files=["audit.md"]),
+            "c1": step("C1", "Feature c", "Build it.", files=["store.py"]),
+            "d1": step("D1", "Fix d", "Fix it.", status="in progress", session_id="s_d", files=["store.py"]),
+        }
+        rows = {r["part"]: r for r in self.kit._queue_order.queue_rank(posts, areas={})}
+        self.assertTrue(rows["B1"]["can_start"], rows["B1"])
+        self.assertFalse(rows["C1"]["can_start"], rows["C1"])
+
     def test_a_launch_out_of_order_is_refused_and_anyway_is_recorded(self):
         kit = self.kit
         posts = {
