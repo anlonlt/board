@@ -5,6 +5,7 @@ import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from kitcore import common as _common
+from kitcore import state as _state
 from kitcore import goal_audit as _goal_audit
 from kitcore.landing import K
 from kitcore import memory as _memory
@@ -368,8 +369,8 @@ def plan_errors(p):
             (r for r in rows if len(t) >= 24 and str(r.get("title") or "").strip().lower().startswith(t)), None)
         if not hit:
             err.append("plan: item %r is no piece of the post: a TaskCreate with its title makes it one" % x.get("title"))
-        elif str(hit.get("status") or "") not in ("done", "dropped"):
-            err.append("plan: item %r is not ticked (piece %s is %s)" % (x.get("title"), hit.get("n"), hit.get("status") or "open"))
+        elif str(_state.row_status(hit) or "") not in ("done", "dropped"):
+            err.append("plan: item %r is not ticked (piece %s is %s)" % (x.get("title"), hit.get("n"), _state.row_status(hit) or "open"))
         if not x.get("cases"):
             err.append("plan: item %r names no case (`| cases: I1`)" % x.get("title"))
         for c in x.get("cases") or []:

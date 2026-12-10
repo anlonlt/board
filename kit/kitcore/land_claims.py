@@ -39,8 +39,8 @@ def safe_key(key):
 
 def me():
     """This session: KIT_SESSION_ID when set (the kit's own, a test's), else the runtime's."""
-    return (os.environ.get("KIT_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
-            or os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "unknown")
+    from kitcore import platform
+    return os.environ.get("KIT_SESSION_ID") or platform.session_id_from_env() or "unknown"
 
 
 def _now():
