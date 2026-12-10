@@ -495,3 +495,12 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: prebake
+quote: Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done
+source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
+because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
+created_at: 2026-12-10T12:15:26Z

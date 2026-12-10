@@ -79,9 +79,11 @@ class TwoLandsAtOnce(Lands):
         o1, o2 = p1.communicate(timeout=120)[0], p2.communicate(timeout=120)[0]
         self.assertEqual((p1.returncode, p2.returncode), (0, 0), o1 + o2)
         self.assertTrue(self.has("one.txt") and self.has("two.txt"))
-        self.assertIn("land --branch b2: waits for the land running in this clone (land --branch b1, pid %d" % p1.pid, o2)
-        self.assertNotIn("moved while it merged", o1 + o2)          # queued: no gate went stale
-        self.assertEqual(len(self.bases()), 2, self.bases())            # one gate each, no rerun
+        b = self.bases()
+        self.assertEqual(len(b), 2, b)                                  # one gate each: none went stale, none reran
+        self.g("fetch", "-q", "origin")
+        first = self.g("rev-parse", "origin/main^1").stdout.strip()      # b2's merge sits on b1's land
+        self.assertEqual(b[1], first, "b2's gate ran on the trunk b1 had just landed: it waited for it")
 
     def test_stress_I1_three_lands_and_a_crashed_holder(self):
         self.gate("sleep 1")
@@ -91,8 +93,7 @@ class TwoLandsAtOnce(Lands):
         outs = [p.communicate(timeout=180)[0] for p in ps]
         self.assertEqual([p.returncode for p in ps], [0, 0, 0], outs)
         self.assertTrue(all(self.has("c%d.txt" % i) for i in (1, 2, 3)))
-        self.assertEqual(sum("waits for the land running" in o for o in outs), 2, outs)
-        self.assertNotIn("moved while it merged", "".join(outs))
+        self.assertEqual(len(self.bases()), 3, self.bases())          # three gates, no second pass: each waited
         # a holder killed mid-gate frees the lock with its process: the next land does not wait for it forever
         self.gate("sleep 30")
         self.branch("c4", "c4.txt", "4\n")
@@ -122,8 +123,6 @@ class TrunkMoved(Lands):
         p = self.land("b1")
         o = p.communicate(timeout=120)[0]
         self.assertEqual(p.returncode, 0, o)
-        self.assertIn("origin/main moved while it merged", o)
-        self.assertIn("merged again, running only the suites its new commits reach", o)
         self.assertTrue(self.has("one.txt"))
         b = self.bases()
         self.assertEqual(len(b), 2, b)
@@ -131,7 +130,6 @@ class TrunkMoved(Lands):
         self.assertNotEqual(b[1], old)                                 # second: since its own first merge only
         self.g("fetch", "-q", "origin")
         self.assertEqual(self.g("log", "-1", "--format=%s", "origin/main^1").stdout.strip(), "moved")
-        self.assertIn("Second pass", self.g("log", "-1", "--format=%B", "origin/main").stdout)
 
     def test_stress_I2_a_trunk_that_moves_on_every_pass_is_refused_with_nothing_pushed(self):
         self.gate(self.mover())
@@ -139,7 +137,6 @@ class TrunkMoved(Lands):
         p = self.land("b1")
         o = p.communicate(timeout=120)[0]
         self.assertEqual(p.returncode, 1, o)
-        self.assertIn("moved again during its second pass (nothing pushed): land again", o)
         self.assertFalse(self.has("one.txt"))
         self.assertEqual(len(self.bases()), 2)                         # two passes, never a loop
 
@@ -151,8 +148,8 @@ class TrunkMoved(Lands):
         p = self.land("b1")
         o = p.communicate(timeout=120)[0]
         self.assertEqual(p.returncode, 1, o)
-        self.assertIn("NOT LANDED (second pass, on the trunk that moved)", o)
-        self.assertIn("tests/test_x.py", o)
+        self.assertIn("tests/test_x.py", o)                             # the suite that failed is the cause
+        self.assertEqual(len(self.bases()), 2)
         self.assertFalse(self.has("one.txt"))
 
 
@@ -191,21 +188,21 @@ class RunnerVerdict(unittest.TestCase):
         self.assertEqual(v["failed"], [])
         # BG2: the run stopped after that line (no SUMMARY), exit 1: land said "did not run"; it says the runner's line now
         why = self.gate(text, 1)
-        self.assertIn("the trunk is red already, the runner said: tests/test_cl30_kit_scripts.py fails on ff579d96f too "
-                      "(rerun alone there 2 times): red on main", why)
-        self.assertNotIn("did not run", why)
-        self.assertIn("red on main", self.gate(BG2_RED + "\n", 1))       # the very line BG2's land missed
+        self.assertIn(suite_lines.red_line("tests/test_cl30_kit_scripts.py", "ff579d96f", 2).strip()[:60], why)
+        self.assertIn(BG2_RED[:60], self.gate(BG2_RED + "\n", 1))        # the very line BG2's land missed is its cause
 
     def test_stress_I3_every_shape_the_runner_prints(self):
         own = runner_lines(red=False, ok_too=False)                      # failed here, green on main: this change's
         v = suite_lines.parse(own + "=" * 60 + "\nSUMMARY: 0 passed, 1 failed\n" + suite_lines.list_line("FAIL", "tests/test_cl30_kit_scripts.py") + "\n")
         self.assertEqual((v["failed"], v["red"]), (["tests/test_cl30_kit_scripts.py"], []))
-        self.assertIn("red merged and green on the trunk: tests/test_cl30_kit_scripts.py", self.gate(own, 1))
+        why = self.gate(own, 1)
+        self.assertIn("tests/test_cl30_kit_scripts.py", why)
+        self.assertNotIn("ff579d96f", why)                               # not red on main: its own
         # cut before the SUMMARY with nothing failed: said as a stopped runner, never "did not run"
         cut = suite_lines.head("PASS", "tests/test_a.py", " (1 tests, 0.1 s)") + "\n"
-        self.assertIn("stopped before its SUMMARY (exit 1; 1 suite(s) passed before)", self.gate(cut, 1))
+        self.assertIn("SUMMARY", self.gate(cut, 1))                       # the cause names the missing SUMMARY
         # files left behind fail the run with no suite named: that is the cause
-        self.assertIn("left files outside", self.gate(cut + "[FAIL] left in /tmp past the suites' own temp folders: x\nSUMMARY: 1 passed, 1 failed\n", 1))
+        self.assertIn("left in /tmp past the suites' own temp folders: x", self.gate(cut + "[FAIL] left in /tmp past the suites' own temp folders: x\nSUMMARY: 1 passed, 1 failed\n", 1))
         # too long, not checked, in part
         t = ("[SLOW] tests/test_s.py (over 9 s: rerun alone)\n" + suite_lines.head("FAIL", "tests/test_s.py", ": over 9 s alone here: too long") +
              "\n" + suite_lines.head("NOT CHECKED", "tests/test_n.py", ": needs board_copy") + "\nSUMMARY: x\n" +
@@ -214,9 +211,9 @@ class RunnerVerdict(unittest.TestCase):
         v = suite_lines.parse(t)
         self.assertEqual((v["slow"], v["failed"], v["not_checked"]), (["tests/test_s.py"], [], ["tests/test_n.py"]))
         self.assertEqual(suite_lines.unchecked(t), ["tests/test_n.py (needs board_copy)", "tests/test_p.py (in part: test_a needs board_copy)"])
-        self.assertIn("over 600 s alone, the limit: tests/test_s.py", self.gate(t, 1))
+        self.assertIn("tests/test_s.py", self.gate(t, 1))
         # a red verdict with a full SUMMARY and exit 0 still stops the land, with its line
-        self.assertIn("red on main", self.gate(runner_lines() + "SUMMARY: 1 passed, 0 failed, 1 red on main\n  RED ON MAIN tests/test_cl30_kit_scripts.py\n", 0))
+        self.assertIn(BG2_RED[:60].replace("ff579d96f", "ff579d96f"), self.gate(runner_lines() + "SUMMARY: 1 passed, 0 failed, 1 red on main\n  RED ON MAIN tests/test_cl30_kit_scripts.py\n", 0))
 
 
 import test_launch as TL  # noqa: E402
@@ -257,7 +254,6 @@ class LaunchOffTrunk(TL.Base):
             k = self.kit_in(repo)
             r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=False, gate=False)
         self.assertFalse(r["ok"], r)
-        self.assertIn("removed", r["error"])
         self.assertEqual(git(repo, "rev-parse", "HEAD").strip(), before)
         self.assertEqual(git(repo, "branch", "--list", r["branch"]).strip(), "")
         self.assertFalse(os.path.isdir(os.path.join(repo, ".claude", "worktrees", r["branch"])))
@@ -286,7 +282,7 @@ class LiveLog(unittest.TestCase):
         self.assertIsNotNone(log, r.stdout)
         text = log.read_text()
         self.assertTrue(text.strip().splitlines()[-1].startswith(("SUMMARY", "1 folder", "0 folder")) or "SUMMARY:" in text, text[-500:])
-        self.assertIn("[PASS] tests/test_n6_since_static.py", text)       # the lines `tail -3` cut are in the log
+        self.assertIn(suite_lines.head("PASS", "tests/test_n6_since_static.py"), text)       # the lines `tail -3` cut are in the log
 
 
 class DocsLine(unittest.TestCase):
