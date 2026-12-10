@@ -1,4 +1,11 @@
 {
+ "artifacts": [],
+ "asked": [
+  {
+   "id": "tr-prio-1110",
+   "quote": "\"So shouldn't priority be on what stops anything from merging or causes loops first ?\""
+  }
+ ],
  "audit": {
   "at": "2026-12-10T10:35:00Z",
   "changes": [],
@@ -15,8 +22,16 @@
    ".kit/run/tr/check.py (reads the live board: every after, moved item and hidden post) [cross-entry]"
   ]
  },
- "body": "Listing the open steps in no job, then the files, baton and after/When lines of each job's rows",
+ "bars": [
+  "11 of 11 open jobs have their files, baton and the plan's When lines in one table (12 with the new Merge blockers job)",
+  "8 of 10 planned jobs' `after` lists changed from the orchestrator's guess; 0 rest on a file only mentioned in quoted plan text",
+  "24 open posts in no job listed: 18 hidden with where the plan puts them, 5 reds rechecked with step drop, AS1 left (new today)",
+  "2 rows the plan gives no home: EM4 and the macOS guide (hidden; a row is the orchestrator's call)"
+ ],
+ "body": "Merge blockers come first now, as you asked: a new job, Merge blockers, takes the baton right after K2 with the six rows that stop a land today plus one new one (a land on a moved main merges again and reruns only what changed). Every job's order now comes from the files it really changes, and the old pre-cleanup steps and answered questions are hidden, each pointing to where the plan put it.\n\n### Pre-cleanup steps in no job (listed first, then hidden: `removed: true`, `superseded_by`, kept in git)\n\n| Post | Where the plan puts it | Done |\n|---|---|---|\n| CL69 real-project run where Harmonize is | Appendix B #13 (`check_real_project` kept by capability); Appendix F: a feature | hidden |\n| CL74, CL75, RV1 (reviews) | P1.5b (done) | hidden |\n| R8 (`blocked_by`), RG1 (end_session pushes the branch only) | P3.1b (done) | hidden |\n| R9 (a new step compared by meaning, bug) | PL: P5.4 (pillar + modules; port from `origin/r9`) | hidden |\n| R3 (where a step runs), R9 (long tests to web) | R1j: O7 gives both a row | hidden |\n| EM4 (a question's default predicted) | Appendix F, a feature after P4.4: **no row yet** | hidden |\n| r1 Antigravity web profile | P3.4e (`agy_web` restored) | hidden |\n| r1 macOS install guide | Appendix F, documentation: **no row yet** | hidden |\n| cl32-x | an empty post (no title, no task) | hidden |\n| q-cl77 (attach Harmonize) | P4.3, the Harmonize dry run | hidden |\n| q-fb1-and-st1, q-st1 | FB1 in P4.1; ST1's harness in P3.8 | hidden |\n| q-nl1 (may the kit merge PRs) | L1: the trunk moves only through `land`, PRs a mirror | hidden |\n| cl27-q-trains-view | its default applied (A) | hidden |\n| 5 RED-* (BD1, CB1, CL54, DY1, LG3) | Appendix F: rechecked with `step drop` | see \"The reds\" |\n| AS1 (old sessions stopped by the kit) | new today (the owner's ask), not pre-cleanup | **left**: a job of its own after K2 |\n| CCW, KIT-installed, o50, the demo posts | not steps (info, install, demo data) | left |\n\n### What moved (the owner's priority, comment tr-prio-1110: \"what stops anything from merging or causes loops first\")\n\n- New job **MB, Merge blockers** (train landing), first baton job after K2: **N6, F1, T1** from K1; **F2, CA2, CA5** from LD; **LM** new: `land` on a moved main merges again and reruns only what changed (today `land` and `land --branch` give up with \"origin moved while it merged\" and the whole gate is run again by hand; BG2: 3 times). T1 moved too: a flaky suite under the runner refuses a change, the same blocker as F1.\n- **V7c** from R2j to B2j: the plan's When line puts V7c after V7b *and* V2 (the orchestrator's guess had it before V2).\n- **LA2** added to R2j: § 0.4 lists it there; the import left it out.\n- **LM done by LQ1** (landed e57990dde: a moved trunk merges once, the runner's verdict read): marked done in MB, no § 0.3 row needed.\n- **K1 and LD**: the orchestrator set their `after` to LQ1 at 11:34; MB put back beside it (`after` TR, LQ1, MB), so the merge blockers still go first as the owner asked.\n\n### The facts per job (touched = files the change edits; a file in quoted plan text, a source or an audit doc is a mention, not listed)\n\n| Job | Rows | Touches | R26 paths | Baton? column | Plan's after/When |\n|---|---|---|---|---|---|\n| K2 (running) | P2.3b P2.4b N5 O3 O4 CA4 | its branch: install.py, hooks/guard_rules, observe_rules, loop_kinds (new), kitcore/_save, distil, doctor, landing, resume, _map_workflow; scripts/run_all_tests, usage; ledger.md; tests/test_boundaries | yes | yes | none |\n| **MB** | N6 F1 T1 F2 CA2 CA5 LM | scripts/run_all_tests.py; kitcore/landing.py; kitcore/launch.py, guide.py (checkpoint); board_facts.py (`reviewed`), steps.py (`trains_close`); install.py (`kit.land_suites`); tests/test_cl37_usage.py | yes | no (but touches them) | F2 replaces T2's `--verified-by` demand |\n| K1 | P0.5 P0.6 G1 | a new plan test; kit/ledger.py + ledger.md (P0.6); kit/hooks/stage_gate.py (G1) | yes (G1) | yes | G1 uses N6's static selection (now MB) |\n| LD | L1 T2 CA1 | kitcore/landing.py (`land_branch`: a post for work with no post); scripts/gh_pr.py; hooks/guard_rules.py (trunk-push and rm -r targets, last line); kitcore/_done.py / reach.py (matrix check only in the kit's repo); attach | yes | yes | L1 and T2 are built on main: their verification on `cli` |\n| W1j | A1a-A1e | kit/claude/build_artifact_page.py, artifact_ui.js; kitcore/board_store.py, artifact.py, platform.py (tools axis), doctor.py; kit/hook.py; hooks (normalise forms) | yes | yes (A1a, A1e) | none |\n| W2j | A1f H1 H2 W2 CA7 | kit/handover.py; install.py; kit/up; kitcore/resume.py, index.py (H1); checkout.py, _done.py (CA7); board_server.py (`--headless`); templates clerk.md, orchestrator.md | yes | yes (A1f, W2) | A1f's refusal holds only under W2's `owner_talks: board` (same job) |\n| S1j | M1 C1 N4 V1a CA6 CA8 | ledger.py + ledger.md (trigger, theme); hooks/stage_gate, guard_rules, save_on_stop, memory_jit, task_sync; kitcore/resume, index, step_new, form, _done, landing (N4 in check 4), review, blueprint, carte_entries, _map_code, resume_cmd; scripts/device.py; KIT-SCRIPTS.md, templates | yes | yes (M1, C1) | C1 and M1 are measured with `carte_ab.py`, which is only on branch `cleanup/P5.1c-carte-blind` |\n| R1j | N1 N2 N3 O2 O5 O7 | hooks/task_sync.py, kit/hook.py (matchers), hooks/guard_rules.py (N2: no plan mode for a part), kitcore/form.py (N2), resume/index (N3: due wakeups); install.py, scripts/step0_scan.py (O2); a parity table + test (O5); O7: board rows only | **yes** (N1-N3, O2) | no: wrong | N2 writes into V1a's plan (S1j) |\n| R2j | O1 LA2 V7a V7b | scripts/limits_audit.py back from archive + tests/test_ms1_measured_limits.py back (O1; K2's P2.4b names the same test); kitcore/distil.py (LA2); kitcore/probe.py (V7a); kitcore/cli.py, cli_main.py, a limits module, hooks/save_on_stop.py, templates/orchestrator.md (V7b) | **yes** (LA2, V7b) | no: wrong | V7a any time; V7b after V7a |\n| B1j | W1 W3 O6 CA3 | kitcore/cli, cli_main + a status command, kit/notify.py (W1); scripts/twrp_wizard.py, install.py, kit/up, hooks/task_sync (W3); kit/board/test_page_ux.js, board.template.html (O6); kitcore/resume_cmd, steps, doctor, welcome, artifact, kit/web_takeover.py, kit/board/kit_cards.py (CA3) | yes | yes (CA3) | W3 builds on W2's `owner_talks` (W2j) and N1's question posts (R1j) |\n| PL | P5.1b P5.1c P5.2 P5.3 P5.4 | scripts/step0_scan.py, kitcore/_map_*, sources.py, step0/ (P5.1b); scripts/carte_ab.py (P5.1c); .board/memory/pillars.md, kitcore/steps, landing, state, distil, queue_order, cli, _done; kit_cards.py | yes | yes (P5.1c-P5.4) | P5.2-P5.4 after P4.4 **and 10 real steps landed with no new self-policing train**; P5.1b parallel-safe. P5.1b is built on branch `cleanup/P5.1-step0-sources`, P5.1c on `cleanup/P5.1c-carte-blind`: neither landed |\n| B2j | V1-V6 V7c | kitcore/board_store.py, state.py, kit/board/kit_cards.py, board_server.py, kit/claude/artifact_repos.js (V1); kit/board/board.template.html, shim.js, page tests (V2-V6, V7c) | yes (V1) | yes (V1) | V2, V3, V6 after V1; V4 after P5.2 (PL); V7c after V7b (R2j) and V2 |\n\nShared hubs (what the map links to them, files that import or name each): kitcore/landing.py 38 (K2, MB, LD, S1j, PL); kitcore/board_store.py 20 (W1j, B2j); kitcore/platform.py 15 (W1j, W2j, R1j); kitcore/index.py 9 and resume.py (K2, W2j, S1j, R1j, B1j); hooks/stage_gate.py 9 (K1, S1j); distil.py 6 (K2, R2j, PL); hooks/task_sync.py 3 (R1j, S1j, B1j); scripts/run_all_tests.py (K2, MB, K1). CLEANUP-PLAN.md is named by every job and touched by none: a mention.\n\n### The `after` set, and why (only what a job builds on or shares a touched file with)\n\n| Job | after | Why |\n|---|---|---|\n| MB | K2 | both change landing.py, run_all_tests.py and install.py |\n| K1 | MB | G1 uses N6's static selection; both change run_all_tests.py |\n| LD | MB | both change landing.py (L1's post for work with no post, LM) |\n| W1j | LD | both change hooks/guard_rules.py (A1a's refusal, CA1's targets) |\n| W2j | W1j, LD | A1e's tools axis and A1f's clerk row are both in platform.py; CA7 and CA1 both change _done.py |\n| S1j | K1, W2j | M1 and G1 both change stage_gate.py; H1 and M1/CA6 both change resume and index |\n| R1j | S1j | N2 builds on V1a's plan in `form`; N1/N3 and V1a/N4 all change task_sync.py |\n| R2j | K2 | LA2 and K2's N5 both change distil.py; O1 and P2.4b both restore test_ms1_measured_limits.py |\n| B1j | R1j, W2j | W3 builds on N1's question posts and W2's `owner_talks` |\n| PL | R1j, R2j | O2 and P5.1b both change step0_scan.py; LA2 and P5.3 both change distil.py |\n| B2j | B1j, PL, R2j | O6 and V2 both change the page's header test; V4 after P5.2; V7c after V7b |\n\nChanged from the orchestrator's guess (orch10-order-1040): R1j and R2j are no longer \"beside the baton\": they touch R26 paths (N1-N3 kit/hooks and hook.py, O2 install.py, LA2 and V7b kit/kitcore), whatever their Baton? column says; R1j comes after S1j, not before (N2 builds on V1a); LD no longer waits on K1 (F2 and N6 left both; what is left shares no file); K1 no longer waits on CL69 nor LD on RG1 (both hidden: built in); S1j no longer waits on R1j; PL no longer waits on B1j or S1j (no file shared, no build on); B2j's V7c waits on V2 instead of preceding it.\n\n### Which jobs can run together\n\nNone whole: every job touches an R26 path, so by R26 they hold the baton one at a time. The baton order these `after`s give: **K2 → MB → K1 → LD → W1j → W2j → S1j → R1j → B1j**, with **R2j** taking the baton at any free turn after K2, then **PL**, then **B2j**. Beside the baton (no R26 path, no shared file), pieces can run now: P0.5 (a test on the plan), V7a (probes), CA8 (docs, templates, tests), O6 (the page's header test), V2/V3/V5/V6 once V1 is in. Landing the two finished branches `cleanup/P5.1-step0-sources` (P5.1b) and `cleanup/P5.1c-carte-blind` (P5.1c) with `land --branch` takes one baton turn each and unblocks C1 and M1's measure.",
  "branch": "tr",
+ "breaks": "manual: set one job's `after` back (e.g. R1j to [\"TR\"]) or restore N6 on K1: the check names it",
+ "check": "python3 -I /home/anon/board/.claude/worktrees/tr/.kit/run/tr/check.py",
  "column": "info",
  "created_at": "2026-12-10T10:13:18Z",
  "first_resume": {
@@ -25,7 +40,65 @@
   "bytes": 2766
  },
  "from": "orchestrator",
+ "handoff": "The orchestrator: launch MB after K2 (the baton; LM is already done by LQ1), and decide a row for EM4 and the macOS guide or leave them hidden; land the branches cleanup/P5.1-step0-sources, cleanup/P5.1c-carte-blind and cleanup/H3-handover-note with `land --branch` at free baton turns (before S1j and W2j). A kit bug for a baton job: `kit.py start --role part` crashes for any part with a saved audit (`kit/kitcore/resume.py:127` takes `len()` of `audit.hits`, which `goal_audit.py:646` saves as a number); not fixed here (no kit code in TR).",
  "heartbeat": "2026-12-10T13:05:57Z",
+ "intent": {
+  "at": "2026-12-10T13:07:06Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": "the review reads the \"Touches\" column against the rows",
+    "not_covered": null,
+    "outside": false,
+    "text": "a job whose row text names CLEANUP-PLAN.md or an audit doc waits on nothing for it (a mention)"
+   },
+   {
+    "id": "I2",
+    "manual": "R1j and R2j in the table",
+    "not_covered": null,
+    "outside": false,
+    "text": "a job whose Baton? cells say no but that touches an R26 path is serialised"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "the board has no post for it (L1's still-to-do); said in the post, for the orchestrator's `land --branch`",
+    "outside": true,
+    "text": "work finished on a branch with no post (P5.1b, P5.1c, H3) has no `after` to carry it"
+   },
+   {
+    "id": "I4",
+    "manual": "the reds section, `step drop`'s own answer",
+    "not_covered": null,
+    "outside": false,
+    "text": "a red on main is rechecked before it is hidden"
+   },
+   {
+    "goal": true,
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the live board holds the order, the moved items and the hidden posts: the check reads it"
+   }
+  ],
+  "found": [
+   "R1j and R2j touch R26 paths (hooks, hook.py, install.py, kitcore) though their Baton? cells say no: they hold the baton too",
+   "the plan says V7c comes after V2; the guess had it before: V7c moved to B2j",
+   "§ 0.4 puts LA2 in R2j; the import left it out: added",
+   "P5.1b and P5.1c are built on unlanded branches (cleanup/P5.1-step0-sources, cleanup/P5.1c-carte-blind); C1 and M1 are measured with carte_ab.py, only on the second",
+   "cleanup/H3-handover-note (unlanded, no row) changes handover.py, which W2j's H2 changes: land it before W2j",
+   "T1 (a suite that fails under the runner refuses a change) is the same blocker as F1: moved with it"
+  ],
+  "goal": "\"For each open job, compute the files and modules its rows name, plus what the module map links to them. Count file names inside quoted plan text as mentions, not as files touched. Add the baton and the plan's after/When lines. Set --after and which jobs can run together from those facts. Also close or hide every pre-cleanup step not in a job\"; then \"priority on what stops anything from merging or causes loops first\".",
+  "real": "the live board at http://127.0.0.1:8765 (this repo's)",
+  "rules": [
+   "AGENTS.md: R26 one baton (only one open change touches scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/, install.py): the order is read from it, against each row's Baton? column",
+   "AGENTS.md: R31 each open row is an item of a job: rows moved between jobs, none made a job of its own except the new LM row inside Merge blockers",
+   "AGENTS.md: D7/R22 no full test run: the reds were rechecked one suite each, through `step drop`"
+  ],
+  "updated_at": "2026-12-10T13:07:06Z"
+ },
  "kind": "bug",
  "launched_at": "2026-12-10T13:04:03Z",
  "launched_out_of_order": {
@@ -59,6 +132,10 @@
   ],
   "why": "it reads the steps it names to order them; it builds on none (first in the queue, the owner)"
  },
+ "not_checked": [
+  "the module-map links were counted with rg (who imports or names each shared module), not with `carte flow`, which took over 60 s per file",
+  "the 5 reds: see the reds section for which passed here"
+ ],
  "orchestrator": "b3be2d5e-e936-4d86-abbb-12d220b3f7dd",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -124,7 +201,8 @@
  "task": "Triage the cleanup jobs (the owner, 2026-12-10, in the orchestrator's chat): \"Add a job, first in the queue: triage. For each open job, compute the files and modules its rows name, plus what the module map links to them. Count file names inside quoted plan text as mentions, not as files touched. Add the baton and the plan's after/When lines. Set --after and which jobs can run together from those facts. Also close or hide every pre-cleanup step not in a job (CL69, RG1…), listing them first.\"\n\n1. The open jobs: K1, K2 (running), W1j, W2j, R1j, R2j, B1j, B2j, S1j, PL, LD (docs/CLEANUP-PLAN.md § 0.4; each job's post holds its rows' full text). For each job: the files and modules its rows would touch, and what the module map (`kit.py carte`) links to them; a file name inside quoted plan text (a source, an audit doc, a past finding) is a mention, not a file touched; the Baton? column of its rows (§ 0.3) against R26's paths (scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/, install.py); and every after/before/When line of its rows in § 4.\n2. From those facts: set each job's `after` (its post's `after` field: only what it builds on or shares a touched file with) and say which jobs can run together. The orchestrator's first guess and its reasons are comment `orch10-order-1040` under `_orchestrator`: check it, never copy it. Known gaps there: the queue holds R1j and R2j behind K2 because every job names CLEANUP-PLAN.md (a mention), and N1, N3, O2, V7b touch R26 paths though their rows say no baton.\n3. The pre-cleanup steps: list every open step on the board that is in no job of § 0.4 (CL69, RG1, the RED-* reds, R3, R8, R9, CL74, CL75, RV1, EM4, the r1-antigravity posts, the open questions...), in your post first, each with where the plan puts it (Appendix F) or why it is left. Then close or hide each (`removed: true` with `superseded_by`, kept in git, as plan_to_board did; a red on main is rechecked with `kit.py step drop <post>` first).\n4. Your result in your post: the facts table per job, the `after` you set and why, the jobs that can run together, the steps hidden. Board data only: no kit code changes (K2 holds the baton).\n",
  "title": "Triage: the jobs' files, baton and order; pre-cleanup steps closed",
  "train": "checks",
- "updated_at": "2026-12-10T13:05:58Z",
+ "updated_at": "2026-12-10T13:07:06Z",
+ "verdict": "The jobs now run K2, Merge blockers, K1, LD, W1j, W2j, S1j, R1j, B1j, with R2j at any free turn after K2, then PL and B2j; no two can run together whole, because each one changes the kit's shared core.",
  "work_branch": "main",
  "working_by": "owner"
 }
