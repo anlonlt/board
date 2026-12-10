@@ -44,6 +44,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tempfile
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "kit"))
+from kitcore import suite_lines  # noqa: E402  LQ1: the verdict lines land reads, written from one module
+
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEMO = os.path.join(REPO_ROOT, ".kit", "run", "tests.json")
 PAGE = ("kit/board", "kit/claude")          # a browser suite's files are not traced: the page's folders
@@ -449,6 +452,7 @@ def changed_since(rev, root=REPO_ROOT):
     return sorted({f for f in (r.stdout + u.stdout).splitlines() if f and not NOISE.search(f)})
 
 
+DOC_EXT = (".md", ".txt", ".rst")
 GENERIC_STEMS = {"__init__", "README", "index", "config", "test", "tests", "main", "data", "util", "utils"}
 
 
@@ -467,8 +471,8 @@ def static_hit(name, changed, root=REPO_ROOT):
     for f in sorted(changed):
         base = os.path.basename(f)
         stem = os.path.splitext(base)[0]
-        if stem in GENERIC_STEMS:
-            continue
+        if stem in GENERIC_STEMS or base.endswith(DOC_EXT):
+            continue                # LQ1: a suite that names a document mentions it; only a traced read counts
         if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(base), text) or \
                 re.search(r"\b(?:import|from)\s+%s\b" % re.escape(stem), text):
             return "names " + base
@@ -525,11 +529,11 @@ def why_since(memo, name, changed):
     m = memo.get(name) or {}
     if name in changed:
         return "changed: " + name
-    if m.get("failed"):
-        return "failed last time"
     deps = m.get("deps") or {}
     if not deps:
-        return "never passed here"
+        return "never passed here"     # failed or not: its own text decides (static_hit), as for any suite never noted
+    # LQ1: a suite that failed in another run of this clone, on files this change does not touch, is not this change's
+    # (BG2's one docs line ran 11 such suites, 2026-12-10): what it rests on decides, as for any other
     own = set(deps.get("files") or []) | set(deps.get("fns") or {})
     hit = sorted(own & set(changed)) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
@@ -924,11 +928,11 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         part = parts.pop(name, None) if ok else None
         if part:
             unchecked[name] = ("part", part_text(part))
-        out("[%s] %s (%s%.1f s)%s%s%s" % ("PASS" if ok else ("RED ON MAIN" if red else "FAIL"), name, (n.group(1) + " tests, ") if n else "", dt,
+        out(suite_lines.head("PASS" if ok else ("RED ON MAIN" if red else "FAIL"), name, " (%s%.1f s)%s%s%s" % ((n.group(1) + " tests, ") if n else "", dt,
                                         (" " + skip[0][:90]) if skip else "",
                                         (" LEFT %d: %s%s" % (len(left), ", ".join(left[:4]),
                                          ", ..." if len(left) > 4 else "")) if left else "",
-                                        (" partly not checked here: " + part_text(part)) if part else ""))
+                                        (" partly not checked here: " + part_text(part)) if part else "")))
         if env.get("KIT_TESTS_VERBOSE"):           # CL80: the test names, for done to read
             out("\n".join(l for l in text.splitlines() if re.match(r"(?:test\w* \(|.* \.\.\. \w|(?:FAIL|ERROR): |(?:not )?ok \d+ - )", l)))
         m = memo.setdefault(name, {})
@@ -949,8 +953,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
             if rc != 0:
                 out("\n" + tail(text) + "\n")
             if red:                                 # CL85: not this change's: a step on the board, the run goes on
-                out("  %s fails on %s too (rerun alone there %d times): red on main, not this change's; the run goes on"
-                    % (name, main.sha[:9], main.times))
+                out(suite_lines.red_line(name, main.sha[:9], main.times))
                 if on_red:
                     on_red(name)
         save_memo(memo)
@@ -971,7 +974,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 if whole:                                  # T1: not run, not passed, never red on main, left pending
                     results.append((name, None, 0.0, "not-checked"))
                     unchecked[name] = ("whole", "needs " + ", ".join(whole))
-                    out("[NOT CHECKED] %s: needs %s" % (name, ", ".join(whole)))
+                    out(suite_lines.head("NOT CHECKED", name, ": needs " + ", ".join(whole)))
                     continue
                 if part:
                     parts[name] = part
@@ -1343,6 +1346,9 @@ def main(argv=None):
         note_green(REPO_ROOT, check.sha, [name], red=True)          # P3.1a: no RED post; land stops on it
 
     say = lambda *x: print(*x, flush=True)  # noqa: E731
+    if a.since:                                        # LQ1: land's run says what selected each suite, before it runs
+        for s, reason in todo:
+            say("[WHY] %s: %s" % (s[0], reason))
     unchecked = {}
     try:
         results = run([s for s, _ in todo], memo, files, max(1, a.j), env, say,
@@ -1355,8 +1361,8 @@ def main(argv=None):
             results = [r for r in results if r[3] != "slow"] + [(n, ok, dt, "too long" if k == "slow" else k) for n, ok, dt, k in again]
             for n, ok, dt, k in again:
                 if k == "slow":
-                    print("[FAIL] %s: over %d s alone here: too long (the owner's rule, 2026-11-29: a suite that long is deleted, "
-                          "a short one replaces it)" % (n, a.max_seconds), flush=True)
+                    print(suite_lines.head("FAIL", n, ": over %d s alone here: too long (the owner's rule, 2026-11-29: a suite "
+                          "that long is deleted, a short one replaces it)" % a.max_seconds), flush=True)
     finally:
         if check:
             check.close()
@@ -1392,11 +1398,11 @@ def main(argv=None):
         (", %d not checked here (needs: %s)" % (len(nc), ", ".join(lacking))) if nc else "",
         len(same), time.monotonic() - t0))
     for n in failed:
-        print("  FAIL " + n)
+        print(suite_lines.list_line("FAIL", n))
     for n in red:
-        print("  RED ON MAIN " + n)
+        print(suite_lines.list_line("RED ON MAIN", n))
     for n in nc:                                       # T1: land reads these lines into its merge commit
-        print("  %s %s: %s" % ("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
+        print(suite_lines.list_line("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()
     if old:
         print("%d folder(s) left in %s by past test runs: `python3 scripts/run_all_tests.py --clean` lists them, --yes removes them"

@@ -179,6 +179,31 @@ def _continue_worktree(branch, base):
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
 
+def prompt_off_trunk(commit, branch, wt=None, held=False):
+    """CA5 (LQ1): launch's prompt commit never stays on the local trunk, where a later push of it would move the trunk
+    past land (ff579d96f, 2026-12-10). Once the step's branch holds it (`held`: pushed there; else put there in its
+    worktree `wt` when it lacks it), the trunk goes back to the commit before it. '' when done or nothing to do (a
+    launch from a branch other than the trunk keeps it there); else what stays, said."""
+    if not commit:
+        return ""
+    root = K("ROOT")
+    trunk = str(_posts._kit_config().get("main_branch") or "main")
+    if _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=root).stdout.strip() != trunk:
+        return ""
+    full = _common.git("rev-parse", "--verify", "--quiet", commit, cwd=root).stdout.strip()
+    if not full or _common.git("rev-parse", "HEAD", cwd=root).stdout.strip() != full:
+        return "the prompt commit %s is not the local %s's last commit: it stays there (`git reset --keep` it by hand)" % (commit, trunk)
+    if not held and _common.git("merge-base", "--is-ancestor", full, "refs/heads/" + branch, cwd=root).returncode != 0:
+        if not wt:
+            return "branch %s lacks the prompt commit %s: it stays on the local %s" % (branch, commit, trunk)
+        if _common.git("cherry-pick", "-q", full, cwd=wt).returncode != 0:
+            _common.git("cherry-pick", "--abort", cwd=wt)
+            return "the prompt commit %s does not apply on %s: it stays on the local %s" % (commit, branch, trunk)
+    r = _common.git("reset", "-q", "--keep", "HEAD~1", cwd=root)
+    return "" if r.returncode == 0 else "the prompt commit %s could not leave the local %s: %s" % (
+        commit, trunk, (r.stderr or r.stdout).strip()[:200])
+
+
 def checklist(p):
     """CL17: a part's checklist is its post's pieces (`kit.py sub`): {done, of, doing, next} or None (no pieces)."""
     rows = [x for x in _guide.pieces_of(p) if _state.parse_status(x).raw != "dropped"]
@@ -467,10 +492,15 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=K("ROOT")).returncode == 0:
                 src = branch                           # CL17: the new session clones the part's own branch, its work
             prompt_text, inline = text, None
-            if (out.get("prompt_sync") or {}).get("commit") and base != "HEAD":
-                # CL54: the new session clones `src` from GitHub: the prompt commit goes there first (on `base`); a
-                # continuation from the part's own branch gets it in its start message
-                pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=K("ROOT")) if src == base else None
+            pc = (out.get("prompt_sync") or {}).get("commit")
+            if pc and base != "HEAD":
+                # CL54: the new session clones `src` from GitHub: the prompt commit goes there first; a continuation
+                # from the part's own branch gets it in its start message. CA5: never on the trunk: on the step's branch
+                if src == base and base == str(_posts._kit_config().get("main_branch") or "main"):
+                    src = branch
+                    pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % branch, timeout=180, cwd=K("ROOT"))
+                else:
+                    pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=K("ROOT")) if src == base else None
                 if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
                     inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \
                         "the session continues from branch %s, which lacks the regenerated prompt" % branch
@@ -478,6 +508,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     out["prompt_inline"] = {"reason": inline}
                 else:
                     out.pop("warning", None)
+                left = prompt_off_trunk(pc, branch, held=True)     # pushed to its branch, or riding in its start message
+                if left:
+                    out["prompt_on_trunk"] = left
             out["create_session"] = {"title": ("%s %s" % (part, str(post.get("title") or "")[:60])).strip(),
                                      "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
                                      "prompt": prompt_text}
@@ -501,6 +534,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             if why:
                 return dict(out, ok=False, error=why)
             out["branch_status"] = bstatus
+            left = prompt_off_trunk((out.get("prompt_sync") or {}).get("commit"), branch)     # CA5
+            if left:
+                out["prompt_on_trunk"] = left
             k = c.get("kit") or {}
             agy_model = str(model or ((k.get("roles") or {}).get("part") or {}).get("model") or "inherit")
             out["invoke_subagent"] = ('invoke_subagent(TypeName="self", Role="Part: %s", Model="%s", Workspace="share", '
@@ -517,10 +553,15 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     ok, why = True, ""
                 if not ok:
                     return dict(out, ok=False, error="device cap: " + why)
+            fresh = not _checkout._worktree_for(branch) and _common.git(
+                "rev-parse", "--verify", "--quiet", "refs/heads/" + branch, cwd=K("ROOT")).returncode != 0
             wt, why = _continue_worktree(branch, base) if cont and not reset else _checkout._make_worktree(branch, base, reset=reset)
             if why:
                 return dict(out, ok=False, error=why)
             out["worktree"] = wt
+            left = prompt_off_trunk((out.get("prompt_sync") or {}).get("commit"), branch, wt=wt)     # CA5
+            if left:
+                out["prompt_on_trunk"] = left
             # CL50: the worktree records its step before the session starts: `claude --bg` can run the work in a warm
             # process made for an earlier launch, whose KIT_POST is that launch's; the hooks read this file first
             _guide._write_step(wt, pid)
@@ -538,7 +579,12 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             except (OSError, subprocess.SubprocessError) as e:
                 return dict(out, ok=False, error="could not start claude: %s" % e)
             if r.returncode != 0:
-                return dict(out, ok=False, error="claude --bg failed: %s" % (r.stderr or r.stdout).strip()[:300])
+                undone = ""
+                if fresh:                              # CA5: a failed start leaves no worktree or branch it made
+                    gone = _common.git("worktree", "remove", "--force", wt, cwd=K("ROOT")).returncode == 0 and \
+                        _common.git("branch", "-D", branch, cwd=K("ROOT")).returncode == 0
+                    undone = " (its new worktree and branch %s %s)" % (branch, "removed" if gone else "could not be removed: remove them by hand")
+                return dict(out, ok=False, error="claude --bg failed: %s%s" % ((r.stderr or r.stdout).strip()[:300], undone))
             sess = name
         else:
             return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `claude`") +
