@@ -237,6 +237,39 @@
     return map[code] || ("Could not read via " + s + " (" + (code || "error") + ")" + (retryable ? "; try again in a moment." : "."));
   }
 
+  /* A1c: a reader never hard-codes its connector's tool name. Each adapter lists the forms it knows ({tool, arg});
+     listTools(server) says which this viewer's connector carries, and describeTool() names the id argument when
+     the connector publishes a schema. With no listTools (an older shell) the first form is tried. */
+  var TOOLS_SEEN = {};
+  function toolNames(mcp, server) {
+    if (!TOOLS_SEEN[server]) {
+      TOOLS_SEEN[server] = (mcp.listTools ? mcp.listTools(server) : Promise.reject({ code: "bad_request" })).then(function (r) {
+        var names = {};
+        ((r && r.servers) || []).forEach(function (sv) { (sv.tools || []).forEach(function (t) { names[t.name] = true; }); });
+        return names;
+      }, function () { return null; });
+    }
+    return TOOLS_SEEN[server];
+  }
+  function pickForm(mcp, server, forms) {
+    return toolNames(mcp, server).then(function (names) {
+      var got = names ? forms.filter(function (f) { return names[f.tool]; }) : forms.slice(0, 1);
+      if (!got.length) { var e = new Error("no reader tool"); e.code = "not_in_manifest"; throw e; }
+      var f = got[0];
+      if (!mcp.describeTool) return f;
+      return mcp.describeTool(server, f.tool).then(function (d) {
+        var req = (d && d.inputSchema && d.inputSchema.required) || [];
+        return req.length === 1 && !f.list ? { tool: f.tool, arg: req[0], list: f.list } : f;
+      }, function () { return f; });
+    });
+  }
+  function callForm(mcp, server, forms, id) {
+    return pickForm(mcp, server, forms).then(function (f) {
+      var input = {}; input[f.arg] = f.list ? [id] : id;
+      return mcp.callTool(server, f.tool, input, CACHE_OPT);
+    });
+  }
+
   /* Built-in connector adapters */
   var FILE_RE = /\.(docx?|xlsx?|pptx?|pdf|txt|csv|md|json|xml|html?|rtf|odt|ods)$/i;
   var ADAPTERS = [
@@ -288,16 +321,18 @@
       id: "gmail",
       label: "Gmail",
       server: "Gmail",
-      tools: ["gmail_read_thread", "gmail_get_message"],
+      tools: ["get_thread", "get_message"],
+      forms: [{ tool: "get_thread", arg: "threadId" }, { tool: "gmail_read_thread", arg: "thread_id" }],
+      messageForms: [{ tool: "get_message", arg: "messageId" }, { tool: "gmail_get_message", arg: "message_id" }],
       match: function (href) {
         var m = /^https:\/\/mail\.google\.com\/mail\/u\/\d+\/[^#]*#[^/]+\/([A-Za-z0-9_-]{8,})/i.exec(href);
         if (!m) return null;
         return { href: href, id: m[1], title: "Gmail thread " + m[1].slice(0, 10) };
       },
       read: function (mcp, item) {
-        var srv = this.server;
-        return mcp.callTool(srv, "gmail_read_thread", { thread_id: item.id }, CACHE_OPT).catch(function () {
-          return mcp.callTool(srv, "gmail_get_message", { message_id: item.id }, CACHE_OPT);
+        var srv = this.server, ad = this;
+        return callForm(mcp, srv, ad.forms, item.id).catch(function () {
+          return callForm(mcp, srv, ad.messageForms, item.id);
         }).then(function (rr) {
           var t = resultText(rr);
           var objs = jsonObjects(t);
@@ -314,14 +349,15 @@
       id: "gdrive",
       label: "Google Drive",
       server: "Google Drive",
-      tools: ["google_drive_fetch"],
+      tools: ["read_file_content"],
+      forms: [{ tool: "read_file_content", arg: "fileId" }, { tool: "google_drive_fetch", arg: "document_ids", list: true }],
       match: function (href) {
         var m = /^https:\/\/(?:docs|drive)\.google\.com\/(?:document|spreadsheets|presentation|file)\/d\/([A-Za-z0-9_-]{10,})/i.exec(href);
         if (!m) return null;
         return { href: href, id: m[1], title: "Google Drive " + m[1].slice(0, 10) };
       },
       read: function (mcp, item) {
-        return mcp.callTool(this.server, "google_drive_fetch", { document_ids: [item.id] }, CACHE_OPT).then(function (rr) {
+        return callForm(mcp, this.server, this.forms, item.id).then(function (rr) {
           var t = resultText(rr);
           var objs = jsonObjects(t);
           var nm = (objs[0] && (objs[0].title || objs[0].name)) || "";
@@ -535,7 +571,8 @@
   window.__KIT_MCP_READER__ = {
     adapters: ADAPTERS,
     matchLink: matchLink,
-    register: function (ad) { if (ad && ad.id) ADAPTERS.push(ad); }
+    register: function (ad) { if (ad && ad.id) ADAPTERS.push(ad); },
+    pickForm: pickForm
   };
   window.__KIT_SP__ = {
     spFile: function (a) { return ADAPTERS[0].match(a.getAttribute("data-mcp-href") || a.getAttribute("data-sp-href") || a.getAttribute("href") || ""); },

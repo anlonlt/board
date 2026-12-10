@@ -57,6 +57,9 @@ const STUB = `(function () {
   window.__saved = [];
   window.confirm = () => true; window.prompt = (m, t) => { window.__prompted = t; return t; };
   const mcp = {
+    /* A1c: the owner's connectors carry get_thread, not gmail_read_thread: the reader must ask, never assume */
+    listTools: async (srv) => ({ servers: [{ server: srv, tools: (srv === "Gmail" ? ["get_thread", "get_message"]
+      : srv === "Google Drive" ? ["read_file_content"] : ["sharepoint_search", "read_resource"]).map(n => ({ name: n, description: "" })) }] }),
     callTool: async (srv, tool, args) => {
       window.__mcp.push([srv, tool, args]);
       if (tool === "sharepoint_search") {
@@ -67,7 +70,7 @@ const STUB = `(function () {
       if (tool === "read_resource") {
         return { content: [{ type: "text", text: args.startPage === 2 ? "Page two body" : "Page one body\\nre-call with startPage=2" }] };
       }
-      if (tool === "gmail_read_thread") {
+      if (tool === "get_thread" && args.threadId) {
         return { content: [{ type: "text", text: JSON.stringify({ subject: "Q4 Budget Review", messages: [{ from: "alice@example.com", body: "Looks good!" }] }) }] };
       }
       return { content: [{ type: "text", text: "" }] };
