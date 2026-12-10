@@ -216,6 +216,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     _settle_sent(seen)
     taken = merged = 0
     newest = {}
+    drops = []
     files = _read_files(in_dir)
     for coll in _board_git.ART_COLLS:
         for f in [x for c, x in files if c == coll]:
@@ -223,6 +224,8 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             remote = _doc_data(_board_git._read_json(f))
             if not isinstance(remote, dict):
                 continue
+            if coll == "posts":                       # A1b: the files the owner dropped on a post
+                drops += [(did, x) for x in (remote.get("drops") or []) if isinstance(x, dict) and x.get("id")]
             landed = os.path.join(_board_git._art_dir(), "out", "fields", did + ".landed")
             if coll == "posts" and os.path.exists(landed):
                 remote = _apply_fields(remote, _board_git._read_json(landed))   # OF1: the pair's read came before its write
@@ -250,6 +253,9 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     seen = kc.seen_read(_board_git._art_dir())
     if not files:                                # nothing read: no mark moves, and the copy is no fresher
         return {"taken": 0, "merged": 0}
+    said = set(seen.get("drops_said") or [])
+    new_drops = [(pid, x) for pid, x in drops if str(x["id"]) not in said]
+    seen["drops_said"] = sorted(said | {str(x["id"]) for _, x in new_drops})
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     for coll, stamp in newest.items():           # the next read starts after what this one brought
         if stamp > str(marks.get(coll) or ""):
@@ -258,7 +264,18 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     seen["read_at"] = time.time()
     seen.setdefault("since", _steps._now_z())
     _config_sync.write_doc(os.path.join(_board_git._art_dir(), kc.SEEN), seen)
-    return {"taken": taken, "merged": merged}
+    return dict({"taken": taken, "merged": merged}, **({"drops": new_drops} if new_drops else {}))
+
+
+def drops_text(drops):
+    """A1b: the files dropped on posts since the last read, one line each with the url a session fetches it at."""
+    if not drops:
+        return ""
+    out = ["Dropped on the board since the last read (%d): fetch each at the board's origin + its url" % len(drops)]
+    for pid, x in drops:
+        out.append("- %s: %s (%s, %s bytes%s) /_blob/%s" % (pid, x.get("name") or "?", x.get("type") or "?", x.get("size", "?"),
+                                                          "" if x.get("sent") in (None, "as is") else ", sent " + str(x["sent"]), x["id"]))
+    return "\n".join(out) + "\n"
 
 
 def _newest(url, token, coll, field):
@@ -286,7 +303,12 @@ def read_calls(url=None, token=None):
     seen = kc.seen_read(_board_git._art_dir())
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     out = []
-    for coll, field in (("posts", "updated_at"), ("comments", "created_at")):
+    # A1a: the owner's seals only for the orchestrator, the one reader of his Likes and decisions: a part's start
+    # stays at two reads (CL91, I1)
+    pairs = (("posts", "updated_at"), ("comments", "created_at"))
+    if (os.environ.get("KIT_ROLE") or "").strip().lower() == "orchestrator":
+        pairs += (("owner", "created_at"),)
+    for coll, field in pairs:
         since = str(marks.get(coll) or "")
         if not since:
             with contextlib.suppress(Exception):
@@ -342,9 +364,11 @@ def mcp_query_of(c):
 
 def calls_text(calls, then):
     lines = []
-    for c in calls:
-        lines.append("- `%s` %s" % (_board_store.WRITE_TOOL, json.dumps(c, ensure_ascii=False)))
-        m = mcp_query_of(c)
+    known = _board_store.forms_read()
+    unknown = not known.get("used") and not known.get("dead")
+    for c in calls:                                   # A1e: in the form this session has; a dead form is never printed
+        lines.append("- " + _board_store.printed(c))
+        m = mcp_query_of(c) if unknown else None      # its form not known yet: the other form of a read beside it
         if m:
             lines.append("  no %s tool here: `mcp__claude-artifacts__db_query` %s" % (_board_store.WRITE_TOOL, json.dumps(m, ensure_ascii=False)))
     return "\n".join(lines) + "\n\nThen: %s\n" % then
@@ -772,8 +796,9 @@ def web_env_state(posts=None, comments=None, cfg=None):
         return "unasked", ("Web environment for %s not created yet: post the question once, `python3 -I .kit/kit.py "
                            "web-env ask` (the owner's Like on it is the go; never ask in chat)."
                            % ", ".join(we.get("repos") or []))
-    liked = any(c.get("like") and c.get("post_id") == WEB_ENV_POST and c.get("from") in ("owner", None)
-                for c in (comments or {}).values())
+    seals = _board_store.owner_seals(cfg)              # A1a: on an Artifact board, his Like only with the page's seal
+    liked = any(c.get("like") and c.get("post_id") == WEB_ENV_POST and _board_store.is_his(cid, c, seals, unsigned=True)
+                for cid, c in (comments or {}).items())
     if not liked:
         return "asked", ""          # an open question post: resume lists it with the others
     return "liked", ("The owner liked %s: make the claude-code-remote `create_environment` call `python3 -I .kit/kit.py "

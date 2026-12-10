@@ -90,6 +90,9 @@ def _stale_read(role):
 
 def gated(call, coll, doc_id, data, replace=False):
     """The data to write, its lane made right; a refused one ends the command (exit 2), the reason on stderr."""
+    if str(coll).split("/")[-1] == "owner":          # A1a: the owner's seals are the page's to write, never a session's
+        print("board: REFUSED: %s holds the owner's seals, which only the board page writes (pageOnly)" % coll, file=sys.stderr)
+        raise SystemExit(2)
     g = _gate()
     if g is None or coll not in ("posts", "comments") or not isinstance(data, dict):
         return data

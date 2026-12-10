@@ -21,10 +21,23 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 _KITCORE_PARENT = HERE if os.path.isdir(os.path.join(HERE, "kitcore")) else os.path.join(os.path.dirname(HERE), "kit")
 if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
     sys.path.insert(0, _KITCORE_PARENT)
-SEND = "mcp__claude-code-remote__send_message|SendMessage"
-SESSION = "mcp__claude-code-remote__create_session"
 GUARD, PLAIN = True, False
 ANY = None                        # an event without tools
+try:                              # A1e: the tool behind each verb comes from the platform matrix, never a name here
+    from kitcore.platform import tool_pattern as _tp  # noqa: E402
+except ImportError:               # a hooks-only copy (no kitcore): the built-in names only, as before A1e
+    def _tp(verb, runtime):
+        return {"board": "ArtifactData", "send": "mcp__claude-code-remote__send_message|SendMessage",
+                "create_session": "mcp__claude-code-remote__create_session" if runtime == "web" else None}.get(verb)
+
+
+def _tools(*parts):
+    """A matcher from literal tools and (verb, runtime) pairs of the platform matrix."""
+    return "|".join(p if isinstance(p, str) else _tp(*p) for p in parts if isinstance(p, str) or _tp(*p))
+
+
+SEND = _tools(("send", "web"))
+SESSION = _tools(("create_session", "web"))
 # The events each runtime has. A row may name several events (P2.6): a runtime runs it on those of them it has, so
 # one row says "the same hook, the same tools, the same time limit" for Claude Code's and agy's own events alike.
 EVENTS = {"web": ("SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop",
@@ -41,8 +54,9 @@ TABLE = [
     # P2.1: the one PreToolUse guard. Bash: destructive gestures; Agent/Task: CN1's canary; send: CL38's pointer rule;
     # ArtifactData (M11: "cli" too, a computer's repo also works its Artifact board on the web): § 3.4 scope and planned
     # writes, CL91's read rule; create_session: the kit's launch record
-    ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|ArtifactData|" + SEND + "|" + SESSION,
-                                "cli": "Bash|Agent|Task|ArtifactData|" + SEND,
+    ("PreToolUse", "guard.py", {"web": _tools("Bash|Agent|Task", ("board", "web"), ("declare", "web"), ("send", "web"),
+                                              ("create_session", "web")),
+                                "cli": _tools("Bash|Agent|Task", ("board", "cli"), ("declare", "cli"), ("send", "cli")),
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
     ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                      "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",

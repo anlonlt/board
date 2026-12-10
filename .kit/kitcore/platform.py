@@ -109,6 +109,32 @@ PLATFORM_PROFILES = {
 }
 
 # P3.4e: a runtime's label on a host its own profile does not have: agy's markers on a cloud VM are Antigravity web
+# A1e (an extension of D1's matrix, the owner's word): the tool behind each kit verb, per hook runtime ("web", "cli":
+# Claude Code; "agy"), as a matcher (alternatives). hook.py's TABLE takes its matchers from here, so a store tool that
+# appears in a new form is one line here, never a hunt through the hooks. The store's forms themselves (their input
+# and reply shapes) are board_store.STORE_FORMS. None: the runtime has no tool for that verb.
+_CLAUDE_TOOLS = {
+    "board": "ArtifactData|mcp__claude-artifacts__db_.*",                             # read and write the board's store
+    "declare": "Artifact|mcp__claude-artifacts__declare_capabilities|mcp__claude-artifacts__publish.*",  # a page's capabilities
+    "send": "mcp__claude-code-remote__send_message|SendMessage",                      # reach another session
+    "create_session": "mcp__claude-code-remote__create_session",                      # start one
+    "ask": "AskUserQuestion",                                                         # the question tool
+    "tasks": "TaskCreate|TaskUpdate",                                                 # the checklist
+    "scheduled": "mcp__claude-code-remote__(?:create|update|fire)_trigger|ScheduleWakeup|CronCreate",  # timers
+}
+TOOLS = {
+    "web": dict(_CLAUDE_TOOLS),
+    "cli": dict(_CLAUDE_TOOLS, create_session=None),
+    "agy": {"board": None, "declare": None, "send": "send_message", "create_session": "invoke_subagent", "ask": None,
+            "tasks": "update_steps", "scheduled": None},
+}
+
+
+def tool_pattern(verb, runtime):
+    """The matcher of the tools behind one kit verb on one hook runtime, or None when it has none (A1e)."""
+    return (TOOLS.get(runtime) or {}).get(verb)
+
+
 _HOST_VARIANTS = {("agy", "cloud_vm"): "agy_web"}
 
 

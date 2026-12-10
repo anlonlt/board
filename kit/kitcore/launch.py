@@ -743,7 +743,7 @@ def launch_text(r):
                          "`python3 -I .kit/kit.py launch %s --session-id <the session_id it returned>`."
                          % (json.dumps(r["create_session"], ensure_ascii=False), r["post"]))
     if r.get("artifact_write"):
-        lines.append("Then the post on the Artifact: `%s` %s." % (_board_store.WRITE_TOOL, json.dumps(r["artifact_write"], ensure_ascii=False)))
+        lines.append("Then the post on the Artifact: %s." % _board_store.printed(r["artifact_write"]))
     if r.get("post_deferred") and not r.get("create_session"):
         lines.append("The board: " + r["post_deferred"] + ".")
     if r.get("post_calls"):

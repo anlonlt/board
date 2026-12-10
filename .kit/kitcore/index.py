@@ -174,8 +174,9 @@ def _resume_extras(posts, comments, now=None, days=3, limit=12, session=None):
     owner = K("CONFIG").get("fields", {}).get("owner", "owner")
     since_t = now - timedelta(days=days)
     his = []
-    for c in comments.values():
-        if not isinstance(c, dict) or c.get("from") != owner or not c.get("created_at"):
+    seals = _board_store.owner_seals()                 # A1a: on an Artifact board, his word only with the page's seal
+    for cid, c in comments.items():
+        if not _board_store.is_his(cid, c, seals, owner=owner) or not c.get("created_at"):
             continue
         try:
             if _config_sync.iso(c["created_at"]) < since_t:
