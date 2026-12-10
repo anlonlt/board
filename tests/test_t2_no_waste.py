@@ -110,5 +110,21 @@ class RuntimeFilesAreNoChange(unittest.TestCase):
         self.assertEqual(memory.real_project_areas(d), [])
 
 
+class RealProjectNamesItsEvidence(unittest.TestCase):
+    def test_each_area_names_the_file_that_made_it(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        g = lambda *a: subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), check=True)  # noqa: E731
+        g("init", "-q", "-b", "main")
+        g("commit", "-q", "--allow-empty", "-m", "1")
+        os.makedirs(os.path.join(d, "kit"))
+        open(os.path.join(d, "kit", "resume_x.py"), "w").close()
+        g("add", "kit/resume_x.py")
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import memory
+        self.assertEqual(memory.real_project_areas(d), ["resume"])
+        self.assertIn("kit/resume_x.py", memory.AREA_EVIDENCE["resume"])
+
+
 if __name__ == "__main__":
     unittest.main()
