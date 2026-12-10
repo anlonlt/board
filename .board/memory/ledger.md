@@ -496,16 +496,6 @@ theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
 
-## R34 (rule, active): An old background session is stopped by the kit itself: no activity for 24 hours, or its job done by its post and its comments; no session the owner did not name is stopped by hand meanwhile
-scope: project
-enforced_by: open
-theme: sessions
-quote: Old background sessions should be automatically stopped. / Old is what hasn't been active for 24 hours or jobs that are done (post and comments, even though a tasklist fix is coming that should allow done on parts of a tasklist)
-source: owner, 2026-12-10, chat
-design: as1-old-background-sessions-stopped-by-the-k
-design_at: 2026-12-10T10:18:49Z
-created_at: 2026-12-10T10:18:49Z
-
 ## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
 scope: project
 enforced_by: test:tests/test_lq1_lands_queue.py
