@@ -159,14 +159,14 @@ def _usage_mod(root):
 
 def usage_lines(root=None, rows=None, top=3):
     """P4.1b: usage read across sessions: a run of commands repeated in 3+ sessions wants a kit command (or a ledger
-    entry). One line, from the usage rows (`usage.py show --commands` gives the whole list); [] when none."""
+    entry), whatever its commands (N5: not only the kit's). One line, from the usage rows (`usage.py show --commands`
+    gives the whole list); [] when none."""
     root = root or _memory.K("ROOT")
     u = _usage_mod(root)
     if u is None:
         return []
     rows = u.ledger_rows(root) if rows is None else rows
-    kitish = ("kit", "board_cli", "Artifact", "usage", "end_session", "web_takeover")      # a kit command's run, not grep -> sed
-    seqs = [s for s in u.repeated_sequences(rows, min_sessions=3, top=top * 4) if any(k in x for x in s["seq"] for k in kitish)][:top]
+    seqs = u.repeated_sequences(rows, min_sessions=3, top=top)        # N5: every command, not only the kit's
     if not seqs:
         return []
     return ["- Usage: %s; each run repeated in 3+ sessions wants a kit command, or a ledger entry if it is a waste "

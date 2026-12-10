@@ -5,6 +5,8 @@
     error hash), and the loop breaker: the same call failing the same way REPEAT times in a row gets ONE line telling
     the session to stop (a part: `kit.py loop <post> --kind repeat`). It never denies a tool (LG1's lockout is gone);
   - a part's activity line on its step (PreToolUse, PostToolUse, Stop; at most every 15 s, detached);
+  - the work in progress saved every `wip_minutes` (5) during a turn (P2.3b): `landing.py save --mid-turn`, detached,
+    in its own index onto refs/wip/<branch> (pushed to wip/<branch>), so it never races the agent's own commits;
   - the owner's corrections into the ledger and the waste line, once a turn (M16, ledger O18);
   - the Artifact board's records: the versions its replies name, a refused write's next step, a web launch's second
     half (CL72, BW1, LN1);
@@ -918,7 +920,7 @@ def is_orchestrator(data=None):
     cur = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
     if mine and (not cur or mine == cur or mine.endswith(cur) or cur.endswith(mine)):
         return True
-    # CL30: the orchestrator guard's own test (HARMONIZE_ROLE, branch prefix, the first prompt): an orchestrator that
+    # CL30: the orchestrator guard's own test (<PROJECT>_ROLE, branch prefix, the first prompt): an orchestrator that
     # never wrote the mark (every web one) was never reminded
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1089,8 +1091,9 @@ def typing_main():
 
 
 # ---------------------------------------------------------------- every call, and the loop breaker (was kit_loop.py)
-# The plan (P2.4): exact repeats only. LG1's other kinds (cycles, refused again, trunk chase) and its lockout of a
-# stopped part are gone; `kit.py loop` and the redo log still catch a kit command refused over and over (NL1).
+# P2.4 kept the exact repeat; P2.4b brings LG1's other kinds back (loop_kinds.detect: same refusal, refused again,
+# cycle, trunk chase) as one-line notices: no tool is ever refused and a part is never locked out (the owner chose
+# notices only, 2026-12-08). Replayed on LG1's recorded loops: 79 of 79 caught, 1 false fire in 24 normal sessions.
 
 # measured: LG1's replay of 43 real loops (scripts/loop_replay.py): the same call 5 times in a row caught every
 # repeat loop with 1 false fire in 24 normal sessions; here it must also fail the same way each time
@@ -1184,8 +1187,34 @@ def say_line(n, tool):
             "the approach, or stop and say what blocks you." % (tool, n))
 
 
+def kind_line(det):
+    return "LOOP (%s): %s: it is not getting anywhere. Change the approach, or stop and say what blocks you." % (
+        det["kind"], det["why"])
+
+
+def loop_kinds(root, st, name, ti, text, failed, now):
+    """P2.4b: the call fed to LG1's kinds (the session's last WINDOW calls kept in `st`); the notice of a loop newly
+    found, else ''. The exact repeat is observe_call's own, so `same call` is left to it."""
+    import loop_kinds as LK
+    rec = LK.record(name, ti, text, failed, t=now)
+    st["calls"] = ((st.get("calls") or []) + [rec])[-LK.WINDOW:]
+    if any(rec["cls"].startswith(p) for p in ("git:", "kit:")):
+        st["merges"] = LK.trunk_merges(root)
+    if "edit:" in rec["cls"]:
+        st["quiet"] = False                       # an edit is an attempt: a loop found after it is a new one
+    det = LK.detect(st["calls"], st.get("merges") or [], now=now)
+    if not det or det["kind"] == "same call" or det["sig"] in (st.get("seen") or []):
+        return ""
+    st["seen"] = ((st.get("seen") or []) + [det["sig"]])[-20:]
+    if st.get("quiet"):
+        return ""                                 # one loop, one notice: its other kinds are not said again
+    st["quiet"] = True
+    return kind_line(det)
+
+
 def observe_call(root, data, ev, claude=True):
-    """PostToolUse / PostToolUseFailure: the call's JSONL line; the loop line the first time a repeat reaches REPEAT."""
+    """PostToolUse / PostToolUseFailure: the call's JSONL line; the loop line the first time a repeat reaches REPEAT,
+    and a notice when one of LG1's other kinds closes (P2.4b)."""
     name, ti = _tool_of(data)
     if not name:
         return ""
@@ -1224,8 +1253,14 @@ def observe_call(root, data, ev, claude=True):
             msg = stop_line(post, n, name)
         else:
             msg = say_line(n, name)
-        if not claude:
-            st["pending"] = msg                  # agy: injected at PostInvocation
+    try:
+        kind = loop_kinds(root, st, name, ti, text, failed, now)
+    except Exception as e:  # noqa: BLE001 - the notice is best effort; its failure is said once a session (R8)
+        kind = "" if st.get("kinds_failed") else "observe.py: the loop kinds failed: %s: %s" % (type(e).__name__, str(e)[:120])
+        st["kinds_failed"] = True
+    msg = "\n".join(x for x in (msg, kind) if x)
+    if msg and not claude:
+        st["pending"] = msg                      # agy: injected at PostInvocation
     _jsave(path, st)
     return msg
 
@@ -1253,6 +1288,63 @@ def loop_main():
     return 0
 
 
+# ---------------------------------------------------------------- work in progress, mid-turn (P2.3b)
+# P2.3 saved only at Stop, so a session cut mid-turn lost the whole turn ("impossible to do 25 minutes and not save
+# anything"). This save is the snapshot in its own index (GIT_INDEX_FILE) onto refs/wip/<branch>: it never touches the
+# working index or the branch, so it cannot meet the agent's own `git add`/`commit` (tests/test_k2_saves_loops_errors.py
+# runs it 50 times while the agent commits). Stop still makes a part's checkpoint commit.
+
+# measured: CL55's kit_wip saved every 5 minutes (wip_minutes, its config default) from 2026-11-24 to P2.3; audit 2
+# round 2 (R4) names it as the bound to restore
+WIP_MINUTES = 5
+
+
+def wip_due(root, now=None):
+    """True once every `kit.wip_minutes` (5) per clone: the stamp .kit/run/wip-last is moved on. The first call only
+    starts the clock."""
+    now = time.time() if now is None else now
+    try:
+        with open(os.path.join(root, ".kit", "config.json"), encoding="utf-8") as fh:
+            every = float(((json.load(fh) or {}).get("kit") or {}).get("wip_minutes") or WIP_MINUTES) * 60
+    except (OSError, TypeError, ValueError, AttributeError):
+        every = WIP_MINUTES * 60
+    stamp = os.path.join(root, ".kit", "run", "wip-last")
+    try:
+        last = os.path.getmtime(stamp)
+    except OSError:
+        last = None
+    if last is not None and now - last < every:
+        return False
+    try:
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        with open(stamp, "w", encoding="utf-8") as fh:
+            fh.write(str(now))
+        os.utime(stamp, (now, now))
+    except OSError:
+        return False
+    return last is not None
+
+
+def wip_main():
+    """PostToolUse: the mid-turn save, detached (the hook never waits on a push). KIT_WIP=0 skips it (tests)."""
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    if not isinstance(data, dict) or os.environ.get("KIT_WIP") == "0":
+        return 0
+    root = project_dir(data)
+    script = os.path.join(root, ".kit", "landing.py")
+    if not os.path.isfile(script) or not wip_due(root):
+        return 0
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    log = os.path.join(root, ".kit", "run", "wip-mid-turn.log")
+    with open(log, "a", encoding="utf-8") as fh:            # its words kept (O3): a failed save is also in wip-status.json
+        subprocess.Popen([sys.executable, "-I", script, "save", "--quiet", "--mid-turn"], cwd=root, env=env,
+                         stdin=subprocess.DEVNULL, stdout=fh, stderr=fh, start_new_session=True)
+    return 0
+
+
 # ---------------------------------------------------------------- the event: which parts run, their outputs merged
 
 EDITS = "Bash|Edit|Write|MultiEdit"
@@ -1268,6 +1360,7 @@ ROUTES = {
         (activity_main, {"web": EDITS + "|mcp__claude-code-remote__send_message", "cli": EDITS + "|SendMessage",
                          "agy": AGY_EDITS + "|send_message"}),
         (signal_main, {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}),
+        (wip_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS}),
         (loop_main, ALL)],
     "PostToolUseFailure": [(records_main, {"web": "ArtifactData", "cli": "ArtifactData"}), (loop_main, {"web": None, "cli": None})],
     "UserPromptSubmit": [(signal_main, {"web": None, "cli": None}), (typing_main, {"web": None, "cli": None}),

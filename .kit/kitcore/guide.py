@@ -63,6 +63,15 @@ def guide(case=None):
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, K("ROOT"))]) + "\n"
 
 
+def guide_cases():
+    """The names of the guide's cases (CA4: `guide <case>` tells an unknown one); [] when there is no guide here."""
+    p = orchestrator_guide()
+    if not p:
+        return []
+    with open(p, encoding="utf-8") as fh:
+        return [c[0] for c in guide_parts(fh.read())[1]]
+
+
 def _sessions():
     from kitcore import sessions                       # sessions imports guide: read at call time
     return sessions

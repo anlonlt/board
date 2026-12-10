@@ -295,13 +295,21 @@ def git_copy_note():
 
 
 def load_json_arg(data_str, file_path):
-    if file_path:
-        if file_path == "-":
-            return json.load(sys.stdin)
-        with open(file_path, encoding="utf-8") as fh:
-            return json.load(fh)
-    if data_str is not None:
-        return json.loads(data_str)
+    """The --data or --file JSON; bad JSON is one line naming where and what (CA4: never a traceback)."""
+    src = "--data" if data_str is not None and not file_path else ("--file %s" % file_path if file_path else "")
+    try:
+        if file_path:
+            if file_path == "-":
+                return json.load(sys.stdin)
+            with open(file_path, encoding="utf-8") as fh:
+                return json.load(fh)
+        if data_str is not None:
+            return json.loads(data_str)
+    except ValueError as e:
+        head = (data_str or "")[:80] if data_str is not None and not file_path else ""
+        raise SystemExit("error: %s is not JSON (%s)%s" % (src, e, (": " + head) if head else ""))
+    except OSError as e:
+        raise SystemExit("error: %s cannot be read: %s" % (src, e))
     raise SystemExit("board_cli: pass --data or --file")
 
 

@@ -8,7 +8,9 @@ while it is being done. No agent has to remember either.
                                   step, the review runs it on `continue`); it is held, with the reason said, while the
                                   step is not complete, a milestone step's review has not said `continue`, or its
                                   real-project run is pending
-    landing.py save [--quiet]     a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
+    landing.py save [--quiet] [--mid-turn]
+                                  a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
+                                  (--mid-turn: never a part's checkpoint commit; the observe hook's save, P2.3b)
     landing.py pre-push           git's own hook: refuses nothing since 854a059d (the owner, 2026-12-02: "kill the hook");
                                   kept so a project's own hook (pre-push.local) still runs. Its old checks are unreached
     landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it), and
@@ -158,6 +160,23 @@ def steps(*args):
         return json.loads(so)["steps"] if rc == 0 else None
     except (OSError, ValueError, KeyError):
         return None
+
+
+def not_landable(pid):
+    """CA4: why a post is not in the landing list, from what the board says of it: planned, or no work on a branch yet,
+    or no such post."""
+    try:
+        rc, so, _ = _kit("landing", "--post", pid)
+        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+    except (OSError, ValueError, AttributeError):
+        st = ""
+    if st is None:
+        return "no post %s on this board" % pid
+    if not st:
+        return "not in the landing list (the board could not say why)"
+    if str(st).lower().startswith("planned"):
+        return "%s is planned, not complete: `kit.py done %s` first" % (pid, pid)
+    return "nothing to land: its status is %s and it has no work of its own on a branch" % st
 
 
 def contains(a, b):
@@ -604,7 +623,7 @@ def land(pid):
         return 1, "land %s: NOT LANDED: the board cannot be read here" % pid
     s = next((x for x in got if x["post"] == pid), None)
     if s is None:
-        return 1, "land %s: no such step on this board" % pid
+        return 1, "land %s: %s" % (pid, not_landable(pid))
     if s.get("landed"):
         if s.get("found"):                              # CL71: its reviewed commit was on the trunk already: marked now
             return 0, "land %s: already on the trunk at %s (marked landed)%s" % (pid, str(s["landed"])[:9], (
@@ -892,7 +911,7 @@ def main(argv=None):
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":
-        rc, txt = save()
+        rc, txt = save(mid_turn="--mid-turn" in a)
         txt = "" if "--quiet" in a else txt
     elif cmd == "pre-push":
         rc, txt = pre_push(sys.stdin.read().splitlines())
