@@ -16,8 +16,11 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import carte_ab  # noqa: E402
 
 BOARD_KEY = os.path.join(ROOT, "scripts", "carte_ab_board_key.json")
-HZ_KEY = os.path.join(ROOT, "scripts", "carte_ab_harmonize_key.json")
-HZ_V1_KEY = os.path.join(ROOT, "scripts", "carte_ab_harmonize_v1_key.json")
+# Harmonize's keys live in Harmonize (private), not in this public repo (owner, 2026-12-10): checked when its checkout is
+# here ($CARTE_AB_HARMONIZE_KEYS, default ~/harmonize-kitupd's docs/board/carte-ab-2026-12-09), else skipped
+HZ_DIR = os.environ.get("CARTE_AB_HARMONIZE_KEYS") or os.path.expanduser("~/harmonize-kitupd/docs/board/carte-ab-2026-12-09")
+HZ_KEY = os.path.join(HZ_DIR, "carte_ab_harmonize_key.json")
+HZ_V1_KEY = os.path.join(HZ_DIR, "carte_ab_harmonize_v1_key.json")
 ARMS = ["nocarte", "carte", "oracle"]
 ENV = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.invalid", GIT_COMMITTER_NAME="t",
            GIT_COMMITTER_EMAIL="t@example.invalid")
@@ -141,15 +144,16 @@ class TestI1Blind(Base):
 
 class TestI2Key(Base):
     def test_I2_each_keys_oracle_line_passes_its_own_checks_and_a_bare_plan_does_not(self):
-        for kp in (BOARD_KEY, HZ_KEY, HZ_V1_KEY):
+        for kp in (BOARD_KEY,) + tuple(k for k in (HZ_KEY, HZ_V1_KEY) if os.path.isfile(k)):
             key, _ = carte_ab.load_key(kp)
             self.assertGreaterEqual(len(key["questions"]), 10, kp)
             for q in key["questions"]:
                 self.assertTrue(carte_ab.is_right(q, q["oracle"]), (kp, q["id"]))
                 self.assertFalse(carte_ab.is_right(q, "ANSWER: I would read the code and do it."), (kp, q["id"]))
         self.assertEqual(carte_ab.load_key(BOARD_KEY)[0]["mode"], "plan")
-        self.assertEqual(carte_ab.load_key(HZ_KEY)[0]["mode"], "plan")
-        self.assertEqual(carte_ab.load_key(HZ_V1_KEY)[0]["mode"], "answer")
+        if os.path.isfile(HZ_KEY) and os.path.isfile(HZ_V1_KEY):
+            self.assertEqual(carte_ab.load_key(HZ_KEY)[0]["mode"], "plan")
+            self.assertEqual(carte_ab.load_key(HZ_V1_KEY)[0]["mode"], "answer")
 
     def test_stress_I2_the_board_keys_files_still_exist_on_this_commit(self):
         """The cleanup moved and deleted files (P5.1c fixed t6, t10, t12): a path an oracle line names must exist."""
