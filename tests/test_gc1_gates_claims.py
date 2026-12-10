@@ -1,0 +1,309 @@
+"""GC1 (the owner, 2026-12-10): gates measured, a gate that costs more than it catches goes; any bug fix claimed atomically;
+lands claim first, re-merge only what both changes reach, with no cap; land --branch drops its branch.
+
+- I1: a land pushes refs/kit/land/<branch> first (files, suites, projected end); a second land of that branch is refused
+  naming the holder; the claim goes when the land ends; a stale claim (past its end) is taken over, a live one never.
+- I2: a re-merge runs only the suites both changes reach; the trunk may move any number of times; a refused push with
+  the trunk where it was is said once, never looped.
+- I6: land --branch deletes its branch from origin once landed; kit.keep_branches keeps it.
+- I8: `kit.py gates` counts each gate's refusals, its catches (the branch changed before it landed) and its costs (it
+  landed unchanged), from the transcripts and the lands log; a code grep that prints "NOT LANDED" is not a land.
+- I9: `kit.py fix-claim <key>`: the first push wins, the second names the holder and exits 0; only the holder releases.
+
+Run via: python3 -m unittest tests.test_gc1_gates_claims -v
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "kit"))
+from test_landing import Repo  # noqa: E402
+from kitcore import gate_cost, land_claims  # noqa: E402
+from kitcore import landing as L  # noqa: E402
+
+
+class Lands(Repo):
+    def setUp(self):
+        super().setUp()
+        self.log = os.path.join(self.t, "gate.log")
+
+    def gate(self, script):
+        p = os.path.join(self.t, "gate.sh")
+        Path(p).write_text("#!/bin/sh\necho \"$1\" >> %s\n%s\n" % (self.log, script))
+        os.chmod(p, 0o755)
+        cfg = json.loads(Path(self.d, ".kit", "config.json").read_text())
+        cfg["kit"]["land_suites"] = "%s {base}" % p
+        Path(self.d, ".kit", "config.json").write_text(json.dumps(cfg))
+
+    def branch(self, name, f, text):
+        self.g("checkout", "-q", "-b", name)
+        self.put(f, text)
+        self.g("push", "-q", "origin", name)
+        self.g("checkout", "-q", "main")
+
+    def land(self, br, **env):
+        return subprocess.Popen([sys.executable, "-I", os.path.join(self.d, ".kit", "landing.py"), "land", "--branch", br],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=self.d,
+                                env=dict(self.env, **env), start_new_session=True)
+
+    def claim_on_origin(self, br):
+        return self.g("ls-remote", "origin", land_claims.LAND + br).stdout.split()
+
+    def records(self):
+        common = self.g("rev-parse", "--git-common-dir").stdout.strip()
+        p = Path(self.d, common, "kit-lands.jsonl") if not os.path.isabs(common) else Path(common, "kit-lands.jsonl")
+        return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+
+class Claims(Lands):
+    def test_I1_two_lands_claim_and_a_second_of_one_branch_is_refused(self):
+        """[cross-entry] through `landing.py land --branch`, as the orchestrator runs it"""
+        self.gate("sleep 4")
+        self.branch("b1", "one.txt", "1\n")
+        self.branch("b2", "two.txt", "2\n")
+        p1 = self.land("b1", KIT_SESSION_ID="land-one")
+        for _ in range(100):                                   # its claim is on origin before its gate ends
+            if self.claim_on_origin("b1"):
+                break
+            time.sleep(0.1)
+        sha = self.claim_on_origin("b1")
+        self.assertTrue(sha, "the claim refs/kit/land/b1 was never pushed")
+        self.g("fetch", "-q", "origin", "+%sb1:%sb1" % (land_claims.LAND, land_claims.LAND))
+        body = json.loads(self.g("log", "-1", "--format=%B", land_claims.LAND + "b1").stdout)
+        self.assertEqual(body["who"], "land-one")
+        self.assertIn("one.txt", body["files"])
+        self.assertTrue(body["ends"].endswith("Z"))
+        p2 = self.land("b2", KIT_SESSION_ID="land-two")         # another branch: beside it, never refused
+        dup = self.land("b1", KIT_SESSION_ID="land-three")      # the same branch: the holder named, this one stops
+        od = dup.communicate(timeout=120)[0]
+        self.assertEqual(dup.returncode, 0, od)
+        self.assertIn("land-one", od)
+        self.assertNotIn("on main at", od)
+        o1, o2 = p1.communicate(timeout=120)[0], p2.communicate(timeout=120)[0]
+        self.assertEqual((p1.returncode, p2.returncode), (0, 0), o1 + o2)
+        self.assertTrue(self.has("one.txt") and self.has("two.txt"))
+        self.assertEqual(self.claim_on_origin("b1"), [])         # released when its land ended
+        self.assertEqual(self.claim_on_origin("b2"), [])
+        rec = self.records()
+        self.assertEqual(sorted(r["branch"] for r in rec), ["b1", "b1", "b2"], rec)
+        self.assertEqual(sum(1 for r in rec if r["landed"]), 2, rec)
+
+    def test_stress_I1_a_stale_claim_is_taken_over_and_a_live_one_is_not(self):
+        e = self.clone("e")
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "dead"}):
+            ok, h = land_claims.claim(e, land_claims.LAND, "x/y", ends="2000-01-01T00:00:00Z")
+        self.assertTrue(ok, h)
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "next"}):
+            ok, h = land_claims.claim(self.d, land_claims.LAND, "x/y", ends="2999-01-01T00:00:00Z")
+        self.assertTrue(ok, h)
+        self.assertEqual(h["took_over"]["who"], "dead")
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "third"}):
+            ok, h = land_claims.claim(e, land_claims.LAND, "x/y", ends="2999-01-01T00:00:00Z")
+        self.assertFalse(ok)
+        self.assertEqual(h["who"], "next")
+        # a fix claim is never taken over, whatever its age
+        land_claims.claim(e, land_claims.FIX, "tests/test_a.py", ends="2000-01-01T00:00:00Z")
+        ok, h = land_claims.claim(self.d, land_claims.FIX, "tests/test_a.py")
+        self.assertFalse(ok)
+
+
+class ReMerge(Lands):
+    def test_I2_a_re_merge_runs_only_the_suites_both_changes_reach(self):
+        calls = []
+
+        def gate(w, base, s, pid, out=None, since=None, words=""):
+            calls.append(words)
+            return "", []
+        with mock.patch.object(L, "suites_gate", gate), \
+                mock.patch.object(L, "listed_suites", return_value={"tests/test_b.py", "tests/test_c.py"}):
+            r, notes = L._pass_gate(self.d, "base", {}, "p", [], "since", {"tests/test_a.py", "tests/test_b.py"})
+            self.assertEqual((r, calls), ("", ["tests/test_b.py"]))
+        calls.clear()
+        with mock.patch.object(L, "suites_gate", gate), mock.patch.object(L, "listed_suites", return_value={"tests/test_c.py"}):
+            r, notes = L._pass_gate(self.d, "base", {}, "p", [], "since", {"tests/test_a.py"})
+        self.assertEqual(calls, [])                                # they share none: none run
+        self.assertTrue(any("no suite both" in n for n in notes))
+
+    def test_stress_I2_the_trunk_moves_three_times_and_it_lands_on_the_fourth_pass(self):
+        e = self.clone("e")
+        n = os.path.join(self.t, "n")
+        self.gate("c=$(cat %s 2>/dev/null || echo 0); if [ $c -lt 3 ]; then echo $((c+1)) > %s; "
+                  "git -C %s commit -q --allow-empty -m moved$c && git -C %s push -q origin HEAD:main; fi" % (n, n, e, e))
+        self.branch("b1", "one.txt", "1\n")
+        p = self.land("b1")
+        o = p.communicate(timeout=180)[0]
+        self.assertEqual(p.returncode, 0, o)
+        self.assertTrue(self.has("one.txt"))
+        self.assertEqual(len(Path(self.log).read_text().split()), 4)          # four passes: no cap
+        self.assertEqual(self.records()[-1]["passes"], 4)
+
+    def test_stress_I2_a_push_refused_with_the_trunk_still_is_said_once(self):
+        hook = Path(self.o, "hooks", "pre-receive")
+        hook.write_text("#!/bin/sh\nwhile read a b ref; do [ \"$ref\" = refs/heads/main ] && { echo no; exit 1; }; done\nexit 0\n")
+        os.chmod(str(hook), 0o755)
+        self.gate("true")
+        self.branch("b1", "one.txt", "1\n")
+        p = self.land("b1")
+        o = p.communicate(timeout=120)[0]
+        self.assertEqual(p.returncode, 1, o)
+        self.assertIn("did not move", o)
+        self.assertEqual(len(Path(self.log).read_text().split()), 1)         # one pass: never a loop
+
+
+class DropBranch(Lands):
+    def test_I6_land_branch_deletes_its_branch(self):
+        self.gate("true")
+        self.branch("cleanup/x", "x.txt", "x\n")
+        p = self.land("cleanup/x")
+        o = p.communicate(timeout=120)[0]
+        self.assertEqual(p.returncode, 0, o)
+        self.assertTrue(self.has("x.txt"))
+        self.assertEqual(self.remote("cleanup/x"), "")
+
+    def test_stress_I6_keep_branches_keeps_it_and_an_already_landed_one_goes(self):
+        cfg = json.loads(Path(self.d, ".kit", "config.json").read_text())
+        cfg["kit"]["keep_branches"] = True
+        Path(self.d, ".kit", "config.json").write_text(json.dumps(cfg))
+        self.gate("true")
+        self.branch("keep", "k.txt", "k\n")
+        o = self.land("keep").communicate(timeout=120)[0]
+        self.assertTrue(self.has("k.txt"), o)
+        self.assertNotEqual(self.remote("keep"), "")
+        cfg["kit"]["keep_branches"] = False
+        Path(self.d, ".kit", "config.json").write_text(json.dumps(cfg))
+        p = self.land("keep")                                      # already on main: dropped now
+        o = p.communicate(timeout=120)[0]
+        self.assertEqual(p.returncode, 0, o)
+        self.assertEqual(self.remote("keep"), "")
+
+
+def _tx(path, rows):
+    with open(path, "w") as fh:
+        for i, (cmd, text, at) in enumerate(rows):
+            fh.write(json.dumps({"type": "assistant", "timestamp": at, "message": {"content": [
+                {"type": "tool_use", "id": "u%d" % i, "name": "Bash", "input": {"command": cmd}}]}}) + "\n")
+            fh.write(json.dumps({"type": "user", "timestamp": at, "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "u%d" % i, "content": text}]}}) + "\n")
+
+
+class Gates(Repo):
+    def merged(self, br, change_after=None):
+        """A branch landed as a merge on main; `change_after`: an epoch its last commit is dated at."""
+        self.g("checkout", "-q", "-b", br)
+        self.put(br + ".txt", "1\n")
+        if change_after:
+            Path(self.d, br + ".txt").write_text("2\n")
+            self.g("commit", "-qam", "fix", env={"GIT_COMMITTER_DATE": "@%d" % change_after, "GIT_AUTHOR_DATE": "@%d" % change_after})
+        self.g("checkout", "-q", "main")
+        self.g("merge", "-q", "--no-ff", "-m", "Land " + br, br)
+        return self.g("rev-parse", "HEAD").stdout.strip()
+
+    def test_I8_gates_count_catches_and_costs_and_name_one_for_deletion(self):
+        caught = self.merged("good", change_after=1765375260)          # 2025-12-10T14:01:00Z, after its refusal
+        unchanged = self.merged("bad")
+        home = os.path.join(self.t, "home")
+        os.makedirs(os.path.join(home, ".claude", "projects", "p"))
+        _tx(os.path.join(home, ".claude", "projects", "p", "s.jsonl"), [
+            ("python3 -I .kit/kit.py land --branch good", "land --branch good: NOT LANDED: suite(s) its changes touch fail "
+             "on the merged tree (red merged and green on the trunk: tests/test_a.py)", "2025-12-10T14:00:00Z"),
+            ("python3 -I .kit/kit.py land --branch good", "land --branch good: on main at %s (SUMMARY: 1 passed)" % caught[:9],
+             "2025-12-10T14:05:00Z"),
+            ("tail -3 /tmp/x/tasks/b1.output", "land --branch bad: NOT LANDED: origin/main moved while it merged (nothing "
+             "pushed): land again", "2025-12-10T15:00:00Z"),
+            ("python3 -I .kit/kit.py land --branch bad", "land --branch bad: on main at %s (suites: off)" % unchanged[:9],
+             "2025-12-10T15:30:00Z"),
+            ("python3 -I .kit/kit.py done p1", "NOT READY: p1\n  fix: check: it failed", "2025-12-10T13:00:00Z"),
+        ])
+        res = gate_cost.measure(self.d, home=home)
+        self.assertEqual(res["lands"], 2)
+        self.assertEqual(res["refusals"], 2)
+        red = res["gates"]["suites red on the merged tree"]
+        self.assertEqual((red["caught"], red["cost_only"]), (1, 0))
+        moved = res["gates"]["trunk moved (re-merge)"]
+        self.assertEqual((moved["caught"], moved["cost_only"]), (0, 1))
+        self.assertEqual(round(moved["minutes"]), 30)
+        self.assertIn("delete", gate_cost.verdict(moved))
+        self.assertIn("keep", gate_cost.verdict(red))
+        self.assertEqual(res["done"]["check"]["refused"], 1)
+
+    def test_stress_I8_a_grep_or_a_test_run_that_prints_not_landed_is_no_land(self):
+        home = os.path.join(self.t, "home")
+        os.makedirs(os.path.join(home, ".claude", "projects", "p"))
+        _tx(os.path.join(home, ".claude", "projects", "p", "s.jsonl"), [
+            ("grep -n NOT kit/kitcore/landing.py", "land --branch x: NOT LANDED: conflict with main in a", "2025-12-10T14:00:00Z"),
+            ("python3 -m unittest tests.test_landing", "land --branch y: NOT LANDED: origin/main moved while it merged",
+             "2025-12-10T14:00:00Z"),
+            ("python3 scan.py", "land z: NOT LANDED: suite(s) its changes touch fail on the merged tree", "2025-12-10T14:00:00Z"),
+        ])
+        res = gate_cost.measure(self.d, home=home)
+        self.assertEqual((res["lands"], res["refusals"]), (0, 0), res)
+
+
+class FixClaim(Repo):
+    def test_I9_the_first_push_wins_and_the_second_names_the_holder(self):
+        e = self.clone("e")
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
+            rc, txt = land_claims.fix_claim_text(self.d, "tests/test_flaky.py", why="red twice")
+        self.assertEqual(rc, 0)
+        self.assertTrue(self.g("ls-remote", "origin", land_claims.FIX + "tests/test_flaky.py").stdout)
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "second"}):
+            rc, txt = land_claims.fix_claim_text(e, "tests/test_flaky.py")
+        self.assertEqual(rc, 0)                                    # the session goes on
+        self.assertIn("first", txt)
+        rows = land_claims.fix_lines(e)
+        self.assertEqual(len(rows), 1)
+        self.assertIn("red twice", rows[0])
+
+    def test_stress_I9_only_the_holder_releases_and_a_key_with_odd_characters_is_one_ref(self):
+        e = self.clone("e")
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
+            land_claims.fix_claim_text(self.d, "kitcore/landing.py: _land()")
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "second"}):
+            rc, txt = land_claims.fix_claim_text(e, "kitcore/landing.py: _land()", release_it=True)
+            self.assertEqual(rc, 1)
+            rc, txt = land_claims.fix_claim_text(e, "kitcore/landing.py: _land()")
+            self.assertIn("first", txt)
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
+            rc, txt = land_claims.fix_claim_text(self.d, "kitcore/landing.py: _land()", release_it=True)
+        self.assertEqual(rc, 0, txt)
+        self.assertEqual(self.g("ls-remote", "origin", "refs/kit/fix/*").stdout, "")
+
+
+def _steps(fix):
+    p = {"a": {"train": "t", "part": "A", "title": "A new page", "task": "a new page", "kind": "feature", "status": "open",
+               "created_at": "2026-12-01"}}
+    for i in (2, 3):
+        p["a%d" % i] = {"train": "t", "part": "A%d" % i, "title": "Page part %d" % i, "task": "builds on A", "after": ["A"],
+                        "kind": "feature", "status": "open", "created_at": "2026-12-0%d" % i}
+    p["b"] = dict({"train": "t", "part": "B", "status": "open", "created_at": "2026-12-09"}, **fix)
+    return p
+
+
+class Priority(unittest.TestCase):
+    def test_I4_a_kit_fix_every_job_runs_through_goes_before_a_step_with_after_links(self):
+        from kitcore import queue_order as q
+        rows = q.queue_rank(_steps({"title": "The carte prints stale traps", "task": "fix kitcore/blueprint.py",
+                                    "kind": "bug"}), modules={})
+        self.assertEqual([r["part"] for r in rows][:2], ["B", "A"])
+        self.assertIn("slows all 3", rows[0]["why"])
+
+    def test_stress_I4_a_feature_on_the_gates_or_a_bug_elsewhere_keeps_its_place(self):
+        from kitcore import queue_order as q
+        feat = q.queue_rank(_steps({"title": "A new gate report page", "task": "kitcore/landing.py", "kind": "feature"}),
+                            modules={})
+        self.assertEqual(feat[0]["part"], "A")                        # a feature: its after-links rank it
+        other = q.queue_rank(_steps({"title": "The welcome page crashes", "task": "fix kit/board/welcome.js",
+                                     "kind": "bug"}), modules={})
+        self.assertEqual(other[0]["part"], "A")                       # a bug no job runs through: A unblocks two
+
+
+if __name__ == "__main__":
+    unittest.main()

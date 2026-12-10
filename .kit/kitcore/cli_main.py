@@ -395,6 +395,19 @@ def main(argv=None):
         res = _find.find(a.words)
         print(_find.find_text(res))
         return 0 if res["hits"] else 1
+    if a.cmd == "gates":                                # GC1: each gate's cost against its catches
+        from kitcore import gate_cost as _gc
+        print(_gc.gates_text(_gc.measure(K("ROOT"), log=_landing_core.lands_log())))
+        return 0
+    if a.cmd == "fix-claim":                            # GC1: a bug fix claimed once (refs/kit/fix/<key>)
+        from kitcore import land_claims as _lc
+        if a.list or not a.key:
+            rows = _lc.fix_lines(K("ROOT"))
+            print("\n".join(["fix claims: %d open" % len(rows)] + rows))
+            return 0
+        rc, txt = _lc.fix_claim_text(K("ROOT"), a.key, why=a.why, release_it=a.release)
+        print(txt)
+        return rc
     if a.cmd == "search":
         print(_resume_cmd.search_all(a.query, db_path=a.db, limit=a.limit))
         return 0

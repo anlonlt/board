@@ -137,14 +137,19 @@ class TrunkMoved(Lands):
         self.g("fetch", "-q", "origin")
         self.assertEqual(self.g("log", "-1", "--format=%s", "origin/main^1").stdout.strip(), "moved")
 
-    def test_stress_I2_a_trunk_that_moves_on_every_pass_is_refused_with_nothing_pushed(self):
-        self.gate(self.mover())
+    def test_stress_I2_a_trunk_that_moves_twice_lands_on_the_third_pass(self):
+        # GC1 deleted the two-pass cap this test guarded (the owner: "no retry cap"); a refused push with the trunk
+        # still is said once (tests/test_gc1_gates_claims.py::ReMerge)
+        n = os.path.join(self.t, "n")
+        e = self.clone("e")
+        self.gate("c=$(cat %s 2>/dev/null || echo 0); if [ $c -lt 2 ]; then echo $((c+1)) > %s; "
+                  "git -C %s commit -q --allow-empty -m moved$c && git -C %s push -q origin HEAD:main; fi" % (n, n, e, e))
         self.branch("b1", "one.txt", "1\n")
         p = self.land("b1")
         o = p.communicate(timeout=120)[0]
-        self.assertEqual(p.returncode, 1, o)
-        self.assertFalse(self.has("one.txt"))
-        self.assertEqual(len(self.bases()), 2)                         # two passes, never a loop
+        self.assertEqual(p.returncode, 0, o)
+        self.assertTrue(self.has("one.txt"))
+        self.assertEqual(len(self.bases()), 3)
 
     def test_stress_I2_a_red_second_pass_refuses_and_says_so(self):
         mark = os.path.join(self.t, "moved")
