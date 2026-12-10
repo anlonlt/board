@@ -118,6 +118,13 @@ def suites_green(p, pid, root, timeout=None, out=None):
         cmd = L.suites_cmd(w, base)
         if not cmd:
             return ""
+        memo = os.path.join(root, ".kit", "run", "tests.json")    # LQ1: what each suite reads, as land copies it
+        if w != root and os.path.isfile(memo):
+            try:
+                os.makedirs(os.path.join(w, ".kit", "run"), exist_ok=True)
+                L.shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
+            except OSError:
+                pass
         cmds = [cmd]
         if os.path.isfile(os.path.join(w, "tests", "test_boundaries.py")) and "run_all_tests.py" in cmd:
             cmds.append(cmd.split(" --since ")[0] + " --keep-going boundaries")
@@ -131,6 +138,17 @@ def suites_green(p, pid, root, timeout=None, out=None):
                 return ("suites: red on %s's branch (%s): fix them, then %s" % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""
+    trunk_tip = common.git("rev-parse", base_ref, cwd=root).stdout.strip()
+    if trunk_tip and tip and trunk_tip != base:
+        # LQ1: the trunk moved past where the branch left it: the branch's diff from that old base carries the trunk's
+        # own changes too (LQ1's done picked 98 suites for files it never touched). As land does: the branch merged on
+        # the trunk as it is now, in a throwaway tree, and only what differs from that trunk selects suites
+        with L._Tree(trunk_tip, cwd=root) as w:
+            if common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", tip,
+                          cwd=w).returncode == 0:
+                base = trunk_tip
+                return run(w)
+            common.git("merge", "--abort", cwd=w)        # a conflict: land says it; the branch alone is checked here
     if tip and tip == head:
         return run(root)
     with L._Tree(tip or ref, cwd=root) as w:
