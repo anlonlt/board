@@ -13,7 +13,12 @@
   "C: run only the 2-per-arm canary (8 sessions) on your computer, then decide"
  ],
  "priority": 1,
+ "removed": true,
+ "removed_at": "2026-12-10T10:31:57Z",
+ "removed_by": "TR",
  "status": "open",
+ "superseded_by": "docs/CLEANUP-PLAN.md P3.8 (scripts/trials.py)",
  "title": "ST1: the fresh-session trials can't start from this web session: where should they run?",
- "train": "lean-start"
+ "train": "lean-start",
+ "updated_at": "2026-12-10T10:32:12Z"
 }

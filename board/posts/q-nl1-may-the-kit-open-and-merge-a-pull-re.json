@@ -12,7 +12,12 @@
   "No, keep the local merge"
  ],
  "priority": 1,
+ "removed": true,
+ "removed_at": "2026-12-10T10:31:57Z",
+ "removed_by": "TR",
  "status": "open",
+ "superseded_by": "docs/CLEANUP-PLAN.md L1 (the trunk moves only through land; PRs only a mirror)",
  "title": "NL1: may the kit open and merge a pull request on GitHub for each land?",
- "train": "no-loops"
+ "train": "no-loops",
+ "updated_at": "2026-12-10T10:32:13Z"
 }

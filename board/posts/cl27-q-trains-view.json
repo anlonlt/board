@@ -22,7 +22,12 @@
   "B: the old flow map"
  ],
  "priority": 2,
+ "removed": true,
+ "removed_at": "2026-12-10T10:31:57Z",
+ "removed_by": "TR",
  "session_id": "session_01AE1HGi6fNGNJHpoLWAamdM",
+ "superseded_by": "its default applied: A, the task lists (CL27)",
  "title": "The Trains view: task lists (A) or the old flow map (B)?",
- "train": "cli"
+ "train": "cli",
+ "updated_at": "2026-12-10T10:32:14Z"
 }

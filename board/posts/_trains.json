@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:32:07Z",
+ "created_at": "2026-12-10T10:32:22Z",
  "rows": [
   {
    "also": [],
@@ -71,7 +71,6 @@
     "CL26",
     "CL27",
     "CL28",
-    "cl27-q-trains-view",
     "CL29",
     "CL30",
     "CL31",
@@ -89,14 +88,15 @@
     "CL43",
     "CL44",
     "CL57",
-    "CL58"
+    "CL58",
+    "cl27-q-trains-view"
    ],
    "parent": "",
    "part": "P-cli",
-   "post": "cl27-q-trains-view",
+   "post": "cl58-a-delta-resume-still-shows-the-web-envir",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -151,10 +151,10 @@
    ],
    "parent": "",
    "part": "P-lean-start",
-   "post": "q-st1-the-fresh-session-trials-can-t-start",
+   "post": "st1-test-the-three-stage-options-on-fresh-se",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -208,15 +208,15 @@
    "also": [],
    "children": [
     "NL1",
-    "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-    "LG3"
+    "LG3",
+    "q-nl1-may-the-kit-open-and-merge-a-pull-re"
    ],
    "parent": "",
    "part": "P-no-loops",
-   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
+   "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -255,20 +255,20 @@
     "CL76",
     "CL77",
     "CL78",
-    "q-cl77-done-attach-anlonlt-harmonize-so-i",
     "CL87",
     "G1",
     "G2",
+    "q-cl77-done-attach-anlonlt-harmonize-so-i",
     "RV1",
     "CL75",
     "CL74"
    ],
    "parent": "",
    "part": "P-reviews",
-   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
+   "post": "g2-re-test-by-goal-board-data-and-green-mai",
    "prompt": "",
    "session": "",
-   "state": "you",
+   "state": "done",
    "store": []
   },
   {
@@ -284,10 +284,10 @@
    ],
    "parent": "",
    "part": "P-runners",
-   "post": "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3",
+   "post": "r7-kit-py-launch-updates-runner-on-takeover",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "done",
    "store": []
   },
   {
@@ -3192,5 +3192,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T10:32:07Z"
+ "updated_at": "2026-12-10T10:32:22Z"
 }

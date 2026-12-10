@@ -12,6 +12,11 @@
   "B: release CL86 first, then they follow in order"
  ],
  "priority": 1,
+ "removed": true,
+ "removed_at": "2026-12-10T10:31:57Z",
+ "removed_by": "TR",
  "status": "open",
- "title": "FB1 and ST1 wait only on two held steps: may I launch them past the queue?"
+ "superseded_by": "docs/CLEANUP-PLAN.md P4.1 (FB1) + P3.8 (ST1's trial harness)",
+ "title": "FB1 and ST1 wait only on two held steps: may I launch them past the queue?",
+ "updated_at": "2026-12-10T10:32:12Z"
 }

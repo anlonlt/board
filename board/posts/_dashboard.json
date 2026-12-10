@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:32:07Z",
+ "created_at": "2026-12-10T10:32:22Z",
  "rows": [
   {
    "at": 15,
@@ -30,12 +30,12 @@
    "train": "P-board-data"
   },
   {
-   "at": 46,
+   "at": 45,
    "key": "B",
    "name": "Cli",
-   "note": "Next: The Trains view: task lists (A) or the old flow map (B)?",
-   "post": "cl27-q-trains-view",
-   "state": "you",
+   "note": "Next: A delta resume still shows the web environment: CL39's test green with a session id",
+   "post": "cl58-a-delta-resume-still-shows-the-web-envir",
+   "state": "done",
    "steps": [
     "CLI-agnostic install",
     "Context reset instead of compaction",
@@ -82,8 +82,7 @@
     "The live line and the loop breaker on agy",
     "Fix agy runtime gaps: Artifact STALE gate, empty board.db shadowing, worktree MCP confi...",
     "The board's flowchart draws the post's graph: each node once, every edge",
-    "A delta resume still shows the web environment: CL39's test green with a session id",
-    "The Trains view: task lists (A) or the old flow map (B)?"
+    "A delta resume still shows the web environment: CL39's test green with a session id"
    ],
    "train": "P-cli"
   },
@@ -121,12 +120,12 @@
    "train": "P-green-main"
   },
   {
-   "at": 8,
+   "at": 7,
    "key": "D",
    "name": "Lean start",
-   "note": "Next: ST1: the fresh-session trials can't start from this web session: where should they run?",
-   "post": "q-st1-the-fresh-session-trials-can-t-start",
-   "state": "you",
+   "note": "Next: Test the three stage options on fresh sessions: token cost and steps followed",
+   "post": "st1-test-the-three-stage-options-on-fresh-se",
+   "state": "done",
    "steps": [
     "resume --role orchestrator opens with the hand-over and the claim",
     "Redo counts come just in time, not at the top of resume",
@@ -135,8 +134,7 @@
     "The orchestrator never blocks: land, done and test runs go to the background, a hook re...",
     "Map a part's session stage by stage: which guidance and hook fire at which point",
     "LS4: how should a stage be enforced so no step is ever skipped?",
-    "Test the three stage options on fresh sessions: token cost and steps followed",
-    "ST1: the fresh-session trials can't start from this web session: where should they run?"
+    "Test the three stage options on fresh sessions: token cost and steps followed"
    ],
    "train": "P-lean-start"
   },
@@ -168,22 +166,8 @@
    "train": "P-memory"
   },
   {
-   "at": 2,
-   "key": "F",
-   "name": "No loops",
-   "note": "Next: NL1: may the kit open and merge a pull request on GitHub for each land?",
-   "post": "q-nl1-may-the-kit-open-and-merge-a-pull-re",
-   "state": "you",
-   "steps": [
-    "Every merge and sync loop killed at its source: done sends its own post, versions from...",
-    "A part iterating on done is never stopped as a loop, and done fills its own breaks",
-    "NL1: may the kit open and merge a pull request on GitHub for each land?"
-   ],
-   "train": "P-no-loops"
-  },
-  {
    "at": 3,
-   "key": "G",
+   "key": "F",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -198,7 +182,7 @@
   },
   {
    "at": 3,
-   "key": "H",
+   "key": "G",
    "name": "Release",
    "note": "Next: Review release checklist for v0.1",
    "post": "demo-todo-2",
@@ -212,45 +196,23 @@
    "train": "P-release"
   },
   {
-   "at": 8,
-   "key": "I",
-   "name": "Reviews",
-   "note": "Next: CL77 done: attach anlonlt/harmonize so I can run its real-project check?",
-   "post": "q-cl77-done-attach-anlonlt-harmonize-so-i",
-   "state": "you",
-   "steps": [
-    "Every part gets the idea first: the owner's goal and cases beyond the literal task, tes...",
-    "A part reads its task once: the launch prompt names only resume, no repeated task text,...",
-    "A part's branch holds only its own work and main: a push or done that carries another u...",
-    "Intent cases count only when a named test runs in the post's check and a stress test fa...",
-    "A part is refused only for work it took from another step, never for its own",
-    "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
-    "The owner's goal is tested on real data before done, and land refuses a pending real run",
-    "Re-test by goal: board-data and green-main steps (9) on the live board and git",
-    "CL77 done: attach anlonlt/harmonize so I can run its real-project check?"
-   ],
-   "train": "P-reviews"
-  },
-  {
-   "at": 4,
-   "key": "J",
+   "at": 3,
+   "key": "H",
    "name": "Runners",
-   "note": "Next: macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
-   "post": "r1-antigravity-on-the-web-how-far-it-macos-antigravit-96e7a3",
-   "state": "ready",
+   "note": "Next: kit.py launch updates runner on takeover and supports agy launches",
+   "post": "r7-kit-py-launch-updates-runner-on-takeover",
+   "state": "done",
    "steps": [
     "On a computer, a part runs its own real-project check before Done",
     "Every rule that differs by platform says where it applies, checked by a test",
     "Every new step is measured against every open one: queue order and what runs together",
-    "kit.py launch updates runner on takeover and supports agy launches",
-    "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
-    "Antigravity desktop app (local computer, NOT web) — Direct kit support patch & review b..."
+    "kit.py launch updates runner on takeover and supports agy launches"
    ],
    "train": "P-runners"
   },
   {
    "at": 11,
-   "key": "K",
+   "key": "I",
    "name": "Takeover",
    "note": "Next: A hand-over moves the outgoing orchestrator's parts to its successor",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -273,7 +235,7 @@
   },
   {
    "at": 0,
-   "key": "L",
+   "key": "J",
    "name": "Orchestrator state (web session T2 -> the next orchestrator, 2026-12-10)",
    "note": "",
    "post": "P-orchestrator",
@@ -285,7 +247,7 @@
   },
   {
    "at": 1,
-   "key": "M",
+   "key": "K",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -298,7 +260,7 @@
   },
   {
    "at": 3,
-   "key": "N",
+   "key": "L",
    "name": "Autonomy",
    "note": "Next: Launching a part is one command, two tool calls at most",
    "post": "ln1-launching-a-part-is-one-command-two-tool",
@@ -313,7 +275,7 @@
   },
   {
    "at": 2,
-   "key": "O",
+   "key": "M",
    "name": "Board writes",
    "note": "Next: The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
@@ -327,7 +289,7 @@
   },
   {
    "at": 0,
-   "key": "P",
+   "key": "N",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -339,7 +301,7 @@
   },
   {
    "at": 0,
-   "key": "Q",
+   "key": "O",
    "name": "Checks",
    "note": "Next: Checks that check",
    "post": "k1-checks-that-check",
@@ -353,7 +315,7 @@
   },
   {
    "at": 6,
-   "key": "R",
+   "key": "P",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -371,7 +333,7 @@
   },
   {
    "at": 8,
-   "key": "S",
+   "key": "Q",
    "name": "Enforced memory",
    "note": "Next: A part cannot write code before its intent: a hook refuses the first edit, not done at...",
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
@@ -391,7 +353,7 @@
   },
   {
    "at": 1,
-   "key": "T",
+   "key": "R",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -404,7 +366,7 @@
   },
   {
    "at": 0,
-   "key": "U",
+   "key": "S",
    "name": "Know",
    "note": "Next: What sessions know",
    "post": "s1j-what-sessions-know",
@@ -416,7 +378,7 @@
   },
   {
    "at": 0,
-   "key": "V",
+   "key": "T",
    "name": "Landing",
    "note": "Next: Land only through `land`; not checked here",
    "post": "ld-land-only-through-land-not-checked-here",
@@ -429,7 +391,7 @@
   },
   {
    "at": 0,
-   "key": "W",
+   "key": "U",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -441,7 +403,7 @@
   },
   {
    "at": 3,
-   "key": "X",
+   "key": "V",
    "name": "Map",
    "note": "Next: The map is one whole made of domain modules that parts update, anchored by name, render...",
    "post": "map6-the-map-is-one-whole-made-of-domain-modu",
@@ -456,7 +418,7 @@
   },
   {
    "at": 0,
-   "key": "Y",
+   "key": "W",
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -467,8 +429,21 @@
    "train": "P-measured"
   },
   {
+   "at": 1,
+   "key": "X",
+   "name": "No loops",
+   "note": "Next: A part iterating on done is never stopped as a loop, and done fills its own breaks",
+   "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
+   "state": "done",
+   "steps": [
+    "Every merge and sync loop killed at its source: done sends its own post, versions from...",
+    "A part iterating on done is never stopped as a loop, and done fills its own breaks"
+   ],
+   "train": "P-no-loops"
+  },
+  {
    "at": 0,
-   "key": "Z",
+   "key": "Y",
    "name": "One pass",
    "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -480,7 +455,7 @@
   },
   {
    "at": 0,
-   "key": "26",
+   "key": "Z",
    "name": "Owner",
    "note": "Next: The owner's view",
    "post": "b1j-the-owner-s-view",
@@ -493,7 +468,7 @@
   },
   {
    "at": 0,
-   "key": "27",
+   "key": "26",
    "name": "Pillars",
    "note": "Next: Pillars",
    "post": "pl-pillars",
@@ -505,7 +480,7 @@
   },
   {
    "at": 1,
-   "key": "28",
+   "key": "27",
    "name": "Platforms",
    "note": "Next: Runtime parity",
    "post": "r1j-runtime-parity",
@@ -520,7 +495,7 @@
   },
   {
    "at": 0,
-   "key": "29",
+   "key": "28",
    "name": "Real data",
    "note": "Next: Features hold on growing real data: resume fits its budget by itself, a rule cannot ent...",
    "post": "dy1-features-hold-on-growing-real-data-resum",
@@ -532,7 +507,7 @@
   },
   {
    "at": 1,
-   "key": "30",
+   "key": "29",
    "name": "Redo log",
    "note": "Next: A red on main is confirmed on a clean main before it becomes a step, and closes itself...",
    "post": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma",
@@ -542,6 +517,25 @@
     "A red on main is confirmed on a clean main before it becomes a step, and closes itself..."
    ],
    "train": "P-redo-log"
+  },
+  {
+   "at": 7,
+   "key": "30",
+   "name": "Reviews",
+   "note": "Next: Re-test by goal: board-data and green-main steps (9) on the live board and git",
+   "post": "g2-re-test-by-goal-board-data-and-green-mai",
+   "state": "done",
+   "steps": [
+    "Every part gets the idea first: the owner's goal and cases beyond the literal task, tes...",
+    "A part reads its task once: the launch prompt names only resume, no repeated task text,...",
+    "A part's branch holds only its own work and main: a push or done that carries another u...",
+    "Intent cases count only when a named test runs in the post's check and a stress test fa...",
+    "A part is refused only for work it took from another step, never for its own",
+    "CL77 on the real thing: Harmonize's hooks folded or kept, the next part's first resume...",
+    "The owner's goal is tested on real data before done, and land refuses a pending real run",
+    "Re-test by goal: board-data and green-main steps (9) on the live board and git"
+   ],
+   "train": "P-reviews"
   },
   {
    "at": 0,
@@ -570,5 +564,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T10:32:07Z"
+ "updated_at": "2026-12-10T10:32:22Z"
 }
