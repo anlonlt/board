@@ -118,6 +118,13 @@ def suites_green(p, pid, root, timeout=None, out=None):
         cmd = L.suites_cmd(w, base)
         if not cmd:
             return ""
+        memo = os.path.join(root, ".kit", "run", "tests.json")    # LQ1: what each suite reads, as land copies it
+        if w != root and os.path.isfile(memo):
+            try:
+                os.makedirs(os.path.join(w, ".kit", "run"), exist_ok=True)
+                L.shutil.copyfile(memo, os.path.join(w, ".kit", "run", "tests.json"))
+            except OSError:
+                pass
         cmds = [cmd]
         if os.path.isfile(os.path.join(w, "tests", "test_boundaries.py")) and "run_all_tests.py" in cmd:
             cmds.append(cmd.split(" --since ")[0] + " --keep-going boundaries")
@@ -131,6 +138,17 @@ def suites_green(p, pid, root, timeout=None, out=None):
                 return ("suites: red on %s's branch (%s): fix them, then %s" % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""
+    trunk_tip = common.git("rev-parse", base_ref, cwd=root).stdout.strip()
+    if trunk_tip and tip and trunk_tip != base:
+        # LQ1: the trunk moved past where the branch left it: the branch's diff from that old base carries the trunk's
+        # own changes too (LQ1's done picked 98 suites for files it never touched). As land does: the branch merged on
+        # the trunk as it is now, in a throwaway tree, and only what differs from that trunk selects suites
+        with L._Tree(trunk_tip, cwd=root) as w:
+            if common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "merge", "-q", "--no-edit", tip,
+                          cwd=w).returncode == 0:
+                base = trunk_tip
+                return run(w)
+            common.git("merge", "--abort", cwd=w)        # a conflict: land says it; the branch alone is checked here
     if tip and tip == head:
         return run(root)
     with L._Tree(tip or ref, cwd=root) as w:
@@ -181,6 +199,26 @@ def check_can_fail(p, pid, root, timeout=None, suites_text=""):
     green = L.suites_ran(raw_check, suites_text)
     return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
                                 green=green)
+
+def land_after_done(pid, root):
+    """D8/D9 (the owner, 2026-12-10: "Aren't you supposed to land it immediately"): a done that says OK pushes the step's
+    branch and lands it in the same call, so nothing waits between green and landed. Not when the tree has work not
+    committed (said), on the trunk itself, or with KIT_DONE_NO_LAND set. The land's own refusals (a
+    milestone review, no permission to push the trunk) are said as they are: never a reason to undo the OK."""
+    if os.environ.get("KIT_DONE_NO_LAND") or (os.environ.get("KIT_TEST") and not os.environ.get("KIT_DONE_LAND")):
+        return ""                                    # a test's done lands nothing unless the test asks (KIT_DONE_LAND)
+    g = lambda *a, **k: common.git(*a, cwd=root, **k)
+    br = g("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+    trunk = str(((_posts()._kit_config().get("kit") or {}).get("main_branch")) or "main")
+    if not br or br == trunk:
+        return ""
+    if g("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        return "land: not now: this tree has changes not committed: commit them, then `python3 -I .kit/kit.py land %s`" % pid
+    if g("push", "-q", "origin", "HEAD:refs/heads/%s" % br, timeout=180).returncode:
+        return "land: not now: the push of %s was refused: push it, then `python3 -I .kit/kit.py land %s`" % (br, pid)
+    rc, txt = L.land(pid)
+    return txt
+
 
 def done(pid, db_path=None, root=None):
     K = L.K
@@ -265,6 +303,9 @@ def done(pid, db_path=None, root=None):
                     for x in rd.get("raised") or [])))
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done" % pid])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
+    landed = land_after_done(pid, root or L.ROOT) if not err else None
+    if landed:
+        lines.append(landed)
     if not err:
         rfmt = _board_git()._rule("reply_format")
         if rfmt == "none":
@@ -432,9 +473,11 @@ def bg_lines(root=None):
         return []
     out = ["", "## Background results (shown once)"]
     for r in rows:
-        last = [x for x in str(r.get("text") or "").strip().splitlines() if x.strip()][-1:] or ["(no output)"]
+        lines = [x for x in str(r.get("text") or "").strip().splitlines() if x.strip()] or ["(no output)"]
         out.append("- %s %s: %s at %s: %s" % (r.get("cmd"), r.get("post"), "ok" if r.get("ok") else "FAILED (rc %s)" % r.get("rc"),
-                                              r.get("at"), last[0][:200]))
+                                              r.get("at"), lines[-1][:200]))
+        if not r.get("ok"):                      # O3: a failure is said whole (its last 40 lines), never its last line
+            out += ["    " + x for x in lines[-40:]]
     return out
 
 def _goal_audit():
