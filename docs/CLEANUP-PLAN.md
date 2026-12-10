@@ -271,8 +271,8 @@ Kind: move | change
 | V7b | Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers | Claude Code | Antigravity | no | todo |
 | V7c | Account limits: one chip per account in the header bar, with its platform mark | Antigravity | Claude Code | no | todo |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
-| P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
-| P5.1c | The carte and the step-0 survey measured blind (`map3`) | Antigravity | Claude Code | yes | todo |
+| P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | done (to verify by Antigravity: runtime-dependent, rule 6) |
+| P5.1c | The carte and the step-0 survey measured blind (`map3`) | Claude Code (owner, 2026-12-09: "je te le donne") | Antigravity | yes | in progress |
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
@@ -2983,6 +2983,38 @@ readers (code, Power BI, Markdown/LaTeX/Word, any folder).
   empty section.
 - **Accept:** on Harmonize, step 0 lists its Hugging Face store and GitHub as sources with a route each, and every
   gap is named.
+
+- **Delivered (2026-12-09, Claude Code, `cli`; branch `cleanup/P5.1-step0-sources`, `6064a4607`):**
+  - `kitcore/sources.py` (new): sources are M9 things of kind `source`, added at the end of `scan_external`: the
+    project's git remotes (its clone is their copy: read, at HEAD), the stores it owns (a Hugging Face repo named for
+    the project, or one its code writes to; others are dependencies, left as M9 data sources), the documents its files
+    link to (Docs, Sheets, Slides, Drive, Notion, a Claude Project, SharePoint, Linear; a GitHub or Hub link only when
+    it is the project's own account's), and the owner's answers (`kit.py carte add` entries of kind `source`). The
+    project's name comes from `.kit/config.json`, else its remote, never the folder.
+  - Routes in the plan's order: a connector the session names (`step0_scan.py --connectors`, matched against an
+    open-ended table of URL patterns), an export the project uses (`git`, `gh`, the Hub API, `gcloud`), a browser
+    (a browser tool the session names), the owner. A Claude Project is always a gap ("read in part only").
+  - Snapshot: the AI fetches by `step0/sources.md` (new; linked from `survey-code.md` 10b and `survey-universal.md`)
+    and records it: `step0_scan.py <dir> --record-source <slug> --origin --route --version --unreadable "<what>: <why>"`
+    writes `.board/sources/<slug>/manifest.json`. `list_all` now lets `.board/sources/` through (the rest of `.board`
+    stays out), so the M4 readers run on it unchanged; three readers added with no dependency: spreadsheets (zip XML:
+    sheets, headers, rows, the files formulas point to), PDF text (`pdftotext`, its absence a gap), slides (zip XML).
+    `run_other_readers` adds a `sources` reader in the map's shape (a thing per file read, a `gap` flag per gap).
+  - `workflow.md` gets `## Sources (where this project lives)` and `### What could not be read (gaps)`; step 0's
+    question asks "where does this project live?" and names every gap; `--check-external` asks "changed since the
+    snapshot?" (GitHub: the remote's HEAD; Hugging Face: the Hub's `sha`; others: a probe).
+  - **Accept, on Harmonize** (a full worktree of `anlonlt/harmonize` at `340c1f9e`): sources = its GitHub repo (read:
+    this clone) and its Hugging Face store `altoanon/harmonize-data` (route: export, the Hub API), plus `anlonlt/board`
+    (a link of the same account). The store was fetched by its route: the Hub answered 401 (a private dataset), so
+    the record names the gap ("private dataset, the Hub API answers 401 without the owner's HF_TOKEN"), in
+    `workflow.md` and in the question. Nothing was written to Harmonize.
+  - Tests: `tests/test_p51b_sources.py` (13, new: a route per fixture: a connector export, a browser capture, an
+    owner's folder; gaps in workflow.md and the question; route order; own store vs dependency; the CLI). Scoped,
+    pass: p51b_sources, boundaries, p33c_carte_entries, p33c_carte_notes, p33b_carte_install, p33d_carte_flow,
+    map_readers, map_added_one_copy, step0_architecture, step0_scan_imports, sw1_switches, arena_out_of_box,
+    glossary_p37, kit_copies_current (14 passed).
+  - **For Antigravity (rule 6: the browser route differs by runtime):** on `agy`, `step0_scan.py <harmonize> --sources
+    --connectors <its tools>` names its Chrome as the browser route for a document link, and the suite above passes.
 
 **When Phase 5 starts:** P5.1 is parallel-safe and may run any time after P1.1. P5.2–P5.4 start after P4.4, once the
 rebuilt kit has landed at least 10 real steps with no new self-policing train opened. They change how the
