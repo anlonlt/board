@@ -25,7 +25,7 @@
   "18 of 18 tests pass in the brief suite (1 of 17 failed before, 1 test added)",
   "16 of 16 claim-batch tests pass (1 of 16 failed before: the I6 stress test, 322 real posts in 7 batches)"
  ],
- "body": "Two red tests on main are green again; the kit itself was right both times. Each test leaned on the live repo: one read the real board's settings, the other a fixed date the real board has since passed.\n\n### What broke\n- **Brief test:** the repo running it (`a9823e476`) has an Artifact board attached (W1j, `7fe75dfec`). On such a board only comments with the page's seal count as the owner's (A1a), so `owner_seals()` returned `{}` and no fixture comment counted. The fixture comments are signed with `from`, which is right for a local board. The test now stubs `owner_seals` to `None` (a local board). A second check covers the sealed case: only the sealed comment counts, and the unsealed Like does not.\n- **Claim-batch I6:** it claims every real post with a local `updated_at` of 2026-12-05. `r2j-account-limits` was updated later, so the kit rightly refused to write an older copy over it. The claim stamp is now one year after the newest real post.\n\n### Run them\n`python3 scripts/run_all_tests.py --keep-going test_cl28_brief cb1_claim_batch`; `kit.py land` merges it.",
+ "body": "Two red tests on main are green again; the kit itself was right both times. Each test leaned on the live repo: one read the real board's settings, the other a fixed date the real board has since passed.\n\n### What broke\n- **Brief test:** the repo running it (`a9823e476`) has an Artifact board attached (W1j, `7fe75dfec`). On such a board only comments with the page's seal count as the owner's (A1a), so `owner_seals()` returned `{}` and no fixture comment counted. The fixture comments are signed with `from`, which is right for a local board. The test now stubs `owner_seals` to `None` (a local board). A second check covers the sealed case: only the sealed comment counts, and the unsealed Like does not.\n- **Claim-batch I6:** it claims every real post with a local `updated_at` of 2026-12-05. `r2j-account-limits` was updated later, so the kit rightly refused to write an older copy over it. The claim stamp is now one year after the newest real post.\n\n### Why the check is the brief suite only\nThe claim-batch suite needs the git-ignored local board data, so all 16 of its tests fail in a fresh copy of any branch, main's included. It passed 16 of 16 in this worktree, before and after merging main.\n\n### Run them\n`python3 scripts/run_all_tests.py --keep-going test_cl28_brief cb1_claim_batch`; `kit.py land` merges it.",
  "branch": "red-cl28-brief",
  "breaks": "revert",
  "check": "python3 -m unittest tests.test_cl28_brief",
@@ -71,8 +71,7 @@
  },
  "launched_at": "2026-12-10T23:23:17Z",
  "not_checked": [
-  "other suites that call resume without pinning the board's kind",
-  "the claim-batch suite in a fresh copy of the work: it needs the git-ignored local board data, so all 16 fail in any copy (main's too); it passed 16 of 16 here before and after merging main, and land runs it on the merged tree"
+  "other suites that call resume without pinning the board's kind"
  ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
@@ -93,7 +92,7 @@
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-10T23:49:05Z",
+ "updated_at": "2026-12-10T23:50:14Z",
  "verdict": "Both reds were test faults, not kit faults: the brief test now pins a plain local board, and the claim stress test stamps its claim after the newest real post.",
  "work_branch": "main",
  "working_by": "owner"
