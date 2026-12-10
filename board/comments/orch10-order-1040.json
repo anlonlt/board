@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T10:40:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "Orchestrator 10 took over. The plan is on the board (plan_to_board --apply: 47 changes, then 0). The owner's rule was already R22 (CA8); no new entry. K2 launched.\n\n## The jobs' order (after, set on each post)\nOne baton at a time (R26): K2 (running) -> K1 -> LD -> W1j -> W2j -> S1j -> B1j -> PL -> B2j.\nBeside it (no baton row): R1j and R2j.\n\n## Why each waits\n- K1 after K2: the baton.\n- LD after K1: both change run_all_tests.py and landing.py (F1/N6 vs F2/T2).\n- W1j after LD: the baton only.\n- W2j after W1j, LD: A1f's wake runs on the Artifact store; W2's matrix lands through land.\n- S1j after W2j, LD, R1j: H1 and M1 both change resume; N4 runs at land; V1a and N1/N3 share task_sync.\n- B1j after S1j, W2j, R1j: W3 needs W2's owner_talks and N1's question posts.\n- PL after B1j, S1j, LD: P5.2 takes modules from C1's carte; its gate counts 10 real steps landed.\n- B2j after PL, B1j, S1j, R2j: V4 after P5.2; V1 shows W1's data and V1a's Items; V7c's chip goes in the header before V2's one-row header.\n\n## Not settled\n- R1j and R2j have only 'no' baton rows, yet N1, N3 (hooks), O2 (install.py) and V7b (kitcore) touch R26's paths.\n- The queue still holds them behind K2: every job names CLEANUP-PLAN.md, and the held steps keep it under the 'more than half' hub bar.\n- K1 waits on held CL69, LD on held RG1 (RG1 is superseded by P3.1b)."
+}
