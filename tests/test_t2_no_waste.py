@@ -79,5 +79,20 @@ class StopWaitsForARunningGate(unittest.TestCase):
         self.assertIn("a test run is going", note)
 
 
+
+class LandSaysWhy(unittest.TestCase):
+    """O3 (the owner, 2026-12-10: "discarding output is a common theme"): land's refusal carries the failing suite's
+    own lines, never only its name (12-10: five hand runs to find why post_gate read red)."""
+
+    def test_the_refusal_quotes_the_failure(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import landing
+        text = ("[PASS] tests/test_a.py (1 s)\n[RED ON MAIN] tests/test_x.py (3 s)\n\nFAIL: test_y\n"
+                "AssertionError: NOT READY: real_project\n[PASS] tests/test_b.py (1 s)\nSUMMARY: 2 passed\n")
+        said = landing.suite_output(text, ["tests/test_x.py"])
+        self.assertIn("AssertionError: NOT READY: real_project", said)
+        self.assertNotIn("test_b", said)
+
+
 if __name__ == "__main__":
     unittest.main()

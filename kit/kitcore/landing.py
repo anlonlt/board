@@ -441,8 +441,8 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
         out.append(text)
     red = re.findall(r"(?m)^  RED ON MAIN (\S+)$", text)
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
-        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`" % (
-            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red)), notes
+        return "the trunk is red already: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
+            ", ".join(red), trunk(), " ".join(os.path.splitext(os.path.basename(x))[0] for x in red), suite_output(text, red)), notes
     failed = re.findall(r"(?m)^  FAIL (\S+)$", text)
     slow = re.findall(r"(?m)^\[FAIL\] (\S+): over \d+ s alone", text)
     if r.returncode and not failed and not slow:
@@ -454,8 +454,22 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None):
         rest = [f for f in failed if f not in slow]
         if rest:
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
-        return "suite(s) its changes touch fail on the merged tree (%s)" % "; ".join(why), notes
+        return "suite(s) its changes touch fail on the merged tree (%s)%s" % ("; ".join(why), suite_output(text, failed)), notes
     return "", notes
+
+
+def suite_output(text, names, n=25):
+    """O3: the runner's own lines for these failed suites (its `[FAIL]`/`[RED ON MAIN]` line and the failure under it),
+    the last `n` of each: a refusal says why, never only a suite's name."""
+    out, lines = [], (text or "").splitlines()
+    for name in names:
+        i = next((k for k, ln in enumerate(lines) if re.match(r"^\[(?:FAIL|RED ON MAIN)\] %s\b" % re.escape(name), ln)), None)
+        if i is None:
+            continue
+        j = next((k for k in range(i + 1, len(lines)) if re.match(r"^\[|^={10}|^SUMMARY", lines[k])), len(lines))
+        block = [ln for ln in lines[i:j] if ln.strip()]
+        out.append("\n".join(block[:1] + block[1:][-n:]))
+    return ("\n" + "\n".join(out)) if out else ""
 
 
 def unchecked_lines(text):
