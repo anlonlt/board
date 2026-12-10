@@ -2737,9 +2737,12 @@ distillation that never ran by itself.
     - **An in-progress task shows its `subject`, not its `activeForm`:** the title must say it all.
     - **The question tool's dialog worked on the phone:** 4 questions answered in one dialog, each typed as free text
       (its "Other" field), not by the buttons.
-    - Consequence for W3: on the phone the task list is a drawer he opens, not a front page. What stays in view is the
-      chat itself and the page beside it (the Artifact). So the "Your call" items go to the question tool and to the
-      board's posts first; the task list keeps them as a record. Still to measure: the web in a desktop browser, and
+    - Consequence for W3: on the phone the task list is a drawer he opens, not a front page. **The Artifact is no
+      page beside the chat either** (the owner, 2026-12-10: "the artifact is a separate full screen thing, so it
+      doesn't stay in view either"). On the phone, only the chat stays in view. So what waits on him arrives in the
+      chat: the question tool's dialog when he is there, and otherwise the lead's few lines of W1's
+      `status --since-last` and the phone notification (notify). The board's posts are the record; the task list and
+      the page are where he goes to look. Still to measure: the web in a desktop browser, and
       the Claude Code CLI.
     - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
       - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
