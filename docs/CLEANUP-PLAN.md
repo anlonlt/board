@@ -2885,6 +2885,8 @@ distillation that never ran by itself.
     note: `handover.py --role orchestrator` passes it when it holds anything, then empties it; nothing else reads it
     (the welcome skips it, as `compact` does). The templates and `save_on_stop.py` say "write only what resume does not
     show into the note"; agy's in-process successor gets the one resume command as its prompt.
+  - The owner's refinement (2026-12-10): the note holds only what the board cannot hold (timers, live processes, a
+    board unreachable); a step's state or a missed board write is fixed on the board, never noted. The texts say so.
   - Tests: `tests/test_h3_handover_note.py` (6).
 - **The owner's decisions on the plan's open points, 2026-12-09 ("go ahead" on Claude Code's recommendations, `cli`):**
   1. **Harmonize (P4.3): update it.** Done on branch `kit-update-2026-12-09` of `anlonlt/harmonize` (`340c1f9e`, kit at

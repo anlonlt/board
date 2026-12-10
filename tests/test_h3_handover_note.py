@@ -150,3 +150,4 @@ class HandoverPy(Base):
             self.assertNotIn("Your prompt is {{MEMORY_DIR}}/state/orchestrator.md", src, rel)
             self.assertNotIn("Your prompt is %s/state/orchestrator.md", src, rel)
             self.assertIn("resume does not show", src, rel)
+            self.assertIn("never noted", src, rel)                        # the owner: the board fixes the rest

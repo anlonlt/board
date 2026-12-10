@@ -417,7 +417,8 @@ def claude_handover(data, root):
             "the board alone (`kit.py resume`). 1. Make the trains current: every step you plan is a task with metadata "
             "{train, part} (it is its train's post), every change made with TaskUpdate; a decision or plan that exists "
             "only in this conversation goes on the board now (a step, or a line under its post). 2. Write only what resume does "
-            "not show (an open timer, a fact no post holds) into the note, %s/state/orchestrator.md: handover.py hands it "
+            "not show into the note (only what the board cannot hold: timers, live processes, a board unreachable; a "
+            "step's state or a missed board write is fixed on the board, never noted), %s/state/orchestrator.md: handover.py hands it "
             "to your successor's resume once and empties it (H3); commit and push. 3. Post one line under "
             "_orchestrator: \"Hand-over: context reset at %dk; the next orchestrator takes over in a moment.\" 4. As your "
             "LAST action run `python3 -I .kit/handover.py --role orchestrator`: %s"
@@ -471,7 +472,7 @@ def agy_handover(data, root):
         orch_model = ((k.get("roles") or {}).get("orchestrator") or {}).get("model") or "inherit"
         reason = (
             "HANDOVER REQUIRED (context at %dk >= %dk): "
-            "1. Make the trains current (`kit.py step`), write only what resume does not show into the note, %s/state/orchestrator.md (handover.py hands it on once and empties it, H3), commit and push. "
+            "1. Make the trains current (`kit.py step`), write only what resume does not show into the note (only what the board cannot hold: timers, live processes, a board unreachable; a step's state or a missed board write is fixed on the board, never noted), %s/state/orchestrator.md (handover.py hands it on once and empties it, H3), commit and push. "
             "2. Post \"Hand-over: orchestrator <N+1>...\" under _orchestrator. "
             "3. If no part subagents are actively running, do a clean context RESET: run `python3 -I .kit/handover.py --role orchestrator --cli agy` as your last action (`up` opens a fresh orchestrator in this terminal that resumes via `kit.py resume`). "
             "If part subagents are mid-flight and must stay alive, run `python3 -I .kit/kit.py handover-mark --note-file "
