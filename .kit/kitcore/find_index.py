@@ -82,7 +82,8 @@ class Index:
         if v and v[0] != VERSION:
             raise sqlite3.DatabaseError("index version %s, this kit's %s" % (v[0], VERSION))
         db.execute("insert or replace into meta values('version', ?)", (VERSION,))
-        db.execute("pragma quick_check").fetchone()
+        # no `pragma quick_check`: measured, it read the whole 450 MB index at every find (71 of 74 s); a file that is not
+        # a database fails at the first statement above, and that is rebuilt from nothing
         db.commit()
         return db
 
@@ -140,9 +141,16 @@ class Index:
         p.wait()
         return len(todo)
 
+    def tips(self):
+        """{ref: commit} of every branch here, in one call (one rev-parse a branch was 1.2 s of a 2.4 s find)."""
+        if not hasattr(self, "_tips"):
+            raw = _out(self.root, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/remotes")
+            self._tips = dict(ln.split(" ", 1) for ln in raw.splitlines() if " " in ln)
+        return self._tips
+
     def _tree(self, place, ref, prefix=""):
         """A ref's files as they are at its tip, under `place`; nothing read when the tip has not moved."""
-        tip = _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
+        tip = self.tips().get(ref) or _out(self.root, "rev-parse", "-q", "--verify", ref + "^{commit}")
         old = self.db.execute("select sha from tips where place=?", (place,)).fetchone()
         if old and old[0] == tip:
             return 0
@@ -311,8 +319,10 @@ def transcript_files(home=None, dirs=()):
     for d in dirs:
         full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
         if os.path.isdir(full):
-            out.append((d, sorted(glob.glob(os.path.join(full, "**", "*.jsonl"), recursive=True) +
-                                  glob.glob(os.path.join(full, "**", "*.md"), recursive=True))))
+            found = []
+            for top, _, names in os.walk(full):         # one walk (two recursive globs were 0.8 s here)
+                found += [os.path.join(top, n) for n in names if n.endswith((".jsonl", ".md"))]
+            out.append((d, sorted(found)))
     return out
 
 
