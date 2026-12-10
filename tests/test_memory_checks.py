@@ -161,7 +161,7 @@ class BeCarefulRefused(Project):
         self.assertFalse((self.root / ".board" / "memory" / "lessons" / "L1.md").exists())
         r = kit._resume_delta.lesson_add("L1", ["part"], "Rule passes", "Be careful to check the rule.", check="test:tests/test_rule.py::T.test_holds")
         self.assertTrue(r.get("ok"), r)
-        self.assertIn("check: test:tests/test_rule.py::T.test_holds", (self.root / r["path"]).read_text())
+        self.assertIn("enforced_by: test:tests/test_rule.py::T.test_holds", (self.root / r["path"]).read_text())   # a ledger row
 
     def test_a_new_lesson_without_check_is_unchecked_with_one_proposed(self):
         r = kit._resume_delta.lesson_add("L2", ["part"], "The holds rule", "A test named holds keeps it.")
@@ -206,7 +206,7 @@ class AProjectLikeHarmonize(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / ".kit").mkdir()
-        (self.root / ".kit" / "lessons.md").write_text((ROOT / "kit" / "lessons.md").read_text())   # the kit's, as installed
+        (self.root / ".kit" / "ledger.md").write_text((ROOT / "kit" / "ledger.md").read_text())    # the kit's lessons, as installed
         les = self.root / ".story" / "lessons"
         les.mkdir(parents=True)
         (les / "2026-10-03-compact-red.md").write_text("# Compact went red\n\nSymptom: the story checker failed.\nCause: x.\n"
@@ -248,7 +248,7 @@ class AProjectLikeHarmonize(unittest.TestCase):
 
 class KitsOwnMemory(unittest.TestCase):
     def test_the_kits_lessons_name_their_checks_and_each_names_something_real(self):
-        les = kit._resume_delta.parse_lessons((ROOT / "kit" / "lessons.md").read_text(), "kit/lessons.md")
+        les = [led.lesson_of_entry(e, None) for e in led.parse_ledger((ROOT / "kit" / "ledger.md").read_text(), "kit/ledger.md")]
         checked = [x for x in les if x["check"]]
         self.assertGreaterEqual(len(checked), 8, [x["id"] for x in les if not x["check"]])
         for x in checked:

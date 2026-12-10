@@ -54,10 +54,10 @@ STOP_WORDS = frozenset({
     "every", "use", "using", "used", "make", "keep", "run", "runs", "its", "their", "your", "our",
     "you", "they", "them", "she", "his", "her", "one", "two", "new", "old", "also", "then", "than",
 })
-ENTRY_HEAD = re.compile(r"^##\s+([A-Za-z][A-Za-z0-9_.-]*)\s*\(([^)]+)\)\s*:\s*(.+?)\s*$")
+ENTRY_HEAD = re.compile(r"^##\s+([A-Za-z0-9][A-Za-z0-9_.-]*)\s*\(([^)]+)\)\s*:\s*(.+?)\s*$")   # a lesson id may start with a digit
 KV_LINE = re.compile(r"^([a-z_]+)\s*:\s*(.*)$")
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*$")
-MULTILINE = ("quote", "because", "rejected")     # kept line by line: "  | <line>" under the first
+MULTILINE = ("quote", "because", "rejected", "text")     # kept line by line: "  | <line>" under the first
 CONT = "  |"
 SCOPE_ROLES = ("orchestrator", "part", "review")
 
@@ -208,6 +208,10 @@ def parse_ledger(text, source=""):
                 "said": "",
                 "closed_by": "",
                 "closed_at": "",
+                "roles": [],             # a lesson (`kit.py lesson add`): the roles resume gives it to,
+                "where": "",             # `attached` (only a project with another repo attached, or the kit's own),
+                "files": [],             # the files that bring it to a part (and the JIT hook), and its words
+                "text": "",
                 "_file": source,
             }
             entries.append(cur)
@@ -222,7 +226,7 @@ def parse_ledger(text, source=""):
         last = k
         if k == "scope":
             cur["scope"] = _norm_scopes(v)
-        elif k in ("subsumes", "keeps"):
+        elif k in ("subsumes", "keeps", "roles", "files"):
             cur[k] = [x.strip() for x in re.split(r"[,\s]+", v) if x.strip()]
         elif k in cur:
             cur[k] = v
@@ -243,11 +247,17 @@ def render_ledger(entries):
         out.append("scope: %s" % scope_text(e.get("scope")))
         if e.get("enforced_by"):
             out.append("enforced_by: %s" % e["enforced_by"])
+        if e.get("roles"):
+            out.append("roles: %s" % ", ".join(e["roles"]))
+        if e.get("where"):
+            out.append("where: %s" % e["where"])
+        if e.get("files"):
+            out.append("files: %s" % ", ".join(e["files"]))
         if e.get("theme"):
             out.append("theme: %s" % e["theme"])
         if e.get("topic"):
             out.append("topic: %s" % e["topic"])
-        for k in ("quote", "source", "because", "rejected", "opens", "not_for", "broke", "design", "design_at", "design_check",
+        for k in ("quote", "source", "because", "rejected", "text", "opens", "not_for", "broke", "design", "design_at", "design_check",
                   "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
                 continue
@@ -319,6 +329,147 @@ def save_entries(memory_dir, entries):
             os.remove(tmp)
         raise
     return p
+
+
+# ---------------------------------------------------------------- the lessons, rows of the ledger (owner, 2026-12-09)
+# Goal 5 (no double copies): a lesson is a ledger row of kind `lesson` that carries its routing: `roles:` (who resume
+# gives it to), `where: attached`, `files:` (what brings it to a part and to the JIT hook) and its words in `text:`; its
+# check is the ledger's `enforced_by:`, `from:` is the row's `source:`. The kit's own are its kit layer (kit/ledger.md,
+# installed as .kit/ledger.md), a project's are in its ledger.md (`kit.py lesson add`). A lesson in the old Markdown
+# (`## <id>: <title>` then `roles:` ...: the memory's lessons/*.md, an old kit/lessons.md) is still read, unless the
+# ledger holds its id: nothing written before is dropped.
+LESSON_HEAD = re.compile(r"^##\s+([A-Za-z0-9][\w.-]*)\s*:\s*(.+?)\s*$")
+LESSON_KEYS = ("roles", "files", "from", "where", "check", "replaces", "replaced_by", "confirmed")
+
+
+def parse_lesson_md(text, source=""):
+    """[{id, title, roles, files, from, where, check, text, source}] from lesson Markdown in the old file format: `## <id>:
+    <title>`, then `roles:`, `files:` (globs), `from:`, `where:`, `check:` lines, then the lesson itself."""
+    out, cur = [], None
+    for n, line in enumerate(str(text or "").splitlines(), 1):
+        m = LESSON_HEAD.match(line)
+        if m:
+            cur = {"id": m.group(1), "title": m.group(2), "roles": [], "files": [], "from": "", "where": "", "check": "", "replaces": "",
+                   "replaced_by": "", "confirmed": "", "created_at": "", "text": [], "source": source, "_file": source, "line": n}
+            out.append(cur)
+            continue
+        if cur is None:
+            continue
+        kv = re.match(r"^(%s)\s*:\s*(.*)$" % "|".join(LESSON_KEYS), line.strip(), re.I)
+        if kv and not cur["text"]:
+            k, v = kv.group(1).lower(), kv.group(2).strip()
+            cur[k] = [x.strip() for x in re.split(r"[,\s]+", v) if x.strip()] if k in ("roles", "files") else v
+            continue
+        if line.strip() or cur["text"]:
+            cur["text"].append(line.rstrip())
+    for c in out:
+        c["roles"] = [r.lower() for r in c["roles"]]
+        c["text"] = "\n".join(c["text"]).strip()
+    return out
+
+
+def is_routed_lesson(entry):
+    """A ledger row resume gives by role (a lesson with `roles:`), not by scope: `for_resume` and `for_files` leave it to
+    the lessons' own sections (`kit.py lessons`, resume's "Lessons for ...", the JIT hook)."""
+    return entry.get("kind") == "lesson" and bool(entry.get("roles"))
+
+
+def kit_ledger_path(root):
+    """The kit's layer of the ledger: kit/ledger.md in the kit's repo, .kit/ledger.md where it is installed (one of them)."""
+    for rel in (os.path.join("kit", "ledger.md"), os.path.join(".kit", "ledger.md")):
+        p = os.path.join(root, rel)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def legacy_lesson_paths(root, memory_dir, kit=True, project=True):
+    """The lesson files of the old format still read: an old kit/lessons.md (.kit/lessons.md), the memory's lessons/*.md."""
+    import glob as _g
+    own = [p for p in (os.path.join(root, "kit", "lessons.md"), os.path.join(root, ".kit", "lessons.md")) if os.path.isfile(p)][:1]
+    return (own if kit else []) + (sorted(_g.glob(os.path.join(memory_dir, "lessons", "*.md"))) if project else [])
+
+
+def _heading_lines(path):
+    """{id: line number} of a file's `## <id>` headings."""
+    out = {}
+    for n, line in enumerate((_read(path) or "").splitlines(), 1):
+        m = re.match(r"^##\s+([A-Za-z0-9][\w.-]*)", line)
+        if m:
+            out.setdefault(m.group(1), n)
+    return out
+
+
+def lesson_of_entry(entry, root):
+    """A ledger lesson row as the lessons' readers take it (the old file format's fields): `check` is its `enforced_by`."""
+    src = str(entry.get("_file") or "")
+    rel = (os.path.relpath(src, root) if os.path.isabs(src) and root else src).replace(os.sep, "/")
+    chk = str(entry.get("enforced_by") or "").strip()
+    return {"id": entry["id"], "title": entry.get("summary", ""), "roles": [r.lower() for r in entry.get("roles") or []],
+            "files": list(entry.get("files") or []), "from": entry.get("source", ""), "where": entry.get("where", ""),
+            "check": "" if chk.lower() in NO_CHECK else chk, "replaces": entry.get("replaces", ""),
+            "replaced_by": entry.get("replaced_by", ""), "confirmed": str(entry.get("confirmed_at") or "")[:10],
+            "created_at": str(entry.get("created_at") or "")[:10], "text": str(entry.get("text") or "").strip(),
+            "source": rel, "_file": rel, "line": _heading_lines(src).get(entry["id"], 0) if src else 0}
+
+
+def lessons(memory_dir, root):
+    """Every live lesson, in the order resume gives them: the kit's (its ledger layer, then an old kit/lessons.md), then
+    the project's (its ledger, then the memory's lessons/*.md). A lesson file's id the ledger holds is the ledger's."""
+    rel = lambda p: os.path.relpath(p, root).replace(os.sep, "/") if root else p      # noqa: E731
+    rows = load_entries(memory_dir, kit_root=root)
+    held = {e["id"] for e in rows}
+    kit_p = kit_ledger_path(root) if root else None
+    live = [e for e in rows if is_routed_lesson(e) and e.get("status") == "active"]
+    kit_rows = [lesson_of_entry(e, root) for e in live if kit_p and e.get("_file") == kit_p]
+    own_rows = [lesson_of_entry(e, root) for e in live if not (kit_p and e.get("_file") == kit_p)]
+
+    def files(paths):
+        out = []
+        for p in paths:
+            out += [x for x in parse_lesson_md(_read(p) or "", rel(p)) if x["id"] not in held]
+        return out
+    return (kit_rows + files(legacy_lesson_paths(root, memory_dir, project=False)) + own_rows
+            + files(legacy_lesson_paths(root, memory_dir, kit=False)))
+
+
+def archived_lessons(memory_dir, root=None):
+    """The lessons the archive holds (the ledger's archive, then the old archive/lessons.md), each with its successor."""
+    out = [lesson_of_entry(e, root) for e in load_archive(memory_dir) if e.get("kind") == "lesson"]
+    p = os.path.join(memory_dir, "archive", "lessons.md")
+    return out + parse_lesson_md(_read(p) or "", os.path.relpath(p, root) if root else p)
+
+
+def add_lesson(memory_dir, root, lid, roles, title, text, files=(), frm="", check="", when=None):
+    """Write lesson `lid` into the project's ledger (a row of kind `lesson`; the same id again rewrites it). Refused: an
+    id another entry of the ledger holds (the kit's layer included). A lessons/<id>.md that held only it is removed."""
+    with _locked(memory_dir):
+        entries = load_entries(memory_dir)
+        if kit_root_holds(root, lid):
+            return {"error": "%s is the kit's own lesson (%s): give yours another id" % (lid, os.path.relpath(kit_ledger_path(root), root))}
+        cur = next((e for e in entries if e["id"] == lid), None)
+        if cur is not None and cur.get("kind") != "lesson":
+            return {"error": "%s: the ledger already holds that id (%s, %s): give the lesson another id" % (lid, cur["kind"], cur["status"])}
+        row = parse_ledger("## %s (lesson, active): x" % lid)[0]
+        row.update({"summary": _flat(title), "roles": list(roles), "files": list(files), "source": frm or "",
+                    "enforced_by": check or OPEN, "text": str(text).strip(),
+                    "created_at": (cur or {}).get("created_at") or _now_iso(), "confirmed_at": when or _now_iso()[:10]})
+        row.pop("_file", None)
+        if cur is not None:
+            entries[entries.index(cur)] = row
+        else:
+            entries.append(row)
+        path = save_entries(memory_dir, entries)
+    old = os.path.join(memory_dir, "lessons", "%s.md" % lid)
+    if os.path.isfile(old) and [x["id"] for x in parse_lesson_md(_read(old) or "")] == [lid]:
+        os.remove(old)                                 # its old file: the ledger holds it now
+    return {"ok": True, "path": path}
+
+
+def kit_root_holds(root, eid):
+    """The kit's layer of the ledger has a row `eid`."""
+    p = kit_ledger_path(root) if root else None
+    return bool(p) and any(e["id"] == eid for e in parse_ledger(_read(p) or "", source=p))
 
 
 def _next_id(entries, prefix):
@@ -803,7 +954,7 @@ def for_files(memory_dir, file_paths, kit_root=None, role=None, train=None):
     entries = load_entries(memory_dir, kit_root=kit_root)
     hits = []
     for e in entries:
-        if e.get("status") != "active" or is_hook_enforced(e):
+        if e.get("status") != "active" or is_hook_enforced(e) or is_routed_lesson(e):   # a lesson: memory_jit.lessons
             continue
         groups = [g for g in scope_groups(e.get("scope")) if _is_files_group(g)]
         if groups and _matches_scope({"scope": " | ".join(", ".join(g) for g in groups)}, role, train=train, files=file_paths):
@@ -832,7 +983,7 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
             if role == "orchestrator":
                 proposed.append(e)
             continue
-        if st != "active" or e.get("kind") == "fix":
+        if st != "active" or e.get("kind") == "fix" or is_routed_lesson(e):    # a lesson: resume's "Lessons for ..."
             continue
         if is_hook_enforced(e) and e.get("kind") not in ("rule", "decision"):   # P4.1: his rules and decisions always show
             hook_count += 1
@@ -1111,7 +1262,7 @@ def entry_items(entries):
     """Live ledger entries as the generic items the checks read: {id, text, files, theme, source, confirmed}."""
     out = []
     for e in entries:
-        if e.get("status") not in LIVE or e.get("kind") == "fix":
+        if e.get("status") not in LIVE or e.get("kind") == "fix" or is_routed_lesson(e):   # a lesson: kitcore's memory_items
             continue
         files = [s.split(":", 1)[1].strip() for g in scope_groups(e.get("scope")) for s in g if s.lower().startswith("files:")]
         out.append({"id": e["id"], "text": e.get("summary", ""), "files": files, "theme": e.get("theme", ""),
@@ -2230,7 +2381,7 @@ def _split_entries(text):
     """[(id, line, text)] of a lessons or ledger file: one per `## ` heading (the line it starts on)."""
     out, cur = [], None
     for n, line in enumerate(str(text or "").splitlines(), 1):
-        m = re.match(r"^##\s+([A-Za-z][\w.-]*)", line)
+        m = re.match(r"^##\s+([A-Za-z0-9][\w.-]*)", line)
         if m:
             cur = [m.group(1), n, [line]]
             out.append(cur)
@@ -2277,9 +2428,9 @@ def rule_sources(root, memory_dir):
 
 
 def lesson_paths(root, memory_dir):
-    import glob as _g
-    own = [p for p in (os.path.join(root, "kit", "lessons.md"), os.path.join(root, ".kit", "lessons.md")) if os.path.isfile(p)][:1]
-    return own + sorted(_g.glob(os.path.join(memory_dir, "lessons", "*.md")))
+    """The files holding lessons the project ledger does not: the kit's ledger layer, the old-format lesson files."""
+    kit = kit_ledger_path(root)
+    return ([kit] if kit else []) + legacy_lesson_paths(root, memory_dir)
 
 
 def fixing_commit(root, spec):
@@ -2374,10 +2525,10 @@ def sweep(memory_dir, root, close=True, cache=None, now=None):
                 res["failing"].append({"id": e["id"], "where": rel_of(root, e), "why": r["why"]})
     for path in lesson_paths(root, memory_dir):
         rel = os.path.relpath(path, root).replace(os.sep, "/")
-        if rel in KIT_SHIPPED[:2] and not idx["kit_repo"]:
+        if rel in KIT_SHIPPED and not idx["kit_repo"]:
             continue
         for eid, line, body in _split_entries(_read(path) or ""):
-            m = re.search(r"(?mi)^check\s*:\s*(.+?)\s*$", body)
+            m = re.search(r"(?mi)^(?:check|enforced_by)\s*:\s*(.+?)\s*$", body)
             ent = {"id": eid, "check": m.group(1) if m else "", "_file": rel}
             r = check_entry(root, ent, run=False, cache=cache)
             if r["status"] == "unchecked":
@@ -2391,7 +2542,7 @@ def sweep(memory_dir, root, close=True, cache=None, now=None):
         if text is None:
             continue
         rel = os.path.relpath(path, root).replace(os.sep, "/")
-        if rel in KIT_SHIPPED[:2] and not idx["kit_repo"]:
+        if rel in KIT_SHIPPED and not idx["kit_repo"]:
             continue                           # the kit's lessons name the kit's repo: checked there
         archived = path == archive_path(memory_dir)
         for eid, line, body in _split_entries(text):
