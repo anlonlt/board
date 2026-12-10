@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T11:40:00Z",
+ "from": "orchestrator",
+ "post_id": "k2-saves-loops-and-errors-said",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "The owner, 2026-12-10 in chat: \"The web session is doing o3\". Drop item O3 (no output discarded on a failure path) from K2: a web session builds it. If you already wrote code for O3, push it on your branch and say in your post what and where, so the web session can take it."
+}
