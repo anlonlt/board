@@ -2656,8 +2656,12 @@ distillation that never ran by itself.
     - **#8** P5.1b (step 0 reads where the project lives): runtime-dependent: verify from a `web` session; the
       browser route on `agy` is "on agy when available".
     - **#12** A1 (the Artifact tool measured), opened by the owner's web session: its verdicts become rows.
-    - **`fix/rules-in-brief`** (M1's first fix: principles and the role's rules in the brief, the rest counted; the full
-      resume prints them near its top): a PR when its session ends; then M1's trigger and theme parts.
+    - **#14** M1's first fix (`fix/rules-in-brief`): the brief holds the principles and every R*/D* its role's scope
+      matches (14 of 14 on the live ledger; orchestrator 1,263 -> 2,839 bytes, part 1,954 -> 2,493, under 3,000), the
+      rest counted ("21 more come just in time"); the full resume prints decisions at char 1,625 (was 33,990) and rules
+      at 3,605 (was 35,970), still 37,541 chars, over RESUME_MAX_BYTES (M1's later part); `kit.py ledger show <id>`
+      prints that one entry (it printed the whole ledger). Not runtime-dependent; `--since` gate: 79 passed, 3 red on
+      main, 1 stray temp folder of an overlapping run. Merge it before M1's trigger and theme parts.
   - **A web verifier's prompt** (rule 6), one per PR: "Repo `anlonlt/board`, PR #<n>, branch `<branch>`, commit
     `<sha>`. You are the verifier (Claude Code `web`, not the author). Fetch, check out that commit merged with
     `origin/main`, run `python3 scripts/run_all_tests.py --keep-going --since origin/main` plus the words the PR names,
