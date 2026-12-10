@@ -3037,6 +3037,12 @@ stays the stage gate, `done` and the owner's rules.
   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;
   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its
   walkthrough fills the report; nothing is copied twice when both the file and `form` change.
+  - **Claude Code's side, the same mechanism** (seen 2026-12-10, PR #12's session): plan mode writes its plan to
+    `~/.claude/plans/<name>.md`, and `ExitPlanMode` shows the owner the whole document, formatted, for approval. It
+    proposes no task-list change: tasks come only from `TaskCreate`/`TaskUpdate`, which plan mode allows. An approved
+    plan of a part becomes its `form` the same way (its steps as Items), read by the PostToolUse of `ExitPlanMode`.
+    No new hook: a case of `task_sync`. Test: a fixture plan file becomes `form` Items when `ExitPlanMode` is
+    approved.
 - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`
   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The
   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:
