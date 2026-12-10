@@ -53,11 +53,13 @@ class SinceCount(Temp):
         env = {k: v for k, v in os.environ.items() if not k.startswith("KIT_TESTS_LOG")}
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--since", "HEAD"], cwd=w,
                            capture_output=True, text=True, env=env, timeout=300)
-        picked = {ln.split()[0] for ln in r.stdout.splitlines() if "never passed here; " in ln}
+        rows = [ln for ln in r.stdout.splitlines() if ln.startswith("tests/")]
+        picked = {ln.split()[0] for ln in rows}                  # by a trace (borrowed) or by reading its code
         for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py", "tests/test_cu1_one_pass.py"):
             self.assertIn(t, picked)
-        counts = [ln for ln in r.stdout.splitlines() if ln.startswith("%d of " % len(picked))]
-        self.assertEqual(len(counts), 1, r.stdout[-600:])
+        read = sum(1 for ln in rows if "never passed here; " in ln)
+        if read:
+            self.assertEqual(len([ln for ln in r.stdout.splitlines() if ln.startswith("%d of %d" % (read, len(rows)))]), 1)
         self.assertLess(len(picked), len(rat.suites()) // 4, "a kitcore change never selects every suite (TS1)")
 
     def test_stress_I1_a_traced_suite_keeps_its_trace(self):
