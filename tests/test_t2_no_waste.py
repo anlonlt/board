@@ -152,5 +152,12 @@ class TheRunnerRegistersItsRun(unittest.TestCase):
         self.assertNotIn("KIT_DEVICE_JOB", seen["env"] or {})
 
 
+class LandsOutputReachesTheChat(unittest.TestCase):
+    def test_the_guard_never_offers_a_detached_land(self):
+        why = g.long_call_refusal({"command": "python3 -I .kit/kit.py land s1"})
+        self.assertIn("run_in_background", why)
+        self.assertNotIn("--bg", why)
+
+
 if __name__ == "__main__":
     unittest.main()
