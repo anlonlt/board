@@ -1,1 +1,1 @@
-{"commit": "a5613b925ea019d1124003dae0c28a7d34334e43", "failed": ["tests/test_cl64_web_liveness.py"], "passed": {"tests/test_p34e_probes.py": 0, "tests/test_platform_matrix.py": 0}}
+{"commit": "a5613b925ea019d1124003dae0c28a7d34334e43", "failed": ["tests/test_cl64_web_liveness.py"], "passed": {"tests/test_p31g_long_calls.py": 0, "tests/test_p34e_probes.py": 0, "tests/test_platform_matrix.py": 0}}
