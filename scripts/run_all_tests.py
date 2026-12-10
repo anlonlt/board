@@ -595,6 +595,7 @@ class MainCheck:
     def __init__(self, sha, env, work, root=REPO_ROOT, timeout=1800, times=2, fetch=None):
         self.sha, self.env, self.work, self.root, self.timeout, self.tree, self.seen = sha, env, work, root, timeout, None, {}
         self.times, self.fetch, self.green, self.runs = max(1, times), fetch, [], []
+        self.last = {}                                     # O3: each rerun's own words, kept for the run to print
 
     def _tree(self):
         if self.tree is None:
@@ -616,10 +617,11 @@ class MainCheck:
         os.makedirs(tmp, exist_ok=True)
         e = dict(main_env(self.env, d), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
         try:
-            res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-                                 timeout=self.timeout, start_new_session=True).returncode != 0
-        except (OSError, subprocess.SubprocessError):
-            res = None
+            r = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                               text=True, errors="replace", timeout=self.timeout, start_new_session=True)
+            res, self.last[name] = r.returncode != 0, r.stdout or ""
+        except (OSError, subprocess.SubprocessError) as ex:
+            res, self.last[name] = None, "could not run it on main: %s: %s" % (type(ex).__name__, ex)
         shutil.rmtree(tmp, ignore_errors=True)
         self.runs.append((name, res))
         return res
@@ -643,6 +645,25 @@ class MainCheck:
                 self.green.append(name)
         self.seen[name] = res
         return res
+
+    def said(self, name, n=15):
+        """O3 (the owner, 2026-12-10: "discarding output is a common theme"): what the rerun on main printed, its last
+        `n` lines, and the platform this run detected, so a refusal built on it says why."""
+        out = ["  rerun on main (%s), platform detected: %s" % ((self.sha or "?")[:9], self.platform())]
+        text = self.last.get(name)
+        if text is None:
+            out.append("    (not rerun on main: %s)" % ("a shallow clone or no worktree of main here" if self.tree == "" else
+                                                        "main has no such suite" if name in self.seen else "not reached"))
+        elif text.strip():
+            out += ["    " + ln for ln in tail(text, n).splitlines()[-n:]]
+        return "\n".join(out)
+
+    def platform(self):
+        probe = load_probe(self.root)
+        try:
+            return probe.P.detect() if probe else "unknown (no kit/kitcore here)"
+        except Exception as ex:  # noqa: BLE001 - said, never hidden
+            return "unknown (%s)" % ex
 
     def close(self):
         if self.tree:
@@ -948,6 +969,8 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
             m["failed"] = True
             if rc != 0:
                 out("\n" + tail(text) + "\n")
+            if main is not None and name in main.seen:
+                out(main.said(name))                # O3: the rerun's own words and the platform, never thrown away
             if red:                                 # CL85: not this change's: a step on the board, the run goes on
                 out("  %s fails on %s too (rerun alone there %d times): red on main, not this change's; the run goes on"
                     % (name, main.sha[:9], main.times))

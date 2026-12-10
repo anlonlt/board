@@ -311,5 +311,87 @@ class HandRepeats(unittest.TestCase):
         self.assertLessEqual(len(flagged), len(fs) // 2, "the detector flags most sessions: its shapes are too coarse")
 
 
+# ---------------------------------------------------------------- O3: no output discarded on a failure path
+
+BAD_DEVNULL = """
+import subprocess
+def rerun(cmd):
+    return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0
+"""
+BAD_UNREAD = """
+import subprocess
+def land():
+    r = subprocess.run(["make"], capture_output=True, text=True)
+    if r.returncode:
+        return "REFUSED: make failed"
+"""
+GOOD = """
+import subprocess
+def land():
+    r = subprocess.run(["make"], capture_output=True, text=True)
+    if r.returncode:
+        return "REFUSED: make failed: " + r.stderr[-300:]
+def probe():
+    return subprocess.run(["git", "rev-parse", "-q", "--verify", "x"], capture_output=True).returncode == 0
+"""
+
+
+class OutputKept(unittest.TestCase):
+    def lint(self, src):
+        sys.path.insert(0, str(ROOT / "tests"))
+        import test_boundaries
+        return test_boundaries.discarded_output(src)
+
+    def test_I4_a_discarded_output_on_a_failure_path_fails_the_lint(self):
+        self.assertEqual(len(self.lint(BAD_DEVNULL)), 1)
+        self.assertIn("DEVNULL", self.lint(BAD_DEVNULL)[0])
+        self.assertEqual(len(self.lint(BAD_UNREAD)), 1)
+        self.assertIn("without the output", self.lint(BAD_UNREAD)[0])
+
+    def test_stress_I4_output_said_with_the_failure_or_a_plain_probe_passes(self):
+        self.assertEqual(self.lint(GOOD), [])
+        aliased = BAD_UNREAD.replace("r = subprocess.run", "res = subprocess.run").replace("r.returncode", "res.returncode")
+        self.assertEqual(len(self.lint(aliased)), 1, "the variable's name does not hide it")
+
+    def test_I4_the_rerun_on_main_keeps_its_words_and_the_platform(self):
+        """The 12-10 case: a suite red on main too; the run prints the main rerun's last lines and the detected platform,
+        which land's refusal carries (suite_output takes the block under the suite's line)."""
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_all_tests as R
+        t = Path(tempfile.mkdtemp(prefix="k2-main-"))
+        self.addCleanup(__import__("shutil").rmtree, t, True)
+        repo = t / "r"
+        git(t, "init", "-q", "-b", "main", str(repo))
+        (repo / "tests").mkdir()
+        (repo / "tests" / "test_a.py").write_text("import sys\nprint('boom on main: the board server refused')\nsys.exit(1)\n")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "a")
+        sha = git(repo, "rev-parse", "HEAD").stdout.strip()
+        mc = R.MainCheck(sha, dict(ENV), str(t), root=str(repo), times=1)
+        self.addCleanup(mc.close)
+        self.assertIs(mc.red("tests/test_a.py", [sys.executable, "tests/test_a.py"]), True)
+        said = mc.said("tests/test_a.py")
+        self.assertIn("boom on main: the board server refused", said)
+        self.assertRegex(said, r"platform detected: \w+")
+        sys.path.insert(0, str(ROOT / "kit"))
+        from kitcore import landing
+        run = "[RED ON MAIN] tests/test_a.py (1.0 s)\nFAIL x\n" + said + "\n  tests/test_a.py fails on main too\n[PASS] b"
+        self.assertIn("boom on main", landing.suite_output(run, ["tests/test_a.py"]))
+        self.assertIn("platform detected", landing.suite_output(run, ["tests/test_a.py"]))
+
+    def test_stress_I4_a_rerun_that_could_not_start_says_why(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import run_all_tests as R
+        t = Path(tempfile.mkdtemp(prefix="k2-main-"))
+        self.addCleanup(__import__("shutil").rmtree, t, True)
+        mc = R.MainCheck("0" * 40, dict(ENV), str(t), root=str(t))
+        mc.tree = str(t)
+        (t / "tests").mkdir()
+        (t / "tests" / "test_b.py").write_text("")
+        self.assertIsNone(mc._once("tests/test_b.py", [str(t / "no-such-program")], str(t)))
+        self.assertIn("could not run it on main", mc.last["tests/test_b.py"])
+        self.assertIn("could not run it on main", mc.said("tests/test_b.py"))
+
+
 if __name__ == "__main__":
     unittest.main()
