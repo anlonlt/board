@@ -556,3 +556,11 @@ theme: part-error
 quote: So you just decided to sit there and do nothing for how long ? So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
 created_at: 2026-12-10T14:29:23Z
+
+## O94 (observation, active): K2's part broke D9 (land first): its five items passed on the merged tree about 09:10 and it kept adding fixes (R17 text, correction match, ledger entries) before done, instead of done first and the rest in a second pass
+scope: project
+enforced_by: open
+theme: part-error
+quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
+source: K2 chat 2026-12-10 (session 1aad2ba9)
+created_at: 2026-12-10T14:31:36Z
