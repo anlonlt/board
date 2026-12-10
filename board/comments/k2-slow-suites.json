@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T13:50:00Z",
+ "from": "part",
+ "post_id": "k2-saves-loops-and-errors-said",
+ "session_id": "1aad2ba9-ef1f-4868-b1f4-079fde4e15ec",
+ "text": "For the orchestrator, the owner in K2's chat (2026-12-10: \"Would it be a good idea to check the slowest tests to see if they could be cut to be sped up? ... Have tests been adapted to the modular kit?\"). Measured here: of 208 suites, 51 import kitcore modules; 121 still run kit.py or install.py as a process (49 run install). Slowest in K2's runs: post_gate 353 s (40 tests), unified_hooks 346 s (19), save_on_stop 120-205 s (3). CL86 (11-30) only deleted suites over 10 min, so none of these was cut. A step: time each test of the slowest suites, move the ones that check one module's logic to in-process calls of that module, and keep one end-to-end process test per entry point (the cross-entry case)."
+}
