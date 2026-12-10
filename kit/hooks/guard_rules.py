@@ -708,8 +708,7 @@ def long_call_refusal(ti):
     for seg in segments(str(ti.get("command") or "")):
         what = _long_call(seg)
         if what:
-            bg = (" (or `%s <post> --bg`: it runs detached and `kit.py resume` shows its result once)" % what
-                  if what in ("kit.py land", "kit.py done") else "")
+            bg = ""                               # never `--bg`: detached, its output reached the chat nowhere (2026-12-10)
             return ("%s runs for minutes: the orchestrator never waits in the foreground (BG1), so the owner and the parts "
                     "always reach it. Make the same Bash call with `run_in_background: true`%s (not a shell `&` or nohup: "
                     "their output is lost) and read its result on the notification that comes when it ends; meanwhile "
