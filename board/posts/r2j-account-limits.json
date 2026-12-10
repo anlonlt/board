@@ -3,28 +3,12 @@
   "K2"
  ],
  "artifacts": [
-  "install.py",
-  "kit/hooks/observe_rules.py",
-  "kit/kitcore/_done.py",
-  "kit/kitcore/cli.py",
-  "kit/kitcore/cli_main.py",
-  "kit/kitcore/distil.py",
-  "kit/kitcore/index.py",
-  "kit/kitcore/launch.py",
   "kit/kitcore/limits.py",
-  "kit/kitcore/queue_order.py",
-  "kit/templates/orchestrator.md",
   "scripts/limits_audit.py",
-  "scripts/run_all_tests.py",
-  "scripts/usage.py",
-  "tests/fixtures/v7a_limits/agy_usage.json",
-  "tests/fixtures/v7a_limits/claude_cli_statusline.json",
-  "tests/fixtures/v7a_limits/claude_cli_stream_json.json",
-  "tests/fixtures/v7a_limits/claude_web_list_events.json",
-  "tests/test_boundaries.py",
-  "tests/test_distil_auto.py",
   "tests/test_limits_record.py",
-  "tests/test_ms1_measured_limits.py"
+  "tests/test_ms1_measured_limits.py",
+  "tests/fixtures/v7a_limits/agy_usage.json",
+  "tests/fixtures/v7a_limits/claude_cli_statusline.json"
  ],
  "audit": {
   "at": "2026-12-10T15:26:57Z",
@@ -70,7 +54,8 @@
   "4 of 4 probed report shapes parsed into one form (Claude status line, Claude stream-json, Claude web events, agy usage); agy_web 0 of 1 probed",
   "2 of 2 platforms on this machine readable with no model call (Claude Code CLI status line, agy usage)",
   "2 accounts from 2 clones both shown after one fetch (test_limits_record I3)",
-  "1 automatic repair part open at a time (was 1 a day; test_distil_auto I6)"
+  "1 automatic repair part open at a time (was 1 a day; test_distil_auto I6)",
+  "landed on main 7a27595aa: 8 of 8 suites the change touches passed on the merged tree"
  ],
  "body": "Every account's limits can now be read and saved to git, on Claude Code and Antigravity, with no model call on a computer: your Antigravity Gemini weekly quota reads 0% left right now (resets Dec 12, 23:06 UTC), Claude's 5-hour window 42%. The check that every limit in the kit names its measure runs again, and it found 9 unsourced limits added since it was deleted; all 9 now name their source.\n\n### V7a: what each platform reports (probed 2026-12-10 on this machine)\n| platform | source | fields | script, no model call |\n|---|---|---|---|\n| Claude Code CLI | status-line command's stdin, after the first reply | `rate_limits.{five_hour,seven_day}.{used_percentage,resets_at}` | yes |\n| Claude Code CLI | `--output-format stream-json`, a `rate_limit_event` | `rate_limit_info.unifiedWindows.*.{utilization,resetsAt}` | no (needs a reply) |\n| Claude Code CLI | the transcript file | nothing | - |\n| Claude Code web | `list_events` (CLEANUP-PLAN V7) | same as stream-json | no: the model's tool |\n| Antigravity CLI | `agy usage --json` | groups, buckets: window, remaining_fraction, reset_time, disabled | yes |\n| Antigravity CLI | stream-json, transcript | per-turn tokens only | - |\n| Antigravity web | not probed | | |\nFixtures: tests/fixtures/v7a_limits/.\n\n### V7b: `kit.py limits`\n`record --platform P [--account A] [--file F|-] [--push]` (agy with no file runs `agy usage --json`), `show [--fetch] [--json]`, `statusline`. Readings go to .kit/run/usage/limits/ and ride the usage push to `limits/<platform>-<account>.json` on kit-usage; an older reading never replaces a newer one. Writers: the web orchestrator's save point (template), the status line on the CLI, the usage push for agy.\n\n### O1\nscripts/limits_audit.py back from the archive; tests/test_ms1_measured_limits.py restored (its sentence asserts made fact asserts, D11; its recompute of the archived measure_limits.py dropped). The 9 limits it refused now name their source.\n\n### LA2\ndistil.PARTS_A_DAY gone: an automatic part opens only when the last one is closed, done or gone from the board.",
  "branch": "r2j",
@@ -85,7 +70,11 @@
   "bytes": 2982
  },
  "from": "orchestrator",
- "handoff": "- V7c (B2j): read `kit.py limits show --fetch --json` (or `kitcore.limits.readings`): {platform-account: {platform, account, windows [{name, used 0..1, resets_at}], seen_at, source, available}}\n- To turn on the writers: Claude Code CLI, set the status line to `python3 -I .kit/kit.py limits statusline`; Antigravity, add `\"agy\": \"<label>\"` to kit.limits.accounts in .kit/config.json (read before each usage push)\n- agy_web: probe it on the verifier's side and add its shape to kitcore/limits.windows with a fixture",
+ "handoff": [
+  "V7c (B2j): read `kit.py limits show --fetch --json` (or `kitcore.limits.readings`): {platform-account: {platform, account, windows [{name, used 0..1, resets_at}], seen_at, source, available}}",
+  "To turn on the writers: Claude Code CLI, set the status line to `python3 -I .kit/kit.py limits statusline`; Antigravity, add `\"agy\": \"<label>\"` to kit.limits.accounts in .kit/config.json (read before each usage push)",
+  "agy_web: probe it on the verifier's side and add its shape to kitcore/limits.windows with a fixture"
+ ],
  "heartbeat": "2026-12-10T15:51:26Z",
  "held": {
   "at": "2026-12-10T15:19:55Z",
@@ -159,15 +148,22 @@
   ],
   "updated_at": "2026-12-10T15:49:11Z"
  },
+ "issues": [
+  "agy_web not probed; Claude web fixture rebuilt from the plan's measured fields",
+  "Gemini weekly quota on agy is spent (0% left, resets 2026-12-12 23:06 UTC)"
+ ],
  "kept_on_train": "the plan's own track",
  "landed": "7a27595aac5d31bdd5d32c78ff8f5d1ae548336f",
  "landed_at": "2026-12-10T16:35:49Z",
  "launched_at": "2026-12-10T15:21:15Z",
+ "lead": "Every account's limits can now be read and saved to git, on Claude Code and Antigravity, with no model call on a computer: your Antigravity Gemini weekly quota reads 0% left right now (resets Dec 12, 23:06 UTC), Claude's 5-hour window 42%. The check that every limit in the kit names its measure runs again, and it found 9 unsourced limits added since it was deleted; all 9 now name their source.",
  "not_checked": [
   "Antigravity web (agy_web): not probed, no agy_web session here; the verifier (Antigravity) probes it",
   "the Claude web fixture is built from the fields CLEANUP-PLAN V7 measured on 2026-12-09, not a fresh capture (no web session here)",
   "the status-line command is not wired by install.py: a project with its own status line would lose it; the owner opts in",
-  "V7c (the chips) moved to B2j; nothing on the page shows the readings yet"
+  "V7c (the chips) moved to B2j; nothing on the page shows the readings yet",
+  "`kit.py done` not run to the end: stopped on the orchestrator's word (D10, comment r2j-d10-1622: its --since selection is known broken); landed with `land --suites` instead, so breaks (revert) was not run by done",
+  "owed: a check on the other runtime for install.py and kit/hooks/observe_rules.py (comment lines only), as land says"
  ],
  "orchestrator": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
  "orchestrator_device": "penguin",
@@ -233,7 +229,7 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. O1: Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason)\n2. V7a: Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n3. V7b: Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n4. V7c: Account limits: one chip per account in the header bar, with its platform mark\n\n> **O1** (author Claude Code, verifier Antigravity, todo)\n> - **O1 Limits measured, never guessed** (\"is anything based on arbitrary limits ... ?\", 2026-12-09; \"something I've\n>     been asking to be done quite often\", 2026-12-04): MS1 built it (`43a92e884`); P4.2 deleted `test_ms1_measured_limits`\n>     and archived `limits_audit.py` with no reason (rule 4 lets a test go only with its mechanism). Restore the check: a\n>     new numeric limit in `kit/` needs a `measured:` or `signal:` comment; the ~120 that carry one stay; only R18's narrow\n>     test is left today.\n>\n> **V7a** (author Antigravity (agy, cli, agy_web) + Claude Code (web), verifier the other one, todo)\n> Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web)\n>\n> **V7b** (author Claude Code, verifier Antigravity, todo)\n> Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers\n>\n> **V7c** (author Antigravity, verifier Claude Code, todo)\n> Account limits: one chip per account in the header bar, with its platform mark\n",
  "title": "Account limits",
  "train": "platforms",
- "updated_at": "2026-12-10T16:35:50Z",
+ "updated_at": "2026-12-10T16:36:16Z",
  "verdict": "Limits are measured again (the MS1 check is back, 0 of 205 limits unsourced), each platform's quota source is probed, and account readings are recorded to the kit-usage branch; automatic repair parts are now one open at a time.",
  "work_branch": "main",
  "working_by": ""
