@@ -577,5 +577,29 @@ class OwnerAsked(unittest.TestCase):
         self.assertEqual(rc, 2)                                                  # too short to name a command
 
 
+class SelfMatch(unittest.TestCase):
+    """D6/D8 (found by GC1, the orchestrator 2026-12-10: 22 wait loops never ended): `until ! pgrep -f X` matched its own
+    shell; the guard rewrites the pattern so it cannot."""
+
+    def test_I12_a_wait_loop_on_a_finished_process_ends(self):
+        import guard_rules
+        loop = 'until ! pgrep -f "gc1 self match probe" >/dev/null; do sleep 0.2; done; echo ended'
+        with self.assertRaises(subprocess.TimeoutExpired):              # as written, it waits on itself
+            subprocess.run(["bash", "-c", loop], capture_output=True, text=True, timeout=3)
+        r = subprocess.run(["bash", "-c", guard_rules.self_match_fix(loop)], capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.stdout.strip(), "ended")
+
+    def test_stress_I12_pkill_spares_its_shell_and_still_kills_the_target(self):
+        import guard_rules
+        secs = "%d.%d" % (40 + os.getpid() % 50, os.getpid())       # made here: no other command line holds it
+        p = subprocess.Popen(["sleep", secs])
+        self.addCleanup(lambda: p.poll() is None and p.kill())
+        r = subprocess.run(["bash", "-c", guard_rules.self_match_fix('pkill -f "sleep %s"; echo alive' % secs)],
+                           capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.stdout.strip(), "alive")                     # its own shell lived to say so
+        self.assertIsNotNone(p.wait(timeout=5))                         # the target is gone
+        self.assertEqual(guard_rules.self_match_fix("ps aux | grep pgrep"), "ps aux | grep pgrep")
+
+
 if __name__ == "__main__":
     unittest.main()
