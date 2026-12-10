@@ -446,7 +446,7 @@ def copied_suites(w, added):
     return flagged
 
 
-def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
+def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
     RED post); none takes over 10 minutes alone; an added suite all of whose tests another suite has
@@ -461,6 +461,9 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
         notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
                                                                                " (more)" if len(where) > 3 else ""))
     cmd = suites_cmd(w, base, since)
+    if words and cmd and "run_all_tests.py" in cmd:     # LQ1 (D10): the suites named, run on the merged tree, no config edit
+        cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
+            sys.executable, " ".join(shlex.quote(x) for x in words.split()), base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     if not cmd:
         return "", notes
     memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
@@ -757,15 +760,15 @@ def runtime_files(base, tip):
     return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
 
 
-def land_branch(br, verified_by="", title="", post=""):
+def land_branch(br, verified_by="", title="", post="", suites=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
     reached is said, never a reason to undo the land). LQ1: one land at a time in this clone; a second one waits."""
     with land_lock("land --branch " + br):
-        return _land_branch(br, verified_by, title, post)
+        return _land_branch(br, verified_by, title, post, suites)
 
 
-def _land_branch(br, verified_by="", title="", post=""):
+def _land_branch(br, verified_by="", title="", post="", suites=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -800,13 +803,14 @@ def _land_branch(br, verified_by="", title="", post=""):
                     br, t, " ".join(files) or "?", t)
             merged = out("rev-parse", "HEAD", cwd=w)
             ran = []
-            refused, notes = suites_gate(w, base, {}, br, out=ran, since=since)
+            refused, notes = suites_gate(w, base, {}, br, out=ran, since=since, words=suites)
             if refused:
                 return 1, "land --branch %s: NOT LANDED%s: %s" % (br, " (second pass, on the trunk that moved)" if second else "", refused)
             summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
             gates.append(summary)
             nc = unchecked_lines("".join(ran))
-            body = ["Gate (the runner's own selection on the merged tree): %s" % gates[0]]
+            body = [("Gate (the suites named, D10: %s, on the merged tree): %s" % (suites, gates[0])) if suites else
+                    "Gate (the runner's own selection on the merged tree): %s" % gates[0]]
             if second:
                 body.append("Second pass (the trunk moved during the gate; the suites its new commits reach): %s" % summary)
             if nc:                                  # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
@@ -971,7 +975,8 @@ def main(argv=None):
         rc, txt = land_all(said)
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
         opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
-        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"))
+        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
+                              suites=opt("--suites"))
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":
