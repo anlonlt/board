@@ -583,7 +583,8 @@ def main(argv=None):
     prp2.add_argument("--text", required=True)
     prp2.add_argument("--comment-id", default=None, help="Owner comment doc_id to mark read (and ack its thread_id)")
     prp2.add_argument("--reply-to", default=None, help="Thread id or comment doc_id to reply under")
-    prp2.add_argument("--from", dest="sender", default="orchestrator")
+    prp2.add_argument("--from", dest="sender", default=None,
+                      help="who answers; default: the post's part when this session owns the post, else orchestrator")
     prp2.add_argument("--id", dest="new_id", default=None, help="Optional custom doc_id for the new reply comment")
 
     pex = sub.add_parser("export", help="Export board posts as md, json, or rss")
@@ -1029,6 +1030,24 @@ def main(argv=None):
         return 0
 
     if a.cmd == "reply":
+        why = _stale_read("orchestrator" if a.sender == "orchestrator" else "")
+        if why:                                  # said before any board call (P4.1b), as before
+            print("board: REFUSED: %s" % why, file=sys.stderr)
+            return 2
+        if a.sender is None or a.sender == "orchestrator":
+            post = call("GET", "/_api/db/posts/%s" % urllib.parse.quote(a.post_id))
+            post = post if isinstance(post, dict) else {}
+            if post.get("exists") is False:      # 2026-12-10: R2j passed a comment id here and the reply went nowhere
+                com = call("GET", "/_api/db/comments/%s" % urllib.parse.quote(a.post_id))
+                cd = (com.get("data") or {}) if com.get("exists") else {}
+                print("board: REFUSED: no post %s%s" % (a.post_id, (
+                    ": it is a comment on post %s; answer it with `reply %s --reply-to %s`" % (
+                        cd.get("post_id"), cd.get("post_id"), a.post_id)) if cd.get("post_id") else ""), file=sys.stderr)
+                return 2
+            if a.sender is None:                 # a part's reply on its own post is the part's, never the orchestrator's
+                pd = post.get("data") or {}
+                me = {os.environ.get(k) for k in ("KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")} - {None, ""}
+                a.sender = str(pd.get("part") or "") if pd.get("session_id") in me and pd.get("part") else "orchestrator"
         why = _stale_read("orchestrator" if a.sender == "orchestrator" else "")
         if why:
             print("board: REFUSED: %s" % why, file=sys.stderr)
