@@ -135,7 +135,7 @@ def suites_green(p, pid, root, timeout=None, out=None):
             rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=whole,
                                 env={"KIT_TESTS_VERBOSE": "1"})
             if out is not None:
-                out += whole
+                out.extend(whole)
             if not rc and c is cmds[0]:
                 L.gate_record(w, base, "".join(whole))   # DG1: land merging to this very tree runs them no second time
             if rc:

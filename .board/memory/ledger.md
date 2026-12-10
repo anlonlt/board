@@ -543,7 +543,7 @@ created_at: 2026-12-10T12:57:04Z
 
 ## D12 (decision, active): A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typing; never between pieces to report
 scope: project
-enforced_by: open
+enforced_by: code:scripts/usage.py#def _turn_breaches; test:tests/test_lq1_lands_queue.py::FailuresLogged
 theme: autonomy, parts never stop mid-step
 quote: Why did you stop ? You're supposed to be running automatically !
 source: the owner in chat, 2026-12-10

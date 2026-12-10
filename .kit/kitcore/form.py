@@ -70,12 +70,16 @@ def form(pid, doing="", db_path=None):
     return 0, "\n".join(out + ["%s: fill it as you go, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
 
 
+def _guide_open(p):
+    from kitcore import guide
+    return guide.pieces_open(p)
+
+
 def seeded_intent(p):
     """mb-intent-1455 (D8: prebake, never a new refusal): the intent starts from the post: its title as the goal, one
     case per open piece of its task list; what only the part can say ([outside], real data, findings) stays to fill.
     No pieces: the plain template (INTENT_FILL)."""
-    rows = [x for x in _posts._as_list(p.get("subtasks")) if isinstance(x, dict) and x.get("title")
-            and x.get("status") not in ("done", "dropped")]
+    rows = [x for x in _guide_open(p) if x.get("title")]
     if not rows:
         return INTENT_FILL
     lines = ['goal: "%s" <fill: his own words, from the task, the train goal and his comments>' % str(p.get("title") or "").strip()]
