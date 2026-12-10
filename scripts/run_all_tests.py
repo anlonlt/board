@@ -460,6 +460,8 @@ def why(memo, name, files):
         return "failed last time"
     if not m.get("deps"):
         return "never passed here"
+    if m.get("borrowed") and not m.get("stamps"):
+        return "borrowed"                  # N6: the main checkout's trace: matched on what this branch changed (main)
     was, now = m.get("stamps") or {}, stamps(m["deps"], files)
     ch = [k for k in now if now[k] != was.get(k)]
     return "" if not ch else "changed: " + ", ".join(ch[:3]) + (" and %d more" % (len(ch) - 3) if len(ch) > 3 else "")
@@ -538,11 +540,16 @@ def kit_aliases(root=REPO_ROOT):
     return out
 
 
+def here_base(root=REPO_ROOT):
+    """Where this branch left the trunk (origin/<trunk>), else HEAD."""
+    r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", "origin/" + trunk_name(root)], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "HEAD"
+
+
 def changed_here(root=REPO_ROOT):
     """TS1: the files this branch changed: since where it left the trunk (origin/<trunk>), uncommitted and new ones
     included; since HEAD when there is no trunk here; every file when there is no commit yet."""
-    r = subprocess.run(["git", "-C", root, "merge-base", "HEAD", "origin/" + trunk_name(root)], capture_output=True, text=True)
-    base = r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else "HEAD"
+    base = here_base(root)
     got = changed_since(base, root)
     if got is None:
         u = subprocess.run(["git", "-C", root, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True)
@@ -550,7 +557,37 @@ def changed_here(root=REPO_ROOT):
     return got
 
 
-def why_since(memo, name, changed):
+def changed_fns(rev, root=REPO_ROOT):
+    """N6/D10: {python file: the names of the functions the diff since `rev` changes in it ('' : its top level)}, read
+    from the diff's hunks and the file as it is now (the innermost function around each changed line). A file that
+    cannot be read is left out: it is matched whole."""
+    r = subprocess.run(["git", "-C", root, "diff", "-U0", rev, "--", "*.py"], capture_output=True, text=True)
+    spans, cur = {}, None
+    for ln in (r.stdout if r.returncode == 0 else "").splitlines():
+        if ln.startswith("+++ "):
+            cur = ln[6:] if ln.startswith("+++ b/") else None
+            continue
+        m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", ln)
+        if m and cur:
+            a, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+            spans.setdefault(cur, []).append((a, a + max(n, 1) - 1))
+    out = {}
+    for f, sp in spans.items():
+        try:
+            with open(os.path.join(root, f), encoding="utf-8") as fh:
+                tree = ast.parse(fh.read())
+        except (OSError, SyntaxError, ValueError):
+            continue
+        defs = [d for d in ast.walk(tree) if isinstance(d, (ast.FunctionDef, ast.AsyncFunctionDef))]
+        names = set()
+        for a, b in sp:
+            around = [d for d in defs if d.lineno <= b and (d.end_lineno or d.lineno) >= a]
+            names.add(max(around, key=lambda d: d.lineno).name if around else "")
+        out[f] = names
+    return out
+
+
+def why_since(memo, name, changed, fns=None):
     """CL85: why this suite runs on files changed since a commit ('' : none of what it rests on changed). What it rests
     on is what its last pass here noted (.kit/run/tests.json); a suite never noted runs (not known is not safe)."""
     m = memo.get(name) or {}
@@ -562,7 +599,11 @@ def why_since(memo, name, changed):
     # LQ1: a suite that failed in another run of this clone, on files this change does not touch, is not this change's
     # (BG2's one docs line ran 11 such suites, 2026-12-10): what it rests on decides, as for any other
     own = set(deps.get("files") or []) | set(deps.get("fns") or {})
-    hit = sorted(own & set(changed)) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
+    ran = deps.get("fns") or {}
+    # N6/D10: a python file this suite's trace ran functions of counts only when the change touches one of them (its
+    # top level included): a one-function change to kitcore/steps.py picked every suite that imports kit.py
+    hit = sorted(f for f in own & set(changed)
+                 if not (fns and f in fns and f in ran and not (fns[f] & set(ran[f])))) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
 
 
@@ -820,13 +861,34 @@ class Listeners:
             return None
 
 
-def load_memo():
+def _read_json(path):
     try:
-        with open(MEMO, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def main_checkout_memo(root=REPO_ROOT):
+    """N6/D10: the record of this clone's main checkout (a worktree's git common dir's parent), when `root` is another
+    worktree of it: {} otherwise. A part's fresh worktree had no record, so 104 of 113 suites were picked by reading."""
+    r = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    common = r.stdout.strip() if r.returncode == 0 else ""
+    main = os.path.dirname(common) if common.endswith(os.sep + ".git") else ""
+    if not main or os.path.realpath(main) == os.path.realpath(root):
+        return {}
+    return _read_json(os.path.join(main, ".kit", "run", "tests.json"))
+
+
+def load_memo():
+    """This tree's record; a suite it never traced takes what the main checkout's trace says it reads (`deps` only,
+    marked `borrowed`: it never says the suite passed here)."""
+    d = _read_json(MEMO)
+    for name, m in main_checkout_memo().items():
+        if isinstance(m, dict) and m.get("deps") and not (d.get(name) or {}).get("deps"):
+            d.setdefault(name, {}).update(deps=m["deps"], borrowed=True)
+    return d
 
 
 def save_memo(memo):
@@ -1054,6 +1116,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 deps["files"] = sorted(set(deps["files"]) | ({name} if os.path.exists(os.path.join(REPO_ROOT, name)) else set()))
                 fresh = not files.touched(deps["files"] + list(deps.get("fns", {})), time.time() - dt)
                 m.update(deps=deps, stamps=stamps(deps, files) if fresh else {}, failed=False)
+                m.pop("borrowed", None)
         elif ok:
             m["failed"] = False                     # not listened to: what it rests on stays as last noted
         else:
@@ -1415,12 +1478,13 @@ def main(argv=None):
         if since_files is None:
             print("--since %s: not a commit here" % a.since)
             return 2
+    since_fns = changed_fns(a.since) if a.since else None
     here = []                                          # TS1: what this branch changed, read once, when needed
     needs = Needs()
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
-            reason = why_since(memo, s[0], since_files)
+            reason = why_since(memo, s[0], since_files, since_fns)
             if reason == "never passed here":
                 hit = static_hit(s[0], since_files)
                 reason = ("never passed here; " + hit) if hit else None
@@ -1436,6 +1500,13 @@ def main(argv=None):
                 reason = ("named: " + r) if r else ""
         else:
             reason = why(memo, s[0], files)
+            if reason == "borrowed":
+                if not here:
+                    here.append(changed_here())
+                if len(here) < 2:
+                    here.append(changed_fns(here_base()))
+                reason = why_since(memo, s[0], here[0], here[1])
+                reason = ("traced in the main checkout; " + reason) if reason else None
             if reason == "never passed here":
                 if not here:
                     here.append(changed_here())
