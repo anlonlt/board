@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T13:40:00Z",
+ "from": "orchestrator",
+ "post_id": "s1j-what-sessions-know",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "New item NR1 (the owner, 2026-12-10, in chat): \"Wasn't there literally something that stated that nothing should rely on regex to enforce stuff ?\"; to K2 at 12:50: \"Wasn't the hook updated so not rely on regex anymore ?\"; and \"how does it know if somethings a rule or decision ?\".\n\nThe source: Gemini's assessment (Antigravity, local brain ad27cd7a, board-adversarial-and-sandbox-assessment.md line 21, High): post_gate's `ASK` regex \"misses 'Pick A or B', 'A or B?', 'Confirm before I merge', while false-positiving on ... 'want me to' or 'should I ...?'\".\nToday: BG1 parses the command (K2's answer); R17's `ASK_CHOICE_RE` (kit/hooks/guard_rules.py ~1593, `asks_choice`) is still a regex on sentences ending in '?'. On 2026-12-10 it refused the orchestrator's question whether to stop three sessions it had not started (the owner's to decide) and told it to 'do it'.\n\nNR1: no guard or hook decides by a regex on prose. R17 judges a question by what the choice touches (whose sessions, branches, files; money; direction), from the actions around it, as M1's triggers do; post_gate's ASK the same. A regex may stay only where it parses a format the kit itself writes. Not yet a ledger rule: it enters the ledger with this item's check (a live rule with no check fails the ledger suites)."
+}
