@@ -188,11 +188,14 @@ first-time reader never takes them for the Board.
    the files changed, the one `land` runs), green; the PR names that run.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
-   deletes `kit_wip`. Do not open board steps for cleanup work (no `TaskCreate` with train metadata). **It reaches the
-   trunk only through `kit.py land --branch <branch>`** (L1, the owner, 2026-12-10: "isn't this just offloading stuff
-   from board to GitHub?"). The record is this file plus the merge commit `land` writes, which carries the gate's
-   SUMMARY and, for a runtime-dependent change, the verdict's link. A pull request is optional: a mirror for GitHub's
-   diff view, never merged by hand. The guard refuses an agent's push or PR merge to the trunk.
+   deletes `kit_wip`. **Each row of § 0.3 is a job on the board** (T2, the owner, 2026-12-10), on its phase's track,
+   made by `python3 -I scripts/plan_to_board.py --apply` (`--dry-run` first): **the status lives on the job**, and the
+   table is regenerated from the board (`plan_to_board.py --table`), never edited by hand. This file keeps the reasons
+   and the measurements. **It reaches the trunk only through `kit.py land --branch <branch> --post <job>`** (L1, the
+   owner, 2026-12-10: "isn't this just offloading stuff from board to GitHub?"), which moves the job to Done; the merge
+   commit `land` writes carries the gate's SUMMARY, what was not checked on that runtime and, for a runtime-dependent
+   change, the verdict's link. A pull request is optional: a mirror for GitHub's diff view, never merged by hand. The
+   guard refuses an agent's push or PR merge to the trunk.
 8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
 9. **No rule is lost by a deletion.** Before deleting or rewriting a test, a hook or a code anchor, run
    `python3 -I .kit/kit.py ledger check`. Every active entry in `.board/memory/ledger.md` whose `enforced_by` names it
@@ -214,7 +217,7 @@ Kind: move | change
 ### Metrics                  (`python3 scripts/cleanup_metrics.py` before → after)
 ```
 
-### 0.3 Status table (update it in the PR that opens or lands each line)
+### 0.3 Status table (rule 7: each row is a job; the Status column is `plan_to_board.py --table`'s, from the board)
 
 | PR | Title | Author | Verifier | Baton? | Status |
 |---|---|---|---|---|---|
@@ -308,6 +311,7 @@ Kind: move | change
 | M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
 | T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
 | H1 | `resume` shows the branches not yet landed (git) and the plan's open rows: no hand-over document is ever needed, no GitHub read | Claude Code | a `web` session | yes | todo |
+| T2 | Tests declare what they need: the runner says "not checked here" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`) | Claude Code (`web`) | Claude Code on `cli` (rule 6: runner, probe, landing) | no | built (PR #12's branch), to verify on `cli` |
 | L1 | The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror | Claude Code (`web`) | Claude Code on `cli` (rule 6: hooks) | yes | built (PR #12's branch), to verify on `cli` |
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |

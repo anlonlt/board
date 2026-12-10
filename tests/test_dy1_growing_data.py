@@ -24,6 +24,12 @@ import ledger as led  # noqa: E402
 import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled": ("board_copy",),
+}
+
+
 def load_kit():
     spec = importlib.util.spec_from_file_location("kit_dy1", os.path.join(ROOT, "scripts", "kit.py"))
     mod = importlib.util.module_from_spec(spec)

@@ -33,6 +33,12 @@ SKIP = {"board_data", "run", "__pycache__", "artifact-files"}
 POST = "pl1-antigravity-web-resumes-the-board-on-mai"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I7_goal_this_repos_real_board_resumes_in_a_fresh_clone_and_writes_back": ("board_copy", "git_ref:board-mirror"),
+}
+
+
 def load_kit(name):
     spec = importlib.util.spec_from_file_location(name, str(KIT_PATH))
     mod = importlib.util.module_from_spec(spec)

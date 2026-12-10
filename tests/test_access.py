@@ -25,6 +25,12 @@ from test_handoff import ROOT, kit  # noqa: E402
 os.environ["KIT_NO_FUNNEL"] = "1"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_a_document_links_to_no_script": ("node",),
+}
+
+
 def load(name, rel):
     spec = importlib.util.spec_from_file_location(name, str(ROOT / rel))
     mod = importlib.util.module_from_spec(spec)

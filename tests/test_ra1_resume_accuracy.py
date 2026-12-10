@@ -25,6 +25,12 @@ AFTER = "2026-01-01T02:00:00Z"     # its own work
 LATER = "2026-01-01T03:00:00Z"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I7_goal_the_live_board_after_a_resume_has_no_line_false_against_git": ("git_ref:trunk", "board_copy"),
+}
+
+
 class Repo(unittest.TestCase):
     """A throwaway repo whose origin/main is the trunk; kit reads it as its ROOT and writes nothing (writes are
     collected)."""

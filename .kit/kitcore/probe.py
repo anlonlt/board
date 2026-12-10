@@ -127,6 +127,120 @@ def observe(root, in_hook=True):
     }
 
 
+# ---------------------------------------------------------------- T1: the facts a test suite may need
+# Each is a cheap local check (files only, no subprocess, no network). A suite names them in NEEDS (scripts/
+# run_all_tests.py reads it with ast); a need that is not met here is "not checked here", never a pass.
+FACTS = ("board_copy", "kit_installed", "full_history", "shallow", "node", "browser", "gh", "owner_terminal", "local_board")
+GIT_REFS = ("trunk", "board-mirror")      # git_ref:<name>: origin/<the trunk> and origin/board-mirror
+
+
+def _git_dir(root):
+    """(this checkout's git dir, the common one) from the files alone: a worktree's .git is a file naming its dir."""
+    g = os.path.join(root, ".git")
+    if os.path.isfile(g):
+        try:
+            with open(g, encoding="utf-8") as fh:
+                line = fh.read().strip()
+        except OSError:
+            return None, None
+        if not line.startswith("gitdir:"):
+            return None, None
+        g = os.path.normpath(os.path.join(root, line[7:].strip()))
+    if not os.path.isdir(g):
+        return None, None
+    common_dir = g
+    try:
+        with open(os.path.join(g, "commondir"), encoding="utf-8") as fh:
+            common_dir = os.path.normpath(os.path.join(g, fh.read().strip()))
+    except OSError:
+        pass
+    return g, common_dir
+
+
+def _has_ref(common_dir, ref):
+    if os.path.isfile(os.path.join(common_dir, ref)):
+        return True
+    try:
+        with open(os.path.join(common_dir, "packed-refs"), encoding="utf-8") as fh:
+            return any(ln.rstrip("\n").endswith(" " + ref) for ln in fh)
+    except OSError:
+        return False
+
+
+def _trunk(root):
+    try:
+        return str((common.config(root).get("kit") or {}).get("main_branch") or "main")
+    except Exception:  # noqa: BLE001
+        return "main"
+
+
+def git_facts(root):
+    """{"shallow", "git_refs"} read from the checkout's git files."""
+    g, cd = _git_dir(root)
+    if not g:
+        return {"shallow": False, "git_refs": []}
+    names = {"trunk": _trunk(root), "board-mirror": "board-mirror"}
+    return {"shallow": os.path.exists(os.path.join(cd, "shallow")),
+            "git_refs": [k for k in GIT_REFS if _has_ref(cd, "refs/remotes/origin/" + names[k])]}
+
+
+def facts(root, obs=None):
+    """What a test suite may need, observed here (T1): observe()'s facts plus the board copy, the kit installed on
+    itself, the history and the git refs."""
+    obs = obs if obs is not None else observe(root, in_hook=False)
+    gf = git_facts(root)
+    return {
+        "board_copy": os.path.isfile(os.path.join(root, ".kit", "board_data", "board.db")),
+        "kit_installed": os.path.isfile(os.path.join(root, ".kit", "kit.py")),
+        "shallow": gf["shallow"], "full_history": not gf["shallow"], "git_refs": gf["git_refs"],
+        "node": bool(obs.get("node")), "browser": bool(obs.get("browser")), "gh": bool(obs.get("gh")),
+        "owner_terminal": bool(obs.get("owner_terminal")), "local_board": bool(obs.get("local_board")),
+    }
+
+
+def profile_facts(platform):
+    """The facts a platform's profile would give, computed from its capabilities, never from its name (D1): what
+    `run_all_tests.py --as <platform>` lists as not checked there. The runner makes a clone whole before any suite,
+    so history and refs follow git access alone."""
+    c = P.PLATFORM_PROFILES[P.detect(platform)]
+    git = c["repo_access"] != "none"
+    local = c["board_io"] == "local_http"            # the board server keeps its copy in .kit/board_data
+    return {
+        "board_copy": local, "local_board": local, "kit_installed": git,
+        "shallow": False, "full_history": git, "git_refs": list(GIT_REFS) if git else [],
+        "node": c["host"] != "hosted_chat", "browser": c["browser"] != "none", "gh": git,
+        "owner_terminal": bool(c["owner_terminal"]),
+    }
+
+
+def _cap_value(v):
+    return {"true": True, "false": False}.get(v.lower(), v)
+
+
+def unmet(needs, got, platform=None):
+    """The needs `got` (facts() or profile_facts()) does not meet. A need is a fact's name, `git_ref:<name>`, or
+    `cap:<axis>=<value>` (platform.has). An unknown need raises ValueError: a typo never skips a suite."""
+    out = []
+    for n in needs or ():
+        n = str(n)
+        if n.startswith("cap:"):
+            axis, _, val = n[4:].partition("=")
+            if axis not in P.CAPABILITIES or (val and _cap_value(val) not in P.CAPABILITIES[axis]):
+                raise ValueError("unknown need " + n)
+            ok = P.caps(platform, probe_local_board=False).get(axis) == (_cap_value(val) if val else True)
+        elif n.startswith("git_ref:"):
+            if n[8:] not in GIT_REFS:
+                raise ValueError("unknown need " + n)
+            ok = n[8:] in (got.get("git_refs") or [])
+        elif n in FACTS:
+            ok = bool(got.get(n))
+        else:
+            raise ValueError("unknown need " + n)
+        if not ok:
+            out.append(n)
+    return out
+
+
 def compare(declared, obs):
     """The capabilities this session can check from where it runs, as [{capability, declared, observed}]. Only what an
     observation can contradict is compared; everything else is recorded as a fact."""

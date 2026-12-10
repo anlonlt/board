@@ -23,6 +23,12 @@ STALE = "the post is not on the board yet (https://claude.ai/artifact/x): its lo
 TRUNK = "the trunk moved since you started and merging it conflicts in .board/map-added.json: merge it yourself"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I5_goal_cl89_works_on_the_real_log": ("board_copy",),
+}
+
+
 class Root(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(prefix="g2f-cl89-")

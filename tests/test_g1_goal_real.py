@@ -23,6 +23,12 @@ import landing  # noqa: E402
 BASE_INTENT = 'goal: "his goal"\n- I1: a\n- I2: b\n- I3 [outside]: c\nreal: the board\n'
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "I7GoalOnTheRealBoard": ("board_copy",),
+}
+
+
 def git(cwd, *a):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
                           cwd=cwd, capture_output=True, text=True, check=True)

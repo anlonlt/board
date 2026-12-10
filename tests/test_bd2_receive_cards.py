@@ -23,6 +23,13 @@ ROWS = [{"key": "A", "name": "Board data", "train": "P-board-data", "state": "ru
          "steps": ["The board travels in git", "Receive seeds a fresh server"]}]
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I8_receive_into_a_fresh_server_seeded_from_this_repo_s_real_mirror": ("git_ref:board-mirror",),
+    "test_stress_I8_real_mirror_then_a_newer_card_and_posts_arrive_on_the_rebuilt_server": ("git_ref:board-mirror",),
+}
+
+
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout
 

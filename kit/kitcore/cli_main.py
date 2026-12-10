@@ -624,6 +624,9 @@ def main(argv=None):
             return 0
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _steps._now_z()}
+            cur = _posts._get_post(a.post, db_path=a.db) or {}
+            if cur.get("column") != "done":                # T1: a landed job leaves Updates for Done by itself
+                fields.update(column="done", done_at=cur.get("done_at") or fields["landed_at"])
             fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
             ok = _steps._board_write("update", "posts", a.post, fields)
             print(json.dumps({"ok": ok, "steps": []}))
