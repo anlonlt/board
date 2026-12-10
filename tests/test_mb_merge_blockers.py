@@ -230,5 +230,76 @@ class OwedGate(unittest.TestCase):
         self.assertNotIn("test_gone.py", seen[0])
 
 
+# ---------------------------------------------------------------- I4: CA2
+class CheckedNothing(Temp):
+    def gate(self, cfg):
+        from kitcore import landing
+        with mock.patch.object(landing, "kit_cfg", lambda: cfg), mock.patch.object(landing, "new_suites", lambda w, b: []):
+            return landing.suites_gate(self.t, "HEAD", {}, "x")
+
+    def test_I4_land_with_no_runner_and_no_land_suites_is_refused(self):
+        refused, _ = self.gate({})
+        self.assertIn("land_suites", refused)
+        refused, notes = self.gate({"land_suites": "off"})         # set on purpose: lands, and says no test ran
+        self.assertEqual(refused, "")
+        self.assertTrue(any("off" in n for n in notes), notes)
+
+    def test_I4_reviewed_refuses_an_unknown_review_id_and_a_step_not_complete(self):
+        from kitcore import review
+        posts = {"s-open": {"status": "in progress", "branch": ""}, "s-done": {"status": "complete", "branch": ""}}
+        comments = {"CR-real": {"text": "continue"}}
+        writes = []
+        hooks = dict(get_post=lambda: posts.get, get_comment=lambda: comments.get,
+                     board_write=lambda: (lambda *a, **k: writes.append(a) or True))
+        with mock.patch.dict(review._HOOKS, hooks):
+            self.assertFalse(review.record("s-open", "continue", "CR-real")["ok"])
+            self.assertFalse(review.record("s-done", "continue", "CR-typo")["ok"])
+            self.assertEqual(writes, [], "a refused verdict writes nothing")
+            self.assertTrue(review.record("s-done", "continue", "CR-real")["ok"])
+
+    def test_I4_trains_close_needs_why_and_no_open_step(self):
+        import kit as _kit  # noqa: F401  (scripts/kit.py wires kitcore)
+        from kitcore import steps
+        posts = {"a": {"part": "A1", "train": "t9", "status": "in progress"}}
+        wrote = []
+        with mock.patch.object(steps, "_all_posts", lambda db=None: posts), \
+                mock.patch.object(steps, "_board_write", lambda *a, **k: wrote.append(a) or True):
+            self.assertIn("A1", steps.trains_close("t9", "met")["error"])
+            posts["a"]["status"] = "complete"
+            self.assertIn("error", steps.trains_close("t9", "  "))
+            self.assertEqual(wrote, [])
+            self.assertTrue(steps.trains_close("t9", "met")["closed"])
+
+    def test_I4_dones_ok_line_says_how_many_cases_it_proved(self):
+        from kitcore import form
+        p = {"intent": {"cases": [{"id": "I1"}, {"id": "I2"}, {"id": "I10"}]}}
+        text = ("test_I1_x (tests.t.A.test_I1_x) ... ok\ntest_stress_I2_y (tests.t.A.test_stress_I2_y) ... FAIL\n"
+                "test_I1_z (tests.t.A.test_I1_z) ... ok\n")
+        line = form.cases_line(p, text)
+        self.assertTrue(line.startswith("cases: 1 of 3"), line)
+        self.assertIn("I10", line.split("not by a run here")[1])        # I1's test never proves I10
+        self.assertTrue(form.cases_line({}, text).startswith("0 cases"))
+
+    def test_stress_I4_a_measure_never_records_a_refusals_size(self):
+        import cleanup_metrics as cm
+        refusal = subprocess.CompletedProcess([], 3, b"READ FIRST: this copy of the Artifact board was not read" * 30, b"")
+        with mock.patch.object(cm.subprocess, "run", lambda *a, **k: refusal), \
+                mock.patch.object(cm.os.path, "isfile", lambda f: True):
+            unread = {}
+            sizes = cm._resume_bytes(self.t, unread)
+        self.assertTrue(all(v is None for v in sizes.values()), sizes)
+        self.assertEqual(set(unread), set(sizes))
+
+    def test_stress_I4_the_seeded_intent_is_still_to_fill(self):
+        """mb-intent-1455: the form starts from the post's pieces, and what only the part can say stays a <fill>."""
+        from kitcore import form
+        it = form.seeded_intent({"title": "T", "subtasks": [{"n": 1, "title": "A piece", "status": "open"},
+                                                            {"n": 2, "title": "Done one", "status": "done"}]})
+        self.assertIn("A piece", it)
+        self.assertNotIn("Done one", it)
+        self.assertIn("[outside]", it)
+        self.assertTrue(form._BLANK.search(it))
+
+
 if __name__ == "__main__":
     unittest.main()

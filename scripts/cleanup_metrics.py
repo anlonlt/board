@@ -3,7 +3,7 @@
 
 Prints one JSON line with:
   at, commit, kit_py_lines, kitcore_lines, hook_scripts, hook_rows,
-  done_checks, status_functions, resume_bytes, refusals_per_step,
+  done_checks, status_functions, resume_bytes, resume_unread (CA2: a resume that read no board), refusals_per_step,
   red_posts_open, templates, tests, test_seconds.
 """
 import argparse
@@ -125,9 +125,12 @@ def _status_functions(root):
     return found
 
 
-def _resume_bytes(root):
+def _resume_bytes(root, unread=None):
+    """{role: bytes of `resume --role <role>`}. CA2 (command audit 2026-12-10 § 2): a resume that did not read a board
+    (its refusal, exit not 0) is no measure of resume: None, and `unread` gets {role: why}."""
     kit_py = os.path.join(root, "scripts", "kit.py")
     out = {}
+    unread = {} if unread is None else unread
     if not os.path.isfile(kit_py):
         return {r: 0 for r in RESUME_ROLES}
     env = dict(os.environ, KIT_ROLE="owner")
@@ -139,6 +142,11 @@ def _resume_bytes(root):
                     [sys.executable, "-I", kit_py, "resume", "--role", role],
                     cwd=root, env=env, capture_output=True, timeout=30,
                 )
+                if proc.returncode != 0:
+                    out[role] = None
+                    unread[role] = "resume exit %d: %s" % (proc.returncode, (proc.stdout or proc.stderr or b"").decode(
+                        "utf-8", "replace").strip().splitlines()[:1])
+                    continue
                 with open(dest, "wb") as fh:
                     fh.write(proc.stdout or b"")
                 out[role] = os.path.getsize(dest)
@@ -293,6 +301,8 @@ def _git_head(root):
 
 def collect(root=ROOT, run_tests=True):
     hooks, hook_rows = _hook_counts(root)
+    unread = {}
+    sizes = _resume_bytes(root, unread)
     return {
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commit": _git_head(root),
@@ -302,7 +312,8 @@ def collect(root=ROOT, run_tests=True):
         "hook_rows": hook_rows,
         "done_checks": _done_checks(root),
         "status_functions": _status_functions(root),
-        "resume_bytes": _resume_bytes(root),
+        "resume_bytes": sizes,
+        "resume_unread": unread,
         "refusals_per_step": _refusals_per_step(root),
         "red_posts_open": _red_posts_open(root),
         "templates": len(

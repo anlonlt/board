@@ -19,6 +19,7 @@ REQUIRED_KEYS = {
     "done_checks",
     "status_functions",
     "resume_bytes",
+    "resume_unread",
     "refusals_per_step",
     "red_posts_open",
     "templates",

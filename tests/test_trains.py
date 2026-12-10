@@ -56,10 +56,14 @@ class Trains(unittest.TestCase):
             self.assertIn("error", kit._steps.trains_new("agy", "again"))          # one record per train
             self.assertIn("error", kit._steps.trains_new("x", ""))                 # no goal, no train
 
-    def test_a_closed_train_takes_no_step_and_keeps_its_open_ones(self):
+    def test_a_closed_train_takes_no_step_and_is_never_closed_with_an_open_one(self):
+        # CA2 (command audit 2026-12-10 § 2): a close says "its goal is met": never with a step open, never without why
         with Board(dict(steps("cli", 3), **{"cli-open": {"part": "CL9", "train": "cli", "status": "in progress"}})) as b:
             r = kit._steps.trains_close("cli", "its goal is met")
-            self.assertEqual(r["open_steps_kept"], ["CL9"]); self.assertEqual(b.posts["cli-open"]["train"], "cli")
+            self.assertIn("CL9", r["error"]); self.assertNotEqual(str((b.posts.get("_train-cli") or {}).get("status")), "closed")
+            b.posts["cli-open"]["status"] = "dropped"
+            self.assertIn("error", kit._steps.trains_close("cli", ""))
+            self.assertTrue(kit._steps.trains_close("cli", "its goal is met")["closed"])
             self.assertIn("is closed (its goal is met)", kit._step_new.step_new("cli", "CL50", "x", task="t")["error"])
 
     def test_an_open_train_takes_a_step_whatever_its_count(self):

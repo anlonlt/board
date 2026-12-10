@@ -484,7 +484,13 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
         cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
             sys.executable, " ".join(shlex.quote(x) for x in words.split()), base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     if not cmd:
-        return "", notes
+        if str(kit_cfg().get("land_suites") or "").lower() == "off":
+            notes.append("suites: off (kit.land_suites, set on purpose): no test ran on the merged tree")
+            return "", notes
+        # CA2 (R8, command audit 2026-12-10 § 2): never "suites: off" by absence: a land that checked nothing is refused
+        return ("no suites named: this project has no scripts/run_all_tests.py and no kit.land_suites; set it in "
+                ".kit/config.json (`\"land_suites\": \"<the project's test command>\"`, {base} the commit the changes are "
+                "read from), or \"off\" to land with no test, said in each merge"), notes
     memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
     if os.path.isfile(memo) and not since:              # a second pass keeps what the first one learnt in `w`
         try:
