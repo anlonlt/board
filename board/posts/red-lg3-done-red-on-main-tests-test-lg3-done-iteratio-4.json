@@ -16,11 +16,13 @@
  "planned_by": "orchestrator",
  "red_main_commit": "82c60dafd458d75b1923e53895ef926818d10d89",
  "red_on_main": "tests/test_lg3_done_iterations.py",
+ "removed": true,
  "repo": "anlonlt/board",
- "status": "held: A false red: web sessions' main is a shallow clone, so the main recheck fails where a full clone passes (10 such reds to",
+ "result": "Dropped: tests/test_lg3_done_iterations.py is green again on ff579d96f.",
+ "status": "dropped",
  "task": "Goal: `tests/test_lg3_done_iterations.py` fails on main at 82c60dafd, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_lg3_done_iterations.py",
  "train": "green-main",
- "updated_at": "2026-12-05T05:34:37Z",
+ "updated_at": "2026-12-10T10:56:19Z",
  "work_branch": "main"
 }
