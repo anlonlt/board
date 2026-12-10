@@ -300,7 +300,7 @@ Kind: move | change
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
 | W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
-| W3 | The least technical user: everything from the one-word launch, his ways remembered per platform, the page simple first as the view, decisions through the question tool in chat | Claude Code | a `web` session | no | todo |
+| W3 | The least technical user: everything from the one-word launch, his ways remembered per platform, the page simple first, the task list as the front page everywhere, questions that never block | Claude Code | a `web` session | no | todo |
 | G1 | Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
@@ -2699,9 +2699,6 @@ distillation that never ran by itself.
     (`AskUserQuestion`; `ask_question` on `agy`): each with its default as the recommended option, "launch the ready
     steps" as a multi-select; N1 files each on the board, so nothing lives only in the chat. Same cost as typing (a
     lead's turn either way), no clerk, no page. A part in the background never asks this way (N1 makes it a post).
-  - **A terminal view is optional, view-only** (`board watch`: the redesigned page's Home in the installer wizard's
-    curses frame, zero model tokens), for a computer where he wants no browser at all; no buttons: an action there would need the lead to be
-    woken (the clerk) or would wait for his next message, and the page and the question tool already act.
   - **A question never blocks** (owner, 2026-12-10: "a way to exit the question tool after a timeout ... and turn it into
     a board post before proceeding with whatever doesn't depend on that question, so that work doesn't suddenly become
     stuck because everyone is waiting on the lead, who's waiting itself on the user"). The question tool has no timeout
@@ -2712,21 +2709,27 @@ distillation that never ran by itself.
     "filed as post <id>, default <x> at <time>: carry on with what does not depend on it". (3) Before asking, the lead
     launches everything that does not depend on the answer; parts run in their own sessions and never wait on its
     dialog. (4) At the due time the default applies on the board, and the lead reads it at its next turn.
-  - **The task list as the front page in chat** (owner, 2026-12-10: "on mobile, if we're wanting to use the board by
-    chat, then opening an artifact ... makes us leave the chat ... the tasklist tool kind of has that function"). The
-    runtime keeps a session's task list in view beside its chat (Claude Code on the web and in the Claude app; `agy`'s
-    `update_steps` panel), with no scrolling and no page. The lead's list already holds one task per job, synced to the
-    board (`task_sync`): pending, in progress, completed say what runs and what is next. It adds one task per decision
-    waiting on him ("Your call: <question>, default <x> at <time>"), ticked when he answers or the default applies, with
-    `metadata: {view: "owner"}` so `task_sync` makes no step of it (as V1a's stage tasks); filled from W1's
-    `kit.py status`, a few short tool calls. Limits: one line a task, three states; 12 items on `agy` (V1a's cap).
-    **Measured first** (as A1 measured the store): that the list stays in view on the phone in the Claude app, and how
-    many items show before it folds.
+  - **The task list is the front page everywhere** (owner, 2026-12-10: "the terminal view could also be the task list
+    as front page in chat? then, there's no need for a cli specific thing. and everything works everywhere"). Claude
+    Code keeps a session's task list in view beside its chat in the terminal, on the web and in the Claude app; `agy`
+    shows `update_steps` in its panel. No CLI-only view is built. The lead's list already holds one task per job,
+    synced to the board (`task_sync`): pending, in progress, completed say what runs and what is next. It adds one task
+    per decision waiting on him, a pointer: subject "Your call: <the question, a few words> · default <x> at <time>";
+    the whole question and its options in the task's `description` (the list shows a task's `subject`, and its
+    `activeForm` while in progress, as far as known: measured), in the question tool's dialog when he is there (the
+    only place its options are buttons), and on its board post (the record); ticked when he answers or the default
+    applies; `metadata: {view: "owner"}` so `task_sync` makes no step of it (as V1a's stage tasks). Filled from W1's
+    `kit.py status`, a few short tool calls. **Measured first** (as A1 measured the store): that the list stays in view
+    on the phone in the Claude app, how many items show before it folds, and whether a task's description is shown.
+  - **On `agy`, a sliding window, not a cap** (owner, 2026-12-10): `update_steps` holds at most 12 items, so it shows
+    the tasks in progress and the next ones up to 12; each completed task frees a place for the next. The whole list
+    is a markdown file in its artifacts panel, rewritten as tasks are checked off, if that panel shows a file a script
+    writes and refreshes with no model call (measured when Antigravity is back); else the window alone.
   - **The Antigravity app's artifact panel** (plans and walkthroughs shown beside its chat): whether a file a script
     writes shows there and refreshes with no model call is measured when Antigravity is back; if so, it is that
     platform's scroll-free view.
   - **Tests:** prefs per platform written once and read by `up` and the lead's template; the lead's question
-    tool call lists each waiting decision with its default first; `board watch` (optional) refuses every action key; `status --since-last` on an
+    tool call lists each waiting decision with its default first; a "Your call" task makes no step; `status --since-last` on an
     unchanged board prints one line; a new platform's first turn asks the view once.
 - **G1 Any session's first write to a kit file names the suites that guard it** (PR #12's A1 session, 2026-12-10: "a
   session that is not a part edits `kit/` with no guard"; `stage_gate.py` lets a non-part's edit through, and this
