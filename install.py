@@ -469,6 +469,10 @@ def load_config(t, a):
         k["cli"] = "agy" if k.get("runtime") in ("agy", "both") else step0_scan.pick_cli()
     if parts["board"] and not c.get("board_url") and k.get("mode", "local") == "local" and k.get("runtime", "local") != "claude":
         c["board_url"] = "http://127.0.0.1:%d" % (a.board_port or 8765)
+    if os.path.realpath(t) == os.path.realpath(KIT):
+        k.pop("source", None)              # the kit's own repo is its own source (no machine path in its config)
+    else:
+        k["source"] = KIT                  # kit/up updates the kit from here at each launch (kit.py kit-update)
     if a.survey:
         k["survey"] = a.survey
     elif a.no_survey:

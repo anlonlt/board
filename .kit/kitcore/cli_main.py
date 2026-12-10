@@ -543,6 +543,9 @@ def main(argv=None):
             print("artifact %s: NOT DONE (%s)" % (a.action, e))
             return 1
         return 0
+    if a.cmd == "kit-update":
+        from kitcore import kit_update as _kit_update
+        return _kit_update.run(K("ROOT"))
     if a.cmd == "reconcile":
         try:
             with _artifact._sync_lock(m) if os.path.isdir(m) else contextlib.nullcontext():

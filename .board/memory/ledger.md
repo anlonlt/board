@@ -495,3 +495,11 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## O92 (observation, active): The owner corrected the session: "Repo anlonlt/board (main)."
+scope: project
+enforced_by: open
+theme: session-error
+quote: Repo anlonlt/board (main). The owner (2026-12-10): "shouldn't the board command run board updates automatically?" Today `board` (kit/up) starts the server and the orchestrator but never pulls or updates the kit; the owner ran `git pull && install.py . --update` by hand, and once his Chromebook container had no DNS. Build, test first (each test fails before its change), on branch `cleanup/up-updates-kit`: 1. install.py records where the kit came from: `kit.source` (the kit checkout's absolute path) in the project's .kit/config.json, on install and --update. 2. kit/up, before it starts anything:
+source: session bc2de3cb-2f2a-5e44-bb3d-c63583064f7f (session)
+created_at: 2026-12-10T11:19:27Z
