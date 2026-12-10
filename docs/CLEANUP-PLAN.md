@@ -2741,6 +2741,15 @@ distillation that never ran by itself.
       chat itself and the page beside it (the Artifact). So the "Your call" items go to the question tool and to the
       board's posts first; the task list keeps them as a record. Still to measure: the web in a desktop browser, and
       the Claude Code CLI.
+    - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
+      - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
+        turn (the wait was killed, "stopped by the user or by the app").
+      - With 3 minutes of real work (four suites run, tasks ticked between them) while he watched, the list still
+        showed only in the tool-summary drawer.
+      - He has seen it in the chat before; the cause is not found (another surface, or a session using the older
+        to-do tool: to measure there).
+      - A rendered page (`SendUserFile`, `display: render`) behaves like the drawer: a tap opens it full screen, and
+        it is a snapshot that must be sent again at every change.
   - **On `agy`, a sliding window, not a cap** (owner, 2026-12-10): `update_steps` holds at most 12 items, so it shows
     the tasks in progress and the next ones up to 12; each completed task frees a place for the next. The whole list
     is a markdown file in its artifacts panel, rewritten as tasks are checked off, if that panel shows a file a script
