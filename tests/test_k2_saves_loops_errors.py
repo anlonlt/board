@@ -472,5 +472,28 @@ class TrueText(unittest.TestCase):
         self.assertEqual(missing, [])
 
 
+# ---------------------------------------------------------------- the owner, 2026-12-10: resume is role scoped
+
+class RoleScopedAutonomy(unittest.TestCase):
+    def test_I9_a_part_reads_no_orchestrator_line_and_where_a_side_idea_goes(self):
+        sys.path.insert(0, str(ROOT / "kit" / "board"))
+        import post_gate as g
+        full = {"kit": {"autonomy": {"level": "full_auto"}}}
+        for cfg in (full, {}, {"kit": {"autonomy": {"level": "gated"}}}):
+            part = "\n".join(g.autonomy_lines(cfg, role="part"))
+            self.assertNotIn("Launch the next step", part)
+            self.assertNotIn("becomes a planned step", part)
+            self.assertIn("comment under your own post", part)
+            self.assertIn("never yours to start or to put in your handoff", part)
+        orch = "\n".join(g.autonomy_lines(full))
+        self.assertIn("Launch the next step", orch)
+        self.assertIn("A side idea of his becomes a planned step", orch)
+
+    def test_stress_I9_the_part_resume_asks_for_the_part_block(self):
+        src = (ROOT / "kit" / "kitcore" / "resume_cmd.py").read_text()
+        self.assertEqual(src.count("_guide.autonomy_lines(role=\"part\")"), 1)
+        self.assertEqual(src.count("_guide.autonomy_lines()"), 1, "the orchestrator's resume keeps its own block")
+
+
 if __name__ == "__main__":
     unittest.main()

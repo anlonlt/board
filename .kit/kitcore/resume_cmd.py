@@ -499,7 +499,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += held_lines(pid, p, session or _sessions.whoami())
         out += continues_lines(p, session or _sessions.whoami(), pid=pid)
         out += _guide.subtask_lines(dict(p, id=post))
-        out += _guide.owner_lines() + _guide.autonomy_lines()
+        out += _guide.owner_lines() + _guide.autonomy_lines(role="part")
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += _steps.part_train_lines(posts, pid, p)

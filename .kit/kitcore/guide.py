@@ -141,9 +141,10 @@ def owner_lines(platform=None):
     return out + (["- " + how] if how else [])
 
 
-def autonomy_lines():
+def autonomy_lines(role="orchestrator"):
+    """The autonomy block of `role`'s resume (K2: a part's is its own, never the orchestrator's launch-and-plan lines)."""
     g = _posts._post_gate()
-    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config()) if g else []
+    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config(), role=role) if g else []
 
 
 def _board_answers():

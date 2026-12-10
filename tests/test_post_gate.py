@@ -737,8 +737,10 @@ class Told(unittest.TestCase):
         with mock.patch.object(kit._compact, "_load_board_docs", return_value=(posts, {})), mock.patch.object(kit._index, "resume", return_value="R\n"), \
                 mock.patch.object(kit._guide, "git_copy_lines", return_value=[]), mock.patch.object(kit._posts, "_kit_config", return_value=FULL), \
                 mock.patch.object(kit._resume_cmd, "mark_part_branch"):     # CL50: never mark this checkout's .kit/run as part p1's
-            for role in ("orchestrator", "part"):
-                self.assertIn("`full_auto`: do it, don't ask", kit._resume_cmd.resume_role("m", role, post="p1"))
+            self.assertIn("`full_auto`: do it, don't ask", kit._resume_cmd.resume_role("m", "orchestrator", post="p1"))
+            part = kit._resume_cmd.resume_role("m", "part", post="p1")     # K2: the part's level, in its own lines
+            self.assertIn("`full_auto`: do your own step's work", part)
+            self.assertNotIn("Launch the next step", part)
             self.assertNotIn("full_auto", kit._resume_cmd.resume_role("m", "clerk"))
 
 
