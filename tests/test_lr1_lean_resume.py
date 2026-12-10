@@ -132,10 +132,10 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(kit._steps.trains_autoclose(posts, now=NOW, write=w), [])
         self.assertEqual(w.calls, [])
         named = "\n".join(kit._steps.train_lines(posts, now=NOW))
-        self.assertIn("train `memory`: 13 steps (at most 12); 1 open", named)
+        self.assertNotIn("train `memory`", named)                       # 13 steps, 1 day: a count names nothing (limit audit)
         self.assertIn("train `old`: open 10.", named)
         self.assertIn("kit.py trains close", named)
-        self.assertIn("is full", kit._steps.train_check(posts, "memory").replace("has 13 steps", "is full"))   # still refused
+        self.assertEqual(kit._steps.train_check(posts, "memory"), "")     # its goal is open: a step goes on it
         self.assertIn("ME13 `me13-memory`", "\n".join(kit._board_facts._train_lines(posts, alive=set())[0]))
 
     def test_stress_I2_a_big_old_train_with_every_step_done_closes_and_one_open_step_keeps_it(self):
@@ -144,7 +144,7 @@ class TrainsCloseByThemselves(unittest.TestCase):
         self.assertEqual(kit._steps.train_size_reason(posts, "big", now=NOW), "")         # nothing open: nothing to name
         posts["bi30-big"]["status"] = "in progress"
         self.assertEqual(kit._steps.train_close_reason(posts, "big", now=NOW), "")
-        self.assertIn("30 steps", kit._steps.train_size_reason(posts, "big", now=NOW))
+        self.assertIn("open 33.3 days", kit._steps.train_size_reason(posts, "big", now=NOW))   # its age, never its count
         posts2 = steps("shut", 13, open_last=1)
         posts2["_train-shut"] = {"train": "shut", "status": "closed", "why_closed": "by hand"}
         self.assertEqual(kit._steps.train_close_reason(posts2, "shut", now=NOW), "")

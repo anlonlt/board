@@ -453,9 +453,9 @@ def _step_board(train, posts, board=None):
     return (hits[0]["id"], dict(hits[0]["posts"])) if len(hits) == 1 else (None, None)
 
 
-# measured: 2026-12-04, trains on the board hold p50 4, p90 20 steps; 5 of 23 hold more than 12 (cli 46, green-main
-# 39, memory 20, board-data 20; measure_limits.py trains), the ones the owner called several goals (2026-11-26)
-TRAIN_MAX_STEPS = 12     # a train is one goal: past this many steps it is several (the owner, 2026-11-26: `cli` held 46)
+# No step count on a train (limit audit, 2026-12-10, docs/cleanup/limit-audit-2026-12-10.md): the 12 matched agy's
+# update_steps list, not a measure of trains. A train is one goal and ends when that goal is met (`trains close`,
+# trains_autoclose), never at a count.
 # measured: 2026-12-04, trains on the board run p50 3.2, p90 11.6 days; 7 of 15 longer than 4 (measure_limits.py trains): the notice
 # goes to the long half, with its open steps
 TRAIN_MAX_DAYS = 4       # a train open longer than this, with steps still open, says so to the orchestrator
@@ -503,7 +503,7 @@ def trains_close(train, why="", db_path=None):
 
 
 def train_check(posts, train):
-    """Why a new step may not go on this train ("" when it may): closed, or already as long as a train gets."""
+    """Why a new step may not go on this train ("" when it may): closed, or not started (never its step count)."""
     t = _norm_train(train)
     rec = train_record(posts, t)
     if rec and str(_state.row_status(rec)) == "closed":
@@ -513,9 +513,6 @@ def train_check(posts, train):
     if not steps and not rec:
         return ("train %s does not exist yet: start it with `kit.py trains new %s --goal \"what is true when it is "
                 "finished\"`, then this step" % (t, t))
-    if len(steps) >= TRAIN_MAX_STEPS:
-        return ("train %s has %d steps (a train is one goal, at most %d): close it (`kit.py trains close %s`) and start "
-                "one for this step's goal" % (t, len(steps), TRAIN_MAX_STEPS, t))
     return ""
 
 
@@ -552,8 +549,8 @@ def review_unjudged(q):
 
 
 def train_size_reason(posts, train, now=None):
-    """Why a train looks like several goals ("" when it does not): past TRAIN_MAX_STEPS, or open past TRAIN_MAX_DAYS
-    with steps still open. Said in resume, never acted on by itself."""
+    """Why a train looks like several goals ("" when it does not): open past TRAIN_MAX_DAYS with steps still open.
+    Said in resume, never acted on by itself."""
     t = _norm_train(train)
     rec = train_record(posts, t)
     if rec and str(_state.row_status(rec)) == "closed":
@@ -565,8 +562,6 @@ def train_size_reason(posts, train, now=None):
     first = min((str(q.get("created_at") or "") for _, q in steps if q.get("created_at")), default="")
     days = (_age_h(first, now or _now_z()) or 0) / 24 if first else 0
     why = []
-    if len(steps) > TRAIN_MAX_STEPS:
-        why.append("%d steps (at most %d)" % (len(steps), TRAIN_MAX_STEPS))
     if days > TRAIN_MAX_DAYS:
         why.append("open %.1f days (at most %d)" % (days, TRAIN_MAX_DAYS))
     return ("; ".join(why) + "; %d open" % len(opened)) if why else ""
@@ -729,9 +724,8 @@ def train_lines(posts, now=None):
     return res
 
 
-# measured: 2026-12-04, steps with pieces hold p50 4, p90 6 (113 steps on the board; measure_limits.py pieces); 4 hold more (CL44
-# held 14 unrelated items, 2026-11-26)
-SPLIT_MAX_PIECES = 6     # more pieces than this in one step: split it (the owner, 2026-11-26: CL44 held 14 unrelated items)
+# No piece count (limit audit, 2026-12-10): 6 was the board's own p90, and the 7 steps that held 7 to 19 pieces all
+# ended complete or merged (board-mirror). What CL44 showed (14 unrelated items) is unrelated groups of files: that splits.
 # signal: the step's own files decide: groups that share no file can run in parallel; past 2 groups the split is
 # suggested, never forced
 SPLIT_MAX_GROUPS = 2     # more separate groups of files than this: they can run as parallel steps
@@ -762,21 +756,21 @@ def split_groups(pieces):
 
 
 def split_check(pieces):
-    """Why a step should be several steps ("" when it is fine): too many pieces, or pieces in separate groups of files
-    that parallel parts could take side by side. The proposal names the groups."""
+    """Why a step should be several steps ("" when it is fine): pieces in separate groups of files that parallel parts
+    could take side by side (never a piece count). The proposal names the groups."""
     ps = [x for x in pieces or [] if isinstance(x, dict)]
     if not ps:
         return ""
     groups, hub = split_groups(ps)
-    if len(ps) <= SPLIT_MAX_PIECES and len(groups) <= SPLIT_MAX_GROUPS:
+    if len(groups) <= SPLIT_MAX_GROUPS:
         return ""
     title = {x.get("n"): str(x.get("title") or "")[:50] for x in ps}
     files = {x.get("n"): set(x.get("files") or []) - hub for x in ps}
     rows = ["  - pieces %s: %s%s" % (", ".join(map(str, g)), "; ".join(title[n] for n in g[:3]) + ("; ..." if len(g) > 3 else ""),
                                      (" (%s)" % ", ".join(sorted(set().union(*[files[n] for n in g]))[:4])) if any(files[n] for n in g) else "")
             for g in groups]
-    return ("%d pieces in %d separate groups of files (at most %d pieces and %d groups a step): one step per group, run "
-            "side by side where memory allows%s:\n%s" % (len(ps), len(groups), SPLIT_MAX_PIECES, SPLIT_MAX_GROUPS,
+    return ("%d pieces in %d separate groups of files (at most %d groups a step): one step per group, run "
+            "side by side where memory allows%s:\n%s" % (len(ps), len(groups), SPLIT_MAX_GROUPS,
                                                          (" (shared by most, ignored: %s)" % ", ".join(sorted(hub))) if hub else "",
                                                          "\n".join(rows)))
 

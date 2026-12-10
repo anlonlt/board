@@ -52,7 +52,7 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     why_train = _steps.train_check(posts, train) if not keep_train else ""
     if why_train:
         return {"error": "step %s: %s. (A step that must go on this train anyway: --keep-train \"<why>\".)" % (part, why_train),
-                "train_full": True}
+                "train_refused": True}
     why_split = _steps.split_check(_guide.task_pieces(task))
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
