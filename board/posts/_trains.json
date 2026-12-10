@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T10:00:05Z",
+ "created_at": "2026-12-10T10:13:19Z",
  "rows": [
   {
    "also": [],
@@ -388,7 +388,8 @@
    "also": [],
    "children": [
     "K1",
-    "K2"
+    "K2",
+    "TR"
    ],
    "parent": "",
    "part": "P-checks",
@@ -3155,8 +3156,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-checks",
+   "part": "TR",
+   "post": "tr-triage-the-jobs-files-baton-and-order-pr",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T10:00:05Z"
+ "updated_at": "2026-12-10T10:13:19Z"
 }
