@@ -76,14 +76,15 @@ class ReviewRulesP15bTest(unittest.TestCase):
         """CL65: review.record(commit) stamps post & comment, and commit_matches_review checks that exact commit."""
         writes = []
         head = "abcdef1234567890abcdef1234567890abcdef12"
-        post = {"part": "M2", "branch": "step/m2", "session_id": "s-part", "orchestrator": "s-orch"}
+        # CA2: a verdict is recorded only on a complete step, from a review comment on the board
+        post = {"part": "M2", "branch": "step/m2", "session_id": "s-part", "orchestrator": "s-orch", "status": "complete"}
         fake_git = mock.MagicMock(returncode=0, stdout=head + "\n")
         with mock.patch.object(review.common, "git", return_value=fake_git):
             old_hooks = dict(review._HOOKS)
             try:
                 review.register_hooks(
                     get_post=lambda: (lambda pid: post),
-                    get_comment=lambda: (lambda cid: {}),
+                    get_comment=lambda: (lambda cid: {"text": "continue"} if cid == "CR-m2-step" else None),
                     post_comments=lambda: (lambda pid: {}),
                     board_write=lambda: (lambda cmd, coll, did, data, env=None: writes.append((cmd, coll, did, data)) or True),
                 )
