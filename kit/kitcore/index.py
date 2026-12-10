@@ -323,6 +323,7 @@ COMMANDS = [
     ("memory", "kit.py compact", "post every open awaits point (a question post) and open issue (an issue post, never doubled) on the board, then archive the awaits file, the states and issues the board now holds, and old lessons; on an Artifact board nothing leaves memory until each post's pinned write landed (`artifact post`); refused if the project's memory checker goes red (--dry-run lists the posts)"),
     ("memory", "kit.py ledger (or playbook) show|observe|decide|distil|propose|broke|confirm|veto|check|init|fix|kinds|design|scan", "3-layer memory ledger: observations -> checks -> principles; P4.1: the flow runs at every landing (kitcore/distil.py): new entries clustered, a ripe cluster proposed as a principle (`veto` says no for good), entries with no check and checks to widen named in the orchestrator's brief"),
     ("setup", "kit.py welcome [--post]", "the welcome post: what the board does and what can run now"),
+    ("setup", "kit.py kit-update", "kit/up's first step: the kit source (kit.source) fast-forwarded on its trunk, then install.py --update here; one line, never a block"),
     ("setup", "install.py <project> [--update]", "install or update the kit in a project (every present runtime)"),
     ("setup", ".kit/board_token.py forget [--keep-file F]", "C14: old board tokens stop unlocking the board, at once; tokens in F (one a line, never an argument) are kept with no expiry; the current token always works"),
     ("setup", "kit_import.py / step0_scan.py", "a person's state from their chats / a project's step 0 profile"),
