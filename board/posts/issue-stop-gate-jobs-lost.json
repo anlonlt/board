@@ -1,0 +1,9 @@
+{
+ "body": "Seen 2026-12-10 (web session, cleanup/up-updates-kit): run_all_tests.py --keep-going running through device.py run (pid 4402 alive), but ~/.config/board-kit/jobs/ (and its <pid>.json) no longer existed, so save_on_stop.running_tests() found no run and the T2 gate did not hold the uncommitted nag. Cause not found: something removed the jobs folder mid-run (a suite touching the real ~/.config/board-kit?). Also: in a web session a second Stop hook (the environment's own git check, not the kit's) always says \"commit and push\"; the kit cannot gate that one.",
+ "column": "info",
+ "created_at": "2026-12-10T12:05:00Z",
+ "part": "issue",
+ "priority": "normal",
+ "session_id": "bc2de3cb-2f2a-5e44-bb3d-c63583064f7f",
+ "title": "Stop hook nags during a test run: the device job registry lost the run"
+}
