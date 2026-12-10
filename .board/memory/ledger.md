@@ -581,3 +581,11 @@ quote: Anything that goes against the rule ledger is a breach, unless it follows
 source: the owner in LQ1's chat, 2026-12-10
 because: the usage row knew 3 breach kinds; LQ1 broke a dozen entries none matched
 created_at: 2026-12-10T15:03:24Z
+
+## D17 (decision, active): The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded with his quote), instead of being handed back for him to run
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def bash_main
+theme: guard, owner's word
+quote: Well a kit shouldn't block something I ask explicitly
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T19:32:25Z
