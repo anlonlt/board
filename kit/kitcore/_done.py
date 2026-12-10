@@ -266,7 +266,11 @@ def done(pid, db_path=None, root=None):
     warn += n_w
     err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
     ran, runs = [], {}
-    if not err:                                                          # 5, last: the slow one
+    if not err and not (_posts()._kit_config().get("kit") or {}).get("done_runs_suites"):
+        # D13 (the owner, 2026-12-10: "land still clashes, done still clashes"): done runs no suite; land is the one
+        # gate and runs them on the merged tree, so two finishing parts never compete for this computer twice
+        warn.append("suites: not run by done (D13): land runs them on the merged tree")
+    elif not err:                                                        # 5, last: the slow one (kit.done_runs_suites)
         sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
                           out=ran)
         e_c, n_c = ([], []) if sg else check_can_fail(       # 5: the step's own check can fail (P3.1d)
