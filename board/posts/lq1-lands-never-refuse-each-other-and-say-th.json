@@ -2,6 +2,52 @@
  "after": [
   "TR"
  ],
+ "audit": {
+  "at": "2026-12-10T11:41:52Z",
+  "changes": [
+   "kit/kitcore/landing.py:186",
+   "kit/kitcore/landing.py:409",
+   "kit/kitcore/landing.py:443",
+   "kit/kitcore/landing.py:463",
+   "kit/kitcore/landing.py:467",
+   "kit/kitcore/landing.py:658",
+   "kit/kitcore/landing.py:672",
+   "kit/kitcore/landing.py:728",
+   "kit/kitcore/landing.py:745",
+   "kit/kitcore/launch.py:447",
+   "kit/kitcore/launch.py:473",
+   "scripts/run_all_tests.py:435",
+   "scripts/run_all_tests.py:455",
+   "scripts/run_all_tests.py:522",
+   "scripts/run_all_tests.py:529",
+   "scripts/run_all_tests.py:927",
+   "scripts/run_all_tests.py:952",
+   "scripts/run_all_tests.py:1285",
+   "scripts/run_all_tests.py:1397"
+  ],
+  "classes": {
+   "change": 19,
+   "helper": 25,
+   "out": 23
+  },
+  "hits": 67,
+  "queries": [
+   "RED ON MAIN",
+   "moved while it merged",
+   "def suites_gate|suites_gate\\(",
+   "def why_since|def static_hit|failed last time",
+   "sync_step_prompt|HEAD:refs/heads/%s",
+   "red on main, not this change"
+  ],
+  "tests": [
+   "tests/test_lq1_lands_queue.py: test_I1_two_lands_at_once_both_land  (two `kit.py land --branch` processes on one clone) [cross-entry]",
+   "tests/test_lq1_lands_queue.py: test_I2_trunk_moved_lands_on_second_pass",
+   "tests/test_lq1_lands_queue.py: test_I3_red_on_main_line_is_the_cause (runner's real output via run_all_tests.run)",
+   "tests/test_lq1_lands_queue.py: test_I4_launch_leaves_local_trunk_clean",
+   "tests/test_lq1_lands_queue.py: test_I5_docs_line_runs_only_its_readers",
+   "runs: tests/test_cl85_red_on_main.py, tests/test_run_all_tests.py, tests/test_cl54_prompt_from_post.py, tests/test_l1_land_only.py"
+  ]
+ },
  "body": "Survey: landing.py gate, runner lines, launch's trunk push, the --since selection",
  "branch": "lq1",
  "column": "info",
@@ -75,7 +121,7 @@
  "task": "Lands never refuse each other, and a land says its real cause (the owner, 2026-12-10, in the orchestrator's chat: \"didn't you fix that lands with a queue? Did you put it in instead of just telling me?\"; earlier: \"shouldn't priority be on what stops anything from merging or causes loops first ?\").\n\nSeen 2026-12-10 on penguin (cli): cleanup/BG2-prebake (one row in docs/CLEANUP-PLAN.md) was refused 4 times before it landed at 88e5d9026:\n- twice \"origin/main moved while it merged (nothing pushed): land again\": another land, and the orchestrator's own `launch` (its prompt commit ff579d96f pushed to main), moved the trunk during the 10-min gate;\n- once \"the suites its changes touch did not run on the merged tree (exit 1)\", while the runner had printed \"tests/test_cl30_kit_scripts.py fails on ff579d96f too (rerun alone there 2 times): red on main, not this change's; the run goes on\": `landing.py` (~line 440) reads only \"  RED ON MAIN <suite>\" and \"  FAIL <suite>\", so it missed the runner's own verdict and printed the wrong cause;\n- its gate took 612 s for 20 suites (102 unchanged) for one docs line.\nThe orchestrator then chained lands by hand with shell wait loops: that is this step's job.\n\n1. One land at a time per clone: a second `land` waits for the running one (a lock under .kit/run/, said in one line), never starts a gate that will be refused.\n2. Main moved during the gate: land merges the new trunk again and reruns only the suites the new commits reach, then pushes; it says \"land again\" only when that second pass fails.\n3. Land reads the runner's verdict as the runner prints it (red on main, flaky, owed): one parser shared with the runner, tested on the runner's real output lines.\n4. `launch` never pushes to the trunk (CA5: its prompt goes on the step's branch); take CA5 from LD into this step.\n5. Why 20 suites for a docs line: list what selected each (a suite that names CLEANUP-PLAN.md is a mention, not a dependency); a docs-only change runs only the suites that read that file.\nTests: two lands at once both land; a land whose trunk moved lands on the second pass; land prints the runner's red-on-main line as its cause.\nKit code (kit/kitcore/landing.py, scripts/run_all_tests.py): the baton (R26). First after TR: the owner put merge blockers first.\n",
  "title": "Lands never refuse each other and say their real cause",
  "train": "landing",
- "updated_at": "2026-12-10T11:39:43Z",
+ "updated_at": "2026-12-10T11:41:52Z",
  "work_branch": "main",
  "working_by": "owner"
 }
