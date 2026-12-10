@@ -614,7 +614,14 @@ def same_files(path):
     return out
 
 
-def why_since(memo, name, changed, fns=None):
+def added_or_gone(rev, root=REPO_ROOT):
+    """N6: the files added or deleted since `rev` (new untracked ones included): what changes a folder's listing."""
+    r = subprocess.run(["git", "-C", root, "diff", "--name-only", "--diff-filter=AD", rev, "--"], capture_output=True, text=True)
+    u = subprocess.run(["git", "-C", root, "ls-files", "-o", "--exclude-standard"], capture_output=True, text=True)
+    return set((r.stdout + u.stdout).split()) if r.returncode == 0 else None
+
+
+def why_since(memo, name, changed, fns=None, listing=None):
     """CL85: why this suite runs on files changed since a commit ('' : none of what it rests on changed). What it rests
     on is what its last pass here noted (.kit/run/tests.json); a suite never noted runs (not known is not safe)."""
     m = memo.get(name) or {}
@@ -636,8 +643,11 @@ def why_since(memo, name, changed, fns=None):
     changed = list(wide)
     # N6/D10: a python file this suite's trace ran functions of counts only when the change touches one of them (its
     # top level included): a one-function change to kitcore/steps.py picked every suite that imports kit.py
-    hit = sorted(f for f in own & set(changed)
-                 if not (fns and f in fns and f in ran and not (fns[f] & set(ran[f])))) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
+    hit = sorted({wide[f] for f in own & set(changed)
+                  if not (fns and f in fns and f in ran and not (fns[f] & set(ran[f])))})
+    # a folder it listed: its names change only when a file is added or deleted there (None: not known, any change)
+    hit += sorted({wide[f] for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/")
+                   and (listing is None or wide[f] in listing)} - set(hit))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
 
 
@@ -1513,12 +1523,13 @@ def main(argv=None):
             print("--since %s: not a commit here" % a.since)
             return 2
     since_fns = changed_fns(a.since) if a.since else None
+    since_listing = added_or_gone(a.since) if a.since else None
     here = []                                          # TS1: what this branch changed, read once, when needed
     needs = Needs()
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
-            reason = why_since(memo, s[0], since_files, since_fns)
+            reason = why_since(memo, s[0], since_files, since_fns, since_listing)
             if reason == "never passed here":
                 hit = static_hit(s[0], since_files)
                 reason = ("never passed here; " + hit) if hit else None
@@ -1538,8 +1549,8 @@ def main(argv=None):
                 if not here:
                     here.append(changed_here())
                 if len(here) < 2:
-                    here.append(changed_fns(here_base()))
-                reason = why_since(memo, s[0], here[0], here[1])
+                    here += [changed_fns(here_base()), added_or_gone(here_base())]
+                reason = why_since(memo, s[0], here[0], here[1], here[2])
                 reason = ("traced in the main checkout; " + reason) if reason else None
             if reason == "never passed here":
                 if not here:
