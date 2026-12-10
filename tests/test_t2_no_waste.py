@@ -120,6 +120,9 @@ class RealProjectNamesItsEvidence(unittest.TestCase):
         os.makedirs(os.path.join(d, "kit"))
         open(os.path.join(d, "kit", "resume_x.py"), "w").close()
         g("add", "kit/resume_x.py")
+        os.makedirs(os.path.join(d, "kit", "__pycache__"))
+        open(os.path.join(d, "kit", "__pycache__", "compact.cpython-313.pyc"), "w").close()
+        g("add", "-f", "kit/__pycache__/compact.cpython-313.pyc")
         sys.path.insert(0, os.path.join(ROOT, "kit"))
         from kitcore import memory
         self.assertEqual(memory.real_project_areas(d), ["resume"])

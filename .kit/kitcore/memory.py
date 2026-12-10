@@ -307,9 +307,9 @@ def _changed_files(root=None, base=None):
             break
     st = _common.git("status", "--porcelain", cwd=root).stdout
     files.update(l[3:].split(" -> ")[-1] for l in st.splitlines() if len(l) > 3)
-    # the kit's own runtime files are never a project change (a form, a board copy: their paths hold "resume",
-    # "artifact"...; post_gate's fixture read as touching three areas on 2026-12-10, the runner's NOISE skips them too)
-    return sorted(f for f in files if not f.startswith(RUNTIME_DIRS))
+    # the kit's own runtime files and Python's bytecode are never a project change (post_gate's fixture committed a
+    # copied __pycache__, kit.py rewrote compact/resume/artifact .pyc: three areas, the trunk red, 2026-12-10)
+    return sorted(f for f in files if not f.startswith(RUNTIME_DIRS) and "__pycache__/" not in f and not f.endswith(".pyc"))
 
 
 AREA_EVIDENCE = {}

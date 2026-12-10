@@ -127,7 +127,8 @@ class Live(unittest.TestCase):
             if (ROOT / rel).exists():
                 shutil.copy(str(ROOT / rel), str(self.d / ".kit" / Path(rel).name))
         if (ROOT / "kit" / "kitcore").is_dir():
-            shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.d / ".kit" / "kitcore"), dirs_exist_ok=True)
+            shutil.copytree(str(ROOT / "kit" / "kitcore"), str(self.d / ".kit" / "kitcore"), dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns("__pycache__"))
         # G1: a demo of the proof gate, not of his goal (tests/test_g1_goal_real.py tests the goal case)
         self.conf({"kit": {"autonomy": {"level": "full_auto"}, "review": {"auto": "off"}, "goal_case": "off"}})
         (self.d / "calc.py").write_text("def add(a, b):\n    return a + b\n")
