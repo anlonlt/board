@@ -282,6 +282,17 @@ def part_post(data, st):
         return step
     if role not in ("", "part", "orchestrator"):
         return ""
+    if role != "orchestrator":
+        # LQ1: the worktree's recorded step (CL50) holds across a restarted session and a branch switch, where the first
+        # prompt and the branch no longer name the post (LQ1's tasks stopped reaching its post after its restart)
+        la = _landing(project_dir(data))
+        try:
+            rec = la.recorded_step(project_dir(data)) if la is not None and hasattr(la, "recorded_step") else ""
+        except Exception:
+            rec = ""
+        if rec:
+            st["part_post"] = rec
+            return rec
     if st.get("part_post") is None or (not st["part_post"] and role == "part"):
         first = _first_prompt(data)
         m = None
