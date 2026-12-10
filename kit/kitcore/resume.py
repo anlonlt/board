@@ -92,6 +92,10 @@ def owner_lines(start, budget):
 
 # N5 (the owner, 2026-11-26): the scripting reflex, said in both briefs; usage.py's Stop read measures it (R34)
 REFLEX = "reflex: a thing done twice by hand is scripted before the third (N5, R34)"
+# V1a (the owner, 2026-12-09: "Yes, you can add it"): a part's task list starts with its stages, then its pieces
+STAGES = ("Intent", "Survey", "Build", "Check", "Land")
+STAGE_LINE = ("first: one TaskCreate per stage, in order, %s, each with metadata {\"stage\": \"<name>\"} (it sets your post's "
+              "stage, never a piece); then one per piece, between Build and Check" % ", ".join(STAGES))
 
 
 def orchestrator(posts, open_comments=(), ready=(), rules=()):
@@ -127,6 +131,7 @@ def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
     out.append(REFLEX)
+    out.append(STAGE_LINE)
     tail = []
     if str(a.get("at") or "").strip():
         tail.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))

@@ -395,6 +395,11 @@ def main(argv=None):
         res = _find.find(a.words)
         print(_find.find_text(res))
         return 0 if res["hits"] else 1
+    if a.cmd == "stage":                                # V1a: a stage task's start (or end) on the post
+        st = {"stage": a.name + (" done" if a.done else ""), "stage_at": _common.now_z()}
+        ok = _steps._board_write("update", "posts", a.post, st)
+        print(json.dumps({"post": a.post, "stage": st["stage"]} if ok else {"error": "the board did not take it"}))
+        return 0 if ok else 1
     if a.cmd == "gates":                                # GC1: each gate's cost against its catches
         from kitcore import gate_cost as _gc
         print(_gc.gates_text(_gc.measure(K("ROOT"), log=_landing_core.lands_log())))
