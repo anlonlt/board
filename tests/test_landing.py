@@ -27,7 +27,9 @@ NEEDS_FOR = {
 
 class Repo(unittest.TestCase):
     # G1: a demo of landing, not of his goal: its steps' goal case is tested by tests/test_g1_goal_real.py
-    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off"}
+    # CA2: these demos have no test runner: they land with no test on purpose, said ("off"), never by absence
+    conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off",
+            "land_suites": "off"}
 
     def setUp(self):
         self.t = tempfile.mkdtemp()

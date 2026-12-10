@@ -301,5 +301,30 @@ class CheckedNothing(Temp):
         self.assertTrue(form._BLANK.search(it))
 
 
+# ---------------------------------------------------------------- I5: CA5
+class CheckpointStepFiles(Repo):
+    def test_I5_a_checkpoint_commits_the_steps_files_not_the_uncommitted_kit_install(self):
+        ex = os.path.join(self.d, ".git", "info", "exclude")
+        Path(ex).write_text(Path(ex).read_text().replace(".kit/\n", ""))     # the install is there, not committed, not ignored
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("calc.py", "def add(a, b):\n    return b + a\n", commit=False)
+        self.put("notes/new.md", "the step's new file\n", commit=False)
+        r = self.run_("kit.py", "checkpoint", "--message", "t")
+        files = self.g("show", "--name-only", "--format=", "HEAD").stdout.split()
+        self.assertEqual(sorted(files), ["calc.py", "notes/new.md"], r.stdout + r.stderr)
+        self.assertTrue(self.g("status", "--porcelain", "--", ".kit/").stdout.strip(), "the install stays, untouched")
+
+    def test_stress_I5_a_project_that_committed_its_kit_keeps_its_new_kit_files_in_the_checkpoint(self):
+        ex = os.path.join(self.d, ".git", "info", "exclude")
+        Path(ex).write_text(Path(ex).read_text().replace(".kit/\n", ""))
+        self.g("add", ".kit/config.json")
+        self.g("commit", "-qm", "the kit's config, committed")
+        self.g("checkout", "-q", "-b", "s2")
+        self.put(".kit/new_helper.py", "x = 1\n", commit=False)
+        self.run_("kit.py", "checkpoint", "--message", "t")
+        files = self.g("show", "--name-only", "--format=", "HEAD").stdout.split()
+        self.assertIn(".kit/new_helper.py", files)
+
+
 if __name__ == "__main__":
     unittest.main()
