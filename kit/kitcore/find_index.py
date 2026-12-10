@@ -32,7 +32,7 @@ SCHEMA = (
     "create table if not exists tips(place text primary key, sha text)",
     "create table if not exists files(path text primary key, size integer, mtime real, done integer)",
 )
-VERSION = "2"
+VERSION = "3"
 
 
 def db_path(root):
@@ -44,10 +44,16 @@ def db_path(root):
 
 
 def _pieces(line):
-    line = line.strip().lower()
-    if len(line) <= CHUNK:
-        return [line]
-    return [line[i:i + CHUNK] for i in range(0, len(line) - OVER, CHUNK - OVER)]
+    """What one line is stored as: its paragraphs (a JSON string's escaped newlines split it, so a post's body edited
+    in one place keeps its other paragraphs stored once across versions), each cut at CHUNK characters."""
+    out = []
+    for part in line.lower().split("\\n"):
+        part = part.strip()
+        if len(part) <= CHUNK:
+            out.append(part)
+        else:
+            out += [part[i:i + CHUNK] for i in range(0, len(part) - OVER, CHUNK - OVER)]
+    return out
 
 
 class Index:
