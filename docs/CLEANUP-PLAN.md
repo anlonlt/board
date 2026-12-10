@@ -262,6 +262,9 @@ Kind: move | change
 | V1b-2 | Page cleanup: one icon registry, icons in markup | Antigravity | Claude Code | no | done |
 | V1b-3 | Page cleanup: observers, the write shortcut, reduced motion | Antigravity | Claude Code | no | done |
 | V1a | Stage tasks at launch; `form` is the part's ordered plan; an Item is a piece of that plan, proved by its cases | Claude Code | Antigravity (on `agy`: `update_steps`) | yes | todo |
+| N1 | A runtime's question tool becomes a question post (AskUserQuestion; agy's ask) | Claude Code | Antigravity | no | todo |
+| N2 | Antigravity's plan and walkthrough files become `form` and the done report | Antigravity | Claude Code | no | todo |
+| N3 | A wakeup or a scheduled task becomes a Default post with its due time | Claude Code | Antigravity | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
 | V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
@@ -2814,6 +2817,31 @@ cards, terracotta accent, the vertical Trains rail, dimmed Later rows, Focus's o
 - **Tests:** a launched part's brief names its stage tasks; a `form` plan's Items become pieces with their cases; a
   stage task sets `stage` and is not a piece (Claude Code metadata and agy `update_steps` both); `done` refuses an
   Item ticked whose case is unproved; the stage gate is unchanged.
+
+#### N1-N3 Native tools mirrored on the board (owner, 2026-12-09: "Yes, you can add them")
+The pattern of `task_sync` (P2.5): an existing hook mirrors what a runtime's own tool did onto the board, so the work
+outlives the session that did it and reads the same on every runtime. No hook is added (rule 3): each is a case of
+`task_sync.py`'s PostToolUse (or agy's PostInvocation) and `save_on_stop.py`. Mirrors, never guards: what enforces
+stays the stage gate, `done` and the owner's rules.
+- **N1 A question asked with a runtime's question tool becomes a question post.** A background part cannot show
+  a dialog: today its question is written by hand or dies with the session. On `AskUserQuestion` (Claude Code), the
+  hook files a `question` post under the step: the question, its options as the post's choices, the first
+  "(Recommended)" one as the Default with its due time (DESIGN-PRINCIPLES § 12), and the step `waits_on` it. The owner's
+  tap answers it on any device; the answer reaches the session if it lives, else the step's next session through its
+  brief. Tests: a question with 3 options is one post with 3 choices and a Default; an answer reaches a dead session's
+  successor; no post for a question an interactive session answered in its own dialog (the answer is recorded once).
+- **N2 Antigravity's plan and walkthrough become the step's `form` and done report.** Antigravity keeps its own
+  `implementation_plan.md`, task list and `walkthrough.md` under `~/.gemini/antigravity-cli/brain/<conversation>/`,
+  out of every other session's reach. When an `agy` part writes them, the plan's goal, steps and checks are written
+  into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;
+  `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its
+  walkthrough fills the report; nothing is copied twice when both the file and `form` change.
+- **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`
+  (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The
+  hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:
+  what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms
+  the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned
+  one; a cancelled one closes its post.
 
 #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)
 - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and
