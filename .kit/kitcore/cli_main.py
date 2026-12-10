@@ -2,6 +2,7 @@
 import contextlib
 import json
 import os
+import re
 import sys
 import urllib.request
 import urllib.parse
@@ -278,6 +279,15 @@ def main(argv=None):
                 print("\n".join(lines).strip() or "(empty ledger for role %s)" % a.role)
                 return 0
             entries = led.load_entries(mdir, kit_root=K("ROOT"))
+            if a.target:                                   # P4.1 step 5: the brief's one command for a title not shown
+                want = {x.strip().upper() for x in re.split(r"[,\s]+", a.target) if x.strip()}
+                entries = [e for e in entries if str(e.get("id") or "").upper() in want]
+                if not entries:
+                    print("No ledger entry %s: `python3 -I .kit/kit.py ledger show` lists them all." % a.target)
+                    return 1
+                if not a.as_json:
+                    print("\n".join(led.render_ledger(entries).split("\n")[5:]).strip())
+                    return 0
             if a.as_json:
                 print(json.dumps(entries, indent=2, ensure_ascii=False))
             else:

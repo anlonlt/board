@@ -730,6 +730,12 @@ def _not_his_yes(m, cid, db_path=None):
     return None
 
 
+def owner_rule_rows(role, train=None, files=None):
+    """P4.1 step 5: (id, summary) of every active R*/D* this role sees, by the ledger's own scoping; [] with no ledger."""
+    led = _load_ledger_mod()
+    return led.owner_titles(_artifact._resolve_memory_dir(), role, train=train, files=files, kit_root=K("ROOT")) if led else []
+
+
 def _principle_lines(role, train=None, files=None):
     lines = []
     led = _load_ledger_mod()

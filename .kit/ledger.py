@@ -858,6 +858,20 @@ def for_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_fil
     }
 
 
+def _id_key(eid):
+    m = re.match(r"([A-Za-z]*)(\d*)", str(eid))
+    return (m.group(1), int(m.group(2)) if m.group(2) else 0, str(eid))
+
+
+def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
+    """P4.1 step 5: his active rules and decisions (R*, D*) this role sees, by the ledger's own scoping (`for_resume`),
+    as (id, summary): decisions first, then rules, each by number. Nothing is hidden because a test exists."""
+    d = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root)
+    rows = [e for e in d["decisions"] + d["active"] if e.get("kind") in ("rule", "decision")]
+    rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
+    return [(e["id"], _flat(e.get("summary") or "")) for e in rows]
+
+
 def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_file_scoped=False):
     """Render compact Markdown lines for `kit.py resume --role <role>`."""
     data = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root,

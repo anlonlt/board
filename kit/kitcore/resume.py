@@ -49,9 +49,43 @@ def step_line(pid, p, extra=""):
     return _cut("- `%s` %s · %s%s" % (pid, _state.status(p), p.get("title") or p.get("part") or pid, extra), WIDTH)
 
 
-def orchestrator(posts, open_comments=(), ready=()):
-    """The orchestrator's brief: questions waiting on the owner, his unanswered comments, steps ready to land, held or
-    blocked steps."""
+def _size(lines):
+    return len(("\n".join(lines) + "\n").encode("utf-8")) if lines else 0
+
+
+def first_clause(text):
+    """A title's first clause: up to its first `: `, `; `, `, `, `. `, ` (`, ` [` or ` — `."""
+    t = " ".join(str(text or "").split())
+    cut = [i for i in (t.find(s) for s in (": ", "; ", ", ", ". ", " (", " [", " — ")) if i > 0]
+    return t[:min(cut)] if cut else t
+
+
+RULES_HEAD = "## The owner's rules and decisions (%d; one: `kit.py ledger show <id>`)"
+NOT_SHOWN = "- not shown (the brief's %d bytes): %s: `python3 -I .kit/kit.py ledger show <id>`"
+
+
+def owner_lines(rules, budget):
+    """P4.1 step 5: every active R*/D* title this role sees, one line each (`- **R6**: <summary>`), within `budget`
+    bytes: whole titles cut to WIDTH; else each title's first clause; else the ids that do not fit, named on one line
+    with the command that prints them. The bar is never raised here."""
+    rows = [(str(i), str(t or "")) for i, t in (rules or ())]
+    if not rows:
+        return []
+    head = RULES_HEAD % len(rows)
+    for short in (lambda t: t, first_clause):
+        lines = [head] + [_cut("- **%s**: %s" % (i, short(t)), WIDTH) for i, t in rows]
+        if _size(lines) <= budget:
+            return lines
+    for k in range(len(rows) - 1, -1, -1):
+        lines = lines[:k + 1] + [NOT_SHOWN % (BRIEF_BYTES, ", ".join(i for i, _ in rows[k:]))]
+        if _size(lines) <= budget or k == 0:
+            return lines
+    return lines
+
+
+def orchestrator(posts, open_comments=(), ready=(), rules=()):
+    """The orchestrator's brief: his rules and decisions (R*, D*, every title), questions waiting on the owner, his
+    unanswered comments, steps ready to land, held or blocked steps."""
     qs = [step_line(pid, p) for pid, p in _steps(posts) if _state.post_state(p) == "you"]
     cs = ["- " + _cut(c, WIDTH - 2) for c in open_comments]
     rd = [step_line(pid, posts[pid]) for pid in ready if isinstance((posts or {}).get(pid), dict)]
@@ -67,11 +101,13 @@ def orchestrator(posts, open_comments=(), ready=()):
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
     out += _section("Held or blocked", hb, "`kit.py queue`")
+    out[1:1] = owner_lines(rules, BRIEF_BYTES - _size(out))
     return "\n".join(out) + "\n"
 
 
-def part(pid, p, train_goal="", modules=(), principles=()):
-    """A part's brief: its task, its train's goal, the modules it owns (carte), the principles, its audit's status."""
+def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
+    """A part's brief: its task, its train's goal, the modules it owns (carte), the owner's rules and decisions (R*, D*,
+    every title, first claim on the bytes left), the other principles (what still fits), its audit's status."""
     p = p if isinstance(p, dict) else {}
     a = p.get("audit") if isinstance(p.get("audit"), dict) else {}
     out = [_cut("# Brief: part %s, post `%s`, train `%s`, status %s" % (
@@ -79,14 +115,25 @@ def part(pid, p, train_goal="", modules=(), principles=()):
     out.append("task: " + _cut(p.get("task") or p.get("title") or "(none: read your post)", 400))
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
-    pr = [ln for ln in principles if str(ln).strip() and not str(ln).startswith("#")][:PRINCIPLES]
-    out += ["principles:"] + ["- " + _cut(str(ln).lstrip("- "), WIDTH) for ln in pr] if pr else ["principles: (none)"]
+    tail = []
     if str(a.get("at") or "").strip():
-        out.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))
+        tail.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))
     else:
-        out.append("audit: not saved: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'`, then `--save`" % pid)
-    out.append("detail: `python3 -I .kit/kit.py resume --role part --post %s`" % pid)
-    return "\n".join(out) + "\n"
+        tail.append("audit: not saved: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'`, then `--save`" % pid)
+    tail.append("detail: `python3 -I .kit/kit.py resume --role part --post %s`" % pid)
+    pr = [ln for ln in principles if str(ln).strip() and not str(ln).startswith("#")][:PRINCIPLES]
+    none = "principles: (none)" if not pr else "principles: %d, in the detail" % len(pr)
+    rl = owner_lines(rules, BRIEF_BYTES - _size(out + tail + [none]))
+    out += rl
+    left = BRIEF_BYTES - _size(out + tail)
+    got = ["principles:"]
+    for ln in pr:
+        nxt = got + ["- " + _cut(str(ln).lstrip("- "), WIDTH)]
+        if _size(nxt) > left:
+            break
+        got = nxt
+    out += got if len(got) > 1 else [none]
+    return "\n".join(out + tail) + "\n"
 
 
 def full(text, section=None):
