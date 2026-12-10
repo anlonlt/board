@@ -2998,9 +2998,12 @@ stays the stage gate, `done` and the owner's rules.
     - the orchestrator refuses to run without a confirmed clerk.
     Measured on the probe: a Haiku turn at 107k of context costs $0.007, against $0.31 for a fresh Opus answer.
     **Built (2026-12-10, this PR):** `handover.py`'s web call (`web_call`) carries the clerk's `model` and `effort`
-    from `kit.claude_cli_roles.clerk` (default `haiku`, `low`); `install.py` writes `effort: low`; the platform
-    matrix gets the axis `clerk_start`: `orchestrator_starts_clerk` in the terminal and agy,
-    `clerk_starts_orchestrator` on the web, `none` elsewhere (`tests/test_a1f_web_clerk.py`). Still to build: the
+    from `kit.claude_cli_roles.clerk` (default `haiku`, `low`); `install.py` writes `effort: low`; who starts whom
+    is the behaviour row `clerk_start` (`ROW_FROM_CAPS`), computed from the capabilities, never declared per platform
+    (D1, P3.4c): the Artifact's comment wake (`board_io: artifact_mcp`, `spawn: remote_session`) gives
+    `clerk_starts_orchestrator`; an orchestrator in the owner's terminal that starts local sessions or subagents gives
+    `orchestrator_starts_clerk`; anything else, `none` (`tests/test_a1f_web_clerk.py`, and the literal row in
+    `tests/test_platform_matrix.py`). Still to build: the
     hand-over on the web, and the orchestrator's refusal without a confirmed clerk.
     **The hand-over limit is a price limit** (the kit's own table, `scripts/usage.py`, checked against the probe's
     measured turn to the cent). Haiku 5.5 bills a request over 100k tokens at the higher tier:

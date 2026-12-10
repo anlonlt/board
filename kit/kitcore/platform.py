@@ -43,10 +43,6 @@ CAPABILITIES = {
     "hook_format": ("claude_settings", "agy_hooks", "none"),                 # P3.4d: the hook mechanism the runtime reads
     # P3.4e, R1's axis: a browser the session drives without the owner (headless) or the owner's own, signed in
     "browser": ("none", "headless", "user_chrome"),
-    # A1f (2026-12-10): who starts whom. In the terminal and in agy the orchestrator starts its clerk (`claude --bg`,
-    # `invoke_subagent`); on the web the clerk holds the board's comment wake and starts an orchestrator when none ran
-    # recently (kit/templates/clerk.md, ORCH_IDLE); elsewhere there is no clerk
-    "clerk_start": ("orchestrator_starts_clerk", "clerk_starts_orchestrator", "none"),
 }
 
 CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
@@ -56,37 +52,37 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git",
         "hooks": True, "leader": "subordinate",
         "cards_builder": "agent", "notify_from": "hook", "shallow_clone": True,
-        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless", "clerk_start": "clerk_starts_orchestrator",
+        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless",
     },
     "cli": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless", "clerk_start": "orchestrator_starts_clerk",
+        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless",
     },
     "agy": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless", "clerk_start": "orchestrator_starts_clerk",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless",
     },
     "cloud": {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "clerk_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
     },
     "arena": {
         "host": "hosted_chat", "board_io": "paste_only", "repo_access": "none",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "clerk_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
     },
     "generic": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "clerk_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none",
     },
     # P3.4e: Antigravity on the web (its cloud devbox). host, board_io, repo_access, hooks and leader are R1's, seen by
     # an Antigravity web session (2026-12-02, 33bba337d). The rest keep `cloud`'s values, today's behaviour there, until
@@ -95,7 +91,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "clerk_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
     },
     # P3.4e: Gemini Tasks, from R2's live measurement (2026-11-27, comments ext-gemini-tas-*): a cloud VM, network off by
     # default; with it on, a public clone, `resume` and a board write over the share's HTTP submit work; lifecycle hooks
@@ -105,7 +101,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "http_invite", "repo_access": "read_only_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "clerk_start": "none",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless",
     },
 }
 
@@ -193,6 +189,13 @@ ROW_FROM_CAPS = {
     "consultant_template": _consultant_template,
     "checkout_refetch": lambda c: c["host"] != "cloud_vm",
     "owner_surface": _owner_surface,
+    # A1f (2026-12-10): who starts whom, from how the owner's comments arrive and how sessions start. The comment wake
+    # of an Artifact board goes to a session that holds it: there the clerk holds it and starts an orchestrator when none
+    # ran recently (kit/templates/clerk.md, ORCH_IDLE). Where the orchestrator runs in the owner's terminal and starts
+    # local sessions or subagents, it starts its clerk (`claude --bg`, `invoke_subagent`). Elsewhere there is no clerk.
+    "clerk_start": lambda c: ("clerk_starts_orchestrator" if c["board_io"] == "artifact_mcp" and c["spawn"] == "remote_session"
+                              else "orchestrator_starts_clerk" if c["spawn"] in ("local_process", "subagent") and c["owner_terminal"]
+                              else "none"),
     # P3.4d: which of hook.py's hook tables a session installs (its ids, not platform names): the mechanism, and for
     # Claude's settings whether the session tools exist (the web table also guards the session API's tools)
     # BG1 / P3.1g: the orchestrator's land, done and test runs go to the background where the runtime reads Claude's

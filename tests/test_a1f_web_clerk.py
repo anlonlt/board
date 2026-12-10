@@ -43,17 +43,26 @@ class WebCall(unittest.TestCase):
 
 
 class WhoStartsWhom(unittest.TestCase):
-    def test_axis_declared(self):
-        self.assertIn("clerk_start", P.CAPABILITIES)
-        for pl, prof in P.PLATFORM_PROFILES.items():
-            self.assertIn(prof["clerk_start"], P.CAPABILITIES["clerk_start"], pl)
+    """A behaviour row computed from capability values (D1, P3.4c), never a declared capability."""
+    def test_not_a_declared_capability(self):
+        self.assertNotIn("clerk_start", P.CAPABILITIES)
+        for prof in P.PLATFORM_PROFILES.values():
+            self.assertNotIn("clerk_start", prof)
 
     def test_values(self):
-        rows = P.PLATFORM_PROFILES
-        self.assertEqual(rows["web"]["clerk_start"], "clerk_starts_orchestrator")   # clerk template, ORCH_IDLE
-        self.assertEqual(rows["cli"]["clerk_start"], "orchestrator_starts_clerk")   # claude --bg -n <slug>-clerk
-        self.assertEqual(rows["agy"]["clerk_start"], "orchestrator_starts_clerk")   # invoke_subagent Board Clerk
-        self.assertEqual(rows["cloud"]["clerk_start"], "none")
+        row = P.PLATFORM_RULES["clerk_start"]
+        self.assertEqual(row["web"], "clerk_starts_orchestrator")   # the Artifact's comment wake; clerk template
+        self.assertEqual(row["cli"], "orchestrator_starts_clerk")   # claude --bg -n <slug>-clerk
+        self.assertEqual(row["agy"], "orchestrator_starts_clerk")   # invoke_subagent Board Clerk
+        for pl in ("cloud", "arena", "generic", "agy_web", "gemini_tasks"):
+            self.assertEqual(row[pl], "none", pl)
+
+    def test_follows_capabilities_not_names(self):
+        fn = P.ROW_FROM_CAPS["clerk_start"]
+        web = dict(P.PLATFORM_PROFILES["web"])
+        self.assertEqual(fn(web), "clerk_starts_orchestrator")
+        web["board_io"] = "local_http"                             # a web runtime with a local board: no Artifact wake
+        self.assertEqual(fn(web), "none")
 
 
 if __name__ == "__main__":
