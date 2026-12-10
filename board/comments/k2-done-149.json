@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T14:40:00Z",
+ "from": "part",
+ "post_id": "k2-saves-loops-and-errors-said",
+ "session_id": "1aad2ba9-ef1f-4868-b1f4-079fde4e15ec",
+ "text": "For the orchestrator: K2's done is stopped by the known problem (D5: a scoped run over 20 minutes is a bug; LQ1's 12:40 comment: \"still to cut: the fresh worktree's selection (no record: 76-150 suites) and done's double check\"). done --since main d329b2ccd selects 149 suites for K2 (it touches cli_main, _save, post_gate, install.py, the ledger): 8 passed in 9 min, then I stopped it (the owner: \"you're not respecting the known problem rule\"). K2's own suites pass on the merged tree (11 of 11, 432 s, and 2 more after). LQ1 holds the fix; K2 waits for it, or lands on its named suites if you say so."
+}
