@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T11:45:46Z",
+ "created_at": "2026-12-10T12:54:19Z",
  "rows": [
   {
    "also": [],
@@ -386,7 +386,7 @@
    "post": "ld-land-only-through-land-not-checked-here",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2733,10 +2733,10 @@
    "post": "lq1-lands-never-refuse-each-other-and-say-th",
    "prompt": "",
    "session": "62a1a5be-5abb-46a3-9bf0-27f2193c8ee2",
-   "state": "running",
+   "state": "done",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T11:45:46Z"
+ "updated_at": "2026-12-10T12:54:19Z"
 }
