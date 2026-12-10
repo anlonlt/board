@@ -1,19 +1,16 @@
 #!/usr/bin/env python3
-"""The cleanup plan onto the board (T1 part 2, the owner, 2026-12-10): every row of docs/CLEANUP-PLAN.md's status table
-(§ 0.3) becomes a job on a track, and the board posts Appendix F closes are hidden (`removed: true`, kept in git).
+"""The cleanup plan onto the board (T2; the owner, 2026-12-10): the open rows of docs/CLEANUP-PLAN.md's status table
+(§ 0.3) become the items of about ten jobs (§ 0.4 groups them, at most 6 items a job, never one job per row), and the
+board posts Appendix F closes are hidden (`removed: true`, kept in git). A done row stays in the plan as history.
 
     python3 -I scripts/plan_to_board.py [--dry-run]     every call and every hide it would make (the default)
     python3 -I scripts/plan_to_board.py --apply         runs them: the kit's own commands, one batch of writes per track
-    python3 -I scripts/plan_to_board.py --table         the status table, its Status column read from the board
+    python3 -I scripts/plan_to_board.py --table         the status table, an open row's Status read from its job
 
-Reuse, no new board I/O: tracks with `kit.py trains new`, jobs with `kit.py step new` (adopted, never duplicated), the
-rest with `board_cli.py batch`. A second --apply changes nothing.
-  - Tracks: one per phase or letter group (P0-P5, V, N, A, ...); past TRAIN_MAX_STEPS rows, `<group>-1`, `<group>-2`.
-  - A done row: its job in Done, `complete: landed at <commit>` where the commit that marked it done in the plan is
-    found on the trunk; else in Done with its plan status (listed).
-  - An open row stays planned; its verifier goes into the job's body.
-  - Appendix F's "Built in" and "Superseded" posts: hidden with `superseded_by` the job of the row named first. A name
-    that matches no post, or several, or a row with no job, is listed and left alone.
+Reuse, no new board I/O: tracks with `kit.py trains new`, jobs with `kit.py step new` (adopted, never duplicated; its
+rows as numbered items, which the kit reads as the job's pieces), the rest with `board_cli.py batch`. A second --apply
+changes nothing. Listed and left alone: an open row in no job, a job § 0.4 gets wrong, an Appendix F name that matches
+no post or several, or that names no row; a hidden post's `superseded_by` is its row's job, or the row in the plan.
 """
 import argparse
 import json
@@ -26,7 +23,7 @@ from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLAN = os.path.join("docs", "CLEANUP-PLAN.md")
-TRAIN_MAX_STEPS = 12          # kitcore/steps.py TRAIN_MAX_STEPS: a track past it is several
+MAX_ITEMS = 6                 # kitcore/steps.py SPLIT_MAX_PIECES: a job past it is several
 NO_AFTER = "a row of the cleanup plan: its order is the plan's table"
 KEEP_WHOLE = "one row of docs/CLEANUP-PLAN.md: the plan already split it"
 APPENDIX_F = ("**Built in:**", "**Superseded:**")
@@ -76,36 +73,48 @@ def entries(text):
     return out
 
 
-def group(rid):
-    """P3.1a -> P3; V1b-2 -> V; A1f -> A."""
-    m = re.match(r"P(\d)", rid)
-    return "P" + m.group(1) if m else re.match(r"[A-Z]+", rid).group(0) if re.match(r"[A-Z]", rid) else "other"
-
-
-def goals(text):
-    """{group: its phase's goal line} from `### Phase <X>: <goal>`."""
-    return {("P" + m.group(1) if m.group(1).isdigit() else m.group(1)): m.group(2).strip()
-            for m in re.finditer(r"^### Phase (\w+): (.+)$", text, re.M)}
-
-
-def tracks(rs, text):
-    """[(track id, goal, [rows])]: one per group in the plan's order, split past TRAIN_MAX_STEPS."""
-    order, by = [], {}
-    for r in rs:
-        g = group(r["id"])
-        if g not in by:
-            order.append(g)
-            by[g] = []
-        by[g].append(r)
-    gl = goals(text)
-    out = []
-    for g in order:
-        chunks = [by[g][i:i + TRAIN_MAX_STEPS] for i in range(0, len(by[g]), TRAIN_MAX_STEPS)]
-        goal = gl.get(g) or "the cleanup plan's %s rows are done (docs/CLEANUP-PLAN.md § 0.3)" % g
-        for n, ch in enumerate(chunks, 1):
-            tid = g.lower() if len(chunks) == 1 else "%s-%d" % (g.lower(), n)
-            out.append((tid, goal if len(chunks) == 1 else "%s (%d of %d)" % (goal, n, len(chunks)), ch))
+def tables(text, head):
+    """The tables under the heading that starts `head`, each as [cells of a row], header and rule left out."""
+    i = text.find(head)
+    if i < 0:
+        return []
+    j = text.find("\n### ", i + 1)
+    out, cur = [], None
+    for line in text[i:j if j > 0 else len(text)].splitlines():
+        if line.startswith("|"):
+            if cur is None:
+                cur = []
+                out.append(cur)
+                continue                                         # the header
+            if not line.startswith("|---"):
+                cur.append(cells(line))
+        else:
+            cur = None
     return out
+
+
+def jobs(text):
+    """(tracks {id: goal}, jobs [{part, track, title, rows}]) from § 0.4."""
+    tb = tables(text, "### 0.4")
+    if len(tb) < 2:
+        return {}, []
+    trk = {c[0]: c[1] for c in tb[0] if len(c) >= 2}
+    out = [{"part": c[0], "track": c[1], "title": c[2], "rows": [x.strip(" `") for x in c[3].split(",") if x.strip(" `")]}
+           for c in tb[1] if len(c) >= 4]
+    return trk, out
+
+
+def task_text(job, by_row, ent):
+    """The job's task: its rows as numbered items (the kit's pieces), then each row's entry, quoted so its own numbered
+    lines never become items."""
+    items = ["%d. %s: %s" % (n, rid, by_row[rid]["title"]) for n, rid in enumerate(job["rows"], 1)]
+    notes = []
+    for rid in job["rows"]:
+        r = by_row[rid]
+        e = ent.get(rid) or r["title"]
+        notes.append("> **%s** (author %s, verifier %s, %s)\n%s" % (
+            rid, r["author"], r["verifier"], r["status"], "\n".join("> " + ln for ln in e.splitlines())))
+    return "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n%s\n\n%s\n" % ("\n".join(items), "\n>\n".join(notes))
 
 
 def appendix_f(text):
@@ -143,27 +152,6 @@ def kitcore(root):
             break
     from kitcore import common, posts
     return common, posts
-
-
-def landed(root, rid, plan_rel=PLAN):
-    """(commit, its date) where the plan first marked this row done on the trunk, or ('', '')."""
-    common, _ = kitcore(root)
-    trunk = "main"
-    try:
-        trunk = str((common.config(root).get("kit") or {}).get("main_branch") or "main")
-    except Exception:  # noqa: BLE001
-        pass
-    for ref in ("origin/" + trunk, trunk, "HEAD"):
-        if common.git("rev-parse", "-q", "--verify", ref + "^{commit}", cwd=root).returncode == 0:
-            break
-    else:
-        return "", ""
-    pat = r"^\| %s \|.*\| done" % re.escape(rid).replace("\\-", "-")
-    r = common.git("log", "--reverse", "--format=%H %cI", "--extended-regexp", "-G", pat, ref, "--", plan_rel, cwd=root)
-    first = (r.stdout or "").split("\n", 1)[0].split()
-    if r.returncode or len(first) < 2:
-        return "", ""
-    return first[0], datetime.fromisoformat(first[1]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # ---------------------------------------------------------------- the board, through the kit's own commands
@@ -205,50 +193,57 @@ def match(posts, name):
 
 
 def plan(root, text, posts, slug, plan_rel=PLAN):
-    """What --apply would do: {"tracks": [...], "jobs": [...], "updates": {track: [writes]}, "hides": [...],
-    "listed": [why]}. Nothing already on the board is planned again."""
+    """What --apply would do: {"tracks", "jobs", "updates": {track: [writes]}, "hides", "listed"}. Open rows are items
+    of § 0.4's jobs; done rows stay in the plan. Nothing already on the board is planned again."""
     rs = rows(text)
+    by_row = {r["id"]: r for r in rs}
     ent = entries(text)
+    trk, js = jobs(text)
     res = {"tracks": [], "jobs": [], "updates": {}, "hides": [], "listed": []}
-    jobs = {}
-    for tid, goal, chunk in tracks(rs, text):
-        if not any(pid == "_train-" + tid for pid in posts):
-            res["tracks"].append({"track": tid, "goal": goal})
-        for r in chunk:
-            pid, have = job_id(posts, tid, r["id"], r["title"], slug)
-            jobs[r["id"]] = pid
-            task = ent.get(r["id"]) or r["title"]
-            if not r["done"]:
-                task += "\n\nVerifier: %s" % r["verifier"]
-            if not have:
-                res["jobs"].append({"track": tid, "part": r["id"], "title": r["title"], "task": task, "after": r["after"],
-                                    "post": pid})
-            cur = posts.get(pid) or {}
-            want = {"plan": plan_rel, "plan_row": r["id"], "author": r["author"], "verifier": r["verifier"]}
-            if r["done"]:
-                sha, at = landed(root, r["id"], plan_rel)
-                want.update(column="done", done_at=cur.get("done_at") or at or now())
-                if sha:
-                    want.update(status="complete: landed at %s" % sha[:9], landed=sha)
-                else:
-                    want["plan_status"] = r["status"]
-                    res["listed"].append("%s: done in the plan, no trunk commit marks it done: in Done, status kept" % r["id"])
-            fields = {k: v for k, v in want.items() if cur.get(k) != v and not (k == "done_at" and cur.get(k))}
-            if fields:
-                res["updates"].setdefault(tid, []).append({"op": "update", "collection": "posts", "doc_id": pid, "data": fields})
+    of_row, seen = {}, set()
+    for j in js:
+        bad = [x for x in j["rows"] if x not in by_row]
+        done = [x for x in j["rows"] if x in by_row and by_row[x]["done"]]
+        twice = [x for x in j["rows"] if x in seen]
+        seen.update(j["rows"])
+        if bad or done or twice or not j["rows"] or len(j["rows"]) > MAX_ITEMS or j["track"] not in trk:
+            res["listed"].append("job %s: left out (%s)" % (j["part"], "; ".join(filter(None, [
+                bad and "no such row: " + ", ".join(bad), done and "done rows: " + ", ".join(done),
+                twice and "rows in another job too: " + ", ".join(twice),
+                len(j["rows"]) > MAX_ITEMS and "%d items, at most %d" % (len(j["rows"]), MAX_ITEMS),
+                j["track"] not in trk and "no track %r in § 0.4" % j["track"], not j["rows"] and "no rows"]))))
+            continue
+        tid = j["track"].lower()
+        if not any(pid == "_train-" + tid for pid in posts) and not any(t["track"] == tid for t in res["tracks"]):
+            res["tracks"].append({"track": tid, "goal": trk[j["track"]]})
+        pid, have = job_id(posts, tid, j["part"], j["title"], slug)
+        for x in j["rows"]:
+            of_row[x] = pid
+        if not have:
+            res["jobs"].append({"track": tid, "part": j["part"], "title": j["title"], "task": task_text(j, by_row, ent),
+                                "after": [], "post": pid})
+        cur = posts.get(pid) or {}
+        want = {"plan": plan_rel, "plan_rows": j["rows"]}
+        fields = {k: v for k, v in want.items() if cur.get(k) != v}
+        if fields:
+            res["updates"].setdefault(tid, []).append({"op": "update", "collection": "posts", "doc_id": pid, "data": fields})
+    for r in rs:
+        if not r["done"] and r["id"] not in seen:
+            res["listed"].append("row %s: open and in no job of § 0.4: not on the board" % r["id"])
     for name, by in appendix_f(text):
         got = match(posts, name)
+        to = of_row.get(by) or ("%s %s" % (plan_rel, by) if by in by_row else "")
         if got is None:
             res["listed"].append("Appendix F %r: not one post's id: left alone" % name)
         elif not got:
             res["listed"].append("Appendix F `%s`: no such post on the board" % name)
         elif len(got) > 1:
             res["listed"].append("Appendix F `%s`: several posts (%s): left alone" % (name, ", ".join(got[:5])))
-        elif not jobs.get(by):
+        elif not to:
             res["listed"].append("Appendix F `%s`: closed by %r, which is no row of the plan: left alone" % (name, by))
         elif not posts[got[0]].get("removed"):
             res["hides"].append({"op": "update", "collection": "posts", "doc_id": got[0],
-                                 "data": {"removed": True, "superseded_by": jobs[by], "removed_at": now()}})
+                                 "data": {"removed": True, "superseded_by": to, "removed_at": now()}})
     return res
 
 
@@ -306,14 +301,23 @@ def apply(kit, res, replan):
 
 
 def table(text, posts):
-    """The status table with its Status column from the board (rule 7: the status lives on the job)."""
-    by = {p.get("plan_row"): p for pid, p in posts.items() if isinstance(p, dict) and p.get("plan_row") and not p.get("removed")}
+    """The status table, an open row's Status read from its job on the board (rule 7: the status lives on the job)."""
+    by = {}
+    for pid, p in posts.items():
+        if isinstance(p, dict) and not p.get("removed"):
+            for rid in p.get("plan_rows") or []:
+                by[rid] = (pid, p)
     lines = ["| PR | Title | Author | Verifier | Baton? | Status |", "|---|---|---|---|---|---|"]
     for r in rows(text):
-        p = by.get(r["id"])
-        st = r["status"] + " (not on the board)" if p is None else (
-            "done" + ((" (%s)" % str(p["landed"])[:9]) if p.get("landed") else "") if p.get("column") == "done"
-            else str(p.get("status") or "planned"))
+        st = r["status"]
+        if r["id"] in by:
+            pid, p = by[r["id"]]
+            piece = next((x for x in p.get("subtasks") or [] if isinstance(x, dict)
+                          and str(x.get("title") or "").startswith(r["id"] + ":")), {})
+            st = "done (%s)" % str(p.get("landed"))[:9] if p.get("column") == "done" and p.get("landed") else \
+                "%s, item of %s (%s)" % (piece.get("status") or "open", pid, p.get("status") or "planned")
+        elif not r["done"]:
+            st += " (not on the board)"
         lines.append("| %s | %s | %s | %s | %s | %s |" % (r["id"], r["title"], r["author"], r["verifier"], r["baton"], st))
     return "\n".join(lines)
 
