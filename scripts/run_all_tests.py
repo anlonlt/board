@@ -681,6 +681,77 @@ class MainCheck:
             self.tree = None
 
 
+FLAKY_REF = "refs/kit/flaky/"   # F1: one ref a flaky suite, its commit's message the claim (who, which kit, when)
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+class Flaky:
+    """F1 (the owner, 2026-12-10: "a flaky test is known once, not fixed by every session"): a suite that fails in a run
+    and passes when rerun alone (on main, then on this tree) is flaky. The runner records it, no model call, as a git ref
+    `refs/kit/flaky/<suite>` pushed to origin: the push is the claim, and the first wins (a second push of another
+    commit is not a fast-forward: refused, never forced). Its message names the session, which may fix it. A later run
+    still runs the suite; a failure of a known one says "flaky (known, taken by S)" and never fails the run."""
+
+    def __init__(self, root=REPO_ROOT, env=None, work=None, timeout=600):
+        self.root, self.env, self.work, self.timeout = root, env or {}, work or tempfile.gettempdir(), timeout
+        self._known = None
+
+    def _ref(self, name):
+        return FLAKY_REF + name.replace(os.sep, "/")
+
+    def _who(self, sha):
+        m = re.search(r"^session: (.+)$", _git(self.root, "log", "-1", "--format=%B", sha).stdout, re.M)
+        return m.group(1).strip() if m else "?"
+
+    def known(self, name):
+        """The session that holds the claim on this suite, or None when it is not known flaky."""
+        if self._known is None:                       # once a run: what origin knows, fetched into the local refs
+            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (FLAKY_REF, FLAKY_REF), timeout=20)
+            self._known = {}
+            for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
+                sha, _, ref = ln.partition(" ")
+                self._known[ref[len(FLAKY_REF):]] = self._who(sha)
+        return self._known.get(name.replace(os.sep, "/"))
+
+    def passes_alone(self, cmd):
+        """True when the suite passes run alone on this tree now (its own temp folder)."""
+        tmp = tempfile.mkdtemp(prefix="flaky-", dir=self.work)
+        e = dict(self.env, TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+        try:
+            return subprocess.run(cmd, cwd=self.root, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                  stdin=subprocess.DEVNULL, timeout=self.timeout, start_new_session=True).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def claim(self, name, session=None):
+        """(holder, new): the claim on this suite, made now by this session when no one holds it ((me, True)), else the
+        one that does ((S, False)). Pushed to origin when there is one; kept here otherwise."""
+        have = self.known(name)
+        if have is not None:
+            return have, False
+        me = session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or \
+            os.environ.get("KIT_SESSION_ID") or "unknown"
+        kit = _git(self.root, "rev-parse", "--short", "HEAD").stdout.strip() or "?"
+        msg = "flaky: %s\n\nsession: %s\nkit: %s\nat: %s\n" % (name, me, kit, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        sha = _git(self.root, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", EMPTY_TREE,
+                   "-m", msg).stdout.strip()
+        if not sha:
+            return me, True
+        ref = self._ref(name)
+        has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
+        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=30).returncode:
+            self._known = None                         # refused: someone was first; read whose it is
+            got = self.known(name)
+            if got is not None:
+                return got, False
+        _git(self.root, "update-ref", ref, sha, "")    # "" : only when the ref is not there yet
+        self._known = None
+        holder = self.known(name) or me
+        return holder, holder == me
+
+
 def note_green(root, sha, names, skip=False, red=False):
     """RM1: suites seen passing on `sha` (main) noted on it, as a full run notes its passes: what resume reads to close a
     red step. `skip`: the full run on that very commit already notes them. `red`: seen red there instead (twice,
@@ -905,7 +976,7 @@ def suite_limit(given=0):
 
 
 def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
-        on_red=None, needs=None, unchecked=None):
+        on_red=None, needs=None, unchecked=None, flaky=None):
     """The results: every suite run, at most `jobs` at once, each whatever failed before it (TS1: never stopped at a
     failure, never held behind a canary). `on_done(name, ok, seconds)` after each suite. CL52: each suite has its own temp
     folder (TMPDIR) under the run's folder `work`; what it leaves there fails it, named in its result line, and the
@@ -913,7 +984,9 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
     alone; red there too, it is "red on main" (its result's third field is "red-main"): `on_red(name)` and the run goes
     on. `max_s`: a suite past it is stopped, its result "slow" (the caller reruns it alone). T1: `needs(name, cmd)` (a
     Needs): a suite whose needs are not met here is not started, its result "not-checked" (ok None); one checked in
-    part passes with what was not checked named. `unchecked` ({name: (kind, text)}) is filled with both."""
+    part passes with what was not checked named. `unchecked` ({name: (kind, text)}) is filled with both. F1: `flaky` (a
+    Flaky): a failed suite known flaky, or one that passes rerun alone on main and then here, is "flaky": said with who
+    holds its claim, never a failure of the run."""
     unchecked = {} if unchecked is None else unchecked
     parts = {}
     own_work = work is None
@@ -947,8 +1020,16 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
             pass
         p.wait()
 
-    def finish(name, folders, base, dt, rc, left, text, red):
+    def finish(name, folders, base, dt, rc, left, text, red, holder=None):
         ok = rc == 0 and not left
+        if holder is not None and not ok:              # F1: flaky, not this change's: said, never a failure
+            results.append((name, False, dt, "flaky"))
+            out(suite_lines.head("FLAKY", name, " (%.1f s): %s" % (dt, suite_lines.flaky_words(*holder))))
+            memo.setdefault(name, {}).update(seconds=round(dt, 1), failed=True)
+            save_memo(memo)
+            if on_done:
+                on_done(name, False, dt)
+            return
         results.append((name, ok, dt, "red-main" if red else ""))
         n = re.search(r"^Ran (\d+) tests?", text, re.M)
         skip = re.findall(r"^SKIP.*$", text, re.M)
@@ -1008,7 +1089,16 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 start(name, cmd, folders)
             if pending and not live:                   # RM1: no other suite runs now: each failed one is rerun on main
                 for args in pending:
-                    finish(*args, red=main.red(args[0], cmds.get(args[0]) or []))
+                    cmd = cmds.get(args[0]) or []
+                    who = flaky.known(args[0]) if flaky is not None else None
+                    if who is not None:                # F1: known flaky: still run, its failure said, never blocking
+                        finish(*args, red=None, holder=(who, False))
+                        continue
+                    red = main.red(args[0], cmd) if main is not None else None
+                    if red is False and flaky is not None and flaky.passes_alone(cmd):
+                        finish(*args, red=None, holder=flaky.claim(args[0]))     # F1: failed once, passes alone twice
+                        continue
+                    finish(*args, red=red)
                 pending = []
                 continue
             done = [p for p in live if p.poll() is not None]
@@ -1036,7 +1126,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 with open(base + ".log", encoding="utf-8", errors="replace") as fh:
                     text = fh.read()
                 dt = time.monotonic() - t0
-                if p.returncode != 0 and main is not None:
+                if p.returncode != 0 and (main is not None or flaky is not None):
                     pending.append((name, folders, base, dt, p.returncode, left, text))
                     if live:
                         out("[WAIT] %s failed: rerun on main once the %d suite(s) running now end (alone)" % (name, len(live)))
@@ -1370,6 +1460,9 @@ def main(argv=None):
     # file the step changed (static_hit included), and land must keep working
     named = [w for w in a.words if sum(w in x[0] for x in all_suites) < len(all_suites)]
     full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
+    # N6: how many were picked by reading their code (no record of a pass here), said in both a list and a run
+    read = sum(1 for _, r in todo if str(r).startswith("never passed here; "))
+    read_line = ("%d of %d picked by reading their code (no record of a pass here)" % (read, len(todo))) if read else ""
     if a.list:
         for s, reason in todo:
             try:
@@ -1380,6 +1473,8 @@ def main(argv=None):
                                   (" (partly not checked here: %s)" % part_text(part)) if part else
                                   (" (FAIL: %s)" % err) if err else ""))
         print("%d to run, %d unchanged since they passed" % (len(todo), len(same)))
+        if read_line:
+            print(read_line)
         if full:
             print("that run would be refused: it starts every suite (a full run); name the suites it touches")
         return 0
@@ -1415,6 +1510,8 @@ def main(argv=None):
     # run goes on; land stops on it, P3.1a); not in a done's breaks copy (a fault planted there is the point)
     sha = None if a.main == "none" or os.environ.get("KIT_BREAKS_COPY") else main_ref(REPO_ROOT, a.main or None)
     check = MainCheck(sha, env, work, fetch=None if a.main else "origin/" + trunk_name(REPO_ROOT)) if sha else None
+    # F1: a flaky suite is known once (refs/kit/flaky/<suite>); not in a done's breaks copy (a planted fault is the point)
+    flaky = None if os.environ.get("KIT_BREAKS_COPY") or a.main == "none" else Flaky(REPO_ROOT, env, work, a.max_seconds or 600)
     reds = []
 
     def on_red(name):
@@ -1425,15 +1522,17 @@ def main(argv=None):
     if a.since:                                        # LQ1: land's run says what selected each suite, before it runs
         for s, reason in todo:
             say("[WHY] %s: %s" % (s[0], reason))
+    if read_line:
+        say(read_line)
     unchecked = {}
     try:
         results = run([s for s, _ in todo], memo, files, max(1, a.j), env, say,
-                      work=work, main=check, max_s=a.max_seconds or None, on_red=on_red, needs=needs, unchecked=unchecked)
+                      work=work, main=check, max_s=a.max_seconds or None, on_red=on_red, needs=needs, unchecked=unchecked, flaky=flaky)
         slow = [r[0] for r in results if r[3] == "slow"]
         if slow:                                       # CL85: past the limit with others running: alone now, one at a time
             again = run([s for s in [x for x, _ in todo] if s[0] in slow], memo, files, 1, env, say,
                         listen=False, work=work, main=check, max_s=a.max_seconds, on_red=on_red, needs=needs,
-                        unchecked=unchecked)
+                        unchecked=unchecked, flaky=flaky)
             results = [r for r in results if r[3] != "slow"] + [(n, ok, dt, "too long" if k == "slow" else k) for n, ok, dt, k in again]
             for n, ok, dt, k in again:
                 if k == "slow":
@@ -1461,22 +1560,26 @@ def main(argv=None):
     if strayed:
         print("[FAIL] left in %s past the suites' own temp folders: %s" % (temp_root, ", ".join(strayed[:8])))
         changed = changed + strayed
-    failed = [r[0] for r in results if not r[1] and r[3] not in ("red-main", "not-checked")]
+    failed = [r[0] for r in results if not r[1] and r[3] not in ("red-main", "not-checked", "flaky")]
+    flakes = [r[0] for r in results if r[3] == "flaky"]
     red = [r[0] for r in results if r[3] == "red-main"]
     passed = [r[0] for r in results if r[1]]
     in_part = [n for n in passed if (unchecked.get(n) or ("",))[0] == "part"]
     nc = sorted(n for n in unchecked if n not in failed and n not in red)
     lacking = sorted({w for n in nc for w in re.findall(r"needs ([^;]+)", unchecked[n][1]) for w in w.split(", ")})
     print("=" * 60)
-    print("SUMMARY: %d passed%s, %d failed%s%s, %d unchanged since they passed (%.0f s)" % (
+    print("SUMMARY: %d passed%s, %d failed%s%s%s, %d unchanged since they passed (%.0f s)" % (
         len(passed), (" (%d of them in part)" % len(in_part)) if in_part else "", len(failed) + bool(changed),
         (", %d red on main (not this change's; land stops until it is fixed)" % len(red)) if red else "",
+        (", %d flaky (failed, then passed alone: not this change's, never a block)" % len(flakes)) if flakes else "",
         (", %d not checked here (needs: %s)" % (len(nc), ", ".join(lacking))) if nc else "",
         len(same), time.monotonic() - t0))
     for n in failed:
         print(suite_lines.list_line("FAIL", n))
     for n in red:
         print(suite_lines.list_line("RED ON MAIN", n))
+    for n in flakes:
+        print(suite_lines.list_line("FLAKY", n, "refs/kit/flaky/" + n))
     for n in nc:                                       # T1: land reads these lines into its merge commit
         print(suite_lines.list_line("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()

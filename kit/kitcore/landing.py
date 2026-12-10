@@ -505,6 +505,8 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
         out.append(text)
     v = suite_lines.parse(text)
     red, failed, slow = v["red"], v["failed"], v["slow"]
+    if v["flaky"]:                                      # F1: known once (refs/kit/flaky/), said, never a block
+        notes.append("flaky, not a block (refs/kit/flaky/): %s" % ", ".join(v["flaky"]))
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
         said = "; ".join(v["red_lines"].get(x) or ("%s fails on %s too: red on main, not this change's" % (x, trunk())) for x in red)
         return "the trunk is red already, the runner said: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (

@@ -235,7 +235,9 @@ def _first_prompt(data):
                             return m.group(1).strip()
     except OSError:
         pass
-    return str(data.get("lastUserInput") or "")
+    # MB (2026-12-10): at the first prompt's UserPromptSubmit the transcript does not hold that prompt yet; the hook's
+    # own `prompt` does (MB's pieces were seeded a turn late, so its first turn had no task list)
+    return str(data.get("lastUserInput") or data.get("prompt") or "")
 
 
 def _part_post_from_branch(root):
