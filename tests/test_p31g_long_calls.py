@@ -177,8 +177,9 @@ class RealHook(unittest.TestCase):
         self.assertNotIn("updatedInput", out)
 
     def test_stress_I7_the_real_hook_on_cli_refuses_the_suite_and_passes_a_grep(self):
-        rc, err = hook({"command": "python3 scripts/run_all_tests.py --all"}, "orchestrator", "cli")
-        self.assertEqual(rc, 2, err)
+        rc, out = hook_out({"command": "python3 scripts/run_all_tests.py --all"}, "orchestrator", "cli")
+        self.assertEqual(rc, 0, out)            # D8: backgrounded, not refused (the runner itself refuses --all, D7)
+        self.assertIs(json.loads(out)["hookSpecificOutput"]["updatedInput"]["run_in_background"], True)
         rc, err = hook({"command": 'grep -c "run_all_tests.py" AGENTS.md'}, "orchestrator", "cli")
         self.assertEqual(rc, 0, err)
 

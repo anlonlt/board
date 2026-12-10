@@ -136,6 +136,15 @@ EXPECTED_PLATFORM_RULES = {
         "arena": "self",
         "generic": "self",
     },
+    # D13: how a session starts a cloud session (the CLI's `claude --cloud` under a pseudo-terminal)
+    "cloud_start": {
+        "web": "session_api",
+        "cli": "cli_pty",
+        "agy": "none",
+        "cloud": "none",
+        "arena": "none",
+        "generic": "none",
+    },
     "reply_format": {
         "web": "claude_remote",
         "cli": "claude_cli",
