@@ -2727,6 +2727,20 @@ distillation that never ran by itself.
     applies; `metadata: {view: "owner"}` so `task_sync` makes no step of it (as V1a's stage tasks). Filled from W1's
     `kit.py status`, a few short tool calls. **Measured first** (as A1 measured the store): that the list stays in view
     on the phone in the Claude app, how many items show before it folds, and whether a task's description is shown.
+    **Measured (2026-12-10, the owner's phone, Claude Android app 1.261205.13; PR #12's session, a test list of 14
+    numbered tasks: 2 completed, 1 in progress with an `activeForm`, 2 "Your call" pointers, 9 pending):**
+    - **Not in view.** The list sits three taps deep, inside the chat's tool summary: "used N tools", then "updated
+      todos", then "all tasks". It opens as a slide-up drawer that closes again when he closes it. The front-page
+      premise ("in view beside its chat ... in the Claude app") does not hold on the phone.
+    - **12 items** show with the drawer fully open, about half of the list half-open: the same 12 as `agy`'s window.
+    - **The description shows after a tap** on the task: a "Your call" pointer's whole question is one tap away.
+    - **An in-progress task shows its `subject`, not its `activeForm`:** the title must say it all.
+    - **The question tool's dialog worked on the phone:** 4 questions answered in one dialog, each typed as free text
+      (its "Other" field), not by the buttons.
+    - Consequence for W3: on the phone the task list is a drawer he opens, not a front page. What stays in view is the
+      chat itself and the page beside it (the Artifact). So the "Your call" items go to the question tool and to the
+      board's posts first; the task list keeps them as a record. Still to measure: the web in a desktop browser, and
+      the Claude Code CLI.
   - **On `agy`, a sliding window, not a cap** (owner, 2026-12-10): `update_steps` holds at most 12 items, so it shows
     the tasks in progress and the next ones up to 12; each completed task frees a place for the next. The whole list
     is a markdown file in its artifacts panel, rewritten as tasks are checked off, if that panel shows a file a script
