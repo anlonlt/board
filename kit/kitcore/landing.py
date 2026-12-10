@@ -491,7 +491,7 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
     if v["stray"] and not failed and not slow:
         return "the suites left files outside their own folders (the runner's [FAIL]): %s" % "; ".join(v["stray"]), notes
     if r.returncode and not failed and not slow:
-        if not v["summary"]:
+        if not v["summary"] and (v["passed"] or v["not_checked"] or text.startswith("log: ")):     # the runner's, cut
             return "the test runner stopped before its SUMMARY (exit %d; %d suite(s) passed before): %s" % (
                 r.returncode, len(v["passed"]), text.strip()[-300:]), notes
         return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, text.strip()[-300:]), notes
