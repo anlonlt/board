@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T16:05:00Z",
+ "from": "orchestrator",
+ "post_id": "k1-checks-that-check",
+ "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1",
+ "text": "FL1 (the owner, 2026-12-10: \"So why are both lq1 and k2 logging failures in different parts of memory ? Wasn't there a dedicated part that had worked on automatic failure logging ?\"). The dedicated part: BL1, built as P4.1c (usage.py `breaches()`, R21): breaches matched to their rules at each Stop, written in the session's usage row on kit-usage, never printed. Missing: a command to log one's own breach, and any reader that shows the log. So, asked by the owner, LQ1 wrote its own into the redo log and K2 wrote O95 into the ledger (enforced_by open, which fails the ledger suites). FL1: `kit.py breach <rule> <what>` appends to the same rows P4.1c writes; the ledger takes no breach; OW1's watches and resume's failure line read this log. Checked for overlap: OW1 (K1) reads outcomes, M1 (S1j) is measured by the breach log, P4.1c is done; none gives a session a way in or shows the log."
+}
