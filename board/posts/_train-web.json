@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-10T09:53:12Z",
+ "from": "orchestrator",
+ "goal": "The board works on the web: the Artifact store, the clerk and hand-overs",
+ "kind": "train",
+ "status": "open",
+ "title": "Train web",
+ "train": "web"
+}

@@ -1,0 +1,10 @@
+{
+ "column": "info",
+ "created_at": "2026-12-10T09:53:11Z",
+ "from": "orchestrator",
+ "goal": "The kit's checks test what they claim, and its saves never lose work",
+ "kind": "train",
+ "status": "open",
+ "title": "Train checks",
+ "train": "checks"
+}
