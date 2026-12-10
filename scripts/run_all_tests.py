@@ -1153,6 +1153,45 @@ def clean(argv):
     return 1 if left else 0
 
 
+LOGS = os.path.join(REPO_ROOT, ".kit", "run", "test-runs")
+KEEP_LOGS = 20
+
+
+def logged(argv):
+    """BG2/LQ1 (the owner, 2026-12-10: "Anything that can be prebaked into a command ... should be done"): every run
+    writes its whole output to a log as it runs, its path the first line printed, so a pipe after the command (`| tail`,
+    `| grep`) never hides a run until it ends. The run itself is this script again, its lines copied to both."""
+    os.makedirs(LOGS, exist_ok=True)
+    path = os.path.join(LOGS, "%s-%d.log" % (time.strftime("%Y%m%d-%H%M%S"), os.getpid()))
+    for old in sorted(os.listdir(LOGS))[:-KEEP_LOGS]:
+        try:
+            os.remove(os.path.join(LOGS, old))
+        except OSError:
+            pass
+    print("log: %s (the whole run, written as it runs)" % path, flush=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))       # stopped: the run below is stopped too
+    p = subprocess.Popen([sys.executable, os.path.abspath(__file__)] + list(argv), stdout=subprocess.PIPE,
+                         stderr=subprocess.STDOUT, text=True, bufsize=1, env=dict(os.environ, KIT_TESTS_LOG=path, PYTHONUNBUFFERED="1"))
+    try:
+        echo = True
+        with open(path, "w", encoding="utf-8") as fh:
+            for line in p.stdout:
+                fh.write(line)
+                fh.flush()
+                if echo:
+                    try:
+                        sys.stdout.write(line)
+                        sys.stdout.flush()
+                    except (BrokenPipeError, ValueError):    # `| head` closed early: the run and its log go on
+                        echo = False
+                        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        return p.wait()
+    finally:
+        if p.poll() is None:
+            p.terminate()
+            p.wait()
+
+
 def through_device(argv):
     """Every run goes through the device's gate (`device.py run --kind tests`): it waits until a test run fits in the
     memory free now and learns what a run takes, so no session puts the computer past what it holds. None when this
@@ -1266,6 +1305,8 @@ def main(argv=None):
         print("REFUSED: no test runs on %s (a shallow clone is forbidden: TS1). Make it whole, then run again:\n"
               "    git fetch --unshallow origin" % shallow, flush=True)
         return 2
+    if not a.list and not os.environ.get("KIT_TESTS_LOG"):
+        return logged(argv)
     rc = through_device(argv)
     if rc is not None:
         return rc

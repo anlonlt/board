@@ -57,7 +57,7 @@ class Lands(Repo):
     def land(self, br, **env):
         return subprocess.Popen([sys.executable, "-I", os.path.join(self.d, ".kit", "landing.py"), "land", "--branch", br],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=self.d,
-                                env=dict(self.env, **env))
+                                env=dict(self.env, **env), start_new_session=True)
 
     def bases(self):
         return Path(self.log).read_text().split() if os.path.exists(self.log) else []
@@ -96,10 +96,15 @@ class TwoLandsAtOnce(Lands):
         # a holder killed mid-gate frees the lock with its process: the next land does not wait for it forever
         self.gate("sleep 30")
         self.branch("c4", "c4.txt", "4\n")
+        before = set(os.listdir(tempfile.gettempdir()))
         dead = self.land("c4")
         time.sleep(1.5)
-        dead.kill()
+        os.killpg(dead.pid, 9)                                      # the land and its gate, as a crash leaves them
         dead.communicate()
+        for n in set(os.listdir(tempfile.gettempdir())) - before:  # its throwaway tree, which a crash cannot remove
+            if n.startswith("kit-land-"):
+                __import__("shutil").rmtree(os.path.join(tempfile.gettempdir(), n), True)
+        self.g("worktree", "prune")
         self.gate("true")
         self.branch("c5", "c5.txt", "5\n")
         p = self.land("c5")
@@ -266,6 +271,22 @@ class RunsSideBySide(unittest.TestCase):
         os.mkdir(os.path.join(d, "kit-land-abc"))
         open(os.path.join(d, "kit-tests-left"), "w").close()           # a file a suite left: still its fault
         self.assertEqual(rat.stray_after(d, set(), settle=0.1), ["kit-tests-left"])
+
+
+class LiveLog(unittest.TestCase):
+    def test_I3_every_run_names_its_live_log_first_and_a_pipe_hides_nothing(self):
+        r = subprocess.run("%s %s --keep-going --fresh n6_since_static | tail -3" % (sys.executable, ROOT / "scripts" / "run_all_tests.py"),
+                           shell=True, capture_output=True, text=True, timeout=600, cwd=str(ROOT),
+                           env={k: v for k, v in os.environ.items() if k != "KIT_TESTS_LOG"})
+        log = None
+        for f in sorted((ROOT / ".kit" / "run" / "test-runs").glob("*.log"), key=lambda p: p.stat().st_mtime)[::-1]:
+            if "n6_since_static" in f.read_text():
+                log = f
+                break
+        self.assertIsNotNone(log, r.stdout)
+        text = log.read_text()
+        self.assertTrue(text.strip().splitlines()[-1].startswith(("SUMMARY", "1 folder", "0 folder")) or "SUMMARY:" in text, text[-500:])
+        self.assertIn("[PASS] tests/test_n6_since_static.py", text)       # the lines `tail -3` cut are in the log
 
 
 class DocsLine(unittest.TestCase):
