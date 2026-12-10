@@ -177,7 +177,9 @@ first-time reader never takes them for the Board.
    branch, the commit to verify and the words to run): it verifies what `web` can, and the PR lists what only `agy` can
    test, marked "on agy when available"; the change lands on the web verdict, and the `agy` list stays open in the
    status table.
-   **The verifier's verdict is a comment on the PR** (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
+   **The verifier's verdict is a comment on the PR, or on a post, and its link lands with the change**
+   (`kit.py land --branch <b> --verified-by <link>`, L1; `land` refuses a runtime-dependent branch without it)
+   (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
    on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
    verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
    sandbox, unseen, until the owner asked.
@@ -186,8 +188,11 @@ first-time reader never takes them for the Board.
    the files changed, the one `land` runs), green; the PR names that run.
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
-   deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
-   file are the record.
+   deletes `kit_wip`. Do not open board steps for cleanup work (no `TaskCreate` with train metadata). **It reaches the
+   trunk only through `kit.py land --branch <branch>`** (L1, the owner, 2026-12-10: "isn't this just offloading stuff
+   from board to GitHub?"). The record is this file plus the merge commit `land` writes, which carries the gate's
+   SUMMARY and, for a runtime-dependent change, the verdict's link. A pull request is optional: a mirror for GitHub's
+   diff view, never merged by hand. The guard refuses an agent's push or PR merge to the trunk.
 8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
 9. **No rule is lost by a deletion.** Before deleting or rewriting a test, a hook or a code anchor, run
    `python3 -I .kit/kit.py ledger check`. Every active entry in `.board/memory/ledger.md` whose `enforced_by` names it
@@ -302,7 +307,8 @@ Kind: move | change
 | O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
 | M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
 | T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
-| H1 | `resume` shows the open pull requests and the plan's open rows: no hand-over document is ever needed | Claude Code | a `web` session | yes | todo |
+| H1 | `resume` shows the branches not yet landed (git) and the plan's open rows: no hand-over document is ever needed, no GitHub read | Claude Code | a `web` session | yes | todo |
+| L1 | The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror | Claude Code (`web`) | Claude Code on `cli` (rule 6: hooks) | yes | built (PR #12's branch), to verify on `cli` |
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
 | W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
@@ -2795,10 +2801,30 @@ distillation that never ran by itself.
   (`run_all_tests.py`'s own selection, N6's static fallback in a fresh clone), and the run line to use; never a block
   (R21: logged, a breach when the session lands without having run them). M1's trigger table holds it.
 - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
-  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
-  PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
-  rows not `done`, one line each, in its "Work not on the trunk yet" section; `--brief` counts them. Tests: a fixture
-  with two open PRs and three open rows prints five lines; no network: one line naming the command to run.
+  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads, in git
+  only (L1: no second record to check, `kit.py find` stays whole), the branches on origin not yet on the trunk (each
+  with its last commit's title and date) and the status table's rows not `done`, one line each, in its "Work not on
+  the trunk yet" section; `--brief` counts them. Tests: a fixture with two unlanded branches and three open rows prints
+  five lines; a landed branch is not listed.
+- **L1 The trunk moves only through `kit.py land`** (the owner, 2026-12-10: "isn't this just offloading stuff from board
+  to GitHub? ... we've now added a new place agents need to check"; "shouldn't it be done instead of planned").
+  - **What PRs gave, measured on #9-#15:** a gate on a branch, not on the merged tree. #14 passed its own gate and
+    failed once merged with the current main (PR #7's lessons in the ledger, a count). The merged-tree gate that
+    found it is `land`'s own (`suites_gate`). What they cost: findings in PR comments that `find` and `resume` never
+    read, and finished work waiting a day for a hand merge.
+  - **Built (PR #12's branch):**
+    - `kit.py land --branch <b> [--verified-by <link>] [--title T]` (`kitcore/landing.py` `land_branch`). It merges
+      on the trunk as it is now, runs `suites_gate` (the runner's own selection on the merged tree; a red on the trunk
+      stops it, as for a step), and pushes once, never forced.
+    - A branch touching `RUNTIME_PATHS` (hooks, `hook.py`, `handover.py`, `platform.py`, `probe.py`, `install.py`, the
+      board page, the Artifact page, `up`, `.claude/settings.json`) is refused without `--verified-by` (rule 6).
+    - The merge commit carries the gate's SUMMARY and the verdict.
+    - The guard (`guard_rules.trunk_push`, `pr_merge`) refuses an agent's push to the trunk (a refspec to it,
+      `--all`/`--mirror`, a bare push from it) and a PR merged by hand (`gh pr merge`, `gh api .../pulls/N/merge` or
+      `/ccr/auto_merge`, `gh_pr.py merge`). `land` pushes from its own process, so it passes.
+    - Tests: `tests/test_l1_land_only.py` (8).
+  - **Still to do:** a post for work with no post, so the board shows it as Done (today the merge commit is the
+    record); `gh_pr.py merge` retired or kept only for the owner's own use.
 - **H2 A hand-over reads what its successor will read** (owner, 2026-12-10: "should any handoff automatically run
   resume to check what the session that succeeds it gets the right information?"). `handover.py`, before it stops the
   session, runs `resume --brief` and `resume` for the role and checks: both exit 0; the brief is under BRIEF_BYTES and

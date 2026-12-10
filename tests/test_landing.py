@@ -816,10 +816,13 @@ class Told(unittest.TestCase):
     def test_the_guard_no_longer_guards_a_dead_hook(self):
         # SW1: the kit's pre-push refuses nothing since 854a059d, so going round it is not refused either
         kg = load("kg_l", "kit/hooks/guard.py")
-        for c in ("git push --no-verify origin main", "git -c core.hooksPath=/dev/null push origin main", "git config core.hooksPath /dev/null",
-                  "git push origin main", "git config core.hooksPath", "git config user.name x"):
+        for c in ("git push --no-verify origin feature", "git -c core.hooksPath=/dev/null push origin feature",
+                  "git config core.hooksPath /dev/null", "git push origin feature", "git config core.hooksPath",
+                  "git config user.name x"):
             self.assertIsNone(kg.verdict(c.split()), c)
         self.assertIsNotNone(kg.verdict("git push --force origin main".split()))
+        # L1 (the owner, 2026-12-10): the trunk moves only through `kit.py land`, which pushes from its own process
+        self.assertIn("kit.py land", kg.verdict("git push origin main".split()) or "")
 
     def test_wired_everywhere(self):
         hook = load("hook_l", "kit/hook.py")

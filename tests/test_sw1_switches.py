@@ -125,7 +125,7 @@ class I2RealHold(unittest.TestCase):
             self.assertEqual(kit._board_facts.ready_label(dict(STEP)), "complete (reviews are off)")
         # the guard no longer refuses a way round a hook that refuses nothing, and says nothing about it
         kg = load("sw1_kg", "kit/hooks/guard.py")
-        for c in ("git push --no-verify origin main", "git config core.hooksPath /dev/null"):
+        for c in ("git push --no-verify origin feature", "git config core.hooksPath /dev/null"):   # L1: main is land's
             self.assertIsNone(kg.verdict(c.split()), c)
         la = landing_mod()
         self.assertEqual(la.pre_push(["refs/heads/main abc refs/heads/main def"]), (0, ""))

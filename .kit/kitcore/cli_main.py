@@ -561,6 +561,10 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        if getattr(a, "branch", ""):
+            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title)
+            print(txt)
+            return rc
         if a.all:
             if not a.said.strip():
                 print("land --all: NOT LANDED: --said \"<his words>\" (the owner's \"merge everything\") is required: the "

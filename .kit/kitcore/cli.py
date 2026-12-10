@@ -85,6 +85,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                    "one without its real run named on the board first (needs --said)")
     s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
     s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
+    s.add_argument("--branch", default="", help="L1: work with no post: merged on the trunk as it is now, the suites it "
+                   "reaches run on the merged tree, one push (the trunk moves only through land)")
+    s.add_argument("--verified-by", default="", help="L1, rule 6: the verdict's link when the branch changes what behaves "
+                   "differently by runtime")
+    s.add_argument("--title", default="", help="L1: the merge commit's title after `Land <branch>: `")
     s = sp.add_parser("reviewed", aliases=["inspected"], help="a review's verdict, with the commit it read (CL71)"); s.add_argument("post")
     s.add_argument("verdict", choices=("continue", "redirect", "stop")); s.add_argument("--review-id", required=True)
     s.add_argument("--commit", default=None, help="the commit the review read (default: its branch's tip on origin)")

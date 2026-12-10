@@ -125,7 +125,79 @@ def strip_prefix(words: list[str]) -> list[str]:
     return words
 
 
-def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None) -> str | None:
+# L1 (the owner, 2026-12-10): the trunk moves only through `kit.py land`, which merges on the trunk as it is now and runs
+# the runner's own selection on the merged tree first. Phases 0-4 bypassed it (direct commits and pushes to main, test
+# lists picked by hand: P4.1b broke P3.8 and P3.2c), and pull requests merged by hand became a second record beside the
+# board. `land` pushes from its own process, never through this tool, so only an agent's own push or merge is refused.
+LAND_ONLY = ("%s: the trunk (%s) moves only through `kit.py land <post>` (or `kit.py land --branch <branch>` for work "
+             "with no post): it merges on the trunk as it is now and runs the suites the change reaches first (L1)")
+PR_MERGE_API = re.compile(r"(?:^|/)pulls/\d+/(?:merge|ccr/auto_merge)$")
+
+
+def _head_branch(start):
+    """The branch checked out at `start` (or above it), read from .git/HEAD without running git (B1)."""
+    d = os.path.abspath(start or os.getcwd())
+    while True:
+        dot = os.path.join(d, ".git")
+        if os.path.isfile(dot):                        # a worktree: `gitdir: <path>`
+            try:
+                with open(dot, encoding="utf-8") as fh:
+                    line = fh.read().strip()
+                dot = line.split(":", 1)[1].strip() if line.startswith("gitdir:") else ""
+                dot = dot if os.path.isabs(dot) else os.path.join(d, dot)
+            except OSError:
+                return ""
+        if dot and os.path.isdir(dot):
+            try:
+                with open(os.path.join(dot, "HEAD"), encoding="utf-8") as fh:
+                    head = fh.read().strip()
+            except OSError:
+                return ""
+            return head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else ""
+        up = os.path.dirname(d)
+        if up == d:
+            return ""
+        d = up
+
+
+def trunk_push(rest, trunk, cwd):
+    """L1: why `git push <rest>` moves the trunk, or None."""
+    if any(a in ("--all", "--mirror") for a in rest):
+        return LAND_ONLY % ("a push of every branch", trunk)
+    pos, skip = [], False
+    for a in rest:
+        if skip:
+            skip = False
+            continue
+        if a in ("-o", "--push-option", "--repo", "--receive-pack", "--exec"):
+            skip = True
+            continue
+        if not a.startswith("-"):
+            pos.append(a)
+    refs = pos[1:]
+    for r in refs:
+        dst = r.split(":", 1)[1] if ":" in r else r
+        if dst in (trunk, "refs/heads/" + trunk):
+            return LAND_ONLY % ("a push to the trunk", trunk)
+    if not refs and _head_branch(cwd) == trunk:
+        return LAND_ONLY % ("a push from the trunk", trunk)
+    return None
+
+
+def pr_merge(cmd, args):
+    """L1: why this command merges a pull request (the trunk by hand), or None."""
+    if cmd == "gh" and args[:2] == ["pr", "merge"]:
+        return LAND_ONLY % ("a pull request merged by hand", "the PR's base")
+    if cmd == "gh" and args[:1] == ["api"] and any(PR_MERGE_API.search(a.split("?", 1)[0]) for a in args[1:]):
+        return LAND_ONLY % ("a pull request merged by hand", "the PR's base")
+    if cmd.startswith("python") and any(a.endswith("gh_pr.py") for a in args):
+        i = next(i for i, a in enumerate(args) if a.endswith("gh_pr.py"))
+        if args[i + 1:i + 2] == ["merge"]:
+            return LAND_ONLY % ("a pull request merged by hand", "the PR's base")
+    return None
+
+
+def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main") -> str | None:
     words = strip_prefix(words)
     if not words:
         return None
@@ -135,7 +207,7 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
     if cmd in ("bash", "sh", "zsh") and "-c" in args:
         i = args.index("-c")
         if i + 1 < len(args):
-            return check(args[i + 1], never_add, allow_add, cwd=cwd)
+            return check(args[i + 1], never_add, allow_add, cwd=cwd, trunk=trunk)
         return None
     if cmd in ("bash", "sh", "zsh") and args and not args[0].startswith("-"):
         return verdict(args, never_add, allow_add, cwd=cwd)
@@ -198,6 +270,9 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
                     return f"find {a}: {v}"
         return None
 
+    pr = pr_merge(cmd, args)
+    if pr:
+        return pr
     if cmd == "git":
         i = 0
         git_cwd = cwd
@@ -231,6 +306,9 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
             if any(a == "--delete" or (a.startswith("-") and not a.startswith("--") and "d" in a[1:])
                    or (a.startswith(":") and len(a) > 1) for a in rest):
                 return "deleting a remote branch (the owner's call)"
+            to_trunk = trunk_push(rest, trunk, git_cwd)
+            if to_trunk:
+                return to_trunk
         if sub == "add" and never_add:
             flags, targets, after_dd = [], [], False
             for a in rest:
@@ -259,9 +337,9 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
     return None
 
 
-def check(command: str, never_add=(), allow_add=(), cwd: str | None = None) -> str | None:
+def check(command: str, never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main") -> str | None:
     for seg in segments(command):
-        v = verdict(seg, never_add, allow_add, cwd=cwd)
+        v = verdict(seg, never_add, allow_add, cwd=cwd, trunk=trunk)
         if v:
             return v
     return None
@@ -669,7 +747,8 @@ def bash_main(data, claude) -> int:
         print(json.dumps({"decision": "allow"}))
         return 0
     command = args.get("CommandLine") or args.get("command") or (data.get("tool_input") or {}).get("command") or ""
-    reason = check(command, never_add, allow_add, cwd=project_dir(data))
+    trunk = str(config(data).get("kit", {}).get("main_branch") or "main")
+    reason = check(command, never_add, allow_add, cwd=project_dir(data), trunk=trunk)
     loop = batch_refusal(command) if not reason else None
     if loop:
         if claude:
