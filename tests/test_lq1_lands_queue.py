@@ -457,6 +457,21 @@ class RulesFromChat(unittest.TestCase):
             self.assertEqual(observe_rules.rule_hint(p), "", p)
 
 
+class KitInFailureLogs(Repo):
+    """The owner, 2026-12-10: "track kit version in use and in the failure logs to know what causes what"."""
+
+    def test_I7_a_redo_row_names_the_kit_it_ran_under(self):
+        from kitcore import common, redo
+        Path(self.d, ".kit", "manifest.json").write_text(json.dumps({"_kit_commit": "abc123def456 2026-12-10T00:00:00Z"}))
+        self.assertEqual(common.kit_commit(self.d), "abc123def456")
+        row = redo._redo_write({"step": "s1"}, root=self.d)
+        self.assertEqual(row["kit"], "abc123def456")
+
+    def test_stress_I7_no_manifest_and_no_kit_history_is_empty_not_an_error(self):
+        from kitcore import common
+        self.assertEqual(common.kit_commit(self.d), "")
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli

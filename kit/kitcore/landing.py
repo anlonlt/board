@@ -810,7 +810,8 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             gates.append(summary)
             nc = unchecked_lines("".join(ran))
             body = [("Gate (the suites named, D10: %s, on the merged tree): %s" % (suites, gates[0])) if suites else
-                    "Gate (the runner's own selection on the merged tree): %s" % gates[0]]
+                    "Gate (the runner's own selection on the merged tree): %s" % gates[0],
+                    "Kit: %s (the kit that ran this land)" % (common.kit_commit(ROOT) or "?")]
             if second:
                 body.append("Second pass (the trunk moved during the gate; the suites its new commits reach): %s" % summary)
             if nc:                                  # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
