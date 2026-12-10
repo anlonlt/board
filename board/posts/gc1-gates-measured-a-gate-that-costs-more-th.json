@@ -1,6 +1,8 @@
 {
  "artifacts": [
   ".board/carte-notes.md",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/gc1-gates-measured-a-gate-that-costs-more-th.jsonl",
   "install.py",
   "kit/hooks/guard_rules.py",
   "kit/hooks/task_sync.py",
@@ -27,6 +29,7 @@
   "tests/test_gc1_gates_claims.py",
   "tests/test_l1_land_only.py",
   "tests/test_lq1_lands_queue.py",
+  "tests/test_p31d_check_can_fail.py",
   "tests/test_p33c_carte_notes.py"
  ],
  "audit": {
@@ -216,6 +219,13 @@
     "text": "a command the guard refuses goes through when it ends `# owner said: <his words>` and he typed those words in this session (D17; first case: deleting the branches already in main), recorded in .kit/run/owner-asked.jsonl; words relayed by another session, printed by a tool or written by an agent never pass"
    },
    {
+    "id": "I12",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a wait loop `until ! pgrep -f X` ends once X ends, and `pkill -f X` never kills its own shell: the guard rewrites the pattern to [X]... before the command runs (D6/D8, asked by the orchestrator)"
+   },
+   {
     "id": "I10",
     "manual": null,
     "not_covered": "a claim cannot tell a slow live land from a dead one before its projected end",
@@ -293,6 +303,13 @@
    },
    {
     "cases": [
+     "I12"
+    ],
+    "test": "test_I12_a_wait_loop_on_a_finished_process_ends",
+    "title": "The guard makes pgrep/pkill -f unable to match their own shell"
+   },
+   {
+    "cases": [
      "I8",
      "I9"
     ],
@@ -309,10 +326,11 @@
    "AGENTS.md: D11 no test rests on fixed text",
    "ledger D17: the kit never blocks what the owner explicitly asks (built here as the guard's `# owner said:` pass)"
   ],
-  "updated_at": "2026-12-10T21:24:16Z"
+  "updated_at": "2026-12-10T23:27:21Z"
  },
  "launched_at": "2026-12-10T17:39:05Z",
  "not_checked": [
+  "the pgrep/pkill rewrite spares the shell that runs it, not another process whose command line holds the same words (found writing its test: a pkill matched the outer shell's grep)",
   "C1's situations per role and its measure by carte_ab.py (a paid model run; the script is only on cleanup/P5.1c-carte-blind): a planned piece",
   "done's own \"trunk moved since you started\" check (3 refusals over 2 steps in the records) duplicates land's merge and merged check, but a done refusal's catch cannot be told from the records: measured, not deleted",
   "the land claims on agy and a web session: the claim is plain git (no model), not run there",
@@ -404,7 +422,7 @@
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T23:16:12Z",
+ "updated_at": "2026-12-10T23:27:21Z",
  "verdict": "Gates are measured from real land records (the clean-exit refusal caught nothing and is deleted), lands claim first and re-merge without a cap, fixes are claimed atomically, and find answers from an index.",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
