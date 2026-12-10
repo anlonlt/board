@@ -306,6 +306,34 @@ class GuardReadsVariables(unittest.TestCase):
         self.assertIn("kit/x.py", stage_gate.bash_targets("f=kit/x.py; echo 'a; b' > $f"))
 
 
+class DoneLands(Repo):
+    """D9: a done that says OK pushes the step's branch and lands it in the same call."""
+
+    def call(self, landed=(0, "landed")):
+        from kitcore import _done, landing
+        calls = []
+        with mock.patch.dict(os.environ, {"KIT_DONE_LAND": "1"}), \
+                mock.patch.object(landing, "land", lambda pid: calls.append(pid) or landed):
+            said = _done.land_after_done("s1", self.d)
+        return said, calls
+
+    def test_I1_an_ok_done_pushes_and_lands(self):
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("new.txt", "work\n")
+        said, calls = self.call()
+        self.assertEqual(calls, ["s1"])
+        self.assertEqual(self.remote("s1"), self.g("rev-parse", "HEAD").stdout.strip())   # pushed before the land
+
+    def test_stress_I1_uncommitted_work_or_the_trunk_lands_nothing(self):
+        said, calls = self.call()                                     # on main: nothing to land
+        self.assertEqual((said, calls), ("", []))
+        self.g("checkout", "-q", "-b", "s1")
+        self.put("calc.py", "changed\n", commit=False)
+        said, calls = self.call()
+        self.assertEqual(calls, [])
+        self.assertEqual(self.remote("s1"), "")                       # nothing pushed either
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli

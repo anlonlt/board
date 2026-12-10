@@ -182,6 +182,26 @@ def check_can_fail(p, pid, root, timeout=None, suites_text=""):
     return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
                                 green=green)
 
+def land_after_done(pid, root):
+    """D8/D9 (the owner, 2026-12-10: "Aren't you supposed to land it immediately"): a done that says OK pushes the step's
+    branch and lands it in the same call, so nothing waits between green and landed. Not when the tree has work not
+    committed (said), on the trunk itself, or with KIT_DONE_NO_LAND set. The land's own refusals (a
+    milestone review, no permission to push the trunk) are said as they are: never a reason to undo the OK."""
+    if os.environ.get("KIT_DONE_NO_LAND") or (os.environ.get("KIT_TEST") and not os.environ.get("KIT_DONE_LAND")):
+        return ""                                    # a test's done lands nothing unless the test asks (KIT_DONE_LAND)
+    g = lambda *a, **k: common.git(*a, cwd=root, **k)
+    br = g("symbolic-ref", "--short", "-q", "HEAD").stdout.strip()
+    trunk = str(((_posts()._kit_config().get("kit") or {}).get("main_branch")) or "main")
+    if not br or br == trunk:
+        return ""
+    if g("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        return "land: not now: this tree has changes not committed: commit them, then `python3 -I .kit/kit.py land %s`" % pid
+    if g("push", "-q", "origin", "HEAD:refs/heads/%s" % br, timeout=180).returncode:
+        return "land: not now: the push of %s was refused: push it, then `python3 -I .kit/kit.py land %s`" % (br, pid)
+    rc, txt = L.land(pid)
+    return txt
+
+
 def done(pid, db_path=None, root=None):
     K = L.K
     kroot = K("ROOT")
@@ -265,6 +285,9 @@ def done(pid, db_path=None, root=None):
                     for x in rd.get("raised") or [])))
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done" % pid])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
+    landed = land_after_done(pid, root or L.ROOT) if not err else None
+    if landed:
+        lines.append(landed)
     if not err:
         rfmt = _board_git()._rule("reply_format")
         if rfmt == "none":
