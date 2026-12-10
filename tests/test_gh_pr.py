@@ -58,6 +58,15 @@ class GhPr(unittest.TestCase):
         self.assertEqual(calls[1][2]["sha"], "abc123")
         self.assertEqual(out["pinned_head"], "abc123")
 
+    def test_a_short_sha_is_resolved_before_the_merge(self):
+        full = "d" * 40
+        with mock.patch.object(gh_pr.common, "git", return_value=mock.Mock(returncode=0, stdout=full + "\n")):
+            rc, out, calls = run(["merge", "9", "--sha", "ddddddd"], [(200, {"merged": True, "sha": "m1"})])
+        self.assertEqual(calls[0][2]["sha"], full)
+        with mock.patch.object(gh_pr.common, "git", return_value=mock.Mock(returncode=1, stdout="")):
+            rc, out, calls = run(["merge", "9", "--sha", "nothere"], [])
+        self.assertEqual((rc, calls), (1, []))
+
     def test_a_refusal_is_said_with_githubs_message(self):
         rc, out, _ = run(["open", "--head", "feat", "--title", "t"],
                          [(403, {"message": "Resource not accessible by personal access token"})])

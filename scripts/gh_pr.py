@@ -115,6 +115,11 @@ def run(a, tok, repo):
         return (0, {"number": a.number, "comment": d.get("html_url")}) if st == 201 else (1, d)
     if a.cmd == "merge":
         sha = a.sha
+        if sha and not re.fullmatch(r"[0-9a-f]{40}", sha):      # GitHub wants all 40 characters: resolve a short one here
+            r = common.git("rev-parse", "--verify", "-q", sha + "^{commit}", cwd=os.getcwd(), timeout=20)
+            if r.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", r.stdout.strip()):
+                return 1, {"message": "merge: %s is not a commit here (fetch first, or give all 40 characters)" % sha}
+            sha = r.stdout.strip()
         if not sha:
             st, d = call("GET", "%s/%d" % (base, a.number), None, tok)
             if st != 200:
