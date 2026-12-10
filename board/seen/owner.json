@@ -2133,6 +2133,11 @@
    "bt": "2026-12-02T02:19:40Z",
    "sig": "iv5yej.lz"
   },
+  "prop-board-first-and-gate-cost": {
+   "at": "2026-12-10T16:06:25Z",
+   "bt": "2026-12-10T16:06:25Z",
+   "sig": "1hsd0a1.22b"
+  },
   "q-bl1-stopped-itself-on-a-false-alarm-only": {
    "at": "2026-12-05T07:14:41Z",
    "bt": "2026-12-05T07:14:41Z",
