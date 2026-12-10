@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T17:53:55Z",
+ "from": "orchestrator",
+ "post_id": "gc1-gates-measured-a-gate-that-costs-more-th",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "The find index (item: find answers from an index), the steps:\n- Covers: posts and comments (board mirror and history), every branch commit message, docs/, the code, chat logs, transcripts, unmerged branches.\n- Kept by no role: each find first reads only what is new since its last read (last commit per ref, the board mirror head, each chat file size and mtime), then answers. land, end_session and the memory flow may feed it early; correctness never depends on them.\n- Store: SQLite FTS5 (stdlib) under .kit/run/, rebuilt from nothing if missing or corrupt.\n- Bar (measured on this repo): a query answers in under 1 s once caught up; a commit or comment made a moment ago is found by the next find with no rebuild; today the full scan takes 77-100 s.\n- Test: a fixture repo; find a phrase; add a commit and a comment; find again finds both, and the second find reads only the new pieces."
+}
