@@ -495,5 +495,25 @@ class RoleScopedAutonomy(unittest.TestCase):
         self.assertEqual(src.count("_guide.autonomy_lines()"), 1, "the orchestrator's resume keeps its own block")
 
 
+class PartChoice(unittest.TestCase):
+    def test_I9_r17_tells_a_part_where_the_orchestrators_choice_goes(self):
+        from unittest import mock
+        import save_on_stop as S
+        import guard_rules as g
+        data = {"transcript_path": "/nonexistent", "session_id": "p"}
+        with mock.patch.object(g, "closing_text", return_value="Should I post that overlap as a planned step?"), \
+                mock.patch.object(g, "closing_reason", return_value=g.ASK_CHOICE_REASON), \
+                mock.patch.object(g, "turn_opener", return_value=(None, True)), mock.patch.object(g, "background", return_value=False), \
+                mock.patch.object(S, "once", return_value=True):
+            with mock.patch.object(S, "session_role", return_value="part"):
+                part = S.closing_verdict(data)
+            with mock.patch.object(S, "session_role", return_value="orchestrator"):
+                orch = S.closing_verdict(data)
+        self.assertIn("You are a part", part)
+        self.assertIn("comment under your own post", part)
+        self.assertNotIn("You are a part", orch)
+        self.assertIn("YOUR RETRY: do it, then", orch)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1661,6 +1661,11 @@ ASK_CHOICE_REASON = ("REFUSED (R17): you are on full_auto and your message asks 
                      "things, his access) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
 
 
+# K2 (the owner, 2026-12-10): R17 told a part to "do it" when the choice was a new step, which only the orchestrator makes
+PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch, a land, another step's work) is not yours to "
+               "do: write it as a comment under your own post, addressed to the orchestrator, with the owner's words.")
+
+
 def closing_reason(text, data):
     """A closing message's refusal at Stop (save_on_stop.py), or None: asking whether to push (R6/CL89, every turn),
     or, under full_auto, asking the owner to choose (R17). Was kit_say_it_once.stop_verdict, less the "·" length rule."""

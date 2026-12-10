@@ -332,6 +332,9 @@ def closing_verdict(data):
         return None
     retry = ("push, then tell the owner in words that it is pushed (or why not), no question" if reason == g.ASK_PUSH_REASON
              else "do it, then tell the owner in words what you did, no question")
+    if reason == g.ASK_CHOICE_REASON and session_role(data, project_dir(data)) == "part":
+        reason += " " + g.PART_CHOICE                    # K2: a part is never told to do the orchestrator's work
+        retry = "do what is yours, then tell the owner in words what you did and where the rest went, no question"
     human = g.turn_opener(tp)[1]
     if not once(data, "kit-say"):
         return None
