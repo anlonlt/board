@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-10T15:28:55Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+ "text": "Orchestrator 11 holds the board. Nothing waits on you.\n\n## State\n- Running: MB (landing), R2j (platforms). Device full (5/5), so nothing new launches until one ends.\n- Held: AS1 (baton with MB), RED-BD1 and RED-CB1 (false reds, recheck by `step drop` when a slot frees).\n- Stalled: RED-BOARD-TOKEN: its fix is on main (1b32e19e4) but `step complete` refuses: `done` never ran on it; runs when a slot frees. R1: Antigravity info post, no session for 130 h.\n- Cards rebuild started."
+}
