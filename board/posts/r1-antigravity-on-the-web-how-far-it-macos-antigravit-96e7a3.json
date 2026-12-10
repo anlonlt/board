@@ -12,9 +12,13 @@
  "parent": "r1-antigravity-on-the-web-how-far-it-runs-t",
  "part": "antigravity-macos-local",
  "priority": 2,
+ "removed": true,
+ "removed_at": "2026-12-10T11:30:00Z",
+ "removed_by": "TR",
  "runner": "antigravity-macos-local",
  "status": "held: runs on the owner's Mac, not from the web; and the owner's 2026-11-29 order: fixes first",
+ "superseded_by": "docs/CLEANUP-PLAN.md Appendix F (macOS install guide: documentation; no row yet)",
  "title": "macOS Install Guide & Script: Connecting GitHub to Antigravity Desktop App",
  "train": "runners",
- "updated_at": "2026-11-30T00:22:29Z"
+ "updated_at": "2026-12-10T10:32:22Z"
 }
