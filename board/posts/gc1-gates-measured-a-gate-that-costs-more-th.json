@@ -73,13 +73,13 @@
    "tests/test_lq1_lands_queue.py, tests/test_mb_merge_blockers.py, tests/test_p33c_carte_notes.py, tests/test_boundaries.py (run, not changed)"
   ]
  },
- "body": "Merging origin/main, then surveying land/re-merge/find code for the 6 pieces",
+ "body": "Save point: 9 of 10 pieces done (the 10th planned); rerunning the runner's selection after merging main, then done",
  "branch": "gc1",
  "checkpoint": {
-  "at": "2026-12-10T17:56:04Z",
+  "at": "2026-12-10T21:13:51Z",
   "branch": "gc1",
   "pushed": true,
-  "sha": "831b363ad"
+  "sha": "ce4f47c51"
  },
  "column": "info",
  "created_at": "2026-12-10T17:18:37Z",
@@ -90,7 +90,7 @@
   "bytes": 2930
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-10T20:04:11Z",
+ "heartbeat": "2026-12-10T21:13:51Z",
  "held": {
   "at": "2026-12-10T17:19:17Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -111,7 +111,7 @@
  "runner": "claude-cli",
  "session_id": "7eba3ee0-33d1-4442-ad01-f747debb388b",
  "start_commit": "fbc52e772d26fab77bdc6a2aef41e985e590905b",
- "started_at": "2026-12-10T17:40:31Z",
+ "started_at": "2026-12-10T21:13:45Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -168,7 +168,7 @@
  "task": "From post prop-board-first-and-gate-cost (owner, 2026-12-10), never queued. 1) Time from done to landed and refusals per land, from land records; a gate costing more than it catches is deleted. 2) Widen F1's flaky claim to any bug fix: push refs/kit/fix/<key> first, first push wins, a refused push names the holder and the session goes on. 3) Lands run side by side, done runs no suites (branch worktree-par1-parallel-gates). 4) find answers from an index (SQLite FTS), not a full scan. Bug fixes, before every feature.",
  "title": "Gates measured: a gate that costs more than it catches goes; any bug fix claimed atomically",
  "train": "landing",
- "updated_at": "2026-12-10T20:41:44Z",
+ "updated_at": "2026-12-10T21:13:51Z",
  "work_branch": "worktree-par1-parallel-gates",
  "working_by": "owner"
 }
