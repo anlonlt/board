@@ -189,6 +189,13 @@ ROW_FROM_CAPS = {
     "consultant_template": _consultant_template,
     "checkout_refetch": lambda c: c["host"] != "cloud_vm",
     "owner_surface": _owner_surface,
+    # A1f (2026-12-10): who starts whom, from how the owner's comments arrive and how sessions start. The comment wake
+    # of an Artifact board goes to a session that holds it: there the clerk holds it and starts an orchestrator when none
+    # ran recently (kit/templates/clerk.md, ORCH_IDLE). Where the orchestrator runs in the owner's terminal and starts
+    # local sessions or subagents, it starts its clerk (`claude --bg`, `invoke_subagent`). Elsewhere there is no clerk.
+    "clerk_start": lambda c: ("clerk_starts_orchestrator" if c["board_io"] == "artifact_mcp" and c["spawn"] == "remote_session"
+                              else "orchestrator_starts_clerk" if c["spawn"] in ("local_process", "subagent") and c["owner_terminal"]
+                              else "none"),
     # P3.4d: which of hook.py's hook tables a session installs (its ids, not platform names): the mechanism, and for
     # Claude's settings whether the session tools exist (the web table also guards the session API's tools)
     # BG1 / P3.1g: the orchestrator's land, done and test runs go to the background where the runtime reads Claude's

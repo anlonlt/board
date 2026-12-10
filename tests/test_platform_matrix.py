@@ -244,6 +244,11 @@ EXPECTED_PLATFORM_RULES = {
         "arena": (["type in this chat while a turn runs; use the embedded board"], [], ""),
         "generic": (["use the board page"], [], ""),
     },
+    # A1f: who starts whom, from board_io, spawn and owner_terminal
+    "clerk_start": {
+        "web": "clerk_starts_orchestrator", "cli": "orchestrator_starts_clerk", "agy": "orchestrator_starts_clerk",
+        "cloud": "none", "arena": "none", "generic": "none", "agy_web": "none", "gemini_tasks": "none",
+    },
 }
 # P3.4e: Antigravity web (`agy_web`) keeps `cloud`'s values, today's behaviour there, until a real run measures them;
 # only its welcome label is its own name

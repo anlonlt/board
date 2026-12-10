@@ -19,6 +19,12 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ("kit/board/board_cli.py", "kit/board/post_gate.py", "kit/board/board_token.py", "scripts/kit.py", "kit/landing.py", "kit/end_session.py")
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "CarriedOnRealHistory": ("board_copy", "full_history"),
+}
+
+
 class Repo(unittest.TestCase):
     # G1: a demo of landing, not of his goal: its steps' goal case is tested by tests/test_g1_goal_real.py
     conf = {"trunk_push": True, "main_branch": "main", "wip": "push", "review": {"auto": "all", "train_every": 0}, "goal_case": "off"}
@@ -816,10 +822,13 @@ class Told(unittest.TestCase):
     def test_the_guard_no_longer_guards_a_dead_hook(self):
         # SW1: the kit's pre-push refuses nothing since 854a059d, so going round it is not refused either
         kg = load("kg_l", "kit/hooks/guard.py")
-        for c in ("git push --no-verify origin main", "git -c core.hooksPath=/dev/null push origin main", "git config core.hooksPath /dev/null",
-                  "git push origin main", "git config core.hooksPath", "git config user.name x"):
+        for c in ("git push --no-verify origin feature", "git -c core.hooksPath=/dev/null push origin feature",
+                  "git config core.hooksPath /dev/null", "git push origin feature", "git config core.hooksPath",
+                  "git config user.name x"):
             self.assertIsNone(kg.verdict(c.split()), c)
         self.assertIsNotNone(kg.verdict("git push --force origin main".split()))
+        # L1 (the owner, 2026-12-10): the trunk moves only through `kit.py land`, which pushes from its own process
+        self.assertIn("kit.py land", kg.verdict("git push origin main".split()) or "")
 
     def test_wired_everywhere(self):
         hook = load("hook_l", "kit/hook.py")

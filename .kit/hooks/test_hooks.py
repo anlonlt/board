@@ -74,10 +74,11 @@ with tempfile.TemporaryDirectory() as d:
               "rm -rf /tmp/../home/user/project", "find . -exec rm -rf {} \\;", "find . -execdir rm {} +",
               "find . -ok sh -c 'rm -rf {}' \\;",
               "python3 -c \"import shutil; shutil.rmtree('src')\"",
-              "node -e \"fs.rmSync('src', {recursive: true})\""]:
+              "node -e \"fs.rmSync('src', {recursive: true})\"",
+              "git push -u origin main", "gh pr merge 3"]:     # L1: the trunk moves only through `kit.py land`
         rc, out, _ = run("guard.py", B(c), proj)
         check("guard refuses: " + c, rc == 0 and out.get("decision") == "deny")
-    for c in ["rm -rf /tmp/x", "git commit -m 'never rm -rf src'", "git clean -n", "git push -u origin main",
+    for c in ["rm -rf /tmp/x", "git commit -m 'never rm -rf src'", "git clean -n", "git push -u origin feature",
               "git add dev-debug.keystore", "git reset --soft HEAD~1", "rm file.txt",
               "git branch -d merged-feature", "find /tmp/scratch -delete", "find /tmp/scratch -exec rm -rf {} \\;",
               "python3 -c \"import shutil; shutil.rmtree('/tmp/scratch')\""]:

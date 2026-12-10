@@ -177,17 +177,26 @@ first-time reader never takes them for the Board.
    branch, the commit to verify and the words to run): it verifies what `web` can, and the PR lists what only `agy` can
    test, marked "on agy when available"; the change lands on the web verdict, and the `agy` list stays open in the
    status table.
-   **The verifier's verdict is a comment on the PR** (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
+   **The verifier's verdict is a comment on the PR, or on a post, and its link lands with the change**
+   (`kit.py land --branch <b> --verified-by <link>`, L1; `land` refuses a runtime-dependent branch without it)
+   (`python3 -I scripts/gh_pr.py comment <N> --body-file <verdict>`;
    on `agy`, outside its sandbox: inside it, git's credential helper cannot answer), naming the commit it verified. A
    verdict left in the verifier's chat is not one: on 2026-12-09 Antigravity approved PR #7 and its post failed in its
    sandbox, unseen, until the owner asked.
-   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: on its branch with the
-   trunk merged in, `python3 scripts/run_all_tests.py --keep-going --since origin/<trunk>` (the runner's selection from
-   the files changed, the one `land` runs), green; the PR names that run.
+   A change with no board post (a cleanup PR, rule 7) passes the same gate before it merges: `kit.py land --branch`
+   runs `run_all_tests.py --keep-going --since origin/<trunk>` on the merged tree itself, once. Before each commit only
+   the runner's own selection runs (`--keep-going`, no `--since`: what changed since it last passed here), never the
+   whole branch again for a small change (the owner, 2026-12-10).
 7. **The kit's own hooks during the cleanup.** Start cleanup sessions with `KIT_ROLE=owner`, which `kit_intent_gate`
    already exempts (`kit_intent_gate.py:205-216`). Set `"wip": "off"` under `kit` in `.kit/config.json` until P2.3
-   deletes `kit_wip`. Do not open board steps for cleanup PRs (no `TaskCreate` with train metadata): the PR and this
-   file are the record.
+   deletes `kit_wip`. **Each open row of § 0.3 is an item of a job** (§ 0.4: about ten jobs, not one per row; the owner,
+   2026-12-10), made by `python3 -I scripts/plan_to_board.py --apply` (`--dry-run` first): **the status lives on the
+   job**, and the Status column is regenerated from the board (`plan_to_board.py --table`), never edited by hand. This file keeps the reasons
+   and the measurements. **It reaches the trunk only through `kit.py land --branch <branch> --post <job>`** (L1, the
+   owner, 2026-12-10: "isn't this just offloading stuff from board to GitHub?"), which moves the job to Done; the merge
+   commit `land` writes carries the gate's SUMMARY, what was not checked on that runtime and, for a runtime-dependent
+   change, the verdict's link. A pull request is optional: a mirror for GitHub's diff view, never merged by hand. The
+   guard refuses an agent's push or PR merge to the trunk.
 8. **Language and size.** Docstrings and PR text are plain English and short. No new prose rules in tests (§ 5.3).
 9. **No rule is lost by a deletion.** Before deleting or rewriting a test, a hook or a code anchor, run
    `python3 -I .kit/kit.py ledger check`. Every active entry in `.board/memory/ledger.md` whose `enforced_by` names it
@@ -209,7 +218,7 @@ Kind: move | change
 ### Metrics                  (`python3 scripts/cleanup_metrics.py` before → after)
 ```
 
-### 0.3 Status table (update it in the PR that opens or lands each line)
+### 0.3 Status table (rule 7: an open row is an item of a job, § 0.4; the Status column is `plan_to_board.py --table`'s)
 
 | PR | Title | Author | Verifier | Baton? | Status |
 |---|---|---|---|---|---|
@@ -285,7 +294,13 @@ Kind: move | change
 | N4 | Claude Code's `/code-review` before a milestone or shared-module step lands; its findings on the post | Claude Code | Antigravity (agy steps: reviewed from a Claude Code session) | no | todo |
 | N5 | Work done by hand again becomes a script: the rule (his words of 2026-11-26) and its detector at Stop | Claude Code | Antigravity | no | todo |
 | N6 | The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded) | Claude Code | Antigravity | no | todo |
-| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | todo |
+| A1 | The Artifact tool, measured on the real board: the store's server-side rules, the page's capabilities, native comment threads | Claude Code (`web`) | Antigravity | no | done (`docs/cleanup/artifact-tool-2026-12-10.md`; to verify by Antigravity) |
+| A1a | The owner's signals (Like, Tap, owner comments) under a `pageOnly` path: no session can write as the owner; the guard refuses a redeclare or republish that drops it | Claude Code (`web`) | Antigravity | yes | todo |
+| A1b | The drop box: an upload on the post (`assets`), its ids on the post, listed by `kit.py artifact read` | Claude Code (`web`) | Antigravity | no | todo |
+| A1c | The Link Readers work: declared connectors, tool names from `listTools()`, `send_message` dropped, contract current | Claude Code (`web`) | Antigravity | no | todo |
+| A1d | Start the orchestrator from the page: a button fires its scheduled task when none runs (a fresh session, 16.5 s, $0.31); the `sample` quick answers dropped | Claude Code (`web`) | Antigravity | no | todo |
+| A1f | The web clerk in the kit: started on Haiku at low effort by the kit (`handover.py`'s web call passes no model; only Harmonize's `next-clerk.py` sets it), wake by `ArtifactComments` `watch`, automatic hand-over at 80k | Claude Code (`web`) | Antigravity | yes | todo |
+| A1e | The store's tools by capability, never by name: hooks and printed calls handle every form (`ArtifactData`, `mcp__claude-artifacts__db_*`); a dead form is detected, said once, never insisted on | Claude Code (`web`) | Antigravity | yes | todo |
 | C1 | The carte at the moment of decision: situations per role, traps on their module, every file read, notes tested; measured by `carte_ab.py` | Claude Code | Antigravity | yes | todo |
 | O1 | Limits measured, never guessed, checked again (MS1's check, deleted in P4.2 with no reason) | Claude Code | Antigravity | no | todo |
 | O2 | The connector deny is part of install and surveyed by step 0, in every project | Claude Code | Antigravity on `cli`, `agy` | no | todo |
@@ -296,11 +311,14 @@ Kind: move | change
 | O7 | Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web` | Claude Code | Antigravity | no | todo |
 | M1 | What a session must know, at the moment it needs it: principles and its role's rules at start; the rest just in time by theme, from the prompt and the task | Claude Code | Antigravity on `agy` | yes | todo |
 | T1 | `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed) | Claude Code | Antigravity | no | todo |
-| H1 | `resume` shows the open pull requests and the plan's open rows: no hand-over document is ever needed | Claude Code | a `web` session | yes | todo |
+| H1 | `resume` shows the branches not yet landed (git) and the plan's open rows: no hand-over document is ever needed, no GitHub read | Claude Code | a `web` session | yes | todo |
+| T2 | Tests declare what they need: the runner says "not checked here" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`) | Claude Code (`web`) | Claude Code on `cli` (rule 6: runner, probe, landing) | no | built (PR #12's branch), to verify on `cli` |
+| L1 | The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror | Claude Code (`web`) | Claude Code on `cli` (rule 6: hooks) | yes | built (PR #12's branch), to verify on `cli` |
 | H2 | A hand-over reads what its successor will read (`resume`), and stops on a gap | Claude Code | a `web` session | yes | todo |
 | W1 | The owner's view without the page: one command, in plain words, what runs, what waits on him, what is next per goal | Claude Code | a `web` session | no | todo |
 | W2 | Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page | Claude Code | a `web` session; `agy` when available | yes | todo |
 | W3 | The least technical user: everything from the one-word launch, his ways remembered per platform, the page simple first, the task list as the front page everywhere, questions that never block | Claude Code | a `web` session | no | todo |
+| F1 | A flaky test is known once, not fixed by every session: a suite that fails and then passes alone on main is recorded flaky by the runner itself, no model call: the record is a git ref (`refs/kit/flaky/<suite>`), the one store every runtime's runner reaches without a model (a web session has no local board, and only its model can read the Artifact board); the push is the claim, atomic (the first wins, the others are refused): it names its session, which may fix it if cheap; a refused or existing claim reports "flaky (known, taken by S)" and goes on (one push against each parallel part fixing it; the record reaches the orchestrator for the next bug-fix job); later runs still run it and show a failure as "flaky (known)", never blocking, never skipped (owner, 2026-12-10) | Claude Code | a `web` session | no | todo |
 | G1 | Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection | Claude Code | a `web` session | no | todo |
 | V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
 | V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
@@ -317,6 +335,38 @@ Kind: move | change
 | P5.2 | Pillars: `pillars.md`, contributions recorded at `land` | Claude Code | Antigravity | yes | todo |
 | P5.3 | Automatic pillar distillation (same engine as P4.1) | Claude Code | Antigravity | yes | todo |
 | P5.4 | Orchestrator priority by pillar; sprawl and fix-takeover signals | Claude Code | Antigravity | yes | todo |
+
+### 0.4 Jobs: the open rows, grouped (what goes on the board)
+
+A row of § 0.3 is the cleanup's unit of review, not a unit of work: one job per row would start a session for each
+small change (the owner, 2026-12-10: "if a job per bug fix was already too much before, how is making the plan 111 jobs
+not going to waste tokens"). So each open row is an **item** of one job below, at most 6 items a job (the kit's split
+limit, `steps.SPLIT_MAX_PIECES`), and a done row stays here as history, never a job. `scripts/plan_to_board.py`
+reads these two tables; a row added to § 0.3 goes into a job here in the same change.
+
+| Track | Goal |
+|---|---|
+| checks | The kit's checks test what they claim, and its saves never lose work |
+| web | The board works on the web: the Artifact store, the clerk and hand-overs |
+| platforms | Every runtime does what the others do, and its limits are measured |
+| owner | The owner sees and steers the work without effort, with or without the page |
+| know | Each session knows what it needs at the moment it needs it |
+| pillars | The board helps with the project's architecture (Phase 5) |
+| landing | The trunk moves only through `land`, and a test says where it was not checked |
+
+| Job | Track | Title | Rows |
+|---|---|---|---|
+| K1 | checks | Checks that check | P0.5, P0.6, G1, N6, T1, F1 |
+| K2 | checks | Saves, loops and errors said | P2.3b, P2.4b, N5, O3, O4 |
+| W1j | web | The Artifact board | A1a, A1b, A1c, A1d, A1e |
+| W2j | web | The web clerk and hand-overs | A1f, H1, H2, W2 |
+| R1j | platforms | Runtime parity | N1, N2, N3, O2, O5, O7 |
+| R2j | platforms | Account limits | O1, V7a, V7b, V7c |
+| B1j | owner | The owner's view | W1, W3, O6 |
+| B2j | owner | Board V2 page | V1, V2, V3, V4, V5, V6 |
+| S1j | know | What sessions know | M1, C1, N4, V1a |
+| PL | pillars | Pillars | P5.1b, P5.1c, P5.2, P5.3, P5.4 |
+| LD | landing | Land only through `land`; not checked here | L1, T2 |
 
 Why the split: Antigravity runs on the owner's computer, with the local board server, a real browser, the `agy`
 runtime and the Harmonize checkout. It takes the PRs whose proof needs those, and verifies every PR on `cli`/`agy`.
@@ -2721,6 +2771,57 @@ distillation that never ran by itself.
     applies; `metadata: {view: "owner"}` so `task_sync` makes no step of it (as V1a's stage tasks). Filled from W1's
     `kit.py status`, a few short tool calls. **Measured first** (as A1 measured the store): that the list stays in view
     on the phone in the Claude app, how many items show before it folds, and whether a task's description is shown.
+    **Measured (2026-12-10, the owner's phone, Claude Android app 1.261205.13; PR #12's session, a test list of 14
+    numbered tasks: 2 completed, 1 in progress with an `activeForm`, 2 "Your call" pointers, 9 pending):**
+    - **Not in view.** The list sits three taps deep, inside the chat's tool summary: "used N tools", then "updated
+      todos", then "all tasks". It opens as a slide-up drawer that closes again when he closes it. The front-page
+      premise ("in view beside its chat ... in the Claude app") does not hold on the phone.
+    - **12 items** show with the drawer fully open, about half of the list half-open: the same 12 as `agy`'s window.
+    - **The description shows after a tap** on the task: a "Your call" pointer's whole question is one tap away.
+    - **An in-progress task shows its `subject`, not its `activeForm`:** the title must say it all.
+    - **The question tool's dialog worked on the phone:** 4 questions answered in one dialog, each typed as free text
+      (its "Other" field), not by the buttons.
+    - Consequence for W3: on the phone the task list is a drawer he opens, not a front page. **The Artifact is no
+      page beside the chat either** (the owner, 2026-12-10: "the artifact is a separate full screen thing, so it
+      doesn't stay in view either"). On the phone, only the chat stays in view. So what waits on him arrives in the
+      chat: the question tool's dialog when he is there, and otherwise the lead's few lines of W1's
+      `status --since-last` and the phone notification (notify). The board's posts are the record; the task list and
+      the page are where he goes to look.
+    - **The task list is kept everywhere** (the owner, 2026-12-10: "the tasklist is still good hygiene, and Claude code
+      web in browser shows the tasklist, so it should be kept"). In the browser it shows beside the chat; on the
+      phone it is the drawer. It is never the only place a decision waits.
+    - **Where he is, per message** (measured 2026-12-10). Each of his messages carries `client_platform` in the
+      session's own event log (`list_events` on itself, claude-code-remote): `android` from the Claude app,
+      `web_claude_ai` from a browser. Seen: three messages, 05:23 and 05:25 `android`, 05:27 `web_claude_ai`. It is per
+      message: the session's `origin` stays where it was started. Use: the lead reads his last message's client.
+      - `android`: the decision and its default come in the chat (the question tool), since only the chat stays in
+        view; the task list is a drawer.
+      - `web_claude_ai`: the task list beside the chat shows it too.
+      - Still to see: the iPhone app's and the desktop app's values.
+      - He says the chat route holds only in the Android app (and maybe iPhone, not tested).
+    - **The browser, measured (2026-12-10, Claude Code web in a browser, `client_platform: web_claude_ai`):**
+
+      | | Browser | Android app |
+      |---|---|---|
+      | In view with no click | **yes**, below the chat | no: a drawer three taps deep |
+      | Items shown | a **sliding window**: the 2 previous tasks, the current one, then the rest (of 14, it showed 3 to 14) | 12 with the drawer fully open |
+      | Description | **not shown** | after a tap |
+      | Title length | **whole, even at 200 characters**, wrapped over several lines | (not measured) |
+      | Running task | its **`subject`**; the `activeForm` is not shown | its `subject` |
+
+      Consequence: in the browser the list is a front page, but only its titles are read. A "Your call" task carries
+      the whole question, its options and its default **in its subject**; the description is for the agent. The
+      `activeForm` adds nothing he sees; the subject says it all. Still to measure: the web in a desktop browser, and
+      the Claude Code CLI.
+    - **Second probe, same phone (2026-12-10):** 5 tasks, one in progress.
+      - With the turn held open by a wait, nothing showed in the chat, and leaving the conversation stopped the
+        turn (the wait was killed, "stopped by the user or by the app").
+      - With 3 minutes of real work (four suites run, tasks ticked between them) while he watched, the list still
+        showed only in the tool-summary drawer.
+      - He has seen it in the chat before; the cause is not found (another surface, or a session using the older
+        to-do tool: to measure there).
+      - A rendered page (`SendUserFile`, `display: render`) behaves like the drawer: a tap opens it full screen, and
+        it is a snapshot that must be sent again at every change.
   - **On `agy`, a sliding window, not a cap** (owner, 2026-12-10): `update_steps` holds at most 12 items, so it shows
     the tasks in progress and the next ones up to 12; each completed task frees a place for the next. The whole list
     is a markdown file in its artifacts panel, rewritten as tasks are checked off, if that panel shows a file a script
@@ -2738,10 +2839,30 @@ distillation that never ran by itself.
   (`run_all_tests.py`'s own selection, N6's static fallback in a fresh clone), and the run line to use; never a block
   (R21: logged, a breach when the session lands without having run them). M1's trigger table holds it.
 - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
-  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
-  PRs of the repo (the GitHub API through `gh_pr.py`'s calls; a line saying why when it cannot) and the status table's
-  rows not `done`, one line each, in its "Work not on the trunk yet" section; `--brief` counts them. Tests: a fixture
-  with two open PRs and three open rows prints five lines; no network: one line naming the command to run.
+  showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads, in git
+  only (L1: no second record to check, `kit.py find` stays whole), the branches on origin not yet on the trunk (each
+  with its last commit's title and date) and the status table's rows not `done`, one line each, in its "Work not on
+  the trunk yet" section; `--brief` counts them. Tests: a fixture with two unlanded branches and three open rows prints
+  five lines; a landed branch is not listed.
+- **L1 The trunk moves only through `kit.py land`** (the owner, 2026-12-10: "isn't this just offloading stuff from board
+  to GitHub? ... we've now added a new place agents need to check"; "shouldn't it be done instead of planned").
+  - **What PRs gave, measured on #9-#15:** a gate on a branch, not on the merged tree. #14 passed its own gate and
+    failed once merged with the current main (PR #7's lessons in the ledger, a count). The merged-tree gate that
+    found it is `land`'s own (`suites_gate`). What they cost: findings in PR comments that `find` and `resume` never
+    read, and finished work waiting a day for a hand merge.
+  - **Built (PR #12's branch):**
+    - `kit.py land --branch <b> [--verified-by <link>] [--title T]` (`kitcore/landing.py` `land_branch`). It merges
+      on the trunk as it is now, runs `suites_gate` (the runner's own selection on the merged tree; a red on the trunk
+      stops it, as for a step), and pushes once, never forced.
+    - A branch touching `RUNTIME_PATHS` (hooks, `hook.py`, `handover.py`, `platform.py`, `probe.py`, `install.py`, the
+      board page, the Artifact page, `up`, `.claude/settings.json`) is refused without `--verified-by` (rule 6).
+    - The merge commit carries the gate's SUMMARY and the verdict.
+    - The guard (`guard_rules.trunk_push`, `pr_merge`) refuses an agent's push to the trunk (a refspec to it,
+      `--all`/`--mirror`, a bare push from it) and a PR merged by hand (`gh pr merge`, `gh api .../pulls/N/merge` or
+      `/ccr/auto_merge`, `gh_pr.py merge`). `land` pushes from its own process, so it passes.
+    - Tests: `tests/test_l1_land_only.py` (8).
+  - **Still to do:** a post for work with no post, so the board shows it as Done (today the merge commit is the
+    record); `gh_pr.py merge` retired or kept only for the owner's own use.
 - **H2 A hand-over reads what its successor will read** (owner, 2026-12-10: "should any handoff automatically run
   resume to check what the session that succeeds it gets the right information?"). `handover.py`, before it stops the
   session, runs `resume --brief` and `resume` for the role and checks: both exit 0; the brief is under BRIEF_BYTES and
@@ -2980,6 +3101,15 @@ stays the stage gate, `done` and the owner's rules.
   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;
   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its
   walkthrough fills the report; nothing is copied twice when both the file and `form` change.
+  - **Claude Code's plan mode: never for a part** (seen 2026-12-10, PR #12's session; the owner: "the whole point is
+    running things automatically"). Plan mode writes its plan to `~/.claude/plans/<name>.md`, and `ExitPlanMode`
+    stops for the owner's approval, showing him the whole document; it proposes no task-list change. A part never
+    waits on him: `create_session` itself warns that `permission_mode: "plan"` "BLOCKS waiting for human approval"
+    and is not for unattended sessions. So a part never enters plan mode; it writes its ordered plan straight into its
+    post's `form` (V1a). Only when the owner drives a session himself and puts it in plan mode may its approved plan
+    fill that step's `form` (a case of `task_sync`'s PostToolUse on `ExitPlanMode`, no new hook). The guard refuses
+    `permission_mode: "plan"` on a part's or clerk's `create_session`. Tests: that refusal; an approved plan file
+    becomes `form` Items only in an owner-driven session.
 - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`
   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The
   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:
@@ -3113,6 +3243,97 @@ stays the stage gate, `done` and the owner's rules.
   - **Done when:** `docs/cleanup/artifact-tool-<date>.md` holds the three measures (what was tried, the store's or
     page's answer, the numbers) and a verdict per item (adopt / not, with why); each adopted item becomes its own row
     here. Nothing is changed on the board's data except a throwaway test post and comment, removed after.
+  - **Delivered (2026-12-10):** `docs/cleanup/artifact-tool-2026-12-10.md`. The store's rules are by path and sharing
+    level, never by field, and every kit role is the owner's account: BW1 and required fields stay in the hooks (a
+    session at `interact` deleted a post's `title` and signed a comment `owner`, both accepted). Adopted: `pageOnly` (a
+    path no Claude session may write, the owner's included) for the owner's signals (**A1a**); the drop box on `assets`,
+    already declared, 366 files (**A1b**); the Link Readers, broken on the live board (none declared, wrong tool names,
+    `send_message` never granted to a page) (**A1c**). Not adopted: native threads (already the wake relay, 528 threads,
+    reply median 16 s); `sample` waits for the phone numbers of the probe page `BYb9gEpjuTjYvu4w1PXURy`.
+  - **A1a** The owner's signals by the page only. Likes, taps and the owner's comments move to a `pageOnly` collection
+    the page writes (`repos/<b>/owner`); the kit reads the owner's word only there, never from a `from: "owner"` field
+    a session could write. The guard refuses `declare_capabilities` or a publish on the board that drops `pageOnly`.
+    Tests: a session's write there is refused (`store_read_only`); the Like reader ignores an `owner` comment elsewhere.
+  - **A1b** The drop box: an upload control on the post (`assets.upload`, 20 MiB), `{drops: [{id, name, type, size,
+    at}]}` on the post, listed with its `/_blob/` url by `kit.py artifact read`. Checked on the phone.
+  - **A1c** The Link Readers work: `build_artifact_page.py` declares the readers the owner's connectors carry, each
+    reader takes its tool from `listTools()`/`describeTool()` (Gmail `get_thread`, Drive `read_file_content` today),
+    `send_message` leaves the declaration, the page moves to the current contract. Checked on the phone (probe button 4).
+  - **Phone numbers (probe, 2026-12-10):**
+    - `sample` answered in 2.9 s, then 1.3 s, and read the store through a page tool;
+    - Gmail, Drive and `list_triggers` answered in 4.3-5.2 s;
+    - `send_message` was refused as `blocked_by_policy`;
+    - the first upload was refused as `unsupported_type`, so A1b checks the type. The limit is the platform's (the
+      page's upload refuses `text/html`; Claude's `upload_asset` takes it), so a refused text file goes up as `text/plain`
+      and any other refused type in a zip.
+  - **A1d** Ask the board: a question box on the page. `sample` (`quick` tier) answers from read-only page tools over
+    the store (posts, comments, Trains), with no session running. The page says the answer runs on the owner's
+    account. Checked on the phone.
+    Second tier (measured 2026-12-10, phone):
+    - the page fires a scheduled task (`fire_trigger`, allowed to a page) whose fresh session reads the question from
+      the store and answers into it: 16.5 s from the tap, $0.31;
+    - the clerk's wake of a running session took 15.0 s, but its cost grows with that session's context and it needs
+      the session kept alive;
+    - the fire's own text arrives as a second turn, so the question goes in the store;
+    - the fresh session has `ArtifactData`, no MCP store tools and no connectors (see A1e).
+    The quick-answer tier is dropped (the owner, 2026-12-10: the orchestrator runs `resume` anyway); A1d is the page's
+    button that starts the orchestrator.
+  - **A1f** The web clerk, in the kit (corrected 2026-12-10, from the owner's archived sessions). Web clerks did
+    run, on Haiku: Harmonize's BC1 to BC32. The last, BC32, served 2026-11-23 to 12-05 and answered the board's 528
+    relays. But the Haiku came from Harmonize's `scripts/next-clerk.py`, rotated by hand at about 200-250k; the kit
+    never started a web clerk. `handover.py --role clerk` on the web passes no `model`, so the successor runs on the
+    caller's model. The 80k hand-over runs only in the terminal: BC32 reached 340k ($4.84). No cleanup step removed
+    the Haiku clerk: P3.5 kept the web clerk's text in `kit/templates/clerk.md`. Build:
+    - the kit starts and replaces the web clerk itself, with `model: haiku` and `effort: low` on the call;
+    - its wake by `ArtifactComments` `watch`, confirmed by a bare `watch`;
+    - the hand-over at 80k on the web too, through `get_session`'s `context_usage`;
+    - it never reads the page: republishing to take the wake costs a whole page read (+64k measured);
+    - the orchestrator refuses to run without a confirmed clerk.
+    Measured on the probe: a Haiku turn at 107k of context costs $0.007, against $0.31 for a fresh Opus answer.
+    **Built (2026-12-10, this PR):** `handover.py`'s web call (`web_call`) carries the clerk's `model` and `effort`
+    from `kit.claude_cli_roles.clerk` (default `haiku`, `low`); `install.py` writes `effort: low`; who starts whom
+    is the behaviour row `clerk_start` (`ROW_FROM_CAPS`), computed from the capabilities, never declared per platform
+    (D1, P3.4c): the Artifact's comment wake (`board_io: artifact_mcp`, `spawn: remote_session`) gives
+    `clerk_starts_orchestrator`; an orchestrator in the owner's terminal that starts local sessions or subagents gives
+    `orchestrator_starts_clerk`; anything else, `none` (`tests/test_a1f_web_clerk.py`, and the literal row in
+    `tests/test_platform_matrix.py`). Still to build: the
+    hand-over on the web, and the orchestrator's refusal without a confirmed clerk.
+    **The hand-over limit is a price limit** (the kit's own table, `scripts/usage.py`, checked against the probe's
+    measured turn to the cent). Haiku 5.5 bills a request over 100k tokens at the higher tier:
+
+    | | under 100k | over 100k |
+    |---|---|---|
+    | cache read ($ per M tokens) | 0.01 | 0.05 |
+    | cache write, 1 h ($ per M tokens) | 0.20 | 1.00 |
+    | output ($ per M tokens) | 0.50 | 2.50 |
+
+    - **A warm model call**, at a context of 65k (the middle of a 50-80k cycle), costs $0.0007; at 225k (the middle
+      of the old 200-250k rotation), $0.011, 17 times more.
+    - **A cold wake**, more than an hour after the last, rewrites the whole context to the cache: $0.013 at 65k,
+      $0.225 at 225k, $0.34 at BC32's 340k.
+    - **A hand-over** (a new clerk's 50k first write plus its set-up) is about $0.01-0.02: the price of one warm wake
+      at 225k, and a tenth of one cold wake there.
+    - So the clerk hands over just under the tier, at **90k**, leaving one wake's growth of margin. It starts at 50k
+      (Claude Code's floor, measured), which leaves about 40k of room, 8 to 13 forwards at 3-5k each.
+    Measure: whether one comment wakes several subscribed sessions (if it does, the parts subscribe themselves and the
+    clerk only starts the orchestrator).
+  - **A1e** The store's tools by capability, never by name (the owner, 2026-12-10: "a feature that automatically
+    updates artifact commands and adapts the kit to them ... a hook kept trying to force agents to reuse the old
+    commands"). Found:
+    - the `PreToolUse` matcher names `ArtifactData` only, so A1's `mcp__claude-artifacts__db_write` calls to the live
+      board never reached the guard;
+    - `WRITE_TOOL` prints `ArtifactData` in 108 places, to sessions that may not have it.
+    Build (an extension of D1's matrix, the owner's word):
+    - a `tools` axis in `kitcore/platform.py`: per platform, the tool behind each kit verb (board read and write,
+      send, create a session, ask, tasks, scheduled tasks) and the harness events each hook rides on; `hook.py`'s
+      TABLE takes its matchers from it;
+    - one table of the store-tool forms in `board_store` (name pattern, input to `{collection, doc_id, op, data,
+      version}`, reply back);
+    - hooks normalise every call and match every form;
+    - printed calls use the form the session has used;
+    - a "No such tool" or an input that fails validation switches the form, said once, never insisted on;
+    - `doctor` reads the contract version, and a change becomes a redo row.
+    Tests: an MCP write outside scope is refused; after one dead-form failure, the dead form is never printed again.
 - **C1 The carte at the moment of decision** (from P5.1c's measure, 2026-12-09: on this repo no carte 62%, carte 52%,
   oracle 89%: the carte made answers worse; on Harmonize no carte is already 93%). What it lacks: it is a module index,
   not situations; its traps are one global list that misleads (t5 10->5, t12 7->2, t9 6->3); it skips `scripts/`,

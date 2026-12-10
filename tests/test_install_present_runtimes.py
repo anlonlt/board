@@ -23,6 +23,14 @@ ENV = dict(os.environ, KIT_NO_FUNNEL="1")
 HOOKS = ROOT / "kit" / "hooks"
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_a_hook_new_since_the_install_reaches_the_present_claude_runtime": ("full_history",),
+    "test_I1_full_history_new_hooks_are_those_after_the_baseline": ("full_history",),
+    "test_stress_I1_recorded_baseline_list_matches_git": ("full_history",),
+}
+
+
 def install(t, *args):
     return subprocess.run([sys.executable, "-I", str(ROOT / "install.py"), str(t), "--no-cmd", *args],
                           capture_output=True, text=True, env=ENV, timeout=600)

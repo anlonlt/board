@@ -31,6 +31,13 @@ QU1 = "qu1-the-queue-orders-and-runs-steps-by-map-m"
 PUSH_ENV = {"KIT_NO_BOARD_PUSH": "", "KIT_ROLE": "", "KIT_ATTACHED_CLONE": "", "CLAUDE_PROJECT_DIR": str(ROOT)}
 
 
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "test_I7_goal_the_real_qu1_keeps_its_launch_through_a_stale_save_and_a_reconcile": ("git_ref:board-mirror",),
+    "test_stress_I7_the_real_stale_copy_committed_last_does_not_win_a_reconcile": ("git_ref:board-mirror",),
+}
+
+
 def on_origin(remote, path):
     r = subprocess.run(["git", "-C", str(remote), "show", "board-mirror:board/%s.json" % path], capture_output=True, text=True)
     return json.loads(r.stdout) if r.returncode == 0 else None

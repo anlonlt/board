@@ -10,6 +10,10 @@ When making any change to `kit/`, `scripts/`, `install.py`, or `tests/` in this 
    python3 scripts/run_all_tests.py --keep-going                 # --list: what would run and why
    python3 scripts/run_all_tests.py --keep-going <words>         # the suites whose names have these words
    ```
+   Never the `--since` gate per commit (the owner, 2026-12-10: "a literal application never wastes test reruns for
+   small changes"): before a commit, the runner's own selection above (only what changed since it last passed here);
+   `--since origin/<trunk>` (every suite the branch reaches) runs once, on the merged tree, by `kit.py land`. A brief
+   that says "the gate before every commit" means this.
    Confirm `0 failed` across the suites that ran (they include, when touched: `tests/`, `kit/board/test_board_local.py`, `kit/board/test_strings.py`, `kit/board/test_kit_cards.py`, `test_install.py`, `test_install_bd11.py`, `kit/board/test_page_layout.js`: no text runs off screen or is cut, at a phone and a desktop width; `kit/board/test_page_speed.js`: a deep thread opens without freezing; `kit/board/test_page_ux.js`: the CL27 phone checks: tap highlight, header rows, composer and keyboard, full sheets, Trains as task lists).
 2. Never overwrite a non-empty `_dashboard` with empty or placeholder rows (`kit/board/kit_cards.py` enforces this safety guard unless `--force` is passed).
 3. **Where code goes (the `kitcore` layout, P4.4).** `scripts/kit.py` is a thin shell: its commands are parsed in

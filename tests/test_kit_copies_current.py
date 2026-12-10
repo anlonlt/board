@@ -38,6 +38,10 @@ with contextlib.redirect_stdout(io.StringIO()):
     install.main([root, "--update", "--dry-run"])
 print(json.dumps(seen))
 """
+# T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
+NEEDS_FOR = {
+    "KitCopiesCurrent": ("kit_installed",),
+}
 FIX = "rerun `python3 -I install.py . --update` and commit .kit/"
 
 
