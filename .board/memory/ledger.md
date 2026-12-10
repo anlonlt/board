@@ -549,3 +549,19 @@ source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/
 design: k2-saves-loops-and-errors-said
 design_at: 2026-12-10T11:45:19Z
 created_at: 2026-12-10T12:00:00Z
+
+## D13 (decision, active): The kit runs work in parallel: a step waits only on what it truly needs (an explicit after/blocked_by, or a file a running step changes); a mention of another part, a full device or a missing launch path is a kit bug, fixed at once, never a reason to wait
+scope: project
+enforced_by: code:kit/kitcore/queue_order.py#def step_pair
+theme: parallel work, queue
+quote: Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T15:46:56Z
+
+## D14 (decision, active): The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded with his quote), instead of being handed back for him to run
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def bash_main
+theme: guard, owner's word
+quote: Well a kit shouldn't block something I ask explicitly
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-10T19:32:10Z
