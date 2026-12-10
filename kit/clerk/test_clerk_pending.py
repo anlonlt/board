@@ -9,6 +9,8 @@ import importlib.util, json, os, sys, tempfile
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "tests"))
+import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 spec = importlib.util.spec_from_file_location("cp", os.path.join(HERE, "clerk_pending.py"))
 cp = importlib.util.module_from_spec(spec); spec.loader.exec_module(cp)
 fails = 0

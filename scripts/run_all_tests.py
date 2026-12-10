@@ -1132,7 +1132,9 @@ def through_device(argv):
                 if os.path.isfile(p)), None)
     if not dev:
         return None
-    env = dict(os.environ, KIT_DEVICE_JOB="1")
+    # device.run marks the run it starts (KIT_DEVICE_JOB=1); marked here, it would take itself for a job inside a job
+    # and never register the run, so the Stop hook's gate (running_tests) never saw one
+    env = {k: v for k, v in os.environ.items() if k != "KIT_DEVICE_JOB"}
     return subprocess.run([sys.executable, "-I", dev, "run", "--kind", "tests", "--", sys.executable,
                            os.path.abspath(__file__)] + list(argv), env=env).returncode
 
