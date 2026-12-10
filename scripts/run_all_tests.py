@@ -383,6 +383,7 @@ def static_hit(name, changed, root=REPO_ROOT):
             text = fh.read()
     except OSError:
         return ""
+    aliases = kit_aliases(root)
     for f in sorted(changed):
         base = os.path.basename(f)
         stem = os.path.splitext(base)[0]
@@ -391,7 +392,39 @@ def static_hit(name, changed, root=REPO_ROOT):
         if re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(base), text) or \
                 re.search(r"\b(?:import|from)\s+%s\b" % re.escape(stem), text):
             return "names " + base
+        if "/kitcore/" in "/" + f.replace(os.sep, "/"):
+            # N6 (2026-12-09): a kitcore module is reached as kit.py names it (`kit._redo`), as `kitcore.redo`, or in an
+            # import list (`from kitcore import a, redo`): a fresh clone picked 4 of the 11 suites a redo.py change reaches
+            pats = [r"\bkitcore\.%s\b" % re.escape(stem), r"\bfrom\s+kitcore\s+import\s+[\w\s,()]*\b%s\b" % re.escape(stem)]
+            pats += [r"\bkit\.%s\b" % re.escape(al) for al in aliases.get(stem, ())]
+            if any(re.search(pt, text) for pt in pats):
+                return "reaches " + base
     return ""
+
+
+_KIT_ALIASES = {}
+
+
+def kit_aliases(root=REPO_ROOT):
+    """{kitcore module: [the names scripts/kit.py gives it]} (`from kitcore import redo as _redo` -> {"redo": ["_redo"]}),
+    read once per root; {} when there is no scripts/kit.py."""
+    if root in _KIT_ALIASES:
+        return _KIT_ALIASES[root]
+    out = {}
+    try:
+        with open(os.path.join(root, "scripts", "kit.py"), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        text = ""
+    for m in re.finditer(r"^from kitcore import ([^\n#]+)", text, re.M):
+        for part in m.group(1).strip("() ").split(","):
+            bits = part.split()
+            if len(bits) == 3 and bits[1] == "as":
+                out.setdefault(bits[0], []).append(bits[2])
+            elif len(bits) == 1 and bits[0].isidentifier():
+                out.setdefault(bits[0], []).append(bits[0])
+    _KIT_ALIASES[root] = out
+    return out
 
 
 def changed_here(root=REPO_ROOT):

@@ -1973,18 +1973,18 @@ def main(argv=None):
                         ),
                     }),
                     ("demo-viewer-later", {
-                        "title": "Planned: PDF & audio inline preview",
-                        "column": "info",
-                        "status": "later",
+                        "title": "PDF, audio and video open inline",
+                        "column": "done",
+                        "status": "done",
                         "part": "V4",
                         "train": "viewer",
                         "parent": "V3",
                         "priority": 3,
                         "created_at": ts(1),
-                        "verdict": "Queued for next wave after HTML and image viewer sign-off.",
-                        "body": "Extend the unified viewer to preview repo PDFs and audio clips inline with timestamped comments.",
+                        "verdict": "Built: a repo PDF, audio or video file opens in the viewer, like HTML and images.",
+                        "body": "The unified viewer previews the repo's PDFs, audio and video inline (O6: the demo said 'Planned' after they were built).",
                     }),
-                    ("demo-todo", {"title": "Try replying or tapping 👍", "column": "todo", "part": "D2", "train": "demo", "parent": "D1", "priority": 2, "minutes": 2, "created_at": ts(15), "body": "Leave a comment below or tap **👍 Like** to test the live round-trip."}),
+                    ("demo-todo", {"title": "Try replying or tapping Like", "column": "todo", "part": "D2", "train": "demo", "parent": "D1", "priority": 2, "minutes": 2, "created_at": ts(15), "body": "Leave a comment below or tap **Like** to test the live round-trip."}),
                     ("demo-todo-2", {"title": "Review release checklist for v0.1", "column": "todo", "part": "R3", "train": "release", "parent": "R2", "priority": 1, "minutes": 5, "created_at": ts(16), "body": "CI is green across all 6 suites. Confirm tag name and changelog notes before publishing."}),
                     ("demo-question", {"title": "Pick your preferred workflow mode", "column": "question", "part": "D3", "train": "demo", "parent": "D2", "priority": 2, "created_at": ts(8), "options": ["Live 30-min listener", "Manual '.' check"], "default_option": "Live 30-min listener", "body": "One-tap answers let you decide from your phone without typing."}),
                     ("demo-q-2", {"title": "Default Done lane window", "column": "question", "part": "R4", "train": "release", "parent": "R3", "priority": 2, "created_at": ts(7), "options": ["Last 7 days (Recommended)", "Last 30 days", "Show all"], "default_option": "Last 7 days (Recommended)", "body": "Keeping Done scoped to recent cards prevents an infinite scroll wall at production volume."}),
@@ -2001,7 +2001,7 @@ def main(argv=None):
                     if not store.get_doc("posts", dpid).get("exists"):
                         store.set_doc("posts", dpid, ddoc)
                 demo_comments = [
-                    ("demo-cmt-1", {"post_id": "demo-todo", "from": "D1", "text": "Ready for your check — tap 👍 if the layout looks good on your screen.", "created_at": ts(4)}),
+                    ("demo-cmt-1", {"post_id": "demo-todo", "from": "D1", "text": "Ready for your check — tap Like if the layout looks good on your screen.", "created_at": ts(4)}),
                     ("demo-cmt-2", {"post_id": "demo-todo", "from": "owner", "text": "Looks crisp! Can we also verify dark mode?", "reply_to": "demo-cmt-1", "read": True, "delivered": True, "created_at": ts(3)}),
                     ("demo-cmt-3", {"post_id": "demo-todo", "from": "D1", "text": "Checked dark mode: per-lane tinted cards and ≥ 4.5:1 contrast both pass.", "reply_to": "demo-cmt-2", "created_at": ts(2)}),
                     ("demo-cmt-4", {"post_id": "demo-question", "from": "orchestrator", "text": "Defaulting to **Live 30-min listener** if you don't tap another option.", "created_at": ts(10)}),
