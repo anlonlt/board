@@ -363,47 +363,7 @@ def land_message(s, pid):
     return "Land %s (%s), %s" % (s.get("part") or pid, pid, tail)
 
 
-# ---------------------------------------------------------------- LQ1: one land at a time per clone
-def lock_path(root=None):
-    """The land lock of this clone: in git's common folder, so every worktree of the clone shares it."""
-    d = out("rev-parse", "--git-common-dir", cwd=root or ROOT)
-    d = os.path.join(root or ROOT, d) if d else os.path.join(root or ROOT, ".kit", "run")
-    return os.path.join(os.path.normpath(d), "kit-land.lock")
-
-
-@contextlib.contextmanager
-def land_lock(what, root=None):
-    """LQ1 (the owner, 2026-12-10: "didn't you fix that lands with a queue?"): a land holds this clone's lock from its
-    fetch to its push; a second land waits for it, said in one line, and never starts a gate the first would make
-    stale. The lock is the operating system's (flock): it is gone when its process ends, crashed or not."""
-    try:
-        import fcntl
-    except ImportError:                                  # no flock here: lands are not queued, said once
-        print("%s: no file lock on this system: lands in this clone are not queued" % what, flush=True)
-        yield
-        return
-    p = lock_path(root)
-    fh = open(p, "a+", encoding="utf-8")
-    try:
-        try:
-            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            fh.seek(0)
-            held = fh.read().strip() or "another land"
-            print("%s: waits for the land running in this clone (%s)" % (what, held), flush=True)
-            fcntl.flock(fh, fcntl.LOCK_EX)
-        fh.seek(0)
-        fh.truncate()
-        fh.write("%s, pid %d, since %s" % (what, os.getpid(), common.now_z()))
-        fh.flush()
-        yield
-    finally:
-        try:
-            fh.seek(0)
-            fh.truncate()
-        except OSError:
-            pass
-        fh.close()                                       # closing the file releases the lock
+LAND_PASSES = 4                         # D13: lands run side by side; a land re-merges a moved trunk up to 3 times
 
 
 # ---------------------------------------------------------------- CL85: land never turns the trunk red
@@ -813,10 +773,9 @@ def land_record(w, s, pid, base, tip, parts=()):
 
 
 def land(pid):
-    """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. LQ1: one land at
-    a time in this clone; a second one waits for it."""
-    with land_lock("land " + pid):
-        return _land(pid)
+    """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. D13: lands run side
+    by side (no lock): when the trunk moved under one, it merges again and runs only what the new commits reach."""
+    return _land(pid)
 
 
 def _land(pid):
@@ -872,7 +831,8 @@ def _land(pid):
     still, onotes = dict(owed), []
     with _Tree("origin/" + t) as w:
         since = None
-        for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
+        for attempt in range(LAND_PASSES):              # D13: the trunk moved under the gate: merge again, at most LAND_PASSES
+            second = attempt > 0
             if second:
                 git("reset", "-q", "--hard", "origin/" + t, cwd=w)
             m = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", *_append_driver_args(w), "merge", "-q", "--no-edit",
@@ -910,7 +870,7 @@ def _land(pid):
             head = mem or head
             if not git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
                 break
-            if second or not _fetch(t):
+            if attempt == LAND_PASSES - 1 or not _fetch(t):
                 return 1, "land %s: NOT LANDED: origin/%s moved again during its second pass (nothing pushed): `python3 -I .kit/kit.py land %s`" % (pid, t, pid)
             print("land %s: origin/%s moved while it merged (now %s): merged again, running only the suites its new commits reach"
                   % (pid, t, out("rev-parse", "--short", "origin/" + t)), flush=True)
@@ -945,9 +905,8 @@ def runtime_files(base, tip):
 def land_branch(br, verified_by="", title="", post="", suites=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
-    reached is said, never a reason to undo the land). LQ1: one land at a time in this clone; a second one waits."""
-    with land_lock("land --branch " + br):
-        return _land_branch(br, verified_by, title, post, suites)
+    reached is said, never a reason to undo the land). D13: lands run side by side; a moved trunk is merged again."""
+    return _land_branch(br, verified_by, title, post, suites)
 
 
 def _land_branch(br, verified_by="", title="", post="", suites=""):
@@ -972,7 +931,8 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
         since, gates = None, []
-        for second in (False, True):                    # LQ1: the trunk moved under the gate: one more pass, never a loop
+        for attempt in range(LAND_PASSES):              # D13: the trunk moved under the gate: merge again, at most LAND_PASSES
+            second = attempt > 0
             if second:
                 git("reset", "-q", "--hard", "origin/" + t, cwd=w)
                 base = out("rev-parse", "origin/" + t)
@@ -1014,7 +974,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             head = out("rev-parse", "HEAD", cwd=w)
             if not git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300).returncode:
                 break
-            if second or not _fetch(t):
+            if attempt == LAND_PASSES - 1 or not _fetch(t):
                 return 1, "land --branch %s: NOT LANDED: origin/%s moved again during its second pass (nothing pushed): land again" % (br, t)
             print("land --branch %s: origin/%s moved while it merged (now %s): merged again, running only the suites its new "
                   "commits reach" % (br, t, out("rev-parse", "--short", "origin/" + t)), flush=True)
