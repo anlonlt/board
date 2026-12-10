@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T16:09:29Z",
+ "created_at": "2026-12-10T16:35:50Z",
  "rows": [
   {
    "also": [],
@@ -496,7 +496,7 @@
    "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2622,7 +2622,7 @@
    "post": "r2j-account-limits",
    "prompt": "",
    "session": "68719a8f-c8a8-455c-961d-833a407ea1e6",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2726,5 +2726,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T16:09:29Z"
+ "updated_at": "2026-12-10T16:35:50Z"
 }
