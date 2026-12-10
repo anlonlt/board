@@ -570,7 +570,7 @@ def changed_fns(rev, root=REPO_ROOT):
         m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", ln)
         if m and cur:
             a, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
-            spans.setdefault(cur, []).append((a, a + max(n, 1) - 1))
+            spans.setdefault(cur, []).append((a, a + max(n, 1) - 1, n == 0))
     out = {}
     for f, sp in spans.items():
         try:
@@ -582,9 +582,9 @@ def changed_fns(rev, root=REPO_ROOT):
         lines = text.splitlines()
         defs = [d for d in ast.walk(tree) if isinstance(d, (ast.FunctionDef, ast.AsyncFunctionDef))]
         names = set()
-        for a, b in sp:
-            for k in range(a, b + 1):              # a blank or comment line added between two functions is no code
-                if a != b and k - 1 < len(lines) and (not lines[k - 1].strip() or lines[k - 1].lstrip().startswith("#")):
+        for a, b, gone in sp:
+            for k in range(a, b + 1):              # a blank or comment line added is no code (a deletion is: line a)
+                if not gone and k - 1 < len(lines) and (not lines[k - 1].strip() or lines[k - 1].lstrip().startswith("#")):
                     continue
                 around = [d for d in defs if d.lineno - len(d.decorator_list) <= k <= (d.end_lineno or d.lineno)]
                 if around:
@@ -600,7 +600,28 @@ def changed_fns(rev, root=REPO_ROOT):
     return out
 
 
-def why_since(memo, name, changed, fns=None):
+def same_files(path):
+    """N6: the paths one kit file is run from: kit/<x> is installed as .kit/<x> (kit/board/<x> as .kit/<x>), and
+    scripts/kit.py as .kit/kit.py; a suite's trace names the copy it ran."""
+    p = path.replace(os.sep, "/")
+    out = {p}
+    if p.startswith("kit/board/"):
+        out.add(".kit/" + p[len("kit/board/"):])
+    elif p.startswith("kit/"):
+        out.add(".kit/" + p[len("kit/"):])
+    elif p == "scripts/kit.py":
+        out.add(".kit/kit.py")
+    return out
+
+
+def added_or_gone(rev, root=REPO_ROOT):
+    """N6: the files added or deleted since `rev` (new untracked ones included): what changes a folder's listing."""
+    r = subprocess.run(["git", "-C", root, "diff", "--name-only", "--diff-filter=AD", rev, "--"], capture_output=True, text=True)
+    u = subprocess.run(["git", "-C", root, "ls-files", "-o", "--exclude-standard"], capture_output=True, text=True)
+    return set((r.stdout + u.stdout).split()) if r.returncode == 0 else None
+
+
+def why_since(memo, name, changed, fns=None, listing=None):
     """CL85: why this suite runs on files changed since a commit ('' : none of what it rests on changed). What it rests
     on is what its last pass here noted (.kit/run/tests.json); a suite never noted runs (not known is not safe)."""
     m = memo.get(name) or {}
@@ -613,10 +634,20 @@ def why_since(memo, name, changed, fns=None):
     # (BG2's one docs line ran 11 such suites, 2026-12-10): what it rests on decides, as for any other
     own = set(deps.get("files") or []) | set(deps.get("fns") or {})
     ran = deps.get("fns") or {}
+    wide = {}                                          # N6: a change to kit/<x> is one to the .kit/<x> a suite ran
+    for f in changed:
+        for g in same_files(f):
+            wide.setdefault(g, f)
+    if fns:
+        fns = dict(fns, **{g: fns[f] for g, f in wide.items() if f in fns and g not in fns})
+    changed = list(wide)
     # N6/D10: a python file this suite's trace ran functions of counts only when the change touches one of them (its
     # top level included): a one-function change to kitcore/steps.py picked every suite that imports kit.py
-    hit = sorted(f for f in own & set(changed)
-                 if not (fns and f in fns and f in ran and not (fns[f] & set(ran[f])))) + sorted(f for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/"))
+    hit = sorted({wide[f] for f in own & set(changed)
+                  if not (fns and f in fns and f in ran and not (fns[f] & set(ran[f])))})
+    # a folder it listed: its names change only when a file is added or deleted there (None: not known, any change)
+    hit += sorted({wide[f] for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/")
+                   and (listing is None or wide[f] in listing)} - set(hit))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
 
 
@@ -1242,6 +1273,7 @@ SESSION_STATE = ("kit-orch-role-", "kit-handover-", "kit-memory-jit-", "kit-ledg
 OTHER_RUNS = ("kit-tests-", "kit-land-", "kit-done-")
 
 
+# signal: a name still there after the settle is left behind; one gone in it was a live process's (CN1, 2026-12-04)
 def stray_after(temp_root, temp_before, settle=3.0):
     """The new names in the temp folder that look like a test's and are still there after `settle` seconds: a file a
     live process holds for a moment (usage.py's kit-usage-index-*, made and removed by a push running beside the
@@ -1325,7 +1357,7 @@ def clean(argv):
 
 
 LOGS = os.path.join(REPO_ROOT, ".kit", "run", "test-runs")
-KEEP_LOGS = 20
+KEEP_LOGS = 20   # signal: each run prints its own log's path at its start; older logs only fill the run folder
 
 
 def logged(argv):
@@ -1492,12 +1524,13 @@ def main(argv=None):
             print("--since %s: not a commit here" % a.since)
             return 2
     since_fns = changed_fns(a.since) if a.since else None
+    since_listing = added_or_gone(a.since) if a.since else None
     here = []                                          # TS1: what this branch changed, read once, when needed
     needs = Needs()
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
-            reason = why_since(memo, s[0], since_files, since_fns)
+            reason = why_since(memo, s[0], since_files, since_fns, since_listing)
             if reason == "never passed here":
                 hit = static_hit(s[0], since_files)
                 reason = ("never passed here; " + hit) if hit else None
@@ -1517,8 +1550,8 @@ def main(argv=None):
                 if not here:
                     here.append(changed_here())
                 if len(here) < 2:
-                    here.append(changed_fns(here_base()))
-                reason = why_since(memo, s[0], here[0], here[1])
+                    here += [changed_fns(here_base()), added_or_gone(here_base())]
+                reason = why_since(memo, s[0], here[0], here[1], here[2])
                 reason = ("traced in the main checkout; " + reason) if reason else None
             if reason == "never passed here":
                 if not here:
