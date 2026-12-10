@@ -46,7 +46,7 @@ _fspec.loader.exec_module(forks)
 
 PARTS = ("memory", "board", "clerk", "orchestrator")
 MEMORY_HOOKS = {"guard.py", "guard_rules.py", "stage_gate.py", "memory_jit.py", "test_hooks.py", "save_on_stop.py", "sessions.py"}
-HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "stage_gate.py", "task_sync.py", "memory_jit.py", "test_hooks.py"]
+HOOKS = ["guard.py", "guard_rules.py", "save_on_stop.py", "sessions.py", "observe.py", "observe_rules.py", "loop_kinds.py", "stage_gate.py", "task_sync.py", "memory_jit.py", "test_hooks.py"]
 # CL30: the kit's guards. One whose file is in a present Claude Code runtime but that has no settings.json line (or a
 # narrower matcher than the kit's) is a hole, not a choice (Harmonize: kit_cards_reminder.py wired nowhere, the brief
 # guard on Bash only): --update wires it. CL61: a project's own hook doing a kit hook's job (its hand-over, its say it
@@ -216,7 +216,7 @@ HOOKS_ADDED = {"kit_usage.py": "2026-11-24T01:55:00+00:00", "kit_memory_jit.py":
                "kit_intent_gate.py": "2026-12-05T06:00:00+00:00", "guard.py": "2026-12-06T23:30:00+00:00",
                "guard_rules.py": "2026-12-06T23:30:00+00:00", "save_on_stop.py": "2026-12-07T01:00:00+00:00",
                "sessions.py": "2026-12-07T01:00:00+00:00", "observe.py": "2026-12-07T06:00:00+00:00",
-               "observe_rules.py": "2026-12-07T06:00:00+00:00",
+               "observe_rules.py": "2026-12-07T06:00:00+00:00", "loop_kinds.py": "2026-12-10T12:00:00+00:00",
                "task_sync.py": "2026-12-07T09:00:00+00:00", "stage_gate.py": "2026-12-07T12:00:00+00:00"}
 
 

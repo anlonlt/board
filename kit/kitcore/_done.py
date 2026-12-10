@@ -248,7 +248,7 @@ def done(pid, db_path=None, root=None):
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
         err += _form().git_copy_has(pid, p, strip)
     err += secrets_in_diff(p, root, warn)                                # 6 (and the added sources, P3.3c)
-    left = _guide().pieces_open(p)                                           # 7
+    left = _guide().pieces_holding(p)                                        # 7 (D8: a planned piece is next, not open)
     pieces = _guide().pieces_unchecked(p)
     if left:
         pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (

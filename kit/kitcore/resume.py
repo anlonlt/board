@@ -90,6 +90,10 @@ def owner_lines(start, budget):
     return lines + tail
 
 
+# N5 (the owner, 2026-11-26): the scripting reflex, said in both briefs; usage.py's Stop read measures it (R34)
+REFLEX = "reflex: a thing done twice by hand is scripted before the third (N5, R34)"
+
+
 def orchestrator(posts, open_comments=(), ready=(), rules=()):
     """The orchestrator's brief: his rules and decisions (R*, D*, every title), questions waiting on the owner, his
     unanswered comments, steps ready to land, held or blocked steps."""
@@ -103,7 +107,7 @@ def orchestrator(posts, open_comments=(), ready=(), rules=()):
         bl = _blocked_by(p, posts)
         if _state.status(p) == _state.Status.HELD or bl:
             hb.append(step_line(pid, p, (" · waits on " + ", ".join(bl)) if bl else ""))
-    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)"]
+    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)", REFLEX]
     out += _section("Questions waiting on the owner", qs, "`kit.py resume --role orchestrator --section \"Open questions\"`")
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
@@ -122,6 +126,7 @@ def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
     out.append("task: " + _cut(p.get("task") or p.get("title") or "(none: read your post)", 400))
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
+    out.append(REFLEX)
     tail = []
     if str(a.get("at") or "").strip():
         tail.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))

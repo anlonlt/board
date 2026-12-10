@@ -100,8 +100,14 @@ class TwoLandsAtOnce(Lands):
         before = set(os.listdir(tempfile.gettempdir()))
         dead = self.land("c4")
         time.sleep(1.5)
-        os.killpg(dead.pid, 9)                                      # the land and its gate, as a crash leaves them
+        os.killpg(dead.pid, 9)                                      # the land, as a crash leaves it
         dead.communicate()
+        gate = os.path.join(self.t, "gate.sh")                     # its gate runs in a process group of its own
+        for pid in subprocess.run(["pgrep", "-f", gate], capture_output=True, text=True).stdout.split():
+            try:
+                os.killpg(os.getpgid(int(pid)), 9)
+            except OSError:
+                pass
         for n in set(os.listdir(tempfile.gettempdir())) - before:  # its throwaway tree, which a crash cannot remove
             if n.startswith("kit-land-"):
                 __import__("shutil").rmtree(os.path.join(tempfile.gettempdir(), n), True)
@@ -288,6 +294,7 @@ class LiveLog(unittest.TestCase):
 
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 import guard_rules  # noqa: E402
+import observe_rules  # noqa: E402,F401
 import stage_gate  # noqa: E402
 
 
@@ -375,6 +382,194 @@ class LandBranchPost(unittest.TestCase):
         with mock.patch.object(cli_main._board_facts, "_landing", lambda *x: seen.append(x) or (0, "")):
             cli_main.main(["land", "--branch", "b1", "--post", "p1"])
         self.assertIn("p1", seen[0])                                    # reaches landing.land_branch's post
+
+
+class LandNamedSuites(unittest.TestCase):
+    """D10: a land with --suites runs those on the merged tree: no `land_suites: off` a save could carry to the trunk."""
+
+    def gate(self, words):
+        from kitcore import landing
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        Path(d, "scripts").mkdir()
+        Path(d, "scripts", "run_all_tests.py").write_text(
+            "import sys\nopen(%r, 'w').write(' '.join(sys.argv[1:]))\nprint('SUMMARY: 1 passed, 0 failed')\n" % os.path.join(d, "argv"))
+        with mock.patch.object(landing, "kit_cfg", lambda: {}), mock.patch.object(landing, "new_suites", lambda w, b: []):
+            why = landing.suites_gate(d, "abc123", {}, "x", words=words)[0]
+        return why, Path(d, "argv").read_text().split()
+
+    def test_I2_named_suites_run_instead_of_the_selection(self):
+        why, argv = self.gate("lq1 done_checks")
+        self.assertEqual(why, "")
+        self.assertIn("lq1", argv)
+        self.assertIn("done_checks", argv)
+        self.assertNotIn("--since", argv)
+
+    def test_stress_I2_no_names_keeps_the_runners_selection(self):
+        why, argv = self.gate("")
+        self.assertIn("--since", argv)
+
+
+class PlannedPieces(unittest.TestCase):
+    """D8: next items stay on the post as planned pieces; they never hold done or the land."""
+
+    def test_I1_a_planned_piece_does_not_hold_done(self):
+        from kitcore import guide
+        p = {"subtasks": [{"title": "a", "status": "done"}, {"title": "next thing", "status": "planned"}]}
+        self.assertEqual(guide.pieces_holding(p), [])
+        self.assertEqual([x["title"] for x in guide.pieces_open(p)], ["next thing"])   # still listed as next
+        self.assertIn("planned", guide.SUB_STATES)
+
+    def test_stress_I1_open_and_doing_pieces_still_hold_it(self):
+        from kitcore import guide
+        p = {"subtasks": [{"title": "a", "status": "open"}, {"title": "b", "status": "doing"}, {"title": "c", "status": "planned"}]}
+        self.assertEqual([x["title"] for x in guide.pieces_holding(p)], ["a", "b"])
+
+
+class TasksFollowTheStep(Repo):
+    """LQ1's tasks stopped reaching its post after its session restarted on another branch: the recorded step decides."""
+
+    def post_of(self, prompt):
+        import task_sync
+        Path(self.d, "t.jsonl").write_text(json.dumps({"type": "user", "message": {"content": prompt}}) + "\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("KIT_POST", "KIT_ROLE")}
+        with mock.patch.dict(os.environ, env, clear=True):
+            return task_sync.part_post({"cwd": self.d, "transcript_path": os.path.join(self.d, "t.jsonl")}, {})
+
+    def test_I4_a_restarted_session_on_another_branch_finds_its_post(self):
+        os.makedirs(os.path.join(self.d, ".kit", "run"), exist_ok=True)
+        Path(self.d, ".kit", "run", "step").write_text("lq1-lands-x\n")
+        self.g("checkout", "-q", "-b", "ledger-words")
+        self.assertEqual(self.post_of("You were stopped by the orchestrator by mistake mid-work. Carry on."), "lq1-lands-x")
+
+    def test_stress_I4_no_recorded_step_falls_back_as_before(self):
+        self.assertEqual(self.post_of("hello"), "")
+
+
+class RulesFromChat(unittest.TestCase):
+    """His rules said in chat reached no ledger until he asked twice: the hook hands the session the command, his quote in it."""
+
+    def test_I6_a_rule_he_states_comes_back_with_his_quote_in_the_command(self):
+        import observe_rules
+        said = "Aren't you supposed to land it immediately, then do anything else after"
+        hint = observe_rules.rule_hint(said, today="2026-12-10")
+        self.assertIn("ledger decide", hint)
+        self.assertIn(said, hint)
+        self.assertIn("2026-12-10", hint)
+
+    def test_stress_I6_a_question_a_thanks_or_a_relayed_comment_gets_none(self):
+        import observe_rules
+        for p in ("How many suits ?", "thanks", "Board comment from the owner: you should always x", ""):
+            self.assertEqual(observe_rules.rule_hint(p), "", p)
+
+
+class KitInFailureLogs(Repo):
+    """The owner, 2026-12-10: "track kit version in use and in the failure logs to know what causes what"."""
+
+    def test_I7_a_redo_row_names_the_kit_it_ran_under(self):
+        from kitcore import common, redo
+        Path(self.d, ".kit", "manifest.json").write_text(json.dumps({"_kit_commit": "abc123def456 2026-12-10T00:00:00Z"}))
+        self.assertEqual(common.kit_commit(self.d), "abc123def456")
+        row = redo._redo_write({"step": "s1"}, root=self.d)
+        self.assertEqual(row["kit"], "abc123def456")
+
+    def test_stress_I7_no_manifest_and_no_kit_history_is_empty_not_an_error(self):
+        from kitcore import common
+        self.assertEqual(common.kit_commit(self.d), "")
+
+
+class TaskListStartsFromThePost(unittest.TestCase):
+    """W3: a part's empty task list is given its post's open pieces once, at its first prompt."""
+
+    POST = {"subtasks": [{"title": "land it", "status": "done"}, {"title": "fix the gate", "status": "doing"},
+                         {"title": "after the land", "status": "planned"}]}
+
+    def test_I7_an_empty_list_gets_the_posts_open_pieces_once(self):
+        import task_sync
+        st = {"tasks": {}}
+        said = task_sync.seed_hint("/x", st, "p1", read=lambda: self.POST)
+        self.assertIn("fix the gate", said)
+        self.assertIn("after the land", said)
+        self.assertNotIn("land it (", said)                          # a done piece is not handed back
+        self.assertIsNone(task_sync.seed_hint("/x", st, "p1", read=lambda: self.POST))   # once a session
+
+    def test_stress_I7_a_list_that_has_tasks_or_a_post_with_nothing_open_gets_none(self):
+        import task_sync
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {"1": "p1"}}, "p1", read=lambda: self.POST))
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {}}, "p1", read=lambda: {"subtasks": [{"title": "a", "status": "done"}]}))
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {}}, "p1", read=lambda: (_ for _ in ()).throw(ValueError())))
+
+
+class GateStreams(unittest.TestCase):
+    """A background land showed nothing until its gate ended: each line is said as it comes."""
+
+    def test_I3_the_first_line_is_said_before_the_run_ends(self):
+        from kitcore import landing
+        seen = []
+        t0 = time.monotonic()
+        rc, text = landing.stream("echo first; sleep 1.5; echo last", ".", 30, dict(os.environ),
+                                  say=lambda ln: seen.append((ln.strip(), time.monotonic() - t0)))
+        self.assertEqual((rc, text), (0, "first\nlast\n"))
+        self.assertLess(seen[0][1], 1.0)                                # not held until the end
+        self.assertGreater(seen[1][1], 1.0)
+
+    def test_stress_I3_a_run_past_its_limit_is_stopped_with_what_it_said(self):
+        from kitcore import landing
+        t0 = time.monotonic()
+        rc, text = landing.stream("echo a; sleep 20; echo b", ".", 1, dict(os.environ), say=lambda ln: None)
+        self.assertIsNone(rc)
+        self.assertEqual(text, "a\n")
+        self.assertLess(time.monotonic() - t0, 10)
+
+
+class FailuresLogged(unittest.TestCase):
+    """The owner, 2026-12-10: "Were all your failures automatically logged ?": LQ1's matched none of the 3 kinds."""
+
+    def transcript(self, events):
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        f = os.path.join(d, "t.jsonl")
+        lines = []
+        for i, (kind, x) in enumerate(events):
+            if kind == "prompt":
+                lines.append({"type": "user", "message": {"content": x}})
+            elif kind == "text":
+                lines.append({"type": "assistant", "message": {"content": [{"type": "text", "text": x}]}})
+            elif kind == "bash":
+                cmd, out, bg = x
+                lines.append({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t%d" % i, "name": "Bash",
+                                                                            "input": {"command": cmd, "run_in_background": bg}}]}})
+                lines.append({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t%d" % i, "content": out}]}})
+        Path(f).write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+        return [b["kind"] for b in rat_usage().breaches(f)]
+
+    def test_I5_lq1s_four_kinds_are_found(self):
+        kinds = self.transcript([
+            ("prompt", "Aren't you supposed to land it immediately, then do anything else after"),
+            ("text", "You're right. Fixing all three now."),
+            ("prompt", "next question please"),
+            ("bash", ("ps -eo pid,args | grep '[k]it.py land' | awk '{print $1}' | xargs -r kill", "Exit code 144", False)),
+            ("bash", ("python3 scripts/run_all_tests.py --keep-going lq1 | tail -3", "SUMMARY", False)),
+        ])
+        for k in ("his rule not recorded", "said, not done", "a kill that matched its own command",
+                  "a test run's output hidden by a pipe"):
+            self.assertIn(k, kinds)
+
+    def test_stress_I5_the_same_turns_done_right_log_nothing(self):
+        kinds = self.transcript([
+            ("prompt", "Aren't you supposed to land it immediately, then do anything else after"),
+            ("text", "Recording it, then landing."),
+            ("bash", ("python3 -I .kit/kit.py ledger decide --summary land first", "ok", False)),
+            ("text", "Landed."),
+            ("bash", ("python3 scripts/run_all_tests.py --keep-going lq1 > log 2>&1; tail -3 log", "SUMMARY", True)),
+            ("bash", ("kill 4242", "", False)),
+        ])
+        self.assertEqual(kinds, [])
+
+
+def rat_usage():
+    import usage
+    return usage
 
 
 class LedgerWords(unittest.TestCase):

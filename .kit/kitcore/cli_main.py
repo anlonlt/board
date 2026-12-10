@@ -19,6 +19,15 @@ from kitcore import (
 from kitcore.landing import K
 
 
+# CA4: the lines a read command prints when what it was asked for does not exist
+NOT_FOUND = re.compile(r"^no (?:post|session_id) \S+ (?:in the copy|on )")
+
+
+def heartbeat_said(age_min):
+    """CA4: a lease's heartbeat in words: "heartbeat 3m ago", or "no heartbeat yet" (never `None`)."""
+    return "heartbeat %sm ago" % age_min if age_min is not None else "no heartbeat yet"
+
+
 def main(argv=None):
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
@@ -234,13 +243,14 @@ def main(argv=None):
         if a.json:
             print(json.dumps(res, ensure_ascii=False, indent=1))
         elif res.get("active"):
-            print("leader: local (%s on %s, heartbeat %sm ago, ttl %dm; web runs subordinate git-only, Artifact sync paused)" % (
-                res.get("platform") or "local", res.get("device") or "?", res.get("age_min"), res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
+            print("leader: local (%s on %s, %s, ttl %dm; web runs subordinate git-only, Artifact sync paused)" % (
+                res.get("platform") or "local", res.get("device") or "?", heartbeat_said(res.get("age_min")),
+                res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
         elif res.get("artifact_sync_due"):
             print("leader: none (local released %s; Artifact sync due)" % (res.get("released_at") or "?"))
         elif res.get("stale"):
-            print("leader: stale (local heartbeat %sm ago > %dm ttl; web may resume Artifact sync)" % (
-                res.get("age_min"), res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
+            print("leader: stale (local %s > %dm ttl; web may resume Artifact sync)" % (
+                heartbeat_said(res.get("age_min")), res.get("ttl_minutes") or _board_git.LEADER_TTL_MIN))
         else:
             print("leader: none (single/web mode)")
         return 0
@@ -333,8 +343,9 @@ def main(argv=None):
         print(_compact.report_metrics(m, db_path=a.db), end="")
         return 0
     if a.cmd == "portfolio":
-        print(_compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots), end="")
-        return 0
+        txt = _compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots)
+        print(txt, end="" if txt.endswith("\n") else "\n")
+        return 1 if txt.startswith("portfolio: pass ") else 0  # CA4: nothing to read is a failure (R8)
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
         allp = _steps._all_posts(a.db)
         allc = _steps._all_comments(a.db)
@@ -573,7 +584,8 @@ def main(argv=None):
     if a.cmd == "land":
         if getattr(a, "branch", ""):
             rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
-                                            *(("--post", a.job) if getattr(a, "job", "") else ()))
+                                            *(("--post", a.job) if getattr(a, "job", "") else ()),
+                                            *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)
             return rc
         if a.all:
@@ -651,10 +663,20 @@ def main(argv=None):
         for s in got:
             if s.get("found"):
                 _board_facts.mark_landed(s)                              # CL71: the step is on the trunk: marked, here too
-        print(json.dumps({"steps": [s for s in got if (not a.post or s["post"] == a.post) and (not a.branch or s["branch"] == a.branch)]}, ensure_ascii=False))
+        sel = [s for s in got if (not a.post or s["post"] == a.post) and (not a.branch or s["branch"] == a.branch)]
+        res = {"steps": sel}
+        if a.post and not sel:                    # CA4: what the post is, so land says "planned", never "no such step"
+            p = posts.get(a.post) if isinstance(posts.get(a.post), dict) else None
+            res["post_status"] = (_state.parse_status(p).raw or "planned") if p else None
+        print(json.dumps(res, ensure_ascii=False))
         return 0
     if a.cmd == "guide":
-        print(_guide.guide(a.case), end="")
+        txt = _guide.guide(a.case)
+        known = _guide.guide_cases()
+        if a.case and known and str(a.case).strip().lower() not in known:     # CA4: an unknown case says so, exits 1
+            print("guide: no case %s; the cases:\n%s" % (a.case, txt), end="")
+            return 1
+        print(txt, end="")
         return 0
     if a.cmd == "keep":
         txt, ok = _guide.keep(m)
@@ -883,6 +905,7 @@ def main(argv=None):
             print("%s %s %s%s" % (kind, coll, i, (" ." + k) if k else ""))
         print("%d differences (%d races)" % (len(ds), sum("race" in d[0] for d in ds)))
         return 1 if ds else 0
-    print({"post": lambda: _config_sync.post(m, a.id, a.head), "open": lambda: _config_sync.open_(m, a.since), "since": lambda: _config_sync.since(m, a.t),
-           "session": lambda: _config_sync.session(m, a.post), "reads": lambda: "\n".join(_config_sync.reads(m, a.at))}[a.cmd]())
-    return 0
+    txt = {"post": lambda: _config_sync.post(m, a.id, a.head), "open": lambda: _config_sync.open_(m, a.since), "since": lambda: _config_sync.since(m, a.t),
+           "session": lambda: _config_sync.session(m, a.post), "reads": lambda: "\n".join(_config_sync.reads(m, a.at))}[a.cmd]()
+    print(txt)
+    return 1 if NOT_FOUND.match(str(txt or "")) else 0       # CA4: a post not found exits 1 (R8)

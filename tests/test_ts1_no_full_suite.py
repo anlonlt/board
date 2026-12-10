@@ -157,7 +157,7 @@ class I4CallersSayKeepGoing(unittest.TestCase):
         self.assertIn("--keep-going", seen[0])
         self.assertNotIn("--all", seen[0])
         row = next(l for l in kit.source_text().splitlines()      # P3.4: kit.py and its kitcore pieces
-                   if l.strip().startswith('("tests", "run_all_tests.py'))
+                   if re.match(r'\("tests", "(?:scripts/)?run_all_tests\.py', l.strip()))     # CA4: its real path
         self.assertIn("--keep-going", row)
         self.assertNotIn("[--all]", row)
 

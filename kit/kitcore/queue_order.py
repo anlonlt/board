@@ -685,6 +685,10 @@ def start_now_refusal(rows):
     return "\n".join(out)
 
 
+# a reason the owner can read: "later" or "wait" says nothing (8 characters: the shortest that names a cause)
+HOLD_WHY_MIN = 8
+
+
 def hold(pid, why="", release=False, url=None, token=None):
     """`kit.py hold <post> --why "..."`: the orchestrator does not launch this start-now step yet, and says why. It is
     recorded on the post (`held`, status "held: <why>", shown on the board, in resume and the queue); `--release` undoes it."""
@@ -701,8 +705,9 @@ def hold(pid, why="", release=False, url=None, token=None):
         prev = str(p.get("held_prev_status") or "planned")
         return _sessions._owner_write(pid, {"status": prev}, url=url, token=token, drop=("held", "held_prev_status"), narrow=True)
     why = re.sub(r"\s+", " ", str(why or "")).strip()
-    if len(why) < 8:
-        return {"ok": False, "post": pid, "error": "a hold needs its reason, in words the owner reads: --why \"...\""}
+    if len(why) < HOLD_WHY_MIN:                  # CA4: the rule it failed, and what was given
+        return {"ok": False, "post": pid, "error": "a hold's reason is at least %d characters, in words the owner reads "
+                "(%s): --why \"what it waits on, and why\"" % (HOLD_WHY_MIN, ("got %d: \"%s\"" % (len(why), why)) if why else "none given")}
     st = _state.parse_status(p).raw or "planned"
     fields = {"held": {"why": why[:300], "at": _steps._now_z(), "by": _sessions.orchestrator_here().get("orchestrator", "")},
               "status": "held: " + why[:120]}

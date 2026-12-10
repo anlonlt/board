@@ -226,13 +226,13 @@ quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
 
-## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now enforced by Stage 1 audit (`stage_gate.py` / `kit.py audit`) and the generated module index (`kit.py carte` / `kitcore/blueprint.py`, P3.3)
+## O86 (observation, active): The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading what already existed, and left the map module untouched; now enforced by Stage 1 audit (`stage_gate.py` / `kit.py audit`) and the generated module index (`kit.py carte` / `kitcore/blueprint.py`, P3.3); K2 (2026-12-10, part session 1aad2ba9): said nothing was planned without `kit.py find` (R20), sat idle 12 min, added fixes before `done` (D9), started `done` on the known 149-suite selection (D5/D10), O92-O95
 scope: project
-enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_stage_gate.py::Audit; test:tests/test_step0_scan_imports.py
+enforced_by: test:tests/test_intent_first.py::Templates; test:tests/test_k2_saves_loops_errors.py::CorrectionSeen; test:tests/test_stage_gate.py::Audit; test:tests/test_step0_scan_imports.py
 theme: part-error
-quote: Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So why did you skip the map too ? What percentage of the resume prompt did you actually follow ?
+quote: Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So why did you skip the map too ? What percentage of the resume prompt did you actually follow ? / So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ? / So you just decided to sit there and do nothing for how long ? So another failure / Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure / Um, so you're not respecting the know problem rule
 source: session 2dd17e2c-294c-5950-b14c-ae85c5cd8c13 (part), merged by EM5
-replaces: O88
+replaces: O88, O92, O93, O94, O95
 created_at: 2026-12-04T07:58:29Z
 rewritten_at: 2026-12-04T12:09:51Z
 
@@ -495,6 +495,16 @@ enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
+
+## R34 (rule, active): A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before its third time; a kit command that exists is used, never redone by hand
+scope: project
+enforced_by: test:tests/test_k2_saves_loops_errors.py::HandRepeats; code:scripts/usage.py#def repeats(
+theme: work done by hand again
+quote: another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI thinks is probable it would be reused ... Seems like ai would've never had that token efficiency planning unless I explicitly asked
+source: Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 ("Yes"); docs/CLEANUP-PLAN.md N5
+design: k2-saves-loops-and-errors-said
+design_at: 2026-12-10T11:45:19Z
+created_at: 2026-12-10T12:00:00Z
 
 ## D8 (decision, active): Prebake, never refuse for a retry: what a hook or command can do by default it does (a long run is backgrounded, a required flag is the default, every test run writes its live log and prints its path first); a refusal that only costs a new turn is a bug
 scope: project

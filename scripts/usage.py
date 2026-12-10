@@ -1270,6 +1270,10 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     row["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     row["recorded_by"] = "usage.py"
     found = breaches(transcript)                          # R19 (P4.1c): logged with the row, never printed
+    hand, shapes = repeats(transcript, earlier_shapes(root, row.get("session_id")))     # N5: the same, never printed
+    found += hand
+    if shapes:
+        row["hand_shapes"] = shapes
     if found:
         row["breaches"] = found
     save_local(root, row)
@@ -1289,6 +1293,14 @@ BREACH_RULES = {
                                         "only after a change",
     "test run killed at its timeout": "a long run goes in the background, never killed at a foreground timeout",
     "same test rerun": "run only the failing test until it passes, then the suite once (WASTE suite)",
+    # LQ1 (the owner, 2026-12-10: "Were all your failures automatically logged ?"): what LQ1 did that matched none above
+    "a kill that matched its own command": "a kill by pattern names a pid or a file, never text its own command line holds "
+                                           "(LQ1 killed its own land twice with exit 144)",
+    "a test run's output hidden by a pipe": "a long run goes in the background with its live log, never piped into "
+                                            "tail, grep or head in the foreground (the owner: four hidden outputs)",
+    "his rule not recorded": "D9-D11: a rule he states goes into the ledger in the same turn, with the check that holds it",
+    "said, not done": "D8/D9: a turn that says it will fix or run something runs it; saying it and ending is a failure "
+                      "(the owner, 2026-12-10: \"Why do you say that then not run anything ? That in itself is a failure\")",
 }
 _SUITE_SEG = re.compile(r"^\s*(?:nohup\s+|timeout\s+\S+\s+|\w+=\S*\s+)*python3?\s+(?:-\w+\s+)*\S*run_all_tests\.py\b"
                         r"(?!.*--(?:list|help)\b)")
@@ -1370,7 +1382,210 @@ def breaches(path):
             if same[key] >= SAME_TEST_RUNS and (key, id(same)) not in told:
                 told.add((key, id(same)))
                 hit("same test rerun", n, at, cmd)
+    out += _turn_breaches(path)
     return out
+
+
+_SELF_KILL = re.compile(r"\b(?:pkill\s+(?:-\S+\s+)*-f|xargs\s+(?:-\S+\s+)*kill)\b")
+_PIPED = re.compile(r"\|\s*(?:tail|grep|head)\b")
+_RULE = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule)\b", re.I)
+_PROMISE = re.compile(r"(?:\bI'll\b|\bI will\b|\bFixing (?:it|them|that|all|both|the)\b.{0,40}\bnow\b|\bnow\.\s*$|\bnext\b[^.]{0,60}\.\s*$)", re.I)
+_NOT_HIS = ("<task-notification", "[SYSTEM NOTIFICATION", "<cross-session", "Board comment from the owner", "Your prompt is ",
+            "Another Claude session sent", "[Request interrupted")
+
+
+def _turn_breaches(path):
+    """LQ1: the breaches seen across a turn: his rule with no `ledger decide` after it; a last word that promises work with
+    no tool call after it; a kill that matched its own command; a test run piped in the foreground."""
+    out, turn = [], None
+
+    def close(t):
+        if not t:
+            return
+        if t["rule"] and not t["ledger"]:
+            out.append({"kind": "his rule not recorded", "rule": BREACH_RULES["his rule not recorded"], "at": t["at"],
+                        "line": t["n"], "evidence": t["prompt"][:200]})
+        if t["last_text"] and _PROMISE.search(t["last_text"]) and not t["after"]:
+            out.append({"kind": "said, not done", "rule": BREACH_RULES["said, not done"], "at": t["at"], "line": t["text_n"],
+                        "evidence": re.sub(r"\s+", " ", t["last_text"])[-200:]})
+
+    res = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = [ln for ln in fh]
+    except OSError:
+        return []
+    events = []
+    for n, line in enumerate(lines):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        c = (e.get("message") or {}).get("content")
+        at = str(e.get("timestamp") or "")
+        if e.get("type") == "user" and isinstance(c, str):
+            events.append(("prompt", n, at, c))
+            continue
+        for b in c if isinstance(c, list) else []:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_result":
+                res[b.get("tool_use_id")] = _text(b.get("content"))
+            elif b.get("type") == "text" and e.get("type") == "user":
+                events.append(("prompt", n, at, b.get("text") or ""))
+            elif b.get("type") == "text":
+                events.append(("text", n, at, b.get("text") or ""))
+            elif b.get("type") == "tool_use":
+                events.append(("tool", n, at, (b.get("name"), b.get("input") or {}, b.get("id"))))
+    for kind, n, at, x in events:
+        if kind == "prompt":
+            if any(str(x).lstrip().startswith(s) for s in _NOT_HIS):
+                continue
+            close(turn)
+            turn = {"n": n, "at": at, "prompt": re.sub(r"\s+", " ", str(x)).strip(), "rule": bool(_RULE.search(str(x))) and len(str(x)) >= 20,
+                    "ledger": False, "last_text": "", "text_n": n, "after": False}
+        elif kind == "text" and turn:
+            turn["last_text"], turn["text_n"], turn["after"] = x, n, False
+        elif kind == "tool":
+            name, inp, tid = x
+            cmd = str(inp.get("command") or "") if name == "Bash" else ""
+            if turn:
+                turn["after"] = True
+                if "ledger decide" in cmd or "ledger observe" in cmd:
+                    turn["ledger"] = True
+            r = str(res.get(tid, ""))
+            if cmd and _SELF_KILL.search(cmd) and r.lstrip().startswith("Exit code 144"):
+                out.append({"kind": "a kill that matched its own command", "rule": BREACH_RULES["a kill that matched its own command"],
+                            "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+            if cmd and "<<" not in cmd and _suite_run(cmd) and _PIPED.search(cmd) and not inp.get("run_in_background"):
+                out.append({"kind": "a test run's output hidden by a pipe", "rule": BREACH_RULES["a test run's output hidden by a pipe"],
+                            "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+    close(turn)
+    return out
+
+
+# ---------------------------------------------------------------- N5: work done by hand again
+# The owner, 2026-11-26: "another thing that would help with context would be for AI to have the reflex to automatically
+# script anything that it might deem useful ... Seems like ai would've never had that token efficiency planning unless I
+# explicitly asked". The rule (ledger R34): a task done again becomes one script before its third time. Each shell
+# command is read as its shape (program, sub-command, flags; ids, paths, hashes, numbers and quoted text removed; a
+# heredoc by its first statements); a shape run 3 times in a session, or 3 times over 2 sessions, that no script written
+# in between replaced, is one breach row. A kit command or a script run from its file is already the script; reading
+# and routine git are not work to script.
+# measured: 2026-12-09, one session sent a pull request by hand 7 times, synced .kit/ by hand about 6 times and reran
+# the runner's "red on main too?" by hand 4 times; the rule says before the third time
+HAND_RUNS = 3
+BREACH_RULES["work done by hand again"] = ("N5 (R34): a task done again becomes one script with one entry point before "
+                                           "its third time; a kit command that exists is used, never redone by hand")
+_ROUTINE = {"cd", "ls", "cat", "head", "tail", "less", "wc", "grep", "rg", "find", "echo", "pwd", "sed", "awk", "nl",
+            "diff", "tree", "stat", "file", "jq", "sort", "uniq", "date", "which", "type", "du", "df", "true", "sleep",
+            "printf", "readlink", "realpath", "mkdir", "touch", "kill", "ps", "env", "export", "source", "cut", "tr",
+            "xargs", "tee", "pgrep", "for", "do", "done", "while", "if", "then", "else", "fi", "{", "}", "(", ")", "test",
+            "[", "rm", "cp", "mv", "basename", "dirname", "set", "unset", "exit", "return", "read", "local", "~<v>",
+            "break", "continue", "exec", ":", "uptime", "cmp", "free", "nproc", "id", "whoami", "hostname", "uname"}
+_ROUTINE_GIT = {"status", "log", "diff", "show", "add", "commit", "push", "fetch", "branch", "rev-parse", "checkout",
+                "switch", "remote", "ls-files", "ls-remote", "config", "blame", "grep", "stash", "rm", "mv", "restore",
+                "ls-tree", "rev-list", "merge-base", "cat-file", "for-each-ref", "show-ref", "describe", "reflog",
+                "shortlog", "name-rev", "init", "symbolic-ref", "worktree list"}
+# measured: on this machine's 60 largest Claude Code transcripts (2026-12-10), 2 statements made distinct edit
+# scripts one shape (11 sessions flagged for `p=...; s=open(p).read()`); 4 keep a repeated script and part distinct ones
+HEREDOC_STATEMENTS = 4
+_WRITES_FILE = re.compile(r"open\([^)]*['\"][wa]b?\+?['\"]|\.write_(?:text|bytes)\(|json\.dump\(|os\.replace\(|shutil\.(?:copy|move)")
+_QUOTED = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+_VALUE = re.compile(r"(?:https?://[^/\s]+)?(?:/[\w.@%+~:-]*)+|\b[0-9a-f]{7,40}\b|\b\d[\w.:-]*|[\w.-]+\.(?:py|sh|js|json|md|txt|html)\b")
+
+
+def _seg_shape(seg):
+    seg = re.sub(r"^[\w]+=\$\(|^\$?\(+|\)+$", "", seg.strip())          # `n=$(grep ...)`, `(cd x` are their command
+    words = [w for w in seg.split() if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w)]
+    while words and words[0].lstrip("($") in ("time", "timeout", "nohup", "sudo", "env"):
+        words = words[2:] if words[0].lstrip("($") == "timeout" else words[1:]
+    if not words or not words[0].lstrip("($"):
+        return ""
+    prog = os.path.basename(words[0].lstrip("($"))
+    sub = next((w for w in words[1:] if not w.startswith("-") and w not in ("<v>", "-")), "")
+    if prog in _ROUTINE or (prog == "git" and sub in _ROUTINE_GIT):
+        return ""
+    script = any(not w.startswith("-") and w != "<s>" for w in words[1:])
+    if re.fullmatch(r"python[0-9.]*|node|bash|sh", prog) and script or KIT_CMD.search(seg) or TEST_CMD.search(seg):
+        return ""                                          # a script run from its file, a kit command, the tests: scripted
+    flags = sorted({w.split("=")[0] for w in words[1:] if w.startswith("-") and len(w) < 30})
+    return " ".join([prog] + ([sub] if sub and prog in ("git", "gh", "docker", "npm", "kubectl") else []) + flags)
+
+
+def cmd_shape(cmd):
+    """A shell command's shape, '' for one that is no work to script (reading, routine git, a script or kit command)."""
+    cmd = str(cmd or "")
+    m = re.search(r"<<-?\s*['\"]?(\w+)['\"]?\n(.*?)(?:\n\1\b|$)", cmd, re.S)
+    c = None if m else re.search(r"\b(python[0-9.]*|node)\s+(?:-\w+\s+)*-[ce]\s+(['\"])(.*?)\2", cmd, re.S)
+    head = cmd[:m.start()] if m else (cmd[:c.start()] + c.group(1) + " -" + cmd[c.end():]) if c else cmd
+    heredoc = ""
+    if m or c:                                             # inline code by its first statements, values taken out
+        code = m.group(2) if m else c.group(3)
+        if _WRITES_FILE.search(code):
+            return ""                                      # code that writes a file is an edit, like Edit: not a repeat
+        stmts = [x.strip() for x in re.split(r"[\n;]", code) if x.strip() and not x.strip().startswith("#")][:HEREDOC_STATEMENTS]
+        heredoc = " <<" + "; ".join(re.sub(r"\s+", " ", _VALUE.sub("<v>", _QUOTED.sub("<s>", x)))[:60] for x in stmts)
+    head = _VALUE.sub("<v>", _QUOTED.sub("<s>", head))
+    # a pipeline is its first command (what follows a single | only filters what it printed)
+    segs = [re.split(r"(?<!\|)\|(?!\|)", seg)[0] for seg in re.split(r"&&|\|\||;|\n", head)]
+    shapes = [x for x in (_seg_shape(seg.strip()) for seg in segs) if x]
+    if heredoc and not shapes:
+        prog = os.path.basename((head.split() or [""])[0])
+        shapes = [prog + " -"] if prog else []
+    return (" && ".join(dict.fromkeys(shapes)) + heredoc) if shapes else ""
+
+
+def _script_written(name, inp):
+    p = str(inp.get("file_path") or "") if name in _WRITES else ""
+    return bool(re.search(r"\.(?:py|sh|js|mjs)$", p)) and not re.search(r"(?:^|/)tests?/|test_[^/]*$", p)
+
+
+def hand_shapes(path):
+    """{shape: [the lines it ran at]} of a Claude Code transcript's shell commands; a shape seen before a script was
+    written is closed by it (its count starts again)."""
+    runs = {}
+    for n, at, name, inp, _res in _tool_calls(path):
+        if _script_written(name, inp):
+            runs = {k: [] for k in runs}                     # the work written down: what ran by hand before is closed
+            continue
+        if name != "Bash":
+            continue
+        shape = cmd_shape(inp.get("command"))
+        if shape:
+            runs.setdefault(shape, []).append((n, at, str(inp.get("command") or "")))
+    return runs
+
+
+def repeats(path, earlier=None):
+    """N5's breach rows: a shape run HAND_RUNS times in this session, or that often with the runs of earlier sessions
+    (`earlier`: {shape: runs}, at least one), each once. -> (rows, {shape: runs here}) for the usage row."""
+    out, counts = [], {}
+    for shape, runs in hand_shapes(path).items():
+        if not runs:
+            continue
+        counts[shape] = len(runs)
+        before = int((earlier or {}).get(shape) or 0)
+        if len(runs) >= HAND_RUNS or (before and before + len(runs) >= HAND_RUNS):
+            k = max(0, HAND_RUNS - before - 1) if len(runs) < HAND_RUNS else HAND_RUNS - 1
+            n, at, cmd = runs[min(k, len(runs) - 1)]
+            out.append({"kind": "work done by hand again", "rule": BREACH_RULES["work done by hand again"], "at": at,
+                        "line": n, "shape": shape, "count": len(runs) + before, "sessions": 2 if before else 1,
+                        "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+    return out, counts
+
+
+def earlier_shapes(root, session_id=""):
+    """{shape: runs} over this clone's earlier usage rows (their `hand_shapes`)."""
+    got = {}
+    for r in local_rows(root):
+        if r.get("session_id") == session_id:
+            continue
+        for k, v in (r.get("hand_shapes") or {}).items():
+            got[k] = got.get(k, 0) + int(v or 0)
+    return got
 
 
 # ---------------------------------------------------------------- claude-code-remote records

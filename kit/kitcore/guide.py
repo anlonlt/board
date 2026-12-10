@@ -63,6 +63,15 @@ def guide(case=None):
     return "\n".join(["%s: %s" % (c, t) for c, t, _ in cases] or ["(this guide has no cases: read %s)" % os.path.relpath(p, K("ROOT"))]) + "\n"
 
 
+def guide_cases():
+    """The names of the guide's cases (CA4: `guide <case>` tells an unknown one); [] when there is no guide here."""
+    p = orchestrator_guide()
+    if not p:
+        return []
+    with open(p, encoding="utf-8") as fh:
+        return [c[0] for c in guide_parts(fh.read())[1]]
+
+
 def _sessions():
     from kitcore import sessions                       # sessions imports guide: read at call time
     return sessions
@@ -132,9 +141,10 @@ def owner_lines(platform=None):
     return out + (["- " + how] if how else [])
 
 
-def autonomy_lines():
+def autonomy_lines(role="orchestrator"):
+    """The autonomy block of `role`'s resume (K2: a part's is its own, never the orchestrator's launch-and-plan lines)."""
     g = _posts._post_gate()
-    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config()) if g else []
+    return ["", "## How much you decide alone (kit.autonomy)"] + g.autonomy_lines(_posts._kit_config(), role=role) if g else []
 
 
 def _board_answers():
@@ -205,7 +215,7 @@ def keep(m, db_path=None):
     return txt or "git copy: kept", r.returncode == 0
 
 
-SUB_STATES = ("open", "doing", "done")
+SUB_STATES = ("open", "doing", "done", "planned")      # planned (D8): next, after the land; never holds it
 
 
 def task_pieces(text):
@@ -243,6 +253,11 @@ def pieces_of(p):
 
 def pieces_open(p):
     return [x for x in pieces_of(p) if _state.row_status(x) not in ("done", "dropped")]
+
+
+def pieces_holding(p):
+    """D8: the pieces that hold `done`: open ones, not one planned for after the land."""
+    return [x for x in pieces_open(p) if _state.row_status(x) != "planned"]
 
 
 _PLAIN_WORDS = set("""that this with from what when where which while each every their there them they then than your have here
@@ -534,7 +549,7 @@ def subtask_lines(p, taking_over=False, task_shown=True):
     pieces_file(str(p.get("id") or ""), p)
     pid = p.get("id") or "<post>"
     n = [_state.row_status(x) for x in rows]
-    mark = {"done": "x", "doing": "~", "dropped": "-"}
+    mark = {"done": "x", "doing": "~", "dropped": "-", "planned": ">"}
     out = ["", "## Its pieces (%d of %d done)" % (n.count("done"), len(n) - n.count("dropped"))]
     task_lines = {int(k) for k, _ in re.findall(r"(?m)^(\d{1,2})[.)][ \t]+(\S.*)$", str(p.get("task") or ""))}
     from_task = [x for x in rows if task_shown and x.get("from") == "task" and x["n"] in task_lines]
@@ -543,8 +558,8 @@ def subtask_lines(p, taking_over=False, task_shown=True):
     out += ["- [%s] %d. %s" % (mark.get(_state.row_status(x), " "), x["n"], x["title"]) for x in rows if x not in from_task]
     if pieces_open(p):
         out.append("He sees these under your step. As each is finished: `python3 -I .kit/kit.py sub %s <number> --status done` (several numbers: "
-                   "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`. Go on from the "
-                   "first that is not done." % pid)
+                   "`1 2`). `done` refuses the step while one is open; one that is not needed: `--status drop --why \"...\"`; one for after "
+                   "the land: `--status planned` (shown as next, never holds the land). Go on from the first that is not done." % pid)
     return out
 
 

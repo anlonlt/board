@@ -1173,7 +1173,9 @@ def logged(argv):
             os.remove(os.path.join(LOGS, old))
         except OSError:
             pass
-    print("log: %s (the whole run, written as it runs)" % path, flush=True)
+    kit = subprocess.run(["git", "-C", REPO_ROOT, "log", "-1", "--format=%h", "--", "kit/kitcore", ".kit/kitcore"],
+                         capture_output=True, text=True).stdout.strip()
+    print("log: %s (the whole run, written as it runs; kit %s)" % (path, kit or "?"), flush=True)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))       # stopped: the run below is stopped too
     p = subprocess.Popen([sys.executable, os.path.abspath(__file__)] + list(argv), stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True, bufsize=1, env=dict(os.environ, KIT_TESTS_LOG=path, PYTHONUNBUFFERED="1"))

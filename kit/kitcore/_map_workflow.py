@@ -802,13 +802,13 @@ def scan_external(root, all_files=None, cfg=None, home_dir=None):
             m = re.search(r"(~/\.config/[^\s\"')]+spotify[^\s\"')]*\.json)", _read(os.path.join(root, f)))
             if m:
                 sp_tok_rel = m.group(1); break
-        sp_tok_rel = sp_tok_rel or "~/.config/harmonize/spotify.json"
-        sp_refs = {
+        sp_refs = {                                    # O4: only where this project's code says; no other project's path
             "url": "https://developer.spotify.com/dashboard",
-            "secret_locations": [{"name": "Spotify OAuth token", "where": sp_tok_rel}],
+            "secret_locations": [{"name": "Spotify OAuth token", "where": sp_tok_rel or "not named in the code"}],
         }
-        sp_chk = ({"exists": [sp_tok_rel]} if os.path.isfile(_expand_home(sp_tok_rel, home)) else
-                  {"probe": "Log in to Spotify developer app and verify token at %s" % sp_tok_rel, "confirmed": None})
+        sp_chk = ({"exists": [sp_tok_rel]} if sp_tok_rel and os.path.isfile(_expand_home(sp_tok_rel, home)) else
+                  {"probe": "Log in to Spotify developer app and verify token at %s" % (
+                      sp_tok_rel or "the place the code reads it from (no ~/.config path named in the code)"), "confirmed": None})
         add_thing({"id": "service:spotify", "kind": "external-service", "name": "Spotify Web API",
                    "service": "spotify", "refs": sp_refs, "check": sp_chk})
         for f, ev in spotify_files[:6]:

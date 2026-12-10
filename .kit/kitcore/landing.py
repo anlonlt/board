@@ -8,7 +8,9 @@ while it is being done. No agent has to remember either.
                                   step, the review runs it on `continue`); it is held, with the reason said, while the
                                   step is not complete, a milestone step's review has not said `continue`, or its
                                   real-project run is pending
-    landing.py save [--quiet]     a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
+    landing.py save [--quiet] [--mid-turn]
+                                  a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
+                                  (--mid-turn: never a part's checkpoint commit; the observe hook's save, P2.3b)
     landing.py pre-push           git's own hook: refuses nothing since 854a059d (the owner, 2026-12-02: "kill the hook");
                                   kept so a project's own hook (pre-push.local) still runs. Its old checks are unreached
     landing.py setup              that hook in this clone (a hook of the project's own keeps running, before it), and
@@ -158,6 +160,23 @@ def steps(*args):
         return json.loads(so)["steps"] if rc == 0 else None
     except (OSError, ValueError, KeyError):
         return None
+
+
+def not_landable(pid):
+    """CA4: why a post is not in the landing list, from what the board says of it: planned, or no work on a branch yet,
+    or no such post."""
+    try:
+        rc, so, _ = _kit("landing", "--post", pid)
+        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+    except (OSError, ValueError, AttributeError):
+        st = ""
+    if st is None:
+        return "no post %s on this board" % pid
+    if not st:
+        return "not in the landing list (the board could not say why)"
+    if str(st).lower().startswith("planned"):
+        return "%s is planned, not complete: `kit.py done %s` first" % (pid, pid)
+    return "nothing to land: its status is %s and it has no work of its own on a branch" % st
 
 
 def contains(a, b):
@@ -446,7 +465,7 @@ def copied_suites(w, added):
     return flagged
 
 
-def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
+def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""):
     """CL85: (refusal or "", notes). On the merged tree `w` (HEAD) against the trunk at `base`: a step whose review said
     redirect adds no suite; every suite its changes touch passes (one red on the trunk too stops it, named: P3.1a, no
     RED post); none takes over 10 minutes alone; an added suite all of whose tests another suite has
@@ -461,6 +480,9 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
         notes.append("the new suite %s only repeats tests %s already has%s" % (rel, ", ".join(where[:3]),
                                                                                " (more)" if len(where) > 3 else ""))
     cmd = suites_cmd(w, base, since)
+    if words and cmd and "run_all_tests.py" in cmd:     # LQ1 (D10): the suites named, run on the merged tree, no config edit
+        cmd = "%s scripts/run_all_tests.py --keep-going --fresh %s --main %s --max-seconds %d" % (
+            sys.executable, " ".join(shlex.quote(x) for x in words.split()), base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     if not cmd:
         return "", notes
     memo = os.path.join(ROOT, ".kit", "run", "tests.json")    # what each suite rests on, as its last pass here noted
@@ -475,11 +497,10 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
     lim = int(timeout or kit_cfg().get("land_suites_timeout_s") or 3600)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1")
-    try:
-        r = subprocess.run(cmd, shell=True, cwd=w, capture_output=True, text=True, timeout=lim, env=env)
-    except subprocess.TimeoutExpired:
+    rc, text = stream(cmd, w, lim, env)                 # LQ1: each line said as it comes (a background land shows it live)
+    if rc is None:
         return "the suites its changes touch gave no answer in %d s on the merged tree" % lim, notes
-    text = r.stdout + r.stderr
+    r = subprocess.CompletedProcess(cmd, rc, text, "")
     if out is not None:
         out.append(text)
     v = suite_lines.parse(text)
@@ -504,6 +525,36 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None):
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
         return "suite(s) its changes touch fail on the merged tree (%s)%s" % ("; ".join(why), suite_output(text, failed)), notes
     return "", notes
+
+
+def stream(cmd, cwd, limit, env, say=None):
+    """(exit code, the whole output) of a shell command, each line printed as it comes (the owner, 2026-12-10: "The point of
+    running things in background isn't just to delay having to run the same things in foreground"); (None, output so
+    far) past `limit` seconds, the command stopped."""
+    import threading
+    say = say or (lambda ln: print(ln, end="", flush=True))
+    p = subprocess.Popen(cmd, shell=True, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         bufsize=1, start_new_session=True)
+    got, late = [], []
+    def stop():
+        late.append(1)
+        try:
+            os.killpg(p.pid, 9)                             # the suites under the shell too
+        except OSError:
+            p.kill()
+    t = threading.Timer(limit, stop)
+    t.start()
+    try:
+        for ln in p.stdout:
+            got.append(ln)
+            try:
+                say(ln)
+            except (OSError, ValueError):
+                pass
+        rc = p.wait()
+    finally:
+        t.cancel()
+    return (None if late else rc), "".join(got)
 
 
 def suite_output(text, names, n=25):
@@ -657,7 +708,7 @@ def _land(pid):
         return 1, "land %s: NOT LANDED: the board cannot be read here" % pid
     s = next((x for x in got if x["post"] == pid), None)
     if s is None:
-        return 1, "land %s: no such step on this board" % pid
+        return 1, "land %s: %s" % (pid, not_landable(pid))
     if s.get("landed"):
         if s.get("found"):                              # CL71: its reviewed commit was on the trunk already: marked now
             return 0, "land %s: already on the trunk at %s (marked landed)%s" % (pid, str(s["landed"])[:9], (
@@ -757,15 +808,15 @@ def runtime_files(base, tip):
     return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
 
 
-def land_branch(br, verified_by="", title="", post=""):
+def land_branch(br, verified_by="", title="", post="", suites=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
     reached is said, never a reason to undo the land). LQ1: one land at a time in this clone; a second one waits."""
     with land_lock("land --branch " + br):
-        return _land_branch(br, verified_by, title, post)
+        return _land_branch(br, verified_by, title, post, suites)
 
 
-def _land_branch(br, verified_by="", title="", post=""):
+def _land_branch(br, verified_by="", title="", post="", suites=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -800,13 +851,15 @@ def _land_branch(br, verified_by="", title="", post=""):
                     br, t, " ".join(files) or "?", t)
             merged = out("rev-parse", "HEAD", cwd=w)
             ran = []
-            refused, notes = suites_gate(w, base, {}, br, out=ran, since=since)
+            refused, notes = suites_gate(w, base, {}, br, out=ran, since=since, words=suites)
             if refused:
                 return 1, "land --branch %s: NOT LANDED%s: %s" % (br, " (second pass, on the trunk that moved)" if second else "", refused)
             summary = next((ln.strip() for ln in "".join(ran).splitlines()[::-1] if ln.startswith("SUMMARY:")), "suites: off")
             gates.append(summary)
             nc = unchecked_lines("".join(ran))
-            body = ["Gate (the runner's own selection on the merged tree): %s" % gates[0]]
+            body = [("Gate (the suites named, D10: %s, on the merged tree): %s" % (suites, gates[0])) if suites else
+                    "Gate (the runner's own selection on the merged tree): %s" % gates[0],
+                    "Kit: %s (the kit that ran this land)" % (common.kit_commit(ROOT) or "?")]
             if second:
                 body.append("Second pass (the trunk moved during the gate; the suites its new commits reach): %s" % summary)
             if nc:                                  # owed, never a block (the owner, 2026-12-10; F2 settles the debt)
@@ -971,11 +1024,12 @@ def main(argv=None):
         rc, txt = land_all(said)
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
         opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
-        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"))
+        rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
+                              suites=opt("--suites"))
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1])
     elif cmd == "save":
-        rc, txt = save()
+        rc, txt = save(mid_turn="--mid-turn" in a)
         txt = "" if "--quiet" in a else txt
     elif cmd == "pre-push":
         rc, txt = pre_push(sys.stdin.read().splitlines())
