@@ -3,7 +3,7 @@ Board, part TR: Triage: the jobs' files, baton and order; pre-cleanup steps clos
 Run `python3 -I .kit/kit.py resume --role part --post tr-triage-the-jobs-files-baton-and-order-pr`: it prints this and how a part works here. If it fails or prints STOP, do not start: do what it says.
 
 ## Where to work
-Repo anlonlt/board, branch `main`: `git clone -b main https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin main && git checkout main`).
+Repo anlonlt/board, branch `tr`: `git clone -b tr https://github.com/anlonlt/board && cd board` (already cloned: `git fetch origin tr && git checkout tr`).
 
 ## The task
 Triage the cleanup jobs (the owner, 2026-12-10, in the orchestrator's chat): "Add a job, first in the queue: triage. For each open job, compute the files and modules its rows name, plus what the module map links to them. Count file names inside quoted plan text as mentions, not as files touched. Add the baton and the plan's after/When lines. Set --after and which jobs can run together from those facts. Also close or hide every pre-cleanup step not in a job (CL69, RG1…), listing them first."
