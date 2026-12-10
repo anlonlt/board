@@ -419,6 +419,26 @@ class PlannedPieces(unittest.TestCase):
         self.assertEqual([x["title"] for x in guide.pieces_holding(p)], ["a", "b"])
 
 
+class TasksFollowTheStep(Repo):
+    """LQ1's tasks stopped reaching its post after its session restarted on another branch: the recorded step decides."""
+
+    def post_of(self, prompt):
+        import task_sync
+        Path(self.d, "t.jsonl").write_text(json.dumps({"type": "user", "message": {"content": prompt}}) + "\n")
+        env = {k: v for k, v in os.environ.items() if k not in ("KIT_POST", "KIT_ROLE")}
+        with mock.patch.dict(os.environ, env, clear=True):
+            return task_sync.part_post({"cwd": self.d, "transcript_path": os.path.join(self.d, "t.jsonl")}, {})
+
+    def test_I4_a_restarted_session_on_another_branch_finds_its_post(self):
+        os.makedirs(os.path.join(self.d, ".kit", "run"), exist_ok=True)
+        Path(self.d, ".kit", "run", "step").write_text("lq1-lands-x\n")
+        self.g("checkout", "-q", "-b", "ledger-words")
+        self.assertEqual(self.post_of("You were stopped by the orchestrator by mistake mid-work. Carry on."), "lq1-lands-x")
+
+    def test_stress_I4_no_recorded_step_falls_back_as_before(self):
+        self.assertEqual(self.post_of("hello"), "")
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
