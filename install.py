@@ -1689,9 +1689,9 @@ def main(argv=None):
             readers = c["kit"].get("mcp_readers")
             talk_lang = (c.get("language") or {}).get("talk") or ""
             page_out = build_artifact_page.build(page_out, KIT, c["board_url"], c.get("project") or "board", mcp_readers=readers, talk=talk_lang)
-            if readers:
-                notes.append("mcp readers (%s): publish with capabilities.mcp = %s" % (
-                    ",".join(readers), json.dumps(build_artifact_page.mcp_capabilities(readers))))
+            notes.append("artifact publish: contract %s, capabilities = %s (a full set; the guard refuses one that "
+                         "drops the owner's pageOnly path)" % (build_artifact_page.CONTRACT, json.dumps(
+                             build_artifact_page.board_capabilities(readers or []))))
         ins.put(".kit/board.html", page_out)
         ins.put(".kit/strings.en.json", rd("kit", "board", "strings.en.json"))
         ins.put(".kit/strings.py", rd("kit", "board", "strings.py"))

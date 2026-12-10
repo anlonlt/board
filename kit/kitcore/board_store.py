@@ -196,8 +196,139 @@ def art_key(coll_or_key, cfg=None, repo_root=None):
     return coll_or_key[len(pre):] if pre and coll_or_key.startswith(pre) else coll_or_key
 
 
-# the tool a session sends a board write with, named in the instructions kit prints (B4: the name lives here)
-WRITE_TOOL = "ArtifactData"
+# A1e (the owner, 2026-12-10: "a feature that automatically updates artifact commands and adapts the kit to them"):
+# the store's tools by capability, never by name. One table of every form the store's tools take; hooks normalise a
+# call of any form to the ArtifactData shape ({action, collection, doc_id, data, writes, query, url, if_version}), so
+# every board rule sees them all. Which form a session has is learnt from its own calls (forms.json beside seen.json):
+# the first store call that goes through records its form; "No such tool" or a failed input validation marks the form
+# dead, said once, and nothing the kit prints names it again.
+STORE_FORMS = (
+    ("artifactdata", re.compile(r"^ArtifactData$")),                      # built in (Claude Code; a fired task)
+    ("mcp", re.compile(r"^mcp__claude-artifacts__(db_get|db_list|db_query|db_write|db_delete|db_batch)$")),  # the MCP one
+)
+FORM_TOOLS = {"artifactdata": {"read": "ArtifactData", "write": "ArtifactData"},
+              "mcp": {"read": "mcp__claude-artifacts__db_query", "write": "mcp__claude-artifacts__db_write"}}
+# a call that (re)declares a page's capabilities: the Artifact tool's publish, or the MCP tools' declare/publish
+DECLARE_TOOL = re.compile(r"^(?:Artifact|mcp__claude-artifacts__(?:declare_capabilities|publish\w*))$")
+FORMS = "forms.json"
+DEAD_FORM = re.compile(r"no such tool|tool .{0,40}not (?:found|available)|inputvalidationerror|input validation|"
+                       r"invalid (?:tool )?input|unknown tool", re.I)
+
+
+def store_form(name):
+    """'artifactdata', 'mcp' or None: which form of the store's tools a tool name is."""
+    for form, pat in STORE_FORMS:
+        if pat.match(str(name or "")):
+            return form
+    return None
+
+
+def _mcp_where(w):
+    if isinstance(w, dict):
+        return [w.get("field"), w.get("op"), w.get("value")]
+    return list(w) if isinstance(w, (list, tuple)) else w
+
+
+def _mcp_one(op, ti):
+    """One MCP store call's input as an ArtifactData call (its own input kept under `mcp_call`)."""
+    path = str(ti.get("path") or "").strip("/")
+    coll, did = ti.get("collection"), ti.get("doc_id") or ti.get("id")
+    if path and not coll:
+        segs = path.split("/")
+        coll, did = ("/".join(segs[:-1]), segs[-1]) if len(segs) % 2 == 0 else (path, did)
+    act = {"db_get": "get", "db_list": "list", "db_query": "query", "db_delete": "delete", "db_batch": "batch"}.get(op)
+    if op == "db_write":
+        act = str(ti.get("op") or ti.get("action") or ("update" if ti.get("merge") else "set"))
+    out = {"action": act, "collection": coll, "url": ti.get("slug") or ti.get("url"), "mcp_call": {"tool_input": ti}}
+    if did is not None:
+        out["doc_id"] = did
+    for k in ("data", "old_str", "new_str", "field"):
+        if k in ti:
+            out[k] = ti[k]
+    v = ti.get("version", ti.get("if_version"))
+    if v is not None:
+        out["if_version"] = v
+    q = {k: ti[k] for k in ("limit", "cursor", "orderBy", "order_by") if k in ti}
+    if ti.get("where"):
+        q["where"] = [_mcp_where(w) for w in ti["where"]]
+    if q:
+        out["query"] = q
+    if act == "batch":
+        out["writes"] = [dict(_mcp_one("db_write", w), op=str(w.get("op") or "set")) for w in (ti.get("writes") or [])
+                         if isinstance(w, dict)]
+    return out
+
+
+def normalize(name, ti):
+    """A store call of any form as the ArtifactData call it is, or None when `name` is no store tool (A1e)."""
+    form = store_form(name)
+    if form is None or not isinstance(ti, dict):
+        return None
+    if form == "artifactdata":
+        return ti
+    return _mcp_one(STORE_FORMS[1][1].match(name).group(1), ti)
+
+
+def _forms_path(base=None):
+    return os.path.join(base or os.environ.get("KIT_ARTIFACT_DIR") or os.path.join(common.root(), ".kit", "run", "artifact"), FORMS)
+
+
+def forms_read(base=None):
+    try:
+        with open(_forms_path(base), encoding="utf-8") as fh:
+            d = json.load(fh)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _forms_write(d, base=None):
+    p = _forms_path(base)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8") as fh:
+        json.dump(d, fh, indent=1)
+
+
+def form_seen(name, error_text=None, base=None):
+    """Record what a store call says of its form: the form works (it went through), or it is dead (a "No such tool"
+    or a failed input validation). Returns the line to say once when a form has just died, else ""."""
+    form = store_form(name)
+    if form is None:
+        return ""
+    d = forms_read(base)
+    dead = list(d.get("dead") or [])
+    if error_text is None:
+        if d.get("used") != form or form in dead:
+            d["used"] = form
+            d["dead"] = [f for f in dead if f != form]
+            _forms_write(d, base)
+        return ""
+    if not DEAD_FORM.search(str(error_text)) or form in dead:
+        return ""
+    d["dead"] = dead + [form]
+    alive = [f for f, _ in STORE_FORMS if f not in d["dead"]]
+    if d.get("used") == form:
+        d["used"] = alive[0] if alive else None
+    _forms_write(d, base)
+    if not alive:
+        return "The board's store tools answer in no form this kit knows (%s): said once; `kit.py doctor` checks the contract." % name
+    return ("%s is not a tool of this session: the kit now prints the store's other form (%s, %s), and never %s again "
+            "(said once)." % (name, FORM_TOOLS[alive[0]]["write"], FORM_TOOLS[alive[0]]["read"], name))
+
+
+def live_form(base=None):
+    """The form the kit prints: the one this session used, else the first not dead (ArtifactData by default)."""
+    d = forms_read(base)
+    dead = set(d.get("dead") or [])
+    if d.get("used") in FORM_TOOLS and d["used"] not in dead:
+        return d["used"]
+    return next((f for f, _ in STORE_FORMS if f not in dead), STORE_FORMS[0][0])
+
+
+# the tool a session sends a board write with, named in the instructions kit prints (B4: the name lives here); A1e: the
+# form this session has, read once a process (each kit command is one)
+WRITE_TOOL = FORM_TOOLS[live_form()]["write"]
+READ_TOOL = FORM_TOOLS[live_form()]["read"]
 
 
 def repo_collection(board_id, coll="posts"):
@@ -208,6 +339,81 @@ def repo_collection(board_id, coll="posts"):
 def artifact_url(cfg=None, repo_root=None):
     a = attached_board(cfg, repo_root=repo_root)
     return a["url"] if a else ""
+
+
+OWNER_COLL = "owner"     # A1a: the page's seals on the owner's comments, a pageOnly path no Claude session can write
+
+
+# The board page's declaration (A1a, A1c): the paths only the page writes, the tools never declared, the contract.
+NEVER_DECLARED = ("send_message", "create_session")    # refused to every page (blocked_by_policy, A1 probe)
+CONTRACT = "0.2.109"                                    # the contract the page is written against (A1, 2026-12-10)
+
+
+def owner_paths(boards=None):
+    """The pageOnly paths of the owner's seals: the primary board's, then one per attached board (its id)."""
+    return [OWNER_COLL] + ["%s/%s" % (repo_collection(b, "").rstrip("/"), OWNER_COLL) for b in (boards or [])]
+
+
+def declaration_problems(caps, boards=None):
+    """Why a publish or redeclare of the board's capabilities must be refused: it drops an owner pageOnly path (A1a),
+    or declares a tool the platform never grants a page. [] when it may go; None caps (omitted) carry forward."""
+    if caps is None:
+        return []
+    if not isinstance(caps, dict):
+        return ["capabilities is not an object"]
+    out = []
+    db = caps.get("db")
+    kept = set((db or {}).get("pageOnly") or []) if isinstance(db, dict) else set()
+    for p in owner_paths(boards):
+        if p not in kept:
+            out.append("it drops pageOnly %s: the owner's seals would become writable by any session (A1a)" % p)
+    for srv in ((caps.get("mcp") or {}).get("servers") or []):
+        for t in (srv or {}).get("tools") or []:
+            if t in NEVER_DECLARED:
+                out.append("it declares %s/%s, which the platform refuses to every page (blocked_by_policy)"
+                           % ((srv or {}).get("server"), t))
+    return out
+
+
+def owner_seals(cfg=None, repo_root=None, db_path=None):
+    """{comment id: seal} the board page wrote for the owner's comments (A1a), from the local copy (`kit.py artifact
+    read` brings them); None when the board is no Artifact: the local board's CLI already refuses a session's comment
+    signed by the owner, so there `from` alone says it."""
+    try:
+        if not artifact_url(cfg, repo_root=repo_root):
+            return None
+    except ValueError:                                # a scope error: still an Artifact board, so seals rule
+        pass
+    import sqlite3
+    root = repo_root or common.root()
+    db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
+    out = {}
+    try:
+        conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
+        try:
+            for did, raw in conn.execute("SELECT doc_id, data FROM docs WHERE collection=?", (OWNER_COLL,)):
+                try:
+                    d = json.loads(raw)
+                except ValueError:
+                    continue
+                if isinstance(d, dict):
+                    out[did] = d
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        pass
+    return out
+
+
+def is_his(cid, c, seals, owner="owner", unsigned=False):
+    """A1a: is comment `cid` the owner's word? On an Artifact board (`seals` a dict) only with the page's seal for that
+    comment on the same post, whatever its `from` says; elsewhere by its `from` (`unsigned`: a missing `from` too)."""
+    if not isinstance(c, dict):
+        return False
+    if seals is None:
+        return c.get("from") == owner or (unsigned and c.get("from") is None)
+    seal = seals.get(str(cid))
+    return isinstance(seal, dict) and str(seal.get("post_id") or "") == str(c.get("post_id") or "")
 
 
 def local_board_url(cfg=None, repo_root=None):
@@ -493,7 +699,8 @@ def read_refusal(ti):
 
 
 def mcp_input(ti):
-    """The MCP tool's own input when the harness wrapped an MCP data call as ArtifactData (`mcp_call`), else None."""
+    """The MCP tool's own input when the call came as an MCP store tool (`normalize`, or the harness's own
+    `mcp_call` wrapping), else None."""
     m = ti.get("mcp_call") if isinstance(ti, dict) else None
     return (m.get("tool_input") or {}) if isinstance(m, dict) else None
 

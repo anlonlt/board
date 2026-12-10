@@ -286,7 +286,7 @@ def read_calls(url=None, token=None):
     seen = kc.seen_read(_board_git._art_dir())
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     out = []
-    for coll, field in (("posts", "updated_at"), ("comments", "created_at")):
+    for coll, field in (("posts", "updated_at"), ("comments", "created_at"), ("owner", "created_at")):
         since = str(marks.get(coll) or "")
         if not since:
             with contextlib.suppress(Exception):
@@ -772,8 +772,9 @@ def web_env_state(posts=None, comments=None, cfg=None):
         return "unasked", ("Web environment for %s not created yet: post the question once, `python3 -I .kit/kit.py "
                            "web-env ask` (the owner's Like on it is the go; never ask in chat)."
                            % ", ".join(we.get("repos") or []))
-    liked = any(c.get("like") and c.get("post_id") == WEB_ENV_POST and c.get("from") in ("owner", None)
-                for c in (comments or {}).values())
+    seals = _board_store.owner_seals(cfg)              # A1a: on an Artifact board, his Like only with the page's seal
+    liked = any(c.get("like") and c.get("post_id") == WEB_ENV_POST and _board_store.is_his(cid, c, seals, unsigned=True)
+                for cid, c in (comments or {}).items())
     if not liked:
         return "asked", ""          # an open question post: resume lists it with the others
     return "liked", ("The owner liked %s: make the claude-code-remote `create_environment` call `python3 -I .kit/kit.py "

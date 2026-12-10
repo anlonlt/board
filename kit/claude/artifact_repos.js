@@ -135,7 +135,10 @@
           })(0);
         });
       },
-      set: function (d, o) { return o === undefined ? on(d).set(d) : on(d).set(d, o); },
+      set: function (d, o) {
+        var key = target(coll, id, d);
+        return (o === undefined ? on(d).set(d) : on(d).set(d, o)).then(function (r) { return seal(coll, id, d, key).then(function () { return r; }); });
+      },
       update: function (d) { return on(d).update(d); },
       delete: function () { return on().delete(); },
       acquire: function (o) { return on().acquire(o); },
@@ -151,6 +154,27 @@
       }
     };
   }
+  /* A1a: the owner's word is sealed where only this page writes. A comment the owner writes here (his text, a Like,
+     a tapped answer) gets <board>owner/<id> = {post_id, kind, created_at}; the store refuses that path to every Claude session
+     (pageOnly, the owner's account included), so the kit counts a comment as his only with its seal. */
+  var ownerP = null;
+  function isOwner() {
+    if (!ownerP) {
+      var c = window.claude;
+      ownerP = (c && c.use ? c.use("user") : Promise.resolve(null)).then(function (u) { return u && u.isOwner ? u.isOwner() : false; }, function () { return false; });
+    }
+    return ownerP;
+  }
+  function seal(coll, id, d, key) {
+    if (coll !== "comments" || !d || d.from !== "owner") return Promise.resolve();
+    return isOwner().then(function (yes) {
+      if (!yes) return;
+      var kind = d.like ? "like" : d.answer ? "answer" : "comment";
+      return raw.doc(at(key, "owner/" + id)).set({ post_id: String(d.post_id || ""), kind: kind, created_at: new Date().toISOString() });
+    }).catch(function () {});        /* an unsealed comment still shows; the kit then does not count it as his */
+  }
+  window.__KIT_OWNER_SEAL__ = seal;
+
   function collRef(coll) {
     var c = query(coll, []);
     c.path = coll;

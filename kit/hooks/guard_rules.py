@@ -28,6 +28,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import contextlib
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -1167,11 +1168,68 @@ def scope_verdict(ti, root):
     return None
 
 
+def owner_seal_verdict(ti):
+    """A1a: a write to the owner's seals (`owner`, `repos/<id>/owner`) is the board page's alone; the store refuses it
+    too (pageOnly), this says why before the call is spent."""
+    ws = [w for w in ([ti] if str(ti.get("action") or "") != "batch" else (ti.get("writes") or [])) if isinstance(w, dict)]
+    for w in ws:
+        coll = str(w.get("collection") or "").strip("/")
+        if coll.split("/")[-1] == "owner" and str(w.get("op") or ti.get("action") or "") not in ("get", "list", "query"):
+            return ("%s holds the owner's seals: only the board page writes there (pageOnly, A1a); a session quotes his "
+                    "words in a comment of its own" % coll)
+    return None
+
+
+def declare_verdict(ti, root):
+    """A1a: a publish or capability declaration on this repo's board that drops the owner's pageOnly path, or declares a
+    tool the platform never grants a page. Another artifact, or a publish that omits `capabilities` (the stored
+    declaration carries forward): None."""
+    bs = _load_board_store(root)
+    try:
+        board = bs.scope(repo_root=root)["url"] if hasattr(bs, "scope") else ""
+    except (ValueError, OSError, KeyError):
+        board = ""
+    url = str(ti.get("url") or ti.get("slug") or "")
+    if not board or not url or _art_id(url) != _art_id(board):
+        return None
+    if "capabilities" not in ti and not ti.get("pageOnly") and "db" not in ti:
+        return None
+    caps = ti.get("capabilities") if "capabilities" in ti else {"db": ti.get("db") or {"pageOnly": ti.get("pageOnly")}}
+    if isinstance(caps, str):
+        try:
+            caps = json.loads(caps)
+        except ValueError:
+            return "capabilities is not JSON"
+    if not hasattr(bs, "declaration_problems"):
+        return None
+    attached = []
+    with contextlib.suppress(Exception):                # the attached boards' ids, from the last kit_repos/_index read
+        attached = [str(r.get("id")) for r in ((bs._cached_index(root) or {}).get("repos") or []) if isinstance(r, dict) and r.get("id")]
+    probs = bs.declaration_problems(caps, attached)
+    return ("the board's declaration: " + "; ".join(probs) + ". Declare build_artifact_page.py's "
+            "board_capabilities (install.py prints it), or omit `capabilities` to keep the stored one") if probs else None
+
+
+def _art_id(url):
+    m = re.search(r"artifact/([A-Za-z0-9_-]+)", str(url))
+    return m.group(1) if m else str(url).rstrip("/")
+
+
+def declare_main(data, bs):
+    if (os.environ.get("KIT_ROLE") or "") == "owner":
+        return 0
+    why = declare_verdict(data.get("tool_input") or {}, project_dir(data))
+    if why:
+        print("REFUSED: " + why, file=sys.stderr)
+        return 2
+    return 0
+
+
 def board_verdict(ti, root=None, orch=False):
     """CL91 (the owner's design, 2026-11-29/30): the one board rule, every role: a read goes to files and is bounded
     (board_store.read_refusal; without a board, no rule). Writes, targeted reads and everything else pass: the printed-call ledger (CL72) is gone,
     except one write (G2F-CL72): a step completed by hand (hand_completion), plus P0.3 repo scope (scope_verdict)."""
-    why = scope_verdict(ti, root)
+    why = scope_verdict(ti, root) or owner_seal_verdict(ti)
     if why:
         return why
     bs = _load_board_store(root)
@@ -1723,6 +1781,13 @@ def main() -> int:
     name = str((data.get("toolCall") or {}).get("name") or data.get("tool_name") or "")
     if name in SEND_TOOLS:
         return send_main(data, claude)
-    if name == "ArtifactData" or name.endswith("create_session"):
+    bs = _load_board_store(project_dir(data))
+    if getattr(bs, "DECLARE_TOOL", None) is not None and bs.DECLARE_TOOL.match(name):
+        return declare_main(data, bs)
+    canon = bs.normalize(name, data.get("tool_input") or {}) if hasattr(bs, "normalize") else (
+        data.get("tool_input") if name == "ArtifactData" else None)
+    if canon is not None:                             # A1e: every form of the store's tools meets the same rules
+        return board_main(dict(data, tool_name="ArtifactData", tool_input=canon), claude)
+    if name.endswith("create_session"):
         return board_main(data, claude)
     return bash_main(data, claude)

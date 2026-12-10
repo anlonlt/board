@@ -21,8 +21,10 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 _KITCORE_PARENT = HERE if os.path.isdir(os.path.join(HERE, "kitcore")) else os.path.join(os.path.dirname(HERE), "kit")
 if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
     sys.path.insert(0, _KITCORE_PARENT)
-SEND = "mcp__claude-code-remote__send_message|SendMessage"
-SESSION = "mcp__claude-code-remote__create_session"
+from kitcore.platform import tool_pattern as _tp  # noqa: E402  (A1e: the tool behind each verb, never a name here)
+SEND = _tp("send", "web")
+SESSION = _tp("create_session", "web")
+STORE = _tp("board", "web") + "|" + _tp("declare", "web")        # every form of the store's tools, and a declaration
 GUARD, PLAIN = True, False
 ANY = None                        # an event without tools
 # The events each runtime has. A row may name several events (P2.6): a runtime runs it on those of them it has, so
@@ -41,8 +43,8 @@ TABLE = [
     # P2.1: the one PreToolUse guard. Bash: destructive gestures; Agent/Task: CN1's canary; send: CL38's pointer rule;
     # ArtifactData (M11: "cli" too, a computer's repo also works its Artifact board on the web): § 3.4 scope and planned
     # writes, CL91's read rule; create_session: the kit's launch record
-    ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|ArtifactData|" + SEND + "|" + SESSION,
-                                "cli": "Bash|Agent|Task|ArtifactData|" + SEND,
+    ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|" + STORE + "|" + SEND + "|" + SESSION,
+                                "cli": "Bash|Agent|Task|" + STORE + "|" + SEND,
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
     ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                      "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
