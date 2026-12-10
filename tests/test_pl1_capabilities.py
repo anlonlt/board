@@ -331,7 +331,14 @@ class CloudVM(unittest.TestCase):
             "updated_at": "2026-12-02T01:00:00Z"}))
         self.g(other, "add", "-A")
         self.g(other, "commit", "-qm", "another machine")
-        self.assertEqual(self.g(other, "push", "-q", "origin", "board-mirror").returncode, 0)
+        # the VM's board may push board-mirror in the background meanwhile (a refused push here failed this test under
+        # load, 2026-12-10): a real other machine rebases on it and pushes again
+        for _ in range(5):
+            pushed = self.g(other, "push", "-q", "origin", "board-mirror")
+            if pushed.returncode == 0:
+                break
+            self.g(other, "pull", "-q", "--rebase", "origin", "board-mirror")
+        self.assertEqual(pushed.returncode, 0, pushed.stderr)
         r = self.run_(vm, "board_cli.py", "reply", POST, "--text", "from the VM", "--from", "PL1", "--id", "pl1-vm-c2")
         self.assertEqual(r.returncode, 0, r.stderr)
         s = self.run_(vm, "web_takeover.py", "save")
