@@ -21,12 +21,23 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 _KITCORE_PARENT = HERE if os.path.isdir(os.path.join(HERE, "kitcore")) else os.path.join(os.path.dirname(HERE), "kit")
 if os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and _KITCORE_PARENT not in sys.path:
     sys.path.insert(0, _KITCORE_PARENT)
-from kitcore.platform import tool_pattern as _tp  # noqa: E402  (A1e: the tool behind each verb, never a name here)
-SEND = _tp("send", "web")
-SESSION = _tp("create_session", "web")
-STORE = _tp("board", "web") + "|" + _tp("declare", "web")        # every form of the store's tools, and a declaration
 GUARD, PLAIN = True, False
 ANY = None                        # an event without tools
+try:                              # A1e: the tool behind each verb comes from the platform matrix, never a name here
+    from kitcore.platform import tool_pattern as _tp  # noqa: E402
+except ImportError:               # a hooks-only copy (no kitcore): those rows run on every tool, the hook filters itself
+    _tp = None
+
+
+def _tools(*parts):
+    """A matcher from literal tools and (verb, runtime) pairs of the platform matrix; ANY when kitcore is absent."""
+    if _tp is None:
+        return ANY
+    return "|".join(p if isinstance(p, str) else _tp(*p) for p in parts if isinstance(p, str) or _tp(*p))
+
+
+SEND = _tools(("send", "web"))
+SESSION = _tools(("create_session", "web"))
 # The events each runtime has. A row may name several events (P2.6): a runtime runs it on those of them it has, so
 # one row says "the same hook, the same tools, the same time limit" for Claude Code's and agy's own events alike.
 EVENTS = {"web": ("SessionStart", "PreToolUse", "PostToolUse", "PostToolUseFailure", "UserPromptSubmit", "Stop",
@@ -43,8 +54,9 @@ TABLE = [
     # P2.1: the one PreToolUse guard. Bash: destructive gestures; Agent/Task: CN1's canary; send: CL38's pointer rule;
     # ArtifactData (M11: "cli" too, a computer's repo also works its Artifact board on the web): § 3.4 scope and planned
     # writes, CL91's read rule; create_session: the kit's launch record
-    ("PreToolUse", "guard.py", {"web": "Bash|Agent|Task|" + STORE + "|" + SEND + "|" + SESSION,
-                                "cli": "Bash|Agent|Task|" + STORE + "|" + SEND,
+    ("PreToolUse", "guard.py", {"web": _tools("Bash|Agent|Task", ("board", "web"), ("declare", "web"), ("send", "web"),
+                                              ("create_session", "web")),
+                                "cli": _tools("Bash|Agent|Task", ("board", "cli"), ("declare", "cli"), ("send", "cli")),
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
     ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
                                      "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",

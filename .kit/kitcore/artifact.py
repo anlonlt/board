@@ -252,7 +252,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
                 os.remove(f)
     seen = kc.seen_read(_board_git._art_dir())
     if not files:                                # nothing read: no mark moves, and the copy is no fresher
-        return {"taken": 0, "merged": 0, "drops": []}
+        return {"taken": 0, "merged": 0}
     said = set(seen.get("drops_said") or [])
     new_drops = [(pid, x) for pid, x in drops if str(x["id"]) not in said]
     seen["drops_said"] = sorted(said | {str(x["id"]) for _, x in new_drops})
@@ -264,7 +264,7 @@ def artifact_ingest(url=None, token=None, in_dir=None):
     seen["read_at"] = time.time()
     seen.setdefault("since", _steps._now_z())
     _config_sync.write_doc(os.path.join(_board_git._art_dir(), kc.SEEN), seen)
-    return {"taken": taken, "merged": merged, "drops": new_drops}
+    return dict({"taken": taken, "merged": merged}, **({"drops": new_drops} if new_drops else {}))
 
 
 def drops_text(drops):
@@ -303,7 +303,12 @@ def read_calls(url=None, token=None):
     seen = kc.seen_read(_board_git._art_dir())
     marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
     out = []
-    for coll, field in (("posts", "updated_at"), ("comments", "created_at"), ("owner", "created_at")):
+    # A1a: the owner's seals only for the orchestrator, the one reader of his Likes and decisions: a part's start
+    # stays at two reads (CL91, I1)
+    pairs = (("posts", "updated_at"), ("comments", "created_at"))
+    if (os.environ.get("KIT_ROLE") or "").strip().lower() == "orchestrator":
+        pairs += (("owner", "created_at"),)
+    for coll, field in pairs:
         since = str(marks.get(coll) or "")
         if not since:
             with contextlib.suppress(Exception):
@@ -359,8 +364,13 @@ def mcp_query_of(c):
 
 def calls_text(calls, then):
     lines = []
+    known = _board_store.forms_read()
+    unknown = not known.get("used") and not known.get("dead")
     for c in calls:                                   # A1e: in the form this session has; a dead form is never printed
         lines.append("- " + _board_store.printed(c))
+        m = mcp_query_of(c) if unknown else None      # its form not known yet: the other form of a read beside it
+        if m:
+            lines.append("  no %s tool here: `mcp__claude-artifacts__db_query` %s" % (_board_store.WRITE_TOOL, json.dumps(m, ensure_ascii=False)))
     return "\n".join(lines) + "\n\nThen: %s\n" % then
 
 
