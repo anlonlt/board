@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T11:34:02Z",
+ "created_at": "2026-12-10T11:34:36Z",
  "rows": [
   {
    "also": [],
@@ -3166,7 +3166,7 @@
    "post": "tr-triage-the-jobs-files-baton-and-order-pr",
    "prompt": "",
    "session": "1778e511-9975-4064-abeb-1b66a94444e6",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -3204,5 +3204,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T11:34:02Z"
+ "updated_at": "2026-12-10T11:34:36Z"
 }
