@@ -3037,12 +3037,15 @@ stays the stage gate, `done` and the owner's rules.
   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;
   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its
   walkthrough fills the report; nothing is copied twice when both the file and `form` change.
-  - **Claude Code's side, the same mechanism** (seen 2026-12-10, PR #12's session): plan mode writes its plan to
-    `~/.claude/plans/<name>.md`, and `ExitPlanMode` shows the owner the whole document, formatted, for approval. It
-    proposes no task-list change: tasks come only from `TaskCreate`/`TaskUpdate`, which plan mode allows. An approved
-    plan of a part becomes its `form` the same way (its steps as Items), read by the PostToolUse of `ExitPlanMode`.
-    No new hook: a case of `task_sync`. Test: a fixture plan file becomes `form` Items when `ExitPlanMode` is
-    approved.
+  - **Claude Code's plan mode: never for a part** (seen 2026-12-10, PR #12's session; the owner: "the whole point is
+    running things automatically"). Plan mode writes its plan to `~/.claude/plans/<name>.md`, and `ExitPlanMode`
+    stops for the owner's approval, showing him the whole document; it proposes no task-list change. A part never
+    waits on him: `create_session` itself warns that `permission_mode: "plan"` "BLOCKS waiting for human approval"
+    and is not for unattended sessions. So a part never enters plan mode; it writes its ordered plan straight into its
+    post's `form` (V1a). Only when the owner drives a session himself and puts it in plan mode may its approved plan
+    fill that step's `form` (a case of `task_sync`'s PostToolUse on `ExitPlanMode`, no new hook). The guard refuses
+    `permission_mode: "plan"` on a part's or clerk's `create_session`. Tests: that refusal; an approved plan file
+    becomes `form` Items only in an owner-driven session.
 - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`
   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The
   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:
