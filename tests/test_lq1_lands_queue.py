@@ -472,6 +472,28 @@ class KitInFailureLogs(Repo):
         self.assertEqual(common.kit_commit(self.d), "")
 
 
+class TaskListStartsFromThePost(unittest.TestCase):
+    """W3: a part's empty task list is given its post's open pieces once, at its first prompt."""
+
+    POST = {"subtasks": [{"title": "land it", "status": "done"}, {"title": "fix the gate", "status": "doing"},
+                         {"title": "after the land", "status": "planned"}]}
+
+    def test_I7_an_empty_list_gets_the_posts_open_pieces_once(self):
+        import task_sync
+        st = {"tasks": {}}
+        said = task_sync.seed_hint("/x", st, "p1", read=lambda: self.POST)
+        self.assertIn("fix the gate", said)
+        self.assertIn("after the land", said)
+        self.assertNotIn("land it (", said)                          # a done piece is not handed back
+        self.assertIsNone(task_sync.seed_hint("/x", st, "p1", read=lambda: self.POST))   # once a session
+
+    def test_stress_I7_a_list_that_has_tasks_or_a_post_with_nothing_open_gets_none(self):
+        import task_sync
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {"1": "p1"}}, "p1", read=lambda: self.POST))
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {}}, "p1", read=lambda: {"subtasks": [{"title": "a", "status": "done"}]}))
+        self.assertIsNone(task_sync.seed_hint("/x", {"tasks": {}}, "p1", read=lambda: (_ for _ in ()).throw(ValueError())))
+
+
 class LedgerWords(unittest.TestCase):
     def test_I5_an_unquoted_theme_is_recorded_not_lost(self):
         from kitcore import cli
