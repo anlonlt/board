@@ -2646,7 +2646,7 @@ distillation that never ran by itself.
   `origin/main`, `python3 -I .kit/kit.py resume --role orchestrator`; the cleanup's own state, until H1 puts it in
   `resume`: `python3 -I scripts/gh_pr.py list` (the open PRs, each naming its plan rows and what it waits on) and this
   plan's status table (§ 0.3, rows not `done`). Antigravity is away: rule 6's verifier is an independent `web` session
-  (its prompt: rule 6). His open decisions are question posts on the board (`kit.py ask`), which `resume` lists.
+  (its prompt: rule 6). His two open decisions (revoke the GitHub token he pasted in an Antigravity chat; whether PR #11's earlier commits, holding Harmonize's keys, may stay in a public PR's history) are posted as question posts (`kit.py ask`) by the next orchestrator, which starts with the board up (`./.kit/up`): no board ran on this computer on 2026-12-10, so `resume` does not list them yet (H2 would have stopped this hand-over on it).
   Off GitHub: Harmonize's full carte runs (`/home/anon/carte-ab-2026-12-09-harmonize-full/`).
 - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never
   showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads the open
