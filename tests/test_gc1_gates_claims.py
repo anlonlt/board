@@ -14,6 +14,7 @@ Run via: python3 -m unittest tests.test_gc1_gates_claims -v
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -588,8 +589,14 @@ class SelfMatch(unittest.TestCase):
     def test_I12_a_wait_loop_on_a_finished_process_ends(self):
         import guard_rules
         loop = 'until ! pgrep -f "gc1 self match probe" >/dev/null; do sleep 0.2; done; echo ended'
-        with self.assertRaises(subprocess.TimeoutExpired):              # as written, it waits on itself
-            subprocess.run(["bash", "-c", loop], capture_output=True, text=True, timeout=3)
+        p = subprocess.Popen(["bash", "-c", loop], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)                    # its own group: no sleep is left behind
+        try:
+            with self.assertRaises(subprocess.TimeoutExpired):          # as written, it waits on itself
+                p.wait(timeout=3)
+        finally:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
         r = subprocess.run(["bash", "-c", guard_rules.self_match_fix(loop)], capture_output=True, text=True, timeout=10)
         self.assertEqual(r.stdout.strip(), "ended")
 
