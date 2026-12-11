@@ -92,6 +92,7 @@ def _review_auto_default():
 LOCAL_RUNTIMES = ("local", "agy", "both", "arena", "generic")
 
 DEFAULT_KIT = {
+    "parts": {p: True for p in PARTS},   # each part on unless install --parts / --no-<part> says otherwise (guide.py leaves a turned-off part's start block out)
     "done_runs_suites": False,   # D13: done runs no suite (land runs them on the merged tree); true brings them back
     "runtime": "local",
     "cli": "auto",
