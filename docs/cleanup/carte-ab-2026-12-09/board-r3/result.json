@@ -1,0 +1,365 @@
+{
+ "arms": [
+  "nocarte",
+  "carte",
+  "oracle"
+ ],
+ "gap": {
+  "closed": -0.167,
+  "met": false,
+  "why": "carte -3.9 pts over no carte, oracle +23.5 pts: -17% of the gap closed (bar: 50%)"
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ],
+ "runs": [
+  "docs/cleanup/carte-ab-2026-12-09/board-r3"
+ ],
+ "stats": {
+  "carte": {
+   "checks_ok": 29,
+   "checks_total": 51,
+   "contaminated": 0,
+   "cost_usd": 0.1663,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 36.6,
+   "mean_tokens": 295545,
+   "mean_tool_calls": 8.6,
+   "n": 12,
+   "rate": 0.5686,
+   "right": 2,
+   "rows": [
+    {
+     "checks": "5/5",
+     "question": "t1",
+     "right": true,
+     "seconds": 57.5,
+     "tokens": 502221,
+     "tool_calls": 14
+    },
+    {
+     "checks": "1/4",
+     "question": "t10",
+     "right": false,
+     "seconds": 40.0,
+     "tokens": 270067,
+     "tool_calls": 8
+    },
+    {
+     "checks": "2/4",
+     "question": "t11",
+     "right": false,
+     "seconds": 25.5,
+     "tokens": 141082,
+     "tool_calls": 5
+    },
+    {
+     "checks": "2/4",
+     "question": "t12",
+     "right": false,
+     "seconds": 17.3,
+     "tokens": 88925,
+     "tool_calls": 2
+    },
+    {
+     "checks": "4/4",
+     "question": "t2",
+     "right": true,
+     "seconds": 27.4,
+     "tokens": 194880,
+     "tool_calls": 5
+    },
+    {
+     "checks": "3/4",
+     "question": "t3",
+     "right": false,
+     "seconds": 45.4,
+     "tokens": 330623,
+     "tool_calls": 9
+    },
+    {
+     "checks": "2/4",
+     "question": "t4",
+     "right": false,
+     "seconds": 36.9,
+     "tokens": 374173,
+     "tool_calls": 13
+    },
+    {
+     "checks": "3/4",
+     "question": "t5",
+     "right": false,
+     "seconds": 30.8,
+     "tokens": 207452,
+     "tool_calls": 7
+    },
+    {
+     "checks": "2/5",
+     "question": "t6",
+     "right": false,
+     "seconds": 41.0,
+     "tokens": 361185,
+     "tool_calls": 9
+    },
+    {
+     "checks": "3/4",
+     "question": "t7",
+     "right": false,
+     "seconds": 33.6,
+     "tokens": 278119,
+     "tool_calls": 6
+    },
+    {
+     "checks": "0/5",
+     "question": "t8",
+     "right": false,
+     "seconds": 42.2,
+     "tokens": 299429,
+     "tool_calls": 8
+    },
+    {
+     "checks": "2/4",
+     "question": "t9",
+     "right": false,
+     "seconds": 41.6,
+     "tokens": 498382,
+     "tool_calls": 17
+    }
+   ],
+   "seconds": 439.20000000000005,
+   "tokens": 3546538,
+   "tool_calls": 103
+  },
+  "nocarte": {
+   "checks_ok": 31,
+   "checks_total": 51,
+   "contaminated": 0,
+   "cost_usd": 0.1048,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 28.0,
+   "mean_tokens": 175101,
+   "mean_tool_calls": 7.2,
+   "n": 12,
+   "rate": 0.6078,
+   "right": 3,
+   "rows": [
+    {
+     "checks": "5/5",
+     "question": "t1",
+     "right": true,
+     "seconds": 30.1,
+     "tokens": 211748,
+     "tool_calls": 10
+    },
+    {
+     "checks": "1/4",
+     "question": "t10",
+     "right": false,
+     "seconds": 31.7,
+     "tokens": 255384,
+     "tool_calls": 15
+    },
+    {
+     "checks": "2/4",
+     "question": "t11",
+     "right": false,
+     "seconds": 12.2,
+     "tokens": 76993,
+     "tool_calls": 2
+    },
+    {
+     "checks": "3/4",
+     "question": "t12",
+     "right": false,
+     "seconds": 22.5,
+     "tokens": 83790,
+     "tool_calls": 3
+    },
+    {
+     "checks": "4/4",
+     "question": "t2",
+     "right": true,
+     "seconds": 35.5,
+     "tokens": 303761,
+     "tool_calls": 9
+    },
+    {
+     "checks": "4/4",
+     "question": "t3",
+     "right": true,
+     "seconds": 22.4,
+     "tokens": 162500,
+     "tool_calls": 7
+    },
+    {
+     "checks": "2/4",
+     "question": "t4",
+     "right": false,
+     "seconds": 24.4,
+     "tokens": 159801,
+     "tool_calls": 5
+    },
+    {
+     "checks": "3/4",
+     "question": "t5",
+     "right": false,
+     "seconds": 19.7,
+     "tokens": 111222,
+     "tool_calls": 4
+    },
+    {
+     "checks": "2/5",
+     "question": "t6",
+     "right": false,
+     "seconds": 31.5,
+     "tokens": 155303,
+     "tool_calls": 6
+    },
+    {
+     "checks": "3/4",
+     "question": "t7",
+     "right": false,
+     "seconds": 37.5,
+     "tokens": 206739,
+     "tool_calls": 10
+    },
+    {
+     "checks": "0/5",
+     "question": "t8",
+     "right": false,
+     "seconds": 37.8,
+     "tokens": 213531,
+     "tool_calls": 8
+    },
+    {
+     "checks": "2/4",
+     "question": "t9",
+     "right": false,
+     "seconds": 30.9,
+     "tokens": 160440,
+     "tool_calls": 8
+    }
+   ],
+   "seconds": 336.2,
+   "tokens": 2101212,
+   "tool_calls": 87
+  },
+  "oracle": {
+   "checks_ok": 43,
+   "checks_total": 51,
+   "contaminated": 0,
+   "cost_usd": 0.1338,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 31.9,
+   "mean_tokens": 227245,
+   "mean_tool_calls": 6.4,
+   "n": 12,
+   "rate": 0.8431,
+   "right": 7,
+   "rows": [
+    {
+     "checks": "5/5",
+     "question": "t1",
+     "right": true,
+     "seconds": 44.6,
+     "tokens": 287435,
+     "tool_calls": 12
+    },
+    {
+     "checks": "0/4",
+     "question": "t10",
+     "right": false,
+     "seconds": 26.5,
+     "tokens": 240964,
+     "tool_calls": 7
+    },
+    {
+     "checks": "4/4",
+     "question": "t11",
+     "right": true,
+     "seconds": 29.3,
+     "tokens": 146454,
+     "tool_calls": 4
+    },
+    {
+     "checks": "4/4",
+     "question": "t12",
+     "right": true,
+     "seconds": 32.5,
+     "tokens": 188883,
+     "tool_calls": 8
+    },
+    {
+     "checks": "4/4",
+     "question": "t2",
+     "right": true,
+     "seconds": 23.6,
+     "tokens": 193401,
+     "tool_calls": 6
+    },
+    {
+     "checks": "4/4",
+     "question": "t3",
+     "right": true,
+     "seconds": 22.9,
+     "tokens": 143522,
+     "tool_calls": 5
+    },
+    {
+     "checks": "3/4",
+     "question": "t4",
+     "right": false,
+     "seconds": 29.0,
+     "tokens": 205282,
+     "tool_calls": 6
+    },
+    {
+     "checks": "4/4",
+     "question": "t5",
+     "right": true,
+     "seconds": 25.1,
+     "tokens": 199312,
+     "tool_calls": 5
+    },
+    {
+     "checks": "4/5",
+     "question": "t6",
+     "right": false,
+     "seconds": 35.7,
+     "tokens": 267446,
+     "tool_calls": 6
+    },
+    {
+     "checks": "3/4",
+     "question": "t7",
+     "right": false,
+     "seconds": 40.2,
+     "tokens": 303415,
+     "tool_calls": 6
+    },
+    {
+     "checks": "4/5",
+     "question": "t8",
+     "right": false,
+     "seconds": 50.7,
+     "tokens": 409443,
+     "tool_calls": 9
+    },
+    {
+     "checks": "4/4",
+     "question": "t9",
+     "right": true,
+     "seconds": 23.2,
+     "tokens": 141384,
+     "tool_calls": 3
+    }
+   ],
+   "seconds": 383.29999999999995,
+   "tokens": 2726941,
+   "tool_calls": 77
+  }
+ }
+}

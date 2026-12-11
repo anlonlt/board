@@ -822,17 +822,23 @@ def merged_check(s, w, tip, head, pid, br, t, suites_text=""):
     return ""
 
 
-def _board_parts():
-    """Every step's part on the board (found work naming one has its home); () when the board cannot be read."""
+def _board_posts():
+    """The board's posts for the landing's memory batch; None when the board cannot be read (said by the caller)."""
     try:
         from kitcore import steps as _st
-        return {str(q.get("part")) for k, q in (_st._all_posts() or {}).items()
-                if isinstance(q, dict) and not str(k).startswith("_") and q.get("part")}
+        return _st._all_posts() or None
     except Exception:                                    # never fails a land: found work is only recorded
-        return ()
+        return None
 
 
-def land_record(w, s, pid, base, tip, parts=()):
+def _board_parts(posts=None):
+    """Every step's part on the board (found work naming one has its home); () when the board cannot be read."""
+    posts = _board_posts() if posts is None else posts
+    return {str(q.get("part")) for k, q in (posts or {}).items()
+            if isinstance(q, dict) and not str(k).startswith("_") and q.get("part")} or ()
+
+
+def land_record(w, s, pid, base, tip, parts=(), posts=None):
     """P4.0 (M10, M19; audit 1): the landing's one batch in the memory, written in the merged tree `w` before the push
     and committed there (P4.1: the ledger is written at land): the post's `fixes` (`<kind>: <what was broken>`) and each
     branch commit's `Fix-kind:` line, one fix of its kind each (`ledger.record_fix`, once per source); each line of
@@ -877,9 +883,18 @@ def land_record(w, s, pid, base, tip, parts=()):
         if isinstance(r, dict) and not r.get("error"):
             wrote = True
             said.append("found work with no step recorded as %s: %s" % ((r.get("entry") or {}).get("id", "an observation"), row["line"][:100]))
+    from kitcore import pillars as _pillars
+    c = s.get("contribution")
+    if isinstance(c, dict) and c.get("pillar"):          # P5.2: what the step added, on its pillar's lines
+        try:
+            if _pillars.record(md, pid, c):
+                wrote = True
+                said.append("contribution recorded on pillar %s (%s): %s" % (c["pillar"], c.get("kind"), c.get("what")))
+        except Exception as e:  # noqa: BLE001 - said, never refuses the land
+            said.append("the contribution could not be recorded: %s" % e)
     from kitcore import distil as _distil
     try:                                                 # P4.1: the memory's flow, after every landing (D8)
-        flow = _distil.run(md)
+        flow = _distil.run(md, posts=posts)
     except Exception as e:  # noqa: BLE001 - said, never refuses the land
         flow = {"wrote": False, "proposed": [], "said": ["the memory's flow could not run: %s" % e]}
     said += flow["said"]
@@ -890,6 +905,8 @@ def land_record(w, s, pid, base, tip, parts=()):
     msg = "memory: %s's fixes and found work, recorded at its landing (P4.0)" % pid
     if flow.get("proposed"):
         msg += "\n\nproposed: %s (P4.1; the owner keeps or vetoes each)" % ", ".join(flow["proposed"])
+    if flow.get("pillars"):
+        msg += "\n\npillars: %s (P5.3; applied, the owner vetoes with `kit.py pillars veto <key>`)" % ", ".join(flow["pillars"])
     c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--no-verify", "-m", msg, cwd=w)
     return said, (out("rev-parse", "HEAD", cwd=w) if c.returncode == 0 else "")
 
@@ -1030,7 +1047,10 @@ def _land(pid):
                 refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
                 if refused:
                     return 1, refused
-            said, mem = land_record(w, s, pid, base, tip, parts=_board_parts())
+            bp = _board_posts()
+            said, mem = land_record(w, s, pid, base, tip, parts=_board_parts(bp or {}), posts=bp)
+            if bp is None:                              # R8: said, never a quiet skip
+                said = said + ["the board could not be read: found work not matched, pillars not distilled this time"]
             for n in said:                              # P4.0: its fixes and found work, in the ledger, one batch
                 print("land %s: %s" % (pid, n))
             head = mem or head
