@@ -507,14 +507,19 @@ source: docs/CLEANUP-PLAN.md BG2 (the owner, 2026-12-10); folded by LQ1
 because: CA8 folded only § 0.1 into the ledger; BG2's rule stayed a plan row and LQ1 proposed a refusal against it
 created_at: 2026-12-10T12:15:26Z
 
-## D9 (decision, active): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
+## D9 (decision, active): Land first: work others wait on lands at once, before any other fix, so every session waiting on it can go on; among waiting lands, the one that unblocks or speeds up the rest goes first (a fix for a suite red on main, or a change to the landing and test-selection path: landing_steps ranks them, ties keep the post order; a land already running finishes); what is found after is fixed in its own land
 scope: project
-enforced_by: code:kit/kitcore/landing.py#def land_branch
+enforced_by: code:kit/kitcore/landing.py#def land_branch; test:tests/test_landing_order.py
 theme: land first
 quote: Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff
-source: the owner in LQ1's chat, 2026-12-10
-because: LQ1 kept every session waiting while it fixed the guard, the live log and the ledger before landing
+  | So shouldn't the fix land first so that the others don't waste time ?
+  | could the queue reorder automatically or does it take an AI intelligence to know what unblocks or speeds up the rest? And isn't this just an extension of the land first rule when other sessions wait on you.
+source: the owner in LQ1's chat, 2026-12-10; in chat, 2026-12-11 (D23, then the merge into D9)
+because: LQ1 kept every session waiting while it fixed the guard, the live log and the ledger before landing; on 2026-12-11 the owner called D23 (a fix that makes lands cheaper lands first) a case of this rule, and asked that the order be the kit's, not a session's judgement
+replaces: D23
 created_at: 2026-12-10T12:56:57Z
+rewritten_at: 2026-12-11T21:48:58Z
+said: 2
 
 ## D10 (decision, active): A known problem is not run just because a rule says run: when a step's selection is known broken (the 98-suite fresh-tree gate), run what the change touches, name it in the commit, and fix the broken step
 scope: project
@@ -627,3 +632,11 @@ source: the owner in chat, 2026-12-11
 because: K1's new breach kinds turned p41c and lq1 red: they asserted every breach row of a fixture, not their own
 replaces: D11
 created_at: 2026-12-11T07:46:58Z
+
+## D22 (decision, active): A land reuses every suite that already passed on the same file contents, in any worktree, whatever main did; a ledger, log or record meant to change (redo rows, usage rows, the board copy, the ledger) never counts as a change that reruns a suite
+scope: project
+enforced_by: test:tests/test_runner_register.py::LandReuse.test_I1_second_land_after_a_redo_row_and_a_ledger_line_reruns_nothing; code:scripts/run_all_tests.py#BY_DESIGN
+theme: tests: run only what changed
+quote: Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger or log that is supposed to change)
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T21:19:47Z

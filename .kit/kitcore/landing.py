@@ -169,11 +169,15 @@ def not_landable(pid):
     or no such post."""
     try:
         rc, so, _ = _kit("landing", "--post", pid)
-        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+        got = json.loads(so) if rc == 0 else {}
+        st, br = got.get("post_status", ""), got.get("post_branch")
     except (OSError, ValueError, AttributeError):
-        st = ""
+        st, br = "", None
     if st is None:
         return "no post %s on this board" % pid
+    if br == "" and not str(st).lower().startswith("planned"):
+        return "NOT LANDED: post %s names no branch (its `branch` field is empty): land never takes this checkout's " \
+               "branch for it; write the part's branch on the post, then land again" % pid
     if not st:
         return "not in the landing list (the board could not say why)"
     if str(st).lower().startswith("planned"):
@@ -1254,8 +1258,10 @@ def land_all(said):
         if bad:
             return 1, "land --all: NOT LANDED: the board did not take the note on %s, so none lands" % ", ".join(bad)
         lines.append("land --all: named on the board first, landing without their real-project run: %s" % ", ".join(pending))
-    todo = [s["post"] for s in got if not s.get("landed") and (s.get("ready") or s.get("held_real_only")
-                                                               or (s.get("real_pending") and s.get("anyway") and not s.get("held")))]
+    go = [s for s in got if not s.get("landed") and (s.get("ready") or s.get("held_real_only")
+                                                     or (s.get("real_pending") and s.get("anyway") and not s.get("held")))]
+    todo = [s["post"] for s in go]                      # D9: in landing_steps' order, what unblocks the rest first
+    lines += ["land --all: %s first (D9: %s)" % (s["post"], s["first"]) for s in go if s.get("first")]
     rc = 0
     for pid in todo:
         r1, t1 = land(pid)
