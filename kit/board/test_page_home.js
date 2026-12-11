@@ -27,6 +27,15 @@ function stub(opts) {
     d1: { title: "Another idle", train: "calm", part: "D1", status: "planned", column: "info", view_state: "later", created_at: at(30) },
     v1: { title: "Status says running, the store says later", train: "calm", part: "D2", status: "in progress", column: "info", view_state: "later", created_at: at(30) }
   };
+  if (!O.noCards) {
+    const cap = (a) => ({ lines: a.slice(0, 7), more: Math.max(0, a.length - 7) });
+    P._playbook = { kind: "view_card", card: "playbook", updated_at: at(5), groups: { rule: cap([{ id: "R1", title: "Always push" }, { id: "R2", title: "Never guess" }]) },
+      stages: { failures: cap([{ id: "R1", n: 12 }]), groups: cap([{ theme: "always push", n: 1, fill: 1, state: "enforced", ids: ["R1"] }, { theme: "measure", n: 3, fill: 3, state: "fix open", ids: ["R2"] }]),
+        rules: cap([{ id: "R1", kind: "rule", title: "Always push", theme: "always push", quote: "push it", source: "chat" }, { id: "R2", kind: "rule", title: "Never guess", theme: "measure", quote: "", source: "" }]),
+        checks: cap([{ id: "R1", check: "test:tests/test_push.py" }, { id: "R2", check: "" }]), unchecked: 1, total: 2 } };
+    P._blueprint = { kind: "view_card", card: "blueprint", groups: { "kit/board": cap([{ id: "kit/board/board_server.py", title: "The board server" }]) } };
+    P.a1 = Object.assign({}, P.a1, { audit: { changes: ["kit/board/board_server.py:12"] } });
+  }
   (O.drop || []).forEach((k) => delete P[k]);
   for (let i = 0; i < (O.many || 0); i++) P["m" + i] = { title: "Many " + i, train: "many", part: "M" + i, status: "in progress", column: "info", view_state: "running", stage: "build", created_at: at(i) };
   const store = { posts: P, activity: { a1: { at: at(1), actions: 30, what: "Run tests", state: "working", loop: 5 } }, comments: {}, typing: {} };
@@ -128,6 +137,25 @@ function stub(opts) {
   const secs = await ev(() => [...document.querySelectorAll('#p-body details.md-sec')].map((d) => d.getAttribute('data-sec') + ':' + d.open));
   t('test_stress_I10_only_the_current_stage_section_opens_by_itself', secs.some((x) => /audit:true/.test(x)) && secs.some((x) => /intent:false/.test(x)), secs);
   await ev(() => { const b = document.getElementById('back'); if (b) b.click(); }); await p.wait(300);
+
+  // I11: Memory in the Library (V5): the four stages, 4 columns on a computer, stacked on a phone, a solid tick only where a check enforces the rule
+  const mem = (w) => ev((w) => { const v = window._kitLibraryView('memory'); const box = document.createElement('div'); box.id = 'lib-test'; box.style.width = w + 'px'; document.body.appendChild(box); box.appendChild(v.node);
+    const g = box.querySelector('.lib-stages'); const r = { cols: g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 0, heads: [...box.querySelectorAll('.lib-col-h span:first-child')].map((x) => x.textContent),
+      solid: box.querySelectorAll('.lib-tick.on').length, hollow: box.querySelectorAll('.lib-tick:not(.on)').length, side: box.scrollWidth > box.clientWidth + 1, title: v.title };
+    const it = box.querySelector('.lib-it.fail'); if (it) it.click(); const tr = box.querySelector('.lib-trail'); r.trail = tr && !tr.hidden ? tr.textContent : '';
+    box.remove(); return r; }, w);
+  await open(1280, 900, {});
+  const m1 = await mem(980);
+  t('test_I11_memory_four_stages_four_columns_and_honest_ticks', m1.cols === 4 && m1.heads.join() === '1. Failures,2. Groups,3. Rules,4. Checks' && m1.solid === 1 && m1.hollow === 1 && /12 failures/.test(m1.trail) && /test_push/.test(m1.trail), m1);
+  await open(390, 844, {});
+  const m2 = await mem(366);
+  const dot = await ev(() => !!document.querySelector('#kit-bottom [data-go="memory"] .newdot'));
+  const mp = await ev(() => { const v = window._kitLibraryView('map'); return { title: v.title, jobs: [...v.node.querySelectorAll('.lib-job')].map((x) => x.textContent) }; });
+  const dot2 = await ev(() => !!document.querySelector('#kit-bottom [data-go="memory"] .newdot'));
+  t('test_stress_I11_stacked_on_a_phone_new_dot_and_map_job_chips', m2.cols === 1 && !m2.side && dot && !dot2 && mp.title === 'Project map' && mp.jobs.some((x) => /Keep each AI helper/.test(x)), { m2, dot, dot2, mp });
+  await open(390, 844, { noCards: true });
+  const m3 = await ev(() => { const v = window._kitLibraryView('memory'); return { rows: v.node.querySelectorAll('.lib-it').length, note: v.node.textContent }; });
+  t('test_stress_I11_no_card_no_placeholder_rows', m3.rows === 0 && /Nothing learned yet/.test(m3.note), m3);
 
   // I9: the phone's chrome, two rows: one header row and the bottom bar; every button still reachable
   await open(390, 844, {});
