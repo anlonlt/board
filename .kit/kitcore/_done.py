@@ -66,6 +66,11 @@ def report_missing(p, pid, files=None, root=None):
         empty = not str(v or "").strip() if not isinstance(v, list) else not [x for x in v if str(x).strip()]
         if empty:
             out.append("report: %s missing (%s): fill it in %s; done sends it" % (k, what, _say("python3 -I .kit/kit.py form %s" % pid)))
+    cf = _redo().class_fix_held(p)                   # D27: a step handed a class fix names the class it fixed
+    if cf and not _redo().class_named(p):
+        out.append("report: class missing: this step holds a %s; put `<class>: <the shared code path fixed>` under "
+                   "`## class` in %s; done sends it" % (cf if cf.lower().startswith("class fix") else "class fix (D27): " + cf,
+                                                        _say("python3 -I .kit/kit.py form %s" % pid)))
     verdict = str(p.get("verdict") or "").strip()
     if verdict and (len(verdict) > 240 or "\n" in verdict):
         out.append("report: verdict is %d characters; one sentence of at most 240: shorten it in %s" % (
@@ -329,8 +334,8 @@ def done(pid, db_path=None, root=None):
         if rd and not rd.get("error"):
             warn.append("redo logged: done again after %d refusal(s), %s: %s (%.0f min, %d tokens)%s" % (
                 rd["refusals"], rd["fault"], rd["kind"], rd["minutes"], rd["tokens"], "".join(
-                    "; handed to %s, the step that hit it (D6: never a new step)%s" % (
-                        x["post"], "; on the board copy only until its post is sent: `%s` (that step's session or the "
+                    "; handed to %s, the step that hit it (D6: never a new step)%s%s" % (
+                        x["post"], "; " + x["class_fix"] if x.get("class_fix") else "", "; on the board copy only until its post is sent: `%s` (that step's session or the "
                         "orchestrator: a part sends only its own post)" % x["send"] if x.get("send") else "")
                     if x.get("post") else "; not handed: %s" % x.get("error")
                     for x in rd.get("raised") or [])))
