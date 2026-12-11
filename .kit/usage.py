@@ -1515,7 +1515,7 @@ def _kit_unrun(path):
 # F60 (P0.6): a turn the owner did not type (a launch, a session's message, a timer, a forwarded comment) ends with a
 # single "·"; a closing summary there is logged, never refused (R21). F60's part sent 2,293 characters. 240 is the cap a
 # "Done." message between sessions has (guard_rules, done_message_chars), the longest pointer the kit allows.
-CLOSING_CHARS = 240
+CLOSING_CHARS = 240               # signal: the "Done." message cap between sessions (guard_rules done_message_chars)
 BREACH_RULES["a closing summary where '·' was due"] = ("F60 / say it once: a turn the owner did not type ends with a "
                                                        "single '·'; the result is in the post, never in the chat")
 

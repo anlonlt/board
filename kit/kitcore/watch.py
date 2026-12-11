@@ -107,6 +107,7 @@ def tally(pid, w, rows):
     return {"passes": passes, "fails": fails, "seen": len(seen), "state": state}
 
 
+# signal: two weeks hold the next few sessions of a watch set at a job's Done; an older row is a job long landed
 def usage_rows(root, days=14, today=None):
     """The usage rows of the last `days` days, from the kit-usage branch every clone fetches."""
     import datetime
