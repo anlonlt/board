@@ -589,6 +589,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    " No clone here: clone %s next to this repo (`kit.py web-env` on the web: one environment holding "
                    "every repo), run resume again." % (b.get("github") or b["id"])))
         lines, n = _board_facts._train_lines(b["posts"], alive, h="###", board=b)
+        n_active += n or 0
         out.extend(lines)
         if not n:
             out.append("No train of %s has an open step." % b["id"])
@@ -621,6 +622,8 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
     elif tlist == "step_cli":
         out.append("Manage steps with `python3 -I .kit/kit.py step new|start|complete|drop` (the train IS your task list; "
                    "no session can be started here): do the next open step yourself on a branch of its own.")
+    elif not n_active:
+        pass                                     # CA6: no open step, no task list to rebuild (say it once)
     elif boards:
         out.append("Rebuild your task list: one TaskCreate per open step above ([r] too: completing its task lands it, or starts its review on a milestone step), subject \"<PART> <title>\", metadata "
                    "{\"board\": \"<id>\", \"train\": \"<train>\", \"part\": \"<PART>\"} (board: this board's id \"%s\", or the "

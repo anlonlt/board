@@ -270,3 +270,69 @@ class NR1(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CA6SayItOnce(unittest.TestCase):
+    """I5: say it once in the commands: no hint that cannot apply, no command naming itself, a cap that holds still."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        from test_handoff import kit
+        cls.kit = kit
+
+    def test_I5_no_task_list_paragraph_with_no_open_step(self):
+        ix = self.kit._index
+        self.assertEqual(ix.task_list_lines("claude_task", 0, []), [])
+        self.assertEqual(ix.task_list_lines("claude_task", 0, [{"id": "other"}]), [])
+        self.assertTrue(any("TaskCreate" in x for x in ix.task_list_lines("claude_task", 2, [])))
+
+    def test_stress_I5_the_runtime_s_own_paragraph_stays_and_lessons_check_never_names_itself(self):
+        self.assertTrue(self.kit._index.task_list_lines("step_cli", 0, []))           # how steps are made, not a rebuild
+        rows = [{"id": "K1", "status": "ok"}]
+        self.assertIn("lessons check", led.memory_line(rows))
+        self.assertNotIn("lessons check", led.memory_line(rows, pointer=False))
+
+    def test_I5_no_delete_hint_with_none_to_delete(self):
+        tmp = tempfile.mkdtemp(prefix="s1j-br-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+
+        def git(*a, cwd=None):
+            subprocess.run(["git"] + list(a), cwd=cwd, check=True, capture_output=True)
+        git("init", "-q", "--bare", os.path.join(tmp, "o.git"))
+        repo = os.path.join(tmp, "r")
+        git("init", "-q", "-b", "main", repo)
+        git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "a", cwd=repo)
+        git("remote", "add", "origin", os.path.join(tmp, "o.git"), cwd=repo)
+        git("push", "-q", "origin", "main", cwd=repo)
+        with mock.patch.object(self.kit._steps, "_all_posts", return_value={}):
+            text, rc = self.kit._sessions.merged_branches(repo)
+            self.assertEqual(rc, 0)
+            self.assertNotIn("--delete", text)
+            git("push", "-q", "origin", "main:old-part", cwd=repo)                      # one branch fully on main
+            text, _ = self.kit._sessions.merged_branches(repo)
+            self.assertIn("--delete", text)
+
+    def test_I5_no_keep_train_hint_for_a_train_that_does_not_exist(self):
+        sn = self.kit._step_new
+        with mock.patch.object(sn._steps, "_all_posts", return_value={}):
+            r = sn.step_new("t2", "X1", "x", task="x")
+        self.assertTrue(r.get("train_refused"), r)
+        self.assertNotIn("--keep-train", r["error"])
+        self.assertIn("trains new t2", r["error"])
+        closed = {"_trains": {"trains": [{"id": "t3", "status": "closed", "why_closed": "met"}]}}
+        with mock.patch.object(sn._steps, "_all_posts", return_value=closed), \
+                mock.patch.object(sn._steps, "train_record", return_value={"id": "t3", "status": "closed"}), \
+                mock.patch.object(sn._steps, "train_check", return_value="train t3 is closed (met)"):
+            r = sn.step_new("t3", "X2", "x", task="x")
+        self.assertIn("--keep-train", r.get("error", ""))
+
+    def test_I5_the_device_cap_holds_still_within_a_boot(self):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import device
+        store = {}
+        with mock.patch.object(device, "save_store"):
+            self.assertEqual(device.boot_cap(store, 80, boot="b1"), 80)
+            self.assertEqual([device.boot_cap(store, n, boot="b1") for n in (78, 79, 77, 76)], [80] * 4)
+            self.assertEqual(device.boot_cap(store, 76, boot="b2"), 76)                # a new boot measures again
+            self.assertEqual(device.boot_cap({}, 70, boot=""), 70)                     # no boot id: the live measure

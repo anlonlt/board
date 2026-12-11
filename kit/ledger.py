@@ -1891,8 +1891,9 @@ def check_note(root, entry, cache=None):
     return ""
 
 
-def memory_line(results, cache_at=""):
-    """The one line the orchestrator's resume carries."""
+def memory_line(results, cache_at="", pointer=True):
+    """The one line the orchestrator's resume carries (`pointer`: it names `lessons check`, which `lessons check` itself
+    never prints)."""
     kit = [r for r in results if r["status"] == "kit"]
     results = [r for r in results if r["status"] != "kit"]
     n = len(results)
@@ -1907,8 +1908,10 @@ def memory_line(results, cache_at=""):
         tail = "; tests as of %s" % cache_at[:16].replace("T", " ")
     if kit:
         tail += "; the kit's own %d checked lessons are run in the kit's repo, not here" % len(kit)
-    return ("Memory: %d entries: %d checked, %d failing%s, %d unchecked%s: `python3 -I .kit/kit.py lessons check` runs them"
-            % (n, len(ok) + len(bad), len(bad), (" (%s)" % ", ".join(r["id"] for r in bad)) if bad else "", len(un), tail))
+    # CA6: `lessons check` printed this line naming itself as what runs them: the pointer only where another command reads it
+    run = ": `python3 -I .kit/kit.py lessons check` runs them" if pointer else ""
+    return ("Memory: %d entries: %d checked, %d failing%s, %d unchecked%s%s"
+            % (n, len(ok) + len(bad), len(bad), (" (%s)" % ", ".join(r["id"] for r in bad)) if bad else "", len(un), tail, run))
 
 
 def propose_check(root, title, text, files=()):
