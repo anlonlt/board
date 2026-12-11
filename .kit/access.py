@@ -42,6 +42,7 @@ POST_FIELDS = {"title", "body", "column", "priority", "images", "captions", "fil
                "default", "deadline", "tags", "links", "status", "working_by", "for", "assignee", "assigned_to", "agent_meta",
                "parent", "created_at", "updated_at", "done_at", "column_before", "snoozed_until", "removed", "badges", "url",
                "discussions", "answer", "artifacts"}
+DERIVED_POST_FIELDS = {"view_state", "stage", "items", "waits_on"}   # V1: kit_cards.OWNER_KEYS, the store derives them on each write
 FOR_FIELDS = {"for", "assignee", "assigned_to"}
 FOR_ME_FIELDS = FOR_FIELDS | {"column", "column_before", "done_at", "status", "working_by", "updated_at", "answer", "snoozed_until"}
 COMMENT_FIELDS = {"post_id", "text", "created_at", "updated_at", "reply_to", "thread_id", "image", "images", "files", "like",
@@ -235,11 +236,11 @@ class View:
         exists = old is not None
         old = old or {}
         new = dict(new)
-        for k in ("from", "by"):
+        for k in ("from", "by", *DERIVED_POST_FIELDS):   # nobody's to write: the store derives the owner fields again
             new.pop(k, None)
         changed = {k for k in new if new.get(k) != old.get(k)}
         if not patch:
-            changed |= {k for k in old if k not in new and k not in ("from", "by", "updated_at")}
+            changed |= {k for k in old if k not in new and k not in ("from", "by", "updated_at") and k not in DERIVED_POST_FIELDS}
         own = not exists or self._is_mine(old) or did == self.mine
         person = str(old.get("for") or old.get("assignee") or old.get("assigned_to") or "")
         allowed = POST_FIELDS if own else FOR_ME_FIELDS if person == self.uid else {"working_by", "updated_at"}

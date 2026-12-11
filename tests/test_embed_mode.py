@@ -125,8 +125,7 @@ class TestEmbedMode(unittest.TestCase):
         code_r, _, raw_r = _open(url + "/_api/db/posts", headers={"X-Kit-Token": tok})
         self.assertEqual(code_r, 200)
         posts = json.loads(raw_r.decode("utf-8"))["docs"]
-        self.assertEqual(len(posts), 1)
-        self.assertEqual(posts[0]["id"], "E1")
+        self.assertEqual([p["id"] for p in posts if not p["id"].startswith("_")], ["E1"])   # V1: the kit's view cards (_now) may be there
 
         # Authenticated change poll picks up a comment written by a second client
         code_ch0, _, raw_ch0 = _open(url + "/_api/changes?since=0&limit=50", headers={"X-Kit-Token": tok})

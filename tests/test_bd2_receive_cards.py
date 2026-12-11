@@ -295,9 +295,10 @@ class TestRealMirror(unittest.TestCase):
                 self.assertGreater(m.seeded["imported"], 100)
                 res = m.receive()
                 self.assertEqual(res["status"], "received", res)
+                bare = kit._config_sync._bare_post      # V1: less the owner fields the server derives onto each post
                 for pid, doc in posts.items():          # every real post is on the server as git has it
                     if pid not in kit._config_sync.DERIVED_CARDS and not doc.get("removed"):
-                        self.assertEqual(m.doc("posts", pid)["data"], doc, pid)
+                        self.assertEqual(bare(m.doc("posts", pid)["data"]), bare(doc), pid)
                 live = ROOT / ".kit" / "run" / "artifact" / "base" / "posts"     # the live board, as this checkout read it
                 ids = []
                 for f in sorted(live.glob("*.json")) if live.is_dir() else []:
