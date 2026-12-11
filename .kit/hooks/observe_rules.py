@@ -294,7 +294,21 @@ THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good
 
 
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
-           "<child-session-event", "Your prompt is ", "Your prompt follows")   # IA1: a web launch's inline prompt (O89)
+           "<child-session-event", "Your prompt is ", "Your prompt follows",   # IA1: a web launch's inline prompt (O89)
+           # NR1 (2026-12-11): a subagent's report and another session's message arrive as user prompts, in the
+           # harness's wrapper: the wrapper is the signal, never the words inside it
+           "<agent-message", "Another Claude session sent a message")
+# the roles whose chat the owner types in (guard_rules.FOREGROUND_ROLES): a background session's prompts are the kit's
+FOREGROUND = ("", "orchestrator")
+
+
+def typed_by_owner(prompt, role=None):
+    """NR1: True when this prompt is the owner's own typing, read from its structure alone: a session the kit launched
+    in the background (KIT_ROLE), a harness wrapper (NOT_HIS: an agent's or another session's message, a notification,
+    a relayed board comment, a launch line) or an empty prompt is not his."""
+    p = str(prompt or "")
+    role = str((os.environ.get("KIT_ROLE") or "") if role is None else role).strip().lower()
+    return bool(p.strip()) and role in FOREGROUND and not any(m in p[:400] for m in NOT_HIS)
 
 
 # a test run: a segment of the command that starts a runner (python, pytest, node, after env and timeout) on tests;
@@ -594,23 +608,20 @@ def on_tool(data):
     return " ".join(said)
 
 
-# LQ1 (D8): his words that state a rule; the ledger takes an entry only with the check that holds it (EM2), so the hook
-# hands the session the command, his quote in it, at the turn he said it (2026-12-10: four of his rules said in LQ1's
-# chat reached no ledger until he asked twice)
-RULE_SHAPED = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule|isn't .{0,30}(?:rule|supposed))\b", re.I)
+# LQ1 (D8), NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): RULE_SHAPED matched "should,
+# must, never..." in any prompt and told the session "The owner states a rule", agents' reports and other sessions'
+# messages included. Now the hook never judges his words: on a turn he typed (typed_by_owner, its structure), it
+# reminds the session once to route what should outlive the turn; the session judges whether there is any. And it
+# never names the ledger (the owner, 2026-12-11: "You've put in rule ledger what belongs in post context... not the
+# first time"): the router (`kit.py where`, CT1) says ledger, the job's post or his preferences.
+RULE_HINT = ("If the owner's message holds something that must outlive this turn (his design or context for a job, a "
+             "rule, a preference), ask where it goes before saving it: python3 -I .kit/kit.py where \"<the thing>\" "
+             "(a job's design goes on that job's post as context, not in the ledger). Nothing to keep: nothing to do.")
 
 
-def rule_hint(prompt, today=None):
-    """The context line for a prompt of his that states a rule, or ""."""
-    p = str(prompt or "")
-    if any(p.lstrip().startswith(x) for x in NOT_HIS) or not RULE_SHAPED.search(p) or len(p) < 20:
-        return ""
-    quote = re.sub(r"\s+", " ", p).strip()[:300].replace('"', "'")
-    return ("The owner states a rule in this message. It is not in the ledger until you record it, at once, with the check "
-            "that holds it (one place, the ledger): python3 -I .kit/kit.py ledger decide --summary <the rule, one line> "
-            "--quote \"%s\" --source \"the owner in chat, %s\" --scope project --theme <a few words> "
-            "--enforced-by <test:|code:|refusal:...>. Already recorded: say which entry holds it." % (
-                quote, today or time.strftime("%Y-%m-%d")))
+def rule_hint(prompt, role=None):
+    """The context line for a prompt the owner typed, or "" (an agent's or session's message, a background session)."""
+    return RULE_HINT if typed_by_owner(prompt, role) else ""
 
 
 def signal_main():
