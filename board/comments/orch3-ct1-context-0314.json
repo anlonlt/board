@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "ct1-carte-and-traces-untraced-suites-picked",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Context, not a rule (the owner, 2026-12-10): \"The original idea was that carte would allow any agent to know and understand exactly everything about the jeu in the French repo without being all confused as they were, always having me telling them of role cases, powers, etc..\" P5.1c measured it blind on Harmonize (f8a53ba64): 93% no carte, 96% carte, 99% oracle, at the ceiling; the open gap is a key drawn from the role cases and powers he had to explain."
+}
