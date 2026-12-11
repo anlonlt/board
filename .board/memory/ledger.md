@@ -640,3 +640,11 @@ theme: tests: run only what changed
 quote: Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger or log that is supposed to change)
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T21:19:47Z
+
+## D24 (decision, active): A change starts universal and differs by platform only through matrix rows; before it lands it runs on every platform the matrix lists, not only the one it was built on
+scope: project
+enforced_by: open
+theme: platform parity, matrix
+quote: how come working on CLI for a bit completely broke web use ? Isn't the capabilities matrix supposed to help agents make sure that they're additions and edits start universal and differentiated
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:21:10Z
