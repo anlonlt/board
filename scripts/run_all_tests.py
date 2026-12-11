@@ -454,10 +454,12 @@ def stamps(deps, files):
 
 
 def why(memo, name, files):
-    """Why this suite runs ('' : it passed on these very files)."""
+    """Why this suite runs ('' : it passed on these very files, here or in another worktree of this clone)."""
     m = memo.get(name) or {}
     if m.get("failed"):
         return "failed last time"
+    if register_hit(name, files):
+        return ""
     if not m.get("deps"):
         return "never passed here"
     if m.get("borrowed") and not m.get("stamps"):
@@ -924,6 +926,60 @@ class Listeners:
             return None
 
 
+# The orchestrator, 2026-12-10: a fresh worktree borrowed only what main's suites read, never their passes, and picked 136
+# suites. One register in the clone's git common dir, which every worktree shares: a suite's pass keyed by the hashes
+# of the files its trace read; every worktree writes its passes there and reads them back.
+REGISTER = "kit-tests.json"
+REGISTER_KEEP = 4                  # signal: the last few passes a suite had (a branch and the trunk each keep theirs)
+_REG = {}
+
+
+def register_path(root=REPO_ROOT):
+    r = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    d = r.stdout.strip() if r.returncode == 0 else ""
+    return os.path.join(d, REGISTER) if d and os.path.isdir(d) else ""
+
+
+def register_read(root=REPO_ROOT):
+    """{suite: [{deps, stamps, at, tree}]}, read once a run."""
+    if root not in _REG:
+        p = register_path(root)
+        _REG[root] = _read_json(p) if p else {}
+    return _REG[root]
+
+
+def register_hit(name, files, root=REPO_ROOT):
+    """True when a pass of this suite was recorded on files whose contents are these, in any worktree."""
+    for x in register_read(root).get(name) or []:
+        if isinstance(x, dict) and x.get("deps") and x.get("stamps") and stamps(x["deps"], files) == x["stamps"]:
+            return True
+    return False
+
+
+def register_pass(name, deps, st, root=REPO_ROOT):
+    """A pass, written into the shared register (under a lock: two worktrees finish suites at once)."""
+    p = register_path(root)
+    if not p or not st:
+        return
+    try:
+        import fcntl
+    except ImportError:            # no fcntl (Windows): the write is still atomic, a race may lose one pass
+        fcntl = None
+    try:
+        with open(p + ".lock", "a") as lk:
+            if fcntl:
+                fcntl.flock(lk, fcntl.LOCK_EX)
+            d = _read_json(p)
+            rows = [x for x in d.get(name) or [] if isinstance(x, dict) and x.get("stamps") != st]
+            d[name] = (rows + [{"deps": deps, "stamps": st, "at": int(time.time()), "tree": REPO_ROOT}])[-REGISTER_KEEP:]
+            with open(p + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(d, fh, sort_keys=True)
+            os.replace(p + ".tmp", p)
+    except OSError:
+        pass                       # the register is a shortcut: without it the suite only runs again
+    _REG.pop(root, None)
+
+
 def _read_json(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -1180,6 +1236,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 fresh = not files.touched(deps["files"] + list(deps.get("fns", {})), time.time() - dt)
                 m.update(deps=deps, stamps=stamps(deps, files) if fresh else {}, failed=False)
                 m.pop("borrowed", None)
+                register_pass(name, deps, m["stamps"])
         elif ok:
             m["failed"] = False                     # not listened to: what it rests on stays as last noted
         else:
