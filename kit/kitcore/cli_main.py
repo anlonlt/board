@@ -403,6 +403,16 @@ def main(argv=None):
         ok = _steps._board_write("update", "posts", a.post, st)
         print(json.dumps({"post": a.post, "stage": st["stage"]} if ok else {"error": "the board did not take it"}))
         return 0 if ok else 1
+    if a.cmd == "parity":                               # O5/O7 (R1j): the runtimes side by side; where a step could run
+        from kitcore import runtime_posts as _rp, platform as _pl
+        if a.suggest is not None:
+            needs = [x.strip() for x in a.suggest.split(",") if x.strip()]
+            got = _pl.suggest_runner(needs, busy=a.busy)
+            print("\n".join("- %s: %s" % g for g in got) or "no platform meets %s (known needs: %s)" % (
+                ", ".join(needs), ", ".join(sorted(_pl.NEEDS))))
+            return 0 if got else 1
+        print(_rp.parity_table())
+        return 1 if _rp.parity_gaps() else 0
     if a.cmd == "gates":                                # GC1: each gate's cost against its catches
         from kitcore import gate_cost as _gc
         print(_gc.gates_text(_gc.measure(K("ROOT"), log=_landing_core.lands_log())))

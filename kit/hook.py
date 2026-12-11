@@ -58,11 +58,13 @@ TABLE = [
                                               ("create_session", "web")),
                                 "cli": _tools("Bash|Agent|Task", ("board", "cli"), ("declare", "cli"), ("send", "cli")),
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
-    # M1: AskUserQuestion too, the trigger of R17's line (stage_gate never refuses it)
+    # M1: AskUserQuestion too, the trigger of R17's line; N1 (R1j): in an unattended part it is refused, each question
+    # filed as a question post under the step
     ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion",
                                      "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion",
                                      "agy": "edit_file|write_file|run_command"}, GUARD, 25),
-    ("PostToolUse", "stage_gate.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 20),
+    # N1: AskUserQuestion's answer in a part the owner drives, recorded once on the step
+    ("PostToolUse", "stage_gate.py", {"web": "Bash|AskUserQuestion", "cli": "Bash|AskUserQuestion", "agy": "run_command"}, PLAIN, 20),
     ("PostToolUse", "task_sync.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
                                      "agy": "update_steps"}, PLAIN, 20),   # P2.5: a pure mirror, no land (was 130 s)
     ("UserPromptSubmit PreInvocation PostInvocation", "stage_gate.py", {"web": ANY, "cli": ANY, "agy": ANY}, PLAIN, 20),

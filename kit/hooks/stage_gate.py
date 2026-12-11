@@ -549,9 +549,75 @@ def _resp_text(data):
     return str(r or data.get("output") or "")
 
 
+ASK_TOOLS = ("AskUserQuestion",)        # platform.TOOLS' "ask" verb on Claude Code (agy has none: kit.py ask)
+
+
+def _write_doc(root, coll, doc_id, doc):
+    from sessions import kitcore
+    bs = kitcore(root, "board_store")
+    return bool(bs and bs.write("set", coll, doc_id, doc, repo_root=root))
+
+
+def unattended(data, root):
+    """N1: no one answers this session's dialogs: a part the kit launched (KIT_POST, KIT_ROLE=part) or a part in a
+    remote session (platform.is_remote_session). An interactive session the owner drives shows its dialog."""
+    if str(os.environ.get("KIT_POST") or "").strip() or str(os.environ.get("KIT_ROLE") or "").strip().lower() == "part":
+        return True
+    from sessions import kitcore
+    pl = kitcore(root, "platform")
+    try:
+        return bool(pl and pl.is_remote_session())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def ask_verdict(data, root, read=read_post, write=_write_doc):
+    """N1, PreToolUse on the question tool: in an unattended part, each question becomes a question post under its step
+    and the call is refused with the posts' ids (the part goes on with the default); "" lets the dialog show."""
+    name, args = _tool(data)
+    if name not in ASK_TOOLS or not unattended(data, root):
+        return ""
+    st = _load(state_path(root, data))
+    pid = part_of(data, st) or str(os.environ.get("KIT_POST") or "").strip()
+    if not pid:
+        return ""
+    from sessions import kitcore
+    rp = kitcore(root, "runtime_posts")
+    if rp is None:
+        return ""
+    post = read(root, pid) or {}
+    hours = ((config(data).get("kit") or {}).get("questions") or {}).get("default_hours") or rp.QUESTION_HOURS
+    filed = [(qid, doc) for qid, doc in rp.question_posts(args, pid, train=str(post.get("train") or ""), session=_sid(data),
+                                                           hours=hours) if write(root, "posts", qid, doc)]
+    if filed:
+        return rp.refusal_text(filed)
+    return ("NOT ASKED (N1): no one can answer a dialog in this session and the board did not take your question. "
+            "Write it as one question post: `python3 -I .kit/kit.py ask \"<question>\" --option A --option B --default A "
+            "--deadline <time> --about %s`, then go on with the default." % pid)
+
+
+def ask_answered(data, root, write=_write_doc):
+    """N1, PostToolUse on the question tool in a part the owner drives: his answer in the dialog, recorded once as a
+    comment on the step ("" always: it informs no one)."""
+    name, args = _tool(data)
+    if name not in ASK_TOOLS:
+        return ""
+    pid = part_of(data, _load(state_path(root, data)))
+    if not pid:
+        return ""
+    from sessions import kitcore
+    rp = kitcore(root, "runtime_posts")
+    got = rp.answer_comment(args, data.get("tool_response"), pid, session=_sid(data)) if rp else None
+    if got:
+        write(root, "comments", got[0], got[1])
+    return ""
+
+
 def post_tool(data, root, read=read_post):
     """PostToolUse: the Stage 2 guide, once, after `kit.py audit <post> --save` passed ("" or the guide's text)."""
     name, args = _tool(data)
+    if name in ASK_TOOLS:
+        return ask_answered(data, root)
     if name not in BASH_TOOLS:
         return ""
     cmd = _cmd(args)
@@ -690,7 +756,9 @@ def main():
             _inject(msg) if msg else print("{}")
         return 0
     if ev == "PreToolUse":
-        msg, _ = decide(data, root)
+        msg = ask_verdict(data, root)
+        if not msg:
+            msg, _ = decide(data, root)
         if claude:
             if msg:
                 print(msg, file=sys.stderr)
