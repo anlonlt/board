@@ -318,6 +318,7 @@ def read_calls(url=None, token=None):
         out.append({"action": "query", "url": board, "collection": _board_git._art_prefix() + coll,
                     "query": {"where": [[field, ">", since]], "limit": 1000}, "out_dir": d})
     seen["read_mark"] = marks
+    seen["read_asked"] = time.time()                         # the hook counts the read made after this (printed_read)
     seen.setdefault("since", _steps._now_z())                # what this copy makes from now on is this session's own
     _config_sync.write_doc(os.path.join(_board_git._art_dir(), kc.SEEN), seen)
     return out
