@@ -223,6 +223,25 @@ class NL1Newer(Tmp):
         self.assertEqual(self.tool("Bash", "ls"), "")
 
 
+class NL1Review(Tmp):
+    """The code review's findings on NL1 (2026-12-11), each kept fixed."""
+
+    def test_stress_I8_a_shown_rule_whose_words_change_is_said_again(self):
+        self.prompt("git push")                                                # R6 shown by its theme
+        self.write(LEDGER.replace("Everything is pushed, always, without asking", "Everything is pushed at once"))
+        self.assertIn("**R6** (new): Everything is pushed at once", self.prompt("next"))
+
+    def test_stress_I8_past_the_cap_waits_for_the_next_turn_and_another_role_s_never_comes(self):
+        self.prompt("hello")
+        more = "".join("\n## D%d (decision, active): Landed %d\nscope: project\n" % (40 + i, i) for i in range(8))
+        self.write(LEDGER + more + "\n## D60 (decision, active): Only the orchestrator's\nscope: role:orchestrator\n")
+        first, second = self.prompt("a"), self.prompt("b")
+        got = [l for l in (first + "\n" + second).split("\n") if "(new)" in l]
+        self.assertEqual(len(got), 8)
+        self.assertLessEqual(first.count("(new)"), jit.JIT_MAX)
+        self.assertNotIn("D60", first + second)
+
+
 class CrossEntry(Tmp):
     """[cross-entry] The hook itself, as Claude Code runs it: stage_gate's UserPromptSubmit and PreToolUse."""
 
@@ -508,3 +527,7 @@ class N4CodeReview(unittest.TestCase):
         self.assertEqual(err, [])
         self.assertEqual(f["code_review"], ["guard.py:12 a None case"])
         self.assertIn("### Code review", f["body"])
+        after = form.replace("## code_review\n- guard.py:12 a None case\n", "") + "\n## code_review\n- none found\n"
+        f, err = self.F.read_form(after)                                       # written after the body: still the field
+        self.assertEqual((err, f["code_review"]), ([], ["none found"]))
+        self.assertNotIn("## code_review", f["body"])

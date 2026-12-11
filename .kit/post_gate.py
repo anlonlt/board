@@ -401,5 +401,8 @@ def questions(text):
     """NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): the sentences that ask, by their
     mark alone (a "?" ends them), never by a list of phrases: under a step's post, an agent's question is about that
     step, which its side decides (the orchestrator launches and lands, a part does its own), so it is never his to
-    answer in a thread. Quoted text and code are taken out before (QUOTED)."""
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", str(text or "")) if s.strip().endswith("?")]
+    answer in a thread. Only the last sentence counts ("Why did it loop? The trunk moved." answers itself). Quoted text
+    and code are taken out before (QUOTED). A request with no question mark ("A Like here launches it") is not caught:
+    the price of matching no words."""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", str(text or "")) if s.strip()]
+    return sents[-1:] if sents and sents[-1].endswith("?") else []      # a question the comment answers asks nothing

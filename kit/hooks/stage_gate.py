@@ -575,11 +575,14 @@ def memory_note(data, root):
     """P4.1: kit_memory_jit's job: the memory entries and lessons this file's write needs, then (M1) the rules this tool
     call is the trigger of and NL1's newer entries, once a session ("" when none, or when it fails: it informs, never
     refuses)."""
-    try:
-        import memory_jit
-        return "\n".join(x for x in (memory_jit.note(data, root), memory_jit.tool_note(data, root)) if x)
-    except Exception:
-        return ""
+    out = []
+    for name in ("note", "tool_note"):                  # each on its own: one failing never takes the other's lines
+        try:
+            import memory_jit
+            out.append(getattr(memory_jit, name)(data, root))
+        except Exception:
+            pass
+    return "\n".join(x for x in out if x)
 
 
 def prompt_note(data, root, brief_text=""):
