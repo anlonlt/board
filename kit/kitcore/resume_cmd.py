@@ -331,8 +331,10 @@ def resume_brief(m, role, post=None, db_path=None):
         gap = _trunk_gap.count_line(K("ROOT"), _common.trunk())
     except Exception as e:  # noqa: BLE001 - said, never hidden
         gap = "not on the trunk: not read: %s" % e
+    talks = _common.owner_talks()                    # W2/A1f: a clerk only where the owner talks on the board
+    clerk = _resume_core.clerk_line(talks, _board_store.clerk_watching() if talks == "board" else None)
     return _resume_core.orchestrator(posts, open_comments=_config_sync._open_of(comments or {}, empty=False), ready=ready,
-                                     rules=_owner_rules(role), gap=gap)
+                                     rules=_owner_rules(role), gap=gap, clerk=clerk)
 
 
 def _owner_rules(role, train=None, files=None):

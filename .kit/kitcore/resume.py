@@ -118,9 +118,19 @@ def stage_line(role):
 STAGE_LINE = stage_line("part")
 
 
-def orchestrator(posts, open_comments=(), ready=(), rules=()):
+def clerk_line(owner_talks, watching):
+    """W2/A1f: the brief's first line when the owner talks on the board and no clerk is confirmed; '' otherwise."""
+    if owner_talks != "board" or watching:
+        return ""
+    how = ("start it first (`kit.py guide sessions`)" if watching is False else
+           "confirm it first: its \"board clerk ready, watching\" message, or start one")
+    return ("FIRST: no clerk is confirmed and the owner talks on the board (`kit.owner_talks`: board): %s; launch "
+            "nothing before it" % how)
+
+
+def orchestrator(posts, open_comments=(), ready=(), rules=(), gap="", clerk=""):
     """The orchestrator's brief: his rules and decisions (R*, D*, every title), questions waiting on the owner, his
-    unanswered comments, steps ready to land, held or blocked steps."""
+    unanswered comments, steps ready to land, held or blocked steps, and how much is not on the trunk (`gap`, H1)."""
     qs = [step_line(pid, p) for pid, p in _steps(posts) if _state.post_state(p) == "you"]
     cs = ["- " + _cut(c, WIDTH - 2) for c in open_comments]
     rd = [step_line(pid, posts[pid]) for pid in ready if isinstance((posts or {}).get(pid), dict)]
@@ -131,13 +141,16 @@ def orchestrator(posts, open_comments=(), ready=(), rules=()):
         bl = _blocked_by(p, posts)
         if _state.status(p) == _state.Status.HELD or bl:
             hb.append(step_line(pid, p, (" · waits on " + ", ".join(bl)) if bl else ""))
-    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)", REFLEX,
-           stage_line("orchestrator")]
+    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)"]
+    out += ([_cut(clerk, WIDTH + 100)] if clerk else []) + [REFLEX, stage_line("orchestrator")]
     out += _section("Questions waiting on the owner", qs, "`kit.py resume --role orchestrator --section \"Open questions\"`")
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
     out += _section("Held or blocked", hb, "`kit.py queue`")
-    out[1:1] = owner_lines(rules, BRIEF_BYTES - _size(out))
+    if gap:
+        out.append(_cut(gap, WIDTH + 60))
+    at = 2 if clerk else 1                            # the clerk line stays first, under the heading
+    out[at:at] = owner_lines(rules, BRIEF_BYTES - _size(out))
     return "\n".join(out) + "\n"
 
 

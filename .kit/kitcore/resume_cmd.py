@@ -13,7 +13,7 @@ from kitcore import (
     checkout as _checkout, common as _common, compact as _compact, config_sync as _config_sync, guide as _guide,
     index as _index, launch as _launch, memory as _memory, platform as _platform_core, platform as _platform_mod,
     posts as _posts, queue_order as _queue_order, resume as _resume_core, resume_delta as _resume_delta,
-    sessions as _sessions, state as _state, steps as _steps,
+    sessions as _sessions, state as _state, steps as _steps, trunk_gap as _trunk_gap,
 )
 from kitcore.landing import K
 
@@ -327,8 +327,14 @@ def resume_brief(m, role, post=None, db_path=None):
         ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
     except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash
         ready = []
+    try:                                              # H1: the count; the list is in the whole resume
+        gap = _trunk_gap.count_line(K("ROOT"), _common.trunk())
+    except Exception as e:  # noqa: BLE001 - said, never hidden
+        gap = "not on the trunk: not read: %s" % e
+    talks = _common.owner_talks()                    # W2/A1f: a clerk only where the owner talks on the board
+    clerk = _resume_core.clerk_line(talks, _board_store.clerk_watching() if talks == "board" else None)
     return _resume_core.orchestrator(posts, open_comments=_config_sync._open_of(comments or {}, empty=False), ready=ready,
-                                     rules=_owner_rules(role))
+                                     rules=_owner_rules(role), gap=gap, clerk=clerk)
 
 
 def _owner_rules(role, train=None, files=None):
@@ -420,6 +426,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
         nl = _board_facts.land_lines(posts)
+        try:                                          # H1: from git alone, the branches and plan rows not landed
+            nl += _trunk_gap.lines(K("ROOT"), _common.trunk())
+        except Exception as e:  # noqa: BLE001 - said, never hidden
+            nl.append("- the branches and plan rows not on the trunk were not read: %s" % e)
         if nl:
             out += ["", "## " + _board_facts.LAND_HEADING] + nl
         gl = _guide.git_copy_lines(m, db_path)
