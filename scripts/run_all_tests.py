@@ -684,6 +684,12 @@ def why_since(memo, name, changed, fns=None, listing=None):
         return "changed: " + name
     deps = m.get("deps") or {}
     if not deps:
+        # land's own tree (/tmp/kit-land-*) has no record: what the suite rests on comes from the newest trace any
+        # worktree of this clone wrote into the shared store (2026-12-11: a one-function fix picked 43 suites)
+        reg = [x for x in register_read().get(name) or [] if isinstance(x, dict) and x.get("deps")]
+        if reg:
+            deps = max(reg, key=lambda x: str(x.get("at") or ""))["deps"]
+    if not deps:
         return "never passed here"     # failed or not: its own text decides (static_hit), as for any suite never noted
     # LQ1: a suite that failed in another run of this clone, on files this change does not touch, is not this change's
     # (BG2's one docs line ran 11 such suites, 2026-12-10): what it rests on decides, as for any other
