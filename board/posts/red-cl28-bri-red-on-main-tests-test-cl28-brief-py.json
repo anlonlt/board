@@ -29,10 +29,11 @@
  "branch": "red-cl28-brief",
  "breaks": "sed -i 's/seals = _board_store.owner_seals()  /seals = {}  /' kit/kitcore/index.py",
  "check": "python3 -m unittest tests.test_cl28_brief",
- "column": "info",
+ "column": "done",
  "completed_at": "2026-12-11T00:05:39Z",
  "created_at": "2026-12-10T23:22:50Z",
  "differs": "RED-LR1-LEAN-RESUME-3: that one capped resume's trains section; this fixes the owner's-decisions section of resume, which now counts none from a 2-hour-old owner comment",
+ "done_at": "2026-12-11T00:07:40Z",
  "first_resume": {
   "alarms": [],
   "at": "2026-12-10T23:23:36Z",
@@ -70,6 +71,8 @@
   ],
   "updated_at": "2026-12-10T23:40:30Z"
  },
+ "landed": "9a3d93585758a1d8d6c35b6d15848ff9064e501b",
+ "landed_at": "2026-12-11T00:07:40Z",
  "launched_at": "2026-12-10T23:23:17Z",
  "not_checked": [
   "other suites that call resume without pinning the board's kind"
@@ -107,7 +110,7 @@
  "task": "tests/test_cl28_brief.py fails on main (a9823e476): test_the_owners_recent_decisions_only finds \"The owner's decisions, last 3 days (0) none\" though the fixture has an owner comment 2 hours old (\"I thought we had already decided to close that train.\"). Fixture dates are relative, so a change on main stopped resume from counting it (look at what recently changed in how resume reads the owner's comments: `from`/author key, the decisions filter). It blocks every land (orch3-ledger-d8 waits on it).\nDone when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passes on main, landed through `kit.py land`.\n",
  "title": "Red on main: tests/test_cl28_brief.py",
  "train": "green-main",
- "updated_at": "2026-12-11T00:05:40Z",
+ "updated_at": "2026-12-11T00:07:40Z",
  "verdict": "Both reds were test faults, not kit faults: the brief test now pins a plain local board, and the claim stress test stamps its claim after the newest real post.",
  "work_branch": "main",
  "working_by": ""
