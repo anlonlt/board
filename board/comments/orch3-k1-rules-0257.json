@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "k1-checks-that-check",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Refined wording for D18-D20 (owner, 2026-12-10: \"You can refine the rules, sync, and send them to the current sessions\"):\n- D18: No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1).\n- D19: Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path is printed first; reading or searching that saved log afterwards is fine.\n- D20: Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main.\nLand these now (D9), then each session merges origin/main."
+}
