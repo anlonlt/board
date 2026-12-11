@@ -97,7 +97,10 @@ class Board(unittest.TestCase):
 
     def _stop_servers(self):
         for p, log in self.servers:
-            p.kill()
+            try:
+                os.killpg(p.pid, 9)
+            except OSError:
+                p.kill()
             p.wait()
             log.close()
 
@@ -125,7 +128,8 @@ class Board(unittest.TestCase):
         log = open(os.path.join(self.t, "server-%d.log" % port), "w+")
         args = [sys.executable, "-I", os.path.join(d, ".kit", "board_server.py"), "--port", str(port), "--root", d,
                 "--token", TOKEN, "--auto-sync-interval", sync] + (["--auto-sync-push"] if push else [])
-        p = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, env=dict(self.env, **env), cwd=d)
+        p = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT, env=dict(self.env, **env), cwd=d,
+                             start_new_session=True)       # its pushes (kit.py push, git) stop with it
         self.servers.append((p, log))
         url = "http://127.0.0.1:%d" % port
         for _ in range(100):
