@@ -118,9 +118,9 @@ def stage_line(role):
 STAGE_LINE = stage_line("part")
 
 
-def orchestrator(posts, open_comments=(), ready=(), rules=()):
+def orchestrator(posts, open_comments=(), ready=(), rules=(), gap=""):
     """The orchestrator's brief: his rules and decisions (R*, D*, every title), questions waiting on the owner, his
-    unanswered comments, steps ready to land, held or blocked steps."""
+    unanswered comments, steps ready to land, held or blocked steps, and how much is not on the trunk (`gap`, H1)."""
     qs = [step_line(pid, p) for pid, p in _steps(posts) if _state.post_state(p) == "you"]
     cs = ["- " + _cut(c, WIDTH - 2) for c in open_comments]
     rd = [step_line(pid, posts[pid]) for pid in ready if isinstance((posts or {}).get(pid), dict)]
@@ -137,6 +137,8 @@ def orchestrator(posts, open_comments=(), ready=(), rules=()):
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
     out += _section("Held or blocked", hb, "`kit.py queue`")
+    if gap:
+        out.append(_cut(gap, WIDTH + 60))
     out[1:1] = owner_lines(rules, BRIEF_BYTES - _size(out))
     return "\n".join(out) + "\n"
 
