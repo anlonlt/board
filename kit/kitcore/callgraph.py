@@ -24,8 +24,13 @@ SKIP = ("scripts/archive/", "kit/vendor/", "tests/fixtures/")
 # (`x.get(...)` is a dict's far more often than one of the kit's own `get`s)
 COMMON = set().union(*(dir(t) for t in (str, bytes, dict, list, set, tuple, int, io.TextIOWrapper, subprocess.Popen,
                                         subprocess.CompletedProcess, unittest.TestCase, re.Pattern, re.Match)))
-FACTS = "3"                        # the facts' shape: a stored row of another shape is read again
+FACTS = "4"                        # the facts' shape: a stored row of another shape is read again
 MAIN = "__main__"                  # the node of a file's `if __name__ == "__main__":` block
+# a command line's dispatch: `if a.cmd == "redo":` runs its branch only for a suite that passes "redo" (kit.py has 90
+# such branches: without this, every suite that runs kit.py reached every command, 119 of 119 untraced ones on a
+# one-function change, 2026-12-11)
+DISPATCH = ("cmd", "action", "command", "sub", "subcommand")
+WORD = re.compile(r"^[A-Za-z][\w.:-]{0,40}$")
 
 
 def _files(root):
@@ -70,6 +75,20 @@ def _main_block(st):
         c.left.id == "__name__" and any(isinstance(x, ast.Constant) and x.value == "__main__" for x in c.comparators)
 
 
+def _guard(test):
+    """The words a dispatch branch runs for (`a.cmd == "x"`, `a.cmd in ("x", "y")`), or None for any other test."""
+    if not (isinstance(test, ast.Compare) and len(test.ops) == 1 and isinstance(test.left, ast.Attribute)
+            and test.left.attr in DISPATCH):
+        return None
+    c = test.comparators[0]
+    if isinstance(test.ops[0], ast.Eq) and isinstance(c, ast.Constant) and isinstance(c.value, str):
+        return [c.value]
+    if isinstance(test.ops[0], ast.In) and isinstance(c, (ast.Tuple, ast.List, ast.Set)) and c.elts and \
+            all(isinstance(e, ast.Constant) and isinstance(e.value, str) for e in c.elts):
+        return [e.value for e in c.elts]
+    return None
+
+
 def facts(text):
     """What one file says, before any name is resolved: {"defs", "imports", "froms", "nodes": {node: {use, dot, str,
     imp, att, sub}}}; None when it does not parse. Besides the functions and classes, a top-level constant is its own
@@ -79,7 +98,7 @@ def facts(text):
         tree = ast.parse(text)
     except (SyntaxError, ValueError):
         return None
-    out = {"v": FACTS, "defs": [""], "imports": [], "froms": [], "nodes": {}}
+    out = {"v": FACTS, "defs": [""], "imports": [], "froms": [], "nodes": {}, "words": []}
 
     def node(me):
         return out["nodes"].setdefault(me, {"use": [], "dot": [], "str": [], "imp": [], "att": [], "sub": []})
@@ -95,6 +114,15 @@ def facts(text):
                 if me and me != MAIN and not me.startswith("="):   # a class's methods, a function's inner defs
                     here["sub"].append(x.name)
                 visit(list(ast.iter_child_nodes(x)), x.name)
+                continue
+            words = _guard(x.test) if isinstance(x, ast.If) else None
+            if words:                                    # its own node, reached only by a suite that passes a word
+                g = "?%s@%d" % (words[0], x.lineno)
+                out["defs"].append(g)
+                here["sub"].append(g)
+                node(g)["guard"] = words
+                visit(x.body, g)
+                stack.extend(x.orelse)
                 continue
             if isinstance(x, ast.Import):
                 for a in x.names:
@@ -117,7 +145,9 @@ def facts(text):
                     continue
                 if x.attr not in COMMON:
                     here["att"].append(x.attr)
-            elif isinstance(x, ast.Constant) and isinstance(x.value, str) and ".py" in x.value and len(x.value) < 300:
+            elif isinstance(x, ast.Constant) and isinstance(x.value, str) and len(x.value) < 300:
+                out["words"] += [w for w in x.value.split() if WORD.match(w)]
+            if isinstance(x, ast.Constant) and isinstance(x.value, str) and ".py" in x.value and len(x.value) < 300:
                 here["str"] += [w.strip("'\"(),;:") for w in x.value.replace("\\", "/").split()
                                 if w.strip("'\"(),;:").endswith(".py")]
             stack.extend(ast.iter_child_nodes(x))
@@ -142,6 +172,7 @@ def facts(text):
         for k in v:
             v[k] = sorted({tuple(d) for d in v[k]}) if k == "dot" else sorted(set(map(str, v[k])))
     out["defs"] = sorted(set(out["defs"]))
+    out["words"] = sorted(set(out["words"]))
     return out
 
 
@@ -176,7 +207,7 @@ class Graph:
                 self.facts[f] = d
         self.store_error = suite_store.put_graph_facts(sp, new) if sp and new else ""
         self.defs = {f: set(d["defs"]) for f, d in self.facts.items()}
-        self.edges, self.attr, self.loads = {}, {}, {}
+        self.edges, self.attr, self.loads, self.guard = {}, {}, {}, {}
         for f, d in self.facts.items():
             self._resolve(f, d)
         self._reach_mods = {}
@@ -198,6 +229,8 @@ class Graph:
         alias = self._alias(d)
         loads = self.loads.setdefault(f, set())
         for me, n in d["nodes"].items():
+            if n.get("guard"):
+                self.guard[(f, me)] = set(n["guard"])
             edges = self.edges.setdefault((f, me), set())
             attrs = self.attr.setdefault((f, me), set(n["att"]))
             edges.update((f, c) for c in n["sub"])
@@ -268,6 +301,11 @@ class Graph:
             for n in self.defs.get(g, ()):
                 if n:
                     by_name.setdefault(n.lstrip("="), []).append((g, n))
+        # the words the suite passes: its own strings and those of the test helpers it loads (a dispatch branch's guard)
+        said = set()
+        for g in self.modules_reached(f):
+            if g == f or g.startswith("tests/"):
+                said.update(self.facts.get(g, {}).get("words") or ())
         seen = {(f, n) for n in self.defs.get(f, ())}
         todo = list(seen)
         while todo:
@@ -276,7 +314,7 @@ class Graph:
             for at in self.attr.get(k, ()):
                 nxt.update(by_name.get(at, ()))
             for x in nxt:
-                if x not in seen and x[0] in self.defs:
+                if x not in seen and x[0] in self.defs and (x not in self.guard or self.guard[x] & said):
                     seen.add(x)
                     todo.append(x)
         return seen
