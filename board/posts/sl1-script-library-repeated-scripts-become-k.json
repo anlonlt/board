@@ -3,6 +3,19 @@
   "K1",
   "S1j"
  ],
+ "artifacts": [
+  "install.py",
+  "kit/hooks/stage_gate.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/distil.py",
+  "kit/kitcore/goal_audit.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/library.py",
+  "kit/templates/part.md",
+  "scripts/usage.py",
+  "tests/test_sl1_script_library.py"
+ ],
  "audit": {
   "at": "2026-12-11T04:49:31Z",
   "changes": [
@@ -51,8 +64,18 @@
    "tests/test_stage_gate.py (existing: the audit and its --save, rerun)"
   ]
  },
- "body": "Survey: the audit-fill scripts K1, PL, S1j wrote and the usage rows' repeated sequences",
+ "bars": [
+  "the audit-fill script was written by hand in 10 of this machine's 94 transcripts (k1, pl, s1j, k2, mb, r2j, gc1, w2j, ct1, and this step before its command); now one call, and this step's own audit was classed and saved with it in 1 call",
+  "grep then sed (a covered stretch of grep/sed/rg/nl): 827 times in 178 of 237 sessions on the usage ledger; 15 of the 29 sessions since 2026-12-06; now one call",
+  "ArtifactData get then kit.py artifact: 833 times in 133 sessions, the last on 2026-12-05 (the board moved to git); the MCP half cannot run from a script, so the library maps it to the existing artifact command, marked retired",
+  "Grow on real data: the 94 transcripts give 244 script signatures; the form fill (a script writing the step's form) is the next one, at 15 transcripts",
+  "the seed on the real project (harmonize, a scratch clone): 3 commands, 5 fix items from 12 usage rows, 43 of its own scripts",
+  "11 of 11 tests pass; under the break (revert), the cases fail"
+ ],
+ "body": "The scripts sessions kept rewriting are now kit commands. The audit fill that ten sessions each wrote by hand is now one call, and reading code (grep, then sed) is one call too. Each install seeds the library from the usage rows and the project's own scripts. A script written again is caught from the transcript and becomes a fix item, so the library keeps growing.\n\n### What a session now has\n- Audit fill: one call classes every hit and writes the tests, then saves. Each pattern is a path with its line, a path, a glob or a folder, and the most precise one wins. The kit's installed copy counts as `out` by default, and a hit nothing matches is named, never left half-classed.\n- Look: each hit with its lines around it, or its whole function, numbered: one call where sessions ran grep and then sed.\n- Library: the commands that replace the scripts sessions kept rewriting, what they replace, how often the usage rows still show it done by hand, the fix items with no command yet, and the project's own scripts. Install seeds it, like the carte.\n\n### How Grow works\nAt each session's end, the usage record reads the transcript and signs each throwaway script by the run or scratch files it writes, with the worktree prefix and the step's name taken out (the audit fill signs as `.kit/run/form/*.audit.md` in every session). A signature a library command covers is a breach right away (\"a kit command redone by hand\"). One written in 2 earlier sessions is a breach in the third (\"a script written again\"). Both name R34, so FL1's breach lines turn them into fix items. Nothing is printed into the session.\n\n### Fix items on the live ledger now\n- test then grep (127 sessions), grep then test (124), sed then test (102): what follows a test run, not a script\n- the form fill (15 transcripts), not yet listed on the ledger because rows only carry signatures from now on",
  "branch": "sl1",
+ "breaks": "revert",
+ "check": "python3 -I tests/test_sl1_script_library.py",
  "checkpoint": {
   "at": "2026-12-11T05:01:39Z",
   "branch": "sl1",
@@ -68,8 +91,64 @@
   "bytes": 2967
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-11T05:01:39Z",
+ "handoff": "The library is kit/kitcore/library.py (the table LIBRARY: command, what it replaces, where its code is). To add a command, add its row with its keys or script files; to extend one, edit it at its `where`. The next fix item is the form fill: 15 transcripts wrote a script that writes the step's form.",
+ "heartbeat": "2026-12-11T05:11:54Z",
+ "intent": {
+  "at": "2026-12-11T05:12:27Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "Seed: the audit fill and the top repeated runs are commands (audit --fill, look), and install draws the library from the usage rows and the project's own scripts (package.json, Makefile, scripts/) | tests: Fill, Look, Seed"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "Grow: a throwaway script whose files a library command covers, or that 2 earlier sessions wrote, is read from the transcript into the usage row as an R34 breach; FL1 makes 3 of them a fix item | tests: Grow"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "Refine: each command in the library names the code that holds it (a test keeps that real), and `commands` finds it, so a part that needs a change extends it there instead of writing a script | tests: Refine"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": "shell redirections have no parseable target set worth signing yet, and source edits by script are edits, like Edit",
+    "outside": true,
+    "text": "a script that writes its file through the shell (cat > file, sed -i, tee) or that edits the project's own source is not signed; nor is a run that is not a script (test then grep, 127 sessions), which stays a fix item for its owner"
+   }
+  ],
+  "found": [
+   "the ArtifactData sequence the task names ended on 2026-12-05 and cannot be a script (the MCP call is the session's): mapped, marked retired",
+   "N5's detector skipped exactly these scripts: inline code that writes a file was counted as an edit, so the audit fill was never seen",
+   "the usage row's earlier counts read only this worktree's rows, and each part has its own worktree, so a third session could never be seen; Grow reads the kit-usage ledger rows too",
+   "breach rows added after the transcript pass carried no rule id, so N5's own rows fell under D12; they now name R34",
+   "a new audit query dropped the tests already written, one reason the fill script was rewritten; they are kept now",
+   "source files patched by script appear in 3 to 11 sessions each; signing them would flag ordinary edits, so only run and scratch files are signed"
+  ],
+  "goal": "\"Script library: repeated scripts become kit commands, seeded at install, refined by every part\"; his words: \"What if scripts were prewritten during step 0 and install, based on the project board is used to manage, and then iterated upon over and over again by every part that uses it, much like carte?\"; the train: \"Each session knows what it needs at the moment it needs it\"",
+  "items": [],
+  "real": "the usage ledger (237 rows) and this machine's 94 transcripts measured above; install and the seed run on a scratch clone of harmonize (on the post's real_project)",
+  "rules": [
+   "AGENTS.md: D18 and D7: no session runs the suites; land runs the ones the change reaches",
+   "AGENTS.md: R24: commands are parsed in kitcore/cli.py, dispatched in cli_main.py, live in kit/kitcore/; `install.py . --update` keeps .kit/ equal to kit/",
+   "AGENTS.md: R34: a task done again becomes one script with one entry point, a kit command when it is the kit's"
+  ],
+  "updated_at": "2026-12-11T05:12:27Z"
+ },
  "launched_at": "2026-12-11T04:31:33Z",
+ "not_checked": [
+  "whether the next 3 part sessions use the commands: that is the watch below, read after this lands",
+  "agy transcripts: Grow reads Claude Code tool calls (Bash, Write); agy's run_command is read, its file writes are not",
+  "the fix items the seed lists (test then grep, the form fill) are left for the job that owns them"
+ ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -84,8 +163,8 @@
  "repo": "anlonlt/board",
  "runner": "claude-cli",
  "session_id": "3fcb2a2a-7e49-4cd0-896b-f414d3a49114",
- "stage": "build",
- "stage_at": "2026-12-11T04:45:46Z",
+ "stage": "check",
+ "stage_at": "2026-12-11T05:12:20Z",
  "start_commit": "972fc5cc3e704a5cce10564d58c525ad560596f2",
  "started_at": "2026-12-11T04:38:24Z",
  "status": "in progress",
@@ -96,26 +175,35 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "Seed"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "doing",
+   "status": "done",
    "title": "Grow"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "Refine"
   }
  ],
  "task": "The owner's idea (2026-12-10, K1 chat, comment k1-idea-scripts-1): \"What if scripts were prewritten during step 0 and install, based on the project board is used to manage, and then iterated upon over and over again by every part that uses it, much like carte?\"\nDesign (orchestrator 3): the library is kit commands (R34), never loose scripts, so it never sprawls and `kit.py commands <word>` finds them.\n1. Seed: at install and step 0, from the usage rows' repeated sequences across sessions (today: grep->sed in 172 sessions, sed->grep 146, ArtifactData get->kit.py artifact 125) and the project's own sources.\n2. Grow: a throwaway script a session writes that matches one already seen twice (the audit-fill scripts K1, PL and S1j each wrote on 2026-12-10) becomes a fix item to add or extend a command, read from transcripts (FL1's pipeline), never by a session's own call.\n3. Refine: each part that uses a command and needs a change edits the command, like the carte.\nDone when: the audit fill and the top 3 repeated sequences are commands, and the next 3 part sessions write none of those scripts (an OW1 watch).\n",
  "title": "Script library: repeated scripts become kit commands, seeded at install, refined by every part",
  "train": "know",
- "updated_at": "2026-12-11T05:11:12Z",
+ "updated_at": "2026-12-11T05:12:28Z",
+ "verdict": "Yes: the audit fill and the top repeated runs are now kit commands, install seeds the library, and a script rewritten a third time is logged as an R34 breach that becomes a fix item.",
+ "watch": {
+  "pass": 3,
+  "query": "no-breach a kit command redone by hand",
+  "role": "part",
+  "session": "3fcb2a2a-7e49-4cd0-896b-f414d3a49114",
+  "sessions": 3,
+  "since": "2026-12-11T05:12:26Z"
+ },
  "work_branch": "main",
  "working_by": "owner"
 }
