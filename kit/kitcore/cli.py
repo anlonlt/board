@@ -219,6 +219,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("trains", aliases=["tracks"], help="a train is one goal: new <id> --goal, close <id> --why, or list them")
     s.add_argument("action", nargs="?", choices=["list", "new", "close"], default="list"); s.add_argument("train", nargs="?")
     s.add_argument("--goal", default=""); s.add_argument("--why", default=""); s.add_argument("--db", default=None)
+    s.add_argument("--pillar", default="", help="P5.2: the pillar this train serves (none: the one its goal fits, shown in the brief)")
+    s = sp.add_parser("pillars", help="P5.2-P5.4: the project's pillars (pillars.md): show them with what each gained, "
+                      "veto <key> an applied proposal, rank <id> --to N (the owner's order)")
+    s.add_argument("action", nargs="?", choices=["show", "veto", "rank"], default="show"); s.add_argument("target", nargs="?")
+    s.add_argument("--to", type=int, default=1); s.add_argument("--by", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("capacity", help="the device's session cap (.kit/device.py): --gate exits 1 when no slot is free")
     s.add_argument("--gate", action="store_true"); s.add_argument("--json", action="store_true")
     s = sp.add_parser("launch", help="start a part: its post in progress + Trains row running, then claude --bg (CLI), "

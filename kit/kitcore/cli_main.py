@@ -866,7 +866,7 @@ def main(argv=None):
         return rc
     if a.cmd == "trains":
         if a.action == "new":
-            res = _steps.trains_new(a.train, a.goal, db_path=a.db)
+            res = _steps.trains_new(a.train, a.goal, db_path=a.db, pillar=a.pillar)
         elif a.action == "close":
             res = _steps.trains_close(a.train, a.why, db_path=a.db)
         else:
@@ -881,6 +881,24 @@ def main(argv=None):
                                "status": _state.row_status(_steps.train_record(posts, t) or {}) or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 1 if res.get("error") else 0
+    if a.cmd == "pillars":
+        from kitcore import pillars as _pillars
+        from kitcore import landing as _landing_mod
+        md = os.path.join(K("ROOT"), _landing_mod._memory_rel())
+        if a.action == "veto":
+            res = _pillars.veto(md, a.target or "")
+        elif a.action == "rank":
+            res = _pillars.set_owner_rank(md, a.target or "", a.to, by=a.by)
+        else:
+            data = _pillars.load(md)
+            if data is None:
+                print("no pillars yet: the first landing seeds them from the trains (%s)" % _pillars.path(md))
+                return 0
+            posts = _steps._all_posts(a.db)
+            print("\n".join(_pillars.view_lines(posts, data) + _pillars.brief_lines(md, posts)))
+            return 0
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return 0 if res.get("ok") else 1
     if a.cmd == "capacity":
         d = _steps._device()
         if d is None:
