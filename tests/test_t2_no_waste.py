@@ -20,13 +20,17 @@ import save_on_stop as s  # noqa: E402
 
 
 class TheRule(unittest.TestCase):
-    def test_the_ledger_says_the_full_gate_is_never_per_commit(self):
-        # CA8: the rule lives in the ledger (R22); AGENTS.md only points to it
-        with open(os.path.join(ROOT, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
-            text = fh.read()
-        self.assertIn("never `--since` per commit", text)
+    def test_every_entry_agents_md_points_to_is_live(self):
+        # CA8: the rules live in the ledger; AGENTS.md only points to them. D11: the fact, not a sentence: each id it
+        # names is a live entry (R22 was replaced by D18, the owner 2026-12-10, and the pointer moved with it)
+        import re
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        import ledger
+        live = {e["id"] for e in ledger.load_entries(os.path.join(ROOT, ".board", "memory")) if e["status"] == "active"}
         with open(os.path.join(ROOT, "AGENTS.md"), encoding="utf-8") as fh:
-            self.assertIn("R22", fh.read())
+            named = set(re.findall(r"\*\*([A-Z]\d+)\*\*", fh.read()))
+        self.assertTrue(named)
+        self.assertEqual(sorted(named - live), [])
 
 
 class GuardLetsAListThrough(unittest.TestCase):
