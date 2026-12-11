@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Board — V0.8 (Rev 11 Plain Language)</title>
+<style>
+  /* Zero external dependencies (DESIGN-PRINCIPLES § 13) + exact warm Board palette (§ 12) */
+  * { box-sizing: border-box; }
+  :where(body) { margin: 0; padding: 0; overflow-wrap: anywhere; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  :where(body *) { min-width: 0; }
+  :where(svg) { flex-shrink: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  .board-root {
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --sunk: #e9eef4;
+    --ink: #1b2433;
+    --muted: #525f73;
+    --line: #d9e0e9;
+    --line-soft: #e6ebf2;
+    --ember: #b8561c;
+    --ember-ink: #ffffff;
+    /* 5-state semantic tokens (§ 12) */
+    --st-you: #b8561c;
+    --st-you-bg: #fdf2eb;
+    --st-run: #2b6c9e;
+    --st-run-bg: #edf5fb;
+    --st-def: #6a4fb3;
+    --st-def-bg: #f3effb;
+    --st-done: #2f7a4f;
+    --st-done-bg: #edf7f1;
+    --st-later: #6b7688;
+    --st-later-bg: #eff2f6;
+    /* Subtle churn tint scale (neutral -> warm stone, never steals focus from 5-state Task pins) */
+    --churn-0: #ffffff;
+    --churn-1: #f7f9fc;
+    --churn-2: #f6f1eb;
+    --churn-3: #f4e8de;
+    /* Room border tokens: solid neutral ink (strengthens) vs diagonal hatch (repairs) */
+    --room-solid: #4b586e;
+    --hatch-a: #95a2b8;
+    --hatch-b: #f3f5f8;
+    /* Pipe tokens: muted sage-slate (guarded) vs dashed warm crimson (leak) — distinct from Needs you / Done dots */
+    --pipe-ok: #3d7a63;
+    --pipe-ok-bg: #eef6f2;
+    --pipe-leak: #c24136;
+    --pipe-leak-bg: #fdf0ee;
+    /* Monolith slab (scripts/kit.py cutting across 9 rooms in Today mode) */
+    --slab-bg: #f7e6da;
+    --slab-border: #b8561c;
+    --slab-ink: #6f300c;
+    --scrim: rgba(18, 24, 38, 0.48);
+    --shadow-card: 0 1px 2px rgba(27, 36, 51, 0.05), 0 1px 3px rgba(27, 36, 51, 0.04);
+    --shadow-win: 0 22px 54px rgba(18, 24, 38, 0.24), 0 0 0 1px var(--line);
+    --imsg-me: #2b6c9e;
+    --imsg-me-ink: #ffffff;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .board-root[data-theme="dark"] {
+    --bg: #111826;
+    --surface: #1a2335;
+    --sunk: #141c2c;
+    --ink: #e6ebf2;
+    --muted: #a3b1c6;
+    --line: #2c3850;
+    --line-soft: #232e43;
+    --ember: #e8894a;
+    --ember-ink: #1a1206;
+    --st-you: #e8894a;
+    --st-you-bg: #2c2119;
+    --st-run: #78b4e3;
+    --st-run-bg: #19293b;
+    --st-def: #a993ee;
+    --st-def-bg: #26203a;
+    --st-done: #6cc492;
+    --st-done-bg: #182c24;
+    --st-later: #8b97aa;
+    --st-later-bg: #1f2838;
+    --churn-0: #1a2335;
+    --churn-1: #1e283c;
+    --churn-2: #26252f;
+    --churn-3: #302624;
+    --room-solid: #8b9bb5;
+    --hatch-a: #60708b;
+    --hatch-b: #161f30;
+    --pipe-ok: #5bb896;
+    --pipe-ok-bg: #172b25;
+    --pipe-leak: #f07167;
+    --pipe-leak-bg: #321d1e;
+    --slab-bg: #312118;
+    --slab-border: #e8894a;
+    --slab-ink: #f6c4a0;
+    --scrim: rgba(0, 0, 0, 0.62);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.28);
+    --shadow-win: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--line);
+  }
+
+  /* Animations (§ 12 vs Single Pulse vs Still) */
+  @keyframes softBreath { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.42; transform: scale(0.92); } }
+  @keyframes softFade { 0%, 100% { opacity: 1; } 50% { opacity: 0.36; } }
+  @keyframes imsgDot { 0%, 80%, 100% { opacity: 0.28; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+  .motion-p12 .dot-run { animation: softBreath 2.5s ease-in-out infinite; }
+  .motion-p12 .dot-def { animation: softFade 3.0s ease-in-out infinite; }
+  .motion-calm .live-beacon { animation: softBreath 2.8s ease-in-out infinite; }
+  .motion-none *, .motion-none *::before, .motion-none *::after { animation: none !important; transition-duration: 0.01ms !important; }
+  @media (prefers-reduced-motion: reduce) { .board-root *, .board-root *::before, .board-root *::after { animation: none !important; } }
+
+  /* Demo controls strip (clearly separated from the Board itself, per Rev 11) */
+  .ctrl-bar { position: sticky; top: 0; z-index: 60; background: var(--sunk); border-bottom: 1px solid var(--line); padding: 8px 12px; font-size: 12px; }
+  .ctrl-inner { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .demo-tag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 2px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .ctrl-group { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; flex-shrink: 0; }
+  .ctrl-btn { padding: 4px 10px; border-radius: 6px; font-weight: 500; color: var(--muted); font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+  .ctrl-btn:hover { color: var(--ink); }
+  .ctrl-btn.active { background: var(--ink); color: var(--bg); }
+  .ctrl-plain { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .ctrl-plain:hover { color: var(--ink); background: var(--sunk); }
+  .home-intro { font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.4; padding: 2px 2px 0; }
+  .legend-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .legend-row:last-child { border-bottom: 0; }
+
+  /* Viewport Frame */
+  .vp-wrap { padding: 0 0 28px; }
+  .vp-phone .board-frame {
+    max-width: 390px; margin: 14px auto 0; border-radius: 24px;
+    border: 1px solid var(--line); box-shadow: 0 20px 50px rgba(27, 36, 51, 0.14);
+    overflow: hidden; background: var(--bg);
+    display: flex; flex-direction: column; min-height: 760px;
+  }
+  .vp-desktop .board-frame {
+    max-width: 1240px; margin: 0 auto; background: var(--bg);
+    display: flex; flex-direction: column; min-height: 760px;
+  }
+  .vp-desktop .mob-only { display: none !important; }
+  .vp-phone .desk-only { display: none !important; }
+
+  /* 1-Row Header (Phone chrome = header + bottom bar ONLY = 2 rows total!) */
+  .app-hd {
+    position: sticky; top: 0; z-index: 20; height: 52px; padding: 0 14px;
+    background: var(--surface); border-bottom: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .view-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; font-weight: 600; font-size: 15px; color: var(--ink); max-width: 240px; }
+  .view-btn:hover { background: var(--sunk); }
+  .view-menu {
+    position: absolute; left: 0; top: 44px; width: 224px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: var(--shadow-win); padding: 6px; z-index: 35; font-size: 12px;
+  }
+  .menu-lbl { padding: 4px 10px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .view-opt { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 8px; text-align: left; }
+  .view-opt:hover { background: var(--sunk); }
+  .view-opt.active { background: var(--sunk); font-weight: 600; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); position: relative; }
+  .icon-btn:hover { background: var(--sunk); color: var(--ink); }
+  .badge-dot { position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; }
+
+  .search-bar { background: var(--surface); border-bottom: 1px solid var(--line-soft); padding: 8px 14px; display: flex; align-items: center; gap: 8px; }
+  .search-bar input { flex: 1; border: 0; background: transparent; color: var(--ink); font-size: 13px; }
+  .search-bar input:focus { outline: none; }
+
+  .main { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+  .vp-desktop .main { padding: 18px 20px; gap: 18px; }
+
+  /* Section Header */
+  .sec-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+  .sec-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+  /* Waiting for you — Swipeable directly on Home (no Swipe focus button!) */
+  .wait-grid { display: flex; flex-direction: column; gap: 8px; }
+  .vp-desktop .wait-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .wait-card {
+    position: relative; background: var(--surface); border: 1px solid var(--line-soft);
+    border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden;
+  }
+  .wait-swipeable { touch-action: pan-y; user-select: none; will-change: transform; }
+  .wait-swipeable.anim { transition: transform 220ms ease, opacity 190ms ease; }
+  .wait-card-open { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; border-top: 3px solid var(--accent-c); position: relative; }
+  .wait-row-folded {
+    width: 100%; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    text-align: left; border-left: 3px solid var(--accent-c);
+  }
+  .wait-row-folded:hover { background: var(--sunk); }
+  .wait-title { font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+  .wait-body { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; }
+  .due-track { height: 4px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+  .due-fill { height: 100%; border-radius: 999px; }
+  .poll-opts { display: flex; flex-direction: column; gap: 6px; }
+  .poll-opt {
+    width: 100%; text-align: left; padding: 8px 11px; border-radius: 10px; font-size: 12px; line-height: 1.3;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .poll-opt:hover { background: var(--sunk); }
+  .poll-opt.is-default { font-weight: 600; }
+  .swipe-stamp { position: absolute; top: 12px; padding: 3px 9px; border-radius: 7px; border: 2px solid; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; background: var(--surface); z-index: 4; }
+
+  .calm-pill {
+    background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px;
+    box-shadow: var(--shadow-card); padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+  }
+
+  /* Tracks Grid — Dots ONLY in header (no duplicate '3 of 5' text!) */
+  .tracks-grid { display: flex; flex-direction: column; gap: 12px; }
+  .vp-desktop .tracks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .track-card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .track-hd { width: 100%; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; border-bottom: 1px solid var(--line-soft); }
+  .track-hd:hover { background: var(--sunk); }
+  .track-name { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Job Row */
+  .job-row { padding: 12px 14px; border-bottom: 1px solid var(--line-soft); cursor: pointer; display: flex; align-items: flex-start; gap: 10px; }
+  .job-row:last-child { border-bottom: 0; }
+  .job-row:hover { background: var(--sunk); }
+  .job-row.is-later { opacity: 0.56; }
+  .job-title { font-size: 13.5px; line-height: 1.35; color: var(--ink); }
+  .job-row.is-running .job-title { font-weight: 600; }
+
+  .meta-stack { margin-top: 7px; display: flex; flex-direction: column; gap: 5px; }
+  .meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .stage-group { display: inline-flex; align-items: center; gap: 6px; }
+  .stage-segs { display: inline-flex; gap: 3px; width: 76px; }
+  .stage-seg { flex: 1; height: 5px; border-radius: 3px; background: var(--line); }
+  .items-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 6px; background: var(--sunk); color: var(--ink); font-size: 12px; }
+  /* Fixed 390px: stuck alert wraps cleanly instead of clipping! */
+  .alert-line { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; font-weight: 500; color: var(--st-you); line-height: 1.35; }
+  .nudge-btn { padding: 4px 11px; border-radius: 8px; border: 1px solid currentColor; font-weight: 600; font-size: 12px; white-space: nowrap; flex-shrink: 0; }
+
+  /* Waiting & Landed Folds inside Track */
+  .wait-fold-btn {
+    width: 100%; padding: 9px 14px; border-top: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; color: var(--muted); background: var(--surface); text-align: left;
+  }
+  .wait-fold-btn:hover { background: var(--sunk); color: var(--ink); }
+  /* Quiet Tracks (tracks with nothing running gathered into ONE folded card, 1 line per track) */
+  .quiet-card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+  .vp-desktop .quiet-card { grid-column: 1 / -1; }
+  .quiet-hd { width: 100%; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 13px; color: var(--muted); }
+  .quiet-hd:hover { background: var(--sunk); color: var(--ink); }
+  .quiet-row-btn {
+    width: 100%; padding: 9px 14px; border-top: 1px solid var(--line-soft);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 13px; color: var(--ink);
+  }
+  .quiet-row-btn:hover { background: var(--sunk); }
+  .quiet-sub { border-top: 1px solid var(--line-soft); background: var(--bg); }
+  .shipped-bar { background: var(--sunk); border-top: 1px solid var(--line-soft); padding: 8px 14px; }
+  .shipped-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .shipped-btn:hover { color: var(--ink); }
+  .shipped-list { margin-top: 8px; padding-left: 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .shipped-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .mini-dots { display: inline-flex; gap: 4px; align-items: center; }
+  .mini-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .verdict-chip { font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--st-done-bg); color: var(--st-done); white-space: nowrap; }
+  .imsg-dot { display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--st-run); animation: imsgDot 1.3s infinite ease-in-out; }
+  .imsg-dot:nth-child(2) { animation-delay: 0.16s; }
+  .imsg-dot:nth-child(3) { animation-delay: 0.32s; }
+
+  /* Mobile Bottom 3-Icon Thumb Bar */
+  .mob-nav {
+    position: sticky; bottom: 0; z-index: 20; height: 58px;
+    background: var(--surface); border-top: 1px solid var(--line-soft);
+    display: grid; grid-template-columns: repeat(3, 1fr); align-items: center;
+  }
+  .mob-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--muted); height: 100%; }
+  .mob-tab.active { color: var(--ember); font-weight: 600; }
+
+  /* Opaque Modals / Sheets / OS Floating Windows */
+  .modal-root { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; }
+  @media (min-width: 640px) { .modal-root { align-items: center; padding: 18px; } }
+  .modal-scrim { position: fixed; inset: 0; background: var(--scrim); }
+  .modal-win {
+    position: relative; z-index: 2; width: 100%; background: var(--surface); color: var(--ink);
+    border-radius: 20px 20px 0 0; box-shadow: var(--shadow-win);
+    display: flex; flex-direction: column; overflow: hidden; max-height: 92vh;
+  }
+  @media (min-width: 640px) { .modal-win { border-radius: 16px; max-height: 90vh; } }
+  .modal-hd { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); background: var(--surface); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+  .modal-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+  /* Document Viewer (Playbook + Blueprint + Project Docs) */
+  .docs-win { height: 90vh; max-width: 1220px; width: 96vw; }
+  .vp-phone .docs-win, .vp-phone .post-win { max-width: 390px; width: 100%; }
+  .vp-phone #docs-crumb { display: none; }
+  .docs-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); }
+  .docs-canvas { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 28px; max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; background: var(--surface); }
+  .docs-canvas > * { flex-shrink: 0; }
+  .vp-phone .docs-canvas { padding: 14px 12px 24px; }
+  /* Full-height Desktop Blueprint split (Floor Plan left + Room Detail side panel right) */
+  .vp-desktop .docs-canvas.is-fp-desk { max-width: none; padding: 14px 18px 16px; gap: 10px; overflow: hidden; }
+  .fp-desk-split { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: stretch; }
+  .fp-side { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  .edge-zone { position: absolute; top: 0; bottom: 0; width: 14px; z-index: 15; display: flex; align-items: center; cursor: pointer; }
+  .edge-zone.left { left: 0; }
+  .edge-zone.right { right: 0; justify-content: flex-end; }
+  .edge-pill { width: 4px; height: 42px; border-radius: 4px; background: var(--line); }
+  .doc-drawer {
+    position: absolute; top: 0; bottom: 0; z-index: 25;
+    background: var(--sunk); color: var(--ink); overflow-y: auto; overscroll-behavior: contain;
+    padding: 14px 12px; font-size: 12px; box-shadow: var(--shadow-win); transition: transform 190ms ease;
+  }
+  .doc-drawer.left { left: 0; width: 232px; border-right: 1px solid var(--line); transform: translateX(-104%); }
+  .doc-drawer.right { right: 0; width: 196px; border-left: 1px solid var(--line); transform: translateX(104%); }
+  .doc-drawer.open { transform: translateX(0); }
+  .dnav { width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; color: var(--ink); }
+  .dnav:hover { background: var(--surface); }
+  .dnav.active { background: var(--surface); font-weight: 600; box-shadow: var(--shadow-card); }
+  .dgroup { font-weight: 600; color: var(--muted); padding: 0 10px; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ===================================================================== */
+  /* PLAYBOOK 4-STAGE INTERACTIVE FLOW (Desktop: 4 cols · Phone: stacked)  */
+  /* ===================================================================== */
+  .flow-wrap { overflow-x: visible; padding-bottom: 2px; }
+  .flow-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px;
+    background: var(--bg); border: 1px solid var(--line-soft);
+    border-radius: 14px; padding: 12px;
+  }
+  .flow-col { display: flex; flex-direction: column; gap: 7px; }
+  .flow-nodes { display: flex; flex-direction: column; gap: 7px; }
+  .flow-step-arrow { display: none; justify-content: center; color: var(--muted); padding: 1px 0; }
+  /* Phone 390px: stack all 4 stages top-to-bottom with 2x2 cards per stage (ZERO horizontal scroll!) */
+  .vp-phone .flow-grid { grid-template-columns: 1fr; gap: 6px; padding: 10px; }
+  .vp-phone .flow-nodes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .vp-phone .flow-step-arrow { display: flex; }
+
+  .flow-col-hd { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--line-soft); }
+  .flow-node {
+    width: 100%; text-align: left; padding: 8px 9px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--surface); font-size: 12px;
+    display: flex; flex-direction: column; gap: 5px; transition: border-color 140ms, opacity 140ms, box-shadow 140ms;
+  }
+  .flow-node:hover { border-color: var(--ink); }
+  .flow-node.selected { border-color: var(--st-def); box-shadow: 0 0 0 2px var(--st-def-bg); }
+  .flow-node.dimmed { opacity: 0.38; }
+  .fail-dots { display: flex; flex-wrap: wrap; gap: 4px; }
+  .fail-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--st-you); }
+  .grp-segs { display: flex; gap: 3px; }
+  .grp-seg { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .kind-chip { display: inline-flex; align-items: center; gap: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--sunk); color: var(--ink); width: fit-content; }
+  .check-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--ink); word-break: break-word; }
+
+  .trail-card {
+    border: 1px solid var(--st-def); background: var(--st-def-bg);
+    border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 12px;
+  }
+  .trail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .trail-box { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+  /* ===================================================================== */
+  /* BLUEPRINT FLOOR PLAN (14 Rooms, 5 Layers, Guarded/Leak Pipes, Slab)   */
+  /* ===================================================================== */
+  .fp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 11px; color: var(--muted); }
+  .fp-swatch-solid { width: 14px; height: 10px; border-radius: 3px; border: 2px solid var(--room-solid); background: var(--surface); display: inline-block; }
+  .fp-swatch-hatch {
+    width: 14px; height: 10px; border-radius: 3px; padding: 2px; display: inline-block;
+    background: repeating-linear-gradient(-45deg, var(--hatch-a), var(--hatch-a) 2.5px, var(--hatch-b) 2.5px, var(--hatch-b) 5px);
+  }
+  .fp-swatch-hatch > i { display: block; width: 100%; height: 100%; background: var(--surface); border-radius: 1px; }
+  .fp-swatch-pipe-ok { width: 18px; height: 2px; background: var(--pipe-ok); display: inline-block; vertical-align: middle; border-radius: 2px; }
+  .fp-swatch-pipe-leak { width: 18px; height: 0; border-top: 2px dashed var(--pipe-leak); display: inline-block; vertical-align: middle; }
+  .waits-badge { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; }
+
+  /* Desktop Full-Height Architectural Floor Plan Stage (fits all 5 layers cleanly!) */
+  .fp-stage {
+    position: relative; height: 100%; min-height: 0; overflow: hidden;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 12px 10px; display: flex; flex-direction: column;
+  }
+  .fp-grid-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; z-index: 2; }
+  .fp-band { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 3px; }
+  .fp-band-hd { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 0 2px; flex-shrink: 0; line-height: 1.2; }
+  .fp-band-hd.pad-kit { padding-left: 124px; }
+  .fp-band-row { flex: 1 1 0; min-height: 0; display: flex; align-items: stretch; gap: 7px; }
+  .fp-kit-gutter { width: 116px; flex-shrink: 0; }
+
+  /* Vertical Monolith Slab cutting across Layers 5 -> 2 in Today mode */
+  .fp-slab-desk {
+    position: absolute; left: 12px; top: 28px; bottom: 84px; width: 110px; z-index: 5;
+    border-radius: 11px; border: 2px solid var(--slab-border); background: var(--slab-bg);
+    padding: 8px 7px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+    box-shadow: 0 6px 18px rgba(184, 86, 28, 0.12); transition: box-shadow 140ms, transform 140ms;
+  }
+  .fp-slab-desk:hover { box-shadow: 0 8px 22px rgba(184, 86, 28, 0.22); }
+  .fp-slab-desk.active { box-shadow: 0 0 0 2.5px var(--ink); }
+
+  /* Room cards (Solid border = strengthens, Hatched frame = repairs; width follows own lines!) */
+  .fp-room {
+    position: relative; border-radius: 10px; text-align: left; display: flex;
+    min-width: 68px; min-height: 44px; transition: transform 120ms, box-shadow 120ms, opacity 140ms;
+  }
+  .fp-room.solid { border: 2px solid var(--room-solid); background: var(--surface); }
+  .fp-room.hatched {
+    padding: 3px;
+    background: repeating-linear-gradient(-45deg, var(--hatch-a), var(--hatch-a) 3px, var(--hatch-b) 3px, var(--hatch-b) 6px);
+  }
+  .fp-room-in {
+    flex: 1; border-radius: 7px; padding: 5px 7px; display: flex; flex-direction: column; justify-content: space-between; gap: 2px;
+    min-width: 0;
+  }
+  .fp-room.is-small .fp-room-in { padding: 5px 5px; }
+  .fp-room.solid .fp-room-in { border-radius: 8px; }
+  .fp-room:hover { box-shadow: 0 4px 12px rgba(27, 36, 51, 0.10); z-index: 4; }
+  .fp-room.active { box-shadow: 0 0 0 2.5px var(--ink); z-index: 6; }
+  .fp-room.touches-kit::before {
+    content: ""; position: absolute; left: -4px; top: 50%; transform: translateY(-50%);
+    width: 6px; height: 16px; border-radius: 3px; background: var(--slab-border); z-index: 3;
+  }
+  .fp-room-name { font-size: 11.5px; font-weight: 700; line-height: 1.2; color: var(--ink); overflow-wrap: normal; word-break: normal; }
+  .fp-room.is-small .fp-room-name { font-size: 9.5px; line-height: 1.15; }
+  .fp-room-meta { font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .fp-room-pins { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; min-height: 12px; }
+
+  /* Desktop SVG Pipe Layer */
+  .fp-pipes-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; overflow: visible; }
+  .fp-pipe-lbl { font-size: 10px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+  /* Phone Stacked-Band Floor Plan (390px) */
+  .fp-mob-slab {
+    width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px;
+    border: 2px solid var(--slab-border); background: var(--slab-bg);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .fp-mob-slab.active { box-shadow: 0 0 0 2.5px var(--ink); }
+  .fp-mob-band { display: flex; flex-direction: column; gap: 6px; }
+  .fp-mob-band-hd { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 4px 2px 0; }
+  .fp-mob-row {
+    width: 100%; text-align: left; border-radius: 11px; display: flex; transition: box-shadow 120ms;
+  }
+  .fp-mob-row.solid { border: 2px solid var(--room-solid); background: var(--surface); }
+  .fp-mob-row.hatched {
+    padding: 3px;
+    background: repeating-linear-gradient(-45deg, var(--hatch-a), var(--hatch-a) 3px, var(--hatch-b) 3px, var(--hatch-b) 6px);
+  }
+  .fp-mob-row.active { box-shadow: 0 0 0 2.5px var(--ink); }
+  .fp-mob-row-in { flex: 1; border-radius: 8px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .fp-pipe-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .fp-pchip {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500;
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .fp-pchip.ok { background: var(--pipe-ok-bg); color: var(--pipe-ok); border: 1px solid var(--pipe-ok); }
+  .fp-pchip.leak { background: var(--pipe-leak-bg); color: var(--pipe-leak); border: 1px dashed var(--pipe-leak); font-weight: 600; }
+  .kit-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px; background: var(--slab-bg); color: var(--slab-ink); border: 1px solid var(--slab-border); white-space: nowrap; }
+
+  /* Room Inspector Panel */
+  .fp-inspector { border: 1px solid var(--line); border-radius: 14px; background: var(--bg); padding: 14px; display: flex; flex-direction: column; gap: 11px; font-size: 12px; }
+  .fp-side .fp-inspector { min-height: 100%; }
+  .fp-file-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .fp-file-row:last-child { border-bottom: 0; }
+  .fp-pipe-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 7px 9px; border-radius: 9px; background: var(--surface); border: 1px solid var(--line-soft); flex-wrap: wrap; }
+
+  /* Reddit Job Post */
+  .post-win { max-width: 600px; }
+  .stage-box { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .stage-cols { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .stage-lbl { font-size: 12px; text-align: center; color: var(--muted); margin-top: 4px; }
+  .stage-lbl.now { font-weight: 600; color: var(--ink); }
+  .fade-line { overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, black 58%, transparent 100%); -webkit-mask-image: linear-gradient(to right, black 58%, transparent 100%); }
+  .thread-rail { width: 2px; background: var(--line); border-radius: 2px; cursor: pointer; flex-shrink: 0; }
+  .thread-rail:hover { background: var(--ember); }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: var(--st-run-bg); color: var(--st-run); flex-shrink: 0; }
+
+  /* Read-only Item row (agent's task list owns Items!) */
+  .ro-item { display: flex; align-items: flex-start; gap: 9px; padding: 7px 10px; border-radius: 10px; font-size: 13px; background: var(--bg); }
+
+  /* iMessage Lead Window */
+  .imsg-root { align-items: flex-end; justify-content: flex-end; }
+  @media (min-width: 640px) { .imsg-root { padding: 20px; } .imsg-root .modal-scrim { background: transparent; pointer-events: none; } }
+  .imsg-win { max-width: 390px; height: 76vh; }
+  @media (min-width: 640px) { .imsg-win { height: 480px; } }
+  .bubble-in { max-width: 84%; background: var(--sunk); color: var(--ink); padding: 9px 13px; border-radius: 16px 16px 16px 4px; font-size: 13px; line-height: 1.4; }
+  .bubble-out { max-width: 84%; margin-left: auto; background: var(--imsg-me); color: var(--imsg-me-ink); padding: 9px 13px; border-radius: 16px 16px 4px 16px; font-size: 13px; line-height: 1.4; }
+  .composer-bar { padding: 10px 12px; border-top: 1px solid var(--line-soft); background: var(--surface); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .composer-bar input { flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; color: var(--ink); }
+
+  .toast { position: fixed; bottom: 68px; left: 50%; transform: translateX(-50%); z-index: 95; background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 500; box-shadow: var(--shadow-win); }
+
+  .padlet-cols { display: flex; flex-direction: column; gap: 12px; }
+  .vp-desktop .padlet-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .padlet-col { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .padlet-item { background: var(--bg); border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px; font-size: 12px; cursor: pointer; }
+  .padlet-item:hover { background: var(--sunk); }
+</style>
+</head>
+<body>
+
+<div id="root" class="board-root vp-phone motion-p12" data-theme="light">
+
+  <!-- Demo Controls (clearly labelled so a first-time reader never mistakes them for the Board) -->
+  <div class="ctrl-bar">
+    <div class="ctrl-inner">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="demo-tag">Demo controls</span>
+        <strong style="color:var(--ink);">Board V0.8</strong>
+        <span style="color:var(--muted);">Rev 11 plain language · 52 tasks · 15 goals</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div class="ctrl-group" role="group" aria-label="Viewport">
+          <button id="vp-phone" class="ctrl-btn active" onclick="setVp('phone')">Phone 390px</button>
+          <button id="vp-desktop" class="ctrl-btn" onclick="setVp('desktop')">Desktop 1280px</button>
+        </div>
+        <div class="ctrl-group" role="group" aria-label="Theme">
+          <button id="th-light" class="ctrl-btn active" onclick="setTheme('light')">Light</button>
+          <button id="th-dark" class="ctrl-btn" onclick="setTheme('dark')">Dark</button>
+        </div>
+        <div class="ctrl-group" role="group" aria-label="Motion">
+          <button id="mo-p12" class="ctrl-btn active" onclick="setMotion('p12')">§12 Motion</button>
+          <button id="mo-calm" class="ctrl-btn" onclick="setMotion('calm')">Single Pulse</button>
+          <button id="mo-none" class="ctrl-btn" onclick="setMotion('none')">Still</button>
+        </div>
+        <button class="ctrl-plain" onclick="openDocs('pb-flow')">Memory</button>
+        <button class="ctrl-plain" onclick="openDocs('bp-floor')">Map</button>
+        <button class="ctrl-plain" onclick="resetDemo()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Board Frame -->
+  <div class="vp-wrap">
+    <div class="board-frame">
+
+      <!-- 1-Row Header (Area filter lives inside "Goals ▾" menu!) -->
+      <header class="app-hd">
+        <div style="position:relative;display:flex;align-items:center;gap:10px;" id="view-wrap">
+          <button class="view-btn" onclick="toggleViewMenu()" aria-label="Switch view or Area">
+            <span id="view-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Goals</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div id="view-menu" class="view-menu" hidden>
+            <div class="menu-lbl">View</div>
+            <button class="view-opt" data-v="home" onclick="setView('home')"><span>Goals (Home)</span><span style="color:var(--muted)">default</span></button>
+            <button class="view-opt" data-v="board" onclick="setView('board')"><span>Board</span><span style="color:var(--muted)">4 cols</span></button>
+            <button class="view-opt" data-v="feed" onclick="setView('feed')"><span>Stream</span><span style="color:var(--muted)">feed</span></button>
+            <div style="border-top:1px solid var(--line-soft);margin:6px 0;"></div>
+            <div class="menu-lbl">Area</div>
+            <button class="view-opt" data-d="All" onclick="setDomain('All')"><span>All Areas</span></button>
+            <button class="view-opt" data-d="Storage & Sync" onclick="setDomain('Storage & Sync')"><span>Storage &amp; Sync</span></button>
+            <button class="view-opt" data-d="Engine & Hooks" onclick="setDomain('Engine & Hooks')"><span>Engine &amp; Hooks</span></button>
+            <button class="view-opt" data-d="Quality checks" onclick="setDomain('Quality checks')"><span>Quality checks</span></button>
+          </div>
+          <span class="desk-only" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-left:10px;border-left:1px solid var(--line);">
+            <span class="live-beacon dot" style="background:var(--st-run);"></span>
+            <span id="hd-status">3 being worked on · 3 need you</span>
+          </span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:2px;">
+          <button class="icon-btn" onclick="openLegend()" aria-label="What the colours and icons mean" title="Legend: colours & icons">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <button class="icon-btn" onclick="toggleSearch()" aria-label="Search" title="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button class="icon-btn desk-only" onclick="openDocs('pb-flow')" aria-label="Memory and Map" title="Memory & Map">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span id="dot-docs-desk" class="badge-dot" style="background:var(--st-def);"></span>
+          </button>
+          <button class="icon-btn desk-only" onclick="openLead()" aria-label="Chat with Main AI" title="Chat with Main AI">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span class="badge-dot" style="background:var(--st-you);"></span>
+          </button>
+        </div>
+      </header>
+
+      <div id="search-bar" class="search-bar" hidden>
+        <input id="search-inp" type="text" placeholder="Search tasks, goals, or rules..." oninput="renderMain()" />
+        <button class="icon-btn" style="width:28px;height:28px;" onclick="toggleSearch(false)" aria-label="Close search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <main id="main" class="main"></main>
+
+      <!-- Mobile Bottom Thumb Bar (Home · Memory · Chat — row 2 of 2 total chrome rows!) -->
+      <nav class="mob-nav mob-only" aria-label="Mobile navigation">
+        <button class="mob-tab active" onclick="closeAllOverlays()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="mob-tab" onclick="openDocs('pb-flow')">
+          <span style="position:relative;display:inline-flex;">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span id="dot-docs-mob" style="position:absolute;top:-2px;right:-4px;width:7px;height:7px;border-radius:50%;background:var(--st-def);"></span>
+          </span>
+          <span>Memory</span>
+        </button>
+        <button class="mob-tab" onclick="openLead()">
+          <span style="position:relative;display:inline-flex;">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span style="position:absolute;top:-2px;right:-4px;width:7px;height:7px;border-radius:50%;background:var(--st-you);"></span>
+          </span>
+          <span>Chat</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- 1. TASK SHEET / OS WINDOW -->
+  <div id="post-modal" class="modal-root" hidden>
+    <div class="modal-scrim" onclick="closePost()"></div>
+    <div class="modal-win post-win">
+      <div class="modal-hd">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;font-size:12px;">
+          <span id="pm-dot" class="dot"></span>
+          <strong id="pm-track" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></strong>
+          <span id="pm-age" style="color:var(--muted);white-space:nowrap;"></span>
+        </div>
+        <button class="icon-btn" style="width:32px;height:32px;" onclick="closePost()" aria-label="Close task">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="pm-body" class="modal-body"></div>
+      <form class="composer-bar" onsubmit="addComment(event)">
+        <input id="pm-inp" type="text" placeholder="Write to this AI helper..." />
+        <button type="submit" class="icon-btn" aria-label="Send message">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. DOCUMENT VIEWER (Memory + Project Map + Project Files) -->
+  <div id="docs-modal" class="modal-root" hidden>
+    <div class="modal-scrim" onclick="closeDocs()"></div>
+    <div class="modal-win docs-win">
+      <div class="modal-hd">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button class="icon-btn" style="width:32px;height:32px;" onclick="toggleDrawer('l')" aria-label="Folders" title="Folders (or swipe left edge)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg>
+          </button>
+          <strong id="docs-crumb" style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Memory / How rules form</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <!-- Quick switch between Memory & Map right inside viewer -->
+          <div class="ctrl-group" style="font-size:12px;">
+            <button id="qtab-pb" class="ctrl-btn active" onclick="loadDoc('pb-flow')">Memory</button>
+            <button id="qtab-bp" class="ctrl-btn" onclick="loadDoc('bp-floor')">Map</button>
+          </div>
+          <button class="icon-btn" style="width:32px;height:32px;" onclick="toggleDrawer('r')" aria-label="Outline" title="Outline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+          <button class="icon-btn" style="width:32px;height:32px;" onclick="closeDocs()" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="docs-stage">
+        <div class="edge-zone left" onmouseenter="openDrawer('l')" onclick="toggleDrawer('l')" title="Folders"><div class="edge-pill"></div></div>
+        <div class="edge-zone right" onmouseenter="openDrawer('r')" onclick="toggleDrawer('r')" title="Outline"><div class="edge-pill"></div></div>
+
+        <aside id="drawer-l" class="doc-drawer left" onmouseleave="closeDrawers()">
+          <div style="margin-bottom:14px;">
+            <div class="dgroup">Memory</div>
+            <button class="dnav" data-doc="pb-flow" onclick="loadDoc('pb-flow')"><span>How rules form</span><span class="dot" style="width:7px;height:7px;background:var(--st-def);"></span></button>
+            <button class="dnav" data-doc="pb-principles" onclick="loadDoc('pb-principles')"><span>Learned rules</span><span style="color:var(--muted)">6</span></button>
+            <button class="dnav" data-doc="pb-decisions" onclick="loadDoc('pb-decisions')"><span>Decisions</span><span style="color:var(--muted)">3</span></button>
+          </div>
+          <div style="margin-bottom:14px;">
+            <div class="dgroup">Project Map</div>
+            <button class="dnav" data-doc="bp-floor" onclick="loadDoc('bp-floor')"><span>Floor Plan</span><span style="color:var(--muted)">14 rooms</span></button>
+          </div>
+          <div style="border-top:1px solid var(--line);padding-top:12px;">
+            <div class="dgroup">Project Files</div>
+            <button class="dnav" data-doc="file-design" onclick="loadDoc('file-design')"><span>Design Principles</span></button>
+            <button class="dnav" data-doc="file-goals" onclick="loadDoc('file-goals')"><span>Project Goals</span></button>
+          </div>
+        </aside>
+
+        <aside id="drawer-r" class="doc-drawer right" onmouseleave="closeDrawers()">
+          <div class="dgroup">On this page</div>
+          <div id="doc-outline" style="display:flex;flex-direction:column;gap:5px;padding:4px 10px;color:var(--muted);"></div>
+        </aside>
+
+        <article id="docs-canvas" class="docs-canvas" onclick="closeDrawers()"></article>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN AI CHAT WINDOW -->
+  <div id="lead-modal" class="modal-root imsg-root" hidden>
+    <div class="modal-scrim" onclick="closeLead()"></div>
+    <div class="modal-win imsg-win">
+      <div class="modal-hd">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="avatar" style="width:30px;height:30px;">AI</span>
+          <div>
+            <div style="font-size:13px;font-weight:600;line-height:1.2;">Main AI</div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.2;">Active now · watches all Goals</div>
+          </div>
+        </div>
+        <button class="icon-btn" style="width:32px;height:32px;" onclick="closeLead()" aria-label="Close Chat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="lead-list" class="modal-body" style="gap:9px;padding:14px;">
+        <div style="text-align:center;font-size:12px;color:var(--muted);">Today 16:40</div>
+        <div class="bubble-in">Your AI helpers are working on 3 tasks right now. Swipe any Waiting card right to say yes, or left for later.</div>
+        <div class="bubble-out">Show me how rules form and the project map.</div>
+        <div style="text-align:right;font-size:11px;color:var(--muted);padding-right:4px;">Read</div>
+        <div class="bubble-in">Both are under Memory &amp; Map — tap any room on the map to see its files, pipes, and tasks.</div>
+      </div>
+      <div id="lead-typing" hidden style="padding:0 14px 8px;background:var(--surface);">
+        <span style="display:inline-flex;align-items:center;gap:4px;background:var(--sunk);padding:8px 12px;border-radius:14px;">
+          <span class="imsg-dot"></span><span class="imsg-dot"></span><span class="imsg-dot"></span>
+        </span>
+      </div>
+      <form class="composer-bar" onsubmit="sendLead(event)">
+        <input id="lead-inp" type="text" placeholder="Write to Main AI..." />
+        <button type="submit" style="width:32px;height:32px;border-radius:50%;background:var(--ember);color:var(--ember-ink);display:inline-flex;align-items:center;justify-content:center;" aria-label="Send">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. LEGEND MODAL (explains every colour and icon in plain words, per Rev 10/11) -->
+  <div id="legend-modal" class="modal-root" hidden>
+    <div class="modal-scrim" onclick="closeLegend()"></div>
+    <div class="modal-win post-win" style="max-width:440px;">
+      <div class="modal-hd">
+        <strong style="font-size:14px;">What the colours &amp; icons mean</strong>
+        <button class="icon-btn" style="width:32px;height:32px;" onclick="closeLegend()" aria-label="Close legend">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap:6px;">
+        <div class="legend-row"><span class="dot" style="background:var(--st-you);margin-top:4px;"></span><div><strong>Needs you</strong> — waiting for your answer (stays steady orange).</div></div>
+        <div class="legend-row"><span class="dot dot-run" style="background:var(--st-run);margin-top:4px;"></span><div><strong>Working</strong> — an AI helper is actively working on this right now.</div></div>
+        <div class="legend-row"><span class="dot dot-def" style="background:var(--st-def);margin-top:4px;"></span><div><strong>Picks itself</strong> — has a recommended choice that applies at its time limit (you can always change it after).</div></div>
+        <div class="legend-row"><span class="dot" style="background:var(--st-done);margin-top:4px;"></span><div><strong>Done</strong> — finished and saved to the project.</div></div>
+        <div class="legend-row"><span class="dot" style="background:var(--st-later);opacity:0.65;margin-top:4px;"></span><div><strong>Waiting</strong> — queued up next, waiting on an earlier task to finish.</div></div>
+        <div class="legend-row">
+          <svg width="15" height="15" style="color:var(--muted);margin-top:3px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
+          <div><strong>Cloud</strong> vs <strong>My computer</strong> — shows where this task runs.</div>
+        </div>
+        <div class="legend-row">
+          <span class="fp-swatch-hatch" style="margin-top:4px;"><i></i></span>
+          <div><strong>Project Map</strong> — solid room border = mostly building new strength; hatched border = mostly repairs; dashed pipe = unguarded leak.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<script>
+// Rev 11 plain-English stages on screen (code/agent words remain Brief -> Survey -> Build -> Check -> Land)
+const STAGES = ["Plan", "Explore", "Build", "Test", "Deliver"];
+
+const SEED_WAIT = [
+  {
+    id: "q-ls4",
+    state: "default",
+    tag: "Picks itself at 18:20 · changeable",
+    dueNote: "No rush — if you don't answer by 18:20, it picks the recommended option. You can change it after.",
+    duePct: 68,
+    title: "Should AI helpers check every affected file before editing?",
+    body: "Before editing, an AI helper searches everywhere a feature is used. Wait until that search is saved, or only remind?",
+    defaultOpt: 0,
+    options: [
+      "Wait until search is saved (recommended)",
+      "Show guidance only, no wait",
+      "Check only during Testing"
+    ]
+  },
+  {
+    id: "sug-p1",
+    state: "default",
+    tag: "Your AI learned a new rule · Keep it or undo it",
+    dueNote: "Added after 3 cloud AI helpers failed on incomplete git copies.",
+    duePct: 18,
+    isSuggestion: true,
+    title: "New learned rule: Always fetch full git history first",
+    body: "Checked automatically so cloud helpers never fail on missing commit history.",
+    defaultOpt: 0,
+    options: ["Keep it (recommended)", "Undo it"]
+  },
+  {
+    id: "q-st1",
+    state: "you",
+    tag: "Needs your answer",
+    duePct: 0,
+    title: "Where should the fresh-session tests run?",
+    body: "The test setup is ready, but the cloud environment blocked nested sessions.",
+    defaultOpt: 0,
+    options: [
+      "Run it on my computer (recommended)",
+      "Try 2 of each first",
+      "Skip tests and finish Option A"
+    ]
+  }
+];
+
+const SEED_TRACKS = [
+  {
+    id: "tr-writes",
+    domain: "Storage & Sync",
+    name: "Safe board writes",
+    done: 3,
+    total: 5,
+    open: true,
+    landed: [
+      { title: "Main AI writes never lose to older board copies", verdict: "Passed", when: "18h ago" },
+      { title: "Blocked writes retry immediately with the latest version", verdict: null, when: "Yesterday" }
+    ],
+    jobs: [
+      {
+        id: "ow1",
+        code: "OW1",
+        state: "running",
+        stageIdx: 2, // Build
+        desk: "cloud",
+        title: "Keep each AI helper writing only to its own board and task",
+        nowLine: "Stuck: it tried the same thing 5 times",
+        loopAlert: true,
+        typing: false,
+        verdict: null,
+        likes: 2,
+        liked: false,
+        age: "14m ago",
+        summary: "Locks every AI helper strictly to this project's own folder so one project can never overwrite another project's board.",
+        docRef: { id: "bp-floor", room: "board-store", label: "On the map: board storage (2 tasks here)" },
+        items: [
+          { text: "Limit each AI helper to its own task", done: true },
+          { text: "Block writes outside this project's folder", done: true },
+          { text: "Fix card reader for project folders", done: true },
+          { text: "Verify prepared cloud board writes", done: false },
+          { text: "Pass all 8 cross-project safety tests", done: false }
+        ],
+        details: "Task OW1 · branch `ow1` · Explore scanned 42 `_board_write` sites and 6 templates. Scoped suite `board_scope kit_cards`: 14/16 passing.",
+        comments: [
+          { id: "c1", who: "AI", name: "AI helper", when: "12m ago", text: "Folder lock is working locally and on cloud tests. Wiring the prepared-file check next.", replies: [
+            { id: "c2", who: "MA", name: "Main AI", when: "9m ago", text: "Looks clean — make sure the card reader also refuses empty overwrites." }
+          ]}
+        ]
+      },
+      {
+        id: "dw1",
+        code: "DW1",
+        state: "later",
+        stageIdx: 0,
+        desk: "cloud",
+        title: "Include a local fallback on every printed cloud write",
+        waitingOn: "Waiting on: Keep each AI helper writing only to its own board",
+        verdict: null,
+        likes: 0,
+        liked: false,
+        age: "3h ago",
+        summary: "Ensures every printed cloud write instruction carries a clean local fallback.",
+        items: [{ text: "Add local fallback command to cloud print output", done: false }, { text: "Test fallback when cloud sync is offline", done: false }, { text: "Keep output under one short copy block", done: false }, { text: "Verify scoped sync tests pass", done: false }],
+        details: "Task DW1 · waiting · shares `board_store.py` with OW1.",
+        comments: []
+      }
+    ]
+  },
+  {
+    id: "tr-truth",
+    domain: "Storage & Sync",
+    name: "Board matches reality",
+    done: 2,
+    total: 4,
+    open: true,
+    landed: [
+      { title: "Finished tasks mark themselves done automatically from git", verdict: "Passed", when: "14h ago" }
+    ],
+    jobs: [
+      {
+        id: "bt2",
+        code: "BT2",
+        state: "running",
+        stageIdx: 3, // Test
+        desk: "computer",
+        title: "Use one single source for task status so colours never lie",
+        nowLine: "Running final tests across Home, Board, and updates",
+        loopAlert: false,
+        typing: true,
+        verdict: null,
+        likes: 3,
+        liked: true,
+        age: "32m ago",
+        summary: "Replaces 7 separate places that guessed whether a task was finished with one single rule — fixing the bug where finished tasks still said 'not complete yet'.",
+        docRef: { id: "bp-floor", room: "part-lifecycle", label: "On the map: task lifecycle" },
+        items: [
+          { text: "Normalize finished statuses everywhere", done: true },
+          { text: "Ignore unrelated commits on main", done: true },
+          { text: "Clear old finished alerts automatically", done: true },
+          { text: "Confirm Home, Board, and updates all agree", done: false }
+        ],
+        details: "Task BT2 · branch `bt2` · Replaced 7 status parsers (`post_gate.py`, `kit_cards.py`, `mcp_stdio.py`, `kit.py`). `state_truth` 4/4 green.",
+        comments: [
+          { id: "c3", who: "AI", name: "AI helper", when: "4m ago", text: "Three of four checks green — running final verification now.", replies: [] }
+        ]
+      },
+      {
+        id: "bt1-done",
+        code: "BT1",
+        state: "done",
+        stageIdx: 4, // Deliver
+        desk: "computer",
+        title: "Verify every status colour follows the 5-state contract",
+        nowLine: "",
+        loopAlert: false,
+        typing: false,
+        verdict: "Passed",
+        likes: 2,
+        liked: false,
+        age: "2h ago",
+        summary: "Quality check verified all 5 colours (Needs you, Working, Picks itself, Done, Waiting) come from one source with zero mismatches.",
+        items: [
+          { text: "Map all 15 old status strings to 5 clear states", done: true },
+          { text: "Verify light and dark contrast colours", done: true }
+        ],
+        details: "Task BT1 · delivered to `main` · Quality check: Passed.",
+        comments: [
+          { id: "c4", who: "QC", name: "Quality check", when: "2h ago", text: "Passed. Verified against live board fixtures in both light and dark themes.", replies: [] }
+        ]
+      },
+      {
+        id: "bt3",
+        code: "BT3",
+        state: "later",
+        stageIdx: 0,
+        desk: "computer",
+        title: "Send multiple status updates in one single batch",
+        waitingOn: "Waiting on: Use one single source for task status",
+        verdict: null,
+        likes: 0,
+        liked: false,
+        age: "2h ago",
+        summary: "Combines many task status updates into a single clean write.",
+        items: [{ text: "Group pending status writes per sync tick", done: false }, { text: "Keep ordering deterministic by timestamp", done: false }, { text: "Verify partial failures retry cleanly", done: false }, { text: "Add batch write test", done: false }],
+        details: "Task BT3 · waiting · depends on BT2.",
+        comments: []
+      }
+    ]
+  },
+  {
+    id: "tr-lean",
+    domain: "Engine & Hooks",
+    name: "Fast, calm startup",
+    done: 6,
+    total: 8,
+    open: true,
+    landed: [
+      { title: "Refuse slow full test suites automatically", verdict: "Passed", when: "11h ago" },
+      { title: "Start a new AI helper in 2 quick calls", verdict: null, when: "10h ago" }
+    ],
+    jobs: [
+      {
+        id: "bg1",
+        code: "BG1",
+        state: "running",
+        stageIdx: 2, // Build
+        desk: "computer",
+        title: "Run long tests in the background so Main AI stays responsive",
+        nowLine: "Wiring background test results into the next summary",
+        loopAlert: false,
+        typing: false,
+        verdict: null,
+        likes: 1,
+        liked: false,
+        age: "45m ago",
+        summary: "Moves long test and merge runs into the background so Main AI stays responsive and shows the result once it finishes.",
+        items: [
+          { text: "Add --bg option to Test and Deliver commands", done: true },
+          { text: "Save result receipt quietly when the run finishes", done: true },
+          { text: "Detach child process cleanly from hook pipes", done: true },
+          { text: "Record start timestamp, PID, and branch in receipt file", done: true },
+          { text: "Parse test pass/fail totals from receipt log", done: true },
+          { text: "Keep non-zero exit code intact when --bg finishes red", done: true },
+          { text: "Ignore old receipts from already-finished branches", done: true },
+          { text: "Guard against starting two --bg tests on one task", done: true },
+          { text: "Show elapsed seconds in the Main AI summary line", done: true },
+          { text: "Show background receipt once in the next Main AI summary", done: false },
+          { text: "Auto-archive receipt after Main AI reads it once", done: false },
+          { text: "Keep --bg flag refused on full test suites", done: false },
+          { text: "Verify --bg works on both cloud and computer", done: false },
+          { text: "Write unit test for killed background helper recovery", done: false },
+          { text: "Write unit test for concurrent receipts on two goals", done: false },
+          { text: "Check receipt size stays under 800 bytes inline", done: false },
+          { text: "Ensure stop hook waits cleanly when foreground test runs", done: false },
+          { text: "Update Main AI guide with the --bg shortcut", done: false },
+          { text: "Run scoped suite bg_step with --keep-going", done: false }
+        ],
+        details: "Task BG1 · branch `bg1` · 19 steps (largest task on board) · Scoped suite `bg_step`: 6/6 green.",
+        comments: []
+      },
+      {
+        id: "ls3",
+        code: "LS3",
+        state: "later",
+        stageIdx: 0,
+        desk: "cloud",
+        title: "New Main AI reads only what changed since the last handover",
+        waitingOn: "Waiting on: Run long tests in the background",
+        verdict: null,
+        likes: 0,
+        liked: false,
+        age: "4h ago",
+        summary: "Cuts handover reading time by sending only new changes since the previous Main AI.",
+        items: [{ text: "Store last seen commit hash in handover state", done: false }, { text: "Diff open tasks against previous checkpoint", done: false }, { text: "Cap Main AI startup summary under 3 KB", done: false }, { text: "Verify cold start still shows full waiting list", done: false }],
+        details: "Task LS3 · waiting · shares `resume.py` with BG1.",
+        comments: []
+      }
+    ]
+  }
+];
+
+// Hydrate realistic real-board scale: 15 Goals totaling 52 open Tasks (~65-char titles, median 4 Steps)
+(function seedRealBoardScale() {
+  let seq = 100;
+  function mkJob(code, title, waitingOn, desk, itemCount) {
+    const id = "j-" + (seq++);
+    const items = Array.from({ length: itemCount }, (_, i) => ({
+      text: ["Check every place this is used in the Map", "Build focused fix in the owning module", "Add a test that fails before the fix", "Run scoped test suite with --keep-going", "Verify phone and desktop layout", "Clean up replaced legacy helper"][i % 6],
+      done: false
+    }));
+    return {
+      id, code, state: "later", stageIdx: 0, desk,
+      title, waitingOn, verdict: null, likes: 0, liked: false, age: "5h ago",
+      summary: title + ".",
+      items,
+      details: `Task ${code} · waiting · ${itemCount} steps planned.`,
+      comments: []
+    };
+  }
+
+  // Add realistic waiting Tasks to the first 3 active Goals (totaling 13 open across these 3)
+  SEED_TRACKS[0].jobs.push(
+    mkJob("OW2", "Reject empty dashboard rows before writing to the shared cloud board", "Waiting on: Keep each AI helper writing only to its own board", "cloud", 4),
+    mkJob("OW3", "Move prepared cloud artifact payloads into per-repo scratch folders", "Waiting on: Reject empty dashboard rows before writing", "cloud", 4),
+    mkJob("OW4", "Add boundary check blocking direct SQLite writes outside board_store", "Waiting on: Move prepared cloud artifact payloads", "computer", 3)
+  );
+  SEED_TRACKS[1].jobs.push(
+    mkJob("BT4", "Clear stale loop and unreached rows automatically once a task finishes", "Waiting on: Use one single source for task status", "computer", 4),
+    mkJob("BT5", "Show status changes right away when you tap on a phone", "Waiting on: Send multiple status updates in one single batch", "cloud", 5)
+  );
+  SEED_TRACKS[2].jobs.push(
+    mkJob("LS4", "Measure and enforce 3 KB cap on Main AI resume output everywhere", "Waiting on: New Main AI reads only what changed since the last handover", "computer", 4),
+    mkJob("LS5", "Skip extra mirror pulls when the branch already matches origin", "Waiting on: Measure and enforce 3 KB cap on Main AI resume", "cloud", 3)
+  );
+
+  // Add 12 more Goals (39 open Tasks) -> 15 Goals total, 52 open Tasks total!
+  const extraTracks = [
+    { id: "tr-hooks", domain: "Engine & Hooks", name: "Clean hooks and guardrails", done: 3, landed: [{ title: "Delete 14 prose-regex hook scripts replaced by stage_gate", verdict: "Passed", when: "1d ago" }],
+      jobs: [
+        mkJob("HK1", "Combine 22 hook scripts into guard, stage_gate, stop, and observe", "Waiting on: Safe, scoped writes", "computer", 5),
+        mkJob("HK2", "Enforce repo-prefix scope check directly inside guard hook pre-write", "Waiting on: Combine 22 hook scripts", "cloud", 4),
+        mkJob("HK3", "Keep Stop hook strictly deterministic with zero model calls on exit", "Waiting on: Combine 22 hook scripts", "computer", 4),
+        mkJob("HK4", "Add automatic Explore reference check before entering Build stage", "Waiting on: Combine 22 hook scripts", "computer", 4)
+      ] },
+    { id: "tr-playbook", domain: "Engine & Hooks", name: "How Memory learns rules", done: 2, landed: [],
+      jobs: [
+        mkJob("PB1", "Group recurring failures into 3-step clusters automatically at Stop", "Waiting on: Clean hooks and guardrails", "cloud", 4),
+        mkJob("PB2", "Turn 3/3 failure groups into a Learned rule with Keep it or Undo it", "Waiting on: Group recurring failures into clusters", "cloud", 5),
+        mkJob("PB3", "Link every Learned rule to its automated check or hollow flag", "Waiting on: Turn 3/3 failure groups into a Learned rule", "computer", 3),
+        mkJob("PB4", "Record the fix task trail from every Memory rule back to its failures", "Waiting on: Link every Learned rule to its check", "cloud", 4)
+      ] },
+    { id: "tr-blueprint", domain: "Engine & Hooks", name: "Project Map floor plan", done: 4, landed: [{ title: "Deduplicate scripts/kit.py out of per-module line counts", verdict: "Passed", when: "9h ago" }],
+      jobs: [
+        mkJob("BP1", "Generate 14-room floor plan JSON with deduplicated own line counts", "Waiting on: Board matches reality", "computer", 4),
+        mkJob("BP2", "Emit guarded vs leak status on every cross-room pipe from test map", "Waiting on: Generate 14-room floor plan JSON", "computer", 4),
+        mkJob("BP3", "Compute strengthens vs repairs border ratio per room from git log", "Waiting on: Generate 14-room floor plan JSON", "computer", 3)
+      ] },
+    { id: "tr-ui", domain: "Storage & Sync", name: "Board UI and phone polish", done: 5, landed: [{ title: "Cut phone chrome to 2 rows and move Areas into Goals menu", verdict: "Passed", when: "6h ago" }],
+      jobs: [
+        mkJob("UI1", "Fold waiting tasks into a single expandable row per Goal", "Waiting on: Board matches reality", "cloud", 4),
+        mkJob("UI2", "Render full-height Desktop Map with Room detail side panel", "Waiting on: Generate 14-room floor plan JSON", "cloud", 5),
+        mkJob("UI3", "Stack Memory 4-step flow top-to-bottom cleanly at 390px width", "Waiting on: How Memory learns rules", "cloud", 3),
+        mkJob("UI4", "Add contract test checking every owner-facing field is visible in UI", "Waiting on: Fold waiting tasks into a single row", "computer", 4)
+      ] },
+    { id: "tr-split", domain: "Engine & Hooks", name: "Split scripts/kit.py cleanly", done: 1, landed: [],
+      jobs: [
+        mkJob("SP1", "Extract kitcore/common.py and kitcore/platform.py byte-identically", "Waiting on: Safe, scoped writes", "computer", 6),
+        mkJob("SP2", "Extract kitcore/state.py as single owner of view_state and finished", "Waiting on: Extract kitcore/common.py and platform.py", "computer", 5),
+        mkJob("SP3", "Extract kitcore/board_store.py for git, SQLite, and mirror writes", "Waiting on: Extract kitcore/state.py", "computer", 6),
+        mkJob("SP4", "Extract kitcore/landing.py and retire monolith helper copies", "Waiting on: Extract kitcore/board_store.py", "computer", 5)
+      ] },
+    { id: "tr-install", domain: "Engine & Hooks", name: "One-command install and upgrades", done: 3, landed: [],
+      jobs: [
+        mkJob("IN1", "Keep removed hooks deleted when upgrading a shallow project clone", "Waiting on: Clean hooks and guardrails", "computer", 4),
+        mkJob("IN2", "Verify install.py preserves non-empty local dashboards on upgrade", "Waiting on: Keep removed hooks deleted on upgrade", "computer", 3),
+        mkJob("IN3", "Sync 24 role templates cleanly across Cloud, Computer, and Browser", "Waiting on: Split scripts/kit.py cleanly", "cloud", 4)
+      ] },
+    { id: "tr-merge", domain: "Storage & Sync", name: "Append-only git merge safety", done: 2, landed: [],
+      jobs: [
+        mkJob("MG1", "Fetch full unshallowed git history before running merge checks", "Waiting on: Fast, calm startup", "computer", 4),
+        mkJob("MG2", "Deduplicate append-only memory JSONL rows cleanly on branch rebase", "Waiting on: Fetch full unshallowed git history", "computer", 3),
+        mkJob("MG3", "Report exact conflicting file and owning task when a merge blocks", "Waiting on: Deduplicate append-only memory JSONL rows", "computer", 4)
+      ] },
+    { id: "tr-desks", domain: "Engine & Hooks", name: "Cloud and computer parity", done: 2, landed: [],
+      jobs: [
+        mkJob("DK1", "Replace 30 environment-sniffing branches with one capability table", "Waiting on: Extract kitcore/common.py and platform.py", "computer", 5),
+        mkJob("DK2", "Route browser-only and VPN tasks automatically to Remote helper", "Waiting on: Replace environment-sniffing with capability table", "cloud", 4),
+        mkJob("DK3", "Print clear copy-paste fallback whenever direct cloud push is off", "Waiting on: Route browser-only tasks to Remote helper", "cloud", 3)
+      ] },
+    { id: "tr-inspect", domain: "Quality checks", name: "Quality checks at milestones", done: 4, landed: [{ title: "Keep Passed badge hidden while a task is still running", verdict: "Passed", when: "18h ago" }],
+      jobs: [
+        mkJob("RV1", "Run Quality check automatically when the last task in a Goal finishes", "Waiting on: Board matches reality", "cloud", 4),
+        mkJob("RV2", "Return a Passed or Redo verdict directly to the AI helper task post", "Waiting on: Run Quality check at Goal milestone", "cloud", 3),
+        mkJob("RV3", "Log Quality check Redo findings into the Memory failure funnel", "Waiting on: Return Passed or Redo verdict directly", "cloud", 4)
+      ] },
+    { id: "tr-tests", domain: "Quality checks", name: "Scoped test runner speed", done: 5, landed: [],
+      jobs: [
+        mkJob("TS1", "Map every kitcore module directly to its exact scoped test suites", "Waiting on: Split scripts/kit.py cleanly", "computer", 4),
+        mkJob("TS2", "Verify 390px and 1280px layout checks pass on every Board UI change", "Waiting on: Board UI and phone polish", "computer", 4),
+        mkJob("TS3", "Keep --keep-going mandatory and refuse full-suite runs automatically", "Waiting on: Map every kitcore module to scoped suites", "computer", 3)
+      ] },
+    { id: "tr-clerk", domain: "Storage & Sync", name: "Messenger comments and alerts", done: 2, landed: [],
+      jobs: [
+        mkJob("CK1", "Deliver your replies on task posts to the active AI helper in 1 hop", "Waiting on: Safe, scoped writes", "cloud", 4),
+        mkJob("CK2", "Clear unread notification dots once you open the thread", "Waiting on: Deliver your replies in 1 hop", "cloud", 3),
+        mkJob("CK3", "Summarize quiet background finishes into one morning digest line", "Waiting on: Clear unread notification dots", "cloud", 3)
+      ] },
+    { id: "tr-outpost", domain: "Quality checks", name: "Remote helper pull-based tasks", done: 1, landed: [],
+      jobs: [
+        mkJob("OP1", "Allow laptop Remote helper to pick up computer-only tasks safely", "Waiting on: Cloud and computer parity", "computer", 4),
+        mkJob("OP2", "Post live heartbeat and stage updates back to the shared git mirror", "Waiting on: Allow laptop Remote helper to pick up tasks", "computer", 4)
+      ] }
+  ];
+
+  extraTracks.forEach(et => {
+    SEED_TRACKS.push({
+      id: et.id,
+      domain: et.domain,
+      name: et.name,
+      done: et.done,
+      total: et.done + et.jobs.length,
+      open: true,
+      landed: et.landed,
+      jobs: et.jobs
+    });
+  });
+})();
+
+// =========================================================================
+// MEMORY 4-STEP INTERACTIVE FLOW DATA (Failures -> Groups -> Rules -> Checks)
+// =========================================================================
+const FLOW_TRAILS = [
+  {
+    id: "tr-shallow",
+    title: "Shallow web clones fail history & merge checks",
+    failures: ["BG1 · 542s run lost (06:15)", "LN1 · 409s run lost (06:22)", "RED-IA1 · false main red (04:42)"],
+    failCount: 10,
+    groupCount: 3,
+    groupMax: 3,
+    groupLabel: "3/3 · learned",
+    entryKind: "R1",
+    entryTitle: "Always fetch full git history first",
+    checkName: "common.ensure_full_history()",
+    checkTest: "tests/test_ts1_no_full_suite.py",
+    checked: true,
+    fixJobId: "bg1",
+    fixJobTitle: "Run long tests in the background",
+    vetoable: true,
+    vetoed: false
+  },
+  {
+    id: "tr-scope",
+    title: "Wrong-repo board prefix overwrites",
+    failures: ["kit-cards overwrote Harmonize _dashboard (04:28)", "BT2 foreign comment overwrite (06:22)", "CL59 cross-post write"],
+    failCount: 6,
+    groupCount: 3,
+    groupMax: 3,
+    groupLabel: "3/3 · enforced",
+    entryKind: "D2",
+    entryTitle: "Hard repo-prefix scope lock on every write",
+    checkName: "tests/test_board_scope.py",
+    checkTest: "guard.py + board_store.scope()",
+    checked: true,
+    fixJobId: "ow1",
+    fixJobTitle: "Keep each AI helper writing only to its own board",
+    vetoable: false,
+    vetoed: false
+  },
+  {
+    id: "tr-status",
+    title: "Seven contradictory status parsers disagree",
+    failures: ["EM6/RF1 'not complete yet' on finished posts", "BL1 cleared then re-stamped in 11 lines", "4 ghost loops / 6 stale unreached rows"],
+    failCount: 9,
+    groupCount: 3,
+    groupMax: 3,
+    groupLabel: "3/3 · fix open",
+    entryKind: "F47",
+    entryTitle: "One single state.view() & state.landed()",
+    checkName: "tests/test_state_truth.py",
+    checkTest: "kitcore/state.py (B3 lint)",
+    checked: true,
+    fixJobId: "bt2",
+    fixJobTitle: "Use one single source for task status",
+    vetoable: false,
+    vetoed: false
+  },
+  {
+    id: "tr-relay",
+    title: "Relay overhead & mobile header clipping",
+    failures: ["390px bar clipped 'Updates'", "Phone header hit 3 rows (153px)"],
+    failCount: 2,
+    groupCount: 2,
+    groupMax: 3,
+    groupLabel: "2/3 · watching",
+    entryKind: "F36",
+    entryTitle: "Unchecked: relay & mobile chrome cap",
+    checkName: "No check yet",
+    checkTest: "Opens fix task at 3/3",
+    checked: false,
+    fixJobId: null,
+    fixJobTitle: "Not opened yet (2 of 3)",
+    vetoable: false,
+    vetoed: false
+  }
+];
+
+const PRINCIPLES = [
+  { id: "R1", text: "Always fetch full git history before checking merges or running tests.", check: "common.ensure_full_history() · test_ts1_no_full_suite.py", enforced: true },
+  { id: "R2", text: "One module owns each concept; boundary checks forbid second copies.", check: "tests/test_boundaries.py (B1–B8)", enforced: true },
+  { id: "R3", text: "Never patch a broken tool with a text-matching hook — fix the tool.", check: "guard.py + stage_gate.py", enforced: true },
+  { id: "R4", text: "Git is the single store; SQLite, mirror, and cloud views follow it.", check: "tests/test_cl16_board_in_git.py", enforced: true },
+  { id: "R5", text: "Run only scoped tests with --keep-going, never the full suite.", check: "tests/test_ts1_no_full_suite.py", enforced: true },
+  { id: "F36", text: "Cut Main AI relay hops on Done, Quality check verdicts, and redirects.", check: "Unchecked — no automated test enforces this yet", enforced: false }
+];
+
+const DECISIONS = [
+  { id: "D1", title: "Every environment (Cloud, Computer, Browser) has one capability table", because: "Stops cloud vs computer assumptions from leaking across modules.", rejected: "Ad-hoc environment sniffing in 30+ sites.", check: "B2 · test_platform_matrix.py" },
+  { id: "D2", title: "Every repo is locked to its own prefix on shared Boards", because: "Makes cross-repo overwrites (Harmonize _dashboard) impossible.", rejected: "Prompt instructions in AI helper templates.", check: "B4/B5 · test_board_scope.py" },
+  { id: "D3", title: "Explore stage runs an automatic reference search before Build", because: "Finds every call site upfront without rigid essay forms.", rejected: "Abstract intent essays and a 200-line manual map cap.", check: "test_stage_gate.py" }
+];
+
+// =========================================================================
+// PROJECT MAP FLOOR PLAN DATA (14 real rooms from .board/map/modules/)
+// Sized by own deduplicated lines; scripts/kit.py (18.0k) drawn as shared slab
+// cutting across 9 rooms in Today mode, and split cleanly into rooms in After split.
+// =========================================================================
+const FLOOR_LAYERS = [
+  { id: "l5", num: 5, name: "CLI / Hooks & Surface", sub: "cli · hooks · ui · guides", rooms: ["hooks-guards", "artifact-board", "board-ui", "guides", "comments-clerk"] },
+  { id: "l4", num: 4, name: "Work, Delivery & Memory", sub: "delivery · memory · lifecycle · main ai", rooms: ["part-lifecycle", "memory", "orchestrator", "landing"] },
+  { id: "l3", num: 3, name: "Store & Merge", sub: "board_store · git-merge", rooms: ["board-store", "git-merge"] },
+  { id: "l2", num: 2, name: "Platform & Checks", sub: "platform · state · runner · install", rooms: ["test-runner", "install-config"] },
+  { id: "l1", num: 1, name: "Map & Common Base", sub: "common · map index", rooms: ["map"] }
+];
+
+const MONOLITH_SLAB = {
+  id: "kit-monolith",
+  name: "scripts/kit.py",
+  lines: 18037,
+  rawNote: "Counted twice (scripts/kit.py + .kit/kit.py = 36k) in 9 module indexes today",
+  churn: 3,
+  churnLabel: "261 edits / 10d",
+  cutsRooms: ["hooks-guards", "artifact-board", "part-lifecycle", "memory", "orchestrator", "landing", "board-store", "git-merge", "test-runner"],
+  jobs: ["ow1", "dw1", "bt2", "bg1"],
+  files: [
+    { name: "scripts/kit.py", lines: 18037, note: "single monolith touching 9 of 14 rooms" },
+    { name: ".kit/kit.py", lines: 18037, note: "installed mirror copy (inflates raw module counts)" }
+  ]
+};
+
+const FLOOR_ROOMS = {
+  "hooks-guards": {
+    id: "hooks-guards", layer: "CLI / Hooks & Surface", ownLines: 7410, rawLines: 47923, touchesKit: true,
+    strengthens: 4, repairs: 9, churn: 3, churnLabel: "42 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/hooks/kit_guard.py", lines: 632 }, { name: "kit/hooks/kit_loop.py", lines: 586 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kit/hooks/guard.py", lines: 220 }, { name: "kit/hooks/stage_gate.py", lines: 190 }, { name: "kit/hooks/observe.py", lines: 140 }]
+  },
+  "artifact-board": {
+    id: "artifact-board", layer: "CLI / Hooks & Surface", ownLines: 3556, rawLines: 41813, touchesKit: true,
+    strengthens: 2, repairs: 6, churn: 3, churnLabel: "31 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/claude/kit_artifact_sync.py", lines: 655 }, { name: "kit/hooks/kit_orchestrator_guard.py", lines: 540 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/artifact_sync.py", lines: 340 }, { name: "tests/test_board_scope.py", lines: 280 }]
+  },
+  "board-ui": {
+    id: "board-ui", layer: "CLI / Hooks & Surface", ownLines: 6268, rawLines: 6268, touchesKit: false,
+    strengthens: 9, repairs: 3, churn: 2, churnLabel: "19 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/board/board.template.html", lines: 5214 }, { name: "kit/board/strings.en.json", lines: 1054 }],
+    filesSplit: [{ name: "kit/board/board.template.html", lines: 4400 }, { name: "kit/board/strings.en.json", lines: 1054 }]
+  },
+  "guides": {
+    id: "guides", layer: "CLI / Hooks & Surface", ownLines: 579, rawLines: 579, touchesKit: false,
+    strengthens: 5, repairs: 1, churn: 1, churnLabel: "6 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "README.md", lines: 436 }, { name: "kit/part.template.md", lines: 24 }, { name: "kit/claude-cli/part.template.md", lines: 24 }],
+    filesSplit: [{ name: "README.md", lines: 436 }, { name: "kit/part.template.md", lines: 24 }]
+  },
+  "comments-clerk": {
+    id: "comments-clerk", layer: "CLI / Hooks & Surface", ownLines: 61, rawLines: 61, touchesKit: false,
+    strengthens: 3, repairs: 0, churn: 0, churnLabel: "2 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/claude/clerk.template.md", lines: 43 }, { name: "kit/claude-cli/clerk.template.md", lines: 18 }],
+    filesSplit: [{ name: "kit/claude/clerk.template.md", lines: 43 }, { name: "kit/claude-cli/clerk.template.md", lines: 18 }]
+  },
+  "part-lifecycle": {
+    id: "part-lifecycle", layer: "Work, Landing & Memory", ownLines: 10000, rawLines: 50215, touchesKit: true,
+    strengthens: 5, repairs: 8, churn: 3, churnLabel: "51 edits / 10d",
+    jobsToday: ["bt2"], jobsSplit: ["bt2", "bt3"],
+    filesToday: [{ name: "scripts/usage.py", lines: 1996 }, { name: "tests/test_post_gate.py", lines: 757 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/state.py", lines: 290 }, { name: "kitcore/stages.py", lines: 340 }, { name: "tests/test_state_truth.py", lines: 310 }]
+  },
+  "memory": {
+    id: "memory", layer: "Work, Landing & Memory", ownLines: 9748, rawLines: 49473, touchesKit: true,
+    strengthens: 4, repairs: 7, churn: 3, churnLabel: "48 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/ledger.py", lines: 2966 }, { name: ".board/memory/archive/ledger.md", lines: 1777 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/playbook.py", lines: 360 }, { name: "kitcore/distil.py", lines: 240 }, { name: "tests/test_playbook_flow.py", lines: 290 }]
+  },
+  "orchestrator": {
+    id: "orchestrator", layer: "Work, Landing & Memory", ownLines: 9631, rawLines: 27668, touchesKit: true,
+    strengthens: 4, repairs: 6, churn: 2, churnLabel: "29 edits / 10d",
+    jobsToday: [], jobsSplit: ["ls3"],
+    filesToday: [{ name: "kit/board/board_cli.py", lines: 1125 }, { name: "tests/test_train_and_task_train.py", lines: 576 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/resume.py", lines: 240 }, { name: "kit/board/board_cli.py", lines: 890 }]
+  },
+  "landing": {
+    id: "landing", layer: "Work, Landing & Memory", ownLines: 6259, rawLines: 44592, touchesKit: true,
+    strengthens: 5, repairs: 7, churn: 3, churnLabel: "39 edits / 10d",
+    jobsToday: ["bg1"], jobsSplit: ["bg1"],
+    filesToday: [{ name: "kit/landing.py", lines: 1077 }, { name: "tests/test_landing.py", lines: 837 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/landing.py", lines: 520 }, { name: "kitcore/review.py", lines: 210 }, { name: "tests/test_landing.py", lines: 837 }]
+  },
+  "board-store": {
+    id: "board-store", layer: "Store & Merge", ownLines: 6608, rawLines: 47388, touchesKit: true,
+    strengthens: 5, repairs: 8, churn: 3, churnLabel: "44 edits / 10d",
+    jobsToday: ["ow1", "dw1"], jobsSplit: ["ow1", "dw1"],
+    filesToday: [{ name: "kit/board/board_server.py", lines: 4506 }, { name: "tests/test_cl16_board_in_git.py", lines: 506 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/board_store.py", lines: 480 }, { name: "kit/board/board_server.py", lines: 4200 }, { name: "tests/test_board_scope.py", lines: 320 }]
+  },
+  "git-merge": {
+    id: "git-merge", layer: "Store & Merge", ownLines: 2777, rawLines: 22166, touchesKit: true,
+    strengthens: 6, repairs: 2, churn: 1, churnLabel: "11 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "kit/append_merge.py", lines: 392 }, { name: "tests/test_cl92_append_merge.py", lines: 416 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "kitcore/append_merge.py", lines: 380 }, { name: "tests/test_cl92_append_merge.py", lines: 416 }]
+  },
+  "test-runner": {
+    id: "test-runner", layer: "Platform & Checks", ownLines: 11767, rawLines: 54001, touchesKit: true,
+    strengthens: 9, repairs: 3, churn: 2, churnLabel: "22 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "scripts/run_all_tests.py", lines: 1241 }, { name: "tests/test_ts1_no_full_suite.py", lines: 318 }, { name: "scripts/kit.py (shared)", lines: 18037, shared: true }],
+    filesSplit: [{ name: "scripts/run_all_tests.py", lines: 980 }, { name: "kitcore/platform.py", lines: 260 }]
+  },
+  "install-config": {
+    id: "install-config", layer: "Platform & Checks", ownLines: 5281, rawLines: 6707, touchesKit: false,
+    strengthens: 7, repairs: 4, churn: 2, churnLabel: "26 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "install.py", lines: 1955 }, { name: "scripts/step0_scan.py", lines: 954 }, { name: "tests/test_cl87_real_thing.py", lines: 374 }],
+    filesSplit: [{ name: "install.py", lines: 1580 }, { name: "scripts/step0_scan.py", lines: 954 }]
+  },
+  "map": {
+    id: "map", layer: "Map & Common Base", ownLines: 7097, rawLines: 21327, touchesKit: false,
+    strengthens: 8, repairs: 2, churn: 1, churnLabel: "14 edits / 10d",
+    jobsToday: [], jobsSplit: [],
+    filesToday: [{ name: "scripts/kit_map.py", lines: 4422 }, { name: "scripts/map_modules.py", lines: 640 }, { name: "scripts/map_ab.py", lines: 640 }],
+    filesSplit: [{ name: "kitcore/common.py", lines: 240 }, { name: "kitcore/blueprint.py", lines: 580 }, { name: "scripts/kit_map.py", lines: 3600 }]
+  }
+};
+
+// 5 always-visible pipes (guarded vs leak). In After split, the 2 leaks gain checks!
+const FLOOR_PIPES = [
+  { id: "p1", from: "landing", to: "board-store", label: "writes", guardedToday: true, guardedSplit: true, checkToday: "tests/test_cl16_board_in_git.py", checkSplit: "tests/test_cl16_board_in_git.py" },
+  { id: "p2", from: "hooks-guards", to: "part-lifecycle", label: "gates stage", guardedToday: true, guardedSplit: true, checkToday: "tests/test_stage_gate.py", checkSplit: "tests/test_stage_gate.py" },
+  { id: "p3", from: "artifact-board", to: "board-store", label: "prefix write", guardedToday: false, guardedSplit: true, checkToday: "No check — leak (Harmonize overwrite)", checkSplit: "tests/test_board_scope.py (B4/B5)" },
+  { id: "p4", from: "memory", to: "orchestrator", label: "routes theme", guardedToday: false, guardedSplit: true, checkToday: "No check — leak (Stop hook regex)", checkSplit: "tests/test_playbook_flow.py" },
+  { id: "p5", from: "board-store", to: "git-merge", label: "merges", guardedToday: true, guardedSplit: true, checkToday: "tests/test_cl92_append_merge.py", checkSplit: "tests/test_cl92_append_merge.py" }
+];
+
+let S = {
+  vp: "phone",
+  theme: "light",
+  motion: "p12",
+  view: "home",
+  domain: "All",
+  openWaitId: SEED_WAIT[0].id,
+  waits: JSON.parse(JSON.stringify(SEED_WAIT)),
+  tracks: JSON.parse(JSON.stringify(SEED_TRACKS)),
+  trails: JSON.parse(JSON.stringify(FLOW_TRAILS)),
+  selectedTrail: FLOW_TRAILS[0].id,
+  fpMode: "today", // "today" vs "split"
+  selectedRoom: "board-store",
+  quietOpen: false, // 12 tracks with nothing running fold into ONE "Quiet tracks (12)" card
+  waitingOpen: {}, // Active tracks show header + running Job only; rest fold into "+N waiting"
+  landedOpen: {},
+  activePostId: null,
+  detailsOpen: false,
+  foldedComments: new Set(),
+  activeDoc: "pb-flow"
+};
+
+function allJobs() { return S.tracks.flatMap(t => t.jobs.map(j => ({ ...j, trackName: t.name, domain: t.domain }))); }
+function findJob(id) { for (const t of S.tracks) for (const j of t.jobs) if (j.id === id) return { job: j, track: t }; return null; }
+function stCol(st) { return { you: "var(--st-you)", running: "var(--st-run)", default: "var(--st-def)", done: "var(--st-done)", later: "var(--st-later)" }[st] || "var(--st-later)"; }
+function stBg(st) { return { you: "var(--st-you-bg)", running: "var(--st-run-bg)", default: "var(--st-def-bg)", done: "var(--st-done-bg)", later: "var(--st-later-bg)" }[st] || "var(--st-later-bg)"; }
+function dotHtml(st) { const cls = st === "running" ? "dot-run" : st === "default" ? "dot-def" : ""; return `<span class="dot ${cls}" style="background:${stCol(st)};"></span>`; }
+function deskIcon(d) {
+  if (d === "cloud") return `<span style="color:var(--muted);display:inline-flex;" title="Runs in the cloud"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></span>`;
+  return `<span style="color:var(--muted);display:inline-flex;" title="Runs on my computer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>`;
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+// Controls
+function setVp(v) {
+  S.vp = v;
+  const r = document.getElementById("root");
+  r.classList.toggle("vp-phone", v === "phone");
+  r.classList.toggle("vp-desktop", v === "desktop");
+  document.getElementById("vp-phone").classList.toggle("active", v === "phone");
+  document.getElementById("vp-desktop").classList.toggle("active", v === "desktop");
+  renderMain();
+  if (!document.getElementById("docs-modal").hidden) {
+    loadDoc(S.activeDoc);
+  }
+}
+function setTheme(t) {
+  S.theme = t;
+  document.getElementById("root").dataset.theme = t;
+  document.getElementById("th-light").classList.toggle("active", t === "light");
+  document.getElementById("th-dark").classList.toggle("active", t === "dark");
+}
+function setMotion(m) {
+  S.motion = m;
+  const r = document.getElementById("root");
+  r.classList.remove("motion-p12", "motion-calm", "motion-none");
+  r.classList.add("motion-" + m);
+  ["p12", "calm", "none"].forEach(k => document.getElementById("mo-" + k).classList.toggle("active", k === m));
+}
+function resetDemo() {
+  S.waits = JSON.parse(JSON.stringify(SEED_WAIT));
+  S.openWaitId = S.waits[0].id;
+  S.tracks = JSON.parse(JSON.stringify(SEED_TRACKS));
+  S.trails = JSON.parse(JSON.stringify(FLOW_TRAILS));
+  S.domain = "All";
+  S.quietOpen = false;
+  S.waitingOpen = {};
+  S.landedOpen = {};
+  document.getElementById("search-inp").value = "";
+  updateViewLabel();
+  renderMain();
+  toast("Demo reset");
+}
+function updateViewLabel() {
+  const base = { home: "Goals", board: "Board", feed: "Stream" }[S.view];
+  const areaLbl = S.domain === "Inspections" ? "Quality checks" : S.domain;
+  document.getElementById("view-lbl").textContent = S.domain === "All" ? base : `${base} · ${areaLbl}`;
+  document.querySelectorAll("#view-menu [data-v]").forEach(b => b.classList.toggle("active", b.dataset.v === S.view));
+  document.querySelectorAll("#view-menu [data-d]").forEach(b => b.classList.toggle("active", b.dataset.d === S.domain));
+}
+function toggleViewMenu() { updateViewLabel(); const m = document.getElementById("view-menu"); m.hidden = !m.hidden; }
+function setView(v) { S.view = v; document.getElementById("view-menu").hidden = true; updateViewLabel(); renderMain(); }
+function setDomain(d) { S.domain = d; document.getElementById("view-menu").hidden = true; updateViewLabel(); renderMain(); }
+function toggleSearch(force) {
+  const b = document.getElementById("search-bar");
+  const show = force !== undefined ? force : b.hidden;
+  b.hidden = !show;
+  if (show) document.getElementById("search-inp").focus();
+  else { document.getElementById("search-inp").value = ""; renderMain(); }
+}
+function openLegend() { document.getElementById("legend-modal").hidden = false; }
+function closeLegend() { document.getElementById("legend-modal").hidden = true; }
+function closeAllOverlays() { closeDocs(); closeLead(); closePost(); closeLegend(); }
+function toggleQuiet() { S.quietOpen = !S.quietOpen; renderMain(); }
+
+// =========================================================================
+// MAIN HOME RENDER (Rev 11 plain sentences + 2-row phone chrome!)
+// =========================================================================
+function renderMain() {
+  const running = allJobs().filter(j => j.state === "running").length;
+  document.getElementById("hd-status").textContent = `${running} being worked on · ${S.waits.length} need you`;
+  const main = document.getElementById("main");
+  if (S.view === "board") { renderBoard(main); return; }
+  if (S.view === "feed") { renderFeed(main); return; }
+  renderHome(main);
+}
+
+function renderQuietTracks(quietTracks, searching) {
+  if (!quietTracks.length) return "";
+  const open = S.quietOpen || searching;
+  const totalWaiting = quietTracks.reduce((a, t) => a + t._jobs.length, 0);
+  return `
+    <div class="quiet-card">
+      <button class="quiet-hd" onclick="toggleQuiet()" title="Up next (${quietTracks.length} goals, ${totalWaiting} tasks not started)">
+        <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
+          <span class="dot" style="width:7px;height:7px;background:var(--st-later);opacity:0.65;"></span>
+          <strong style="color:var(--ink);font-weight:600;white-space:nowrap;">Up next</strong>
+          <span style="color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">(${quietTracks.length} goals · ${totalWaiting} tasks)</span>
+        </span>
+        <svg width="15" height="15" style="transform:${open ? 'rotate(180deg)' : ''};transition:transform 150ms;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      ${open ? quietTracks.map(t => {
+        const wOpen = !!S.waitingOpen[t.id] || searching;
+        const doneDots = Math.min(t.done, 3);
+        const jobDots = t.jobs.slice(0, 4);
+        return `
+          <div>
+            <button class="quiet-row-btn" onclick="toggleWaiting('${t.id}')">
+              <span style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.name}</span>
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
+                <span class="mini-dots">
+                  ${Array.from({ length: doneDots }).map(() => `<span class="mini-dot" style="background:var(--st-done);"></span>`).join("")}
+                  ${jobDots.map(j => `<span class="mini-dot" style="background:${stCol(j.state)};opacity:0.45;"></span>`).join("")}
+                </span>
+                <span style="font-size:12px;color:var(--muted);white-space:nowrap;">+${t._jobs.length}</span>
+              </span>
+            </button>
+            ${wOpen ? `<div class="quiet-sub">${t._jobs.map(renderJobRow).join("")}</div>` : ""}
+          </div>`;
+      }).join("") : ""}
+    </div>`;
+}
+
+function renderHome(el) {
+  const q = (document.getElementById("search-inp").value || "").trim().toLowerCase();
+  const running = allJobs().filter(j => j.state === "running").length;
+  const finished = S.tracks.reduce((a, t) => a + t.landed.length, 0);
+  let html = "";
+
+  // WAITING FOR YOU (Rev 11 opening line + direct swipe + visible buttons on every card)
+  if (!S.waits.length) {
+    html += `
+      <section class="calm-pill">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span class="live-beacon dot" style="background:var(--st-done);"></span>
+          <span style="color:var(--ink);font-weight:500;overflow:hidden;text-overflow:ellipsis;">Nothing needs you right now · ${running} being worked on · ${finished} finished since you last looked</span>
+        </div>
+        <button onclick="revealLanded()" style="color:var(--ember);font-weight:500;white-space:nowrap;">See finished</button>
+      </section>`;
+  } else {
+    if (!S.waits.some(w => w.id === S.openWaitId)) S.openWaitId = S.waits[0].id;
+    const needTxt = S.waits.length === 1 ? "1 needs your answer." : `${S.waits.length} need your answer.`;
+    html += `
+      <div class="home-intro">Your AI is working on ${running} things. ${needTxt}</div>
+      <section style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;flex-direction:column;gap:2px;">
+          <div class="sec-hd">
+            <span class="sec-title" style="white-space:nowrap;">Waiting for you <span style="color:var(--muted);font-weight:400;">(${S.waits.length})</span></span>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">Swipe right to say yes, left for later</div>
+        </div>
+        <div class="wait-grid">
+          ${S.waits.map(renderWaitItem).join("")}
+        </div>
+      </section>`;
+  }
+
+  // GOALS: active (working) goals on top; quiet goals (0 working) gathered into ONE folded "Up next" card!
+  const visible = S.tracks.filter(t => S.domain === "All" || t.domain === S.domain).map(t => ({
+    ...t,
+    _jobs: t.jobs.filter(j => !q || (j.title + " " + j.summary + " " + t.name).toLowerCase().includes(q))
+  })).filter(t => t._jobs.length || !q);
+
+  const activeTracks = visible.filter(t => t._jobs.some(j => j.state === "running"));
+  const quietTracks = visible.filter(t => !t._jobs.some(j => j.state === "running"));
+
+  html += `<section class="tracks-grid">${activeTracks.map(renderTrack).join("")}${renderQuietTracks(quietTracks, !!q || (S.domain !== "All" && !activeTracks.length))}</section>`;
+  el.innerHTML = html;
+  wireWaitSwipes();
+}
+
+function renderWaitItem(w) {
+  const col = stCol(w.state);
+  const bg = stBg(w.state);
+  const isOpen = S.vp === "desktop" || w.id === S.openWaitId;
+
+  if (!isOpen) {
+    return `
+      <div class="wait-card" style="--accent-c:${col};">
+        <button class="wait-row-folded" onclick="openWait('${w.id}')">
+          <span style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            ${dotHtml(w.state)}
+            <span style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${w.title}</span>
+          </span>
+          <svg width="15" height="15" style="color:var(--muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>`;
+  }
+
+  return `
+    <div class="wait-card wait-swipeable" data-wait-id="${w.id}" style="--accent-c:${col};">
+      <div class="swipe-stamp stamp-r" hidden style="left:14px;transform:rotate(-8deg);border-color:var(--st-done);color:var(--st-done);">Yes</div>
+      <div class="swipe-stamp stamp-l" hidden style="right:14px;transform:rotate(8deg);border-color:var(--st-later);color:var(--st-later);">Later</div>
+      <div class="wait-card-open">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-weight:500;color:${col};min-width:0;">${dotHtml(w.state)}<span>${w.tag}</span></span>
+          <button onclick="snoozeWait('${w.id}')" style="font-size:11.5px;color:var(--muted);padding:2px 8px;border-radius:7px;border:1px solid var(--line);white-space:nowrap;flex-shrink:0;" title="Ask again later">Later</button>
+        </div>
+        <div class="wait-title">${w.title}</div>
+        <p class="wait-body">${w.body}</p>
+        ${w.duePct ? `<div class="due-track"><div class="due-fill" style="width:${w.duePct}%;background:${col};"></div></div>` : ""}
+        <div class="poll-opts">
+          ${w.options.map((o, i) => {
+            const def = i === w.defaultOpt;
+            return `<button class="poll-opt ${def ? 'is-default' : ''}" style="${def ? `background:${bg};border-color:${col};color:${col};` : ''}" onclick="pickWait('${w.id}', ${i})"><span>${o}</span>${def ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>` : ""}</button>`;
+          }).join("")}
+        </div>
+        ${w.dueNote ? `<div style="font-size:11.5px;color:var(--muted);line-height:1.35;">${w.dueNote}</div>` : ""}
+      </div>
+    </div>`;
+}
+
+// Direct gesture swipe right on the Waiting card (zero extra Focus button!)
+function wireWaitSwipes() {
+  document.querySelectorAll(".wait-swipeable").forEach(card => {
+    const id = card.dataset.waitId;
+    const sr = card.querySelector(".stamp-r");
+    const sl = card.querySelector(".stamp-l");
+    let sx = 0, dx = 0, down = false;
+    card.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      down = true; sx = e.clientX; dx = 0; card.classList.remove("anim");
+    });
+    const onMove = e => {
+      if (!down) return;
+      dx = e.clientX - sx;
+      card.style.transform = `translateX(${dx}px) rotate(${dx * 0.03}deg)`;
+      if (sr) sr.hidden = dx < 42;
+      if (sl) sl.hidden = dx > -42;
+    };
+    const onUp = () => {
+      if (!down) return;
+      down = false;
+      const w = S.waits.find(x => x.id === id);
+      if (Math.abs(dx) > 95 && w) {
+        card.classList.add("anim");
+        card.style.transform = `translateX(${dx > 0 ? 380 : -380}px) rotate(${dx > 0 ? 12 : -12}deg)`;
+        card.style.opacity = "0";
+        setTimeout(() => { if (dx > 0) pickWait(id, w.defaultOpt); else snoozeWait(id); }, 190);
+      } else {
+        card.classList.add("anim");
+        card.style.transform = "";
+        if (sr) sr.hidden = true;
+        if (sl) sl.hidden = true;
+      }
+      dx = 0;
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerup", onUp);
+  });
+}
+
+// Goal Header: progress shown ONCE as crisp state dots; by default shows header + working Task(s) only,
+// with remaining Tasks folded into a single "N more, not started yet" row!
+function renderTrack(t) {
+  const sOpen = !!S.landedOpen[t.id];
+  const searching = !!(document.getElementById("search-inp").value || "").trim();
+  const wOpen = !!S.waitingOpen[t.id] || searching;
+
+  const runningJobs = t._jobs.filter(j => j.state === "running");
+  const restJobs = t._jobs.filter(j => j.state !== "running");
+  const waitingCount = restJobs.filter(j => j.state !== "done").length;
+  const doneInTrack = restJobs.filter(j => j.state === "done").length;
+
+  const doneDots = Math.min(t.done, 3);
+  const jobDots = t.jobs.slice(0, 5);
+  const extraDots = Math.max(0, t.jobs.length - jobDots.length);
+
+  const foldLabel = waitingCount && doneInTrack
+    ? `${waitingCount} more, not started · ${doneInTrack} done`
+    : waitingCount
+      ? `${waitingCount} more, not started yet`
+      : `${doneInTrack} done`;
+
+  return `
+    <div class="track-card">
+      <button class="track-hd" onclick="toggleTrack('${t.id}')" aria-label="${t.name}: ${t.done} of ${t.total} tasks finished">
+        <span class="track-name">${t.name}</span>
+        <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;">
+          <span class="mini-dots" title="${t.done} of ${t.total} tasks finished">
+            ${Array.from({ length: doneDots }).map(() => `<span class="mini-dot" style="background:var(--st-done);"></span>`).join("")}
+            ${jobDots.map(j => `<span class="mini-dot" style="background:${stCol(j.state)};opacity:${j.state === 'later' ? 0.42 : 1};"></span>`).join("")}
+            ${extraDots ? `<span style="font-size:10px;color:var(--muted);margin-left:1px;">+${extraDots}</span>` : ""}
+          </span>
+          <svg width="16" height="16" style="color:var(--muted);transform:${t.open ? 'rotate(180deg)' : ''};transition:transform 150ms;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </span>
+      </button>
+      ${t.open ? `
+        ${runningJobs.length ? `<div>${runningJobs.map(renderJobRow).join("")}</div>` : ""}
+        ${restJobs.length ? `
+          ${wOpen ? `<div>${restJobs.map(renderJobRow).join("")}</div>` : ""}
+          ${!searching ? `
+            <button class="wait-fold-btn" onclick="toggleWaiting('${t.id}')">
+              <span style="display:inline-flex;align-items:center;gap:7px;">
+                <span class="dot" style="width:7px;height:7px;background:var(--st-later);opacity:0.65;"></span>
+                <span style="font-weight:500;">${wOpen ? 'Hide tasks not started' : foldLabel}</span>
+              </span>
+              <svg width="14" height="14" style="transform:${wOpen ? 'rotate(180deg)' : ''};transition:transform 140ms;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>` : ""}
+        ` : ""}
+        ${t.landed.length && (runningJobs.length || wOpen) ? `
+          <div class="shipped-bar">
+            <button class="shipped-btn" onclick="toggleLanded('${t.id}')">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot" style="width:7px;height:7px;background:var(--st-done);"></span>${t.landed.length} finished since yesterday</span>
+              <svg width="14" height="14" style="transform:${sOpen ? 'rotate(180deg)' : ''};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            ${sOpen ? `<div class="shipped-list">${t.landed.map(s => `<div class="shipped-item"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${s.title}</span><span style="display:inline-flex;align-items:center;gap:6px;flex-shrink:0;">${s.verdict ? `<span class="verdict-chip">${s.verdict}</span>` : ""}<span style="color:var(--muted);">${s.when}</span></span></div>`).join("")}</div>` : ""}
+          </div>` : ""}
+      ` : ""}
+    </div>`;
+}
+function toggleWaiting(id) { S.waitingOpen[id] = !S.waitingOpen[id]; renderMain(); }
+
+function renderJobRow(j) {
+  const doneI = j.items.filter(i => i.done).length, totI = j.items.length;
+  const rowCls = j.state === "later" ? "is-later" : j.state === "running" ? "is-running" : "";
+  const showVerdict = j.verdict && j.state === "done";
+
+  return `
+    <div class="job-row ${rowCls}" onclick="openPost('${j.id}')">
+      <span style="margin-top:5px;">${dotHtml(j.state)}</span>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div class="job-title">${j.title}</div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-top:2px;">
+            ${showVerdict ? `<span class="verdict-chip">Quality check: ${j.verdict}</span>` : ""}
+            ${deskIcon(j.desk)}
+          </div>
+        </div>
+        ${j.state === "running" ? `
+          <div class="meta-stack">
+            <div class="meta-line">
+              <span class="stage-group">
+                <span class="stage-segs">${STAGES.map((st, idx) => `<span class="stage-seg" style="background:${idx <= j.stageIdx ? stCol(j.state) : 'var(--line)'};opacity:${idx < j.stageIdx ? 0.45 : 1};" title="${st}"></span>`).join("")}</span>
+                <span>Now: <strong style="color:var(--ink);font-weight:600;">${STAGES[j.stageIdx]}</strong></span>
+              </span>
+              ${totI ? `<span class="items-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Steps: ${doneI} of ${totI}</span></span>` : ""}
+              ${j.typing ? `<span style="display:inline-flex;gap:3px;align-items:center;" title="AI helper replying"><span class="imsg-dot"></span><span class="imsg-dot"></span><span class="imsg-dot"></span></span>` : ""}
+            </div>
+            ${j.nowLine ? (j.loopAlert
+              ? `<div class="alert-line"><svg width="14" height="14" style="margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>${j.nowLine}</span></div>`
+              : `<div style="font-size:12px;color:var(--muted);line-height:1.35;">${j.nowLine}</div>`) : ""}
+          </div>
+        ` : j.waitingOn ? `<div style="margin-top:4px;font-size:12px;color:var(--muted);">${j.waitingOn}</div>` : ""}
+      </div>
+    </div>`;
+}
+
+// Secondary views
+function renderBoard(el) {
+  const jobs = allJobs();
+  const cols = [
+    { name: "Waiting for you", st: "you", rows: S.waits.map(w => ({ t: w.title, s: w.tag, fn: "" })) },
+    { name: "Working", st: "running", rows: jobs.filter(j => j.state === "running").map(j => ({ t: j.title, s: `Now: ${STAGES[j.stageIdx]}`, fn: `openPost('${j.id}')` })) },
+    { name: "Waiting", st: "later", rows: jobs.filter(j => j.state === "later").map(j => ({ t: j.title, s: j.waitingOn || "", fn: `openPost('${j.id}')` })) },
+    { name: "Done", st: "done", rows: jobs.filter(j => j.state === "done").map(j => ({ t: j.title, s: j.verdict ? `Quality check: ${j.verdict}` : "Done", fn: `openPost('${j.id}')` })) }
+  ];
+  el.innerHTML = `<div class="padlet-cols">${cols.map(c => `<div class="padlet-col"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;"><span style="display:inline-flex;align-items:center;gap:6px;">${dotHtml(c.st)}${c.name}</span><span style="color:var(--muted);">${c.rows.length}</span></div>${c.rows.map(r => `<div class="padlet-item" ${r.fn ? `onclick="${r.fn}"` : ""}><div style="font-weight:500;margin-bottom:3px;">${r.t}</div><div style="color:var(--muted);">${r.s}</div></div>`).join("")}</div>`).join("")}</div>`;
+}
+function renderFeed(el) {
+  el.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px;max-width:640px;margin:0 auto;width:100%;">${allJobs().map(j => `<div class="track-card" style="padding:14px;cursor:pointer;" onclick="openPost('${j.id}')"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;"><span style="display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500;">${dotHtml(j.state)}${j.trackName}</span><span>${j.age}</span></div><div style="font-size:14px;font-weight:600;margin-bottom:5px;">${j.title}</div><div style="font-size:12px;color:var(--muted);line-height:1.45;">${j.summary}</div></div>`).join("")}</div>`;
+}
+
+// Home actions
+function openWait(id) { S.openWaitId = id; renderMain(); }
+function toggleTrack(id) { const t = S.tracks.find(x => x.id === id); if (t) { t.open = !t.open; renderMain(); } }
+function toggleLanded(id) { S.landedOpen[id] = !S.landedOpen[id]; renderMain(); }
+function revealLanded() { S.tracks.forEach(t => { t.open = true; S.landedOpen[t.id] = true; }); renderMain(); }
+function pickWait(id, idx) {
+  const w = S.waits.find(x => x.id === id);
+  if (!w) return;
+  if (w.isSuggestion && idx === 1) { S.trails[0].vetoed = true; toast("Rule undone — won't suggest again"); }
+  else toast("Saved: " + w.options[idx].slice(0, 38));
+  S.waits = S.waits.filter(x => x.id !== id);
+  if (S.waits.length) S.openWaitId = S.waits[0].id;
+  renderMain();
+}
+function snoozeWait(id) {
+  S.waits = S.waits.filter(x => x.id !== id);
+  if (S.waits.length) S.openWaitId = S.waits[0].id;
+  toast("Saved for later");
+  renderMain();
+}
+
+// =========================================================================
+// TASK SHEET (Read-only Steps + Try another way + On the map link)
+// =========================================================================
+function openPost(id) {
+  const f = findJob(id);
+  if (!f) return;
+  S.activePostId = id;
+  S.detailsOpen = false;
+  document.getElementById("pm-dot").style.background = stCol(f.job.state);
+  document.getElementById("pm-track").textContent = f.track.name;
+  document.getElementById("pm-age").textContent = "· " + f.job.age;
+  renderPost(f.job);
+  document.getElementById("post-modal").hidden = false;
+}
+function closePost() { document.getElementById("post-modal").hidden = true; S.activePostId = null; }
+
+function renderPost(j) {
+  const doneI = j.items.filter(i => i.done).length, totI = j.items.length;
+  const showVerdict = j.verdict && j.state === "done";
+  document.getElementById("pm-body").innerHTML = `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+      <h2 style="margin:0;font-size:16px;line-height:1.35;">${j.title}</h2>
+      ${deskIcon(j.desk)}
+    </div>
+
+    <div class="stage-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+        <span>Now: <strong>${j.state === 'later' ? 'Waiting' : STAGES[j.stageIdx]}</strong></span>
+        ${showVerdict ? `<span class="verdict-chip">Quality check: ${j.verdict}</span>` : `<span style="color:var(--muted);">${j.state === 'later' ? 'Not started' : `${j.stageIdx + 1} of 5`}</span>`}
+      </div>
+      <div class="stage-cols">
+        ${STAGES.map((st, idx) => `
+          <div>
+            <div style="height:5px;border-radius:3px;background:${idx <= j.stageIdx && j.state !== 'later' ? stCol(j.state) : 'var(--line)'};opacity:${idx < j.stageIdx ? 0.45 : 1};"></div>
+            <div class="stage-lbl ${idx === j.stageIdx && j.state !== 'later' ? 'now' : ''}">${st}</div>
+          </div>`).join("")}
+      </div>
+      ${j.nowLine ? `
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-top:2px;font-size:12px;line-height:1.4;color:${j.loopAlert ? 'var(--st-you)' : 'var(--muted)'};">
+          <span style="flex:1;min-width:0;">${j.nowLine}</span>
+          ${j.loopAlert ? `<button class="nudge-btn" onclick="toast('Told AI helper to try another way')">Try another way</button>` : ""}
+        </div>` : ""}
+    </div>
+
+    <p style="margin:0;font-size:14px;line-height:1.55;">${j.summary}</p>
+
+    ${j.docRef ? `
+      <button onclick="closePost(); openDocs('${j.docRef.id}', '${j.docRef.room || ''}')" style="width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;">
+        <span style="display:inline-flex;align-items:center;gap:8px;font-weight:500;"><svg width="15" height="15" style="color:var(--muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>${j.docRef.label}</span>
+        <span style="color:var(--muted);white-space:nowrap;">Open</span>
+      </button>` : ""}
+
+    <!-- Read-only Steps (updated by the AI helper!) -->
+    ${totI ? `
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;">
+          <strong>Steps (${doneI} of ${totI})</strong>
+          <span style="color:var(--muted);">updated by the AI helper</span>
+        </div>
+        ${j.items.map(it => `
+          <div class="ro-item">
+            ${it.done
+              ? `<svg width="16" height="16" style="color:var(--st-done);margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><polyline points="9 12 11 14 15 10"/></svg>`
+              : `<svg width="16" height="16" style="color:var(--line);margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>`}
+            <span style="${it.done ? 'text-decoration:line-through;color:var(--muted);' : ''}">${it.text}</span>
+          </div>`).join("")}
+      </div>` : ""}
+
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button onclick="toggleLike('${j.id}')" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid ${j.liked ? 'var(--ember)' : 'var(--line)'};background:${j.liked ? 'var(--st-you-bg)' : 'var(--bg)'};color:${j.liked ? 'var(--ember)' : 'var(--muted)'};font-size:12px;font-weight:500;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+        <span>${j.liked ? 'Approved' : 'Approve'} · ${j.likes}</span>
+      </button>
+      <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>${countC(j.comments)}</span>
+      </span>
+    </div>
+
+    <div style="border:1px solid var(--line-soft);border-radius:12px;background:var(--bg);overflow:hidden;">
+      <button onclick="toggleDetails()" style="width:100%;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:var(--muted);">
+        <span>Details &amp; technical log</span>
+        <svg width="14" height="14" style="transform:${S.detailsOpen ? 'rotate(180deg)' : ''};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="${S.detailsOpen ? '' : 'fade-line'}" style="padding:0 12px 10px;font-size:12px;color:var(--muted);line-height:1.5;">${j.details}</div>
+    </div>
+
+    <div style="border-top:1px solid var(--line-soft);padding-top:12px;display:flex;flex-direction:column;gap:10px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);">Discussion</div>
+      ${j.comments.length ? j.comments.map(renderComment).join("") : `<div style="font-size:12px;color:var(--muted);">No replies yet — write below to message this AI helper.</div>`}
+    </div>`;
+}
+
+function countC(cs) { return cs.reduce((a, c) => a + 1 + (c.replies ? countC(c.replies) : 0), 0); }
+function renderComment(c) {
+  const fold = S.foldedComments.has(c.id);
+  return `
+    <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="avatar">${c.who}</span>
+        <strong>${c.name}</strong>
+        <span style="font-size:12px;color:var(--muted);">· ${c.when}</span>
+        ${fold ? `<button onclick="toggleC('${c.id}')" style="font-size:12px;color:var(--ember);">expand</button>` : ""}
+      </div>
+      ${!fold ? `<div style="display:flex;gap:12px;padding-left:11px;"><div class="thread-rail" onclick="toggleC('${c.id}')" title="Click rail to collapse"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px;"><div>${c.text}</div>${c.replies && c.replies.length ? c.replies.map(renderComment).join("") : ""}</div></div>` : ""}
+    </div>`;
+}
+function toggleC(id) { S.foldedComments.has(id) ? S.foldedComments.delete(id) : S.foldedComments.add(id); const f = findJob(S.activePostId); if (f) renderPost(f.job); }
+function toggleDetails() { S.detailsOpen = !S.detailsOpen; const f = findJob(S.activePostId); if (f) renderPost(f.job); }
+function toggleLike(jid) { const f = findJob(jid); if (!f) return; f.job.liked = !f.job.liked; f.job.likes += f.job.liked ? 1 : -1; renderPost(f.job); toast(f.job.liked ? "Approved (counts as yes)" : "Approval removed"); }
+function addComment(e) {
+  e.preventDefault();
+  const inp = document.getElementById("pm-inp");
+  const txt = inp.value.trim();
+  if (!txt || !S.activePostId) return;
+  const f = findJob(S.activePostId);
+  f.job.comments.push({ id: "c" + Date.now(), who: "YO", name: "You", when: "just now", text: txt.replace(/</g, "&lt;"), replies: [] });
+  inp.value = "";
+  renderPost(f.job);
+  toast("Sent to AI helper");
+}
+
+// =========================================================================
+// PLAYBOOK FLOW + BLUEPRINT FLOOR PLAN VIEWER
+// =========================================================================
+function openDocs(docId, roomId) {
+  if (roomId) S.selectedRoom = roomId;
+  document.getElementById("docs-modal").hidden = false;
+  document.getElementById("dot-docs-desk").hidden = true;
+  document.getElementById("dot-docs-mob").hidden = true;
+  loadDoc(docId || S.activeDoc);
+}
+function closeDocs() { document.getElementById("docs-modal").hidden = true; closeDrawers(); }
+function openDrawer(s) { document.getElementById("drawer-" + s).classList.add("open"); }
+function toggleDrawer(s) {
+  const el = document.getElementById("drawer-" + s);
+  const was = el.classList.contains("open");
+  closeDrawers();
+  if (!was) el.classList.add("open");
+}
+function closeDrawers() {
+  document.getElementById("drawer-l").classList.remove("open");
+  document.getElementById("drawer-r").classList.remove("open");
+}
+
+function loadDoc(id) {
+  S.activeDoc = id;
+  closeDrawers();
+  document.querySelectorAll(".dnav").forEach(b => b.classList.toggle("active", b.dataset.doc === id));
+  document.getElementById("qtab-pb").classList.toggle("active", id.startsWith("pb-"));
+  document.getElementById("qtab-bp").classList.toggle("active", id.startsWith("bp-"));
+
+  const c = document.getElementById("docs-canvas");
+  const out = document.getElementById("doc-outline");
+  const cr = document.getElementById("docs-crumb");
+  c.classList.toggle("is-fp-desk", id === "bp-floor" && S.vp === "desktop");
+
+  if (id === "pb-flow") {
+    cr.textContent = "Memory / How rules form";
+    renderPlaybookFlow(c, out);
+  } else if (id === "pb-principles") {
+    cr.textContent = "Memory / Learned rules";
+    c.innerHTML = `
+      <div>
+        <h1 style="margin:0 0 4px;font-size:20px;">Learned rules</h1>
+        <p style="margin:0;font-size:12px;color:var(--muted);">Solid check = an automated check enforces this. Hollow check = not yet guarded by code or a test.</p>
+      </div>
+      <div>
+        ${PRINCIPLES.map(p => `
+          <div style="display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line-soft);align-items:flex-start;">
+            ${p.enforced
+              ? `<svg width="18" height="18" style="color:var(--st-done);margin-top:1px;" viewBox="0 0 24 24" fill="var(--st-done)" stroke="var(--surface)" stroke-width="2.5" title="Enforced by check"><circle cx="12" cy="12" r="10" stroke="none"/><polyline points="8 12.5 10.8 15.2 16 9.5" fill="none"/></svg>`
+              : `<svg width="18" height="18" style="color:var(--muted);margin-top:1px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2" title="Unchecked"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 10.8 14.8 15.5 9.8" stroke-dasharray="none"/></svg>`}
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:14px;color:var(--ink);"><span style="font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);margin-right:6px;">${p.id}</span>${p.text}</div>
+              <div style="font-size:12px;color:${p.enforced ? 'var(--muted)' : 'var(--st-you)'};margin-top:2px;">${p.check}</div>
+            </div>
+          </div>`).join("")}
+      </div>`;
+    out.innerHTML = `<div>Enforced (5)</div><div>Unchecked (1)</div>`;
+  } else if (id === "pb-decisions") {
+    cr.textContent = "Memory / Decisions";
+    c.innerHTML = `<h1 style="margin:0 0 4px;font-size:20px;">Decisions</h1>` +
+      DECISIONS.map(d => `<details open style="padding:12px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg);"><summary style="cursor:pointer;font-weight:600;">${d.id} · ${d.title}</summary><div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line-soft);font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px;"><div><strong style="color:var(--ink);">Because:</strong> ${d.because}</div><div><strong style="color:var(--ink);">Rejected:</strong> ${d.rejected}</div><div style="font-family:ui-monospace,monospace;">Check: ${d.check}</div></div></details>`).join("");
+    out.innerHTML = DECISIONS.map(d => `<div>${d.id}</div>`).join("");
+  } else if (id === "bp-floor") {
+    cr.textContent = "Project Map / Floor Plan";
+    renderBlueprintFloorPlan(c, out);
+  } else {
+    cr.textContent = "Project Files / " + (id === "file-design" ? "Design Principles" : "Project Goals");
+    c.innerHTML = `<h1 style="margin:0 0 4px;font-size:20px;">${id === "file-design" ? "Design Principles" : "Project Goals"}</h1><p style="color:var(--muted);line-height:1.6;">Project documentation opens in the exact same reader — with archived internal folders hidden out of sight.</p>`;
+    out.innerHTML = `<div>Overview</div>`;
+  }
+}
+
+function renderPlaybookFlow(c, out) {
+  const active = S.trails.find(t => t.id === S.selectedTrail) || S.trails[0];
+  const downArrow = `<div class="flow-step-arrow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="18 13 12 19 6 13"/></svg></div>`;
+  c.innerHTML = `
+    <div>
+      <h1 style="margin:0 0 4px;font-size:20px;">How rules form</h1>
+      <p style="margin:0;font-size:12px;color:var(--muted);">Tap any failure group, rule, or check below to trace where it came from and what guards it.</p>
+    </div>
+
+    <!-- 4 Tappable Stages (Desktop: 4 columns · Phone: stacked top-to-bottom, zero sideways scroll!) -->
+    <div class="flow-wrap">
+      <div class="flow-grid">
+        <!-- Stage 1: Failure dots -->
+        <div class="flow-col">
+          <div class="flow-col-hd"><span>1. Failures</span><span>27</span></div>
+          <div class="flow-nodes">
+            ${S.trails.map(tr => `
+              <button class="flow-node ${tr.id === active.id ? 'selected' : 'dimmed'}" onclick="selectTrail('${tr.id}')">
+                <div class="fail-dots">${Array.from({ length: Math.min(tr.failCount, 10) }).map(() => `<span class="fail-dot"></span>`).join("")}</div>
+                <span style="color:var(--muted);font-size:11px;">${tr.failCount} logged</span>
+              </button>`).join("")}
+          </div>
+        </div>
+        ${downArrow}
+        <!-- Stage 2: Groups as 3-segment bars -->
+        <div class="flow-col">
+          <div class="flow-col-hd"><span>2. Groups</span><span>4</span></div>
+          <div class="flow-nodes">
+            ${S.trails.map(tr => `
+              <button class="flow-node ${tr.id === active.id ? 'selected' : 'dimmed'}" onclick="selectTrail('${tr.id}')">
+                <div class="grp-segs">${[0,1,2].map(i => `<span class="grp-seg" style="background:${i < tr.groupCount ? (tr.vetoed ? 'var(--st-later)' : 'var(--st-def)') : 'var(--line)'};"></span>`).join("")}</div>
+                <span style="font-size:11px;color:${tr.groupCount === 3 ? 'var(--st-def)' : 'var(--muted)'};font-weight:600;">${tr.vetoed ? 'Undone' : tr.groupLabel}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+        ${downArrow}
+        <!-- Stage 3: Rules as R/D/F chips -->
+        <div class="flow-col">
+          <div class="flow-col-hd"><span>3. Rules</span><span>R/D/F</span></div>
+          <div class="flow-nodes">
+            ${S.trails.map(tr => `
+              <button class="flow-node ${tr.id === active.id ? 'selected' : 'dimmed'}" onclick="selectTrail('${tr.id}')">
+                <span class="kind-chip">${tr.entryKind}</span>
+                <span style="font-size:11.5px;line-height:1.3;color:var(--ink);">${tr.entryTitle}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+        ${downArrow}
+        <!-- Stage 4: Checks (solid check vs hollow unchecked) -->
+        <div class="flow-col">
+          <div class="flow-col-hd"><span>4. Checks</span><span>3 / 4</span></div>
+          <div class="flow-nodes">
+            ${S.trails.map(tr => `
+              <button class="flow-node ${tr.id === active.id ? 'selected' : 'dimmed'}" onclick="selectTrail('${tr.id}')">
+                <div style="display:flex;align-items:center;gap:5px;">
+                  ${tr.checked
+                    ? `<svg width="14" height="14" style="color:var(--st-done);" viewBox="0 0 24 24" fill="var(--st-done)" stroke="var(--surface)" stroke-width="2.5"><circle cx="12" cy="12" r="10" stroke="none"/><polyline points="8 12.5 10.8 15.2 16 9.5" fill="none"/></svg>`
+                    : `<svg width="14" height="14" style="color:var(--muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"><circle cx="12" cy="12" r="9"/></svg>`}
+                  <span class="check-name">${tr.checkName}</span>
+                </div>
+                <span style="font-size:11px;color:var(--muted);">${tr.checkTest}</span>
+              </button>`).join("")}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Selected Rule's Complete Trail -->
+    <div class="trail-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--st-def);">${active.entryKind} · Trail</div>
+          <div style="font-size:15px;font-weight:600;margin-top:2px;">${active.title}</div>
+        </div>
+        ${active.vetoable && !active.vetoed ? `
+          <div style="display:flex;gap:6px;">
+            <button onclick="keepTrail('${active.id}')" style="padding:5px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);color:var(--st-done);font-weight:600;white-space:nowrap;">Keep it</button>
+            <button onclick="vetoTrail('${active.id}')" style="padding:5px 10px;border-radius:8px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-weight:600;white-space:nowrap;">Undo it</button>
+          </div>` : ""}
+      </div>
+      <div class="trail-grid">
+        <div class="trail-box">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Came from (${active.failCount} failures)</strong>
+          ${active.failures.map(f => `<div>· ${f}</div>`).join("")}
+        </div>
+        <div class="trail-box">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Guarded by</strong>
+          <div class="check-name" style="font-weight:600;">${active.checkName}</div>
+          <div style="color:var(--muted);">${active.checkTest}</div>
+        </div>
+        <div class="trail-box">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Fix task opened</strong>
+          ${active.fixJobId
+            ? `<button onclick="closeDocs(); openPost('${active.fixJobId}')" style="text-align:left;color:var(--ember);font-weight:600;text-decoration:underline;text-underline-offset:2px;">${active.fixJobTitle}</button>`
+            : `<div style="color:var(--muted);">${active.fixJobTitle}</div>`}
+        </div>
+      </div>
+    </div>`;
+
+  out.innerHTML = `<div>4-Step Flow</div><div>Selected Trail (${active.entryKind})</div>`;
+}
+
+function selectTrail(id) { S.selectedTrail = id; loadDoc("pb-flow"); }
+function keepTrail(id) { const t = S.trails.find(x => x.id === id); if (t) t.vetoable = false; S.waits = S.waits.filter(w => w.id !== "sug-p1"); loadDoc("pb-flow"); renderMain(); toast("Rule kept"); }
+function vetoTrail(id) { const t = S.trails.find(x => x.id === id); if (t) { t.vetoed = true; t.vetoable = false; } S.waits = S.waits.filter(w => w.id !== "sug-p1"); loadDoc("pb-flow"); renderMain(); toast("Rule undone"); }
+
+// =========================================================================
+// PROJECT MAP FLOOR PLAN (14 Rooms, 5 Layers, Guarded/Leak Pipes, Task Pins)
+// =========================================================================
+function fmtLines(n) {
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
+  if (n >= 100) return (n / 1000).toFixed(1) + "k";
+  return "0.1k";
+}
+
+function pipeState(p) {
+  const isSplit = S.fpMode === "split";
+  return {
+    guarded: isSplit ? p.guardedSplit : p.guardedToday,
+    check: isSplit ? p.checkSplit : p.checkToday
+  };
+}
+
+function roomJobs(rm) {
+  const ids = S.fpMode === "split" ? rm.jobsSplit : rm.jobsToday;
+  return ids.map(jid => findJob(jid)?.job).filter(Boolean);
+}
+
+function renderRoomInspector(roomId) {
+  const isToday = S.fpMode === "today";
+
+  // Monolith slab inspector (Today mode)
+  if (roomId === "kit-monolith" && isToday) {
+    const m = MONOLITH_SLAB;
+    const jObjs = m.jobs.map(jid => findJob(jid)?.job).filter(Boolean);
+    return `
+      <div class="fp-inspector" id="fp-inspector">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-family:ui-monospace,monospace;font-size:14px;color:var(--slab-ink);">${m.name}</strong>
+            <span style="color:var(--muted);margin-left:8px;">${m.lines.toLocaleString()} lines · ${m.churnLabel}</span>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${m.rawNote}</div>
+          </div>
+          <span class="kit-tag">Cuts 9 of 14 rooms</span>
+        </div>
+
+        <div class="trail-grid">
+          <div class="trail-box">
+            <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Shared files</strong>
+            ${m.files.map(f => `<div class="fp-file-row"><span>${f.name}</span><span style="color:var(--muted);white-space:nowrap;">${f.lines.toLocaleString()} L</span></div>`).join("")}
+          </div>
+          <div class="trail-box">
+            <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Rooms pierced (${m.cutsRooms.length})</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px;">
+              ${m.cutsRooms.map(rid => `<button onclick="selectRoom('${rid}')" style="font-size:11px;padding:2px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);color:var(--ink);">${rid}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Tasks tangled on this shared file (${jObjs.length} · 1 waits)</strong>
+          ${jObjs.map(j => `
+            <button onclick="closeDocs(); openPost('${j.id}')" style="width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line-soft);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
+                ${dotHtml(j.state)}
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${j.title}</span>
+              </span>
+              <span style="color:var(--muted);white-space:nowrap;flex-shrink:0;">${j.state === 'later' ? 'waits here' : STAGES[j.stageIdx]}</span>
+            </button>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  const rm = FLOOR_ROOMS[roomId] || FLOOR_ROOMS["board-store"];
+  const isRepairs = rm.repairs > rm.strengthens;
+  const files = isToday ? rm.filesToday : rm.filesSplit;
+  const jObjs = roomJobs(rm);
+  const relPipes = FLOOR_PIPES.filter(p => p.from === rm.id || p.to === rm.id);
+
+  return `
+    <div class="fp-inspector" id="fp-inspector">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong style="font-size:15px;">${rm.id}</strong>
+            <span style="font-size:11.5px;color:var(--muted);">${rm.layer}</span>
+            ${isToday && rm.touchesKit ? `<button class="kit-tag" onclick="selectRoom('kit-monolith')">pierced by scripts/kit.py</button>` : ""}
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+            ${rm.ownLines.toLocaleString()} own lines${isToday && rm.rawLines !== rm.ownLines ? ` (${fmtLines(rm.rawLines)} raw incl. shared kit.py)` : ""} · ${rm.churnLabel}
+          </div>
+        </div>
+        <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);white-space:nowrap;">
+          ${isRepairs ? `<span class="fp-swatch-hatch"><i></i></span>Mostly repairs (${rm.repairs}r / ${rm.strengthens}s)` : `<span class="fp-swatch-solid"></span>Mostly strengthens (${rm.strengthens}s / ${rm.repairs}r)`}
+        </span>
+      </div>
+
+      <!-- Files + Pipes side by side -->
+      <div class="trail-grid">
+        <div class="trail-box">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Files in room (${isToday ? 'Today' : 'After split'})</strong>
+          <div>
+            ${files.map(f => `
+              <div class="fp-file-row">
+                <span style="${f.shared ? 'color:var(--slab-ink);font-weight:600;' : ''}">${f.name}</span>
+                <span style="color:var(--muted);white-space:nowrap;">${f.lines.toLocaleString()} L</span>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="trail-box">
+          <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Pipes &amp; checks (${relPipes.length})</strong>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
+            ${relPipes.length ? relPipes.map(p => {
+              const ps = pipeState(p);
+              const dir = p.from === rm.id ? `→ ${p.to}` : `← ${p.from}`;
+              const other = p.from === rm.id ? p.to : p.from;
+              return `
+                <div class="fp-pipe-row">
+                  <div style="display:flex;flex-direction:column;gap:2px;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <button onclick="selectRoom('${other}')" style="font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px;">${dir}</button>
+                      <span style="color:var(--muted);">"${p.label}"</span>
+                    </div>
+                    <div style="font-family:ui-monospace,monospace;font-size:11px;color:${ps.guarded ? 'var(--pipe-ok)' : 'var(--pipe-leak)'};">${ps.check}</div>
+                  </div>
+                  <span class="fp-pchip ${ps.guarded ? 'ok' : 'leak'}">${ps.guarded ? 'guarded' : 'leak'}</span>
+                </div>`;
+            }).join("") : `<div style="color:var(--muted);">No cross-room pipes flagged on this room.</div>`}
+          </div>
+        </div>
+      </div>
+
+      <!-- Tasks in room -->
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <strong style="font-size:11px;color:var(--muted);text-transform:uppercase;">Tasks working here (${jObjs.length})</strong>
+        ${jObjs.length ? jObjs.map(j => `
+          <button onclick="closeDocs(); openPost('${j.id}')" style="width:100%;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line-soft);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">
+              ${dotHtml(j.state)}
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;">${j.title}</span>
+            </span>
+            <span style="color:var(--muted);white-space:nowrap;flex-shrink:0;">${j.state === 'later' ? 'waits here' : STAGES[j.stageIdx]}</span>
+          </button>`).join("") : `<div style="color:var(--muted);">No active tasks — this room is free to start on.</div>`}
+      </div>
+    </div>`;
+}
+
+function renderBlueprintFloorPlan(c, out) {
+  const isToday = S.fpMode === "today";
+  const isPhone = S.vp === "phone";
+  if (S.selectedRoom === "kit-monolith" && !isToday) S.selectedRoom = "board-store";
+  const activeId = S.selectedRoom || "board-store";
+
+  const leakCount = FLOOR_PIPES.filter(p => !pipeState(p).guarded).length;
+  const headerHtml = isPhone ? `
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0 0 3px;font-size:20px;">Project Map · Floor Plan</h1>
+        <p style="margin:0;font-size:12px;color:var(--muted);">14 rooms in 5 layers · ${isToday ? 'scripts/kit.py cuts across 9 rooms · ' + leakCount + ' pipe leaks' : 'Each room is whole · 0 shared blockers · 0 pipe leaks'}</p>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn ${isToday ? 'active' : ''}" onclick="setFpMode('today')">Today</button>
+        <button class="ctrl-btn ${!isToday ? 'active' : ''}" onclick="setFpMode('split')">After split</button>
+      </div>
+    </div>
+    <div class="fp-legend">
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span class="fp-swatch-solid"></span>Strengthens</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span class="fp-swatch-hatch"><i></i></span>Repairs</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span class="fp-swatch-pipe-ok"></span>Guarded pipe</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span class="fp-swatch-pipe-leak"></span>Leak (no check)</span>
+      <span style="display:inline-flex;align-items:center;gap:5px;"><span class="waits-badge">waits</span>2+ tasks</span>
+    </div>` : `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+        <h1 style="margin:0;font-size:17px;">Project Map · Floor Plan</h1>
+        <span style="font-size:11.5px;color:var(--muted);">${isToday ? '14 rooms · width = own lines · scripts/kit.py cuts 9 rooms · ' + leakCount + ' leaks' : '14 rooms · width = own lines · 0 shared blockers · 0 leaks'}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div class="fp-legend">
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="fp-swatch-solid"></span>Strengthens</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="fp-swatch-hatch"><i></i></span>Repairs</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="fp-swatch-pipe-ok"></span>Guarded</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span class="fp-swatch-pipe-leak"></span>Leak</span>
+        </div>
+        <div class="ctrl-group">
+          <button class="ctrl-btn ${isToday ? 'active' : ''}" onclick="setFpMode('today')">Today</button>
+          <button class="ctrl-btn ${!isToday ? 'active' : ''}" onclick="setFpMode('split')">After split</button>
+        </div>
+      </div>
+    </div>`;
+
+  if (isPhone) {
+    // PHONE: Stacked layer bands -> room rows -> "-> room" pipe chips + inline Room Inspector
+    const mJobs = MONOLITH_SLAB.jobs.map(jid => findJob(jid)?.job).filter(Boolean);
+    const slabHtml = isToday ? `
+      <button class="fp-mob-slab ${activeId === 'kit-monolith' ? 'active' : ''}" onclick="selectRoom('kit-monolith')">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="font-family:ui-monospace,monospace;font-size:13px;color:var(--slab-ink);">scripts/kit.py · 18k</strong>
+          <span class="waits-badge">1 waits</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--slab-ink);">Single shared file cutting across 9 of 14 rooms</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span class="mini-dots">${mJobs.map(j => `<span class="dot" style="width:9px;height:9px;background:${stCol(j.state)};border:1.5px solid var(--surface);opacity:${j.state === 'later' ? 0.65 : 1};"></span>`).join("")}</span>
+          <span style="font-size:11px;color:var(--slab-ink);font-weight:600;">Tap to inspect</span>
+        </div>
+      </button>
+      ${activeId === "kit-monolith" ? renderRoomInspector("kit-monolith") : ""}` : "";
+
+    const bandsHtml = FLOOR_LAYERS.map(layer => `
+      <div class="fp-mob-band">
+        <div class="fp-mob-band-hd">Layer ${layer.num} · ${layer.name}</div>
+        ${layer.rooms.map(rid => {
+          const rm = FLOOR_ROOMS[rid];
+          const isRepairs = rm.repairs > rm.strengthens;
+          const jObjs = roomJobs(rm);
+          const waitCount = jObjs.filter(j => j.state === "later").length;
+          const outPipes = FLOOR_PIPES.filter(p => p.from === rid);
+          const selected = activeId === rid;
+          return `
+            <button class="fp-mob-row ${isRepairs ? 'hatched' : 'solid'} ${selected ? 'active' : ''}" onclick="selectRoom('${rid}')">
+              <div class="fp-mob-row-in" style="background:var(--churn-${rm.churn});">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                    <strong style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${rm.id}</strong>
+                    <span style="font-size:11px;color:var(--muted);white-space:nowrap;">${fmtLines(rm.ownLines)}</span>
+                    ${isToday && rm.touchesKit ? `<span class="kit-tag">kit.py</span>` : ""}
+                  </div>
+                  <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                    ${jObjs.length ? `<span class="mini-dots">${jObjs.map(j => `<span class="dot" style="width:8px;height:8px;background:${stCol(j.state)};border:1px solid var(--surface);opacity:${j.state === 'later' ? 0.65 : 1};"></span>`).join("")}</span>` : ""}
+                    ${jObjs.length >= 2 ? `<span class="waits-badge">${waitCount ? waitCount + ' waits' : jObjs.length + ' tasks'}</span>` : ""}
+                  </div>
+                </div>
+                ${outPipes.length ? `
+                  <div class="fp-pipe-chips">
+                    ${outPipes.map(p => {
+                      const ps = pipeState(p);
+                      return `<span class="fp-pchip ${ps.guarded ? 'ok' : 'leak'}">→ ${p.to} · ${ps.guarded ? p.label : 'leak'}</span>`;
+                    }).join("")}
+                  </div>` : ""}
+              </div>
+            </button>
+            ${selected ? renderRoomInspector(rid) : ""}`;
+        }).join("")}
+      </div>`).join("");
+
+    c.innerHTML = `${headerHtml}${slabHtml}${bandsHtml}`;
+  } else {
+    // DESKTOP: 5 stacked architectural layers + linear line-sized rooms + vertical kit.py slab + zero-collision SVG pipes
+    const mJobs = MONOLITH_SLAB.jobs.map(jid => findJob(jid)?.job).filter(Boolean);
+    const slabDesk = isToday ? `
+      <button class="fp-slab-desk ${activeId === 'kit-monolith' ? 'active' : ''}" id="fp-slab-el" onclick="selectRoom('kit-monolith')" title="scripts/kit.py cuts across 9 of 14 rooms">
+        <div>
+          <div style="font-family:ui-monospace,monospace;font-size:10.5px;font-weight:700;color:var(--slab-ink);white-space:nowrap;">scripts/kit.py</div>
+          <div style="font-size:10px;color:var(--slab-ink);margin-top:2px;">18.0k lines</div>
+          <div style="font-size:10px;color:var(--slab-ink);opacity:0.85;margin-top:3px;line-height:1.25;">Cuts 9 of 14 rooms</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span class="mini-dots">${mJobs.map(j => `<span class="dot" style="width:8px;height:8px;background:${stCol(j.state)};border:1.5px solid var(--surface);opacity:${j.state === 'later' ? 0.65 : 1};" title="${j.title}"></span>`).join("")}</span>
+          <span class="waits-badge" style="width:fit-content;font-size:10px;">4 tasks · 1 waits</span>
+        </div>
+      </button>` : "";
+
+    const bandsDesk = FLOOR_LAYERS.map(layer => {
+      const hasKitInLayer = isToday && layer.rooms.some(rid => FLOOR_ROOMS[rid].touchesKit);
+      const padHeader = hasKitInLayer && layer.num < 5;
+      return `
+        <div class="fp-band">
+          <div class="fp-band-hd ${padHeader ? 'pad-kit' : ''}">
+            <span>Layer ${layer.num} · ${layer.name}</span>
+            <span style="font-weight:500;text-transform:none;letter-spacing:0;">${layer.sub}</span>
+          </div>
+          <div class="fp-band-row">
+            ${hasKitInLayer ? `<div class="fp-kit-gutter"></div>` : ""}
+            ${layer.rooms.map(rid => {
+              const rm = FLOOR_ROOMS[rid];
+              const isRepairs = rm.repairs > rm.strengthens;
+              const jObjs = roomJobs(rm);
+              const waitCount = jObjs.filter(j => j.state === "later").length;
+              // Width follows actual own line count linearly (tiny <1k rooms stay narrow & readable!)
+              const flexWeight = Math.max(rm.ownLines, 600);
+              const isSmall = rm.ownLines < 1000;
+              return `
+                <button
+                  class="fp-room ${isRepairs ? 'hatched' : 'solid'} ${isSmall ? 'is-small' : ''} ${isToday && rm.touchesKit ? 'touches-kit' : ''} ${activeId === rid ? 'active' : ''}"
+                  data-room="${rid}"
+                  onclick="selectRoom('${rid}')"
+                  style="flex:${flexWeight} 1 0;"
+                  title="${rm.id}: ${rm.ownLines.toLocaleString()} own lines · ${isRepairs ? 'mostly repairs' : 'mostly strengthens'}"
+                >
+                  <div class="fp-room-in" style="background:var(--churn-${rm.churn});">
+                    <div>
+                      <div class="fp-room-name">${rm.id}</div>
+                      <div class="fp-room-meta"><span>${fmtLines(rm.ownLines)}</span>${isToday && rm.touchesKit ? `<span style="color:var(--slab-ink);font-weight:600;">+kit</span>` : ""}</div>
+                    </div>
+                    <div class="fp-room-pins">
+                      <span class="mini-dots">
+                        ${jObjs.map(j => `<span class="dot" style="width:8px;height:8px;background:${stCol(j.state)};border:1.5px solid var(--surface);opacity:${j.state === 'later' ? 0.65 : 1};" title="${j.title}"></span>`).join("")}
+                      </span>
+                      ${jObjs.length >= 2 ? `<span class="waits-badge">${waitCount ? waitCount + ' waits' : jObjs.length + ' tasks'}</span>` : ""}
+                    </div>
+                  </div>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }).join("");
+
+    c.innerHTML = `
+      ${headerHtml}
+      <div class="fp-desk-split">
+        <div class="fp-stage" id="fp-stage" role="region" aria-label="Project Map floor plan">
+          ${slabDesk}
+          <div class="fp-grid-wrap">${bandsDesk}</div>
+          <svg id="fp-pipes-svg" class="fp-pipes-svg" aria-hidden="true"></svg>
+        </div>
+        <aside class="fp-side" aria-label="Room detail">${renderRoomInspector(activeId)}</aside>
+      </div>`;
+
+    requestAnimationFrame(() => drawFloorPipes());
+  }
+
+  out.innerHTML = `<div>Floor Plan (${isToday ? 'Today' : 'After split'})</div><div>Selected: ${activeId}</div><div>Pipes (${FLOOR_PIPES.length})</div>`;
+}
+
+function drawFloorPipes() {
+  const stage = document.getElementById("fp-stage");
+  const svg = document.getElementById("fp-pipes-svg");
+  if (!stage || !svg) return;
+  const sRect = stage.getBoundingClientRect();
+  if (!sRect.width || !sRect.height) return;
+
+  const boxOf = rid => {
+    const el = stage.querySelector(`[data-room="${rid}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      l: r.left - sRect.left,
+      r: r.right - sRect.left,
+      t: r.top - sRect.top,
+      b: r.bottom - sRect.top,
+      cx: (r.left + r.right) / 2 - sRect.left,
+      cy: (r.top + r.bottom) / 2 - sRect.top,
+      w: r.width,
+      h: r.height
+    };
+  };
+
+  // Pixel-exact alignment of the scripts/kit.py monolith slab across Layers 5 -> 2
+  const slabEl = document.getElementById("fp-slab-el");
+  const l5Top = boxOf("hooks-guards");
+  const l2Bot = boxOf("test-runner");
+  if (slabEl && l5Top && l2Bot) {
+    slabEl.style.top = `${l5Top.t}px`;
+    slabEl.style.bottom = "auto";
+    slabEl.style.height = `${l2Bot.b - l5Top.t}px`;
+  }
+
+  const activeId = S.selectedRoom;
+  let defs = `
+    <defs>
+      <marker id="arr-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,1 L7,4 L0,7 z" fill="var(--pipe-ok)" />
+      </marker>
+      <marker id="arr-leak" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M0,1 L7,4 L0,7 z" fill="var(--pipe-leak)" />
+      </marker>
+    </defs>`;
+
+  let paths = "";
+
+  // Subtle horizontal bridge ticks connecting the monolith slab to Layers 5, 4, 3, 2 in Today mode
+  if (slabEl) {
+    const sr = slabEl.getBoundingClientRect();
+    const slabR = sr.right - sRect.left;
+    ["hooks-guards", "part-lifecycle", "board-store", "test-runner"].forEach(rid => {
+      const b = boxOf(rid);
+      if (!b) return;
+      paths += `<line x1="${slabR}" y1="${b.cy}" x2="${b.l}" y2="${b.cy}" stroke="var(--slab-border)" stroke-width="2" stroke-dasharray="3 2" opacity="0.65" />`;
+    });
+  }
+
+  const plBox = boxOf("part-lifecycle");
+  const memBox = boxOf("memory");
+
+  FLOOR_PIPES.forEach(p => {
+    const a = boxOf(p.from);
+    const b = boxOf(p.to);
+    if (!a || !b) return;
+    const ps = pipeState(p);
+    const col = ps.guarded ? "var(--pipe-ok)" : "var(--pipe-leak)";
+    const bgCol = ps.guarded ? "var(--pipe-ok-bg)" : "var(--pipe-leak-bg)";
+    const isRel = activeId === p.from || activeId === p.to;
+    const op = (!activeId || activeId === "kit-monolith" || isRel) ? 1 : 0.28;
+    const sw = isRel ? 2.4 : 1.8;
+    const dash = ps.guarded ? "" : `stroke-dasharray="5 4"`;
+    const marker = ps.guarded ? "url(#arr-ok)" : "url(#arr-leak)";
+
+    let d = "", lx = 0, ly = 0;
+
+    if (Math.abs(a.cy - b.cy) < 20) {
+      // Same layer (p4: memory->orchestrator in Corridor 4->3; p5: board-store->git-merge in Corridor 3->2)
+      const x1 = a.r - 12;
+      const x2 = b.l + 12;
+      const yBase = a.b;
+      const yMid = a.b + 12;
+      d = `M ${x1} ${yBase} C ${x1} ${yMid}, ${x2} ${yMid}, ${x2} ${yBase}`;
+      lx = (x1 + x2) / 2;
+      ly = a.b + 8;
+    } else if (p.id === "p3" && plBox && memBox) {
+      // artifact-board (L5) -> board-store (L3): pill in Corridor 5->4 right of p2, drops cleanly down gap between part-lifecycle & memory
+      const gapX = (plBox.r + memBox.l) / 2;
+      const x1 = a.cx;
+      const y1 = a.b;
+      const yTopCorr = a.b + 10;
+      const yBotCorr = plBox.b + 19;
+      const x2 = b.l + b.w * 0.36;
+      const y2 = b.t;
+      d = `M ${x1} ${y1} L ${x1} ${yTopCorr} L ${gapX} ${yTopCorr} L ${gapX} ${yBotCorr} L ${x2} ${yBotCorr} L ${x2} ${y2}`;
+      lx = Math.max(x1 + 14, gapX + 58);
+      ly = yTopCorr;
+    } else if (p.id === "p1") {
+      // landing (L4) -> board-store (L3): horizontal line runs at y1 + 19 (cleanly under p4 pill!) with "writes" pill on far right
+      const x1 = a.cx;
+      const y1 = a.b;
+      const x2 = b.r - b.w * 0.16;
+      const y2 = b.t;
+      const lineY = y1 + 19;
+      d = `M ${x1} ${y1} L ${x1} ${lineY} L ${x2} ${lineY} L ${x2} ${y2}`;
+      lx = a.cx;
+      ly = y1 + 10;
+    } else {
+      // p2: hooks-guards (L5) -> part-lifecycle (L4): pill in Corridor 5->4 on left (far clear of p3 & strictly above Layer 4 header!)
+      const x1 = a.cx - 12;
+      const y1 = a.b;
+      const x2 = b.cx - 12;
+      const y2 = b.t;
+      const corrY = y1 + 10;
+      d = `M ${x1} ${y1} L ${x1} ${corrY} L ${x2} ${corrY} L ${x2} ${y2}`;
+      lx = x1;
+      ly = corrY;
+    }
+
+    const lblText = ps.guarded ? p.label : `${p.label} · leak`;
+    const pillW = Math.max(46, lblText.length * 6.0 + 12);
+    paths += `
+      <g class="fp-pipe-g" data-pipe="${p.id}" style="opacity:${op};transition:opacity 140ms;">
+        <path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" ${dash} marker-end="${marker}" stroke-linecap="round" stroke-linejoin="round" />
+        <rect class="fp-pipe-pill" x="${lx - pillW / 2}" y="${ly - 8}" width="${pillW}" height="16" rx="8" fill="${bgCol}" stroke="${col}" stroke-width="1" ${dash} />
+        <text x="${lx}" y="${ly + 3}" text-anchor="middle" fill="${col}" class="fp-pipe-lbl">${lblText}</text>
+      </g>`;
+  });
+
+  svg.innerHTML = defs + paths;
+}
+
+function setFpMode(m) { S.fpMode = m; loadDoc("bp-floor"); }
+function selectRoom(id) { S.selectedRoom = id; loadDoc("bp-floor"); }
+
+// Main AI Chat
+function openLead() { document.getElementById("lead-modal").hidden = false; document.getElementById("lead-inp").focus(); }
+function closeLead() { document.getElementById("lead-modal").hidden = true; }
+function sendLead(e) {
+  e.preventDefault();
+  const inp = document.getElementById("lead-inp");
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const list = document.getElementById("lead-list");
+  list.innerHTML += `<div class="bubble-out">${txt.replace(/</g, "&lt;")}</div><div style="text-align:right;font-size:11px;color:var(--muted);padding-right:4px;">Delivered</div>`;
+  inp.value = "";
+  list.scrollTop = list.scrollHeight;
+  document.getElementById("lead-typing").hidden = false;
+  setTimeout(() => {
+    document.getElementById("lead-typing").hidden = true;
+    list.innerHTML += `<div class="bubble-in">Noted — updated on the Board and passed to the AI helper.</div>`;
+    list.scrollTop = list.scrollHeight;
+  }, 950);
+}
+
+document.addEventListener("click", e => {
+  if (!e.target.closest("#view-wrap")) document.getElementById("view-menu").hidden = true;
+});
+window.addEventListener("resize", () => {
+  if (!document.getElementById("docs-modal").hidden && S.activeDoc === "bp-floor" && S.vp === "desktop") {
+    drawFloorPipes();
+  }
+});
+
+updateViewLabel();
+renderMain();
+</script>
+</body>
+</html>
