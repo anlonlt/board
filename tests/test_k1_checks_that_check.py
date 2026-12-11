@@ -414,7 +414,7 @@ class SharedPasses(unittest.TestCase):
         git("worktree", "add", "-q", os.path.join(self.d, "wt"))
         a, b = self.R2.register_path(repo), self.R2.register_path(os.path.join(self.d, "wt"))
         self.assertEqual(a, b)
-        self.assertTrue(a.endswith(os.path.join(".git", "kit-tests.json")))
+        self.assertTrue(a.endswith(os.path.join(".kit", "run", "find.sqlite")))     # CT1: the find index's store
 
 
 LQ1_SEED = "first TaskCreate 3 | role part | sessions 3 | pass 3 | item lq1-seed"
