@@ -268,6 +268,15 @@ class NR1(unittest.TestCase):
     def test_I7_no_regex_on_prose_is_left_in_R17(self):
         self.assertFalse(hasattr(g, "ASK_CHOICE_RE"))
 
+    def test_I7_post_gate_asks_by_the_mark_not_the_words(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit", "board"))
+        import post_gate as pg
+        self.assertFalse(hasattr(pg, "ASK"))
+        for t in ("Je relance CL89 ?", "A or B?", "Should I merge them?"):            # any language, any words
+            self.assertIsNotNone(pg.check_comment("c", {"from": "orchestrator", "text": t}), t)
+        for t in ("Want me to wait: no, done.", "> Should I?\nMerged.", "`A or B?` broke the parser."):
+            self.assertIsNone(pg.check_comment("c", {"from": "orchestrator", "text": t}), t)
+
 
 if __name__ == "__main__":
     unittest.main()
