@@ -947,6 +947,87 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 .kit-tl-inline.tl-collapsed .kit-tl-item.is-done { display: none; }
 .kit-tl-inline:not(.tl-collapsed) .kit-tl-item.is-done { animation: kitTlPull .26s ease both; }
 @keyframes kitTlPull { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+/* V2 Home (the owner's V0.8 lock): the opening line, the waiting cards, a block per goal, Up next. */
+[data-view="trains"] #kit-home { display: block; }
+[data-view="trains"] #dash, [data-view="trains"] #waiting { display: none !important; }
+#kit-home { max-width: 780px; margin: 14px auto 0; }
+.kit-home-all { display: none; max-width: 780px; margin: 14px auto 0; }
+[data-view="trains"] .kit-home-all { display: block; }
+.kit-home-all > summary { cursor: pointer; color: var(--muted); font-size: .85rem; font-weight: 600; padding: 6px 2px; }
+.hm-open { font-size: 1.02rem; margin: 4px 2px 12px; line-height: 1.5; }
+.hm-link { border: 0; background: none; color: var(--ember); font: inherit; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.hm-wait-h { font-size: .88rem; margin: 0 2px; } .hm-wait-h b { font-weight: 700; }
+.hm-hint { font-size: .78rem; color: var(--muted); margin: 0 2px 8px; }
+.hm-waits { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.hm-card { --c: var(--todo); position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 12px; box-shadow: var(--shadow); min-width: 0; }
+.hm-card.default { --c: var(--question); }
+.hm-card.open { border-left-width: 1px; border-top: 3px solid var(--c); }
+.hm-card-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; width: 100%; text-align: left; border: 0; background: none; padding: 12px 14px; cursor: pointer; color: var(--ink); font: inherit; }
+.hm-card .hm-tag { display: none; font-size: .78rem; color: var(--c); align-items: center; gap: 6px; padding-right: 64px; }
+.hm-card.open .hm-tag { display: flex; }
+.hm-card-t { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 1; }
+.hm-card.open .hm-card-t { white-space: normal; font-weight: 700; font-size: 1rem; }
+.hm-card .hm-car { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); }
+.hm-card.open .hm-car { display: none; }
+.hm-later { position: absolute; top: 9px; right: 12px; display: none; }
+.hm-card.open .hm-later { display: inline-flex; }
+.hm-card-b { display: none; padding: 0 14px 12px; }
+.hm-card.open .hm-card-b { display: block; }
+.hm-lead { margin: 0 0 10px; color: var(--muted); font-size: .88rem; line-height: 1.5; overflow-wrap: anywhere; }
+.hm-due { display: block; height: 4px; border-radius: 2px; background: var(--sunk); margin: 0 0 10px; overflow: hidden; }
+.hm-due > span { display: block; height: 100%; background: var(--question); }
+.hm-opt { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; margin: 0 0 7px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); font: inherit; font-size: .88rem; cursor: pointer; overflow-wrap: anywhere; }
+.hm-opt.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 9%, var(--surface)); font-weight: 600; }
+.hm-note { margin: 4px 0 0; font-size: .78rem; color: var(--muted); line-height: 1.45; }
+.hm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--later); flex: none; display: inline-block; }
+.hm-dot.you { background: var(--todo); }
+.hm-dot.running { background: var(--info); animation: kit-blink 1.5s ease-in-out infinite; }
+.hm-dot.default { background: var(--question); animation: kit-fade 2.4s ease-in-out infinite; }
+.hm-dot.done { background: var(--done); }
+.hm-dot.later { opacity: .55; }
+.hm-goals { display: flex; flex-direction: column; gap: 12px; }
+.hm-goal { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+.hm-goal-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.hm-goal-t { font-weight: 700; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-dots { display: flex; gap: 4px; align-items: center; flex: none; }
+.hm-d { width: 7px; height: 7px; border-radius: 50%; background: var(--later); opacity: .4; }
+.hm-d.done { background: var(--done); opacity: 1; } .hm-d.running { background: var(--info); opacity: 1; }
+.hm-d.you { background: var(--todo); opacity: 1; } .hm-d.default { background: var(--question); opacity: 1; }
+.hm-dn { font-size: .7rem; color: var(--muted); margin-left: 2px; }
+.hm-job { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 11px 14px; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
+.hm-l1 { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.hm-l1 .hm-dot { transform: translateY(-1px); }
+.hm-title { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.hm-job.later .hm-title, .hm-job.done .hm-title { font-weight: 500; }
+.hm-job.later { opacity: .7; }
+.hm-why { font-size: .78rem; color: var(--muted); flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.hm-where { color: var(--muted); flex: none; } .hm-where svg { width: 16px; height: 16px; }
+.hm-l2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 18px; font-size: .8rem; color: var(--muted); }
+.hm-stages { display: inline-flex; gap: 3px; }
+.hm-st { width: 14px; height: 4px; border-radius: 2px; background: var(--sunk); }
+.hm-st.was { background: color-mix(in srgb, var(--info) 45%, var(--surface)); }
+.hm-st.now { background: var(--info); }
+.hm-now b { color: var(--ink); }
+.hm-steps { display: inline-flex; align-items: center; gap: 4px; background: var(--sunk); border-radius: 6px; padding: 1px 7px; color: var(--ink); }
+.hm-steps svg { width: 12px; height: 12px; }
+.hm-stuck { padding-left: 18px; font-size: .8rem; color: var(--warn); }
+.hm-act { padding-left: 18px; font-size: .8rem; color: var(--muted); overflow-wrap: anywhere; }
+.hm-fold { border-bottom: 1px solid var(--line); } .hm-fold:last-child { border-bottom: 0; }
+.hm-fold.fin { background: color-mix(in srgb, var(--sunk) 70%, var(--surface)); }
+.hm-fold-h { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); font: inherit; font-size: .85rem; text-align: left; }
+.hm-fold-t { flex: 1 1 auto; min-width: 0; } .hm-fold-t b { color: var(--ink); }
+.hm-car { display: inline-flex; transition: transform .15s; } .hm-fold.open > .hm-fold-h .hm-car { transform: rotate(180deg); }
+.hm-fold-b { display: none; } .hm-fold.open > .hm-fold-b { display: block; }
+.hm-fold.upnext { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.hm-fin { margin: -4px 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+@media (min-width: 960px) {
+  #kit-home, .kit-home-all { max-width: 1200px; }
+  .hm-waits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .hm-waits .hm-card { border-left-width: 1px; border-top: 3px solid var(--c); }
+  .hm-waits .hm-card .hm-tag { display: flex; } .hm-waits .hm-card-t { white-space: normal; font-weight: 700; font-size: 1rem; }
+  .hm-waits .hm-card .hm-car { display: none; } .hm-waits .hm-card .hm-later { display: inline-flex; } .hm-waits .hm-card .hm-card-b { display: block; }
+  .hm-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
@@ -1323,6 +1404,11 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     return '<svg ' + (attrs || 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"') + '>' + body + '</svg>';
   }
   var ICON = {
+    cloud: svgIcon('<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'),
+    desk: svgIcon('<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'),
+    help: svgIcon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>'),
+    home: svgIcon('<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'),
+    memory: svgIcon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>'),
     like: SVG_HEAD + '<path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>',
     check: SVG_HEAD + '<polyline points="20 6 9 17 4 12"/></svg>',
     checks: SVG_HEAD + '<polyline points="17 6 7 17 2 12"/><polyline points="22 6 11.5 17 10.5 16"/></svg>',
@@ -3309,6 +3395,19 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
   /* A question's answers as buttons: the post's options (and default_option); one tap sends "Answer: X". */
+  /* One answer path for the post sheet and Home's waiting cards (V2): the answer as a comment, sent to its session. */
+  var answered = {};
+  function answerWith(p, o, anchor) {
+    if (!db) return Promise.resolve();
+    answered[p.id] = { answer: o, at: new Date().toISOString() };       /* V-f: his own tap shows until the board says more */
+    var ref = db.collection("comments").doc();
+    var row = signed({ post_id: p.id, text: "Answer: " + o, answer: o, from: state.isOwner ? "owner" : "viewer", created_at: new Date().toISOString(), delivered: false, delivery_error: "", read: false });
+    sending[ref.id] = true;
+    var sendP = sendToClaude(p, 0, anchor || $("p-title"), "Answer: " + o);
+    return ref.set(row).then(function () { return sendP; }, function () { return sendP; }).then(function (res) {
+      delete sending[ref.id]; checkCanSend(); return ref.update(deliveryFields(res));
+    }).catch(function () {}).then(function () { if (state.openId) renderComments(); later("board"); });
+  }
   function renderOpts(p, cs) {
     var box = $("p-opts"), opts = Array.isArray(p.options) ? p.options.map(str).filter(Boolean) : [];
     box.textContent = ""; box.hidden = !opts.length; if (!opts.length) return;
@@ -3318,16 +3417,7 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       var on = last && str(last.answer) === o;
       var b = el("button", "btn" + (on ? " ember" : ""), o + (o === str(p.default_option) ? " (default)" : "")); b.type = "button";
       b.setAttribute("aria-pressed", String(!!on));
-      b.addEventListener("click", function () {
-        if (on || !db) return;
-        var ref = db.collection("comments").doc();
-        var row = signed({ post_id: p.id, text: "Answer: " + o, answer: o, from: state.isOwner ? "owner" : "viewer", created_at: new Date().toISOString(), delivered: false, delivery_error: "", read: false });
-        sending[ref.id] = true;
-        var sendP = sendToClaude(p, 0, $("p-title"), "Answer: " + o);
-        ref.set(row).then(function () { return sendP; }, function () { return sendP; }).then(function (res) {
-          delete sending[ref.id]; checkCanSend(); return ref.update(deliveryFields(res));
-        }).catch(function () {}).then(function () { if (state.openId) renderComments(); });
-      });
+      b.addEventListener("click", function () { if (!on) answerWith(p, o, $("p-title")); });
       box.appendChild(b);
     });
   }
@@ -4664,11 +4754,200 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
       titleEl.addEventListener("blur", saveBoardTitle);
     }
 
+    /* V2 Home (the owner's V0.8 lock, docs/design/board-v0.8-mockup.html): the opening line, the waiting cards, one block
+       per goal with what runs now, and Up next. It reads the fields the board store writes on each post (view_state,
+       stage, items, waits_on; V1), never its own guess of a post's state (V-f), except a post written before V1. */
+    var homeEl = document.createElement("div"); homeEl.id = "kit-home"; homeEl.className = "kit-alt-view";
+    var allGoals = document.createElement("details"); allGoals.id = "kit-home-all"; allGoals.className = "kit-home-all";
+    var allSum = document.createElement("summary"); allSum.textContent = "All goals, step by step"; allGoals.appendChild(allSum);
+    if (trainNetEl.parentNode) { trainNetEl.parentNode.insertBefore(homeEl, trainNetEl); trainNetEl.parentNode.insertBefore(allGoals, trainNetEl); allGoals.appendChild(trainNetEl); }
+    try { allGoals.open = localStorage.getItem("board-home-all") === "open"; } catch (e) {}
+    allGoals.addEventListener("toggle", function () { try { localStorage.setItem("board-home-all", allGoals.open ? "open" : "closed"); } catch (e) {} });
+    var STAGES = [["brief", "Plan"], ["survey", "Explore"], ["build", "Build"], ["check", "Test"], ["land", "Deliver"]];
+    var lastLook = "";
+    try { lastLook = localStorage.getItem("board-last-look") || ""; localStorage.setItem("board-last-look", new Date().toISOString()); } catch (e) {}
+    var homeOpen = {};
+    try { homeOpen = JSON.parse(localStorage.getItem("board-home-open") || "{}") || {}; } catch (e) { homeOpen = {}; }
+    function keepOpen(k, on) { homeOpen[k] = on; try { localStorage.setItem("board-home-open", JSON.stringify(homeOpen)); } catch (e) {} }
+    function viewOf(p) {
+      var v = str(p.view_state);
+      if (v) return v;
+      var c = clientPostState(p);                       /* a post the store has not written since V1 */
+      return c === "idle" ? "later" : c;
+    }
+    function stageOf(p) { var s = str(p.stage).toLowerCase().split(" ")[0]; for (var i = 0; i < STAGES.length; i++) if (STAGES[i][0] === s) return i; return -1; }
+    function stageBar(p) {
+      var i = stageOf(p), bar = el("span", "hm-stages");
+      STAGES.forEach(function (st, k) { var x = el("span", "hm-st" + (k < i ? " was" : k === i ? " now" : "")); x.title = st[1]; bar.appendChild(x); });
+      return bar;
+    }
+    function hhmm(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+    function leadOf(p) {
+      var t = str(p.lead || p.body).split(/\n\s*\n/)[0].replace(/^#+\s*/, "").replace(/[*`_]/g, "").trim();
+      return t.length > 220 ? t.slice(0, 217) + "..." : t;
+    }
+    function whereIcon(p) {
+      var cloud = /web|cloud/i.test(str(p.runner || p.orchestrator_device));
+      var i = el("span", "hm-where"); i.innerHTML = cloud ? ICON.cloud : ICON.desk;
+      i.title = cloud ? "Runs in the cloud" : "Runs on your computer"; i.setAttribute("aria-label", i.title);
+      return i;
+    }
+    function jobRow(p, two) {
+      var v = viewOf(p), row = el("button", "hm-job " + v); row.type = "button"; row.dataset.id = p.id;
+      var l1 = el("span", "hm-l1");
+      l1.appendChild(el("span", "hm-dot " + v));
+      var t = el("span", "hm-title", str(p.title) || p.id); l1.appendChild(t);
+      if (v === "later" && Array.isArray(p.waits_on) && p.waits_on.length) l1.appendChild(el("span", "hm-why", "waits on " + str(p.waits_on[0].text)));
+      if (two) l1.appendChild(whereIcon(p));
+      row.appendChild(l1);
+      if (two) {
+        var l2 = el("span", "hm-l2"), it = p.items && typeof p.items === "object" ? p.items : null;
+        if (stageOf(p) >= 0) { l2.appendChild(stageBar(p)); var nw = el("span", "hm-now", "Now: "); nw.appendChild(el("b", "", STAGES[stageOf(p)][1])); l2.appendChild(nw); }
+        if (it && it.total) { var sp = el("span", "hm-steps"); sp.innerHTML = ICON.checkBox; sp.appendChild(document.createTextNode("Steps: " + it.done + " of " + it.total)); l2.appendChild(sp); }
+        if (l2.childNodes.length) row.appendChild(l2);
+        var a = actFor(p);
+        if (a && a.loop && a.state !== "stopped") row.appendChild(el("span", "hm-stuck", "Stuck: it tried the same thing " + a.loop + " times"));
+        else if (a) { var an = actNode(p); an.classList.add("hm-act"); row.appendChild(an); }
+      }
+      row.addEventListener("click", function () { openPost(p.id); });
+      return row;
+    }
+    function fold(key, label, rows, cls) {
+      var d = el("div", "hm-fold " + (cls || "")), b = el("button", "hm-fold-h"); b.type = "button";
+      b.appendChild(el("span", "hm-dot " + (cls === "fin" ? "done" : "later"))); b.appendChild(el("span", "hm-fold-t", label));
+      var car = el("span", "hm-car"); car.innerHTML = ICON.caret; b.appendChild(car);
+      var body = el("div", "hm-fold-b"); rows.forEach(function (r) { body.appendChild(r); });
+      d.classList.toggle("open", !!homeOpen[key]);
+      b.setAttribute("aria-expanded", String(!!homeOpen[key]));
+      b.addEventListener("click", function () { var on = !d.classList.contains("open"); d.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); keepOpen(key, on); });
+      d.appendChild(b); d.appendChild(body);
+      return d;
+    }
+    function waitCard(p, open) {
+      var v = viewOf(p), c = el("div", "hm-card " + v + (open ? " open" : "")); c.dataset.id = p.id;
+      var due = str(p.due || p.deadline), opts = Array.isArray(p.options) ? p.options.map(str).filter(Boolean) : [];
+      var mine = answered[p.id] ? str(answered[p.id].answer) : "", rec = str(p.default_option || p.default);
+      var head = el("button", "hm-card-h"); head.type = "button";
+      var tag = el("span", "hm-tag");
+      tag.appendChild(el("span", "hm-dot " + v));
+      tag.appendChild(document.createTextNode(v === "default" && due ? "Picks itself at " + hhmm(due) + " · changeable" : "Needs your answer"));
+      head.appendChild(tag);
+      head.appendChild(el("span", "hm-card-t", str(p.title) || p.id));
+      var car = el("span", "hm-car"); car.innerHTML = ICON.caret; head.appendChild(car);
+      head.addEventListener("click", function () { var on = !c.classList.contains("open"); c.classList.toggle("open", on); keepOpen("w:" + p.id, on); });
+      c.appendChild(head);
+      var lat = el("button", "btn small hm-later", "Later"); lat.type = "button";
+      lat.title = "Swipe left, or tap: it comes back tomorrow";
+      lat.addEventListener("click", function (e) { e.stopPropagation(); if (db) db.doc("posts/" + p.id).update({ snoozed_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString() }).catch(function () {}); c.remove(); });
+      c.appendChild(lat);
+      var body = el("div", "hm-card-b");
+      var ld = leadOf(p); if (ld) body.appendChild(el("p", "hm-lead", ld));
+      if (v === "default" && due) {
+        var t0 = Date.parse(str(p.created_at)), t1 = Date.parse(due), now = Date.now();
+        var bar = el("span", "hm-due"), fill = el("span", "");
+        fill.style.width = (t1 > t0 ? Math.max(0, Math.min(100, (now - t0) / (t1 - t0) * 100)) : 0) + "%";
+        bar.appendChild(fill); body.appendChild(bar);
+      }
+      opts.forEach(function (o) {
+        var on = mine ? mine === o : o === rec;
+        var b = el("button", "hm-opt" + (on ? " on" : ""), o + (o === rec ? " (recommended)" : "")); b.type = "button";
+        if (on) { var ck = el("span", "hm-ck"); ck.innerHTML = ICON.checkSm; b.appendChild(ck); }
+        b.addEventListener("click", function (e) { e.stopPropagation(); answerWith(p, o, head).then(renderHome); renderHome(); });
+        body.appendChild(b);
+      });
+      if (!opts.length) { var go = el("button", "btn small hm-open", "Open it"); go.type = "button"; go.addEventListener("click", function () { openPost(p.id); }); body.appendChild(go); }
+      if (v === "default" && due) body.appendChild(el("p", "hm-note", "No rush. If you don't answer by " + hhmm(due) + ", it picks the recommended option. You can change it after."));
+      c.appendChild(body);
+      /* swipe right = yes (the recommended option), left = later (the Focus gestures, V-h) */
+      var x0 = null;
+      c.addEventListener("touchstart", function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+      c.addEventListener("touchend", function (e) {
+        if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (dx > 80 && rec) answerWith(p, rec, head).then(renderHome);
+        else if (dx < -80) lat.click();
+      }, { passive: true });
+      return c;
+    }
+    function renderHome() {
+      homeEl.textContent = "";
+      var tMap = trainTitleMap(), posts = (state.posts || []).filter(function (p) { return p.id.charAt(0) !== "_" && !p.removed; });
+      var openP = posts.filter(function (p) { return viewOf(p) !== "done" && matches(p); });
+      var waiting = openP.filter(function (p) { var v = viewOf(p); return v === "you" || v === "default"; });
+      var running = openP.filter(function (p) { return viewOf(p) === "running"; });
+      var dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      var finishedAt = function (p) { return str(p.done_at || p.completed_at || p.updated_at); };
+      var head = el("p", "hm-open");
+      if (waiting.length) head.textContent = "Your AI is working on " + running.length + " things. " + waiting.length + " need your answer.";
+      else {
+        var fin = posts.filter(function (p) { return viewOf(p) === "done" && lastLook && finishedAt(p) > lastLook; });
+        head.appendChild(document.createTextNode("Nothing needs you right now · " + running.length + " being worked on · "));
+        var fb = el("button", "hm-link", fin.length + " finished since you last looked"); fb.type = "button";
+        var fl = el("div", "hm-fin"); fl.hidden = true; fin.forEach(function (p) { fl.appendChild(jobRow(p, false)); });
+        fb.addEventListener("click", function () { fl.hidden = !fl.hidden; });
+        head.appendChild(fb); homeEl.appendChild(head); homeEl.appendChild(fl); head = null;
+      }
+      if (head) homeEl.appendChild(head);
+      if (waiting.length) {
+        var wh = el("div", "hm-wait-h"); wh.appendChild(el("b", "", "Waiting for you")); wh.appendChild(document.createTextNode(" (" + waiting.length + ")"));
+        homeEl.appendChild(wh);
+        homeEl.appendChild(el("div", "hm-hint", "Swipe right to say yes, left for later"));
+        var wg = el("div", "hm-waits");
+        waiting.sort(function (a, b) { return urgencyScore(a) - urgencyScore(b); }).forEach(function (p, i) { wg.appendChild(waitCard(p, homeOpen["w:" + p.id] !== undefined ? homeOpen["w:" + p.id] : i === 0)); });
+        homeEl.appendChild(wg);
+      }
+      /* goals: a goal is a train; one block per goal with something running, the rest under Up next */
+      var goals = {};
+      posts.forEach(function (p) {
+        var k = familyOf(p, tMap) || "other";
+        (goals[k] = goals[k] || { key: k, name: tMap[k] || k.replace(/[-_]/g, " ").replace(/^\w/, function (c) { return c.toUpperCase(); }), posts: [] }).posts.push(p);
+      });
+      var active = [], idle = [];
+      Object.keys(goals).forEach(function (k) {
+        var g = goals[k];
+        g.run = g.posts.filter(function (p) { return viewOf(p) === "running" && matches(p); });
+        g.later = g.posts.filter(function (p) { return viewOf(p) === "later" && matches(p); });
+        g.done = g.posts.filter(function (p) { return viewOf(p) === "done"; });
+        g.recent = g.done.filter(function (p) { return finishedAt(p) > dayAgo; });
+        if (g.run.length) active.push(g); else if (g.later.length) idle.push(g);
+      });
+      var gl = el("div", "hm-goals");
+      active.forEach(function (g) {
+        var b = el("section", "hm-goal"), h = el("div", "hm-goal-h");
+        h.appendChild(el("span", "hm-goal-t", g.name));
+        var dots = el("span", "hm-dots"), seq = g.done.concat(g.run, g.later), cap = 12;
+        seq.slice(-cap).forEach(function (p) { dots.appendChild(el("span", "hm-d " + viewOf(p))); });
+        if (seq.length > cap) dots.appendChild(el("span", "hm-dn", "+" + (seq.length - cap)));
+        dots.title = g.done.length + " done · " + g.run.length + " running · " + g.later.length + " not started";
+        h.appendChild(dots); b.appendChild(h);
+        var runs = g.run.slice(0, 7);
+        runs.forEach(function (p) { b.appendChild(jobRow(p, true)); });
+        var rest = g.run.slice(7).concat(g.later);
+        if (rest.length) b.appendChild(fold("g:" + g.key, rest.length + " more, not started" + (g.done.length && !g.recent.length ? " · " + g.done.length + " done" : " yet"), rest.map(function (p) { return jobRow(p, false); })));
+        if (g.recent.length) b.appendChild(fold("f:" + g.key, g.recent.length + " finished since yesterday", g.recent.map(function (p) { return jobRow(p, false); }), "fin"));
+        gl.appendChild(b);
+      });
+      homeEl.appendChild(gl);
+      if (idle.length) {
+        var n = idle.reduce(function (t, g) { return t + g.later.length; }, 0);
+        var up = fold("upnext", "", idle.map(function (g) {
+          var r = el("button", "hm-job later"); r.type = "button";
+          var l1 = el("span", "hm-l1"); l1.appendChild(el("span", "hm-dot later")); l1.appendChild(el("span", "hm-title", g.name)); l1.appendChild(el("span", "hm-why", g.later.length + " not started"));
+          r.appendChild(l1); r.addEventListener("click", function () { openPost(g.later[0].id); });
+          return r;
+        }), "upnext");
+        var t = up.querySelector(".hm-fold-t"); t.appendChild(el("b", "", "Up next")); t.appendChild(document.createTextNode(" (" + idle.length + " goals · " + n + " tasks)"));
+        homeEl.appendChild(up);
+      }
+      var hs = document.getElementById("kit-home-sub");
+      if (hs) hs.textContent = running.length + " being worked on · " + waiting.length + " need you";
+    }
+    window._kitRenderHome = renderHome;
+
     function refreshAltViews() {
       applySavedBoardTitle();
       if (!wrap) return;
       var v = wrap.getAttribute("data-view") || "lanes";
-      if (v === "trains") renderHorizontalTrains();
+      if (v === "trains") { renderHome(); renderHorizontalTrains(); }
       else if (v === "feed") renderOpenFeed();
       else if (v === "focus") renderFocusView();
     }
