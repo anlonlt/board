@@ -54,10 +54,13 @@ the hookless steps once (`kitcore/probe.py`, `hook_check`).
 
 ## Rules held in code, and where
 
+A rule is written once, in the ledger (`python3 -I .kit/kit.py ledger show <id>`); this table only says where the
+code holds it. A row with no id is a step's fix, not a rule.
+
 | Rule | Where |
 |---|---|
 | The orchestrator answers the owner only from a fresh read (CL28, P4.1b): every reply path refuses a stale one | `common.stale_read`, called by `board_cli.py reply` / `comments reply` (agy's `board_reply` runs it) and `kit.py artifact post`; `resume`, `start`, `artifact read` and `board_cli.py inbox` stamp it |
-| Before saying something is absent, search (R20) | `kit.py find`; `review.absence_claims` flags a post that claims an absence and names no search |
-| Every breach is logged, nothing stops the session (R21, BL1's R19) | `usage.breaches()`, in the session's row |
-| No full test suite, ever (D7) | `scripts/run_all_tests.py` refuses it; `observe_rules.full_run` names a session that types one |
+| R20 | `kit.py find`; `review.absence_claims` flags a post that claims an absence and names no search |
+| R21 | `usage.breaches()`, in the session's row |
+| D7 | `scripts/run_all_tests.py` refuses it; `observe_rules.full_run` names a session that types one |
 | An `ArtifactData` write outside this repo's scope, or a hand write of the fields only the kit writes on a step post (a completion, `proof`, `loop`), is refused; a board read goes to files and is bounded (§ 3.4, CL91) | `guard_rules` |

@@ -337,3 +337,133 @@ class CA6SayItOnce(unittest.TestCase):
             self.assertEqual([device.boot_cap(store, n, boot="b1") for n in (78, 79, 77, 76)], [80] * 4)
             self.assertEqual(device.boot_cap(store, 76, boot="b2"), 76)                # a new boot measures again
             self.assertEqual(device.boot_cap({}, 70, boot=""), 70)                     # no boot id: the live measure
+
+
+def _read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _hue_sat(hexcolor):
+    import colorsys
+    h = hexcolor.lstrip("#")
+    r, g_, b = (int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    hh, ll, ss = colorsys.rgb_to_hls(r, g_, b)
+    return hh * 360, ss
+
+
+# signal: R32's "short", measured 2026-12-10: the longest first docstring line of kit/kitcore and kit/hooks is 197
+DOC_LINE_MAX = 200
+# signal: R27's "only relocates", measured on main's four move: commits (31275/31002, 2370/2228 lines added/deleted):
+# a move adds what it deletes, give or take its imports
+MOVE_SLACK = 0.15
+
+
+def move_balanced(added, deleted):
+    return max(added, deleted) == 0 or abs(added - deleted) <= MOVE_SLACK * max(added, deleted)
+
+
+class CA8Rules(unittest.TestCase):
+    """I6: rules in one place, the ledger: each entry that had only a `code:` anchor gets a check that can fail, and the
+    copies elsewhere point to their ids."""
+    PAGE = "kit/board/board.template.html"
+    SHIM = "kit/board/shim.js"
+
+    def test_I6_P2_a_gesture_never_gets_a_button(self):
+        both = _read(self.PAGE) + _read(self.SHIM)
+        self.assertIn("pinch", _read(self.SHIM))                                   # the gesture is there
+        self.assertNotRegex(both, r'aria-label="[^"]*\b[Zz]oom')                   # and no zoom button
+
+    def test_I6_P4_long_text_ends_with_see_more(self):
+        self.assertIn("see more", _read(self.PAGE))
+
+    def test_I6_P6_every_scrolling_window_drawer_pane_or_sheet_contains_its_scroll(self):
+        import re
+        bad = []
+        for m in re.finditer(r"([^{}]+)\{([^{}]*overflow(?:-y)?:\s*auto[^{}]*)\}", _read(self.PAGE)):
+            sel = m.group(1).strip().split("\n")[-1]
+            if re.search(r"sheet|drawer|pane|modal|win", sel) and "overscroll-behavior" not in m.group(2):
+                bad.append(sel.strip()[:80])
+        self.assertEqual(bad, [])
+
+    def test_I6_P7_windows_resize_from_eight_edges_and_corners(self):
+        shim = _read(self.SHIM)
+        for cur in ("ns-resize", "ew-resize", "nwse-resize", "nesw-resize"):     # 2 edges or 2 corners each
+            self.assertIn(cur, shim)
+
+    def test_I6_P11_the_reading_measure_and_leading(self):
+        page = _read(self.PAGE)
+        self.assertRegex(page, r"\.body, \.cmt \.txt\.md \{[^}]*line-height: 1\.65;[^}]*max-width: 72ch")
+
+    def test_I6_P12_five_states_five_hues_in_both_themes(self):
+        import re
+        page = _read(self.PAGE)
+        want = {"todo": (15, 40), "info": (190, 230), "question": (245, 290), "done": (120, 165)}
+        for var, (lo, hi) in want.items():
+            vals = re.findall(r"--%s:\s*(#[0-9a-fA-F]{6})" % var, page)
+            self.assertGreaterEqual(len(vals), 2, var)                             # light and dark
+            for v in vals:
+                self.assertTrue(lo <= _hue_sat(v)[0] <= hi, (var, v))
+        for v in re.findall(r"--later:\s*(#[0-9a-fA-F]{6})", page):
+            self.assertLess(_hue_sat(v)[1], 0.25, v)                               # later is a gray
+
+    def test_I6_P13_stdlib_and_vanilla_only(self):
+        import ast
+        import glob
+        import re
+        std, local, bad = set(sys.stdlib_module_names), {"kitcore"}, []
+        files = [p for p in glob.glob(os.path.join(ROOT, "kit", "**", "*.py"), recursive=True) + glob.glob(
+            os.path.join(ROOT, "scripts", "*.py")) + [os.path.join(ROOT, "install.py")] if "vendor" not in p]
+        local |= {os.path.basename(p)[:-3] for p in files}
+        for p in files:
+            try:
+                tree = ast.parse(_read(os.path.relpath(p, ROOT)))
+            except SyntaxError:
+                continue
+            for n in ast.walk(tree):
+                names = [a.name for a in n.names] if isinstance(n, ast.Import) else (
+                    [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else [])
+                bad += ["%s: %s" % (os.path.relpath(p, ROOT), x) for x in names if x.split(".")[0] not in std | local]
+        self.assertEqual(bad, [])
+        for rel in (self.PAGE, self.SHIM):
+            self.assertNotRegex(_read(rel), r"<script[^>]+src=\"https?:|<link[^>]+href=\"https?:")
+
+    def test_I6_R26_one_baton_at_a_time(self):
+        rows = [r.split("|") for r in _read("docs/CLEANUP-PLAN.md").split("\n") if r.startswith("| ") and r.count("|") >= 7]
+        held = [r[1].strip() for r in rows if r[5].strip().startswith("yes") and
+                r[6].strip().lower().startswith(("doing", "in progress"))]
+        self.assertLessEqual(len(held), 1, held)
+
+    def test_I6_R27_a_move_adds_what_it_deletes(self):
+        out = subprocess.run(["git", "-C", ROOT, "log", "--since=2026-12-10", "-E", "--grep=^move:", "--format=%h"],
+                             capture_output=True, text=True).stdout.split()
+        for c in out:
+            st = subprocess.run(["git", "-C", ROOT, "show", "--numstat", "--format=", c], capture_output=True, text=True).stdout
+            a = sum(int(x.split()[0]) for x in st.splitlines() if x.split() and x.split()[0].isdigit())
+            d = sum(int(x.split()[1]) for x in st.splitlines() if x.split() and x.split()[1].isdigit())
+            self.assertTrue(move_balanced(a, d), (c, a, d))
+
+    def test_stress_I6_R27_the_measure_tells_a_move_from_a_change(self):
+        self.assertTrue(move_balanced(31275, 31002))
+        self.assertFalse(move_balanced(526, 234))                                  # a move that also changed code
+
+    def test_I6_R32_docstrings_stay_short(self):
+        import ast
+        import glob
+        long_ = []
+        for p in glob.glob(os.path.join(ROOT, "kit", "kitcore", "*.py")) + glob.glob(os.path.join(ROOT, "kit", "hooks", "*.py")):
+            d = ast.get_docstring(ast.parse(_read(os.path.relpath(p, ROOT))))
+            if d and len(d.split("\n")[0]) > DOC_LINE_MAX:
+                long_.append(os.path.relpath(p, ROOT))
+        self.assertEqual(long_, [])
+
+    def test_I6_the_copies_point_to_ledger_ids(self):
+        import re
+        ids = {e["id"] for e in led.load_entries(MEM)}
+        doc = _read("docs/KIT-SCRIPTS.md").split("## Rules held in code, and where", 1)[1].split("\n## ", 1)[0]
+        named = re.findall(r"^\| ([A-Z]\d+) \|", doc, re.M)
+        self.assertTrue(named)
+        self.assertEqual([i for i in named if i not in ids], [])
+        first = " ".join(r.split("|")[1].lower() for r in doc.split("|---|", 1)[1].split("\n") if r.startswith("|"))
+        for words in ("search", "full test suite", "breach is logged"):              # the rule's words are gone from it
+            self.assertNotIn(words, first)

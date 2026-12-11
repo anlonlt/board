@@ -322,7 +322,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P2 (principle, active): Zero chrome, a gesture before a button: pinch to zoom the content, edge swipes for side panes, shift-click opens a window, long-press selects, swipe in Focus; such an action gets no button
 scope: project
-enforced_by: code:kit/board/board.template.html#touchstart
+enforced_by: code:kit/board/board.template.html#touchstart; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P2_a_gesture_never_gets_a_button
 theme: zero chrome
 quote: there shoudn't be a button to pop out a post - we already have the shift click
 source: docs/DESIGN-PRINCIPLES.md § 2
@@ -338,7 +338,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P4 (principle, active): Progressive disclosure with fade: show what matters now, the rest one gesture away; unused chrome fades to semi-transparent icon outlines; planned items are gray and semi-transparent; long text ends with '... see more', never a fade
 scope: project
-enforced_by: code:kit/board/board.template.html#see more
+enforced_by: code:kit/board/board.template.html#see more; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P4_long_text_ends_with_see_more
 theme: progressive disclosure
 quote: the header literally fades out, and the buttons become transparent
 source: docs/DESIGN-PRINCIPLES.md § 4
@@ -354,7 +354,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P6 (principle, active): Scroll containment: scrolling inside a window, drawer, pane or modal never scrolls the board behind it
 scope: project
-enforced_by: code:kit/board/board.template.html#overscroll-behavior: contain
+enforced_by: code:kit/board/board.template.html#overscroll-behavior: contain; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P6_every_scrolling_window_drawer_pane_or_sheet_contains_its_scroll
 theme: scroll containment
 quote: scrolling when the mouse is on the document browser should never scroll the board open in the background
 source: docs/DESIGN-PRINCIPLES.md § 6
@@ -362,7 +362,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P7 (principle, active): OS-style windows: floating views move by their header, come to front on click, resize from 8 edges and corners with the usual cursors and no buttons; snap only when a header is dragged to a screen edge; windows stay open across views; on the phone a window is a full sheet
 scope: project
-enforced_by: code:kit/board/shim.js#nwse-resize
+enforced_by: code:kit/board/shim.js#nwse-resize; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P7_windows_resize_from_eight_edges_and_corners
 theme: os windows
 quote: basically like any window on computer
 source: docs/DESIGN-PRINCIPLES.md § 7
@@ -394,7 +394,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P11 (principle, active): Editorial Markdown typography: real h1-h4 with anchors, a 72ch measure, 1.65 line-height, real lists and task checkboxes, fenced code, styled blockquotes, tables whose columns fit their content and scroll sideways on the phone
 scope: project
-enforced_by: code:kit/board/board.template.html#72ch
+enforced_by: code:kit/board/board.template.html#72ch; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P11_the_reading_measure_and_leading
 theme: editorial markdown
 quote: why does our markdown viewer look so ugly
 source: docs/DESIGN-PRINCIPLES.md § 11
@@ -402,7 +402,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P12 (principle, active): One 5-state color language in Lanes, Where we are, trains and the task list: you (orange, steady), running (blue, blinking), default (purple, fading), done (green), later/blocked (gray, semi-transparent)
 scope: project
-enforced_by: code:kit/board/board.template.html#--question
+enforced_by: code:kit/board/board.template.html#--question; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P12_five_states_five_hues_in_both_themes
 theme: five states
 quote: the labels you stays stuck, runs blinks, default fades on and off
 source: docs/DESIGN-PRINCIPLES.md § 12
@@ -410,7 +410,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P13 (principle, active): Zero dependencies, live updates: stdlib Python and vanilla HTML/CSS/JS only (a test that needs Playwright says SKIP, never pass); server and page changes reach the open page by themselves, keeping its state
 scope: project
-enforced_by: code:kit/board/shim.js#window.location.reload
+enforced_by: code:kit/board/shim.js#window.location.reload; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P13_stdlib_and_vanilla_only
 theme: zero dependencies
 quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
@@ -449,14 +449,14 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R26 (rule, active): One baton: only one open change may touch scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/ or install.py at a time (the plan's status table says who holds it); a change marked parallel-safe may run beside it
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |
+enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R26_one_baton_at_a_time
 theme: one baton
 source: docs/CLEANUP-PLAN.md § 0.1 rule 1
 created_at: 2026-12-10T09:30:35Z
 
 ## R27 (rule, active): Move changes change no behaviour: a `move:` change only relocates code (bodies byte-identical but imports and module prefixes); behaviour goes in a separate `change:`; a move that needs a behaviour change is split
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#### 0.2 The PR description template
+enforced_by: code:docs/CLEANUP-PLAN.md#### 0.2 The PR description template; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R27_a_move_adds_what_it_deletes
 theme: move only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 2
 created_at: 2026-12-10T09:30:35Z
@@ -497,7 +497,7 @@ said: 2
 
 ## R32 (rule, active): Docstrings, commit and PR text are plain English and short; no new prose rules in tests
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#### 5.3 Meta-tests to remove
+enforced_by: code:docs/CLEANUP-PLAN.md#### 5.3 Meta-tests to remove; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R32_docstrings_stay_short
 theme: plain short
 source: docs/CLEANUP-PLAN.md § 0.1 rule 8
 created_at: 2026-12-10T09:30:35Z
