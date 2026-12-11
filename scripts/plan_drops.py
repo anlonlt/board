@@ -9,10 +9,11 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+from kitcore import common  # noqa: E402  (B1: git only through common.git)
 PLAN = os.path.join(ROOT, "docs", "CLEANUP-PLAN.md")
 ROW_ID = re.compile(r"\bP\d\.\d+[a-z]?\b")
 DONE_WHEN = re.compile(r"done when", re.I)
@@ -102,7 +103,7 @@ def superseded_drops(text):
 def mirror_lists(names, ref="origin/board-mirror", root=ROOT):
     """{name: the post has a Done-when list} for the names whose post the board's git copy holds (one post a name, its id
     or the ids it starts); None when there is no git copy here."""
-    r = subprocess.run(["git", "-C", root, "ls-tree", "--name-only", ref, "board/posts/"], capture_output=True, text=True)
+    r = common.git("ls-tree", "--name-only", ref, "board/posts/", cwd=root)
     if r.returncode != 0:
         return None
     files = [os.path.basename(f) for f in r.stdout.split()]
@@ -111,7 +112,7 @@ def mirror_lists(names, ref="origin/board-mirror", root=ROOT):
         hit = [f for f in files if f == n + ".json" or f.startswith(n + "-")]
         if len(hit) != 1:
             continue
-        s = subprocess.run(["git", "-C", root, "show", "%s:board/posts/%s" % (ref, hit[0])], capture_output=True, text=True)
+        s = common.git("show", "%s:board/posts/%s" % (ref, hit[0]), cwd=root)
         try:
             p = json.loads(s.stdout)
         except ValueError:
