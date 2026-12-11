@@ -199,6 +199,14 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                 self.assertNotIn("**%s**" % e["id"], res, "%s has a check and still prints" % e["id"])
 
 
+def answered(root):
+    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
+    tp = os.path.join(root, "transcript.jsonl")
+    with open(tp, "w", encoding="utf-8") as fh:
+        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
+    return tp
+
+
 class HookRoom(unittest.TestCase):
     """A throwaway project the correction hook writes to."""
 
@@ -219,17 +227,23 @@ class HookRoom(unittest.TestCase):
                 if str(e.get("theme") or "").endswith("-error")]
 
     def say(self, prompt, sid="p1"):
-        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
+        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root,
+                              "transcript_path": answered(self.root)})
 
 
 
 class I4Corrections(HookRoom):
-    """I4: a bare expletive is not logged; a correction is logged with the mistake, swearing out, the quote kept."""
+    """I4: his turn is logged with the mistake, swearing out, the quote kept. NR1: a bare expletive is his turn too
+    (no word decides a row); its summary says only swearing was left, never the swearing."""
 
-    def test_I4_a_bare_expletive_is_not_logged(self):
+    def test_I4_a_bare_expletive_leaves_no_swearing_in_the_summary(self):
         for i, p in enumerate(("fuck", "fucking", "wtf!!!", "You dumb bitch.", "fucking hell", "Are you a fucking idiot or what")):
             self.say(p, sid="s%d" % i)
-        self.assertEqual(self.entries(), [])
+        es = self.entries()
+        self.assertEqual(len(es), 1, es)                                 # EM5: one live row for the role
+        self.assertIn("only swearing", es[0]["summary"])
+        for w in ("fuck", "wtf", "bitch", "idiot"):
+            self.assertNotIn(w, es[0]["summary"].lower())
 
     def test_I4_the_mistake_is_kept_without_the_swearing(self):
         q = "How the fuck are you looping when you're the only session running ??????"

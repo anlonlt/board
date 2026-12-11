@@ -102,6 +102,25 @@ class StepStateByItsNames(unittest.TestCase):
         self.assertIsNone(self.why('He said "M2 waits on M1".'))                           # quoted words
 
 
+class OwnerTurnByStructure(unittest.TestCase):
+    """CORRECTION/THANKS gone: a row is his typed turn after a message of the session, whatever its words."""
+
+    def test_a_turn_after_a_message_is_a_row_and_the_words_decide_nothing(self):
+        d = tempfile.mkdtemp(prefix="nr1-turn-")
+        self.addCleanup(shutil.rmtree, d, True)
+        tp = os.path.join(d, "t.jsonl")
+        with open(tp, "w") as fh:
+            fh.write('{"type": "user", "message": {"content": "go"}}\n')
+        self.assertFalse(observe_rules.owner_turn("Why did you push it?", {"transcript_path": tp}), "no message yet")
+        with open(tp, "a") as fh:
+            fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
+        for p in ("Why did you push it?", "thanks", "Make the header blue"):
+            self.assertTrue(observe_rules.owner_turn(p, {"transcript_path": tp}), p)
+        self.assertFalse(observe_rules.owner_turn('<agent-message from="a">Why did you push it?</agent-message>',
+                                                  {"transcript_path": tp}))
+        self.assertFalse(hasattr(observe_rules, "CORRECTION") or hasattr(observe_rules, "THANKS"))
+
+
 class RouterAsksForAJobsContext(unittest.TestCase):
     def test_a_job_design_goes_to_its_post_and_a_rule_with_a_check_to_the_ledger(self):
         w = lambda s: (memory_router.where(s) or ("none",))[0]  # noqa: E731

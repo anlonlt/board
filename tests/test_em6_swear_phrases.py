@@ -203,10 +203,19 @@ class I7VentingIsNeverARule(unittest.TestCase):
         self.assertEqual(sig.mistake_of("Why is the board empty?"), "Why is the board empty?", "a fact question stays")
 
 
-class I7Hook(unittest.TestCase):
-    """I7 through the real hook: a vent-only prompt writes no ledger entry."""
 
-    def test_I7_the_hook_logs_nothing_for_a_vent(self):
+def answered(root):
+    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
+    tp = os.path.join(root, "transcript.jsonl")
+    with open(tp, "w", encoding="utf-8") as fh:
+        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
+    return tp
+
+
+class I7Hook(unittest.TestCase):
+    """I7 through the real hook: a vent-only prompt leaves no vent in the ledger (NR1: it is his turn, still a row)."""
+
+    def test_I7_the_hook_logs_no_vent(self):
         import tempfile
         with tempfile.TemporaryDirectory() as root:
             os.makedirs(os.path.join(root, ".kit")); os.makedirs(os.path.join(root, ".board", "memory"))
@@ -216,9 +225,12 @@ class I7Hook(unittest.TestCase):
                 os.environ["KIT_SIGNAL_DIR"] = root
                 os.environ["KIT_ROLE"] = "part"
                 for i, p in enumerate(I7VentingIsNeverARule.VENTS):
-                    sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": p, "session_id": "v%d" % i, "cwd": root})
+                    sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": p, "session_id": "v%d" % i, "cwd": root,
+                                   "transcript_path": answered(root)})
                 es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
-                self.assertEqual(es, [])
+                self.assertEqual(len(es), 1, es)
+                got = es[0]["summary"].split(": ", 1)[1]
+                self.assertTrue("only swearing" in got or not sig._vents(got.strip('"')), got)
             finally:
                 for k, v in old.items():
                     os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
@@ -249,7 +261,7 @@ class I7EntryIsTheRule(unittest.TestCase):
                 os.environ["KIT_SIGNAL_DIR"] = root
                 os.environ["KIT_ROLE"] = "part"
                 sig.on_prompt({"hook_event_name": "UserPromptSubmit", "session_id": "r1", "cwd": root,
-                               "prompt": "Why the fuck are you so slow? For fuck's sake, push after every piece, damn it."})
+                               "transcript_path": answered(root), "prompt": "Why the fuck are you so slow? For fuck's sake, push after every piece, damn it."})
                 es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
                 self.assertEqual(len(es), 1, es)
                 self.assertIn('"Push after every piece."', es[0]["summary"])
