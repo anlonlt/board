@@ -77,7 +77,7 @@ def payload(tool, ti, sid="s-part", resp=None):
 # ---------------------------------------------------------------- N1
 
 class N1Questions(unittest.TestCase):
-    def ask(self, ti, env, board=None, read=lambda root, pid: {"train": "platforms"}, cfg=None):
+    def ask(self, ti, env, board=None, read=lambda root, pid: {"train": "platforms"} if pid == STEP else None, cfg=None):
         need(self)
         board = board or Board()
         cfg = cfg if cfg is not None else BALANCED
@@ -281,14 +281,107 @@ class N3Timers(unittest.TestCase):
     def test_stress_I8_due_closed_and_other_owners(self):
         need(self)
         from kitcore import resume_cmd
-        _, doc, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "s-me", now=NOW)
+        _, doc, _ = rp.timer_post("mcp__claude-code-remote__create_trigger", {"name": "p", "run_at": "2026-12-11T12:01:00Z"},
+                                  "s-me", now=NOW)
         later = NOW + timedelta(minutes=5)
         lines = resume_cmd.timer_lines({"t-1": doc}, "_orchestrator", "s-me", now=later)
         self.assertTrue(any("t-1" in ln for ln in lines))                                     # due: listed
+        _, wk, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "s-me", now=NOW)
+        self.assertEqual(rp.due_timer_lines({"t-w": wk}, now=later), [])                    # a wakeup fires by itself
         self.assertEqual(resume_cmd.timer_lines({"t-1": dict(doc, status="closed")}, "_orchestrator", "s-x", now=later), [])
         self.assertEqual(resume_cmd.timer_lines({"t-1": dict(doc, parent=STEP)}, "_orchestrator", "s-x", now=later), [])
         cron = rp.timer_post("CronCreate", {"cron": "0 * * * *", "prompt": "p"}, "s-me", now=NOW)[1]
         self.assertEqual(rp.due_timer_lines({"t-2": cron}, now=later), [])                 # a schedule is never "due"
+
+
+class ReviewFindings(unittest.TestCase):
+    """The /code-review of the branch (2026-12-11): each finding, a test that fails without its fix."""
+
+    def test_stress_I8_a_live_sessions_timer_is_never_called_gone(self):
+        need(self)
+        from kitcore import resume_cmd
+        _, a, _ = rp.timer_post("CronCreate", {"cron": "*/30 * * * *", "prompt": "check"}, "s-a", now=NOW)
+        _, b, _ = rp.timer_post("CronCreate", {"cron": "0 * * * *", "prompt": "other"}, "s-b", now=NOW)
+        posts = {"t-a": a, "t-b": b}
+        lines = "\n".join(resume_cmd.timer_lines(posts, "_orchestrator", "s-me", now=NOW, alive={"s-a"}))
+        self.assertNotIn("t-a", lines)                     # s-a runs: its timer is not re-armed twice
+        self.assertIn("t-b", lines)
+        self.assertIn("(gone)", lines)
+        unknown = "\n".join(resume_cmd.timer_lines(posts, "_orchestrator", "s-me", now=NOW, alive=None))
+        self.assertIn("only once its session is gone", unknown)          # no list: never "gone" blindly
+        _, w, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "session_web1", now=NOW,
+                                hook_session="uuid-1")
+        self.assertEqual(rp.orphan_timer_lines({"t-w": w}, "uuid-1", alive=set()), [])   # its own, by either id
+
+    def test_stress_I3_a_cron_cancel_finds_its_post_by_job_and_a_session_end_closes_its_wakeups(self):
+        need(self)
+        pid, doc, _ = rp.timer_post("CronCreate", {"cron": "*/5 * * * *", "prompt": "p"}, "s", now=NOW,
+                                    tool_response={"id": "job-7x"})
+        moved = dict(doc, job="job-7x")
+        self.assertEqual(rp.close_targets({"t-other-id": moved}, "CronDelete", {"id": "job-7x"}, "s"), ["t-other-id"])
+        self.assertEqual(rp._job_id("Scheduled job abc123 for */5 * * * *"), "abc123")
+        self.assertEqual(rp._job_id("the id of the job is unknown"), "")                   # no word taken for an id
+        _, w, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "s-end", now=NOW)
+        self.assertEqual(rp.session_end_targets({"t-w": w, "t-c": doc}, ["s-end"]), ["t-w"])
+        writes = []
+        d = {"tool_name": "CronDelete", "tool_input": {"id": "job-7x"}, "session_id": "s", "hook_event_name": "PostToolUse"}
+        got = observe_rules.timer_note(ROOT, d, write=lambda cmd, i, x: writes.append((cmd, i)) or True,
+                                       read=lambda: {"t-other-id": moved})
+        self.assertEqual((got, writes), ("t-other-id", [("update", "t-other-id")]))
+        ended = observe_rules.timers_end(ROOT, {"session_id": "s-end"}, write=lambda *a: True, read=lambda: {"t-w": w})
+        self.assertEqual(ended, ["t-w"])
+
+    def test_stress_I4_turning_the_deny_off_undoes_the_kits_own_lines_only(self):
+        need(self)
+        s = {"deniedMcpServers": [{"serverName": "mine"}]}
+        rp.merge_deny(s, ["claude.ai Google Drive"])
+        self.assertEqual(rp.merge_deny(s, [], before=["claude.ai Google Drive"]), 1)
+        self.assertEqual(s["deniedMcpServers"], [{"serverName": "mine"}])               # the project's own kept
+        self.assertEqual(rp.server_of("mcp__easel"), "easel")                              # a bare server permission
+        self.assertEqual(rp.deny_candidates(["mcp__easel__chart"], [rp.server_of("mcp__easel")]), [])
+        t = tempfile.mkdtemp(prefix="r1j-o2b-")
+        self.addCleanup(shutil.rmtree, t, True)
+        for i in range(450):                                                               # past the old 400-file cap
+            with open(os.path.join(t, "n%03d.md" % i), "w") as fh:
+                fh.write("note %d\n" % i)
+        with open(os.path.join(t, "zz.md"), "w") as fh:
+            fh.write("https://Docs.Google.com/document/d/1AbCdEfGhIjKlMnOp/edit\n")         # another case
+        got = load_step0().detect_connector_deny(t, tools=["mcp__claude_ai_Google_Drive__read"])
+        self.assertEqual(got["deny"], [])
+
+    def test_stress_I1_only_the_full_auto_refusal_makes_the_part_decide_and_a_repeat_keeps_the_post(self):
+        need(self)
+        tmp = tempfile.mkdtemp(prefix="r1j-g-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        two = {"questions": [ASK["questions"][0], {"question": "Second?", "options": [{"label": "X"}, {"label": "Y"}]}]}
+        board = Board()
+        bad = lambda root, qid, doc, cfg: "a title rule" if doc["title"] == "Second?" else ""   # noqa: E731
+        with mock.patch.dict(os.environ, dict(CLEAN, KIT_POST=STEP), clear=True), \
+                mock.patch.object(stage_gate, "config", lambda data: BALANCED), \
+                mock.patch.object(stage_gate, "_gate_error", bad), \
+                mock.patch.object(stage_gate, "part_of", lambda data, st: STEP), \
+                mock.patch.object(stage_gate, "state_path", lambda root, data: os.path.join(tmp, "st.json")):
+            msg = stage_gate.ask_verdict(payload("AskUserQuestion", two), ROOT, read=lambda r, p: None, write=board.write)
+            self.assertNotIn("DECIDE", msg)                       # not R17: never "decide on full_auto"
+            self.assertEqual(len(board.of("posts")), 1)          # the accepted question is filed
+            self.assertIn("a title rule", msg)
+            answered = Board()
+            stage_gate.ask_verdict(payload("AskUserQuestion", ASK), ROOT, write=answered.write,
+                                   read=lambda r, p: {"status": "closed", "answer": "Files", "default_option": "SQLite"})
+            self.assertEqual(answered.of("posts"), {})           # asked again: the answered post is not reset
+
+    def test_stress_I7_a_remote_session_the_owner_chats_in_shows_its_dialog(self):
+        tmp = tempfile.mkdtemp(prefix="r1j-r-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        tr = os.path.join(tmp, "t.jsonl")
+        with open(tr, "w") as fh:
+            fh.write(json.dumps({"type": "user", "message": {"content": "please fix the cache"}}) + "\n")
+        with mock.patch.dict(os.environ, dict(CLEAN), clear=True), mock.patch.object(pl, "is_remote_session", lambda: True):
+            self.assertFalse(stage_gate.unattended({"transcript_path": tr}, ROOT))
+            with open(tr, "w") as fh:
+                fh.write(json.dumps({"type": "user", "message": {"content": "Your prompt is printed by `python3 -I "
+                                     ".kit/kit.py resume --role part --post x1-some-step`"}}) + "\n")
+            self.assertTrue(stage_gate.unattended({"transcript_path": tr}, ROOT))
 
 
 # ---------------------------------------------------------------- O2

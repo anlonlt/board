@@ -346,14 +346,28 @@ def _owner_rules(role, train=None, files=None):
         return {"rules": [("ledger", "the owner's rules and decisions could not be read: %s" % e)]}
 
 
-def timer_lines(posts, owner, me, now=None):
-    """N3 (R1j): the timers under `owner` (a step, or `_orchestrator`) that are due, and those a gone session set:
-    whoever holds `owner` now re-arms them."""
+def timer_lines(posts, owner, me, now=None, alive=None):
+    """N3 (R1j): the timers under `owner` (a step, or `_orchestrator`) that are due, and those another session set:
+    gone (by `alive`, the live session ids where this runtime lists them), whoever holds `owner` now re-arms them;
+    with no list, each is named with its session, to re-arm only once that session is seen gone."""
     mine = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and v.get("parent") == owner}
     due = _runtime_posts.due_timer_lines(mine, now=now)
-    gone = _runtime_posts.orphan_timer_lines(mine, {me} if me else ())
+    other = _runtime_posts.orphan_timer_lines(mine, me, alive=alive)
     out = (["", "## Timers due (N3)"] + due) if due else []
-    return out + ((["", "## Timers set by a session that is gone: re-arm them (N3)"] + gone) if gone else [])
+    head = ("## Timers set by a session that is gone: re-arm them (N3)" if alive is not None else
+            "## Timers another session set (N3): re-arm one only once its session is gone")
+    return out + ((["", head] + other) if other else [])
+
+
+def _live_ids(alive, cli=None):
+    """The live session ids for timer_lines: the `alive` given, else this machine's list where the runtime has one."""
+    if alive is not None:
+        return {str(x) for x in alive}
+    try:
+        got = _board_facts._alive_for(cli)
+    except Exception:  # noqa: BLE001
+        got = None
+    return None if got is None else {str(x) for x in got}
 
 
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
@@ -393,7 +407,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
         if not (lrole == "subordinate" and ldr.get("active")):     # LS1 (P3.2d): the hand-over and the claim, first
             out += _sessions.takeover_lines(posts, comments, session or _sessions.whoami())
-        out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now)   # N3 (R1j)
+        out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))  # N3
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -549,7 +563,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         sq = _runtime_posts.step_question_lines(posts, comments, pid, now=now)            # N1 (R1j): the answers outlive the asker
         if sq:
             out += ["", "## Your questions (asked with the question tool, filed under your step)"] + sq
-        out += timer_lines(posts, pid, session or _sessions.whoami(), now=now)
+        out += timer_lines(posts, pid, session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))
         qs = _steps.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs

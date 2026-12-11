@@ -1143,6 +1143,14 @@ def merge_claude_settings(t, dry, log, board=True, spec=None):
 def deny_connectors_config(a, c, t):
     """O2 (R1j): kit.deny_connectors in the config: from --deny-connectors, else (first install or --update with none
     recorded) step 0's survey when the session's tools were recorded; a recorded list is kept as the owner left it."""
+    a.deny_before = list(c["kit"].get("deny_connectors_applied") or ())
+    _deny_from_survey(a, c, t)
+    c["kit"]["deny_connectors_applied"] = list(c["kit"].get("deny_connectors") or ())
+    if not c["kit"]["deny_connectors_applied"]:
+        c["kit"].pop("deny_connectors_applied")
+
+
+def _deny_from_survey(a, c, t):
     raw = getattr(a, "deny_connectors", None)
     if raw is not None:
         raw = raw.strip()
@@ -1161,9 +1169,10 @@ def deny_connectors_config(a, c, t):
         c["kit"]["deny_connectors"] = got["deny"]
 
 
-def merge_connector_deny(t, dry, log, names):
-    """O2 (R1j): the project's denied connectors in .claude/settings.json (deniedMcpServers), its own entries kept."""
-    if not names:
+def merge_connector_deny(t, dry, log, names, before=()):
+    """O2 (R1j): the project's denied connectors in .claude/settings.json (deniedMcpServers), its own entries kept;
+    `before`: what the kit denied at its last install (kit.deny_connectors_applied), taken out when no longer named."""
+    if not names and not before:
         return
     from kitcore import runtime_posts
     p = os.path.join(t, ".claude", "settings.json")
@@ -1171,9 +1180,9 @@ def merge_connector_deny(t, dry, log, names):
     if os.path.exists(p):
         with open(p, encoding="utf-8") as fh:
             s = json.load(fh)
-    n = runtime_posts.merge_deny(s, names)
+    n = runtime_posts.merge_deny(s, names, before)
     if n:
-        log.append(".claude/settings.json: %d connector(s) denied (deniedMcpServers, kit.deny_connectors)" % n)
+        log.append(".claude/settings.json: %d connector deny line(s) changed (deniedMcpServers, kit.deny_connectors)" % n)
         if not dry:
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as fh:
@@ -2104,7 +2113,7 @@ def main(argv=None):
             spec.append(("PreToolUse", SEND_TOOLS, "guard.py"))   # P2.1: the send rule lives in guard.py
         merge_claude_settings(t, a.dry_run, ins.log, parts["board"], spec)
     if want_claude or "claude" in present:
-        merge_connector_deny(t, a.dry_run, ins.log, c["kit"].get("deny_connectors"))
+        merge_connector_deny(t, a.dry_run, ins.log, c["kit"].get("deny_connectors"), getattr(a, "deny_before", ()))
     if ".kit/kit.py" in ins.touched and (want_claude or "claude" in present):
         merge_fresh_line(t, a.dry_run, ins.log)
     wire_folded(ins, folded, unified, "web" if claude_only else "cli")

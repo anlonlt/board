@@ -553,6 +553,11 @@ def main():
     ev = str(data.get("hook_event_name") or data.get("hookEventName") or "Stop")
     if ev == "SessionEnd":
         usage_row(root, raw)
+        try:                                 # N3 (R1j): this session's wakeups end with it
+            import observe_rules
+            observe_rules.timers_end(root, data)
+        except Exception:  # noqa: BLE001 - never fails the session's end
+            pass
         return 0
     if ev == "PreCompact":
         snapshot(data, root)

@@ -888,22 +888,23 @@ def detect_connector_deny(target_dir, tools=None, cfg=None):
     readers = detect_mcp_readers(target)
     used += [s["server"] for s in readers["capabilities"]["servers"]]
     if ms:
-        texts = []
+        left = list(ms.routes(cfg))              # every text file, until each route is found (case as from_text reads)
         for root, dirs, files in os.walk(target):
             dirs[:] = [d for d in dirs if d not in ms.SKIP_DIRS]
             for fn in files:
-                if fn.endswith(ms.TEXT_EXT) and len(texts) < 400:
-                    try:
-                        p = os.path.join(root, fn)
-                        if os.path.getsize(p) <= ms.MAX_TEXT:
-                            with open(p, encoding="utf-8", errors="ignore") as fh:
-                                texts.append(fh.read())
-                    except OSError:
-                        pass
-        blob = "\n".join(texts)
-        for r in ms.routes(cfg):
-            if re.search(r[2], blob):
-                used += list(r[3])
+                if not left or not fn.endswith(ms.TEXT_EXT):
+                    continue
+                p = os.path.join(root, fn)
+                try:
+                    if os.path.getsize(p) > ms.MAX_TEXT:
+                        continue
+                    with open(p, encoding="utf-8", errors="ignore") as fh:
+                        txt = fh.read()
+                except OSError:
+                    continue
+                for r in [r for r in left if re.search(r[2], txt, re.I)]:
+                    used += list(r[3])
+                    left.remove(r)
     try:
         with open(os.path.join(target, ".claude", "settings.json"), encoding="utf-8") as fh:
             allow = (json.load(fh).get("permissions") or {}).get("allow") or []
