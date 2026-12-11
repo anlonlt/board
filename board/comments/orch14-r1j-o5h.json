@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "r1j-runtime-parity",
+ "text": "Item O5h for R1j (the owner, chat 2026-12-11): a message over the 200-char limit is never refused. The say-it-once hook (kit/hooks/guard_rules.py, every runtime: SendMessage, send_message, agy) writes the full text as a comment under the receiver's post, then lets the send through rewritten (PreToolUse updatedInput) to a pointer: \"Check comment <id> under <post>.\" Where a runtime cannot rewrite input, the refusal names the comment it already wrote, so the retry is the pointer alone.\n\nWhy: agents learn the limit only by being refused (it is not in the tool's description), so each refusal costs a full message written, thrown away and written again. A board comment is read once, on demand.\n\nCheck: a test sends a 400-char message through the hook and sees the comment written and the send rewritten to its pointer."
+}

@@ -26,6 +26,18 @@
   "sha": "a5598b99"
  },
  "claimed_at": "2026-12-04T12:55:07Z",
+ "class_fix": {
+  "at": "2026-12-11T23:54:56Z",
+  "cause": "its own: pieces still open",
+  "fixes": [
+   {
+    "at": "2026-12-02T01:52:18Z",
+    "commit": "c162f9394",
+    "post": "em1-a-memory-entry-is-closed-only-by-a-check"
+   }
+  ],
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "column": "info",
  "created_at": "2026-12-04T12:44:28Z",
  "differs": "EM6: builds on EM5, which stopped bare swear words from being lessons; differs: it fixes how the expletive strip mangles sentences (whole phrases go, the rest stays readable) and makes the lessons count line name the flag that shows them.",
@@ -221,12 +233,17 @@
    "n": 3,
    "status": "doing",
    "title": "Handed to orchestrator 7: done said OK (I1..I7 tested, suite 0 failed), em6 merged with main and pushed at 85b124d1; ope"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check"
   }
  ],
  "task": "1. kit_owner_signal's expletive strip turns \"for fuck's sake\" into \"for 's sake\" and \"damn it\" into \"..., it.\": strip whole expletive phrases, keep the rest readable. 2. The enforced-lessons count line says \"kit.py lessons lists them\" but is printed by kit.py lessons itself: name the flag or command that shows them.",
  "title": "The swear filter keeps the sentence whole, and the lessons count line points where they are",
  "train": "enforced-memory",
- "updated_at": "2026-12-08T13:16:33Z",
+ "updated_at": "2026-12-11T23:54:56Z",
  "verdict": "Oaths now go whole with what they hold, so a logged mistake reads as your sentence, and the line that hides checked lessons now names a command that really shows them.",
  "work_branch": "main",
  "working_by": ""

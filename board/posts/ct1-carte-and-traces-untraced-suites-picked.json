@@ -97,6 +97,18 @@
   "pushed": true,
   "sha": "158823053"
  },
+ "class_fix": {
+  "at": "2026-12-11T23:54:56Z",
+  "cause": "its own: check",
+  "fixes": [
+   {
+    "at": "2026-12-05T06:13:43Z",
+    "commit": "cfcc538fc",
+    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+   }
+  ],
+  "text": "class fix (D27): its own: check came back after it was fixed by red-resume-a-red-on-main-tests-test-resume-attached-b (cfcc538fc): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "column": "done",
  "created_at": "2026-12-11T03:05:43Z",
  "differs": "K1: K1 built the shared pass register; CT1 picks untraced suites by the carte's call graph, shows tested-by in the carte, and adds the memory router",
@@ -251,12 +263,17 @@
    "n": 6,
    "status": "done",
    "title": "land's temp tree (/tmp/kit-land-*) reads the shared pass register and traces: today every suite there is 'never passed h"
+  },
+  {
+   "n": 7,
+   "status": "open",
+   "title": "Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test-resume-attached-b"
   }
  ],
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T08:35:57Z",
+ "updated_at": "2026-12-11T23:54:56Z",
  "verdict": "Pieces 1 to 4 and 6 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
  "view_state": "done",
  "waits_on": [],

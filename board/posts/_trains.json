@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T23:43:34Z",
+ "created_at": "2026-12-11T23:51:02Z",
  "rows": [
   {
    "also": [],
@@ -472,10 +472,10 @@
    ],
    "parent": "",
    "part": "P-owner",
-   "post": "b1j-the-owner-s-view",
+   "post": "b2j-board-v2-page",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -497,8 +497,7 @@
     "PL1",
     "R1j",
     "R2j",
-    "AS1",
-    "t-dd755c5f"
+    "AS1"
    ],
    "parent": "",
    "part": "P-platforms",
@@ -577,7 +576,7 @@
    "post": "w1j-the-artifact-board",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -585,7 +584,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -642,7 +641,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -664,7 +663,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -686,7 +685,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -2608,8 +2607,8 @@
    "part": "W2j",
    "post": "w2j-the-web-clerk-and-hand-overs",
    "prompt": "",
-   "session": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
-   "state": "running",
+   "session": "pending: create_session (board-w2j)",
+   "state": "done",
    "store": []
   },
   {
@@ -2641,8 +2640,8 @@
    "part": "B1j",
    "post": "b1j-the-owner-s-view",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGgY532PYWSrWC7FMka",
+   "state": "done",
    "store": []
   },
   {
@@ -2652,8 +2651,8 @@
    "part": "B2j",
    "post": "b2j-board-v2-page",
    "prompt": "",
-   "session": "session_01AE1HGhLACSRisHYW4BkdtS",
-   "state": "running",
+   "session": "session_01AE1HGgffBt3DzhTXc6wcnE",
+   "state": "done",
    "store": []
   },
   {
@@ -2685,8 +2684,8 @@
    "part": "LD",
    "post": "ld-land-only-through-land-not-checked-here",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "session_01AE1HGjDLzdHGXsoJM5z6Gd",
+   "state": "running",
    "store": []
   },
   {
@@ -2820,19 +2819,8 @@
    "session": "",
    "state": "you",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-platforms",
-   "part": "t-dd755c5f",
-   "post": "t-dd755c5f",
-   "prompt": "",
-   "session": "r1j-real-check",
-   "state": "closed",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T23:43:34Z"
+ "updated_at": "2026-12-11T23:51:02Z"
 }
