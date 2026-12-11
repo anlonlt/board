@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1796971336766762903:42775:D12=24,D18=4,D19=3,D20=2,D9=40,F60=2,R34=1",
+ "source_sig": "1796971336766762903:42775:D12=24,D18=4,D19=3,D20=2,D9=40,F60=2,R34=3",
  "stages": {
   "checks": {
    "lines": [
@@ -178,16 +178,16 @@
      "id": "D19"
     },
     {
+     "check": "test:tests/test_k2_saves_loops_errors.py::HandRepeats",
+     "id": "R34"
+    },
+    {
      "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_ru…",
      "id": "D20"
     },
     {
      "check": "test:tests/test_k1_checks_that_check.py::SayItOnceLogged",
      "id": "F60"
-    },
-    {
-     "check": "test:tests/test_k2_saves_loops_errors.py::HandRepeats",
-     "id": "R34"
     }
    ],
    "more": 66
@@ -211,16 +211,16 @@
      "n": 3
     },
     {
+     "id": "R34",
+     "n": 3
+    },
+    {
      "id": "D20",
      "n": 2
     },
     {
      "id": "F60",
      "n": 2
-    },
-    {
-     "id": "R34",
-     "n": 1
     }
    ],
    "more": 0
@@ -328,6 +328,14 @@
      "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
     },
     {
+     "id": "R34",
+     "kind": "rule",
+     "quote": "another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI…",
+     "source": "Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 (…",
+     "theme": "work done by hand again",
+     "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
+    },
+    {
      "id": "D20",
      "kind": "decision",
      "quote": "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three…",
@@ -342,14 +350,6 @@
      "source": "m13-every-hook-reads-the-orchestrator-role-o",
      "theme": "say it once",
      "title": "A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary o…"
-    },
-    {
-     "id": "R34",
-     "kind": "rule",
-     "quote": "another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI…",
-     "source": "Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 (…",
-     "theme": "work done by hand again",
-     "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
     }
    ],
    "more": 66
@@ -357,5 +357,5 @@
   "total": 73,
   "unchecked": 0
  },
- "updated_at": "2026-12-11T07:30:20Z"
+ "updated_at": "2026-12-11T07:45:06Z"
 }
