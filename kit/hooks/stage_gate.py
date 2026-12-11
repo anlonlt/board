@@ -583,7 +583,7 @@ def memory_note(data, root):
 
 
 KIT_FILES = re.compile(r"^(?:kit/|scripts/|install\.py$)")
-RUN_LINE = "python3 scripts/run_all_tests.py --keep-going"
+LIST_LINE = "python3 scripts/run_all_tests.py --list"
 
 
 def _kit_files(data, root):
@@ -628,11 +628,10 @@ def guards_note(data, root, show=8):
         spec.loader.exec_module(mod)
         got = mod.guards(files, root)
     except Exception as e:  # noqa: BLE001 - said, never hidden (R8), never a block
-        return "G1: the suites that guard %s could not be read (%s: %s); before you commit: `%s`." % (
-            files[0], type(e).__name__, e, RUN_LINE)
+        return "G1: the suites that guard %s could not be read (%s: %s); `land` runs them (D18); `%s` lists them." % (
+            files[0], type(e).__name__, e, LIST_LINE)
     if not got:
-        return "G1: no suite reaches %s yet (no trace, no import): write its test; before you commit: `%s`." % (
-            ", ".join(files), RUN_LINE)
+        return "G1: no suite reaches %s yet (no trace, no import): write its test; `land` runs it (D18)." % ", ".join(files)
     static = sum(1 for _, w in got if w.startswith("static"))
     names = ", ".join(n.split("/")[-1] for n, _ in got[:show]) + (" and %d more" % (len(got) - show) if len(got) > show else "")
     return ("G1: %s is guarded by %d suite(s) (%d by their trace, %d by their imports): %s. Before you commit, run what "
