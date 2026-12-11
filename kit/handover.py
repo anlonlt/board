@@ -102,9 +102,25 @@ def _named(subject, text):
     return bool(s) and s in " ".join(text.split()).lower()
 
 
-def successor_gaps(role, run=None, tasks=None, branch=None):
+def _stale_reminders():
+    """`kit.py stale-parts --remind`: one line per part to remind now (each recorded on its post), [] when none is due."""
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return []
+    try:   # signal: the command's own exit decides; 300 s only stops a hung board read
+        r = subprocess.run([sys.executable, "-I", kit, "stale-parts", "--remind"], capture_output=True, text=True,
+                           timeout=300, cwd=ROOT)
+    except (OSError, subprocess.SubprocessError) as e:
+        return ["`kit.py stale-parts --remind` did not run: %s" % e]
+    if r.returncode != 0:
+        return ["`kit.py stale-parts --remind` failed (exit %s): %s" % (r.returncode, (r.stderr or r.stdout).strip()[-200:])]
+    return [ln for ln in r.stdout.splitlines() if ln.strip()]
+
+
+def successor_gaps(role, run=None, tasks=None, branch=None, stale=None):
     """H2: [gap] between what this session holds open and what its successor will read; [] when none.
-    run(args) -> (exit code, output) is `kit.py resume`; tasks: this session's open tasks; branch: (name, pushed)."""
+    run(args) -> (exit code, output) is `kit.py resume`; tasks: this session's open tasks; branch: (name, pushed);
+    stale() -> [line]: the parts to remind once (the orchestrator's hand-over only). Nothing is printed here."""
     run = run or _resume
     gaps = []
     rcb, brief = run(["--brief", "--role", role])
@@ -124,6 +140,8 @@ def successor_gaps(role, run=None, tasks=None, branch=None):
     for s in (open_tasks() if tasks is None else tasks):
         if not _named(s, read):
             gaps.append("open task not on the board: %s" % s)
+    if role == "orchestrator":                 # piece 7: a running part whose post is behind its branch, reminded once
+        gaps += stale() if stale is not None else _stale_reminders()
     name, pushed = branch if branch is not None else _branch()
     if name and not pushed:
         gaps.append("branch `%s` has commits not on origin: push it" % name)
@@ -337,8 +355,8 @@ def main():
     model = ((k.get("claude_cli_roles") or {}).get(a.role) or {}).get("model") or ("haiku" if a.role == "clerk" else "inherit")
     gaps = [] if a.no_check else successor_gaps(a.role)
     if gaps:                                   # H2 (D6): fixed now, or put on the board where resume shows it
-        print("handover: STOPPED: the successor's read has %d gap(s); fix each or put it on the board, then run this "
-              "again:\n%s" % (len(gaps), "\n".join("- " + x for x in gaps)), file=sys.stderr)
+        print("handover: STOPPED: %d gap(s), each a breach (the usage rows); fix each on the board, send each "
+              "reminder named, then run this again:\n%s" % (len(gaps), "\n".join("- " + x for x in gaps)), file=sys.stderr)
         return 1
     gen = 2 if a.dry_run else next_gen(a.role)
     prompt = successor_prompt(a.role, gen, cli=cli)

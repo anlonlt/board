@@ -1302,6 +1302,10 @@ BREACH_RULES = {
     "a test run's output hidden by a pipe": "a long run goes in the background with its live log, never piped into "
                                             "tail, grep or head in the foreground (the owner: four hidden outputs)",
     "his rule not recorded": "D9-D11: a rule he states goes into the ledger in the same turn, with the check that holds it",
+    "hand-over gap": "H2: what a session holds open (a task, a branch, a question) is on the board before it hands "
+                     "over; each gap its hand-over check finds is its own breach",
+    "post behind its branch": "H2: a running part's post says where it is; a branch newer than its post is the part's "
+                              "breach, named by the hand-over check that reminded it",
     "said, not done": "D8/D9: a turn that says it will fix or run something runs it; saying it and ending is a failure "
                       "(the owner, 2026-12-10: \"Why do you say that then not run anything ? That in itself is a failure\")",
 }
@@ -1381,6 +1385,10 @@ def breaches(path):
             changed, same = True, {}
             continue
         if not cmd:
+            continue
+        if "handover.py" in cmd and "handover: STOPPED" in str(res or ""):     # H2: each gap printed is a breach
+            for g in re.findall(r"^- (.+)$", str(res), re.M):
+                hit("post behind its branch" if g.startswith("stale part ") else "hand-over gap", n, at, g)
             continue
         if _KILLED.search(str(res or "")[:300]) and (suite or _TEST_FILE.search(cmd)):
             hit("test run killed at its timeout", n, at, cmd)
