@@ -119,6 +119,16 @@ class Project(unittest.TestCase):
         self.assertIn("AFTER COMPACTION", same)
         self.assertNotIn("TAKE THE BOARD", same)
 
+    def test_a_block_for_a_part_turned_off_is_left_out(self):
+        (self.root / ".kit" / "orchestrator.md").write_text(GUIDE + "\n<!-- start: first, part:clerk -->\nSTART THE CLERK\n")
+        self.assertIn("START THE CLERK", self.start({}, {}))
+        cfg = self.root / ".kit" / "config.json"
+        c = json.loads(cfg.read_text())
+        c["kit"]["parts"] = {"clerk": False}
+        cfg.write_text(json.dumps(c))
+        self.assertNotIn("START THE CLERK", self.start({}, {}))
+        self.assertIn("TAKE THE BOARD", self.start({}, {}))
+
     def test_a_guide_without_sections_is_named_not_dropped(self):
         (self.root / ".kit" / "orchestrator.md").write_text("an old guide\n")
         self.assertIn(".kit/orchestrator.md", self.start({}, {}))
