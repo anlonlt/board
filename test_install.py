@@ -152,7 +152,7 @@ with tempfile.TemporaryDirectory() as d:
     guard_m = "Bash|Agent|Task|ArtifactData|" + say_pre   # P2.1: the one guard, the send rule included
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
           ("PreToolUse", guard_m) in loc_matchers
-          and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash") in loc_matchers
+          and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion") in loc_matchers
           and ("PostToolUse", "Bash") in loc_matchers and ("PostToolUse", None) in loc_matchers
           and ("PreCompact", None) in loc_matchers
           and not any(m and ((("Artifact" in m) and (ev, m) != ("PreToolUse", guard_m))

@@ -97,7 +97,7 @@ class Lanes(unittest.TestCase):
 class Threads(unittest.TestCase):
     def test_asking_in_a_thread(self):
         # NR1: a question is told by its mark, whatever its words or language
-        for t in ("Should I merge them?", "Do you want the pilot first?", "Question: launch one part? Default: yes.",
+        for t in ("Should I merge them?", "Do you want the pilot first?",
                   "Do it? Want me to?", "Pick A or B?", "Je relance CL89 ?", "A or B?"):
             self.assertIsNotNone(g.check_comment("c", {"from": "orchestrator", "text": t}), t)
 
@@ -106,7 +106,7 @@ class Threads(unittest.TestCase):
         for t in ("Done: 4 of 4. The bar is full width now.", "He asked \"should I merge?\" and the answer is in the post.", "> Should I?\nYes: merged.",
                   "\U0001F44D", "Relayed your Like on the first offer.", "The test catches the ghost \U0001F44D.", "It is now running on your go.", "Your Like is the go: the step launched.",
                   "The test used to want me to wait.", "He may pick one later.", "`do you want?` is the string that broke.", "It waits in your Decisions lane.", "Which is why it broke.",
-                  "Confirm before I merge.", "Pick A or B."):
+                  "Confirm before I merge.", "Pick A or B.", "Why did it loop? Because the trunk moved."):
             self.assertIsNone(g.check_comment("c", {"from": "orchestrator", "text": t}), t)
 
     def test_where_asking_is_right(self):

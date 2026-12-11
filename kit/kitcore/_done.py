@@ -53,13 +53,13 @@ def needs_code_review(p, files):
     return "it is a milestone step" if p.get("review_auto") is True else ""
 
 
-def report_missing(p, pid, files=None):
+def report_missing(p, pid, files=None, root=None):
     """Check 8: the report fields the post lacks, each with the one command that fills it."""
     out = []
-    why = needs_code_review(p, _memory()._changed_files() if files is None else files)
+    why = needs_code_review(p, _memory()._changed_files(root) if files is None else files)
     if why and not [x for x in (p.get("code_review") or []) if str(x).strip()]:
         out.append("report: code_review missing: %s: run Claude Code's `/code-review` on your branch's diff (an agy part: "
-                   "from a Claude Code session) and put its findings, or `- none found`, under `## code_review` in %s; done "
+                   "from a Claude Code session) and put its findings, or `- none found`, under `## code_review` above `## body` in %s; done "
                    "sends them to the post" % (why, _say("python3 -I .kit/kit.py form %s" % pid)))
     for k, what in REPORT_FIELDS:
         v = p.get(k)
@@ -283,7 +283,7 @@ def done(pid, db_path=None, root=None):
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
-    err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
+    err += report_missing(p, pid, root=root) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
     ran, runs = [], {}
     if not err:                                                          # 5, last: the slow one
         lim = int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None

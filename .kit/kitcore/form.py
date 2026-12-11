@@ -97,6 +97,9 @@ def read_form(text):
     """(fields, errors) of a form. The body is everything after its `## body` line."""
     cut = re.search(r"(?m)^## body[ \t]*$", text)
     head, body = (text[:cut.start()], text[cut.end():].strip()) if cut else (text, "")
+    cr = re.search(r"(?ms)^## code_review[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", body)
+    if cr:                                     # N4: a code_review written after `## body` is still the field
+        head, body = head + "## code_review\n" + cr.group(1), (body[:cr.start()] + body[cr.end():]).strip()
     got = {k: v.strip() for k, v in re.findall(r"(?ms)^## (\w+)[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", head)}
     got["body"] = body
     err = ["form: `## %s` is missing" % k for k in FORM_PARTS if not got.get(k)]

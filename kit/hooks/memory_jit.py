@@ -156,8 +156,16 @@ NEW_HEAD = "New in the ledger since your start (NL1, once):"
 NEWER_EVERY_S = 60
 
 
-def _role():
-    return os.environ.get("KIT_ROLE", "").strip().lower() or None
+def _role(data=None, root=None):
+    """KIT_ROLE, else the kit's one role function (an orchestrator with no KIT_ROLE is still the orchestrator)."""
+    env = os.environ.get("KIT_ROLE", "").strip().lower()
+    if env or data is None:
+        return env or None
+    try:
+        from sessions import session_role
+        return str(session_role(data, root) or "").strip().lower() or None
+    except Exception:
+        return None
 
 
 def _line(e, why):
@@ -183,21 +191,38 @@ def _trunk_entries(root, mdir, ledger, data):
     return rows
 
 
-def newer(root, data, st, ledger, mdir, force=False):
-    """NL1: the entries on the trunk newer than what this session last saw (new, or their status or words changed),
-    each once; the first call records what there is and prints nothing (the start set says it)."""
+def newer(root, data, st, ledger, mdir, role, force=False, cap=None):
+    """NL1: the lines for the entries on the trunk newer than what this session last saw (new, or their status or words
+    changed), each once, for this role only; the first call records what there is and prints nothing (the start set
+    says it). An entry past the cap stays unseen for the next turn; a changed entry is said even if shown before."""
     import time
     now = time.time()
     if not force and st.get("known") is not None and now - float(st.get("checked") or 0) < NEWER_EVERY_S:
         return []
     rows = _trunk_entries(root, mdir, ledger, data)
     st["checked"] = now
-    known = st.get("known")
     sigs = {i: _sig(e) for i, e in rows.items()}
-    st["known"] = sigs
-    if known is None:
+    if st.get("known") is None:
+        st["known"] = sigs
         return []
-    return [rows[i] for i in sorted(sigs) if known.get(i) != sigs[i] and rows[i].get("status") == "active"]
+    known = st["known"]
+    for i in [i for i in sigs if known.get(i) != sigs[i] and rows[i].get("status") != "active"]:
+        known[i] = sigs[i]                                   # retired or replaced: nothing to say, recorded
+    fit = lambda e: not ledger.is_routed_lesson(e) and ledger._matches_scope(e, role or "part", resume=True)  # noqa: E731
+    out, seen = [], set(st.get("seen") or [])
+    for i in sorted(sigs):
+        if known.get(i) == sigs[i] or rows[i].get("status") != "active":
+            continue
+        if not fit(rows[i]):
+            known[i] = sigs[i]                               # another role's: never this session's to hear
+            continue
+        if len(out) >= (cap or JIT_MAX):
+            break
+        known[i] = sigs[i]
+        seen.add(i)
+        out.append(_line(rows[i], "new"))
+    st["seen"] = sorted(seen)
+    return out
 
 
 def _seed(st, ledger, mdir, role, root):
@@ -238,7 +263,7 @@ def _not_typed(text):
 def prompt_note(data, root, task=""):
     """UserPromptSubmit / PreInvocation: the entries of the themes the prompt (and the step's task) names, and NL1's
     newer entries, once a session ("" when none)."""
-    role = _role()
+    role = _role(data, root)
     if role == "clerk":
         return ""
     ledger = _load_ledger_module(root)
@@ -252,7 +277,7 @@ def prompt_note(data, root, task=""):
     text = "%s\n%s" % ("" if _not_typed(said) else said, task or "")
     names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), text)]
     jit = _say(st, [(e, e["_theme"]) for e in ledger.for_themes(mdir, names, role or "part", kit_root=root)])
-    new = _say(st, [(e, "new") for e in newer(root, data, st, ledger, mdir, force=True)])
+    new = newer(root, data, st, ledger, mdir, role, force=True)
     _write_state(sf, st)
     return "\n".join(([JIT_HEAD] + jit if jit else []) + ([NEW_HEAD] + new if new else []))
 
@@ -265,7 +290,7 @@ TASK_COMMANDS = (["kit.py", "step", "new"], ["kit.py", "sub"], ["kit.py", "ask"]
 def tool_note(data, root):
     """PreToolUse: the entries this tool call is the trigger of, the themes of a task a kit command writes, and NL1's
     newer entries (at most once a minute), once a session ("" when none)."""
-    role = _role()
+    role = _role(data, root)
     if role == "clerk":
         return ""
     ledger = _load_ledger_module(root)
@@ -284,6 +309,6 @@ def tool_note(data, root):
         names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), task)]
         rows += [(e, e["_theme"]) for e in ledger.for_themes(mdir, names, role or "part", kit_root=root)]
     jit = _say(st, rows)
-    new = _say(st, [(e, "new") for e in newer(root, data, st, ledger, mdir)])
+    new = newer(root, data, st, ledger, mdir, role)
     _write_state(sf, st)
     return "\n".join(([JIT_HEAD] + jit if jit else []) + ([NEW_HEAD] + new if new else []))
