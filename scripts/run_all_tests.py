@@ -515,6 +515,25 @@ def static_hit(name, changed, root=REPO_ROOT):
     return ""
 
 
+def guards(files, root=REPO_ROOT, memo=None):
+    """G1: [(suite, why)] the suites that reach these files, as a run would pick them: a suite whose trace (this tree's,
+    else the main checkout's) read one of them, else, with no trace, its static imports (N6: static_hit)."""
+    files = [f.replace(os.sep, "/") for f in files]
+    memo = load_memo() if memo is None else memo
+    out = []
+    for name, _, _ in suites(root):
+        deps = (memo.get(name) or {}).get("deps")
+        if deps:
+            hit = next((f for f in files if f in deps.get("files", ()) or f in deps.get("fns", {})), None)
+            if hit:
+                out.append((name, "traced: reads " + hit))
+        else:
+            why = static_hit(name, set(files), root)
+            if why:
+                out.append((name, "static: " + why))
+    return out
+
+
 _KIT_ALIASES = {}
 
 
