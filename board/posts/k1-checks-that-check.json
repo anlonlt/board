@@ -1,5 +1,30 @@
 {
  "after": [],
+ "artifacts": [
+  ".board/memory/archive/ledger.md",
+  ".board/memory/ledger.md",
+  "docs/CLEANUP-PLAN.md",
+  "kit/.kit/run/brief/last",
+  "kit/.kit/run/s/2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc/hooks.json",
+  "kit/.kit/run/s/2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc/observed.json",
+  "kit/hooks/observe_rules.py",
+  "kit/hooks/stage_gate.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/distil.py",
+  "kit/kitcore/form.py",
+  "kit/kitcore/resume_cmd.py",
+  "kit/kitcore/watch.py",
+  "kit/ledger.py",
+  "kit/templates/AGENTS.md",
+  "scripts/archive/plan_to_board.py",
+  "scripts/plan_drops.py",
+  "scripts/run_all_tests.py",
+  "scripts/usage.py",
+  "tests/data/st1_arms/B.patch",
+  "tests/data/st1_arms/C.patch",
+  "tests/test_done_checks.py",
+  "tests/test_k1_checks_that_check.py"
+ ],
  "audit": {
   "at": "2026-12-11T00:25:31Z",
   "changes": [
@@ -40,8 +65,19 @@
    "runner's own selection: python3 scripts/run_all_tests.py --keep-going"
   ]
  },
- "body": "Reading P0.5, P0.6, G1 and OW1 and surveying the code they touch",
+ "bars": [
+  "Appendix B: 7 of 10 \"retire\" cells had no reason; 0 of 10 now (the checker lists exactly those 7 on the old plan)",
+  "Appendix F: 27 of 29 Built-in rows are closed; 27 of 27 now name their source's Done-when items (4 posts have a list: cl70, cl65, cl63, cl66; cl63's item 3 is named not met)",
+  "Ledger: 6 of 79 checked entries carry a break (F24, D5, F60, R16, R17, R18); 6 of 6 fail under it and pass without it; the other 73 are listed by `ledger check`",
+  "F24's own check: 7 of 10 tests failed inside a breaks copy before; 0 of 10 now",
+  "Restated rules (audit 2 #28): 33 \"never X\" phrases of live rules read against the kit's templates, command texts and code comments: 0 contradictions on the real texts",
+  "Runner: a pass any worktree records goes into one register (git's common dir); before it, a fresh worktree had 0 passes to reuse and picked 136 suites (the orchestrator's count)",
+  "G1: a first edit of kitcore/redo.py names 91 suites (traced or imported), cl89_redo and rf1_redo_log among them, in 2.6 s"
+ ],
+ "body": "The kit's checks now prove they can fail. The plan names a reason for every retired check and, for every closed board step, what of its \"Done when\" list was met. Each ledger rule that has a planted break is shown failing under it; F60, D5 and F24 now really test their rule. Any session editing the kit is told which tests guard the file, and is logged if it never runs them. A job can name what the next sessions must show, and a miss reopens its item.\n\n### What changed\n- `scripts/plan_drops.py` lists the plan's silent drops; `tests/test_k1_checks_that_check.py::PlanDrops` runs it on the plan and on planted rows, and compares each \"none\" with the post in the board's git copy.\n- The ledger: F60 re-pointed to `SayItOnceLogged` (a closing summary on a turn the owner did not type is a logged breach); D5 to `land`'s redirect refusal; F24 proved again (its fixture now clears `KIT_BREAKS_COPY`). `ledger check` adds `no_breaks` and `restated`.\n- G1: `stage_gate` PreToolUse asks `run_all_tests.guards()` once a session; `usage.py` logs \"a kit file changed, its suites not run\".\n- OW1: `kitcore/watch.py`; the form's optional `## watch`; `done` asks when there is none; `usage.record` writes `watches` on the row; the orchestrator's resume prints failed ones and settles them (close, reopen the item, redo row).\n\n### Tests\n`tests/test_k1_checks_that_check.py`: PlanDrops, SayItOnceLogged, LedgerBreaks, Restated, FirstWriteGuards, OutcomeWatch.",
  "branch": "k1",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_k1_checks_that_check -v",
  "checkpoint": {
   "at": "2026-12-11T00:37:55Z",
   "branch": "k1",
@@ -57,15 +93,85 @@
   "bytes": 2987
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-11T02:45:26Z",
+ "handoff": "`ledger check` now lists `no_breaks` (73 entries) and `restated`: the next steps give each listed entry a break, a few at a time. The first outcome watch is this job's own: `first TaskCreate 3 | role part | sessions 3 | pass 3 | item lq1-seed`, judged on the next 3 part sessions.",
+ "heartbeat": "2026-12-11T03:40:07Z",
  "held": {
   "at": "2026-12-10T17:14:40Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "why": "Owner stopped launches until land and done run in parallel"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-11T03:40:32Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "P0.5: a \"retire\" with no reason, or a closed Appendix F row that names none of its source's Done-when items, is listed by one command and fails the plan's test; the real plan has none"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "P0.6: each ledger entry's design_breaks makes its check fail and the real code passes it; F60 and D5 name checks that fail without their rule; an entry with no break is listed; a rule restated against itself outside the ledger is listed"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "G1: any session, part or not, at its first write to kit/, scripts/ or install.py, is told the suites that reach that file and the line to run them, never blocked; one that ends without running them is a logged breach"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "OW1: a job writes its watch in the form at done; each session's end judges the open watches from its transcript; resume prints only a failed one; a failure reopens its item with a redo row; enough passes close it silently"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator's runner item: a suite that passed in any worktree of this clone, on files whose contents are the same here, is not run again (one register in git's common dir, keyed by the hashes of the files its trace read); a suite that failed here still runs"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the scan is lexical, a model call is out (no model call in the kit's checks)",
+    "outside": true,
+    "text": "a rule restated in other words (\"a cause seen twice becomes a step\" against D6's \"never planned as a new step\") is not found"
+   }
+  ],
+  "found": [
+   "the plan had 7 reasonless retires and 27 closed rows with no Done-when; only 4 of 79 ledger checks had a break, and F24's failed inside a copy (its tests stopped on KIT_BREAKS_COPY), so it could never be proved again",
+   "D5's first clause is enforced already (land refuses a redirected step that adds a suite); audit 2 missed it, so D5 is re-pointed, not asked",
+   "F60's re-point to the guard's length rule would have stayed hollow: that rule covers messages between sessions, not a closing chat message; F60 is now a breach read from the transcript (R21: logged, never refused)"
+  ],
+  "goal": "\"Checks that check\": \"The kit's checks test what they claim, and its saves never lose work\" (the train's goal); \"We need all the misses\" (the owner, 2026-12-08, audit 2)",
+  "items": [],
+  "real": "this repo's plan, ledger and board copy (origin/board-mirror); Harmonize in a scratch copy for the hook and the usage row",
+  "rules": [
+   "AGENTS.md: D7 and R22: no full run; before a commit only the runner's own selection",
+   "AGENTS.md: R24: kit code in kit/kitcore, hooks wired through hook.py; `install.py . --update` keeps .kit/ equal",
+   "AGENTS.md: R28: no new hook (G1 rides stage_gate's PreToolUse, OW1 the usage record), no new done check (OW1 is a note)",
+   "AGENTS.md: R33: every ledger entry whose check moved is re-pointed in the same change (F60, D5, F24)"
+  ],
+  "updated_at": "2026-12-11T03:40:32Z"
+ },
  "kept_on_train": "the plan's own track",
  "launched_at": "2026-12-11T00:14:55Z",
+ "not_checked": [
+  "I5: a restatement in other words is not seen (lexical scan only)",
+  "G1 on agy: the note is queued for PostInvocation there, as the memory note is; not run on agy",
+  "OW1 settle and reopen were tested with fakes and the real board copy (no watch exists yet); the first real failure will be the first live run",
+  "the 73 ledger entries without a break are listed, not given one",
+  "R1's \"built into P1.2\" row says none, because its post has no Done-when list, though the flattening audit found it flattened (P3.4e restores it)"
+ ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -149,7 +255,7 @@
   },
   {
    "n": 10,
-   "status": "open",
+   "status": "done",
    "title": "Main is red at 2d448c715: tests/test_access.py and test_install.py fail there alone (found by orch3's land); fix them on"
   },
   {
@@ -161,7 +267,17 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. P0.5: The plan is checked for silent drops: every retire has a reason, every closed row names its source's Done-when\n2. P0.6: Every ledger check still tests its rule: each entry's `design_breaks` must make its check fail\n3. G1: Any session's first write to a kit file prints the suites that guard it (part or not), from the runner's own selection\n4. N6: The runner's `--since` selection is whole in a fresh clone (static imports when no trace is recorded)\n5. T1: `test_cl37_usage` passes alone and under the runner (a detached child still writing when the temp folder is removed)\n6. F1: A flaky test is known once, not fixed by every session: a suite that fails and then passes alone on main is recorded flaky by the runner itself, no model call: the record is a git ref (`refs/kit/flaky/<suite>`), the one store every runtime's runner reaches without a model (a web session has no local board, and only its model can read the Artifact board); the push is the claim, atomic (the first wins, the others are refused): it names its session, which may fix it if cheap; a refused or existing claim reports \"flaky (known, taken by S)\" and goes on (one push against each parallel part fixing it; the record reaches the orchestrator for the next bug-fix job); later runs still run it and show a failure as \"flaky (known)\", never blocking, never skipped (owner, 2026-12-10)\n\n> **P0.5** (author Claude Code, verifier Antigravity, todo)\n> #### P0.5 The plan is checked for silent drops (owner, 2026-12-08)\n> - Source: the flattening audit (`docs/cleanup/flattening-audit-2026-12-08.md`, owner 2026-12-08). The pattern behind every finding: appendix rows closed when their step was done, without checking the source\n>   post's own \"Done when\" list, and \"retire\" cells with no reason.\n> - A test on `docs/CLEANUP-PLAN.md`: every \"retire\" cell names a reason or an owner decision; every appendix row marked\n>   done names the source's \"Done when\" items it met (or \"none, because …\"). It runs with the plan's other checks.\n>\n> **P0.6** (author Claude Code, verifier Antigravity, todo)\n> #### P0.6 Every ledger check still tests its rule (audit 2, #13)\n> - Source: `docs/cleanup/audit2-summary.md` (owner, 2026-12-08: \"We need all the misses\"). A re-point was checked for existing, not for meaning: F24 and F60 are hollow, D5's first clause was never\n>   enforced. A test runs every entry's `design_breaks` and requires its check to fail, then pass again once restored;\n>   an entry without `design_breaks` is listed. F60 re-pointed to the guard's length rule; D5's clause enforced or\n>   narrowed by the owner.\n> - **Audit 2, #28 (2026-12-09):** EM5's one-topic check reads only the ledger, so a rule restated in code comments,\n>   `index.py`'s command texts, a goal line (`scripts/review/g2_goal_tests.py`) or a template outlived its merge (CL89's\n>   \"a cause seen twice becomes a step\" against D6). The check also reads those texts for each active rule's topic\n>   words and lists a sentence that says the opposite of the merged rule, for the part to correct or the owner to rule on.\n>\n> **G1** (author Claude Code, verifier a `web` session, todo)\n> - **G1 Any session's first write to a kit file names the suites that guard it** (PR #12's A1 session, 2026-12-10: \"a\n>   session that is not a part edits `kit/` with no guard\"; `stage_gate.py` lets a non-part's edit through, and this\n>   `cli` session edited `kit/` all day the same way). At the first write a session makes to a file under `kit/`,\n>   `scripts/` or `install.py`, `stage_gate`'s PreToolUse (no new hook) prints once the suites that reach it\n>   (`run_all_tests.py`'s own selection, N6's static fallback in a fresh clone), and the run line to use; never a block\n>   (R21: logged, a breach when the session lands without having run them). M1's trigger table holds it.\n>\n> **N6** (author Claude Code, verifier Antigravity, todo)\n> - **N6 The runner's selection is whole in a fresh clone** (found 2026-12-09): `run_all_tests.py --since origin/main`\n>   selects a suite by the dependencies it recorded when that suite last ran in this clone; in a fresh worktree none\n>   is recorded, so it picked 4 of the 11 suites a change to `kitcore/redo.py` reaches, and rule 6's gate passed on a\n>   partial run. Fix: a suite with no trace here is selected by its static imports (the files it imports, and theirs,\n>   read from the code) when one of them changed; the run says how many were picked that way. Tests: a fresh clone's\n>   `--since` on a `kitcore/redo.py` change selects `cl89_redo`, `rf1_redo_log`, `cu1_one_pass`; a traced suite keeps\n>   its trace.\n>\n> **T1** (author Claude Code, verifier Antigravity, todo)\n> - **T1 `test_cl37_usage` under the runner:** it fails under `run_all_tests.py` on `main` too\n>   (`TwoRepoSessions.test_every_kit_command_offers_it_detached`: \"Directory not empty\", a detached child still writing\n>   `__pycache__` when its temp folder is removed) and passes under plain `unittest`; the runner's rerun on main passes it\n>   some of the time, so a change can be refused for it. The test waits for its child (or the child writes no bytecode,\n>   `PYTHONDONTWRITEBYTECODE`) before cleaning up.\n>\n> **F1** (author Claude Code, verifier a `web` session, todo)\n> A flaky test is known once, not fixed by every session: a suite that fails and then passes alone on main is recorded flaky by the runner itself, no model call: the record is a git ref (`refs/kit/flaky/<suite>`), the one store every runtime's runner reaches without a model (a web session has no local board, and only its model can read the Artifact board); the push is the claim, atomic (the first wins, the others are refused): it names its session, which may fix it if cheap; a refused or existing claim reports \"flaky (known, taken by S)\" and goes on (one push against each parallel part fixing it; the record reaches the orchestrator for the next bug-fix job); later runs still run it and show a failure as \"flaky (known)\", never blocking, never skipped (owner, 2026-12-10)\n",
  "title": "Checks that check",
  "train": "checks",
- "updated_at": "2026-12-11T02:45:27Z",
+ "updated_at": "2026-12-11T03:40:33Z",
+ "verdict": "The plan's silent drops are listed (none left), 6 of 6 proved ledger checks fail under their break, a first kit edit names its guarding suites, and a job's outcome watch is judged at each session's end.",
+ "watch": {
+  "item": "lq1-seed",
+  "pass": 3,
+  "query": "first TaskCreate 3",
+  "role": "part",
+  "session": "2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc",
+  "sessions": 3,
+  "since": "2026-12-11T03:40:29Z"
+ },
  "work_branch": "main",
  "working_by": "owner"
 }
