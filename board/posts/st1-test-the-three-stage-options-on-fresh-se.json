@@ -27,8 +27,8 @@
  "kept_on_train": "LS4's question, same train",
  "kind": "feature",
  "landed": "07727ef770cb3f484b84ba411c365282cbedf070",
- "landed_at": "2026-12-09T05:11:07Z",
- "landed_by": "kit: the work is on the trunk (integrated (P3.8))",
+ "landed_at": "",
+ "landed_by": "kit: the work is on the trunk (landed)",
  "landed_undone": {
   "at": "2026-12-08T22:27:39Z",
   "sha": "22f79cf6f",
@@ -91,5 +91,5 @@
  "train": "lean-start",
  "updated_at": "2026-12-09T05:11:07Z",
  "work_branch": "main",
- "working_by": ""
+ "working_by": "owner"
 }
