@@ -1106,6 +1106,8 @@ header.top { position: sticky; }
 .lib-trail-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .lib-tc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: .84rem; min-width: 0; overflow-wrap: anywhere; } .lib-tc p { margin: 6px 0 0; }
 .lib-q { color: var(--muted); font-style: italic; }
+.lib-prop { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--question); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: color-mix(in srgb, var(--question) 6%, var(--surface)); }
+.lib-prop-b { display: flex; gap: 8px; }
 .lib-kind { margin-top: 12px; } .lib-kind > summary { cursor: pointer; font-weight: 700; padding: 6px 0; } .lib-kind .lib-it { margin-bottom: 6px; }
 .lib-room { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; margin-bottom: 12px; }
 .lib-room-h { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 6px; } .lib-room-h span { color: var(--muted); }
@@ -3573,11 +3575,22 @@ header.top { position: sticky; }
     var k = Object.keys(state.special).filter(function (x) { return x.indexOf(id + "@") === 0; })[0];
     return k ? state.special[k] : null;
   }
+  function ruleSay(id, o, anchor) {
+    answered["_rule-" + id] = { answer: o, at: new Date().toISOString() };
+    var orch = state.special[ORCH] || { id: ORCH, title: "Ask the Main AI" };
+    return sayTo(orch, o === "Undo it" ? "Undo the learned rule " + id + ": `kit.py ledger veto " + id + "`" : "Keep the learned rule " + id + ": `kit.py ledger confirm " + id + " --by <this comment>`", anchor);
+  }
   function libMemory() {
     var pb = libCard("_playbook"), st = pb && pb.stages, root = el("div", "lib lib-mem");
     root.appendChild(el("h1", "", "How rules form"));
     root.appendChild(el("p", "lib-sub", "Tap a failure, group, rule or check to see where it came from and what guards it."));
     if (!st) { root.appendChild(el("p", "note", "Nothing learned yet: the memory card appears once the board has read the project's ledger.")); return root; }
+    (st.proposed || []).forEach(function (r) {
+      var b = el("div", "lib-prop"); b.appendChild(el("span", "lib-trail-k", "New learned rule · " + r.id)); b.appendChild(el("b", "", r.title));
+      var row = el("div", "lib-prop-b");
+      ["Keep it", "Undo it"].forEach(function (o) { var x = el("button", "btn small", o); x.type = "button"; x.addEventListener("click", function () { ruleSay(r.id, o, x); b.remove(); }); row.appendChild(x); });
+      b.appendChild(row); root.appendChild(b);
+    });
     var rules = {}; (st.rules.lines || []).forEach(function (r) { rules[r.id] = r; });
     var checks = {}; (st.checks.lines || []).forEach(function (r) { checks[r.id] = r.check; });
     var fails = {}; (st.failures.lines || []).forEach(function (r) { fails[r.id] = r.n; });
@@ -5088,7 +5101,7 @@ header.top { position: sticky; }
       var head = el("button", "hm-card-h"); head.type = "button";
       var tag = el("span", "hm-tag");
       tag.appendChild(el("span", "hm-dot " + v));
-      tag.appendChild(document.createTextNode(v === "default" && due ? "Picks itself at " + hhmm(due) + " · changeable" : "Needs your answer"));
+      tag.appendChild(document.createTextNode(p._rule ? "Your AI learned a new rule · Keep it or undo it" : v === "default" && due ? "Picks itself at " + hhmm(due) + " · changeable" : "Needs your answer"));
       head.appendChild(tag);
       head.appendChild(el("span", "hm-dot hm-fdot " + v));
       head.appendChild(el("span", "hm-card-t", str(p.title) || p.id));
@@ -5097,7 +5110,12 @@ header.top { position: sticky; }
       c.appendChild(head);
       var lat = el("button", "btn small hm-later", "Later"); lat.type = "button";
       lat.title = "Swipe left, or tap: it comes back tomorrow";
-      lat.addEventListener("click", function (e) { e.stopPropagation(); if (db) db.doc("posts/" + p.id).update({ snoozed_until: new Date(Date.now() + 24 * 3600 * 1000).toISOString() }).catch(function () {}); c.remove(); });
+      lat.addEventListener("click", function (e) {
+        e.stopPropagation(); var until = new Date(Date.now() + 24 * 3600 * 1000).toISOString();
+        if (p._rule) { try { localStorage.setItem("board-later-" + p.id, until); } catch (er) {} }
+        else if (db) db.doc("posts/" + p.id).update({ snoozed_until: until }).catch(function () {});
+        c.remove();
+      });
       c.appendChild(lat);
       var body = el("div", "hm-card-b");
       var ld = leadOf(p); if (ld) body.appendChild(el("p", "hm-lead", ld));
@@ -5111,7 +5129,7 @@ header.top { position: sticky; }
         var on = mine ? mine === o : o === rec;
         var b = el("button", "hm-opt" + (on ? " on" : ""), o + (o === rec ? " (recommended)" : "")); b.type = "button";
         if (on) { var ck = el("span", "hm-ck"); ck.innerHTML = ICON.checkSm; b.appendChild(ck); }
-        b.addEventListener("click", function (e) { e.stopPropagation(); answerWith(p, o, head).then(renderHome); renderHome(); });
+        b.addEventListener("click", function (e) { e.stopPropagation(); (p._say ? p._say(o, head) : answerWith(p, o, head)).then(renderHome); renderHome(); });
         body.appendChild(b);
       });
       if (!opts.length) { var go = el("button", "btn small hm-open", "Open it"); go.type = "button"; go.addEventListener("click", function () { openPost(p.id); }); body.appendChild(go); }
@@ -5127,11 +5145,19 @@ header.top { position: sticky; }
       }, { passive: true });
       return c;
     }
+    /* V5/V-g: a rule the memory proposes waits on his keep or undo here too, so nothing depends on opening the Library */
+    function proposedRules() {
+      var pb = libCard("_playbook"), pr = pb && pb.stages && Array.isArray(pb.stages.proposed) ? pb.stages.proposed : [];
+      return pr.filter(function (r) { var l = ""; try { l = localStorage.getItem("board-later-_rule-" + r.id) || ""; } catch (e) {} return !(l && Date.parse(l) > Date.now()) && !(answered["_rule-" + r.id]); }).map(function (r) {
+        return { id: "_rule-" + r.id, _rule: r.id, title: "New learned rule: " + str(r.title), view_state: "default", options: ["Keep it", "Undo it"], default_option: "Keep it",
+          lead: r.theme ? "From the rules about " + r.theme + "." : "", created_at: str(pb.updated_at), _say: function (o, anchor) { return ruleSay(r.id, o, anchor); } };
+      });
+    }
     function renderHome() {
       homeEl.textContent = "";
       var tMap = trainTitleMap(), posts = (state.posts || []).filter(function (p) { return p.id.charAt(0) !== "_" && !p.removed; });
       var openP = posts.filter(function (p) { return viewOf(p) !== "done" && matches(p); });
-      var waiting = openP.filter(function (p) { var v = viewOf(p); return v === "you" || v === "default"; });
+      var waiting = openP.filter(function (p) { var v = viewOf(p); return v === "you" || v === "default"; }).concat(proposedRules());
       var running = openP.filter(function (p) { return viewOf(p) === "running"; });
       var dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       var finishedAt = function (p) { return str(p.done_at || p.completed_at || p.updated_at); };

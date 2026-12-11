@@ -406,9 +406,11 @@ def playbook_card(ledger_text, breaches=None):
     """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads; and
     V5's four stages of how rules form: failures (the rules broken, from the usage rows: `breaches` {rule id: n}),
     groups (each theme filling 1/3 to 3/3), rules, and checks (an entry with a check, or none: a hollow tick)."""
-    groups, fields, entries = {}, _entry_fields(ledger_text), []
+    groups, fields, entries, proposed = {}, _entry_fields(ledger_text), [], []
     for line in str(ledger_text or "").splitlines():
         m = LEDGER_HEAD.match(line)
+        if m and m.group(3) == "proposed":                      # distil's ripe group, waiting on his keep or undo
+            proposed.append({"id": m.group(1), "title": _cut(m.group(4)), "theme": _cut((fields.get(m.group(1)) or {}).get("theme"), 80)})
         if m and m.group(3) == "active":
             f = fields.get(m.group(1)) or {}
             chk = [x.strip() for x in str(f.get("enforced_by") or "").split(";") if x.strip()]
@@ -437,7 +439,8 @@ def playbook_card(ledger_text, breaches=None):
             "stages": {"failures": _capped(fl), "groups": _capped(tl),
                        "rules": _capped([{k: e[k] for k in ("id", "kind", "title", "theme", "quote", "source")} for e in ent]),
                        "checks": _capped([{"id": e["id"], "check": e["check"]} for e in ent]),
-                       "unchecked": sum(1 for e in entries if not e["check"]), "total": len(entries)}}
+                       "unchecked": sum(1 for e in entries if not e["check"]), "total": len(entries),
+                       "proposed": proposed[:GROUP_CAP]}}
 
 
 def blueprint_card(rows):

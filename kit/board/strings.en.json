@@ -740,6 +740,26 @@
   "kind": "js"
  },
  {
+  "en": "_rule-",
+  "kind": "js"
+ },
+ {
+  "en": "Undo the learned rule ",
+  "kind": "js"
+ },
+ {
+  "en": ": `kit.py ledger veto ",
+  "kind": "js"
+ },
+ {
+  "en": "Keep the learned rule ",
+  "kind": "js"
+ },
+ {
+  "en": ": `kit.py ledger confirm ",
+  "kind": "js"
+ },
+ {
   "en": "_playbook",
   "kind": "js"
  },
@@ -753,6 +773,18 @@
  },
  {
   "en": "Nothing learned yet: the memory card appears once the board has read the project's ledger.",
+  "kind": "js"
+ },
+ {
+  "en": "New learned rule · ",
+  "kind": "js"
+ },
+ {
+  "en": "Keep it",
+  "kind": "js"
+ },
+ {
+  "en": "Undo it",
   "kind": "js"
  },
  {
@@ -1176,6 +1208,10 @@
   "kind": "js"
  },
  {
+  "en": "Your AI learned a new rule · Keep it or undo it",
+  "kind": "js"
+ },
+ {
   "en": "Picks itself at ",
   "kind": "js"
  },
@@ -1205,6 +1241,14 @@
  },
  {
   "en": ", it picks the recommended option. You can change it after.",
+  "kind": "js"
+ },
+ {
+  "en": "New learned rule: ",
+  "kind": "js"
+ },
+ {
+  "en": "From the rules about ",
   "kind": "js"
  },
  {
