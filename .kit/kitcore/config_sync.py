@@ -654,7 +654,7 @@ def _git_checked(m, *args):
 
 # BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
 # A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
-DERIVED_CARDS = ("_dashboard", "_trains")
+DERIVED_CARDS = ("_dashboard", "_trains", "_now", "_playbook", "_blueprint")   # V1: the view cards too
 
 
 def _card_arrives(new, local):

@@ -201,6 +201,36 @@ def match_where(doc, clauses):
 ACTOR = threading.local()        # who this thread writes for: set per request, kept in the change log
 
 
+
+VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint")   # V1: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
+
+def _view_cards():
+    """kit_cards (beside this file), or None: V1's owner fields and view cards."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import kit_cards
+        return kit_cards
+    except Exception:  # noqa: BLE001 - a board without the cards module still stores posts
+        return None
+
+
+def _tree_sig(root, dirs):
+    """A cheap signature of the .py files under `dirs` (count, newest mtime): the blueprint card's input."""
+    n, newest = 0, 0
+    for d in dirs:
+        for base, subs, files in os.walk(os.path.join(root, d)):
+            subs[:] = [x for x in subs if not x.startswith((".", "__"))]
+            for f in files:
+                if f.endswith(".py"):
+                    try:
+                        newest = max(newest, os.stat(os.path.join(base, f)).st_mtime_ns)
+                    except OSError:
+                        continue
+                    n += 1
+    return "%d:%d" % (n, newest) if n else ""
+
 class BoardStore:
     # measured: 2026-12-04, this container's board logged 1133 changes in one part session (board.db changes table):
     # 10000 keeps several sessions of history while the table stays small
@@ -954,6 +984,7 @@ class BoardStore:
                 pass
 
         root = getattr(self, "root_dir", None) or os.path.dirname(os.path.dirname(self.data_dir))
+        view_touched = self._view_cards_locked(_kc, posts_map, root, now)   # V1: before any early return below
         prev_root = _kc.ROOT
         try:
             _kc.ROOT = root
@@ -963,7 +994,7 @@ class BoardStore:
                 if r["state"] in ("ready", "idle") and any(x["state"] == "running" for x in trains_doc["rows"] if x["parent"] == r["train"]):
                     r["state"] = "running"
         except Exception:
-            return []
+            return view_touched
         finally:
             _kc.ROOT = prev_root
 
@@ -974,10 +1005,10 @@ class BoardStore:
         new_rows = dash_doc.get("rows") or []
         if cur_rows:
             if not new_rows:
-                return []
+                return view_touched
             placeholders = sum(1 for r in new_rows if _kc.is_placeholder_row(r))
             if placeholders * 2 > len(new_rows):
-                return []
+                return view_touched
             # If existing _dashboard has legacy curated rows that carry no `train` field (e.g. Harmonize's SCOREBOARD import),
             # preserve those legacy rows and merge/update any train rows from `new_rows`!
             has_curated_rows = any(not r.get("train") and r.get("state") in ("you", "running", "done") for r in cur_rows)
@@ -1029,7 +1060,7 @@ class BoardStore:
                     seen_parts.add(pt)
             trains_doc["rows"] = merged_t_rows
 
-        touched = []
+        touched = list(view_touched)
         for special_id, special_doc in (("_dashboard", dash_doc), ("_trains", trains_doc)):
             if not new_rows and not (trains_doc.get("rows") or []) and special_id not in posts_map:
                 continue
@@ -1049,6 +1080,68 @@ class BoardStore:
             )
             self._record_change("posts", special_id, "auto_links", new_v, now)
             touched.append(("posts", special_id))
+        return touched
+
+    def _view_cards_locked(self, kc, posts_map, root, now):
+        """V1: `_now` from the posts; `_playbook` (the ledger) and `_blueprint` (the module index) only when their
+        inputs changed (a signature kept on the card). A card equal to the stored one is not written again."""
+        cards = {"_now": kc.now_card(posts_map)}
+        led = next((p for p in (os.path.join(root, ".board", "memory", "ledger.md"), os.path.join(root, ".story", "ledger.md"))
+                    if os.path.isfile(p)), "")
+        if led:
+            st = os.stat(led)
+            sig = "%d:%d" % (st.st_mtime_ns, st.st_size)
+            if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
+                try:
+                    with open(led, encoding="utf-8") as fh:
+                        cards["_playbook"] = dict(kc.playbook_card(fh.read()), source_sig=sig)
+                except OSError:
+                    pass
+        sig = _tree_sig(root, ("kit", "scripts"))
+        if sig and (posts_map.get("_blueprint") or {}).get("source_sig") != sig:
+            try:
+                from kitcore import blueprint as _bp
+                cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root)), source_sig=sig)
+            except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no blueprint card
+                pass
+        touched = self._refresh_waits_locked(kc, posts_map, now)
+        for cid, doc in cards.items():
+            doc = dict(doc, id=cid)
+            v_row = self.conn.execute("SELECT version, data FROM docs WHERE collection='posts' AND doc_id=?", (cid,)).fetchone()
+            if v_row:
+                try:
+                    old = json.loads(v_row[1])
+                    if {k: v for k, v in old.items() if k != "updated_at"} == doc:
+                        continue
+                except ValueError:
+                    pass
+            new_v = (v_row[0] if v_row else 0) + 1
+            doc["updated_at"] = now
+            self.conn.execute(
+                "INSERT INTO docs(collection, doc_id, version, data, updated_at) VALUES ('posts', ?, ?, ?, ?) "
+                "ON CONFLICT(collection, doc_id) DO UPDATE SET version=excluded.version, data=excluded.data, updated_at=excluded.updated_at",
+                (cid, new_v, json.dumps(doc, ensure_ascii=False), now))
+            self._record_change("posts", cid, "view_cards", new_v, now)
+            touched.append(("posts", cid))
+        return touched
+
+    def _refresh_waits_locked(self, kc, posts_map, now):
+        """V1: a post that waits on another step gets its owner fields again when that step changes (it closed, it
+        was held): only posts with `after`/`blocked_by`, written only when a field really changed."""
+        idx, touched = kc.parts_index(posts_map), []
+        for pid, p in posts_map.items():
+            if str(pid).startswith("_") or not isinstance(p, dict) or not (p.get("after") or p.get("blocked_by")):
+                continue
+            q = dict(p)
+            if not kc.apply_owner_fields(q, idx):
+                continue
+            v_row = self.conn.execute("SELECT version FROM docs WHERE collection='posts' AND doc_id=?", (pid,)).fetchone()
+            new_v = (v_row[0] if v_row else 0) + 1
+            self.conn.execute("UPDATE docs SET version=?, data=? WHERE collection='posts' AND doc_id=?",
+                              (new_v, json.dumps(q, ensure_ascii=False), pid))
+            posts_map[pid] = q
+            self._record_change("posts", pid, "owner_fields", new_v, now)
+            touched.append(("posts", pid))
         return touched
 
     def list_links(self, train=None):
@@ -1078,10 +1171,30 @@ class BoardStore:
             by_train.setdefault(r[2], []).append(item["part"])
         return {"total": len(links), "trains": by_train, "links": links}
 
+    def _owner_fields_locked(self, collection, doc_id, data):
+        """V1: the owner-facing fields (view_state, stage, items, waits_on) onto a post before it is stored."""
+        if collection != "posts" or not doc_id or doc_id.startswith("_") or not isinstance(data, dict):
+            return
+        kc = _view_cards()
+        if kc is None:
+            return
+        refs = [str(r) for r in list(data.get("after") or []) + list(data.get("blocked_by") or [])]
+        parts = {}
+        if refs:
+            marks = ",".join("?" * len(refs))
+            for pid, part, title, col, st in self.conn.execute(
+                    "SELECT post_id, part, title, column_name, status FROM links WHERE part IN (%s) OR post_id IN (%s)"
+                    % (marks, marks), refs + refs).fetchall():
+                ref = {"title": title, "column": col, "status": st}
+                parts[str(pid)] = ref
+                parts.setdefault(str(part), ref)
+        kc.apply_owner_fields(data, parts)
+
     def set_doc(self, collection, doc_id, data, if_version=None):
         now = utc_now()
         extra_notifies = []
         with self.lock:
+            self._owner_fields_locked(collection, doc_id, data)
             row = self.conn.execute(
                 "SELECT version FROM docs WHERE collection=? AND doc_id=?",
                 (collection, doc_id),
@@ -1120,6 +1233,7 @@ class BoardStore:
             _deep_merge_doc(cur_data, patch, doc_id=doc_id)
             if collection == "posts" and isinstance(patch, dict) and "updated_at" not in patch:
                 cur_data["updated_at"] = now
+            self._owner_fields_locked(collection, doc_id, cur_data)
             new_ver = cur_ver + 1
             self.conn.execute(
                 "INSERT INTO docs(collection, doc_id, version, data, updated_at) VALUES (?, ?, ?, ?, ?) "
@@ -3210,6 +3324,10 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
                                     train_doc = dict(d)
                                 train_rows.extend((d.get("data") or {}).get("rows") or [])
                                 continue
+                            if rest[0] == "posts" and did in VIEW_CARD_IDS and rid != primary_repo_id:
+                                # V1: an attached board's view card under `<card>@<repo>`, never over another's
+                                did = did + "@" + rid
+                                d = dict(d, id=did, data=dict(d.get("data") or {}, _repo=rid))
                             if did in seen_ids:
                                 continue
                             seen_ids.add(did)
@@ -4015,7 +4133,7 @@ def seed_from_mirror(root_dir, store, branch=None, force=False):
             seen_posts[pid] = entry
             seen_changed = True
     for pid, pdata in imported_posts.items():
-        if pid in ("_dashboard", "_trains"):
+        if pid in ("_dashboard", "_trains") + VIEW_CARD_IDS:
             continue
         if pid not in seen_posts:
             at = sync_cursor or str(pdata.get("updated_at") or pdata.get("created_at") or utc_now())
@@ -4039,7 +4157,7 @@ def export_json_bundle(store, post_id=None):
         posts = [{"id": post_id, "data": doc["data"]}]
         fname = re.sub(r"[^A-Za-z0-9._-]+", "-", post_id.lstrip("_") or "post") + ".json"
     else:
-        posts = [p for p in store.list_docs("posts")["docs"] if p["id"] not in ("_dashboard", "_trains") and not (p["data"] or {}).get("removed")]
+        posts = [p for p in store.list_docs("posts")["docs"] if p["id"] not in ("_dashboard", "_trains") + VIEW_CARD_IDS and not (p["data"] or {}).get("removed")]
         fname = "board-export.json"
     pids = {p["id"] for p in posts}
     comments = [c for c in store.list_docs("comments")["docs"] if (c["data"] or {}).get("post_id") in pids]
@@ -4091,7 +4209,7 @@ def export_markdown(store, post_id=None):
         fname = re.sub(r"[^A-Za-z0-9._-]+", "-", post_id.lstrip("_") or "post") + ".md"
     else:
         all_posts = store.list_docs("posts")["docs"]
-        posts = [p for p in all_posts if p["id"] not in ("_dashboard", "_trains") and not (p["data"] or {}).get("removed")]
+        posts = [p for p in all_posts if p["id"] not in ("_dashboard", "_trains") + VIEW_CARD_IDS and not (p["data"] or {}).get("removed")]
         posts.sort(key=lambda p: str((p["data"] or {}).get("created_at") or ""))
         fname = "board-export.md"
     all_comments = store.list_docs("comments")["docs"]

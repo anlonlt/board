@@ -1,0 +1,213 @@
+"""V1: the owner-facing fields on each post and the three view cards (`_now`, `_playbook`, `_blueprint`).
+
+Every shown state is `state.view`'s; each card group holds at most 7 lines plus "N more"; a rebuild with nothing new
+writes nothing; in all-boards mode each attached board keeps its own cards.
+
+Run via: python3 -m unittest tests.test_view_fields -v
+"""
+import http.client
+import importlib.util
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+for p in (ROOT / "kit", ROOT / "kit" / "board"):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+os.environ["KIT_NO_FUNNEL"] = "1"
+
+import kit_cards as kc  # noqa: E402
+from kitcore import state  # noqa: E402
+
+
+def _load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, str(ROOT / rel))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+bs = _load("view_fields_board_server", "kit/board/board_server.py")
+
+LEDGER = "".join("## R%d (rule, active): rule number %d\n- check: x\n\n" % (i, i) for i in range(1, 12)) + \
+    "## D1 (decision, active): one decision\n\n## R99 (rule, retired): gone\n"
+
+
+def _root(d, name, ledger=LEDGER):
+    r = os.path.join(d, name)
+    for sub in (".kit", ".board/memory", "kit/kitcore", "scripts"):
+        os.makedirs(os.path.join(r, sub), exist_ok=True)
+    with open(os.path.join(r, ".kit", "config.json"), "w") as fh:
+        json.dump({"project": name}, fh)
+    with open(os.path.join(r, ".kit", "board.html"), "w") as fh:
+        fh.write("<html><head></head><body></body></html>")
+    with open(os.path.join(r, ".board", "memory", "ledger.md"), "w") as fh:
+        fh.write(ledger)
+    with open(os.path.join(r, "kit", "kitcore", "mod_a.py"), "w") as fh:
+        fh.write('"""Module A of %s."""\n' % name)
+    return r
+
+
+class Base(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.d = tempfile.mkdtemp()
+        cls.roots = {"prim": _root(cls.d, "prim"), "other": _root(cls.d, "other", "## X1 (rule, active): other's rule\n")}
+        cls.srv, cls.store = bs.start_server(cls.roots["prim"], port=0, token="T", attach={"other": cls.roots["other"]})
+        cls.other = cls.srv._extra_stores["other"]["store"]
+        cls.port = cls.srv.server_address[1]
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+        cls.srv.server_close()
+        shutil.rmtree(cls.d, True)
+
+    def setUp(self):
+        for st in (self.store, self.other):
+            with st.lock:
+                for t in ("docs", "changes", "links"):
+                    st.conn.execute("DELETE FROM " + t)
+                st.conn.commit()
+
+    def doc(self, did, st=None):
+        return (st or self.store).get_doc("posts", did).get("data") or {}
+
+    def ver(self, did, st=None):
+        return (st or self.store).get_doc("posts", did).get("version")
+
+    def rq(self, path):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("GET", path, headers={"X-Kit-Token": "T"})
+        r = c.getresponse()
+        body = json.loads(r.read().decode())
+        c.close()
+        return body
+
+
+POSTS = {
+    "q1": {"title": "Pick a name", "column": "question"},
+    "q2": {"title": "Pick a port", "column": "question", "default_option": "8765", "due": "2026-12-12"},
+    "run1": {"title": "Running step", "train": "t", "part": "R1", "status": "in progress", "column": "info",
+             "subtasks": [{"n": 1, "title": "one", "status": "done"}, {"n": 2, "title": "two", "status": "doing"},
+                          {"n": 3, "title": "three", "status": "planned"}, {"n": 4, "title": "gone", "status": "dropped"}]},
+    "wait1": {"title": "Waiting step", "train": "t", "part": "W1", "status": "planned", "column": "info", "after": ["R1"]},
+    "done1": {"title": "Done step", "train": "t", "part": "D1", "status": "complete", "column": "done"},
+}
+
+
+class OwnerFields(Base):
+    def put_all(self):
+        for k, v in POSTS.items():
+            self.store.set_doc("posts", k, dict(v))
+
+    def test_I1_every_post_carries_the_owner_fields_equal_to_state_view(self):
+        self.put_all()
+        for k in POSTS:
+            d = self.doc(k)
+            for key in kc.OWNER_KEYS:
+                self.assertIn(key, d, (k, key))
+            self.assertEqual(d["view_state"], state.view(d), k)
+        self.assertEqual(self.doc("q2")["view_state"], "default")
+        self.assertEqual(self.doc("run1")["items"], {"done": 1, "total": 3, "now": "two"})
+        self.assertEqual([w["ref"] for w in self.doc("wait1")["waits_on"]], ["R1"])
+        self.assertEqual(self.doc("done1")["waits_on"], [])
+
+    def test_stress_I1_an_update_and_a_dependency_closing_move_the_fields(self):
+        self.put_all()
+        self.store.update_doc("posts", "q1", {"column": "done", "status": "complete"})
+        self.assertEqual(self.doc("q1")["view_state"], "done")
+        # the step wait1 waits on closes: wait1 itself is not written, its waits_on still follows
+        self.store.update_doc("posts", "run1", {"status": "complete", "column": "done"})
+        self.assertEqual(self.doc("wait1")["waits_on"], [])
+        # a caller that sends a stale view_state is overwritten by the truth
+        self.store.set_doc("posts", "q3", {"title": "x", "column": "question", "view_state": "done"})
+        self.assertEqual(self.doc("q3")["view_state"], "you")
+        # special documents never get owner fields
+        self.store.set_doc("posts", "_prefs", {"sections": {}})
+        self.assertNotIn("view_state", self.doc("_prefs"))
+
+    def test_I2_now_card_shows_each_open_post_in_its_view_group(self):
+        self.put_all()
+        now = self.doc("_now")
+        self.assertEqual(now["card"], "now")
+        shown = {ln["id"]: g for g, grp in now["groups"].items() for ln in grp["lines"]}
+        for k in POSTS:
+            v = state.view(self.doc(k))
+            if v == "done":
+                self.assertNotIn(k, shown)
+            else:
+                self.assertEqual(shown[k], v, k)
+        later = [ln for ln in now["groups"]["later"]["lines"] if ln["id"] == "wait1"][0]
+        self.assertEqual(later["why"], "Running step")
+
+    def test_stress_I2_sizes_are_capped(self):
+        long = "word " * 200
+        for i in range(30):
+            self.store.set_doc("posts", "q%02d" % i, {"title": long, "column": "question"})
+        g = self.doc("_now")["groups"]["you"]
+        self.assertEqual(len(g["lines"]), kc.GROUP_CAP)
+        self.assertEqual(g["more"], 30 - kc.GROUP_CAP)
+        self.assertTrue(all(len(ln["title"]) <= kc.LINE_CAP for ln in g["lines"]))
+        pb = self.doc("_playbook")["groups"]["rule"]
+        self.assertEqual((len(pb["lines"]), pb["more"]), (7, 4))
+        self.assertNotIn("R99", json.dumps(self.doc("_playbook")))
+        self.assertLess(len(json.dumps(self.doc("_now"))), 8000)
+
+    def test_I3_rebuild_is_idempotent(self):
+        self.put_all()
+        vers = {c: self.ver(c) for c in kc.VIEW_CARDS}
+        self.assertTrue(all(vers.values()), vers)
+        self.store.update_doc("posts", "q1", {"title": "Pick a name"})       # nothing a card shows changed
+        self.assertEqual({c: self.ver(c) for c in kc.VIEW_CARDS}, vers)
+        self.store.update_doc("posts", "q1", {"title": "Pick a better name"})
+        self.assertEqual(self.ver("_now"), vers["_now"] + 1)
+        self.assertEqual(self.ver("_playbook"), vers["_playbook"])
+        self.assertEqual(self.ver("_blueprint"), vers["_blueprint"])
+
+    def test_stress_I3_playbook_rebuilds_only_when_the_ledger_changes(self):
+        self.put_all()
+        v = self.ver("_playbook")
+        led = os.path.join(self.roots["prim"], ".board", "memory", "ledger.md")
+        try:
+            with open(led, "a") as fh:
+                fh.write("## R50 (rule, active): a new rule\n")
+            self.store.update_doc("posts", "q1", {"title": "again"})
+            self.assertEqual(self.ver("_playbook"), v + 1)
+            self.assertEqual(self.doc("_playbook")["groups"]["rule"]["more"], 5)   # R50 is the 12th rule: past the cap
+        finally:
+            with open(led, "w") as fh:
+                fh.write(LEDGER)
+
+
+class AllBoards(Base):
+    def test_I4_all_boards_keep_each_repos_cards(self):
+        """[cross-entry] through the HTTP route the page reads in all-boards mode."""
+        self.store.set_doc("posts", "a", {"title": "prim question", "column": "question"})
+        self.other.set_doc("posts", "b", {"title": "other question", "column": "question"})
+        docs = {d["id"]: d["data"] for d in self.rq("/_api/db/posts?repo=all")["docs"]}
+        self.assertIn("_now", docs)
+        self.assertIn("_now@other", docs)
+        self.assertEqual(docs["_now@other"]["_repo"], "other")
+        ids = lambda d: [ln["id"] for ln in d["groups"]["you"]["lines"]]  # noqa: E731
+        self.assertEqual(ids(docs["_now"]), ["a"])
+        self.assertEqual(ids(docs["_now@other"]), ["b"])
+        self.assertIn("X1", json.dumps(docs["_playbook@other"]))
+        self.assertNotIn("X1", json.dumps(docs["_playbook"]))
+
+    def test_stress_I4_the_primary_board_alone_has_no_suffixed_cards(self):
+        self.store.set_doc("posts", "a", {"title": "prim question", "column": "question"})
+        ids = [d["id"] for d in self.rq("/_api/db/posts")["docs"]]
+        self.assertIn("_now", ids)
+        self.assertFalse([i for i in ids if "@" in i], ids)
+
+
+if __name__ == "__main__":
+    unittest.main()

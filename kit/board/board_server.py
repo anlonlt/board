@@ -1104,7 +1104,7 @@ class BoardStore:
                 cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root)), source_sig=sig)
             except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no blueprint card
                 pass
-        touched = []
+        touched = self._refresh_waits_locked(kc, posts_map, now)
         for cid, doc in cards.items():
             doc = dict(doc, id=cid)
             v_row = self.conn.execute("SELECT version, data FROM docs WHERE collection='posts' AND doc_id=?", (cid,)).fetchone()
@@ -1123,6 +1123,25 @@ class BoardStore:
                 (cid, new_v, json.dumps(doc, ensure_ascii=False), now))
             self._record_change("posts", cid, "view_cards", new_v, now)
             touched.append(("posts", cid))
+        return touched
+
+    def _refresh_waits_locked(self, kc, posts_map, now):
+        """V1: a post that waits on another step gets its owner fields again when that step changes (it closed, it
+        was held): only posts with `after`/`blocked_by`, written only when a field really changed."""
+        idx, touched = kc.parts_index(posts_map), []
+        for pid, p in posts_map.items():
+            if str(pid).startswith("_") or not isinstance(p, dict) or not (p.get("after") or p.get("blocked_by")):
+                continue
+            q = dict(p)
+            if not kc.apply_owner_fields(q, idx):
+                continue
+            v_row = self.conn.execute("SELECT version FROM docs WHERE collection='posts' AND doc_id=?", (pid,)).fetchone()
+            new_v = (v_row[0] if v_row else 0) + 1
+            self.conn.execute("UPDATE docs SET version=?, data=? WHERE collection='posts' AND doc_id=?",
+                              (new_v, json.dumps(q, ensure_ascii=False), pid))
+            posts_map[pid] = q
+            self._record_change("posts", pid, "owner_fields", new_v, now)
+            touched.append(("posts", pid))
         return touched
 
     def list_links(self, train=None):
@@ -4114,7 +4133,7 @@ def seed_from_mirror(root_dir, store, branch=None, force=False):
             seen_posts[pid] = entry
             seen_changed = True
     for pid, pdata in imported_posts.items():
-        if pid in ("_dashboard", "_trains"):
+        if pid in ("_dashboard", "_trains") + VIEW_CARD_IDS:
             continue
         if pid not in seen_posts:
             at = sync_cursor or str(pdata.get("updated_at") or pdata.get("created_at") or utc_now())
@@ -4138,7 +4157,7 @@ def export_json_bundle(store, post_id=None):
         posts = [{"id": post_id, "data": doc["data"]}]
         fname = re.sub(r"[^A-Za-z0-9._-]+", "-", post_id.lstrip("_") or "post") + ".json"
     else:
-        posts = [p for p in store.list_docs("posts")["docs"] if p["id"] not in ("_dashboard", "_trains") and not (p["data"] or {}).get("removed")]
+        posts = [p for p in store.list_docs("posts")["docs"] if p["id"] not in ("_dashboard", "_trains") + VIEW_CARD_IDS and not (p["data"] or {}).get("removed")]
         fname = "board-export.json"
     pids = {p["id"] for p in posts}
     comments = [c for c in store.list_docs("comments")["docs"] if (c["data"] or {}).get("post_id") in pids]
@@ -4190,7 +4209,7 @@ def export_markdown(store, post_id=None):
         fname = re.sub(r"[^A-Za-z0-9._-]+", "-", post_id.lstrip("_") or "post") + ".md"
     else:
         all_posts = store.list_docs("posts")["docs"]
-        posts = [p for p in all_posts if p["id"] not in ("_dashboard", "_trains") and not (p["data"] or {}).get("removed")]
+        posts = [p for p in all_posts if p["id"] not in ("_dashboard", "_trains") + VIEW_CARD_IDS and not (p["data"] or {}).get("removed")]
         posts.sort(key=lambda p: str((p["data"] or {}).get("created_at") or ""))
         fname = "board-export.md"
     all_comments = store.list_docs("comments")["docs"]
