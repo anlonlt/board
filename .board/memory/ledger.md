@@ -657,3 +657,11 @@ theme: ledger search, keywords
 quote: Does the fix apply only to a specific case, or fixes things more globally ? Like adding a keyword or synonym field to rules that fill in as they come up or don't come up when searching the ledger, - and overloading the user with choices isn't the right design.
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:34:58Z
+
+## D27 (decision, active): A fix names the class its failure belongs to and fixes the class at its shared code path, not the one case; a second failure in a class already fixed means the first fix was narrow: the class fix replaces it, never a third narrow one
+scope: project
+enforced_by: open
+theme: fix scope, root cause
+quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:39:08Z
