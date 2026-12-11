@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "ct1-carte-and-traces-untraced-suites-picked",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Piece 5 in full (the owner, 2026-12-11: \"was the fact that workflow.md ended up in harmonize and not in board addressed? ... logs workflow, url, sources, basically anything and everything that an agent would need from the outside of git to reproduce the workflow as measured and observed by step 0, or learnt through the user directing an agent ... like for my friend that builds Power BI apps\").\nFound: the mechanism is built on main (M9 complete; P3.3c: kit.py carte add/confirm, done's check 6, _map_render.write_workflow_md into <memory_dir>/workflow.md), but no project has the file: this repo skipped step 0 (config survey: skipped), and Harmonize's .board/memory has no workflow.md and no .board/map (its docs/WORKFLOW-KIT.md is WF1's inventory, another thing).\nTo do: (1) step 0 writes workflow.md for this repo and Harmonize, measured; (2) when the owner directs a task that reaches outside git (a URL, a connector, an app such as Power BI, a manual step), the memory router files it as a workflow.md entry with its check, not a ledger rule; (3) the carte names workflow.md's entries, so an agent finds them where it finds the code."
+}
