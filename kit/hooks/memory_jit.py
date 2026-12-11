@@ -65,24 +65,37 @@ def _memory_dir(root, data):
     return memory_dir(data)
 
 
-def _read_seen(path):
+def _read_state(path):
+    """The session's record: {"seen": [ids shown], "known": {id: signature} (NL1), "checked": time}. An old file is
+    the list of seen ids alone."""
     if not path:
-        return set()
+        return {}
     try:
         with open(path, encoding="utf-8") as fh:
-            return set(json.load(fh))
+            d = json.load(fh)
     except (OSError, ValueError):
-        return set()
+        return {}
+    return {"seen": d} if isinstance(d, list) else (d if isinstance(d, dict) else {})
 
 
-def _write_seen(path, ids):
+def _write_state(path, st):
     if not path:
         return
     try:
         with open(path, "w", encoding="utf-8") as fh:
-            json.dump(sorted(ids), fh)
+            json.dump(st, fh, sort_keys=True)
     except OSError:
         pass
+
+
+def _read_seen(path):
+    return set(_read_state(path).get("seen") or [])
+
+
+def _write_seen(path, ids):
+    st = _read_state(path)
+    st["seen"] = sorted(ids)
+    _write_state(path, st)
 
 
 def lessons(root, mdir, rel_paths, role, ledger=None):
@@ -131,3 +144,132 @@ def note(data, root):
         q = (' — "%s"' % " ".join(h["quote"].split())[:120]) if h.get("quote") else ""
         lines.append("- **%s** (%s): %s%s%s" % (h["id"], h["kind"], h["summary"], q, note_of(root, h, cache) if note_of else ""))
     return "\n".join(lines)
+
+
+# M1 (the owner, 2026-12-10: "the rest could maybe appear by a hook ... based on rule and principle themes according to
+# the prompt or task at hand"): what is not in the start set comes at the moment it bears, once a session, one line an
+# entry: by theme from the prompt or the task's words, at the tool call it governs (its `trigger:`), and (NL1) when the
+# trunk's ledger gains or changes an entry after the session started.
+JIT_HEAD = "Rules for this (M1, once a session; the whole entry: `python3 -I .kit/kit.py ledger show <id>`):"
+NEW_HEAD = "New in the ledger since your start (NL1, once):"
+# signal: one `git show` of the trunk's ledger costs about 10 ms; a tool call checks at most once a minute, a prompt always
+NEWER_EVERY_S = 60
+
+
+def _role():
+    return os.environ.get("KIT_ROLE", "").strip().lower() or None
+
+
+def _line(e, why):
+    return "- **%s** (%s): %s" % (e["id"], why, " ".join(str(e.get("summary") or "").split()))
+
+
+def _sig(e):
+    return hashlib.sha1(("%s|%s|%s" % (e.get("status"), e.get("summary"), e.get("rewritten_at"))).encode("utf-8")).hexdigest()[:10]
+
+
+def _trunk_entries(root, mdir, ledger, data):
+    """The trunk's ledger (origin/<trunk>, as last fetched) and the checkout's, by id: what has landed that a session can
+    know of without a fetch."""
+    from sessions import git
+    rows = {}
+    rel = os.path.relpath(os.path.join(mdir, "ledger.md"), root)
+    trunk = str((config(data).get("kit") or {}).get("main_branch") or "main")
+    text = git(root, "show", "origin/%s:%s" % (trunk, rel)) if not rel.startswith("..") else ""
+    for e in ledger.parse_ledger(text) if text else []:
+        rows[e["id"]] = e
+    for e in ledger.load_entries(mdir):
+        rows.setdefault(e["id"], e)
+    return rows
+
+
+def newer(root, data, st, ledger, mdir, force=False):
+    """NL1: the entries on the trunk newer than what this session last saw (new, or their status or words changed),
+    each once; the first call records what there is and prints nothing (the start set says it)."""
+    import time
+    now = time.time()
+    if not force and st.get("known") is not None and now - float(st.get("checked") or 0) < NEWER_EVERY_S:
+        return []
+    rows = _trunk_entries(root, mdir, ledger, data)
+    st["checked"] = now
+    known = st.get("known")
+    sigs = {i: _sig(e) for i, e in rows.items()}
+    st["known"] = sigs
+    if known is None:
+        return []
+    return [rows[i] for i in sorted(sigs) if known.get(i) != sigs[i] and rows[i].get("status") == "active"]
+
+
+def _seed(st, ledger, mdir, role, root):
+    """At the first call of a session: the start set (its brief shows them) counts as seen."""
+    if st.get("seeded"):
+        return
+    st["seeded"] = True
+    seen = set(st.get("seen") or [])
+    t = ledger.owner_titles(mdir, role or "part", kit_root=root)
+    seen |= {i for i, _ in t.get("principles", []) + t.get("rules", [])}
+    st["seen"] = sorted(seen)
+
+
+def _say(st, rows):
+    """The rows not yet shown, marked shown."""
+    seen = set(st.get("seen") or [])
+    out = []
+    for e, why in rows:
+        if e["id"] not in seen:
+            seen.add(e["id"])
+            out.append(_line(e, why))
+    st["seen"] = sorted(seen)
+    return out
+
+
+def prompt_note(data, root, task=""):
+    """UserPromptSubmit / PreInvocation: the entries of the themes the prompt (and the step's task) names, and NL1's
+    newer entries, once a session ("" when none)."""
+    role = _role()
+    if role == "clerk":
+        return ""
+    ledger = _load_ledger_module(root)
+    sf = _seen_file(root, data)
+    if ledger is None or not sf or not hasattr(ledger, "load_themes"):
+        return ""
+    mdir = _memory_dir(root, data)
+    st = _read_state(sf)
+    _seed(st, ledger, mdir, role, root)
+    text = "%s\n%s" % (data.get("prompt") or data.get("lastUserInput") or "", task or "")
+    names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), text)]
+    jit = _say(st, [(e, e["_theme"]) for e in ledger.for_themes(mdir, names, role or "part", kit_root=root)])
+    new = _say(st, [(e, "new") for e in newer(root, data, st, ledger, mdir, force=True)])
+    _write_state(sf, st)
+    return "\n".join(([JIT_HEAD] + jit if jit else []) + ([NEW_HEAD] + new if new else []))
+
+
+# the kit commands whose words are a task or a plan: their text is matched to themes like a prompt (C1, M1: `step new`
+# takes the task's words, `sub` adds an item, `ask` is a question to the owner)
+TASK_COMMANDS = (["kit.py", "step", "new"], ["kit.py", "sub"], ["kit.py", "ask"], ["kit.py", "form"])
+
+
+def tool_note(data, root):
+    """PreToolUse: the entries this tool call is the trigger of, the themes of a task a kit command writes, and NL1's
+    newer entries (at most once a minute), once a session ("" when none)."""
+    role = _role()
+    if role == "clerk":
+        return ""
+    ledger = _load_ledger_module(root)
+    sf = _seen_file(root, data)
+    if ledger is None or not sf or not hasattr(ledger, "for_action"):
+        return ""
+    name = str(data.get("tool_name") or (data.get("toolCall") or {}).get("name") or "")
+    ti = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else ((data.get("toolCall") or {}).get("args") or {})
+    cmd = str(ti.get("command") or ti.get("CommandLine") or "") if isinstance(ti, dict) else ""
+    mdir = _memory_dir(root, data)
+    st = _read_state(sf)
+    _seed(st, ledger, mdir, role, root)
+    rows = [(e, "at " + (name or "this call")) for e in ledger.for_action(mdir, role or "part", tool=name, cmd=cmd, kit_root=root)]
+    if cmd and any(ledger._has_run(s, w) for s in ledger.command_words(cmd) for w in TASK_COMMANDS):
+        names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), cmd)]
+        rows += [(e, e["_theme"]) for e in ledger.for_themes(mdir, names, role or "part", kit_root=root)]
+    jit = _say(st, rows)
+    new = _say(st, [(e, "new") for e in newer(root, data, st, ledger, mdir)])
+    _write_state(sf, st)
+    return "\n".join(([JIT_HEAD] + jit if jit else []) + ([NEW_HEAD] + new if new else []))

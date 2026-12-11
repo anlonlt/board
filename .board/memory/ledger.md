@@ -55,6 +55,7 @@ created_at: 2026-11-27T08:58:54Z
 
 ## F24 (fix, active): A step is proved on the owner's intent, not its literal task: cases before code, each proved by a named test that can fail, one on real data
 scope: project
+trigger: cmd:kit.py done; cmd:kit.py audit
 enforced_by: test:tests/test_stage_gate.py::Audit; test:tests/test_done_checks.py::F24AuditRequired; test:tests/test_p31d_check_can_fail.py::CheckCanFail
 theme: literal task not intent
 source: CL76
@@ -117,6 +118,7 @@ created_at: 2026-11-29T22:52:48Z
 
 ## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
 scope: project
+trigger: cmd:run_all_tests.py
 enforced_by: test:tests/test_em2_ledger_checks.py::D5ShortTests
 theme: tests stay short
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
@@ -138,6 +140,7 @@ created_at: 2026-11-30T01:17:30Z
 
 ## R6 (rule, active): Everything is pushed, always, without asking; a session never asks the owner whether to push
 scope: project
+trigger: cmd:git push
 enforced_by: test:tests/test_asks_push_cases.py; test:tests/test_em2_ledger_checks.py::I3AsksPush
 theme: always push, never ask
 quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
@@ -220,6 +223,7 @@ created_at: 2026-12-02T02:50:37Z
 
 ## R15 (rule, active): All merge loops must be killed: done, post and sync must never go round (done -> artifact post -> done)
 scope: project
+trigger: cmd:kit.py done
 enforced_by: test:tests/test_nl1_no_loops.py::Trunk; test:tests/test_nl1_no_loops.py::LedgerLoop
 theme: no merge loops
 quote: All merge loops must be killed killledd killleeddddd
@@ -258,6 +262,7 @@ created_at: 2026-12-04T12:06:55Z
 
 ## R17 (rule, active): Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode
 scope: project
+trigger: tool:AskUserQuestion; cmd:kit.py ask
 enforced_by: code:kit/hooks/guard_rules.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
@@ -284,6 +289,7 @@ created_at: 2026-12-04T12:35:39Z
 
 ## D7 (decision, active): No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, and prints the command to use; every suite runs past any failure; a session that types a full run anyway is in breach (the WASTE hook says it at once)
 scope: project
+trigger: cmd:run_all_tests.py
 enforced_by: test:tests/test_ts1_no_full_suite.py
 theme: full-suite
 quote: running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.
@@ -412,6 +418,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
 scope: project
+trigger: cmd:git commit
 enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
 theme: scoped tests
 quote: a literal application never wastes test reruns for small changes
@@ -420,6 +427,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
 scope: project
+trigger: cmd:kit_cards.py
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
 theme: cards
 source: AGENTS.md 2
@@ -455,6 +463,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R28 (rule, active): Delete before you add: a change that adds a hook, guard or check deletes what it replaces in the same change; the count of hooks, done checks and status functions never goes up between two changes; a test is deleted only in the change that deletes the mechanism it guards, and the change names that pairing
 scope: project
+trigger: cmd:git rm
 enforced_by: code:scripts/cleanup_metrics.py#status_functions
 theme: delete before add
 source: docs/CLEANUP-PLAN.md § 0.1 rule 3
@@ -462,6 +471,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R29 (rule, active): Branches: cleanup/<id>-<slug> cut from the latest origin/main; merge origin/main into it before verification; never force-push, never rebase a shared branch
 scope: project
+trigger: cmd:git merge; cmd:git checkout
 enforced_by: refusal:kit/hooks/guard_rules.py#a force push
 theme: branches
 source: docs/CLEANUP-PLAN.md § 0.1 rule 5
@@ -469,6 +479,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R30 (rule, active): The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it reruns the runner's selection on the merged tree; a runtime-dependent change lands and owes a check on the other runtimes, named in the merge commit, never a block (the owner, 2026-12-10: rule 6 measures cross-platform behaviour; a verdict's link, when there is one, goes in with `--verified-by`); a pull request is only a mirror; the guard refuses an agent's push or PR merge to the trunk; while Antigravity is not available, the verifier is an independent Claude Code web session started from the branch, and what only agy can test stays open, marked 'on agy when available'
 scope: project
+trigger: cmd:kit.py land; cmd:git merge
 enforced_by: test:tests/test_l1_land_only.py
 theme: land only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
@@ -493,6 +504,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R33 (rule, active): No rule is lost by a deletion: before deleting or rewriting a test, hook or code anchor, run `kit.py ledger check`; every live entry whose enforced_by names it is re-pointed in the same change; an entry is retired only with the owner's agreement
 scope: project
+trigger: cmd:git rm
 enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
@@ -509,6 +521,7 @@ created_at: 2026-12-10T12:15:26Z
 
 ## D9 (decision, active): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
 scope: project
+trigger: cmd:kit.py land
 enforced_by: code:kit/kitcore/landing.py#def land_branch
 theme: land first
 quote: Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff
@@ -518,6 +531,7 @@ created_at: 2026-12-10T12:56:57Z
 
 ## D10 (decision, active): A known problem is not run just because a rule says run: when a step's selection is known broken (the 98-suite fresh-tree gate), run what the change touches, name it in the commit, and fix the broken step
 scope: project
+trigger: cmd:run_all_tests.py; cmd:kit.py land
 enforced_by: code:scripts/run_all_tests.py#def why_since
 theme: no known-broken run
 quote: If we know there is a problem, we shouldn't be running the problem just because
@@ -553,6 +567,7 @@ created_at: 2026-12-10T12:00:00Z
 
 ## D13 (decision, active): The kit runs work in parallel: a step waits only on what it truly needs (an explicit after/blocked_by, or a file a running step changes); a mention of another part, a full device or a missing launch path is a kit bug, fixed at once, never a reason to wait
 scope: project
+trigger: cmd:kit.py launch
 enforced_by: code:kit/kitcore/queue_order.py#def step_pair
 theme: parallel work, queue
 quote: Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures
