@@ -665,3 +665,19 @@ theme: fix scope, root cause
 quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
+
+## D28 (decision, active): Before a fix starts, kit.py find searches the open branches for the same code path; an open branch that already fixes it is landed first, never fixed a second time
+scope: project
+enforced_by: open
+theme: duplicate fixes, open branches
+quote: how come you weren't aware of the hook fix the previous orchestrator did ? You basically did work for nothing ? What caused such a failure ? You shouldn't need to be using a merge agent for every new merge ? That's a failure.
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:45:08Z
+
+## D29 (decision, active): A landed hook, command or path is followed up on real use: its first real run is recorded, and one that has not run in the sessions that should have used it is a fault filed at once
+scope: project
+enforced_by: open
+theme: follow-up, dead code paths
+quote: a hook that never ran after its creation, and a job that basically worked for nothing until we finally noticed today is quite concerning. Would be job follow-up idea have prevented this ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:45:08Z
