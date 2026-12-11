@@ -674,10 +674,12 @@ quote: how come you weren't aware of the hook fix the previous orchestrator did 
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:45:08Z
 
-## D29 (decision, active): A landed hook, command or path is followed up on real use: its first real run is recorded, and one that has not run in the sessions that should have used it is a fault filed at once
+## D29 (decision, active): Every part ends with a follow-up stage: it writes a follow-up plan (how its change is checked in the next three sessions that should use it, by parsing their transcripts); the orchestrator runs it, logs a job that failed or is partly done, audits the part's transcript for where it went wrong, improves the part stages from it, and hands the half-done job to a bug-fix job that completes it
 scope: project
 enforced_by: open
 theme: follow-up, dead code paths
-quote: a hook that never ran after its creation, and a job that basically worked for nothing until we finally noticed today is quite concerning. Would be job follow-up idea have prevented this ?
+quote: in a stage of a part, it would have to develop a follow up plan, like checking how they're new part works in the next three relevant sessions, through transcript log parsing, and the orchestrator would then be able to log job failures and stuff partly done, and audit the previous parts transcripts to see where they went wrong, and improve the stages of parts so that every past part feeds and improves the new ones, and then send the half done job to a bug fix job so that it completes it
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:45:08Z
+rewritten_at: 2026-12-11T22:53:21Z
+said: 2
