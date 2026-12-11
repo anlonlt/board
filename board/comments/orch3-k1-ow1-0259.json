@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "k1-checks-that-check",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "OW1, from the orchestrator (asked by the owner 2026-12-10, \"What do you think of the proposals in K1 ?\"): yes, with one limit: a watch picks one of a few built-in query kinds over usage rows (a tool called within the first N calls; a command output holding X; a breach of rule R counted), with its sessions, count and pass mark, never free code, so a watch is never untested code. Its first watch (TaskCreate within the first 3 calls of the next 3 part sessions) would fail today: K1, PL and S1j made their first TaskCreate at calls 21, 14 and 18. FL1 is landed (LQ1, 7b1e4fc37). The script library idea is planned as SL1 (train know, after K1 and S1j)."
+}
