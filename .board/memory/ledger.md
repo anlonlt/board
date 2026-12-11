@@ -649,3 +649,11 @@ quote: is your rule really the best one ? That would prevent a fix or any featur
 source: the owner in chat, 2026-12-11
 replaces: D24
 created_at: 2026-12-11T22:28:44Z
+
+## D26 (decision, active): A ledger entry carries keywords that fill themselves: words a search or a new entry used that missed it are added when it turns up; a conflict gives the agent one way forward (rewrite the live entry), never a menu
+scope: project
+enforced_by: open
+theme: ledger search, keywords
+quote: Does the fix apply only to a specific case, or fixes things more globally ? Like adding a keyword or synonym field to rules that fill in as they come up or don't come up when searching the ledger, - and overloading the user with choices isn't the right design.
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:34:58Z
