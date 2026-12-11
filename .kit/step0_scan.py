@@ -642,6 +642,7 @@ def build_step0_profile(target_dir, home_dir=None):
         "mcp_readers": mcp_info["readers"],
         "mcp_reader_details": mcp_info["details"],
         "mcp_capabilities": mcp_info["capabilities"],
+        "connector_deny": detect_connector_deny(target),     # O2 (R1j): install writes it into .claude/settings.json
         "workflow": wf_info,
         "device": device_survey(),
     }
@@ -857,6 +858,61 @@ def detect_mcp_readers(target_dir):
         "details": [found[rid] for rid in ordered],
         "capabilities": {"servers": [{"server": s, "tools": by_server[s]} for s in srv_order]},
     }
+
+
+def _kitcore(name):
+    _load_map_scan()                          # puts kit/ (repo) or .kit/ (consumer) on sys.path
+    try:
+        import importlib
+        return importlib.import_module("kitcore." + name)
+    except ImportError:
+        return None
+
+
+def detect_connector_deny(target_dir, tools=None, cfg=None):
+    """O2 (R1j): the connectors this project must not load: the MCP servers of the session's tools (step 0 records them,
+    `kit.py probe --tools`) that nothing of the project uses. Used: a source route whose links the project holds (its
+    connector words), an MCP Link Reader the project needs, an mcp tool its settings allow, a browser (the kit's way to
+    read a page). {"deny": [server], "kept": [server], "tools": n}; deny is [] when no tools are recorded (never a guess)."""
+    target = os.path.abspath(target_dir)
+    rp, ms = _kitcore("runtime_posts"), _kitcore("_map_sources")
+    if rp is None:
+        return {"deny": [], "kept": [], "tools": 0}
+    if tools is None:
+        try:
+            with open(os.path.join(target, ".kit", "run", "probe.json"), encoding="utf-8") as fh:
+                tools = (json.load(fh).get("tools") or {}).get("names") or []
+        except (OSError, ValueError):
+            tools = []
+    used = list(ms.BROWSER_TOOLS) if ms else []
+    readers = detect_mcp_readers(target)
+    used += [s["server"] for s in readers["capabilities"]["servers"]]
+    if ms:
+        texts = []
+        for root, dirs, files in os.walk(target):
+            dirs[:] = [d for d in dirs if d not in ms.SKIP_DIRS]
+            for fn in files:
+                if fn.endswith(ms.TEXT_EXT) and len(texts) < 400:
+                    try:
+                        p = os.path.join(root, fn)
+                        if os.path.getsize(p) <= ms.MAX_TEXT:
+                            with open(p, encoding="utf-8", errors="ignore") as fh:
+                                texts.append(fh.read())
+                    except OSError:
+                        pass
+        blob = "\n".join(texts)
+        for r in ms.routes(cfg):
+            if re.search(r[2], blob):
+                used += list(r[3])
+    try:
+        with open(os.path.join(target, ".claude", "settings.json"), encoding="utf-8") as fh:
+            allow = (json.load(fh).get("permissions") or {}).get("allow") or []
+        used += [rp.server_of(a) for a in allow if str(a).startswith("mcp__")]
+    except (OSError, ValueError):
+        pass
+    deny = rp.deny_candidates(tools, used)
+    servers = sorted({rp.server_of(t) for t in tools} - {""})
+    return {"deny": deny, "kept": [s for s in servers if s not in deny], "tools": len(tools)}
 
 
 def render_markdown_report(profile):

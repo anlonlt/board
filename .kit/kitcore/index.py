@@ -274,6 +274,7 @@ COMMANDS = [
     ("read the board", "kit.py since <ISO>", "what changed on the board since a time"),
     ("read the board", "kit.py session <post>", "the session a post names, and what it left"),
     ("read the board", "kit.py search <words>", "find posts and comments by words"),
+    ("read the board", "kit.py parity [--suggest needs [--busy]]", "O5/O7 (R1j): the kit's verbs, hook events and page features by runtime, each gap named (exit 1 on one); --suggest: the platforms a step with those needs could run on, a cloud host first when this computer is busy (D5)"),
     ("write the board", "kit.py stage <post> <brief|survey|build|check|land> [--done]", "V1a: a part's stage on its post, set by task_sync from its stage tasks (metadata {\"stage\": ...}); a stage is never a piece"),
     ("launch and finish", "kit.py gates", "GC1: each land and done gate's refusals, how many caught a real fault (the branch changed before it landed) and how many held work that then landed unchanged; a gate that costs more than it catches is named for deletion"),
     ("launch and finish", "kit.py fix-claim <key> [--why W] | --release | --list", "GC1: claim a bug fix before fixing it (refs/kit/fix/<key>, the suite or file:function): the first push wins; held by another, it names the holder and you go on with your own work"),

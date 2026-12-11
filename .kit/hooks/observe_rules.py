@@ -1427,6 +1427,41 @@ EDITS = "Bash|Edit|Write|MultiEdit"
 AGY_EDITS = "run_command|edit_file|write_file"
 ALL = {"web": None, "cli": None, "agy": None}
 # event -> [(part, {runtime: the tools it runs on, None = every call})]: the rows of the hooks it replaces, as they were
+def timer_note(root, data, write=None):
+    """N3 (R1j): a timer this session sets (ScheduleWakeup, CronCreate, a remote trigger) is one Default post under its
+    step or `_orchestrator`, with its due time and owning session; a cancel closes it. A crash, a compaction or a
+    hand-over no longer loses it. Returns the post id written ('' : none)."""
+    rp = kitcore(root, "runtime_posts")
+    if rp is None:
+        return ""
+    name, ti = _tool_of(data)
+    sid = str(data.get("session_id") or data.get("conversationId") or "")
+    got = rp.timer_post(name, ti, sid, owner_post=post_of(root, data) or "_orchestrator", tool_response=data.get("tool_response"))
+    if not got:
+        return ""
+    pid, doc, close = got
+    if write is None:
+        bs = kitcore(root, "board_store")
+        write = (lambda cmd, i, d: bool(bs and bs.write(cmd, "posts", i, d, repo_root=root)))
+    if close:
+        ok = write("update", pid, {"status": "closed", "closed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+    else:
+        ok = write("set", pid, doc)
+    return pid if ok else ""
+
+
+def timers_main():
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    if isinstance(data, dict):
+        timer_note(project_dir(data), data)
+    return 0
+
+
+TIMERS = "ScheduleWakeup|CronCreate|CronDelete|mcp__claude-code-remote__(?:create|update)_trigger"   # platform.TOOLS "scheduled" + the cancel
+
 ROUTES = {
     "PreToolUse": [(activity_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS})],
     "PostToolUse": [
@@ -1438,6 +1473,7 @@ ROUTES = {
                          "agy": AGY_EDITS + "|send_message"}),
         (signal_main, {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}),
         (wip_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS}),
+        (timers_main, {"web": TIMERS, "cli": TIMERS}),          # N3: agy has no timer tool (runtime_posts.EQUIVALENTS)
         (loop_main, ALL)],
     "PostToolUseFailure": [(records_main, {"web": "ArtifactData", "cli": "ArtifactData"}), (loop_main, {"web": None, "cli": None})],
     "UserPromptSubmit": [(signal_main, {"web": None, "cli": None}), (typing_main, {"web": None, "cli": None}),

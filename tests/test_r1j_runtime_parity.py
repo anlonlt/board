@@ -1,0 +1,393 @@
+"""R1j: runtime parity. What a runtime keeps to itself becomes a post (N1 a question tool's question, N3 a timer), the
+connectors a project never uses are denied at install (O2), the kit's verbs are compared by runtime with each gap named
+(O5), and Appendix F's two features are rows of the platform matrix (O7).
+
+Each case of the step's intent has a test named for it (test_I<n>_...) and a stress variant (test_stress_I<n>_...).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+sys.path.insert(0, ROOT)
+try:                                         # under breaks (revert) the module is gone: each test fails, not the import
+    from kitcore import runtime_posts as rp
+except ImportError:
+    rp = None
+from kitcore import platform as pl, state  # noqa: E402
+import stage_gate  # noqa: E402
+import observe_rules  # noqa: E402
+
+NOW = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
+STEP = "x1-some-step"
+ASK = {"questions": [{"question": "Which store should the cache use?", "header": "Cache",
+                      "options": [{"label": "Memory", "description": "fast, lost on restart"},
+                                  {"label": "SQLite (Recommended)", "description": "kept"},
+                                  {"label": "Files", "description": ""}], "multiSelect": False}]}
+CLEAN = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY"))}
+
+
+def load_step0():
+    """scripts/step0_scan.py itself (a hook's kitcore() puts .kit/ on the path, whose copy may be older)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("step0_scan_r1j", os.path.join(ROOT, "scripts", "step0_scan.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def need(t):
+    if rp is None:
+        t.fail("no kit/kitcore/runtime_posts.py")
+
+
+class Board:
+    """A board in memory: what the hooks write, by collection and id."""
+
+    def __init__(self):
+        self.docs = {}
+
+    def write(self, root, coll, doc_id, doc):
+        self.docs[(coll, doc_id)] = doc
+        return True
+
+    def of(self, coll):
+        return {i: d for (c, i), d in self.docs.items() if c == coll}
+
+
+def payload(tool, ti, sid="s-part", resp=None):
+    d = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": ti, "session_id": sid,
+         "transcript_path": "", "cwd": ROOT}
+    if resp is not None:
+        d["tool_response"] = resp
+    return d
+
+
+# ---------------------------------------------------------------- N1
+
+class N1Questions(unittest.TestCase):
+    def ask(self, ti, env, board=None, read=lambda root, pid: {"train": "platforms"}):
+        need(self)
+        board = board or Board()
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(stage_gate, "part_of", lambda data, st: env.get("KIT_POST", "")), \
+                mock.patch.object(stage_gate, "state_path", lambda root, data: os.path.join(self.tmp, "st.json")):
+            return stage_gate.ask_verdict(payload("AskUserQuestion", ti), ROOT, read=read, write=board.write), board
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="r1j-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def test_I1_background_part_question_is_one_post_with_three_choices_and_a_default(self):
+        msg, board = self.ask(ASK, dict(CLEAN, KIT_POST=STEP, KIT_ROLE="part"))
+        posts = board.of("posts")
+        self.assertEqual(len(posts), 1, posts)
+        (qid, q), = posts.items()
+        self.assertEqual(q["options"], ["Memory", "SQLite", "Files"])
+        self.assertEqual(q["default_option"], "SQLite")
+        self.assertEqual(q["parent"], STEP)
+        self.assertEqual(q["kind"], "question")
+        self.assertEqual(q["train"], "platforms")
+        self.assertTrue(q["deadline"])
+        self.assertEqual(state.view(q), "default")          # a default with its due time: the Default colour
+        self.assertIn(qid, msg)                               # refused, naming the post: the part goes on
+        self.assertIn("SQLite", msg)
+
+    def test_stress_I1_same_question_again_is_the_same_post_and_odd_inputs(self):
+        env = dict(CLEAN, KIT_POST=STEP)
+        _, b1 = self.ask(ASK, env)
+        _, b2 = self.ask(ASK, env)
+        self.assertEqual(set(b1.of("posts")), set(b2.of("posts")))      # asked twice: one post, never two
+        odd = {"questions": [
+            {"question": "Pick one", "header": "", "options": [{"label": "A"}, {"label": "B"}]},           # no recommended
+            {"question": "Only one option", "options": [{"label": "Solo"}]},                                 # not a choice
+            {"question": "", "options": [{"label": "X"}, {"label": "Y"}]},                                   # no question
+            {"question": "Late default", "options": [{"label": "P"}, {"label": "Q"}, {"label": "R (Recommended)"}],
+             "multiSelect": True}]}
+        _, b = self.ask(odd, env)
+        got = sorted(b.of("posts").values(), key=lambda d: d["title"])
+        self.assertEqual([d["title"] for d in got], ["Late default", "Pick one"])
+        self.assertEqual(got[0]["default_option"], "R")
+        self.assertIn("Several may apply", got[0]["body"])
+        self.assertEqual(got[1]["default_option"], "A")
+        bad = Board()
+        bad.write = lambda *a: False                                      # the board is down
+        msg, _ = self.ask(ASK, env, board=bad)
+        self.assertIn("kit.py ask", msg)                                  # still refused: a dead dialog is never shown
+
+    def test_I1_answer_reaches_a_dead_sessions_successor(self):
+        need(self)
+        qid, q = rp.question_posts(ASK, STEP, session="s-dead", now=NOW)[0]
+        posts = {STEP: {"title": "step"}, qid: q}
+        open_lines = rp.step_question_lines(posts, {}, STEP, now=NOW)
+        self.assertIn("open, default **SQLite**", open_lines[0])
+        comments = {"c1": {"post_id": qid, "answer": "Files", "created_at": "2026-12-11T13:00:00Z", "from": "owner"}}
+        lines = rp.step_question_lines(posts, comments, STEP, now=NOW)
+        self.assertIn("answered **Files**", lines[0])
+
+    def test_stress_I1_successor_sees_default_applied_after_the_deadline_and_latest_answer(self):
+        need(self)
+        qid, q = rp.question_posts(ASK, STEP, now=NOW, hours=1)[0]
+        later = NOW + timedelta(hours=2)
+        self.assertIn("the default applies", rp.step_question_lines({qid: q}, {}, STEP, now=later)[0])
+        comments = {"a": {"post_id": qid, "answer": "Memory", "created_at": "2026-12-11T13:00:00Z"},
+                    "b": {"post_id": qid, "answer": "Files", "created_at": "2026-12-11T14:00:00Z"},
+                    "c": {"post_id": "other", "answer": "Nope", "created_at": "2026-12-11T15:00:00Z"}}
+        self.assertIn("answered **Files**", rp.step_question_lines({qid: q}, comments, STEP, now=later)[0])
+        self.assertEqual(rp.step_question_lines({qid: dict(q, parent="another")}, comments, STEP), [])
+
+    def test_I7_interactive_session_shows_its_dialog_and_records_the_answer_once(self):
+        msg, board = self.ask(ASK, dict(CLEAN))                  # no KIT_POST, no part role, not a remote session
+        self.assertEqual(msg, "")
+        self.assertEqual(board.of("posts"), {})
+        b = Board()
+        resp = {"questions": ASK["questions"], "answers": {"Which store should the cache use?": "Files"}}
+        with mock.patch.object(stage_gate, "part_of", lambda data, st: STEP), \
+                mock.patch.object(stage_gate, "state_path", lambda root, data: os.path.join(self.tmp, "st.json")):
+            for _ in range(2):
+                stage_gate.ask_answered(payload("AskUserQuestion", ASK, sid="s-owner", resp=resp), ROOT, write=b.write)
+        cs = b.of("comments")
+        self.assertEqual(len(cs), 1, cs)                              # recorded once
+        c = next(iter(cs.values()))
+        self.assertEqual((c["post_id"], c["answer"]), (STEP, "Files"))
+
+    def test_stress_I7_no_answer_no_comment_and_remote_part_is_unattended(self):
+        b = Board()
+        with mock.patch.object(stage_gate, "part_of", lambda data, st: STEP), \
+                mock.patch.object(stage_gate, "state_path", lambda root, data: os.path.join(self.tmp, "st.json")):
+            stage_gate.ask_answered(payload("AskUserQuestion", ASK, resp="the user declined"), ROOT, write=b.write)
+            stage_gate.ask_answered(payload("Bash", {"command": "ls"}, resp={"answers": {"x": "y"}}), ROOT, write=b.write)
+        self.assertEqual(b.of("comments"), {})
+        need(self)
+        with mock.patch.object(pl, "is_remote_session", lambda: True):    # a web part: no one at its dialog
+            msg, board = self.ask(ASK, dict(CLEAN, KIT_POST=""), board=Board())
+        # KIT_POST empty: part_of finds no step, so nothing is filed even remote: never a post under no step
+        self.assertEqual(board.of("posts"), {})
+
+
+class CrossEntry(unittest.TestCase):
+    """N1 reached from another entry point: .kit/hook.py's dispatch (the line Claude Code's settings run)."""
+
+    def test_I1_hook_dispatch_refuses_the_dialog_in_a_launched_part(self):
+        need(self)
+        tmp = tempfile.mkdtemp(prefix="r1j-x-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        d = payload("AskUserQuestion", ASK)
+        d["cwd"] = tmp
+        env = dict(CLEAN, KIT_POST=STEP, KIT_ROLE="part", CLAUDE_PROJECT_DIR=tmp, KIT_HOOK_RUNTIME="cli")
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hook.py"), "cli", "PreToolUse"],
+                           input=json.dumps(d), capture_output=True, text=True, env=env, cwd=tmp, timeout=60)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("N1", r.stderr)                     # no board in the scratch project: NOT ASKED, with kit.py ask
+
+    def test_stress_I1_hook_dispatch_lets_other_tools_and_interactive_sessions_pass(self):
+        tmp = tempfile.mkdtemp(prefix="r1j-x-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        d = payload("AskUserQuestion", ASK)
+        d["cwd"] = tmp
+        env = dict(CLEAN, CLAUDE_PROJECT_DIR=tmp, KIT_HOOK_RUNTIME="cli")
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hook.py"), "cli", "PreToolUse"],
+                           input=json.dumps(d), capture_output=True, text=True, env=env, cwd=tmp, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("N1", r.stderr)
+
+
+# ---------------------------------------------------------------- N3
+
+class N3Timers(unittest.TestCase):
+    def test_I3_wakeup_is_one_default_post_with_its_time_and_cancel_closes_it(self):
+        need(self)
+        pid, doc, close = rp.timer_post("ScheduleWakeup", {"delaySeconds": 1200, "prompt": "/loop check CI",
+                                                           "reason": "watching CI"}, "s-orch", now=NOW)
+        self.assertFalse(close)
+        self.assertEqual(doc["due"], "2026-12-11T12:20:00Z")
+        self.assertEqual(doc["session_id"], "s-orch")
+        self.assertEqual(doc["parent"], "_orchestrator")
+        self.assertEqual(state.view(doc), "default")
+        pid2, doc2, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "/loop check CI"}, "s-orch", now=NOW)
+        self.assertEqual(pid, pid2)                                    # set again: the same post, its time moved
+        self.assertEqual(doc2["due"], "2026-12-11T12:01:00Z")
+        pid3, doc3, close3 = rp.timer_post("ScheduleWakeup", {"stop": True}, "s-orch", now=NOW)
+        self.assertEqual((pid3, doc3, close3), (pid, None, True))
+        c = rp.timer_post("CronCreate", {"cron": "*/30 * * * *", "prompt": "check parts"}, "s-orch", now=NOW,
+                          tool_response={"id": "job42"})
+        d = rp.timer_post("CronDelete", {"id": "job42"}, "s-orch", now=NOW)
+        self.assertEqual(c[0], d[0])
+        self.assertTrue(d[2])
+        self.assertEqual(c[1]["due"], "*/30 * * * *")
+
+    def test_stress_I3_hook_writes_it_and_odd_calls_write_nothing(self):
+        need(self)
+        self.assertIsNone(rp.timer_post("ScheduleWakeup", {"delaySeconds": "soon"}, "s", now=NOW))
+        self.assertIsNone(rp.timer_post("Bash", {"command": "sleep 5"}, "s", now=NOW))
+        self.assertIsNone(rp.timer_post("CronDelete", {}, "s", now=NOW))
+        self.assertIsNone(rp.timer_post("CronCreate", {}, "s", now=NOW))
+        trig = rp.timer_post("mcp__claude-code-remote__create_trigger", {"name": "nightly", "cron_expression": "0 2 * * *"},
+                             "s", now=NOW)
+        self.assertEqual(trig[1]["due"], "0 2 * * *")
+        writes = []
+        d = {"tool_name": "ScheduleWakeup", "tool_input": {"delaySeconds": 300, "prompt": "p"}, "session_id": "s-9",
+             "hook_event_name": "PostToolUse"}
+        with mock.patch.dict(os.environ, dict(CLEAN, KIT_POST=STEP), clear=True):
+            got = observe_rules.timer_note(ROOT, d, write=lambda cmd, i, doc: writes.append((cmd, i, doc)) or True)
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(writes[0][2]["parent"], STEP)                 # a part's timer sits under its step
+        self.assertEqual(got, writes[0][1])
+        names = [fn.__name__ for fn, on in observe_rules.ROUTES["PostToolUse"] if "cli" in on and on["cli"] and
+                 __import__("re").fullmatch(on["cli"], "CronCreate")]
+        self.assertIn("timers_main", names)                          # wired: the hook runs on the timer tools
+
+    def test_I8_takeover_brief_names_an_orphaned_timer(self):
+        need(self)
+        from kitcore import resume_cmd
+        _, doc, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 600, "prompt": "/loop watch"}, "s-dead", now=NOW)
+        posts = {"t-1": doc}
+        lines = resume_cmd.timer_lines(posts, "_orchestrator", "s-new", now=NOW)
+        self.assertTrue(any("s-dead" in ln and "re-arm" in ln for ln in lines), lines)
+        self.assertEqual(resume_cmd.timer_lines(posts, "_orchestrator", "s-dead", now=NOW), [])   # its own: nothing
+
+    def test_stress_I8_due_closed_and_other_owners(self):
+        need(self)
+        from kitcore import resume_cmd
+        _, doc, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "s-me", now=NOW)
+        later = NOW + timedelta(minutes=5)
+        lines = resume_cmd.timer_lines({"t-1": doc}, "_orchestrator", "s-me", now=later)
+        self.assertTrue(any("t-1" in ln for ln in lines))                                     # due: listed
+        self.assertEqual(resume_cmd.timer_lines({"t-1": dict(doc, status="closed")}, "_orchestrator", "s-x", now=later), [])
+        self.assertEqual(resume_cmd.timer_lines({"t-1": dict(doc, parent=STEP)}, "_orchestrator", "s-x", now=later), [])
+        cron = rp.timer_post("CronCreate", {"cron": "0 * * * *", "prompt": "p"}, "s-me", now=NOW)[1]
+        self.assertEqual(rp.due_timer_lines({"t-2": cron}, now=later), [])                 # a schedule is never "due"
+
+
+# ---------------------------------------------------------------- O2
+
+TOOLS = ["mcp__claude_ai_Gmail__search_threads", "mcp__claude_ai_Vercel__deploy", "mcp__claude_ai_Google_Drive__read_file",
+         "mcp__claude-code-remote__send_message", "mcp__claude-in-chrome__navigate", "mcp__easel__chart", "Bash", "Read"]
+
+
+class O2Deny(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp(prefix="r1j-o2-")
+        self.addCleanup(shutil.rmtree, self.t, True)
+
+    def test_I4_step0_surveys_and_install_writes_the_deny_keeping_the_projects_own(self):
+        need(self)
+        step0_scan = load_step0()
+        os.makedirs(os.path.join(self.t, "docs"))
+        with open(os.path.join(self.t, "docs", "plan.md"), "w") as fh:
+            fh.write("Spec: https://docs.google.com/document/d/1AbCdEfGhIjKlMnOp/edit\n")
+        got = step0_scan.detect_connector_deny(self.t, tools=TOOLS)
+        self.assertEqual(got["deny"], ["claude.ai Gmail", "claude.ai Vercel", "easel"])
+        self.assertIn("claude.ai Google Drive", got["kept"])          # the project's doc lives there
+        self.assertNotIn("claude-code-remote", got["deny"])           # the kit's own
+        self.assertNotIn("claude-in-chrome", got["deny"])             # a browser: the kit's way to read a page
+        os.makedirs(os.path.join(self.t, ".claude"))
+        with open(os.path.join(self.t, ".claude", "settings.json"), "w") as fh:
+            json.dump({"deniedMcpServers": [{"serverName": "claude.ai Vercel"}], "hooks": {"Stop": []}}, fh)
+        import install
+        log = []
+        install.merge_connector_deny(self.t, False, log, got["deny"])
+        s = json.load(open(os.path.join(self.t, ".claude", "settings.json")))
+        self.assertEqual([e["serverName"] for e in s["deniedMcpServers"]], ["claude.ai Vercel", "claude.ai Gmail", "easel"])
+        self.assertIn("hooks", s)                                    # the rest of its settings kept
+        self.assertTrue(log)
+
+    def test_stress_I4_no_tools_recorded_denies_nothing_and_merge_never_doubles(self):
+        need(self)
+        step0_scan = load_step0()
+        self.assertEqual(step0_scan.detect_connector_deny(self.t)["deny"], [])     # never a guess
+        s = {}
+        self.assertEqual(rp.merge_deny(s, ["a", "a", "b"]), 2)
+        self.assertEqual(rp.merge_deny(s, ["b", "a"]), 0)
+        self.assertEqual(rp.merge_deny({}, []), 0)
+        self.assertEqual(rp.server_of("mcp__claude_ai_Google_Calendar__list_events"), "claude.ai Google Calendar")
+        self.assertEqual(rp.server_of("TaskCreate"), "")
+        import install
+        install.merge_connector_deny(self.t, False, [], [])
+        self.assertFalse(os.path.exists(os.path.join(self.t, ".claude", "settings.json")))   # nothing to deny: no file
+        os.makedirs(os.path.join(self.t, ".claude"))
+        with open(os.path.join(self.t, ".claude", "settings.json"), "w") as fh:
+            json.dump({"permissions": {"allow": ["mcp__claude_ai_Gmail__search_threads"]}}, fh)
+        got = step0_scan.detect_connector_deny(self.t, tools=TOOLS)
+        self.assertNotIn("claude.ai Gmail", got["deny"])              # allowed by the project: used
+
+
+# ---------------------------------------------------------------- O5
+
+class O5Parity(unittest.TestCase):
+    def test_I5_every_verb_event_and_feature_has_a_tool_or_a_recorded_line_on_each_runtime(self):
+        need(self)
+        rows = rp.parity_rows()
+        names = [f for f, _ in rows]
+        for v in pl.TOOLS["web"]:
+            self.assertIn(v, names)                                   # built from the matrix, not a copy of it
+        self.assertIn("feature:mcp_link_reader", names)
+        self.assertEqual(rp.parity_gaps(rows), [], rp.parity_table(rows))
+
+    def test_stress_I5_a_verb_on_one_runtime_only_is_a_gap(self):
+        need(self)
+        tools = {rt: dict(v) for rt, v in pl.TOOLS.items()}
+        tools["web"]["teleport"] = "Teleport"
+        rows = rp.parity_rows(tools=tools, hook_rows={"web": ("Zap",), "cli": (), "agy": ()}, features={"x": ("agy",)})
+        gaps = rp.parity_gaps(rows)
+        self.assertIn(("teleport", "cli"), gaps)
+        self.assertIn(("teleport", "agy"), gaps)
+        self.assertIn(("hook:Zap", "agy"), gaps)
+        self.assertIn(("feature:x", "web"), gaps)
+        self.assertIn("**GAP**", rp.parity_table(rows))
+
+    def test_I9_outside_agy_question_and_timers_are_covered_by_a_recorded_reason_not_a_hook(self):
+        need(self)
+        self.assertIsNone(pl.tool_pattern("ask", "agy"))
+        self.assertIsNone(pl.tool_pattern("scheduled", "agy"))
+        by = dict(rp.parity_rows())
+        self.assertTrue(by["ask"]["agy"].startswith("equivalent:"))
+        self.assertTrue(by["scheduled"]["agy"].startswith("reason:"))
+        on_agy = [fn.__name__ for fn, on in observe_rules.ROUTES["PostToolUse"] if "agy" in on]
+        self.assertNotIn("timers_main", on_agy)
+
+    def test_stress_I9_parity_command_exits_on_a_gap(self):
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "parity"],
+                           capture_output=True, text=True, timeout=120, cwd=ROOT, env=CLEAN)
+        self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+        self.assertIn("| feature |", r.stdout)
+
+
+# ---------------------------------------------------------------- O7
+
+class O7Rows(unittest.TestCase):
+    def test_I6_suggest_where_a_step_runs_and_tests_go_to_web_only_when_busy(self):
+        need(self)
+        self.assertIn("test_overflow", pl.PLATFORM_RULES)
+        self.assertIn("runner_options", pl.PLATFORM_RULES)
+        self.assertEqual(pl.PLATFORM_RULES["test_overflow"]["cli"], "web")      # can start a cloud session
+        self.assertEqual(pl.PLATFORM_RULES["test_overflow"]["agy"], "wait")     # cannot: waits for room
+        free = [p for p, _ in pl.suggest_runner(["git", "private"])]
+        busy = [p for p, _ in pl.suggest_runner(["git", "private"], busy=True)]
+        self.assertEqual(pl.PLATFORM_PROFILES[free[0]]["host"], "local")
+        self.assertNotEqual(pl.PLATFORM_PROFILES[busy[0]]["host"], "local")     # D5: the web for a busy computer
+        self.assertEqual(sorted(free), sorted(busy))
+
+    def test_stress_I6_needs_nothing_meets_and_unknown_needs(self):
+        need(self)
+        self.assertEqual(pl.suggest_runner(["user_browser"]), [])               # no profile has the owner's Chrome
+        self.assertEqual(pl.suggest_runner(["teleport"]), [])                   # unknown need: nothing suggested blind
+        local = [p for p, _ in pl.suggest_runner(["local_files"], busy=True)]
+        self.assertTrue(local and all(pl.PLATFORM_PROFILES[p]["host"] == "local" for p in local))
+        self.assertNotIn("arena", [p for p, _ in pl.suggest_runner(["private"])])
+        for p, row in pl.PLATFORM_RULES["test_overflow"].items():               # never web where no cloud start exists
+            if pl.PLATFORM_PROFILES[p].get("cloud_start", "none") == "none":
+                self.assertEqual(row, "wait")
+
+
+if __name__ == "__main__":
+    unittest.main()

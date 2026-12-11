@@ -161,6 +161,8 @@ def view(post):
         return "done"
     col = str(post.get("column") or "").strip().lower()
     kind = str(post.get("kind") or "").strip().lower()
+    if kind == "timer":                       # N3 (R1j): a timer applies by itself at its time: a Default
+        return "default"
     if col in ("question", "todo") or kind == "question":
         has_default = bool(str(post.get("default_option") or post.get("default") or "").strip())
         has_due = bool(str(post.get("deadline") or post.get("due") or "").strip())

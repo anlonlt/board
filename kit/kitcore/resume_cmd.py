@@ -16,6 +16,7 @@ from kitcore import (
     sessions as _sessions, state as _state, steps as _steps, trunk_gap as _trunk_gap,
 )
 from kitcore.landing import K
+from kitcore import runtime_posts as _runtime_posts
 
 
 def my_session_ids(p=None, session=None):
@@ -345,6 +346,16 @@ def _owner_rules(role, train=None, files=None):
         return {"rules": [("ledger", "the owner's rules and decisions could not be read: %s" % e)]}
 
 
+def timer_lines(posts, owner, me, now=None):
+    """N3 (R1j): the timers under `owner` (a step, or `_orchestrator`) that are due, and those a gone session set:
+    whoever holds `owner` now re-arms them."""
+    mine = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and v.get("parent") == owner}
+    due = _runtime_posts.due_timer_lines(mine, now=now)
+    gone = _runtime_posts.orphan_timer_lines(mine, {me} if me else ())
+    out = (["", "## Timers due (N3)"] + due) if due else []
+    return out + ((["", "## Timers set by a session that is gone: re-arm them (N3)"] + gone) if gone else [])
+
+
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in _resume_delta.ROLES:
@@ -382,6 +393,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
         if not (lrole == "subordinate" and ldr.get("active")):     # LS1 (P3.2d): the hand-over and the claim, first
             out += _sessions.takeover_lines(posts, comments, session or _sessions.whoami())
+        out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now)   # N3 (R1j)
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -534,6 +546,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += _steps.part_train_lines(posts, pid, p)
+        sq = _runtime_posts.step_question_lines(posts, comments, pid, now=now)            # N1 (R1j): the answers outlive the asker
+        if sq:
+            out += ["", "## Your questions (asked with the question tool, filed under your step)"] + sq
+        out += timer_lines(posts, pid, session or _sessions.whoami(), now=now)
         qs = _steps.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs
