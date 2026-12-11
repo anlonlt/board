@@ -2,9 +2,8 @@
 
 O57 (2026-11-24): an orchestrator on Harmonize clones public anlonlt/board read-only; `kit.py launch <post>` refused
 because the prompt commit could not be pushed ("not in this session's authorized repository set"). Now a push refused
-for access is no failure: the create_session prompt carries the prompt's full text (the session commits it to
-docs/prompts/<post>.md on its branch first), source_url stays the board, source_revision is its trunk, and the clone
-keeps no commit origin lacks. A push that fails for another reason (network) still fails. The push path is unchanged.
+for access is no failure: the start message stays the one line (the part's `kit.py start` makes the prompt from its
+post), source_url stays the board, source_revision is its trunk, and the clone keeps no commit origin lacks. A push that fails for another reason (network) still fails. The push path is unchanged.
 
 Run via: python3 -m unittest tests.test_cl40_launch_readonly -v
 """
@@ -77,20 +76,18 @@ class ReadOnlyLaunch(unittest.TestCase):
                 mock.patch.object(kit._board_git, "_art_dir", return_value=str(self.t / "art")):
             return kit._checkout._launch_attached("cl40-x", self.b, {"part": "CL40x"}, web=True)
 
-    def test_push_refused_for_access_carries_the_prompt_in_create_session(self):
+    def test_push_refused_for_access_keeps_the_one_line_start(self):
         self.refuse(DENIED)
         r = self.launch()
         self.assertTrue(r.get("ok"), r)
         cs = r["create_session"]
-        self.assertIn("first commit it to docs/prompts/cl40-x.md on your branch", cs["prompt"])
-        self.assertIn(PROMPT.strip(), cs["prompt"])                       # the full text, not a path
-        self.assertIn("Never attach a repo", cs["prompt"])                 # the rest of the start message stays
+        self.assertNotIn(PROMPT.strip(), cs["prompt"])                    # never the full text
+        self.assertLess(len(cs["prompt"]), 400)
         self.assertEqual(cs["source_revision"], "main")                    # the trunk the session can clone
         self.assertEqual(cs["source_url"], "https://github.com/anlonlt/board")
         self.assertEqual(cs["outcome_branch"], "cl40x")
         self.assertNotIn("warning", r)
-        self.assertIn("authorized repository set", r["prompt_inline"]["reason"])
-        self.assertIn("could not be pushed", kit._launch.launch_text(r))
+        self.assertIn("authorized repository set", r["prompt_unpushed"]["reason"])
         # the clone holds no commit origin lacks, and is back on its branch
         self.assertEqual(self.git(self.clone, "branch", "--show-current").strip(), "main")
         self.assertEqual(self.git(self.clone, "rev-parse", "part-cl40-x").strip(), self.base)
@@ -140,7 +137,7 @@ class ReadOnlyLaunch(unittest.TestCase):
         self.assertTrue(r.get("ok"), r)
         self.assertIn("part-cl40-x", self.git(self.t / "remote.git", "branch"))
         self.assertTrue(r["create_session"]["prompt"].startswith("Your prompt is docs/prompts/cl40-x.md"))
-        self.assertNotIn("prompt_inline", r)
+        self.assertNotIn("prompt_unpushed", r)
 
 
 if __name__ == "__main__":

@@ -98,7 +98,9 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("land", help="a reviewed step's branch onto the trunk"); s.add_argument("post", nargs="?", default="")
     s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
                    "one without its real run named on the board first (needs --said)")
-    s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
+    s.add_argument("--said", default="", help="G1: his words that asked to merge everything (or, with --take-over, to take it over)")
+    s.add_argument("--take-over", action="store_true", help="D17: the owner says the land holding this branch's claim died: "
+                   "take its claim now, his words (--said) recorded in it")
     s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s.add_argument("--branch", default="", help="L1: work with no post: merged on the trunk as it is now, the suites it "
                    "reaches run on the merged tree, one push (the trunk moves only through land)")

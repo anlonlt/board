@@ -1513,10 +1513,7 @@ def hand_completion(ti, root, attached_files_pass=False):
     return None
 
 
-INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
-
-
-def launch_marked(pid, prompt, root, inline=False):
+def launch_marked(pid, prompt, root):
     """CL30: `kit.py launch <post>` ran for this part (its mark in .kit/run/launch/ of this repo or the step's clone)."""
     _, repos, _ = known_repos(root)
     for r in [root] + [c for c in repos.values() if c and c != root]:
@@ -1527,7 +1524,7 @@ def launch_marked(pid, prompt, root, inline=False):
             fresh = time.time() - float(d.get("at") or 0) <= LAUNCH_MAX_AGE_S
         except (TypeError, ValueError):
             fresh = False
-        if fresh and str(d.get("prompt") or "").strip() == prompt and bool(d.get("inline")) == inline:
+        if fresh and str(d.get("prompt") or "").strip() == prompt:
             return True
     return False
 
@@ -1556,9 +1553,6 @@ def launch_verdict(ti, root):
             return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
                     "post in progress and its Trains row running, and prints this create_session call; the hook after it records "
                     "the session: two calls in all)." % pid)
-        return None
-    m = INLINE.match(prompt)          # CL40: the board could not be pushed, `kit.py launch` wrote this text and marked it
-    if m and launch_marked(m.group(1), prompt, root, inline=True):
         return None
     return "a part launched with an inline prompt: %s." % LAUNCH_WAY
 
