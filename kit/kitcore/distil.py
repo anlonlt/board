@@ -74,7 +74,9 @@ BREACH_IDS = {"suite rerun with nothing changed": "D18", "same test rerun": "D20
               "his rule not recorded": "D12", "said, not done": "D9", "a closing summary where '·' was due": "F60",
               "a test-runner run outside land": "D18",
               "output filtered through a pipe": "D19", "work done by hand again": "R34", "a script written again": "R34",
-              "a kit command redone by hand": "R34"}
+              "a kit command redone by hand": "R34",
+              # H2 piece 7: what a session held open and the board lacked at its hand-over (D4: git and the board are the record)
+              "hand-over gap": "D4", "post behind its branch": "D4"}
 BREACH_DAYS = 7        # signal: FL1's window; a week of sessions shows a rule broken again, not one bad day
 BREACH_RIPE = 3        # measured: M10 on the ledger (2026-11-28), the same 3 as MIN_CLUSTER: a kind fixed three times becomes a check; a rule broken three times, a fix item
 

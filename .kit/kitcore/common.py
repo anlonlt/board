@@ -79,6 +79,21 @@ def trunk(cfg_dict=None, repo_root=None):
     return str(val)
 
 
+OWNER_TALKS = ("chat", "board")
+
+
+def owner_talks(cfg_dict=None, repo_root=None):
+    """W2: where the owner talks to the lead: `board` (comments, so a clerk carries them) or `chat` (no clerk).
+    `kit.owner_talks` when set, else what `kit.parts.clerk` said before it (off: chat)."""
+    c = config(repo_root) if cfg_dict is None else (cfg_dict or {})
+    k = c.get("kit") if isinstance(c, dict) and isinstance(c.get("kit"), dict) else {}
+    v = str(k.get("owner_talks") or "").strip().lower()
+    if v in OWNER_TALKS:
+        return v
+    parts = k.get("parts") if isinstance(k.get("parts"), dict) else {}
+    return "chat" if parts.get("clerk") is False else "board"
+
+
 def run_dir(repo_root=None):
     """Decision D6: shared run state directory ($KIT_RUN_DIR or <root>/.kit/run)."""
     env_dir = os.environ.get("KIT_RUN_DIR")
