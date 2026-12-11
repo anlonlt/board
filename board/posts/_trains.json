@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T04:28:39Z",
+ "created_at": "2026-12-11T04:29:27Z",
  "rows": [
   {
    "also": [],
@@ -308,7 +308,7 @@
    "post": "ct1-carte-and-traces-untraced-suites-picked",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2768,9 +2768,10 @@
    "parent": "P-checks",
    "part": "CT1",
    "post": "ct1-carte-and-traces-untraced-suites-picked",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/ct1-carte-and-traces-untraced-suites-picked.md",
+   "runner": "claude-cli",
+   "session": "board-ct1",
+   "state": "running",
    "store": []
   },
   {
@@ -2786,5 +2787,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T04:28:39Z"
+ "updated_at": "2026-12-11T04:29:28Z"
 }

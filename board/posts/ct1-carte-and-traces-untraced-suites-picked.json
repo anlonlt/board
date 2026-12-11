@@ -3,6 +3,7 @@
   "K1"
  ],
  "body": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
+ "branch": "ct1",
  "column": "info",
  "created_at": "2026-12-11T03:05:43Z",
  "differs": "K1: K1 built the shared pass register; CT1 picks untraced suites by the carte's call graph, shows tested-by in the carte, and adds the memory router",
@@ -13,10 +14,21 @@
   "why": "Waits for RAM: the done checks of K1 and S1j and a land run now (787 MB free, a session needs 450 + 500 spare); launched when they end"
  },
  "held_prev_status": "planned",
+ "launched_at": "2026-12-11T04:29:26Z",
+ "launched_out_of_order": {
+  "at": "2026-12-11T04:29:26Z",
+  "was": "SL1 goes first (place 9, CT1 is 10): feature, by date (no fact sets it apart); launch `sl1-script-library-repeated-scripts-become-k`",
+  "why": "the owner's own plan after K1; held only for RAM, which is free now"
+ },
+ "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "orchestrator_device": "penguin",
+ "orchestrator_name": "board-orchestrator",
  "part": "CT1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "held: Waits for RAM: the done checks of K1 and S1j and a land run now (787 MB free, a session needs 450 + 500 spare); launched",
+ "runner": "claude-cli",
+ "session_id": "board-ct1",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -48,6 +60,7 @@
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T03:37:56Z",
- "work_branch": "main"
+ "updated_at": "2026-12-11T04:29:26Z",
+ "work_branch": "main",
+ "working_by": "owner"
 }
