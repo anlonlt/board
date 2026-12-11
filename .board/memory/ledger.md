@@ -635,3 +635,11 @@ theme: tests: run only what changed
 quote: Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger or log that is supposed to change)
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T21:19:47Z
+
+## D23 (decision, active): A fix that makes lands or runs cheaper lands first, ahead of the queue it speeds up (a land already running finishes)
+scope: project
+enforced_by: code:kit/kitcore/landing.py#def land_branch
+theme: landing order
+quote: So shouldn't the fix land first so that the others don't waste time ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T21:31:21Z
