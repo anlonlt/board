@@ -121,6 +121,21 @@ SESSION_VARS = ("KIT_ROLE", "KIT_BOARD_TOKEN", "KIT_BOARD_URL", "KIT_BOARD_REPO"
                 "CLAUDE_CODE_REMOTE_SESSION_ID")   # CL37/R5: runtime and session markers stripped so suites are platform-neutral
 # What a run writes, or what is not the kit's: never a reason to run again.
 NOISE = re.compile(r"^(?:\.git|\.kit/run|\.kit/board_data|\.claude/worktrees)(?:/|$)|(?:^|/)__pycache__(?:/|$)|\.pyc$")
+# D22 (the owner, 2026-12-11): the logs, ledgers and records the project writes as it works (redo rows, routing rows,
+# the ledger and its archive, session state, each step's prompt, usage rows, the board copy). A pass rests on them
+# only by the kit reading the live project: their change never makes a suite run again.
+BY_DESIGN = re.compile(r"^(?:\.board/memory/(?:redo|archive|state|lessons|issues)(?:/|$)"
+                       r"|\.board/memory/(?:ledger\.md|routing\.jsonl|themes\.md)$"
+                       r"|docs/prompts(?:/|$)|docs/CL37-sessions\.jsonl$|docs/cleanup/metrics\.jsonl$"
+                       r"|usage(?:/|$)|board-mirror(?:/|$))")
+# the few suites whose own tests check the real ledger itself (`ledger check` on it): a ledger change runs them
+READS_RECORDS = ("tests/test_em2_ledger_checks.py", "tests/test_em5_one_rule_per_topic.py",
+                 "tests/test_k1_checks_that_check.py")
+
+
+def counts(path, name=""):
+    """D22: True when a change to this path can change what suite `name` saw."""
+    return name in READS_RECORDS or not BY_DESIGN.search(path)
 
 
 def bin_snapshot(path):
@@ -437,9 +452,9 @@ def read_trace(path, files, name=""):
             "lists": sorted(lists)}
 
 
-def stamps(deps, files):
-    """{what: its hash now} for everything a pass rests on."""
-    out = {f: files.hash(f) for f in deps["files"]}
+def stamps(deps, files, name=""):
+    """{what: its hash now} for everything a pass rests on (D22: not the logs and ledgers meant to change)."""
+    out = {f: files.hash(f) for f in deps["files"] if counts(f, name)}
     # a top-level name counts for a suite whose code that ran, or whose own text, uses it
     words = set()
     for f, names in deps.get("fns", {}).items():
@@ -454,7 +469,8 @@ def stamps(deps, files):
             if x[:1] == "=" and (x[1:] in words or x[1:].startswith("__")):
                 out["%s %s" % (f, x[1:])] = files.parts(f)[x]
     for d in deps["lists"]:
-        out["names in " + d] = hashlib.sha1(" ".join(files.names(d)).encode()).hexdigest()
+        if counts(d, name):
+            out["names in " + d] = hashlib.sha1(" ".join(files.names(d)).encode()).hexdigest()
     out["python"] = sys.version
     return out
 
@@ -470,7 +486,7 @@ def why(memo, name, files):
         return "never passed here"
     if m.get("borrowed") and not m.get("stamps"):
         return "borrowed"                  # N6: the main checkout's trace: matched on what this branch changed (main)
-    was, now = m.get("stamps") or {}, stamps(m["deps"], files)
+    was, now = m.get("stamps") or {}, stamps(m["deps"], files, name)
     ch = [k for k in now if now[k] != was.get(k)]
     return "" if not ch else "changed: " + ", ".join(ch[:3]) + (" and %d more" % (len(ch) - 3) if len(ch) > 3 else "")
 
@@ -682,6 +698,7 @@ def why_since(memo, name, changed, fns=None, listing=None):
     m = memo.get(name) or {}
     if name in changed:
         return "changed: " + name
+    changed = [f for f in changed if counts(f, name)]                # D22: a log or ledger row is no change
     deps = m.get("deps") or {}
     if not deps:
         # land's own tree (/tmp/kit-land-*) has no record: what the suite rests on comes from the newest trace any
@@ -710,6 +727,18 @@ def why_since(memo, name, changed, fns=None, listing=None):
     hit += sorted({wide[f] for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/")
                    and (listing is None or wide[f] in listing)} - set(hit))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
+
+
+def pick_since(memo, name, files, changed, fns=None, listing=None):
+    """A land's selection (--since): why this suite runs on the files changed since a commit, '' when none of what it
+    rests on changed or (D22) it already passed on these very contents, here or in any worktree; None: not picked."""
+    reason = why_since(memo, name, changed, fns, listing)
+    if reason == "never passed here":
+        hit = untraced_hit(name, [f for f in changed if counts(f, name)], fns)
+        reason = ("never passed here; " + hit) if hit else None
+    if reason and why(memo, name, files) == "":
+        return ""
+    return reason
 
 
 def trunk_name(root=REPO_ROOT):
@@ -998,7 +1027,9 @@ def register_read(root=REPO_ROOT):
 def register_hit(name, files, root=REPO_ROOT):
     """True when a pass of this suite was recorded on files whose contents are these, in any worktree."""
     for x in register_read(root).get(name) or []:
-        if isinstance(x, dict) and x.get("deps") and x.get("stamps") and stamps(x["deps"], files) == x["stamps"]:
+        # D22: the keys it counts now (a pass noted before a log was left out still matches)
+        if isinstance(x, dict) and x.get("deps") and x.get("stamps") and all(
+                x["stamps"].get(k) == v for k, v in stamps(x["deps"], files, name).items()):
             return True
     return False
 
@@ -1287,8 +1318,9 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
             deps = {"files": sorted(files.under(*folders)), "lists": []} if folders is not None else read_trace(base + ".trace", files, name)
             if deps:
                 deps["files"] = sorted(set(deps["files"]) | ({name} if os.path.exists(os.path.join(REPO_ROOT, name)) else set()))
-                fresh = not files.touched(deps["files"] + list(deps.get("fns", {})), time.time() - dt)
-                m.update(deps=deps, stamps=stamps(deps, files) if fresh else {}, failed=False)
+                fresh = not files.touched([f for f in deps["files"] if counts(f, name)] + list(deps.get("fns", {})),
+                                          time.time() - dt)
+                m.update(deps=deps, stamps=stamps(deps, files, name) if fresh else {}, failed=False)
                 m.pop("borrowed", None)
                 register_pass(name, deps, m["stamps"])
         elif ok:
@@ -1661,10 +1693,7 @@ def main(argv=None):
     all_suites = suites()
     for s in all_suites:
         if since_files is not None:
-            reason = why_since(memo, s[0], since_files, since_fns, since_listing)
-            if reason == "never passed here":
-                hit = untraced_hit(s[0], since_files, since_fns)
-                reason = ("never passed here; " + hit) if hit else None
+            reason = pick_since(memo, s[0], files, since_files, since_fns, since_listing)
         elif a.words:
             # a named suite is skipped like any other when it passed on these very files (2026-11-29: CL79 named its
             # 30 suites six times, each run stopped on a suite red on main, and every run ran the passed ones again)
@@ -1689,7 +1718,7 @@ def main(argv=None):
                     here.append(changed_here())
                 if len(here) < 2:
                     here += [changed_fns(here_base()), added_or_gone(here_base())]
-                hit = untraced_hit(s[0], here[0], here[1])
+                hit = untraced_hit(s[0], [f for f in here[0] if counts(f, s[0])], here[1])
                 reason = ("never passed here; " + hit) if hit else None
         if reason == "" and (memo.get(s[0]) or {}).get("partly"):
             try:                                       # T1: checked in part last time; its needs met here now: again
