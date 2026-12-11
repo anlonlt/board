@@ -312,6 +312,15 @@ def main(argv=None):
         elif a.action in ("observe", "decide"):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
+            from kitcore import memory_router as _router     # RG1: the router's question first, its store written
+            planned = a.post if kind == "rule" else ""        # DY1: a rule planned onto the step that writes its check
+            store, job = _router.pick("rule", post="" if planned else a.post, check=a.enforced_by or planned,
+                                      topic=a.topic or a.theme, force=a.rule, db_path=a.db)
+            if store == "context":
+                ok, cid = _router.save_context(job, a.quote or summary, db_path=a.db)
+                print(_router.context_line(job, cid) if ok else
+                      "NOT saved: the board did not take the context comment on %s (is the board server running?)" % job)
+                return 0 if ok else 1
             res = _memory.observe_rule(led, mdir, summary, kind, a)
             if res.get("refused"):                       # its first line names the conflicts, never buried in JSON
                 print(res["error"])
@@ -609,6 +618,13 @@ def main(argv=None):
               % (_state.row_status(r), r["from_git"], r["added"], r["kept_here"], r.get("git", "")))
         return 0
     if a.cmd == "ask":
+        from kitcore import memory_router as _router     # RG1: nothing for him to choose, about an open job: its context
+        store, job = _router.pick("question", post=a.about, options=a.option, db_path=getattr(a, "db", None))
+        if store == "context":
+            ok, cid = _router.save_context(job, (a.title + (": " + a.body if a.body else "")), db_path=getattr(a, "db", None))
+            print(_router.context_line(job, cid, "a question for him: two --option and a --default") if ok else
+                  "NOT saved: the board did not take the context comment on %s" % job)
+            return 0 if ok else 1
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
         return 1 if res.get("error") else 0

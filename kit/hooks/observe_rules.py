@@ -619,9 +619,11 @@ def on_tool(data):
 # reminds the session once to route what should outlive the turn; the session judges whether there is any. And it
 # never names the ledger (the owner, 2026-12-11: "You've put in rule ledger what belongs in post context... not the
 # first time"): the router (`kit.py where`, CT1) says ledger, the job's post or his preferences.
+# RG1: it hands the router's save, never an end store: the router writes where its questions say.
 RULE_HINT = ("If the owner's message holds something that must outlive this turn (his design or context for a job, a "
-             "rule, a preference), ask where it goes before saving it: python3 -I .kit/kit.py where \"<the thing>\" "
-             "(a job's design goes on that job's post as context, not in the ledger). Nothing to keep: nothing to do.")
+             "rule, a preference), save it through the router: python3 -I .kit/kit.py where \"<the thing>\" --save "
+             "[--post <the job's post>] [--check <its check>] [--owner] (a job's design goes on that job's post as "
+             "context, not in the ledger). Nothing to keep: nothing to do.")
 
 
 def rule_hint(prompt, role=None):
