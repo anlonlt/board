@@ -654,3 +654,20 @@ theme: tests: run only what changed
 quote: Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger or log that is supposed to change)
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T21:19:47Z
+
+## D25 (decision, active): A change lands on the platform it was built on and owes its equivalent on the others, never a block (R30): each platform's next session adapts what it owes for its role and lands it with its own job; an owed change that touches the orchestrator starts as a fix agent's step
+scope: project
+enforced_by: test:tests/test_l1_land_only.py
+theme: platform parity, owed
+quote: is your rule really the best one ? That would prevent a fix or any feature written on one platform to be able to be used until all the other platforms adapt it too. The owed principle would be better, with a new platform adapting new stuff based on their role and landing it at the same time as whatever job they did (unless it was during that affects the orchestrator , then it starts off with a fix agent
+source: the owner in chat, 2026-12-11
+replaces: D24
+created_at: 2026-12-11T22:28:44Z
+
+## D27 (decision, active): A fix names the class its failure belongs to and fixes the class at its shared code path, not the one case; a second failure in a class already fixed means the first fix was narrow: the class fix replaces it, never a third narrow one
+scope: project
+enforced_by: test:tests/test_d27_class_fix.py
+theme: fix scope, root cause
+quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T22:39:08Z
