@@ -163,7 +163,8 @@ class I3(Root):
     """I3: a cause handed to a step on the board is not handed again."""
 
     def test_I3_a_mark_on_the_board_holds(self):
-        self.board = {"m15-a": {"status": "merged"}, "cl89-b": {"status": "in progress"}}
+        # landed after its rows: nothing came back since (rows after it are D27's class fix, test_d27_class_fix)
+        self.board = {"m15-a": {"status": "merged", "landed_at": "2026-12-02T00:00:00Z"}, "cl89-b": {"status": "in progress"}}
         self.rows("cl89-b", {"why": BATCH}, {"why": BATCH})
         self.mark("another step: " + kit._posts.BOARD_WRITE_REFUSED, "m15-a")
         self.assertEqual(self.raise_(), [])
