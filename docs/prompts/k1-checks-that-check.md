@@ -62,3 +62,6 @@ Items, one per row of docs/CLEANUP-PLAN.md § 0.3:
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+K2: K2 built the save and loop items; K1 makes the kit's checks prove they can fail (a check that cannot fail is removed or fixed)
