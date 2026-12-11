@@ -374,8 +374,14 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             rn = _board_git.local_parts_running(posts)
             out += ["Leader: the local lease lapsed (%sm ago)%s." % (ldr.get("age_min"), (
                 "; its running parts stay protected: %s" % ", ".join(p for p, _ in rn[:6])) if rn else ""), ""]
+        working = None
         if not (lrole == "subordinate" and ldr.get("active")):     # LS1 (P3.2d): the hand-over and the claim, first
-            out += _sessions.takeover_lines(posts, comments, session or _sessions.whoami())
+            me_ = session or _sessions.whoami()
+            try:                                      # the outgoing one still acting after its hand-over: said first
+                working = _sessions.still_working(posts, comments, me_, m=m)
+            except Exception:  # noqa: BLE001 - never fails a resume
+                working = None
+            out += _sessions.takeover_lines(posts, comments, me_, working=working)
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -439,7 +445,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## The record is git, and it is behind"] + ["- " + x for x in gl]
         out += _guide.split_lines(posts) + _steps.train_lines(posts) + _steps.jit_lines()
         out += _guide.start_lines(posts, comments, session or _sessions.whoami())
-        out += _sessions.inherit_lines(posts) + _sessions.loop_lines(posts) + _sessions.unreached_lines(posts) + _sessions.promised_lines(posts, comments, now=now)
+        inherit = (_sessions.inherit_lines(posts) if not working else   # CL93: its parts move once it has stopped
+                   ["", "## Hand-over", "- `%s` is still working: its parts stay its own until it stops (the next resume "
+                    "moves them)" % working["holder"]])
+        out += inherit + _sessions.loop_lines(posts) + _sessions.unreached_lines(posts) + _sessions.promised_lines(posts, comments, now=now)
         out += _guide.owner_lines() + _guide.autonomy_lines()
         out += [""] + _memory._launch_workflow()
         out += ["", "## Parts: their context and the save points",

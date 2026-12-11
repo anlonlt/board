@@ -340,5 +340,109 @@ class CL66Roles(unittest.TestCase):
         self.assertIn("session_web3", hs._named_orchestrator(str(root2), os.path.getmtime(db2)).split())
 
 
+def _z(minutes_ago):
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class _Git:
+    """No git: an empty trunk log (or the `Land` lines given), every other call a no-op."""
+
+    def __init__(self, log=""):
+        self.log = log
+
+    def __call__(self, *a, **k):
+        return mock.Mock(returncode=0, stdout=self.log if a and a[0] == "log" else "")
+
+
+class LiveHandover(unittest.TestCase):
+    """Orchestrator 12 (2026-12-11) posted its hand-over and kept landing for 20 minutes; resume told 13 "you take
+    over" and 13 landed the same branches. Resume and claim now see the outgoing one still at work."""
+
+    def board(self, later=True):
+        posts = clone(POSTS)
+        posts["_orchestrator"].update(started_at=_z(300), handed_over_at=_z(300))
+        comments = {"orch12-handover-2215": {"post_id": "_orchestrator", "from": "orchestrator", "created_at": _z(25),
+                                             "text": "Hand-over: context reset at 381k; the next orchestrator takes over in a moment."}}
+        if later:                                     # the same session writes the board after its hand-over
+            comments["orch12-landed"] = {"post_id": "d9-unblockers-first", "from": "orchestrator", "session_id": OLD,
+                                         "created_at": _z(3), "text": "Landed d9-unblockers-first."}
+        return posts, comments
+
+    def patches(self, claims=(), log=""):
+        return [mock.patch.object(sessions._land_claims, "claims", return_value=list(claims)),
+                mock.patch.object(sessions._common, "git", side_effect=_Git(log)),
+                mock.patch.object(sessions._common, "trunk", return_value="main"),
+                mock.patch.object(sessions._board_git, "read_leader", return_value={})]
+
+    def run_with(self, fn, claims=(), log=""):
+        ps = self.patches(claims, log)
+        with ps[0], ps[1], ps[2], ps[3]:
+            return fn()
+
+    def test_I1_a_later_write_by_the_same_session_says_still_working_and_claim_refuses(self):
+        posts, comments = self.board()
+        w = self.run_with(lambda: sessions.still_working(posts, comments, NEW))
+        self.assertEqual(w["holder"], OLD)
+        lines = sessions.takeover_lines(posts, comments, NEW, working=w)
+        out = "\n".join(lines)
+        self.assertTrue(lines[0].startswith("## First: the outgoing orchestrator `%s` is STILL WORKING" % OLD), lines[:2])
+        self.assertIn("comment `orch12-landed`", out)
+        self.assertIn("Meanwhile you MAY", out)
+        self.assertLess(out.index("STILL WORKING"), out.index("you take over from"))
+        store = Store(posts)
+        ps = board_patches(store)
+        with as_me(NEW), ps[0], ps[1], ps[2], ps[3], \
+                mock.patch.object(sessions._steps, "_all_posts", return_value=posts), \
+                mock.patch.object(sessions._steps, "_all_comments", return_value=comments):
+            r = self.run_with(lambda: sessions.claim("_orchestrator"))
+            self.assertFalse(r["ok"], r)
+            self.assertIn("still working", r["error"])
+            self.assertEqual(store.posts["_orchestrator"]["session_id"], OLD, "nothing written")
+            no = self.run_with(lambda: sessions.still_working_refusal("land", NEW))
+            self.assertIn("land: NOT DONE", no)
+            r = self.run_with(lambda: sessions.claim("_orchestrator", said="take the board now"))   # D17
+            self.assertTrue(r["ok"], r)
+        self.assertIsNone(self.run_with(lambda: sessions.still_working(posts, comments, OLD)), "never for itself")
+
+    def test_stress_I1_an_open_land_claim_or_a_land_commit_after_the_hand_over_is_still_working(self):
+        posts, comments = self.board(later=False)
+        claim = {"who": "cse_" + OLD.split("_", 1)[1], "at": _z(40), "key": "fix-b4-library", "ref": "refs/kit/land/fix-b4-library",
+                 "ends": _z(-30)}
+        w = self.run_with(lambda: sessions.still_working(posts, comments, NEW), claims=[claim])
+        self.assertIn("is landing `fix-b4-library`", w["acts"][0][1])
+        w = self.run_with(lambda: sessions.still_working(posts, comments, NEW), log="%s\tLand d9-unblockers-first\n" % _z(5))
+        self.assertIn("landed: Land d9-unblockers-first", w["acts"][0][1])
+        old = self.run_with(lambda: sessions.still_working(posts, comments, NEW), log="%s\tLand d9\n" % _z(24))
+        self.assertIsNone(old, "a last act past STILL_WORKING_MIN: it has stopped")
+        other = dict(claim, who="session_someone_else")
+        self.assertIsNone(self.run_with(lambda: sessions.still_working(posts, comments, NEW), claims=[other]))
+
+    def test_I2_no_later_write_is_the_takeover_as_before(self):
+        posts, comments = self.board(later=False)
+        self.assertIsNone(self.run_with(lambda: sessions.still_working(posts, comments, NEW)))
+        lines = sessions.takeover_lines(posts, comments, NEW, working=None)
+        self.assertTrue(lines[0].startswith("## First: you take over from `%s`" % OLD), lines[:2])
+        self.assertNotIn("STILL WORKING", "\n".join(lines))
+        store = Store(posts)
+        ps = board_patches(store)
+        with as_me(NEW), ps[0], ps[1], ps[2], ps[3], \
+                mock.patch.object(sessions._steps, "_all_posts", return_value=posts), \
+                mock.patch.object(sessions._steps, "_all_comments", return_value=comments):
+            r = self.run_with(lambda: sessions.claim("_orchestrator"))
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(store.posts["_orchestrator"]["session_id"], NEW)
+
+    def test_stress_I2_a_hand_over_older_than_the_holders_claim_was_its_predecessors(self):
+        posts, comments = self.board()
+        posts["_orchestrator"].update(orchestrator=NEW, claimed_at=_z(10))     # 13 claimed after 12's hand-over
+        self.assertIsNone(sessions.handed_over(posts, comments))
+        posts, comments = self.board(later=False)
+        posts["_orchestrator"][sessions.HANDOVER_KEY] = {"from": OLD, "at": _z(30)}   # CL93: handover.py's record
+        self.assertIn("_orchestrator.handover_from", sessions.handed_over(posts, {})[1])
+        for cmd in ("land", "claim _orchestrator"):
+            self.assertEqual(sessions.still_working_refusal(cmd, NEW, said="his words", posts=posts, comments=comments), "")
+
+
 if __name__ == "__main__":
     unittest.main()
