@@ -1815,3 +1815,11 @@ source: K2 chat 2026-12-10 (session 1aad2ba9)
 created_at: 2026-12-10T14:39:23Z
 replaced_by: O86
 
+## R22 (rule, replaced): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
+scope: project
+enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
+theme: scoped tests
+quote: a literal application never wastes test reruns for small changes
+source: AGENTS.md 1 (the owner, 2026-12-10)
+replaced_by: D18
+created_at: 2026-12-10T09:30:35Z

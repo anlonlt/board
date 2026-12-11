@@ -410,14 +410,6 @@ quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
 created_at: 2026-12-10T09:30:35Z
 
-## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
-scope: project
-enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
-theme: scoped tests
-quote: a literal application never wastes test reruns for small changes
-source: AGENTS.md 1 (the owner, 2026-12-10)
-created_at: 2026-12-10T09:30:35Z
-
 ## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
 scope: project
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
@@ -591,3 +583,31 @@ theme: guard, owner's word
 quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
+
+## D18 (decision, active): No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1)
+scope: project
+enforced_by: code:kit/kitcore/_done.py#done runs no suite; land is the one
+theme: tests run only at land
+quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+replaces: R22
+created_at: 2026-12-11T02:37:02Z
+
+## D19 (decision, active): Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path is printed first; reading or searching that saved log afterwards is fine
+scope: project
+enforced_by: code:scripts/usage.py#a test run's output hidden by a pipe
+theme: output shown whole
+quote: filters should never be used, and outputs should always be shown, no ?
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+created_at: 2026-12-11T02:37:04Z
+
+## D20 (decision, active): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main
+scope: project
+enforced_by: code:scripts/usage.py#"same test rerun": "run only the failing test
+theme: deterministic tests
+quote: If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+created_at: 2026-12-11T02:37:05Z
