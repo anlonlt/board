@@ -197,8 +197,10 @@ class LedgerBreaks(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import kit  # noqa: F401  (kitcore's hooks are wired by kit.py)
         from kitcore import memory
-        br = subprocess.run(["git", "-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
-        return memory.prove_design_check(spec, breaks, branch="" if br == "HEAD" else br, root=ROOT)
+        from kitcore import posts
+        # proved on this very commit (a copy of HEAD), never on main: the check is the one this tree holds
+        err, _ = posts.prove_check({"check": memory.design_check_command(spec), "breaks": breaks}, root=ROOT, ref="HEAD")
+        return "", err
 
     def test_I2_every_design_breaks_makes_its_check_fail(self):
         proved = [e for e in self.entries() if e["status"] == "active" and str(e.get("design_breaks") or "").strip()]
@@ -236,6 +238,32 @@ class LedgerBreaks(unittest.TestCase):
         proved = {e["id"] for e in self.entries() if str(e.get("design_breaks") or "").strip()}
         self.assertTrue(res["no_breaks"])
         self.assertFalse(proved & set(res["no_breaks"]))
+
+
+class Restated(unittest.TestCase):
+    """P0.6, audit 2 #28: a rule restated outside the ledger saying the opposite (CL89's text against D6) is listed."""
+
+    D6 = {"id": "D6", "kind": "decision", "status": "active",
+          "summary": "A problem found in a step's work is fixed at once, never only logged and never planned as a new step"}
+
+    def scan(self, *sents):
+        return _ledger().restatements([self.D6], ROOT, texts=[("t:%d" % i, s) for i, s in enumerate(sents)])
+
+    def test_I2_a_template_line_against_d6_is_listed(self):
+        got = self.scan("A cause seen twice is planned as a new step by the orchestrator.")
+        self.assertEqual([(g["rule"], g["where"]) for g in got], [("D6", "t:0")])
+
+    def test_stress_I2_agreeing_quoted_and_unrelated_lines_are_not(self):
+        self.assertEqual(self.scan("A problem is never planned as a new step.",
+                                   'The owner said "it is planned as a new step" and we refused.',
+                                   "Carry on with the next planned step."), [])
+
+    def test_I2_real_ledger_check_reads_the_kit_texts(self):
+        res = _ledger().check_ledger(os.path.join(ROOT, ".board", "memory"), root=ROOT)
+        self.assertIsInstance(res["restated"], list)
+        texts = _ledger().restated_texts(ROOT)
+        where = {w.split(":")[0] for w, _ in texts}
+        self.assertTrue({"kit/kitcore/index.py", "kit/templates/part.md"} <= where)
 
 
 if __name__ == "__main__":
