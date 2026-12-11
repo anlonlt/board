@@ -37,6 +37,7 @@ function stub(opts) {
     P._blueprint = { kind: "view_card", card: "blueprint", groups: { "kit/board": cap([{ id: "kit/board/board_server.py", title: "The board server" }]) } };
     P.a1 = Object.assign({}, P.a1, { audit: { changes: ["kit/board/board_server.py:12"] } });
   }
+  if (O.waiting) P._waiting = { items: [{ key: "phone:1", text: "Call the bank about the card", kind: "phone" }], updated_at: at(3) };
   (O.drop || []).forEach((k) => delete P[k]);
   for (let i = 0; i < (O.many || 0); i++) P["m" + i] = { title: "Many " + i, train: "many", part: "M" + i, status: "in progress", column: "info", view_state: "running", stage: "build", created_at: at(i) };
   const store = { posts: P, activity: { a1: { at: at(1), actions: 30, what: "Run tests", state: "working", loop: 5 } }, comments: {}, typing: {} };
@@ -103,6 +104,15 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   await open(1280, 900, {});
   const desk = await ev(() => [...document.querySelectorAll('#kit-home .hm-card')].map((c) => c.classList.contains('open')));
   t('test_stress_I7_on_a_computer_every_waiting_card_is_open', desk.length === 3 && desk.every(Boolean), desk);
+
+  await open(390, 844, { waiting: true });
+  const wcard = await ev(async () => {
+    const one = () => { const w = document.getElementById('waiting'); return w && !!w.closest('#kit-home') && !w.hidden && /Call the bank/.test(w.textContent); };
+    const first = one(); if (typeof window._kitRenderHome === 'function') window._kitRenderHome(); await new Promise((r) => setTimeout(r, 100));
+    return { first, again: one() };
+  });
+  const errs = await ev(() => 0) === 0 ? (p.errors || []) : [];
+  t('test_stress_I7_his_waiting_card_items_stay_on_home_through_a_redraw', wcard.first && wcard.again && !errs.length, { wcard, errs });
 
   // I8: goal blocks, two-line rows from the store's fields, Up next, the page's height on a phone
   await open(390, 844, {});

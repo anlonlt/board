@@ -949,7 +949,8 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 @keyframes kitTlPull { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 /* V2 Home (the owner's V0.8 lock): the opening line, the waiting cards, a block per goal, Up next. */
 [data-view="trains"] #kit-home { display: block; }
-[data-view="trains"] #dash, [data-view="trains"] #waiting { display: none !important; }
+[data-view="trains"] #dash { display: none !important; }
+#kit-home > #waiting { margin: 0 0 16px; }
 #kit-home { max-width: 780px; margin: 14px auto 0; }
 .kit-home-all { display: none; max-width: 780px; margin: 14px auto 0; }
 [data-view="trains"] .kit-home-all { display: block; }
@@ -5154,6 +5155,8 @@ header.top { position: sticky; }
       });
     }
     function renderHome() {
+      var wc1 = $("waiting"), dh1 = $("dash");                    /* the Waiting card is lent to Home, never cleared with it */
+      if (wc1 && dh1 && wc1.parentNode === homeEl) dh1.parentNode.insertBefore(wc1, dh1);
       homeEl.textContent = "";
       var tMap = trainTitleMap(), posts = (state.posts || []).filter(function (p) { return p.id.charAt(0) !== "_" && !p.removed; });
       var openP = posts.filter(function (p) { return viewOf(p) !== "done" && matches(p); });
@@ -5196,6 +5199,9 @@ header.top { position: sticky; }
         g.recent = g.done.filter(function (p) { return finishedAt(p) > dayAgo; });
         if (g.run.length) active.push(g); else if (g.later.length) idle.push(g);
       });
+      /* P4.1d (his "Revert the waiting for you change"): the Waiting card's items (a call, money, a gate: not only posts)
+         stay on Home, under the questions; back at the top in the other views */
+      var wc = $("waiting"); if (wc) homeEl.appendChild(wc);
       var gl = el("div", "hm-goals");
       active.forEach(function (g) {
         var b = el("section", "hm-goal"), h = el("div", "hm-goal-h");
