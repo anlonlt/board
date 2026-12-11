@@ -422,6 +422,15 @@ def rule(name, platform=None):
     return PLATFORM_RULES[name][detect(platform)]
 
 
+# CA7: the tool one session messages another with, by the `message` capability ('' where sessions cannot message)
+MESSAGE_TOOL = {"session_api": "send_message", "local_agents": "SendMessage", "conversation": "send_message", "none": ""}
+
+
+def message_tool(platform=None):
+    """The runtime's tool for messaging another session (CA7: `done`'s next line names it), or ''."""
+    return MESSAGE_TOOL.get(caps(platform, probe_local_board=False).get("message"), "")
+
+
 def is_remote_session():
     """True when running in a remote/cloud host (used by hooks instead of raw env sniffing)."""
     return has("host", "cloud_vm")

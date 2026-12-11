@@ -72,7 +72,7 @@
 1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-{{SLUG}}`, then `KIT_SESSION_ID={{SLUG}}-orchestrator python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`, one per runtime and computer; another orchestrator's stays).
 
 <!-- start: first, takeover -->
-2. **The clerk** (if `claude agents --json` shows no running `{{SLUG}}-clerk`): `KIT_ROLE=clerk claude --bg -n {{SLUG}}-clerk --model {{CLI_CLERK_MODEL}} --autocompact {{CLERK_AUTOCOMPACT}} --permission-mode {{CLAUDE_MODE}} "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".
+2. **The clerk**, only when the owner talks on the board (`kit.owner_talks: board`; under `chat` he talks to you here and no clerk runs), and if `claude agents --json` shows no running `{{SLUG}}-clerk`: `KIT_ROLE=clerk claude --bg -n {{SLUG}}-clerk --model {{CLI_CLERK_MODEL}} --autocompact {{CLERK_AUTOCOMPACT}} --permission-mode {{CLAUDE_MODE}} "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".
 
 <!-- start: first, takeover -->
 3. The cards "Where we are" and its trains: the board server rebuilds both at each write; `python3 -I .kit/kit.py cards` checks them (rewrites only one that differs) and prints one line with the sessions to archive. No agent: never list the posts yourself. Run it at each launch and each Done.

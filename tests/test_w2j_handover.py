@@ -245,5 +245,144 @@ class CA7(unittest.TestCase):
                          "Branch `w9` of this repo: `git fetch origin w9 && git checkout w9`.")
 
 
+class _Args:
+    def __init__(self, **kw):
+        self.__dict__.update(kw)
+
+    def __getattr__(self, k):  # install.load_config reads optional flags; only those given are set
+        return None
+
+
+def install_config(cfg, **flags):
+    sys.path.insert(0, ROOT)
+    import install
+    d = tempfile.mkdtemp(prefix="w2j-inst-")
+    os.makedirs(os.path.join(d, ".kit"))
+    with open(os.path.join(d, ".kit", "config.json"), "w") as fh:
+        json.dump(cfg, fh)
+    return install.load_config(d, _Args(**flags))["kit"]
+
+
+class W2(unittest.TestCase):
+    def test_I4_owner_talks_decides_the_clerk(self):
+        from kitcore import common as C
+        self.assertEqual(C.owner_talks({"kit": {"owner_talks": "chat"}}), "chat")
+        self.assertEqual(C.owner_talks({"kit": {"owner_talks": "board", "parts": {"clerk": False}}}), "board")
+        self.assertEqual(C.owner_talks({"kit": {"parts": {"clerk": False}}}), "chat")      # before the setting
+        self.assertEqual(C.owner_talks({"kit": {}}), "board")
+
+    def test_I4_install_writes_owner_talks_and_the_clerk_follows(self):
+        k = install_config({"project": "p", "kit": {}}, owner_talks="chat")
+        self.assertEqual((k["owner_talks"], k["parts"]["clerk"]), ("chat", False))
+        k = install_config({"project": "p", "kit": {"parts": {"memory": True, "board": True, "clerk": False,
+                                                              "orchestrator": True}}})
+        self.assertEqual((k["owner_talks"], k["parts"]["clerk"]), ("chat", False))   # this repo's own config, kept
+        k = install_config({"project": "p", "kit": {"owner_talks": "chat"}}, owner_talks="board")
+        self.assertEqual((k["owner_talks"], k["parts"]["clerk"]), ("board", True))
+
+    def test_stress_I4_no_clerk_and_parts_override_a_kept_setting(self):
+        k = install_config({"project": "p", "kit": {"owner_talks": "board"}}, no_clerk=True)
+        self.assertEqual((k["owner_talks"], k["parts"]["clerk"]), ("chat", False))
+        k = install_config({"project": "p", "kit": {"owner_talks": "board"}}, parts="memory,board,orchestrator")
+        self.assertEqual((k["owner_talks"], k["parts"]["clerk"]), ("chat", False))
+        k = install_config({"project": "p", "kit": {"owner_talks": "board"}}, no_board=True)
+        self.assertFalse(k["parts"]["clerk"])
+
+    def test_I4_the_brief_asks_for_a_clerk_only_under_board(self):
+        self.assertEqual(R.clerk_line("chat", None), "")
+        self.assertEqual(R.clerk_line("board", True), "")
+        for watching in (False, None):
+            line = R.clerk_line("board", watching)
+            out = R.orchestrator({}, clerk=line, rules={"rules": [("R6", "Everything is pushed")]})
+            self.assertEqual(out.splitlines()[1], line)
+            self.assertTrue(line.startswith("FIRST: no clerk"))
+
+    def test_stress_I4_the_clerk_line_keeps_a_huge_brief_under_its_bar(self):
+        from test_resume_brief import board, comments
+        out = R.orchestrator(board(2000), open_comments=comments(500), ready=[], clerk=R.clerk_line("board", None),
+                             gap="not on the trunk: 62 branches, 61 open plan rows")
+        self.assertLessEqual(len(out.encode("utf-8")), R.BRIEF_BYTES)
+        self.assertTrue(out.splitlines()[1].startswith("FIRST: no clerk"))
+
+    def test_I4_matrix_lead_and_runner_by_platform(self):
+        """W2 (3): each pair he named; under chat no lead needs a clerk; under board the row says who starts it; the
+        runner reports with its own runtime's message tool."""
+        from kitcore import platform as P
+        starts = {"web": "clerk_starts_orchestrator", "cli": "orchestrator_starts_clerk", "agy": "orchestrator_starts_clerk"}
+        pairs = (("web", "cli"), ("cli", "web"), ("agy", "cli"), ("cli", "agy"), ("agy", "agy"))
+        for lead, runner in pairs:
+            self.assertEqual(R.clerk_line("chat", None), "", lead)
+            self.assertEqual(P.rule("clerk_start", lead), starts[lead], lead)
+            self.assertEqual(P.message_tool(runner), "SendMessage" if runner == "cli" else "send_message", (lead, runner))
+
+    def up(self, args, port):
+        t = tempfile.mkdtemp(prefix="w2j-up-")
+        os.makedirs(os.path.join(t, ".kit"))
+        with open(os.path.join(ROOT, "kit", "up")) as src, open(os.path.join(t, ".kit", "up"), "w") as dst:
+            dst.write(src.read())
+        with open(os.path.join(t, ".kit", "board_server.py"), "w") as fh:     # a stub that answers /_api/health
+            fh.write("import http.server, sys\n"
+                     "p = int(sys.argv[sys.argv.index('--port') + 1])\n"
+                     "class H(http.server.BaseHTTPRequestHandler):\n"
+                     "    def do_GET(self):\n"
+                     "        self.send_response(200); self.end_headers(); self.wfile.write(b'{}')\n"
+                     "    def log_message(self, *a): pass\n"
+                     "http.server.HTTPServer(('127.0.0.1', p), H).serve_forever()\n")
+        with open(os.path.join(t, ".kit", "config.json"), "w") as fh:
+            json.dump({"board_url": "http://127.0.0.1:%d" % port, "kit": {"owner_talks": "chat"}}, fh)
+        bindir = os.path.join(t, "bin")                                     # no claude, no agy on PATH
+        os.makedirs(bindir)
+        for tool in ("python3", "curl", "cat", "mkdir", "seq", "sleep", "dirname", "nohup"):
+            w = subprocess.run(["which", tool], capture_output=True, text=True).stdout.strip()
+            if w:
+                os.symlink(w, os.path.join(bindir, tool))
+        env = {"PATH": bindir, "HOME": t, "TMPDIR": t}
+        return subprocess.run(["/bin/bash", os.path.join(t, ".kit", "up")] + args, capture_output=True, text=True,
+                              env=env, cwd=t, timeout=60)
+
+    def test_I4_up_headless_starts_the_server_with_no_cli_and_leaves_it_running(self):
+        import socket
+        import urllib.request
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        r = self.up(["--headless"], port)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Board (headless)", r.stdout)
+        pid = int(r.stdout.split("pid ")[1].split(";")[0])
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/_api/health" % port, timeout=5) as res:
+                self.assertEqual(res.status, 200)              # still up after `up` returned
+            r2 = self.up(["--headless"], port)
+            self.assertIn("already running", r2.stdout)
+        finally:
+            os.kill(pid, 15)
+
+    def test_stress_I4_up_without_headless_still_needs_a_cli(self):
+        r = self.up([], 1)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("not on your PATH", r.stderr)
+
+
+class A1f(unittest.TestCase):
+    def test_I1_the_web_clerk_hands_itself_over_at_its_limit(self):
+        with open(os.path.join(ROOT, "kit", "templates", "clerk.md")) as fh:
+            web = fh.read().split("<!-- else -->")[0]
+        self.assertIn("handover.py --role clerk", web)
+        self.assertIn("create_session", web)
+        self.assertNotIn("replace me", web)
+
+    def test_I1_its_successor_call_is_haiku_at_low_effort(self):
+        ho = load_handover()
+        call = ho.web_call("clerk", "p-clerk", 3, ho.successor_prompt("clerk", 3), {}, {})
+        self.assertEqual((call["model"], call["effort"], call["tags"]), ("haiku", "low", ["board-clerk"]))
+
+    def test_stress_I1_a_clerk_hand_over_with_a_gap_starts_nothing(self):
+        ho = load_handover()
+        gaps = ho.successor_gaps("clerk", run=fake_run(rcf=1, full="board down"), tasks=[], branch=("", True))
+        self.assertTrue(gaps and "exit 1" in gaps[0], gaps)
+
+
 if __name__ == "__main__":
     unittest.main()

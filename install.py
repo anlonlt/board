@@ -450,6 +450,12 @@ def load_config(t, a):
         parts["board"] = False
     if a.no_clerk:
         parts["clerk"] = False
+    # W2: the clerk is needed where the owner talks on the board, never by platform; `kit.owner_talks` decides it
+    from_parts = "chat" if parts.get("clerk") is False else "board"
+    kept = str(k.get("owner_talks") or "").strip().lower()
+    talks = getattr(a, "owner_talks", None) or (from_parts if (a.no_clerk or a.parts) else kept if kept in ("chat", "board") else from_parts)
+    k["owner_talks"] = talks
+    parts["clerk"] = talks == "board"
     if a.no_orchestrator:
         parts["orchestrator"] = False
     if not parts["board"]:
@@ -1366,7 +1372,9 @@ def main(argv=None):
                     "of the hooks (.kit/hooks), kept by later --update runs; refused over hooks the project changed")
     ap.add_argument("--no-unified-hooks", action="store_true", help="back to one settings line per hook")
     ap.add_argument("--no-board", action="store_true", help="memory and its hooks only (no page, clerk, orchestrator)")
-    ap.add_argument("--no-clerk", action="store_true")
+    ap.add_argument("--no-clerk", action="store_true", help="the same as --owner-talks chat")
+    ap.add_argument("--owner-talks", choices=["chat", "board"], help="W2: where the owner talks to the lead: board "
+                    "comments (a clerk carries them) or chat (no clerk); kept in kit.owner_talks")
     ap.add_argument("--no-orchestrator", action="store_true")
     ap.add_argument("--setup-done", action="store_true", help="README step 8: the install is reported; hooks speak again")
     ap.add_argument("--update", action="store_true", help="Update an existing install to this kit: every kit file "

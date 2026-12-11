@@ -3,8 +3,9 @@
 
     python3 -I .kit/handover.py --role orchestrator|clerk [--dry-run] [--name NAME] [--slug SLUG]
 
-The successor starts with an empty context and only its saved prompt; everything it needs is on the board and in
-the memory files (<memory_dir>/state/orchestrator.md), which the caller must have written, committed and pushed first.
+The successor starts with an empty context and only its saved prompt; everything it needs is on the board and in git
+(CL28: memory holds only what no post holds). H2: before anything stops, this reads what the successor will read
+(`kit.py resume --brief` and `resume` for the role) and stops on a gap, naming it, until it is fixed or on the board.
 It keeps the same session NAME (`<slug>-orchestrator` / `<slug>-clerk`), so the clerk and the parts, which reach it
 by name with SendMessage, need no update.
 
@@ -54,6 +55,100 @@ def successor_prompt(role, gen, cli="claude"):
                 "after its context hand-over." % gen)
     return ("Your prompt is .kit/claude-cli/clerk.md: read it and follow it. You are clerk %d, replacing the previous "
             "clerk after its context hand-over." % gen)
+
+
+# H2: the successor's two reads must fit where it reads them (kitcore.resume.BRIEF_BYTES, kitcore.form.TOOL_OUTPUT_FITS_CHARS)
+BRIEF_BYTES = 3000
+FULL_CHARS = 30000
+RULE_LINE = re.compile(r"^- \*\*[RDP]\d+\*\*", re.M)     # the brief's owner lines (kitcore.resume.owner_lines)
+
+
+def _resume(args, timeout=600):
+    """(exit code, output) of `kit.py resume <args>` here; a kit that cannot run is exit 127."""
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        return 127, "no .kit/kit.py here"
+    try:   # signal: resume's own exit decides; 600 s only stops a hung read (the whole resume took 2 min on 12-10)
+        r = subprocess.run([sys.executable, "-I", kit, "resume"] + list(args), capture_output=True, text=True,
+                           timeout=timeout, cwd=ROOT)
+        return r.returncode, r.stdout
+    except (OSError, subprocess.SubprocessError) as e:
+        return 1, str(e)
+
+
+def open_tasks(env=None, home=None):
+    """[subject] of this session's tasks not completed: Claude Code's task list (~/.claude/tasks/<list id>/<id>.json,
+    the list id CLAUDE_CODE_TASK_LIST_ID when set, else the session id); [] where none is kept."""
+    env = os.environ if env is None else env
+    key = env.get("CLAUDE_CODE_TASK_LIST_ID") or env.get("CLAUDE_CODE_SESSION_ID") or ""
+    d = os.path.join(home or os.path.expanduser("~"), ".claude", "tasks", key)
+    out = []
+    if not key or not os.path.isdir(d):
+        return out
+    for f in sorted(os.listdir(d)):
+        try:
+            with open(os.path.join(d, f), encoding="utf-8") as fh:
+                t = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if isinstance(t, dict) and t.get("status") not in ("completed", "deleted") and str(t.get("subject") or "").strip():
+            out.append(str(t["subject"]).strip())
+    return out
+
+
+def _named(subject, text):
+    """A task is in the read when its first clause is (case and spacing ignored)."""
+    s = re.split(r": |; |, | \(| — ", " ".join(subject.split()))[0].strip().lower()
+    return bool(s) and s in " ".join(text.split()).lower()
+
+
+def successor_gaps(role, run=None, tasks=None, branch=None):
+    """H2: [gap] between what this session holds open and what its successor will read; [] when none.
+    run(args) -> (exit code, output) is `kit.py resume`; tasks: this session's open tasks; branch: (name, pushed)."""
+    run = run or _resume
+    gaps = []
+    rcb, brief = run(["--brief", "--role", role])
+    rcf, full = run(["--role", role])
+    if rcb != 0:
+        gaps.append("`resume --brief --role %s` failed (exit %s): %s" % (role, rcb, brief.strip()[-200:]))
+    if rcf != 0:
+        gaps.append("`resume --role %s` failed (exit %s): %s" % (role, rcf, full.strip()[-200:]))
+    nb = len(brief.encode("utf-8"))
+    if rcb == 0 and nb > BRIEF_BYTES:
+        gaps.append("the brief is %d bytes, over its %d" % (nb, BRIEF_BYTES))
+    if rcf == 0 and len(full) > FULL_CHARS:
+        gaps.append("the whole resume is %d characters, past the %d a session reads inline" % (len(full), FULL_CHARS))
+    if rcb == 0 and role == "orchestrator" and not RULE_LINE.search(brief):
+        gaps.append("the brief holds none of the owner's rules (M1)")
+    read = brief + "\n" + full
+    for s in (open_tasks() if tasks is None else tasks):
+        if not _named(s, read):
+            gaps.append("open task not on the board: %s" % s)
+    name, pushed = branch if branch is not None else _branch()
+    if name and not pushed:
+        gaps.append("branch `%s` has commits not on origin: push it" % name)
+    elif name and name not in read:
+        gaps.append("branch `%s` is not in the resume" % name)
+    return gaps
+
+
+def _branch():
+    """(this checkout's branch when it has work not on the trunk, pushed or not); ('', True) on the trunk or none."""
+    def g(*a):
+        try:
+            return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+    r = g("rev-parse", "--abbrev-ref", "HEAD")
+    name = r.stdout.strip() if r and r.returncode == 0 else ""
+    trunk = str((config().get("kit") or {}).get("main_branch") or "main")
+    if not name or name in ("HEAD", trunk):
+        return "", True
+    ahead = g("rev-list", "--count", "origin/%s..HEAD" % trunk)
+    if not ahead or ahead.returncode != 0 or ahead.stdout.strip() in ("", "0"):
+        return "", True
+    unpushed = g("rev-list", "--count", "origin/%s..HEAD" % name)
+    return name, bool(unpushed and unpushed.returncode == 0 and unpushed.stdout.strip() == "0")
 
 
 def find_ancestor_pid(comm_name):
@@ -223,6 +318,7 @@ def main():
     ap.add_argument("--name", help="session name (default <slug>-<role>)")
     ap.add_argument("--slug")
     ap.add_argument("--dry-run", action="store_true", help="print what would happen, change nothing")
+    ap.add_argument("--no-check", action="store_true", help="skip H2's read of the successor's resume (tests only)")
     a = ap.parse_args()
 
     c = config()
@@ -239,6 +335,11 @@ def main():
         except (OSError, subprocess.SubprocessError):
             mode = "auto"
     model = ((k.get("claude_cli_roles") or {}).get(a.role) or {}).get("model") or ("haiku" if a.role == "clerk" else "inherit")
+    gaps = [] if a.no_check else successor_gaps(a.role)
+    if gaps:                                   # H2 (D6): fixed now, or put on the board where resume shows it
+        print("handover: STOPPED: the successor's read has %d gap(s); fix each or put it on the board, then run this "
+              "again:\n%s" % (len(gaps), "\n".join("- " + x for x in gaps)), file=sys.stderr)
+        return 1
     gen = 2 if a.dry_run else next_gen(a.role)
     prompt = successor_prompt(a.role, gen, cli=cli)
     if a.role == "orchestrator" and not a.dry_run:
