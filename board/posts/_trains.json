@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T02:38:46Z",
+ "created_at": "2026-12-11T02:51:25Z",
  "rows": [
   {
    "also": [],
@@ -570,7 +570,7 @@
    "post": "w1j-the-artifact-board",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2600,9 +2600,10 @@
    "parent": "P-web",
    "part": "W2j",
    "post": "w2j-the-web-clerk-and-hand-overs",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/w2j-the-web-clerk-and-hand-overs.md",
+   "runner": "claude-cli",
+   "session": "board-w2j",
+   "state": "running",
    "store": []
   },
   {
@@ -2750,5 +2751,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T02:38:46Z"
+ "updated_at": "2026-12-11T02:51:27Z"
 }
