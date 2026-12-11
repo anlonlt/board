@@ -3630,7 +3630,7 @@ header.top { position: sticky; }
       return item("chk", r.id, [ic, el("span", "lib-code", r.check || "No check yet"), el("span", "lib-t2", r.id)]);
     }).concat(more(st.checks)));
     root.appendChild(grid); root.appendChild(trail);
-    var kinds = pb.groups || {}, names = { principle: "Learned rules", rule: "Your rules", decision: "Decisions", fix: "Fixes", observation: "Observations", lesson: "Lessons" };
+    var kinds = pb.groups || {}, names = { principle: "Learned rules", rule: "Your rules", decision: "Your decisions", fix: "Fixes", observation: "Observations", lesson: "Lessons" };
     Object.keys(kinds).forEach(function (k) {
       var d = el("details", "lib-kind"), sm = el("summary", "", (names[k] || k) + " (" + ((kinds[k].lines || []).length + (kinds[k].more || 0)) + ")"); d.appendChild(sm);
       (kinds[k].lines || []).forEach(function (r) { var b = el("button", "lib-it rule"); b.type = "button"; b.appendChild(el("span", "lib-id", r.id)); b.appendChild(el("span", "lib-t", r.title)); b.addEventListener("click", function () { pick(r.id, null); trail.scrollIntoView({ block: "nearest" }); }); d.appendChild(b); });

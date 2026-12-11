@@ -287,8 +287,8 @@ _state = _kitcore_state()
 # away). The board server writes them; nothing here writes.
 OWNER_KEYS = ("view_state", "stage", "items", "waits_on")
 VIEW_CARDS = ("_now", "_playbook", "_blueprint")
-GROUP_CAP = 7          # P4 / DESIGN-PRINCIPLES § 12: at most 7 lines a group, then "N more"
-LINE_CAP = 120         # one lead line, cut with an ellipsis
+GROUP_CAP = 7          # signal: P4 / DESIGN-PRINCIPLES § 12, the owner's rule: at most 7 lines a group, then "N more"
+LINE_CAP = 120         # signal: one lead line, cut with an ellipsis (as _step_summary); the post holds the whole of it
 NOW_GROUPS = ("you", "default", "running", "later")
 ITEM_DONE = ("done", "complete", "completed")
 ITEM_OFF = ("drop", "dropped", "removed")
