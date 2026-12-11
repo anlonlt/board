@@ -279,8 +279,9 @@ def tool_note(data, root):
     st = _read_state(sf)
     _seed(st, ledger, mdir, role, root)
     rows = [(e, "at " + (name or "this call")) for e in ledger.for_action(mdir, role or "part", tool=name, cmd=cmd, kit_root=root)]
-    if cmd and any(ledger._has_run(s, w) for s in ledger.command_words(cmd) for w in TASK_COMMANDS):
-        names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), cmd)]
+    task = " ".join(" ".join(s) for s in ledger.command_words(cmd) if any(ledger._has_run(s, w) for w in TASK_COMMANDS))
+    if task:                                   # only the kit command's own words: never a grep beside it
+        names = [t["name"] for t in ledger.themes_in(ledger.load_themes(mdir), task)]
         rows += [(e, e["_theme"]) for e in ledger.for_themes(mdir, names, role or "part", kit_root=root)]
     jit = _say(st, rows)
     new = _say(st, [(e, "new") for e in newer(root, data, st, ledger, mdir)])

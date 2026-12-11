@@ -609,7 +609,14 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
         out.append("(Comments written on the Artifact page on an attached board live only there: an %s `query` "
                    "of repos/<id>/comments with a `where` and `out_dir` brings them, then resume again.)" % _board_store.WRITE_TOOL)
     out.append("")
-    tlist = _board_git._rule("task_list", pl)
+    out += task_list_lines(_board_git._rule("task_list", pl), n_active, boards)
+    return "\n".join(out) + "\n"
+
+
+def task_list_lines(tlist, n_active, boards):
+    """The task-list paragraph of the orchestrator's resume for its runtime (P2.5); CA6: none to rebuild with no open
+    step (say it once)."""
+    out = []
     if tlist == "agy_step":
         out.append("Resume in agy: cross-check each session UUID above with `manage_subagents(Action=\"list\")`. "
                    "Plan and update steps with `python3 -I .kit/kit.py step new|start|complete|drop` (the train IS your "
@@ -638,7 +645,7 @@ def resume(m, db_path=None, alive=None, cli=None, session=None, now=None):
                    "TaskUpdate in_progress for each [~]. A step whose session is \"not running\" and not done: relaunch it with its "
                    "relaunch line (`kit.py launch <post> --continue`), within the device cap, without asking; only a step that "
                    "waits on the owner waits for his answer (CL17).")
-    return "\n".join(out) + "\n"
+    return out
 
 
 # ---------------------------------------------------------------- DY1: every open step stays named

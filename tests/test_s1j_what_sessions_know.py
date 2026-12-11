@@ -187,6 +187,7 @@ class M1Triggers(Tmp):
         self.assertIn("**R22**", self.tool("Bash", "FOO=1 git -C /some/dir commit -m x"))
 
     def test_I3_a_kit_command_with_a_task_brings_its_themes(self):
+        self.assertEqual(self.tool("Bash", "python3 -I .kit/kit.py sub p 5 --status done; grep -n dashboard x.md"), "")
         out = self.tool("Bash", "python3 -I .kit/kit.py sub p \"the dashboard rows\"")
         self.assertIn("**R23** (the board)", out)
 
