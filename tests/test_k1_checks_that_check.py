@@ -268,8 +268,8 @@ class Restated(unittest.TestCase):
 
 class FirstWriteGuards(unittest.TestCase):
     """G1 (PR #12's A1 session, 2026-12-10): any session's first write to a kit file names the suites that guard it, from
-    the runner's own reading, and the line that runs them; never a block; a session that ends without running them is
-    a logged breach (R21)."""
+    the runner's own reading; never a block. The session runs none of them (D18, the owner 2026-12-10): `land` does, and a
+    session that starts the runner itself is a logged breach (R21), as is output piped into a filter (D19)."""
 
     def setUp(self):
         import tempfile
@@ -295,7 +295,7 @@ class FirstWriteGuards(unittest.TestCase):
         names = {n for n, _ in got}
         self.assertTrue({"tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py"} <= names, sorted(names)[:20])
         self.assertIn(" %d suite(s) " % len(got), note)
-        self.assertIn(self.sg.RUN_LINE, note)
+        self.assertNotIn("run_all_tests.py --keep-going", note)                       # D18: no run line handed out
         self.assertEqual(self.sg.guards_note(self.call("Edit", file_path=os.path.join(ROOT, "scripts", "kit.py")), ROOT), "")
 
     def test_stress_I3_not_a_kit_file_and_a_bash_write_to_install(self):
@@ -320,30 +320,47 @@ class FirstWriteGuards(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
         self.assertIn("kit/ledger.py", ctx)
-        self.assertIn(self.sg.RUN_LINE, ctx)
+        self.assertIn("suite(s)", ctx)
 
-    def test_I3_a_session_that_never_ran_them_is_logged(self):
+    def kinds(self, calls, start):
+        import json
         import tempfile
-        usage = _usage()
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        p = os.path.join(d, "t.jsonl")
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps({"type": "user", "message": {"content": "go"}}) + "\n")
+            for i, (name, inp) in enumerate(calls):
+                fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-10T00:00:%02dZ" % i, "message": {
+                    "content": [{"type": "tool_use", "id": "c%d" % i, "name": name, "input": inp}]}}) + "\n")
+        return [b for b in _usage().breaches(p) if b["kind"].startswith(start)]
 
-        def kinds(calls):
-            import json
-            d = tempfile.mkdtemp()
-            self.addCleanup(__import__("shutil").rmtree, d, True)
-            p = os.path.join(d, "t.jsonl")
-            with open(p, "w", encoding="utf-8") as fh:
-                fh.write(json.dumps({"type": "user", "message": {"content": "go"}}) + "\n")
-                for i, (name, inp) in enumerate(calls):
-                    fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-10T00:00:%02dZ" % i, "message": {
-                        "content": [{"type": "tool_use", "id": "c%d" % i, "name": name, "input": inp}]}}) + "\n")
-            return [b["kind"] for b in usage.breaches(p) if b["kind"].startswith("a kit file")]
-
-        edit = ("Edit", {"file_path": ROOT + "/kit/kitcore/redo.py"})
+    def test_I7_d18_a_session_that_runs_the_runner_is_logged(self):
         run = ("Bash", {"command": "python3 scripts/run_all_tests.py --keep-going"})
-        self.assertEqual(len(kinds([edit])), 1)
-        self.assertEqual(kinds([edit, run]), [])
-        self.assertEqual(len(kinds([run, edit])), 1)                                   # stress: run before the change
-        self.assertEqual(kinds([("Edit", {"file_path": ROOT + "/.kit/kitcore/redo.py"}), ("Edit", {"file_path": ROOT + "/docs/a.md"})]), [])
+        edit = ("Edit", {"file_path": ROOT + "/kit/kitcore/redo.py"})
+        got = self.kinds([edit, run, edit, run], "a test-runner run")
+        self.assertEqual(len(got), 2)
+        self.assertEqual({b["rule_id"] for b in got}, {"D18"})
+        self.assertEqual(self.kinds([edit, ("Bash", {"command": "python3 scripts/run_all_tests.py --list"})], "a test-runner run"), [])
+
+    def test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count(self):
+        cmds = [("Bash", {"command": "python3 -m unittest tests.test_x 2>&1 | tail -3"}),
+                ("Bash", {"command": "git log --oneline | head -5"}), ("Bash", {"command": "ls"})]
+        got = self.kinds(cmds, "output filtered")
+        self.assertEqual(len(got), 1)
+        self.assertEqual(got[0]["rule_id"], "D19")
+        self.assertTrue(got[0]["evidence"].startswith("2 command(s)"))
+
+    def test_I7_d20_a_test_run_again_and_again_is_logged_as_d20(self):
+        run = ("Bash", {"command": "python3 -m unittest tests.test_cl64_web_liveness"})
+        got = self.kinds([run, run, run], "same test rerun")
+        self.assertEqual([b["rule_id"] for b in got], ["D20"])
+        self.assertEqual(self.kinds([run, run], "same test rerun"), [])
+
+    def test_stress_I7_a_pipe_inside_quoted_text_or_a_heredoc_is_no_filter(self):
+        cmds = [("Bash", {"command": "echo 'a | grep b'"}),
+                ("Bash", {"command": "python3 - <<'EOF'\nprint('x | head')\nEOF"}), ("Bash", {"command": "grep -n x f.py"})]
+        self.assertEqual(self.kinds(cmds, "output filtered"), [])
 
 
 class SharedPasses(unittest.TestCase):

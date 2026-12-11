@@ -418,14 +418,6 @@ quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
 created_at: 2026-12-10T09:30:35Z
 
-## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
-scope: project
-enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
-theme: scoped tests
-quote: a literal application never wastes test reruns for small changes
-source: AGENTS.md 1 (the owner, 2026-12-10)
-created_at: 2026-12-10T09:30:35Z
-
 ## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
 scope: project
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
@@ -602,24 +594,34 @@ created_at: 2026-12-10T19:32:25Z
 
 ## D18 (decision, active): No session runs test suites: the only run is land's, of the suites the change reaches; a part, done or a pre-commit step never starts the runner
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18)
 theme: tests run only at land
 quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
 source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged
+design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' scripts/usage.py .kit/usage.py
+replaces: R22
 created_at: 2026-12-11T02:37:02Z
 
 ## D19 (decision, active): Command and test output is shown whole, never filtered (no grep, tail or head on it), so nothing is rerun to see what was hidden
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
 theme: output shown whole
 quote: filters should never be used, and outputs should always be shown, no ?
 source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
+design_breaks: sed -i 's/^ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
 created_at: 2026-12-11T02:37:04Z
 
 ## D20 (decision, active): Code and tests are deterministic: a test that needs repeats to pass is the wrong design and is rewritten, never rerun
 scope: project
-enforced_by: open
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
 theme: deterministic tests
 quote: If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty
 source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
+design_breaks: sed -i 's/"same test rerun": "D20"/"same test rerun": "R22"/' kit/kitcore/distil.py .kit/kitcore/distil.py
 created_at: 2026-12-11T02:37:05Z

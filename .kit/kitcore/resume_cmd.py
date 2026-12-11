@@ -532,7 +532,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
         if p.get("differs") and _index.CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
             out += ["", _index.CIRCLE_HEAD, str(p["differs"])]
-        out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _memory._test_command()]
+        out += ["", "## Your tests", "- none to run (D18): `kit.py land` runs the suites your change reaches on the merged tree; "
+                "`done` runs your own check"]
         areas = _memory.real_project_areas()
         cons = _memory.consumers(p.get("consumers"))
         if areas or cons:
