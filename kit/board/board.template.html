@@ -1058,6 +1058,32 @@ header.top { position: sticky; }
   body { padding-bottom: 64px; }
   [data-view="focus"] ~ .kit-bottom, body:has(#sheet:not([hidden])) .kit-bottom { display: none; }
 }
+/* V3 the task card's first layer */
+.job { margin: 6px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+.job-h { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
+.job-goal { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-transform: capitalize; }
+.job-verdict { margin-left: auto; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
+.job-verdict.pass { color: var(--done); background: color-mix(in srgb, var(--done) 12%, var(--surface)); }
+.job-verdict.redo { color: var(--todo); background: color-mix(in srgb, var(--todo) 12%, var(--surface)); }
+.job-stage { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.job-stage-h { display: flex; justify-content: space-between; font-size: .88rem; }
+.job-count { color: var(--muted); }
+.job-segs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.job-seg { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted); min-width: 0; }
+.job-seg .bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); }
+.job-seg.was .bar { background: color-mix(in srgb, var(--info) 45%, var(--surface)); }
+.job-seg.now .bar { background: var(--info); } .job-seg.now { color: var(--ink); font-weight: 600; }
+.job-stuck { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--warn); font-size: .85rem; }
+.job-nudge { white-space: nowrap; flex: none; color: var(--todo); border-color: var(--todo); }
+.job-lead { margin: 0; line-height: 1.55; }
+.job-steps-h { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--muted); } .job-steps-h b { color: var(--ink); }
+.job-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.job-steps li { display: flex; align-items: center; gap: 10px; background: var(--sunk); border-radius: 8px; padding: 8px 12px; font-size: .88rem; overflow-wrap: anywhere; }
+.job-steps li.done { color: var(--muted); text-decoration: line-through; }
+.job-steps li.now { box-shadow: inset 3px 0 0 var(--info); }
+.job-ic { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; }
+.job-steps li.done .job-ic { border-color: var(--done); color: var(--done); }
+.job-ic svg { width: 11px; height: 11px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
@@ -1106,6 +1132,7 @@ header.top { position: sticky; }
     <div class="meta" id="p-meta"></div>
     <h2 id="p-title"></h2>
     <button class="newjump" id="p-newjump" type="button" hidden></button>
+    <div class="job" id="p-job" hidden></div>
     <div class="body" id="p-body"></div>
     <div class="review" id="p-review"></div>
     <div class="opts" id="p-opts" hidden></div>
@@ -1601,6 +1628,9 @@ header.top { position: sticky; }
   var SEC_AUDIT = /^(not checked|what i checked|what was checked|checks?|commits?|read|where|turn|audit|details?|logs?|raw|appendix|method)\b/;
   function secKey(t) { return str(t).toLowerCase().replace(/`[^`]*`/g, " ").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40); }
   function secHash(s) { var h = 5381; for (var k = 0; k < s.length; k++) h = ((h << 5) + h + s.charCodeAt(k)) | 0; return (h >>> 0).toString(36); }
+  var secStage = "";
+  var SEC_STAGE = { brief: /intent|asked|goal|brief/i, survey: /audit|found|survey/i, build: /artifact|handoff|build|change/i,
+    check: /check|bars|breaks|test/i, land: /verdict|real.?project|watch|land/i };
   function secLearned() { var d = state && state.special && state.special._prefs; return (d && d.sections) || {}; }
   function secInst() { try { return JSON.parse(sessionStorage.getItem("kit-sec-inst") || "{}"); } catch (e) { return {}; } }
   function secOpen(key, inst, hint) {
@@ -1608,6 +1638,8 @@ header.top { position: sticky; }
     if (mine === true || mine === false) return mine;
     var l = secLearned()[key];
     if (l && typeof l.score === "number" && Math.abs(l.score) >= 2) return l.score > 0;
+    /* V-h: in a task's text, only the current stage's sections open by themselves (his own folds above still win) */
+    if (secStage && SEC_STAGE[secStage]) return SEC_STAGE[secStage].test(str(key));
     if (hint === "fold") return false;
     if (hint === "open") return true;
     return !SEC_AUDIT.test(key);
@@ -2727,10 +2759,13 @@ header.top { position: sticky; }
     $("composer").hidden = orch && !inDisc;
     $("c-label").textContent = orch ? (state.disc === "new" ? "Your first message starts the discussion; it goes to the Main AI." : "Your message goes to the Main AI, in this discussion.")
       : "Your comment goes to the session that wrote this post. Write @o in it to ask the Main AI instead.";
-    var bodyKey = p.id + "|" + str(p.body);
+    if (!orch) renderJob(p); else $("p-job").hidden = true;
+    var bodyKey = p.id + "|" + str(p.body) + "|" + str(p.stage);
     if ($("p-body").dataset.bodyKey !== bodyKey) {
       $("p-body").dataset.bodyKey = bodyKey;
+      secStage = str(p.stage).toLowerCase().split(" ")[0];
       $("p-body").innerHTML = renderBody(p.body);
+      secStage = "";
     }
     $("p-body").classList.toggle("flash", flashing(""));
     /* Rebuild the strip only when its pictures change, so typed text and the scroll position survive live updates. */
@@ -3437,6 +3472,66 @@ header.top { position: sticky; }
     return ref.set(row).then(function () { return sendP; }, function () { return sendP; }).then(function (res) {
       delete sending[ref.id]; checkCanSend(); return ref.update(deliveryFields(res));
     }).catch(function () {}).then(function () { if (state.openId) renderComments(); later("board"); });
+  }
+  function sayTo(p, text, anchor) {
+    if (!db) return Promise.resolve();
+    var ref = db.collection("comments").doc();
+    var row = signed({ post_id: p.id, text: text, from: state.isOwner ? "owner" : "viewer", created_at: new Date().toISOString(), delivered: false, delivery_error: "", read: false });
+    sending[ref.id] = true;
+    var sendP = sendToClaude(p, 0, anchor || $("p-title"), text);
+    return ref.set(row).then(function () { return sendP; }, function () { return sendP; }).then(function (res) {
+      delete sending[ref.id]; checkCanSend(); return ref.update(deliveryFields(res));
+    }).catch(function () {}).then(function () { if (state.openId) renderComments(); });
+  }
+  /* V3: the task card's first layer (the owner's V0.8 lock): its stage bar with "Now:" and its steps counted apart, the
+     stuck line with "Try another way", the lead, the steps read-only ("updated by the AI helper"), and the verdict only
+     once the task is finished. The post's own text below stays the second layer, in its folded sections. */
+  var JOB_STAGES = [["brief", "Plan"], ["survey", "Explore"], ["build", "Build"], ["check", "Test"], ["land", "Deliver"]];
+  function renderJob(p) {
+    var box = $("p-job"); box.textContent = "";
+    var subs = (Array.isArray(p.subtasks) ? p.subtasks : []).filter(function (x) { return x && str(x.title) && x.status !== "dropped"; });
+    var isJob = p.id.charAt(0) !== "_" && (str(p.part) || str(p.stage) || subs.length);
+    box.hidden = !isJob; if (!isJob) return;
+    var v = str(p.view_state) || (colOf(p) === "done" ? "done" : "later"), it = p.items && typeof p.items === "object" ? p.items : null;
+    var head = el("div", "job-h");
+    var gl = el("span", "job-goal"); gl.appendChild(el("span", "hm-dot " + v)); gl.appendChild(document.createTextNode(str(p.train) ? str(p.train).replace(/[-_]/g, " ") : "No goal"));
+    head.appendChild(gl);
+    var rv = str(p.review).toLowerCase();
+    if (v === "done" && rv) { var vc = el("span", "job-verdict " + (rv === "continue" || rv === "pass" ? "pass" : "redo"), rv === "continue" || rv === "pass" ? "Passed" : "Redo"); head.appendChild(vc); }
+    box.appendChild(head);
+    var si = -1, sraw = str(p.stage).toLowerCase().split(" ")[0];
+    JOB_STAGES.forEach(function (x, i) { if (x[0] === sraw) si = i; });
+    if (si >= 0 || it) {
+      var sb = el("div", "job-stage"), top = el("div", "job-stage-h");
+      var nw = el("span", "", si >= 0 ? "Now: " : ""); if (si >= 0) nw.appendChild(el("b", "", JOB_STAGES[si][1])); top.appendChild(nw);
+      if (it && it.total) top.appendChild(el("span", "job-count", it.done + " of " + it.total));
+      sb.appendChild(top);
+      if (si >= 0) {
+        var segs = el("div", "job-segs");
+        JOB_STAGES.forEach(function (x, i) { var c = el("div", "job-seg" + (i < si ? " was" : i === si ? " now" : "")); c.appendChild(el("span", "bar")); c.appendChild(el("span", "lab", x[1])); segs.appendChild(c); });
+        sb.appendChild(segs);
+      }
+      var a = actFor(p);
+      if (a && a.loop && a.state !== "stopped") {
+        var st = el("div", "job-stuck"); st.appendChild(el("span", "", "Stuck: it tried the same thing " + a.loop + " times"));
+        var tb = el("button", "btn small job-nudge", "Try another way"); tb.type = "button";
+        tb.addEventListener("click", function () { tb.disabled = true; sayTo(p, "Try another way: you tried the same thing " + a.loop + " times in a row. Step back and take a different approach.", tb); });
+        st.appendChild(tb); sb.appendChild(st);
+      }
+      box.appendChild(sb);
+    }
+    var ld = str(p.lead).trim(); if (ld) box.appendChild(el("p", "job-lead", ld));
+    if (subs.length) {
+      var sh = el("div", "job-steps-h"); sh.appendChild(el("b", "", "Steps (" + subs.filter(function (x) { return x.status === "done"; }).length + " of " + subs.length + ")")); sh.appendChild(el("span", "", "updated by the AI helper"));
+      box.appendChild(sh);
+      var ul = el("ul", "job-steps");
+      subs.forEach(function (x) {
+        var dn = x.status === "done", now = x.status === "doing";
+        var li = el("li", dn ? "done" : now ? "now" : ""); var ic = el("span", "job-ic"); ic.innerHTML = dn ? ICON.checkSm : ""; li.appendChild(ic);
+        li.appendChild(el("span", "", str(x.title))); ul.appendChild(li);
+      });
+      box.appendChild(ul);
+    }
   }
   function renderOpts(p, cs) {
     var box = $("p-opts"), opts = Array.isArray(p.options) ? p.options.map(str).filter(Boolean) : [];

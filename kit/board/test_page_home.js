@@ -14,9 +14,12 @@ function stub(opts) {
     q1: { title: "Should AI helpers check every affected file?", column: "question", view_state: "default", options: ["Wait", "Guidance only"], default_option: "Wait", due: inn(90), created_at: at(120), body: "Before editing, wait for the search?" },
     q2: { title: "New learned rule: fetch full history", column: "question", view_state: "default", options: ["Keep it", "Undo it"], default_option: "Keep it", due: inn(300), created_at: at(60), body: "Checked automatically." },
     q3: { title: "Where should the tests run?", column: "question", view_state: "you", options: ["My computer", "Try 2 of each first"], created_at: at(30), body: "The cloud blocked nested sessions.", _repo: "other" },
-    a1: { title: "Keep each AI helper on its own board", train: "safe", part: "A1", status: "in progress", column: "info", view_state: "running", stage: "build", items: { done: 3, total: 5 }, runner: "claude-web", created_at: at(40) },
+    a1: { title: "Keep each AI helper on its own board", train: "safe", part: "A1", status: "in progress", column: "info", view_state: "running", stage: "build", items: { done: 3, total: 5 }, runner: "claude-web", created_at: at(40), review: "continue",
+      lead: "Locks every AI helper to its own folder.", subtasks: [{ n: 1, title: "Limit it", status: "done" }, { n: 2, title: "Block outside writes", status: "done" }, { n: 3, title: "Fix the reader", status: "done" }, { n: 4, title: "Verify cloud writes", status: "doing" }, { n: 5, title: "Pass the tests", status: "open" }] },
+    s1: { title: "A step in Explore", train: "reality", part: "B3", status: "in progress", column: "info", view_state: "running", stage: "survey", created_at: at(45),
+      body: ["Lead.", "## intent", "The cases.", "## audit", "The hits."].join(String.fromCharCode(10, 10)) },
     a2: { title: "Pass the safety tests", train: "safe", part: "A2", status: "planned", column: "info", view_state: "later", waits_on: [{ kind: "step", ref: "A1", text: "Keep each AI helper" }], created_at: at(30) },
-    a3: { title: "Done earlier", train: "safe", part: "A0", status: "complete", column: "done", view_state: "done", done_at: at(60), created_at: at(400) },
+    a3: { title: "Done earlier", train: "safe", part: "A0", status: "complete", column: "done", view_state: "done", done_at: at(60), created_at: at(400), review: "continue", subtasks: [{ n: 1, title: "All of it", status: "done" }] },
     b1: { title: "One source for task status", train: "reality", part: "B1", status: "in progress", column: "info", view_state: "running", stage: "check", items: { done: 3, total: 4 }, runner: "cli", created_at: at(50) },
     o1: { title: "Other board's running step", train: "other-goal", part: "O1", status: "in progress", column: "info", view_state: "running", stage: "survey", created_at: at(20), _repo: "other" },
     c1: { title: "Idle one", train: "quiet", part: "C1", status: "planned", column: "info", view_state: "later", created_at: at(30) },
@@ -62,12 +65,12 @@ function stub(opts) {
   // I6, I13: the opening line counts what runs and what waits, on every board shown (q3 and o1 are the other board's)
   await open(390, 844, {});
   let l = await line();
-  t('test_I6_opening_line_counts_running_and_waiting', l === 'Your AI is working on 3 things. 3 need your answer.', l);
-  t('test_I13_all_boards_posts_counted_on_home', /working on 3 things/.test(l) && await ev(() => !!document.querySelector('.hm-card[data-id="q3"]') && !!document.querySelector('.hm-job[data-id="o1"]')), l);
+  t('test_I6_opening_line_counts_running_and_waiting', l === 'Your AI is working on 4 things. 3 need your answer.', l);
+  t('test_I13_all_boards_posts_counted_on_home', /working on 4 things/.test(l) && await ev(() => !!document.querySelector('.hm-card[data-id="q3"]') && !!document.querySelector('.hm-job[data-id="o1"]')), l);
   await open(390, 844, { drop: ['q1', 'q2', 'q3'], lastLook: 120 });
   l = await line();
   const fin = await ev(() => { const b = document.querySelector('#kit-home .hm-link'); if (!b) return null; const f = document.querySelector('#kit-home .hm-fin'); const before = f.hidden; b.click(); return { before, after: f.hidden, ids: [...f.querySelectorAll('.hm-job')].map((x) => x.dataset.id) }; });
-  t('test_stress_I6_empty_state_line_and_finished_unfold', l === 'Nothing needs you right now · 3 being worked on · 1 finished since you last looked' && fin && fin.before && !fin.after && fin.ids.join() === 'a3', { l, fin });
+  t('test_stress_I6_empty_state_line_and_finished_unfold', l === 'Nothing needs you right now · 4 being worked on · 1 finished since you last looked' && fin && fin.before && !fin.after && fin.ids.join() === 'a3', { l, fin });
   t('test_stress_I13_other_board_waiting_card_answers_its_own_post', await (async () => { await open(390, 844, {}); return ev(async () => {
     const c = document.querySelector('.hm-card[data-id="q3"]'); c.querySelector('.hm-card-h').click(); const o = [...c.querySelectorAll('.hm-opt')].find((x) => /Try 2/.test(x.textContent)); o.click();
     await new Promise((r) => setTimeout(r, 200)); return window.__writes.some(([p, d]) => /^comments\//.test(p) && d.post_id === 'q3' && d.answer === 'Try 2 of each first'); }); })());
@@ -102,6 +105,29 @@ function stub(opts) {
   const m = await ev(() => { const b = [...document.querySelectorAll('#kit-home .hm-goal')].find((x) => /Many/i.test(x.textContent)); return b ? { rows: b.querySelectorAll(':scope > .hm-job').length, more: (b.querySelector('.hm-fold-t') || {}).textContent } : null; });
   const vf = await ev(() => { const r = document.querySelector('.hm-job[data-id="v1"]'); return r ? r.className : 'not drawn'; });
   t('test_stress_I8_at_most_7_jobs_and_the_store_state_wins', m && m.rows === 7 && /^3 more/.test(m.more) && !/running/.test(vf), { m, vf });
+
+  // I10: the task card's first layer (V3)
+  const openTask = async (id) => { await ev((i) => { if (typeof window._kitOpenPost === 'function') window._kitOpenPost(i); else location.hash = '#/post/' + encodeURIComponent(i); }, id); await p.wait(500); };
+  await open(390, 844, {});
+  await openTask('a1');
+  const job = await ev(() => { const b = document.getElementById('p-job'); if (!b || b.hidden) return null; return {
+    head: (b.querySelector('.job-stage-h') || {}).textContent || '', labs: [...b.querySelectorAll('.job-seg .lab')].map((x) => x.textContent),
+    now: (b.querySelector('.job-seg.now .lab') || {}).textContent, inputs: b.querySelectorAll('input').length, steps: b.querySelectorAll('.job-steps li').length,
+    by: /updated by the AI helper/.test(b.textContent), verdict: !!b.querySelector('.job-verdict') }; });
+  t('test_I10_task_sheet_labels_now_and_steps_apart_read_only', job && /^Now: Build/.test(job.head) && /3 of 5$/.test(job.head) && job.labs.join() === 'Plan,Explore,Build,Test,Deliver'
+    && job.now === 'Build' && job.inputs === 0 && job.steps === 5 && job.by, job);
+  t('test_I10_no_verdict_on_a_running_task', job && !job.verdict, job);
+  const nudge = await ev(async () => { const b = document.querySelector('#p-job .job-nudge'); if (!b) return null; const r = b.getBoundingClientRect();
+    const one = r.height < 40 && b.scrollWidth <= b.clientWidth + 1 && r.right <= innerWidth; b.click(); await new Promise((x) => setTimeout(x, 200));
+    return { one, sent: window.__writes.some(([p, d]) => /^comments\//.test(p) && d.post_id === 'a1' && /^Try another way/.test(d.text)) }; });
+  t('test_stress_I10_try_another_way_one_line_at_390_and_sent_to_the_helper', nudge && nudge.one && nudge.sent, nudge);
+  await openTask('a3');
+  const verd = await ev(() => { const v = document.querySelector('#p-job .job-verdict'); return v ? v.textContent : ''; });
+  t('test_stress_I10_verdict_shows_once_the_task_is_finished', verd === 'Passed', verd);
+  await openTask('s1');
+  const secs = await ev(() => [...document.querySelectorAll('#p-body details.md-sec')].map((d) => d.getAttribute('data-sec') + ':' + d.open));
+  t('test_stress_I10_only_the_current_stage_section_opens_by_itself', secs.some((x) => /audit:true/.test(x)) && secs.some((x) => /intent:false/.test(x)), secs);
+  await ev(() => { const b = document.getElementById('back'); if (b) b.click(); }); await p.wait(300);
 
   // I9: the phone's chrome, two rows: one header row and the bottom bar; every button still reachable
   await open(390, 844, {});

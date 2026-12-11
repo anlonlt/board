@@ -680,6 +680,66 @@
   "kind": "js"
  },
  {
+  "en": "Plan",
+  "kind": "js"
+ },
+ {
+  "en": "Explore",
+  "kind": "js"
+ },
+ {
+  "en": "Build",
+  "kind": "js"
+ },
+ {
+  "en": "Test",
+  "kind": "js"
+ },
+ {
+  "en": "Deliver",
+  "kind": "js"
+ },
+ {
+  "en": "No goal",
+  "kind": "js"
+ },
+ {
+  "en": "Passed",
+  "kind": "js"
+ },
+ {
+  "en": "Redo",
+  "kind": "js"
+ },
+ {
+  "en": "Now: ",
+  "kind": "js"
+ },
+ {
+  "en": "Stuck: it tried the same thing ",
+  "kind": "js"
+ },
+ {
+  "en": "Try another way",
+  "kind": "js"
+ },
+ {
+  "en": "Try another way: you tried the same thing ",
+  "kind": "js"
+ },
+ {
+  "en": " times in a row. Step back and take a different approach.",
+  "kind": "js"
+ },
+ {
+  "en": "Steps (",
+  "kind": "js"
+ },
+ {
+  "en": "updated by the AI helper",
+  "kind": "js"
+ },
+ {
   "en": "Your answer (tap another to change it):",
   "kind": "js"
  },
@@ -892,10 +952,6 @@
   "kind": "js"
  },
  {
-  "en": "Now: ",
-  "kind": "js"
- },
- {
   "en": "Not needed: ",
   "kind": "js"
  },
@@ -976,26 +1032,6 @@
   "kind": "js"
  },
  {
-  "en": "Plan",
-  "kind": "js"
- },
- {
-  "en": "Explore",
-  "kind": "js"
- },
- {
-  "en": "Build",
-  "kind": "js"
- },
- {
-  "en": "Test",
-  "kind": "js"
- },
- {
-  "en": "Deliver",
-  "kind": "js"
- },
- {
   "en": "Runs in the cloud",
   "kind": "js"
  },
@@ -1005,10 +1041,6 @@
  },
  {
   "en": "Steps: ",
-  "kind": "js"
- },
- {
-  "en": "Stuck: it tried the same thing ",
   "kind": "js"
  },
  {
