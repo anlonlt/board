@@ -321,11 +321,10 @@ def done(pid, db_path=None, root=None):
     if landed:
         lines.append(landed)
     if not err:
-        rfmt = _board_git()._rule("reply_format")
-        if rfmt == "none":
+        tool = _board_git()._platform_mod.message_tool()     # CA7: the runtime's own tool, from platform.py
+        if not tool:
             lines.append("Next: commit and push, run .kit/end_session.py (post %s is complete on the board)." % pid)
         else:
-            tool = {"claude_cli": "SendMessage", "claude_remote": "send_message", "agy": "send_message"}[rfmt]
             lines.append("Next: commit and push, run .kit/end_session.py, then %s the orchestrator: Done. Check post %s." % (tool, pid))
     return (1 if err else 0), "\n".join(lines)
 

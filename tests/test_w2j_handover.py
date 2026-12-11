@@ -140,5 +140,110 @@ class H1(unittest.TestCase):
         self.assertEqual(G.count_line(d, "main"), "")
 
 
+def load_handover():
+    spec = importlib.util.spec_from_file_location("handover_w2j", os.path.join(ROOT, "kit", "handover.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+BRIEF_OK = "# Brief: orchestrator\n- **R6**: Everything is pushed\n## Ready to land (0)\n"
+FULL_OK = "# Resume\n## Work not on the trunk yet\n- branch `w2j` (2026-12-10): H1\n- `ship-x` planned · Ship X\n"
+
+
+def fake_run(brief=BRIEF_OK, full=FULL_OK, rcb=0, rcf=0):
+    return lambda args: (rcb, brief) if "--brief" in args else (rcf, full)
+
+
+class H2(unittest.TestCase):
+    ho = load_handover()
+
+    def test_I3_an_open_task_the_board_lacks_stops_the_handover_and_is_named(self):
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=["Ship X", "Fix the clerk: its wake"],
+                                      branch=("w2j", True))
+        self.assertEqual(gaps, ["open task not on the board: Fix the clerk: its wake"])
+
+    def test_I3_a_brief_over_3000_bytes_stops_it(self):
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(brief=BRIEF_OK + "x" * 3000), tasks=[],
+                                      branch=("", True))
+        self.assertEqual(len(gaps), 1, gaps)
+        self.assertIn("over its 3000", gaps[0])
+        self.assertEqual(self.ho.BRIEF_BYTES, R.BRIEF_BYTES)
+
+    def test_I3_a_clean_session_hands_over(self):
+        self.assertEqual(self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=["Ship X"], branch=("w2j", True)), [])
+
+    def test_stress_I3_failed_reads_no_rules_a_long_read_and_an_unpushed_branch_are_each_named(self):
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(rcb=2, brief="boom"), tasks=[], branch=("", True))
+        self.assertTrue(any("--brief" in g and "exit 2" in g for g in gaps), gaps)
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(brief="# Brief\n"), tasks=[], branch=("", True))
+        self.assertTrue(any("none of the owner's rules" in g for g in gaps), gaps)
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(full="x" * 30001), tasks=[], branch=("", True))
+        self.assertTrue(any("30001 characters" in g for g in gaps), gaps)
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", False))
+        self.assertEqual(gaps, ["branch `w9` has commits not on origin: push it"])
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", True))
+        self.assertEqual(gaps, ["branch `w9` is not in the resume"])
+
+    def test_stress_I3_the_clerk_needs_no_rules_and_reads_this_sessions_task_files(self):
+        home = tempfile.mkdtemp(prefix="w2j-home-")
+        d = os.path.join(home, ".claude", "tasks", "list-1")
+        os.makedirs(d)
+        for i, (s, st) in enumerate((("Ship X", "in_progress"), ("Old", "completed"), ("Gone", "deleted"))):
+            with open(os.path.join(d, "%d.json" % i), "w") as fh:
+                json.dump({"id": str(i), "subject": s, "status": st}, fh)
+        self.assertEqual(self.ho.open_tasks(env={"CLAUDE_CODE_TASK_LIST_ID": "list-1"}, home=home), ["Ship X"])
+        self.assertEqual(self.ho.successor_gaps("clerk", run=fake_run(brief="# Brief\n"), tasks=[], branch=("", True)), [])
+
+    def run_main(self, brief):
+        """[cross-entry] `handover.py --role orchestrator --dry-run` on the web, its resume a stub kit.py."""
+        t = tempfile.mkdtemp(prefix="w2j-ho-")
+        os.makedirs(os.path.join(t, ".kit"))
+        with open(os.path.join(ROOT, "kit", "handover.py")) as src, open(os.path.join(t, ".kit", "handover.py"), "w") as dst:
+            dst.write(src.read())
+        with open(os.path.join(t, ".kit", "kit.py"), "w") as fh:
+            fh.write("import sys\nprint(%r if '--brief' in sys.argv else %r)\n" % (brief, FULL_OK))
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_"))}
+        env.update(CLAUDE_CODE_REMOTE="true", HOME=t)
+        return subprocess.run([sys.executable, "-I", os.path.join(t, ".kit", "handover.py"), "--role", "orchestrator",
+                               "--dry-run"], capture_output=True, text=True, env=env, cwd=t, timeout=60)
+
+    def test_I3_handover_py_stops_on_a_gap_and_goes_on_without_one(self):
+        r = self.run_main(BRIEF_OK + "y" * 3100)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("STOPPED", r.stderr)
+        self.assertNotIn("create_session", r.stdout)
+        r = self.run_main(BRIEF_OK)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("create_session", r.stdout)
+
+
+class CA7(unittest.TestCase):
+    kit = load_kit()
+
+    def test_I5_a_local_or_gitlab_origin_is_cloned_as_it_is(self):
+        for repo in ("/tmp/x/o.git", "https://gitlab.com/me/proj.git", "git@gitlab.com:me/proj.git"):
+            line = self.kit._steps.step_where({"branch": "w9", "repo": repo})
+            self.assertIn("git clone -b w9 %s && cd " % repo, line)
+            self.assertNotIn("github.com", line.replace(repo, ""))
+
+    def test_I5_owner_name_is_github(self):
+        line = self.kit._steps.step_where({"branch": "w9", "repo": "anlonlt/board"})
+        self.assertIn("git clone -b w9 https://github.com/anlonlt/board && cd board", line)
+
+    def test_I5_done_names_the_runtimes_message_tool_from_platform(self):
+        from kitcore import platform as P
+        got = {pl: P.message_tool(pl) for pl in ("web", "cli", "agy", "cloud", "generic")}
+        self.assertEqual(got, {"web": "send_message", "cli": "SendMessage", "agy": "send_message", "cloud": "", "generic": ""})
+        for pl in P.PLATFORMS:
+            self.assertEqual(bool(P.message_tool(pl)), P.PLATFORM_PROFILES[pl]["message"] != "none", pl)
+
+    def test_stress_I5_an_https_github_url_and_no_repo(self):
+        line = self.kit._steps.step_where({"branch": "w9", "repo": "https://github.com/a/b"})
+        self.assertIn("git clone -b w9 https://github.com/a/b && cd b", line)
+        self.assertEqual(self.kit._steps.step_where({"branch": "w9"}),
+                         "Branch `w9` of this repo: `git fetch origin w9 && git checkout w9`.")
+
+
 if __name__ == "__main__":
     unittest.main()

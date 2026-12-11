@@ -364,7 +364,7 @@ class HandoverOnTheWeb(unittest.TestCase):
             (tmp / ".kit" / "config.json").write_text(json.dumps(AGY_CONFIG))
             env = {k: v for k, v in os.environ.items() if k not in LAUNCH_ENV}
             env.update(extra_env, PATH=tool_dir(tmp, *names))
-            r = subprocess.run([sys.executable, "-I", str(tmp / ".kit" / "handover.py"), "--role", role] + (["--dry-run"] if dry else []),
+            r = subprocess.run([sys.executable, "-I", str(tmp / ".kit" / "handover.py"), "--role", role, "--no-check"] + (["--dry-run"] if dry else []),
                                capture_output=True, text=True, env=env, timeout=30)
             return r.returncode, r.stdout + r.stderr
 

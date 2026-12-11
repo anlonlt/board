@@ -213,7 +213,7 @@ class WebTakeover(unittest.TestCase):
         self.assertEqual(json.loads(r_agy.stdout).get("decision"), "allow")
         # agy handover --dry-run
         r_ho = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit/handover.py"),
-                               "--role", "orchestrator", "--cli", "agy", "--dry-run"],
+                               "--role", "orchestrator", "--cli", "agy", "--dry-run", "--no-check"],
                               capture_output=True, text=True, timeout=30)
         self.assertEqual(r_ho.returncode, 0, r_ho.stderr)
         plan = json.loads(r_ho.stdout)

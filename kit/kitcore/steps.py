@@ -348,7 +348,8 @@ def step_where(post):
     if not br:
         return ""
     repo = str(post.get("repo") or "").strip()
-    url = repo if repo.startswith("http") else ("https://github.com/%s" % repo if repo else "")
+    # CA7: only a bare `owner/name` is GitHub's; any other origin (GitLab, ssh, a local path) is cloned as it is
+    url = ("https://github.com/%s" % repo) if re.match(r"^[\w.-]+/[\w.-]+$", repo) else repo
     if not url:
         return "Branch `%s` of this repo: `git fetch origin %s && git checkout %s`." % (br, br, br)
     name = url.rstrip("/").split("/")[-1].replace(".git", "")
