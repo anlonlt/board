@@ -168,7 +168,7 @@ def _base(tool):
     return str(tool or "").rsplit("__", 1)[-1]
 
 
-def timer_post(tool, tool_input, session, owner_post="_orchestrator", now=None, tool_response=None):
+def timer_post(tool, tool_input, session, owner_post="_orchestrator", now=None, tool_response=None, hook_session=""):
     """(post id, doc or None, close?): a timer set (ScheduleWakeup, CronCreate, a remote trigger) is one Default post:
     what it does, when, the session that owns it; the same timer set again is the same post (its due time moved). A
     cancel (CronDelete, ScheduleWakeup stop) closes it. None when the call sets nothing the kit can name."""
@@ -183,7 +183,8 @@ def timer_post(tool, tool_input, session, owner_post="_orchestrator", now=None, 
         except (TypeError, ValueError):
             return None
         why = str(ti.get("reason") or "").strip()
-        return pid, _timer_doc("Wakeup: " + (why or _short(what, 80)), what, due, session, owner_post, b, t, why=why), False
+        return pid, _timer_doc("Wakeup: " + (why or _short(what, 80)), what, due, session, owner_post, b, t, why=why,
+                               hook_session=hook_session), False
     if b == "CronDelete":
         cid = str(ti.get("id") or ti.get("job_id") or ti.get("jobId") or "").strip()
         return ("t-%s" % _key(session, "cron", cid), None, True) if cid else None
@@ -194,7 +195,8 @@ def timer_post(tool, tool_input, session, owner_post="_orchestrator", now=None, 
         if not (cron or what):
             return None
         return ("t-%s" % _key(session, "cron", cid),
-                _timer_doc("Scheduled: " + _short(what, 80), what, cron, session, owner_post, b, t, job=cid), False)
+                _timer_doc("Scheduled: " + _short(what, 80), what, cron, session, owner_post, b, t, job=cid,
+                           hook_session=hook_session), False)
     if b in ("create_trigger", "update_trigger"):
         what = str(ti.get("prompt") or ti.get("name") or ti.get("description") or "").strip()
         when = str(ti.get("cron_expression") or ti.get("cron") or ti.get("run_at") or ti.get("schedule") or "").strip()
@@ -202,20 +204,25 @@ def timer_post(tool, tool_input, session, owner_post="_orchestrator", now=None, 
         if not (what or when):
             return None
         return ("t-%s" % _key("trigger", tid), _timer_doc("Trigger: " + _short(what or tid, 80), what, when, session,
-                                                          owner_post, b, t, job=tid), False)
+                                                          owner_post, b, t, job=tid, hook_session=hook_session), False)
     return None
 
 
 def _job_id(resp):
+    """The job id a scheduling tool returned: its JSON's id field, or "job <id>" / "id: <id>" in its text ('' : none)."""
     if isinstance(resp, str):
-        m = re.search(r"\b(?:id|job)[\"':\s]+([A-Za-z0-9_-]{4,})", resp)
+        try:
+            return _job_id(json.loads(resp))
+        except ValueError:
+            pass
+        m = re.search(r"\b(?:job(?:[ _-]?id)?|id)\s*[:=#]?\s*[\"'`]?([A-Za-z0-9_-]*\d[A-Za-z0-9_-]*)", resp, re.I)
         return m.group(1) if m else ""
     if isinstance(resp, dict):
         return str(resp.get("id") or resp.get("job_id") or resp.get("jobId") or resp.get("trigger_id") or "")
     return ""
 
 
-def _timer_doc(title, what, due, session, owner_post, tool, t, why="", job=""):
+def _timer_doc(title, what, due, session, owner_post, tool, t, why="", job="", hook_session=""):
     body = ["**What it does:** %s" % (what or "(no prompt)"), "**When:** %s" % due,
             "**Owned by session:** `%s`" % (session or "?")]
     if why:
@@ -227,7 +234,30 @@ def _timer_doc(title, what, due, session, owner_post, tool, t, why="", job=""):
            "parent": owner_post, "source": tool, "from": "hook", "created_at": _z(t), "updated_at": _z(t)}
     if job:
         doc["job"] = job
+    if hook_session and hook_session != session:
+        doc["hook_session"] = hook_session            # the hook's own id beside whoami's (web: session_<id>)
     return doc
+
+
+def close_targets(posts, tool, tool_input, session):
+    """N3: the open timer posts a cancel closes: a CronDelete's job (by the post's `job`, whatever id its CronCreate
+    got), else the post the cancel's own key names."""
+    ti, b = tool_input or {}, _base(tool)
+    if b == "CronDelete":
+        cid = str(ti.get("id") or ti.get("job_id") or ti.get("jobId") or "").strip()
+        hit = [pid for pid, p in _open_timers(posts) if cid and str(p.get("job") or "") == cid]
+        return hit or (["t-%s" % _key(session, "cron", cid)] if cid else [])
+    if b == "ScheduleWakeup" and ti.get("stop"):
+        return ["t-%s" % _key(session, "wakeup")]
+    return []
+
+
+def session_end_targets(posts, sessions):
+    """N3: a session that ends cleanly takes its wakeups with it (a wakeup lives in its session; a crash leaves the post
+    open, and resume names it to re-arm). `sessions`: the ids that session goes by."""
+    ids = {str(x) for x in sessions or () if x}
+    return [pid for pid, p in _open_timers(posts) if p.get("source") == "ScheduleWakeup"
+            and ids & {str(p.get("session_id") or ""), str(p.get("hook_session") or "")}]
 
 
 def _open_timers(posts):
@@ -236,18 +266,36 @@ def _open_timers(posts):
 
 
 def due_timer_lines(posts, now=None):
-    """The timers whose time has come (a fixed time at or before now), for `resume`."""
+    """The timers whose time has come (a fixed time at or before now), for `resume`. A wakeup is not listed: it fires
+    by itself in its session (a gone session's wakeup is an orphan, below)."""
     n = _z(_now(now))
     return ["- `%s` %s (due %s, session `%s`)" % (pid, _short(p.get("title")), p.get("due"), p.get("session_id") or "?")
-            for pid, p in _open_timers(posts) if re.match(r"\d{4}-\d\d-\d\dT", str(p.get("due") or "")) and str(p["due"]) <= n]
+            for pid, p in _open_timers(posts) if p.get("source") != "ScheduleWakeup"
+            and re.match(r"\d{4}-\d\d-\d\dT", str(p.get("due") or "")) and str(p["due"]) <= n]
 
 
-def orphan_timer_lines(posts, alive):
-    """The open timers whose owning session is not alive: whoever takes over re-arms them (N3). `alive`: session ids."""
-    alive = {str(s) for s in alive or ()}
-    return ["- `%s` %s: %s, set by session `%s` (gone): re-arm it with the same prompt" % (
-        pid, _short(p.get("title")), p.get("due"), p.get("session_id") or "?")
-        for pid, p in _open_timers(posts) if str(p.get("session_id") or "") not in alive]
+def _ids(p):
+    return {str(p.get("session_id") or ""), str(p.get("hook_session") or "")} - {""}
+
+
+def orphan_timer_lines(posts, me, alive=None):
+    """N3: the open timers another session set. `alive` (the live session ids, when this runtime can list them): those
+    whose session is not among them are gone, to re-arm. `alive` None (no list here): each is named with its session,
+    to re-arm only once that session is seen gone, never blindly (two copies would run)."""
+    mine = {str(x) for x in ([me] if isinstance(me, str) else (me or ())) if x}
+    live = None if alive is None else {str(x) for x in alive} | mine
+    out = []
+    for pid, p in _open_timers(posts):
+        ids = _ids(p)
+        if ids & mine:
+            continue
+        if live is None:
+            out.append("- `%s` %s: %s, set by session `%s`: if that session is gone, re-arm it with the same prompt" % (
+                pid, _short(p.get("title")), p.get("due"), p.get("session_id") or "?"))
+        elif not ids & live:
+            out.append("- `%s` %s: %s, set by session `%s` (gone): re-arm it with the same prompt" % (
+                pid, _short(p.get("title")), p.get("due"), p.get("session_id") or "?"))
+    return out
 
 
 # ---------------------------------------------------------------- O2: the connectors a project denies
@@ -258,7 +306,8 @@ KIT_SERVERS = ("claude-code-remote", "claude-artifacts", "board-kit")    # the k
 def server_of(tool):
     """The MCP server a tool name belongs to, as Claude Code's deniedMcpServers names it: `mcp__claude_ai_Google_Drive__x`
     -> "claude.ai Google Drive"; `mcp__easel__chart` -> "easel"; '' for a built-in tool."""
-    m = re.match(r"^mcp__(.+?)__[^_].*$", str(tool or ""))
+    t = str(tool or "")
+    m = re.match(r"^mcp__(.+?)__[^_].*$", t) or re.match(r"^mcp__(.+?)(?:__\*?)?$", t)   # a tool, or a bare server
     if not m:
         return ""
     s = m.group(1)
@@ -283,12 +332,16 @@ def deny_candidates(session_tools, used_words=()):
     return out
 
 
-def merge_deny(settings, names):
-    """Claude Code's settings with `deniedMcpServers` holding each name (existing entries kept, none doubled); how many
-    were added."""
+def merge_deny(settings, names, before=()):
+    """Claude Code's settings with `deniedMcpServers` holding each name, the project's own entries kept, none doubled;
+    an entry the kit wrote before (`before`) and no longer names is taken out. How many entries changed."""
     cur = settings.setdefault("deniedMcpServers", [])
+    keep = set(names or ())
+    gone = [e for e in cur if str(e.get("serverName") if isinstance(e, dict) else e) in set(before or ()) - keep]
+    for e in gone:
+        cur.remove(e)
     have = {str(e.get("serverName") if isinstance(e, dict) else e) for e in cur}
-    added = 0
+    added = len(gone)
     for n in names or ():
         if n and n not in have:
             cur.append({"serverName": n})

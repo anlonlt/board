@@ -566,7 +566,12 @@ def unattended(data, root):
     from sessions import kitcore
     pl = kitcore(root, "platform")
     try:
-        return bool(pl and pl.is_remote_session())
+        if not (pl and pl.is_remote_session()):
+            return False
+        # a remote session is unattended only when the kit launched it: its first prompt is the part's opening line
+        # (the owner chatting in a claude.ai/code session on a step answers its own dialog)
+        from guard_rules import PART_PROMPT, first_prompt
+        return bool(PART_PROMPT.match(first_prompt(str((data or {}).get("transcript_path") or "")) or ""))
     except Exception:  # noqa: BLE001
         return False
 
@@ -586,6 +591,21 @@ def _gate_error(root, qid, doc, cfg):
             except Exception:  # noqa: BLE001 - no gate read: the board's own write still applies it
                 return ""
     return ""
+
+
+R17_REFUSAL = "full_auto:"                 # post_gate.check_post's refusal of a question on full_auto (R17)
+
+
+def session_of(root, data):
+    """The session id as `kit.py whoami` names it (`session_<id>` on the web), so resume compares like with like;
+    the hook's own id when kitcore cannot say."""
+    from sessions import kitcore
+    ks = kitcore(root, "sessions")
+    try:
+        who = ks.whoami() if ks else ""
+    except Exception:  # noqa: BLE001
+        who = ""
+    return who or str((data or {}).get("session_id") or (data or {}).get("conversationId") or "")
 
 
 def decide_text(filed, why):
@@ -615,13 +635,26 @@ def ask_verdict(data, root, read=read_post, write=_write_doc):
     post = read(root, pid) or {}
     cfg = config(data)
     hours = ((cfg.get("kit") or {}).get("questions") or {}).get("default_hours") or rp.QUESTION_HOURS
-    asked = rp.question_posts(args, pid, train=str(post.get("train") or ""), session=_sid(data), hours=hours)
-    why = next((e for e in (_gate_error(root, qid, doc, cfg) for qid, doc in asked) if e), "")
-    if asked and why:                                 # the board would refuse it (R17 on full_auto): the part decides
-        return decide_text(asked, why)
-    filed = [(qid, doc) for qid, doc in asked if write(root, "posts", qid, doc)]
+    asked = rp.question_posts(args, pid, train=str(post.get("train") or ""), session=session_of(root, data), hours=hours)
+    errs = {qid: _gate_error(root, qid, doc, cfg) for qid, doc in asked}
+    r17 = [(qid, doc) for qid, doc in asked if errs[qid].startswith(R17_REFUSAL)]
+    if r17:                                           # the board takes none of these (R17 on full_auto): the part decides
+        return decide_text(r17, errs[r17[0][0]])
+    filed, bad = [], [(qid, errs[qid]) for qid, _ in asked if errs[qid]]
+    for qid, doc in asked:
+        if errs[qid]:
+            continue
+        cur = read(root, qid)
+        if isinstance(cur, dict) and cur and not cur.get("removed"):
+            filed.append((qid, dict(doc, default_option=cur.get("default_option") or doc["default_option"])))
+            continue                                  # asked again: the post as it is (its answer, its deadline) stays
+        if write(root, "posts", qid, doc):
+            filed.append((qid, doc))
     if filed:
-        return rp.refusal_text(filed)
+        return rp.refusal_text(filed) + ("".join(" Not filed, the board refused it: %s (%s)." % (q, e[:160]) for q, e in bad))
+    if bad:
+        return ("NOT ASKED (N1): the board refused your question: %s. Fix it and write it with `python3 -I .kit/kit.py "
+                "ask ...`, or go on with its default." % "; ".join("%s: %s" % (q, e[:200]) for q, e in bad))
     return ("NOT ASKED (N1): no one can answer a dialog in this session and the board did not take your question. "
             "Write it as one question post: `python3 -I .kit/kit.py ask \"<question>\" --option A --option B --default A "
             "--deadline <time> --about %s`, then go on with the default." % pid)
@@ -638,7 +671,7 @@ def ask_answered(data, root, write=_write_doc):
         return ""
     from sessions import kitcore
     rp = kitcore(root, "runtime_posts")
-    got = rp.answer_comment(args, data.get("tool_response"), pid, session=_sid(data)) if rp else None
+    got = rp.answer_comment(args, data.get("tool_response"), pid, session=session_of(root, data)) if rp else None
     if got:
         write(root, "comments", got[0], got[1])
     return ""
