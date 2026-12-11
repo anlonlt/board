@@ -62,6 +62,10 @@ class Stubbed(unittest.TestCase):
     """done() with the board, the trunk and the slow checks stubbed: one check at a time can be made to refuse."""
 
     def setUp(self):
+        env = mock.patch.dict(os.environ)       # P0.6: its fixture is its own repo, so a breaks copy around it changes nothing
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("KIT_BREAKS_COPY", None)
         self.root = repo(self)
         self.post = dict(GOOD)
         self.refused, self.counted = [], []

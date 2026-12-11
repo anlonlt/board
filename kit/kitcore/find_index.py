@@ -18,8 +18,12 @@ import time
 
 from kitcore import common
 
-CHUNK = 2000            # a longer line is stored as pieces of this many characters, overlapping by OVER (a phrase across
-OVER = 200              # a cut is still in one piece unless it is longer than OVER)
+# A longer line is stored as pieces of CHUNK characters, each overlapping the next by OVER, so a phrase across a cut is
+# still in one piece unless it is longer than OVER.
+# signal: what a search finds decides; CHUNK only bounds the size of one stored piece of a long line
+CHUNK = 2000
+# signal: a phrase a search looks for is shorter than OVER, so it is never split by a cut; the hits decide the rest
+OVER = 200
 SCHEMA = (
     "create table if not exists meta(k text primary key, v text)",
     "create table if not exists lines(id integer primary key, h blob unique, text text)",
@@ -35,6 +39,12 @@ SCHEMA = (
     "create table if not exists files(path text primary key, size integer, mtime real, done integer)",
 )
 VERSION = "4"
+# CT1: the test runner's passes share this file (kitcore.suite_store); a catch-up that held the write lock for 20 min on a
+# loaded machine (2026-12-11) starved every other writer, so it commits at least every BATCH_S and leaves the lock free
+# YIELD_S after, longer than sqlite's longest busy-wait step (100 ms), so a waiting writer gets in
+BATCH_S = 2.0                      # signal: how long one catch-up transaction may hold the lock; the hits decide nothing here
+YIELD_S = 0.15                     # signal: sqlite's busy-wait step (100 ms) decides; this only outlasts it
+FIND_TABLES = ("t", "lines", "srcs", "occ", "refmap", "tips", "files", "meta")   # the index's own (a version change drops them)
 
 
 def db_path(root):
@@ -64,6 +74,7 @@ class Index:
         self.path = path or db_path(root)
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         self.read = {}                                  # place -> what this catch-up read (counted for the caller)
+        self._held = time.monotonic()
         try:
             self.db = self._open()
         except sqlite3.DatabaseError:                   # unreadable: rebuilt from nothing (never a reason to fail find)
@@ -73,6 +84,7 @@ class Index:
             self.db = self._open()
 
     def _open(self):
+        # signal: sqlite's busy wait: the lock's holder decides; the number only stops a wait on a stuck writer
         db = sqlite3.connect(self.path, timeout=60)
         db.execute("pragma journal_mode=wal")
         db.execute("pragma synchronous=normal")
@@ -80,7 +92,13 @@ class Index:
             db.execute(s)
         v = db.execute("select v from meta where k='version'").fetchone()
         if v and v[0] != VERSION:
-            raise sqlite3.DatabaseError("index version %s, this kit's %s" % (v[0], VERSION))
+            # CT1: another version's index is dropped table by table, never the file: the test runner's passes and
+            # traces (kitcore.suite_store) live in it too
+            for name in FIND_TABLES:
+                db.execute("drop table if exists " + name)
+            db.commit()
+            for s in SCHEMA:
+                db.execute(s)
         db.execute("insert or replace into meta values('version', ?)", (VERSION,))
         # no `pragma quick_check`: measured, it read the whole 450 MB index at every find (71 of 74 s); a file that is not
         # a database fails at the first statement above, and that is rebuilt from nothing
@@ -128,6 +146,7 @@ class Index:
         for i, sha in enumerate(todo):
             if i and not i % 200:                       # measured: one transaction over 12,000 blobs grew a 450 MB WAL
                 self.db.commit()                        # and slowed every lookup; a commit lets it checkpoint
+            self.breathe()
             hdr = p.stdout.readline().split()
             if len(hdr) < 3:                            # "<sha> missing"
                 self._src("blob", sha)
@@ -226,6 +245,7 @@ class Index:
                 self._add(src, ((k, ln) for k, ln in enumerate(texts[after].splitlines(), 1) if ln.strip().lower() not in had))
                 self.db.execute("insert into refmap values(?,?,?,?)", (place, commit, path, after))
                 n += 1
+                self.breathe()
             self.db.commit()
         self.db.execute("insert or replace into tips values(?, ?)", (place, tip))
         self.read[place] = self.read.get(place, 0) + n
@@ -284,11 +304,19 @@ class Index:
             n += 1
             if not n % 50:
                 self.db.commit()
+            self.breathe()
         self.read[place] = self.read.get(place, 0) + n
         return n
 
     def commit(self):
         self.db.commit()
+
+    def breathe(self):
+        """CT1: past BATCH_S in one transaction, commit and leave the lock free for YIELD_S (another writer's turn)."""
+        if time.monotonic() - self._held >= BATCH_S:
+            self.db.commit()
+            time.sleep(YIELD_S)
+            self._held = time.monotonic()
 
     # ------------------------------------------------------------ reading
     def lines_matching(self, phrase):

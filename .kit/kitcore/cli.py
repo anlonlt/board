@@ -98,7 +98,9 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("land", help="a reviewed step's branch onto the trunk"); s.add_argument("post", nargs="?", default="")
     s.add_argument("--all", action="store_true", help="G1: the owner's \"merge everything\": every step that may land, each "
                    "one without its real run named on the board first (needs --said)")
-    s.add_argument("--said", default="", help="G1: his words that asked to merge everything")
+    s.add_argument("--said", default="", help="G1: his words that asked to merge everything (or, with --take-over, to take it over)")
+    s.add_argument("--take-over", action="store_true", help="D17: the owner says the land holding this branch's claim died: "
+                   "take its claim now, his words (--said) recorded in it")
     s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s.add_argument("--branch", default="", help="L1: work with no post: merged on the trunk as it is now, the suites it "
                    "reaches run on the merged tree, one push (the trunk moves only through land)")
@@ -178,6 +180,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--replaces", default="", help="the lesson or ledger entry this one replaces: it goes to the archive")
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
+    s = sp.add_parser("where", help="CT1: where a thing is saved (the memory router); without words, its questions in order")
+    s.add_argument("words", nargs="*")
     s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
     s.add_argument("action", nargs="?", default=None,
                    help="P3.3c: add (an entry the scan cannot see, with its check and link, into workflow.md) | confirm <id> "
@@ -200,6 +204,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--json", action="store_true", help="flow: the walk as JSON")
     s = sp.add_parser("commands", help="the kit's commands: the topics, or those a word finds (`all`)")
     s.add_argument("word", nargs="?", default=None)
+    s = sp.add_parser("look", help="SL1: each rg hit with the lines around it (or its whole def): grep then sed in one call")
+    s.add_argument("pattern"); s.add_argument("paths", nargs="*", default=[])
+    s.add_argument("--around", type=int, default=3, help="lines each side of a hit"); s.add_argument("--def", dest="whole_def", action="store_true", help="the whole def or class a hit is in")
+    s = sp.add_parser("library", help="SL1: the script library: the commands that replace scripts sessions kept rewriting")
+    s.add_argument("word", nargs="?", default=None); s.add_argument("--seed", action="store_true", help="draw it again from the usage rows")
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("artifact", help="an Artifact board (CL91, no sync layer): post <id> (your post's pinned write) | "
@@ -296,6 +305,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s = sp.add_parser("audit", help="P2.2 Stage 1: rg hits classed + tests, onto the post before the first code edit")
     s.add_argument("post"); s.add_argument("--query", action="append", default=[]); s.add_argument("--save", action="store_true"); s.add_argument("--db", default=None)
+    s.add_argument("--fill", action="store_true", help="SL1: class the hits and write the tests in one call")
+    for c in ("change", "helper", "out"):
+        s.add_argument("--" + c, action="append", default=[], help="--fill: path:line, path, glob or dir/ classed %s" % c)
+    s.add_argument("--rest", default=None, help="--fill: the class of a hit no pattern matches")
+    s.add_argument("--test", action="append", default=[], help="--fill: a line under ## tests (one with [cross-entry])")
     s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
     s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)

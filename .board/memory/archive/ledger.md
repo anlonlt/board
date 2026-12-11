@@ -1782,9 +1782,8 @@ enforced_by: open
 theme: part-error
 quote: So absolutely nothing has been done or is planned to address your hook that is still popping up ? why didn't your find command work properly ?
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:21:22Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:21:22Z
 
 ## O93 (observation, replaced): K2's part left its step idle 12 min (09:16-09:28): its suites passed and it answered the owner without starting done in the background; the owner had to ask whether it was done working
 scope: project
@@ -1792,9 +1791,8 @@ enforced_by: open
 theme: part-error
 quote: So you just decided to sit there and do nothing for how long ? So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:29:23Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:29:23Z
 
 ## O94 (observation, replaced): K2's part broke D9 (land first): its five items passed on the merged tree about 09:10 and it kept adding fixes (R17 text, correction match, ledger entries) before done, instead of done first and the rest in a second pass
 scope: project
@@ -1802,9 +1800,8 @@ enforced_by: open
 theme: part-error
 quote: Also, did you follow the rule that says to push whatever makes others wait first, then everything else after So another failure
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:31:36Z
 replaced_by: O86
-
+created_at: 2026-12-10T14:31:36Z
 
 ## O95 (observation, replaced): K2's part started done knowing its selection would run 149 suites (D5: over 20 min is a bug; LQ1 had named the fresh-worktree selection as the open fix) and let it run 9 min before the owner said so
 scope: project
@@ -1812,6 +1809,23 @@ enforced_by: open
 theme: part-error
 quote: Um, so you're not respecting the know problem rule
 source: K2 chat 2026-12-10 (session 1aad2ba9)
-created_at: 2026-12-10T14:39:23Z
 replaced_by: O86
+created_at: 2026-12-10T14:39:23Z
 
+## R22 (rule, replaced): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
+scope: project
+enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
+theme: scoped tests
+quote: a literal application never wastes test reruns for small changes
+source: AGENTS.md 1 (the owner, 2026-12-10)
+replaced_by: D18
+created_at: 2026-12-10T09:30:35Z
+
+## D11 (decision, replaced): No test rests on fixed text: a test checks facts (a suite named, a commit, pushed or not, a file there), never a sentence of output, the ledger or a doc, which any rewording breaks and sends sessions round a loop
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: no fixed text in tests
+source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
+because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
+replaced_by: D21
+created_at: 2026-12-10T12:57:04Z

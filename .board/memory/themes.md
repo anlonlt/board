@@ -14,7 +14,7 @@ entries: D12, D17, R6, R17, D6, F33, F60, P9, P10
 ## tests
 words: test, tests, testing, suite, suites, runner, pytest, unittest, red, green, check, checks, assert, fixture, flaky
 start: part, review
-entries: D5, D7, D10, D11, R22, F24, F35
+entries: D5, D7, D10, D18, D19, D20, D21, R22, F24, F35
 
 ## git and landing
 words: git, branch, branches, merge, merged, push, pushed, commit, commits, land, landing, trunk, main, rebase, worktree, conflict, checkout

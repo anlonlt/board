@@ -148,9 +148,9 @@ def suites_green(p, pid, root, timeout=None, out=None):
         if os.path.isfile(os.path.join(w, "tests", "test_boundaries.py")) and "run_all_tests.py" in cmd:
             cmds.append(cmd.split(" --since ")[0] + " --keep-going boundaries")
         for c in cmds:
-# signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
-# stopped at SUITE_MAX_S
             whole = []
+            # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is
+            # already stopped at SUITE_MAX_S
             rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=whole,
                                 env={"KIT_TESTS_VERBOSE": "1"})
             if out is not None:
@@ -281,6 +281,9 @@ def done(pid, db_path=None, root=None):
             _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
     err += pieces + _form().plan_errors(p)                              # 7, V1a: each plan Item ticked, its cases named
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
+    if not (p.get("watch") or {}).get("query"):                          # OW1: asked, never refused (D8)
+        warn.append("watch: none named: what should the next sessions show once this lands? `## watch` in the form "
+                    "(`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`")
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
     err += report_missing(p, pid, root=root) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8

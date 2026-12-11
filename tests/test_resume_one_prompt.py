@@ -42,7 +42,7 @@ class Guides(unittest.TestCase):
             start, cases = kit._guide.guide_parts(text)
             self.assertEqual(len(re.findall(r"^<!--", text, re.M)), len(start) + len(cases), pl)     # none malformed
             for when, body in start:
-                self.assertTrue(body and set(when) <= {"first", "takeover", "same", "always"}, (pl, when))
+                self.assertTrue(body and {w for w in when if not w.startswith("part:")} <= {"first", "takeover", "same", "always"}, (pl, when))
             ids = [c for c, _, _ in cases]
             self.assertEqual(len(ids), len(set(ids)), pl)
             for need in ("like", "words", "done", "away", "archive", "hand-over", "runners"):
@@ -118,6 +118,16 @@ class Project(unittest.TestCase):
         same = self.start({"_orchestrator": {"session_id": "me"}}, {"welcome-claude-1": {}})
         self.assertIn("AFTER COMPACTION", same)
         self.assertNotIn("TAKE THE BOARD", same)
+
+    def test_a_block_for_a_part_turned_off_is_left_out(self):
+        (self.root / ".kit" / "orchestrator.md").write_text(GUIDE + "\n<!-- start: first, part:clerk -->\nSTART THE CLERK\n")
+        self.assertIn("START THE CLERK", self.start({}, {}))
+        cfg = self.root / ".kit" / "config.json"
+        c = json.loads(cfg.read_text())
+        c["kit"]["parts"] = {"clerk": False}
+        cfg.write_text(json.dumps(c))
+        self.assertNotIn("START THE CLERK", self.start({}, {}))
+        self.assertIn("TAKE THE BOARD", self.start({}, {}))
 
     def test_a_guide_without_sections_is_named_not_dropped(self):
         (self.root / ".kit" / "orchestrator.md").write_text("an old guide\n")

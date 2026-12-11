@@ -656,7 +656,7 @@ def _local_doc(url, token, coll, did):
     return d.get("data") if d.get("exists") else None
 
 
-def launch_mark(pid, prompt, inline=None):
+def launch_mark(pid, prompt):
     """CL30: the mark `kit.py launch --web` leaves for the orchestrator guard (this part's create_session may go out);
     prompt None removes it (the second half, --session-id, ran)."""
     p = os.path.join(K("ROOT"), ".kit", "run", "launch", pid + ".json")
@@ -667,7 +667,7 @@ def launch_mark(pid, prompt, inline=None):
             pass
         return
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    _config_sync.write_doc(p, dict({"prompt": prompt, "at": time.time()}, **({"inline": inline} if inline else {})))
+    _config_sync.write_doc(p, {"prompt": prompt, "at": time.time()})
 
 
 WELCOME_RUNTIMES = _welcome.WELCOME_RUNTIMES

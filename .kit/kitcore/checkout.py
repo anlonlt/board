@@ -378,15 +378,6 @@ def _read_text(path):
         return f.read()
 
 
-def _inline_prompt(text, rel, body):
-    """CL40: the create_session prompt that carries the prompt's full text (the board could not be pushed): the new
-    session commits it to `rel` on its branch first, so the step still starts from git."""
-    m = re.match(r"Your prompt is (?:%s: .*?do it|printed by `[^`]*`: run it and do it)\.\s*" % re.escape(rel), text)
-    rest = text[m.end():].strip() if m else ""
-    return ("Your prompt follows; first commit it to %s on your branch (it could not be pushed to the board), then read "
-            "it and do it.%s\n\n<prompt path=\"%s\">\n%s\n</prompt>" % (rel, (" " + rest) if rest else "", rel, body.rstrip()))
-
-
 def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, session_id, model, web, reset, take=False, cli=None):
     inline = None
 
@@ -424,8 +415,8 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
                     g("reset", "-q", "--hard", "HEAD~1")
                 return dict(out, error="could not push %s of %s (the new session clones it): %s" % (
                     branch, b.get("github") or clone, why[:300]))
-            # CL40: a read-only clone (a public board, no push access): the prompt rides in the start message
-            inline = {"denied": why[:300], "made": made, "text": _read_text(mine),
+            # CL40: a read-only clone (a public board, no push access): the part's `kit.py start` makes the prompt from its post
+            inline = {"denied": why[:300], "made": made,
                       # O57: the session starts from origin/<branch> when it exists (it may hold earlier work), else the trunk
                       "trunk": branch if has else (trunk.split("/", 1)[-1] if trunk.startswith("origin/") else "main")}
     pf = os.path.join(clone, ".kit", "run", "launch-post-%s.json" % _posts._slug(pid, 60))
@@ -468,13 +459,10 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     if not res.get("ok"):
         return res
     if inline:
-        res["prompt_inline"] = {"reason": inline["denied"]}
+        res["prompt_unpushed"] = {"reason": inline["denied"]}
         res.pop("warning", None)      # "branch not pushed": expected, the session starts from the trunk
-        cs = res.get("create_session")
-        if isinstance(cs, dict):
-            cs["source_revision"] = inline["trunk"]
-            cs["prompt"] = _inline_prompt(cs.get("prompt") or "", rel, inline["text"])
-            _artifact.launch_mark(pid, cs["prompt"], inline=rel)      # the orchestrator guard lets out this very text and no other
+        if isinstance(res.get("create_session"), dict):
+            res["create_session"]["source_revision"] = inline["trunk"]
     # the post on the Artifact (repos/<id>/posts) and this copy of it: one board update, pinned to the version
     # the last pull saw, so the board shows the launch (the orchestrator guard lets this file through)
     fields = {"status": "in progress", "session_id": res.get("session_id"), "branch": res.get("branch"),

@@ -497,17 +497,20 @@ def audit_path(pid):
     return os.path.join(K("ROOT"), ".kit", "run", "form", pid + ".audit.md")
 
 
-def _rg_hits(queries, root=None):
-    """Every line `rg` finds for the queries over the project (it honours .gitignore): [(path, line, text)].
-    Falls back to git ls-files + Python regex when `rg` is not installed on the machine."""
+def _rg_hits(queries, root=None, paths=None):
+    """Every line `rg` finds for the queries over the project (it honours .gitignore), or under `paths` only:
+    [(path, line, text)]. Falls back to git ls-files + Python regex when `rg` is not installed on the machine. Both
+    read hidden paths (.kit/ is the installed copy, classed `out` by fill), never .git/."""
     if not queries:
         return []
     cwd = root or K("ROOT")
     if shutil.which("rg"):
-        cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never"]
+        cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never", "--with-filename", "--hidden",
+               "--glob", "!.git/"]
         for q in queries:
             cmd += ["-e", q]
-        r = subprocess.run(cmd + ["--", "."], capture_output=True, text=True, cwd=cwd, timeout=120)
+        r = subprocess.run(cmd + ["--"] + (list(paths) if paths else ["."]), capture_output=True, text=True, cwd=cwd,
+                           timeout=120)
         if r.returncode not in (0, 1):
             raise RuntimeError((r.stderr or "rg failed").strip())
         out = []
@@ -521,18 +524,23 @@ def _rg_hits(queries, root=None):
         rxs = [re.compile(q) for q in queries]
     except re.error as e:
         raise RuntimeError("invalid pattern: %s" % e)
-    paths = []
+    paths_all = []
     if os.path.exists(os.path.join(cwd, ".git")):
         r = _common.git("ls-files", "--cached", "--others", "--exclude-standard", "-z", cwd=cwd or K("ROOT"))
         if r.returncode == 0:
-            paths = [p for p in r.stdout.split("\0") if p]
-    if not paths:
+            paths_all = [p for p in r.stdout.split("\0") if p]
+    if not paths_all:
         for dp, dns, fns in os.walk(cwd):
             dns[:] = [d for d in dns if d not in (".git", "node_modules", "__pycache__") and not d.startswith(".")]
             for fn in fns:
                 if fn.startswith("."):
                     continue
-                paths.append(os.path.relpath(os.path.join(dp, fn), cwd).replace("\\", "/"))
+                paths_all.append(os.path.relpath(os.path.join(dp, fn), cwd).replace("\\", "/"))
+    if paths:
+        want = [os.path.normpath(x).replace("\\", "/") for x in paths]
+        paths = [p for p in paths_all if any(w in (".", p) or p.startswith(w.rstrip("/") + "/") for w in want)]
+    else:
+        paths = paths_all
     out = []
     for rel in paths:
         full = os.path.join(cwd, rel)
@@ -556,7 +564,7 @@ def carte_lines(root, paths):
     (a lookup, no model call). A hit in .kit/ is its kit/ source's."""
     try:
         from kitcore import blueprint
-        blocks = blueprint.blocks(root)
+        blocks = blueprint.blocks(root, ["kit/" + p[len(".kit/"):] if p.startswith(".kit/") else p for p in paths])
     except Exception:  # noqa: BLE001 - the carte is a help here, never a reason the audit fails
         return []
     seen, out = set(), []
@@ -597,6 +605,83 @@ def _edited_paths(root=None):
     return {l[3:].split(" -> ")[-1].strip('"') for l in (r.stdout or "").splitlines() if len(l) > 3}
 
 
+def _fill_class(path, line, rules):
+    """The class the --fill rules give one hit, or None: `path:line` first, then the exact path, then the longest glob
+    (fnmatch; a directory `dir/` covers what is under it)."""
+    import fnmatch
+    best = None
+    for cls, pats in rules:
+        for pat in pats:
+            pat = pat.strip()
+            if not pat:
+                continue
+            if pat == "%s:%d" % (path, line):
+                rank = (3, len(pat))
+            elif pat == path:
+                rank = (2, len(pat))
+            elif fnmatch.fnmatchcase(path, pat) or (pat.endswith("/") and path.startswith(pat)):
+                rank = (1, len(pat))
+            else:
+                continue
+            if best is None or rank > best[0]:
+                best = (rank, cls)
+    return best[1] if best else None
+
+
+def fill(pid, change=(), helper=(), out=(), rest=None, tests=(), root=None):
+    """SL1: `kit.py audit <post> --fill`: the audit file classed and its tests written in one call, the script K1, PL and
+    S1j each wrote by hand on 2026-12-10. Each pattern is `path:line`, a path, a glob or a directory/; the most precise
+    wins; a hit no pattern matches keeps its class, else takes `rest`, else stays ??? (named). The kit's installed copy
+    (.kit/) is `out` unless a pattern names it. `tests`: lines for `## tests` (`[cross-entry]` in one), added once."""
+    root = root or K("ROOT")
+    path = audit_path(pid)
+    if not os.path.isfile(path):
+        return 1, "audit --fill: no %s yet: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'` first" % (
+            os.path.relpath(path, root), pid)
+    if rest is not None and rest not in AUDIT_CLASSES:
+        return 1, "audit --fill: --rest is one of %s" % ", ".join(AUDIT_CLASSES)
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    rules = [("change", list(change)), ("helper", list(helper)), ("out", list(out))]
+    counts, left, part, lines = {c: 0 for c in AUDIT_CLASSES}, [], "", []
+    have = [n for n, _ in _audit_parse(text)[2]]
+    for l in text.split("\n"):
+        h = re.match(r"^## (\w+)", l)
+        if h:
+            if part == "tests":
+                lines += _fill_tests(lines, tests, have)
+            part = h.group(1)
+        m = re.match(r"^(.+?):(\d+) \| (\S+) \| (.*)$", l) if part == "hits" else None
+        if m:
+            given = _fill_class(m.group(1), int(m.group(2)), rules)
+            cls = given or (m.group(3) if m.group(3) in AUDIT_CLASSES else
+                            _fill_class(m.group(1), int(m.group(2)), [("out", [".kit/*"])]) or rest or "???")
+            if cls == "???":
+                left.append("%s:%s" % (m.group(1), m.group(2)))
+            else:
+                counts[cls] += 1
+            l = "%s:%s | %s | %s" % (m.group(1), m.group(2), cls, m.group(4))
+        if part == "tests" and tests and _form._BLANK.search(l):
+            continue                               # the placeholder goes once a test is given
+        lines.append(l)
+    if part == "tests":
+        lines += _fill_tests(lines, tests, have)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines).rstrip("\n") + "\n")
+    msg = "audit --fill: %d change, %d helper, %d out" % (counts["change"], counts["helper"], counts["out"])
+    if left:
+        return 1, msg + "; %d left unclassed (first: %s): add a pattern or --rest" % (len(left), left[0])
+    return 0, msg + "; %d tests" % len(_audit_parse("\n".join(lines))[2])
+
+
+def _fill_tests(lines, tests, have):
+    """The --fill tests not already under `## tests`, placed before the blank lines that end the section."""
+    new = [x.strip() for x in tests if x.strip() and x.replace("[cross-entry]", "").strip() not in have]
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return ["- " + x for x in new] + [""]
+
+
 def audit(pid, queries=(), save=False, db_path=None, root=None):
     """`kit.py audit <post> --query <rg pattern>`: Stage 1, the code the part touches, found by `rg`, not by memory. It writes
     `.kit/run/form/<post>.audit.md`, one `path:line | ??? | text` line per hit; the agent classes each (change, helper,
@@ -612,22 +697,25 @@ def audit(pid, queries=(), save=False, db_path=None, root=None):
             hits = _rg_hits(queries, root)
         except (OSError, RuntimeError, subprocess.SubprocessError) as e:
             return 1, "audit: rg failed: %s" % e
-        old = {}
-        if os.path.isfile(path):                   # a query added later keeps the classes already written
+        old, kept = {}, []
+        if os.path.isfile(path):                   # a query added later keeps the classes and tests already written
             with open(path, encoding="utf-8") as fh:
-                for p_, _, c, t in _audit_parse(fh.read())[1]:
-                    old[(p_, t)] = c
+                _q, was, kept = _audit_parse(fh.read())
+            old = {(p_, t): c for p_, _, c, t in was}
         lines = ["# audit %s" % pid, "", "Class each hit: `change` (this part edits it), `helper` (it calls or is called by it), "
                  "`out` (a match that is not this change). Then `python3 -I .kit/kit.py audit %s --save`." % pid, "",
                  "## queries"] + ["- " + q for q in queries] + ["", "## hits"]
         lines += ["%s:%d | %s | %s" % (p_, n, old.get((p_, t), "???"), t) for p_, n, t in hits]
         lines += carte_lines(root, [p_ for p_, _, _ in hits])
-        lines += ["", "## tests", "- <fill: a test name this part adds or runs> [cross-entry]", ""]
+        lines += ["", "## tests"] + (["- %s%s" % (n, " [cross-entry]" if c else "") for n, c in kept] or
+                                     ["- <fill: a test name this part adds or runs> [cross-entry]"]) + [""]
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write("\n".join(lines))
-        return 0, "audit: %d hits for %d quer%s in %s: class each, list the tests, then `python3 -I .kit/kit.py audit %s --save`" % (
-            len(hits), len(queries), "y" if len(queries) == 1 else "ies", os.path.relpath(path, root), pid)
+        return 0, ("audit: %d hits for %d quer%s in %s: class each, list the tests, then `python3 -I .kit/kit.py audit %s "
+                   "--save` (or both in one call: `audit %s --fill --change <path|glob|path:line> --helper ... --rest out "
+                   "--test \"<test> [cross-entry]\" --save`)") % (
+            len(hits), len(queries), "y" if len(queries) == 1 else "ies", os.path.relpath(path, root), pid, pid)
     if not os.path.isfile(path):
         return 1, "audit: no %s yet: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'` first" % (os.path.relpath(path, root), pid)
     with open(path, encoding="utf-8") as fh:

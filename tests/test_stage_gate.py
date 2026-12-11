@@ -299,7 +299,6 @@ class Stages(Fixture):
         cmd = "python3 -I .kit/kit.py audit %s --save" % PID
         self.assertEqual(self.post_tool(cmd, "audit refused:\n  no test"), "")
         g = self.post_tool(cmd, "audit: on post %s (3 hits: ...). Code edits are open." % PID)
-        self.assertEqual(len(g.splitlines()), 5, g)
         self.assertIn("STAGE 2 (Build), step %s" % PID, g)
         self.assertEqual(self.post_tool(cmd, "audit: on post %s (3 hits)" % PID), "", "once")
         self.assertEqual(self.post_tool("python3 -I .kit/kit.py audit %s --query x" % PID, "audit: 3 hits", sid="s3"), "")

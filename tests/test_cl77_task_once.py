@@ -83,10 +83,6 @@ class LaunchLine(unittest.TestCase):
             self.assertIsNone(board_guard.PART_PROMPT.match(fake), fake)
             self.assertIsNone(orch_guard.part_of(fake), fake)
             self.assertIsNone(kit._steps.launch_post(fake), fake)
-        # the inline fallback (the board could not be pushed) keeps the extra words, drops the launch line
-        inl = kit._checkout._inline_prompt(text, "docs/prompts/%s.md" % PID, "BODY")
-        self.assertIn("Never attach a repo", inl)
-        self.assertNotIn("printed by", inl)
 
     def test_I5_old_launch_form_still_read(self):
         old = "Your prompt is docs/prompts/%s.md: run `python3 -I .kit/kit.py resume --role part --post %s`, which prints it, and do it." % (PID, PID)

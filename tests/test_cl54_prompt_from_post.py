@@ -77,6 +77,17 @@ class PromptFromPost(TL.Base):
         k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True, take=True)
         self.assertEqual(len(git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()), len(log))
 
+    def test_a_web_launch_starts_the_part_with_one_line(self):
+        repo = self.seed({"project": "Board", "kit": {"runtime": "local", "github": "anlonlt/board"}})
+        k = self.kit_in(repo)
+        r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True)
+        self.assertTrue(r["ok"], r)
+        self.assertIn("prompt_unpushed", r)                               # no origin here: the push failed
+        start = r["create_session"]["prompt"]
+        self.assertLess(len(start), 400, start)
+        self.assertIn("kit.py start --role part --post cl99-launch-me", start)
+        self.assertNotIn(TASK1, start)
+
     def test_a_cli_launch_starts_the_part_from_the_regenerated_prompt(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         self.fake_claude()

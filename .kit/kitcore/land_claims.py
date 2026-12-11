@@ -5,7 +5,9 @@ A claim is a commit with no parent and an empty tree, its message one JSON objec
 A second push of another commit to the same ref is not a fast-forward: git refuses it, so the first push wins on every
 runtime with no model and no board. A refused claim reads the holder and says it; the caller goes on with its own work.
 A land's claim says when it should end (`ends`, from the suites' measured times): past that, and an hour more, it is
-taken over (its land died); a fix claim is never taken over, only released.
+taken over (its land died), or at once on the owner's order (`said`, D17); a fix claim is never taken over, only released.
+A takeover, and a release origin will not delete, push a new ref `<key>@<n>`: the newest ref of a key is its claim. Only
+plain pushes of new refs, so it works behind a web session's git proxy, which refuses forced updates and deletes.
 """
 import calendar
 import json
@@ -24,6 +26,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 STALE_GRACE_S = 3600
 
 
+# signal: git's own exit decides; the number only stops a git hung on the network (the default of every call below)
 def _git(root, *a, timeout=60):
     try:
         return common.git(*a, cwd=root, timeout=timeout)
@@ -71,28 +74,45 @@ def _read(root, sha):
     return d
 
 
-def _remote_sha(root, ref):
-    r = _git(root, "ls-remote", "origin", ref, timeout=30)
-    if r is None or r.returncode:
-        return None
-    line = next((ln for ln in r.stdout.splitlines() if ln.endswith("\t" + ref)), "")
-    return line.split("\t", 1)[0] if line else ""
+def _refs(root, ns, key):
+    """Every ref of this key's claims, oldest first: [(n, ref, sha)]; `<key>` is 0, `<key>@<n>` is n (a takeover or a
+    release where origin refuses a forced update or a delete: a web session's git proxy)."""
+    base = ns + safe_key(key)
+    if _has_origin(root):
+        # signal: git's own exit decides; the number only stops a git hung on the network
+        r = _git(root, "ls-remote", "origin", base, base + "@*", timeout=30)
+        if r is None or r.returncode:
+            return []
+        rows = [ln.split("\t", 1)[::-1] for ln in r.stdout.splitlines() if "\t" in ln]
+    else:
+        r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns)
+        rows = [ln.split("\t", 1) for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
+    out = []
+    for ref, sha in rows:
+        n = 0 if ref == base else (int(ref[len(base) + 1:]) if re.fullmatch(re.escape(base) + r"@\d+", ref) else None)
+        if n is not None:
+            out.append((n, ref, sha))
+    return sorted(out)
+
+
+def _top(root, ns, key):
+    """(n, ref, claim or None) of the newest ref of the key; the claim is None when it says released. (-1, "", None):
+    no ref at all."""
+    rows = _refs(root, ns, key)
+    if not rows:
+        return -1, "", None
+    n, ref, sha = rows[-1]
+    if _has_origin(root):
+        # signal: git's own exit decides; the number only stops a git hung on the network
+        _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
+    d = _read(root, sha)
+    d["ref"] = ref
+    return n, ref, (None if d.get("released") else d)
 
 
 def holder(root, ns, key):
-    """The claim on `ns`+`key` now ({who, at, ...}), or None. Read from origin when there is one."""
-    ref = ns + safe_key(key)
-    if _has_origin(root):
-        sha = _remote_sha(root, ref)
-        if not sha:
-            return None
-        _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
-    else:
-        r = _git(root, "rev-parse", "-q", "--verify", ref)
-        sha = r.stdout.strip() if r is not None and r.returncode == 0 else ""
-        if not sha:
-            return None
-    return _read(root, sha)
+    """The claim on `ns`+`key` now ({who, at, ...}): the newest of its refs, or None (none, or it says released)."""
+    return _top(root, ns, key)[2]
 
 
 def stale(c, now=None):
@@ -101,67 +121,92 @@ def stale(c, now=None):
     return e is not None and (now or time.time()) > e + STALE_GRACE_S
 
 
-def claim(root, ns, key, **what):
-    """(taken, holder): pushes the claim; `taken` False when someone else holds it (holder says who). A land claim
-    past its end (stale) is taken over, with a lease on the old one, never forced blind. No origin: the claim is
-    this clone's (a local ref, created only when absent)."""
-    ref = ns + safe_key(key)
-    body = dict(what, who=what.get("who") or me(), at=_now(), key=str(key))
+def _commit(root, body):
     r = _git(root, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", EMPTY_TREE,
              "-m", json.dumps(body, sort_keys=True))
-    sha = r.stdout.strip() if r is not None and r.returncode == 0 else ""
-    if not sha:
-        return False, {"who": "?", "error": "git could not write the claim"}
+    return r.stdout.strip() if r is not None and r.returncode == 0 else ""
+
+
+def _create(root, ref, sha):
+    """Creates `ref` only when it is absent: the first push wins (no force, so a web session's proxy lets it through)."""
     if not _has_origin(root):
         u = _git(root, "update-ref", ref, sha, "")
-        if u is not None and u.returncode == 0:
-            return True, dict(body, sha=sha)
-        h = holder(root, ns, key) or {"who": "?"}
-        if ns == LAND and stale(h):
-            u = _git(root, "update-ref", ref, sha, h["sha"])
-            if u is not None and u.returncode == 0:
-                return True, dict(body, sha=sha, took_over=h)
-        return False, h
+        return u is not None and u.returncode == 0
+    # signal: git's own exit decides; the number only stops a git hung on the network
     p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
-        return True, dict(body, sha=sha)
-    h = holder(root, ns, key)
-    if h is None:                                        # gone between the two calls: one more try, never a loop
-        p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
-        if p is not None and p.returncode == 0:
-            return True, dict(body, sha=sha)
-        h = holder(root, ns, key) or {"who": "?", "error": (p.stderr if p is not None else "")[-200:]}
-    if ns == LAND and h.get("sha") and stale(h):
-        p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, h["sha"]), "origin", "%s:%s" % (sha, ref), timeout=60)
-        if p is not None and p.returncode == 0:
-            return True, dict(body, sha=sha, took_over=h)
-    return False, h
+        return True
+    return False
+
+
+def claim(root, ns, key, said="", **what):
+    """(taken, holder): pushes the claim; `taken` False when someone else holds it (holder says who). A land claim
+    past its end (stale), or any land claim when `said` holds the owner's order to take it over (D17), is taken over:
+    a new ref `<key>@<n+1>` (the newest ref wins), never a forced push. No origin: the claim is a local ref."""
+    body = dict(what, who=what.get("who") or me(), at=_now(), key=str(key))
+    if said:
+        body["said"] = said
+    sha = _commit(root, body)
+    if not sha:
+        return False, {"who": "?", "error": "git could not write the claim"}
+    base = ns + safe_key(key)
+    for _ in range(2):                                   # one more read when the ref moved between the two: never a loop
+        n, ref, h = _top(root, ns, key)
+        took = h if h is not None and ns == LAND and (stale(h) or said) else None
+        if h is not None and took is None:
+            return False, h
+        new = base if n < 0 else "%s@%d" % (base, n + 1)
+        if _create(root, new, sha):
+            return True, dict(body, sha=sha, ref=new, **({"took_over": took} if took else {}))
+        if took is not None and said and _top(root, ns, key)[0] == n:
+            # the owner's order and origin refuses every claim ref (a web session's proxy): the land goes on unclaimed
+            return False, {"who": "?", "error": "the takeover's claim push was refused (%s); the owner said: %s" % (new, said)}
+    n, ref, h = _top(root, ns, key)
+    return False, h or {"who": "?", "error": "the claim push was refused (%s)" % base}
 
 
 def release(root, ns, key, sha=None):
-    """Removes the claim (only this one when `sha` is given: a lease, so a newer holder's stays). True when gone."""
-    ref = ns + safe_key(key)
-    if _has_origin(root):
-        lease = ["--force-with-lease=%s:%s" % (ref, sha)] if sha else []
-        p = _git(root, "push", "-q", *lease, "origin", ":" + ref, timeout=60)
-        ok = p is not None and p.returncode == 0
-    else:
-        ok = True
-    d = _git(root, "update-ref", "-d", ref, *([sha] if sha else []))
-    return ok and d is not None
+    """Ends the claim (only this one when `sha` is given, so a newer holder's stays): its ref and the older ones are
+    deleted; where origin refuses a delete, a newer ref that says released ends it. True when ended."""
+    rows = _refs(root, ns, key)
+    if not rows:
+        return True
+    if sha and rows[-1][2] != sha:                       # a newer claim holds it (or this one is gone): left as it is
+        return False
+    ok = True
+    for n, ref, s in rows:
+        if _has_origin(root):
+            # signal: git's own exit decides; the number only stops a git hung on the network
+            p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, s), "origin", ":" + ref, timeout=60)
+            ok = ok and p is not None and p.returncode == 0
+        _git(root, "update-ref", "-d", ref, s)
+    if ok:
+        return True
+    end = _commit(root, {"released": True, "who": me(), "at": _now(), "key": str(key)})
+    return bool(end) and _create(root, "%s%s@%d" % (ns, safe_key(key), rows[-1][0] + 1), end)
 
 
 def claims(root, ns):
-    """Every claim under `ns` now: [{key, who, at, ...}], read from origin when there is one."""
+    """Every claim held under `ns` now, one per key (its newest ref): [{key, who, at, ref, ...}], read from origin when
+    there is one."""
     if _has_origin(root):
+        # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
     r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
-    out = []
+    top = {}
     for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):
         sha, _, ref = ln.partition(" ")
+        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns):])
+        k, n = m.group(1), int(m.group(2) or 0)
+        if k not in top or n > top[k][0]:
+            top[k] = (n, ref, sha)
+    out = []
+    for k, (n, ref, sha) in sorted(top.items()):
         d = _read(root, sha)
-        d.setdefault("key", ref[len(ns):])
+        if d.get("released"):
+            continue
+        d.setdefault("key", k)
         d["ref"] = ref
         out.append(d)
     return out
