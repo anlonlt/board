@@ -116,6 +116,26 @@ class Untraced(Temp):
         why = R.untraced_hit("tests/test_doc.py", ["docs/n.md"], None, self.t)
         self.assertTrue(why.startswith(R.READ_WORDS), why)
 
+    def test_stress_I1_a_command_line_reaches_only_the_commands_a_suite_passes(self):
+        """A script run by its path dispatches on `a.cmd`: a suite that passes "one" reaches one's function, not two's;
+        a suite that passes no command reaches neither (kit.py's 90 branches made every kit.py suite reach all)."""
+        self.project()
+        _write(self.t, "scripts/tool.py", "import argparse\nfrom kitcore import a\n\n\ndef main():\n"
+               "    p = argparse.ArgumentParser()\n    p.add_argument('cmd')\n    x = p.parse_args()\n"
+               "    if x.cmd == 'one':\n        return a.g()\n    elif x.cmd in ('two', 'deux'):\n        return a.h()\n"
+               "    return 0\n\n\nif __name__ == '__main__':\n    main()\n")
+        _write(self.t, "tests/test_one.py", "import subprocess, sys\nTOOL = 'scripts/tool.py'\n\n\ndef test_one():\n"
+               "    subprocess.run([sys.executable, TOOL, 'one'])\n")
+        _write(self.t, "tests/test_none.py", "import subprocess, sys\n\n\ndef test_bare():\n"
+               "    subprocess.run([sys.executable, 'scripts/tool.py', '--help'])\n")
+        callgraph._GRAPHS.clear()
+        g = callgraph.Graph(self.t, store=False)
+        ch = ["kit/kitcore/a.py"]
+        self.assertTrue(g.hit("tests/test_one.py", ch, {"kit/kitcore/a.py": {"g"}}))
+        self.assertEqual(g.hit("tests/test_one.py", ch, {"kit/kitcore/a.py": {"h"}}), "")
+        self.assertEqual(g.hit("tests/test_none.py", ch, {"kit/kitcore/a.py": {"g", "h"}}), "")
+        self.assertTrue(g.hit("tests/test_none.py", ["scripts/tool.py"], {"scripts/tool.py": {"main"}}))
+
     def test_I1_facts_kept_in_the_store_and_read_again_only_when_changed(self):
         """The graph's facts go into the store; a second build reads no file; an edited file is read again."""
         self.project()
@@ -240,7 +260,9 @@ class Router(unittest.TestCase):
         self.assertEqual(w("a lesson for every session, with a test that checks it"), "rule")
         self.assertEqual(w("the owner prefers short answers"), "preference")
         self.assertEqual(w("a bug found that this step does not fix"), "issue")
-        self.assertEqual(w("which runner and device runs this project"), "workflow")
+        self.assertEqual(w("which runner and device runs this project"), "outside")
+        # orchestrator's item 5 (the owner, 2026-12-11): a thing outside git goes to workflow.md, not a ledger rule
+        self.assertEqual(w("a Power BI report URL the owner opens every session, with a check"), "outside")
         for skill in ("kit/skills/memory/SKILL.md", ".claude/skills/memory/SKILL.md"):
             with open(os.path.join(ROOT, skill), encoding="utf-8") as fh:
                 text = fh.read()

@@ -27,6 +27,7 @@ GRAPH_KEEP = 8                     # signal: versions of one file kept for the c
 WRITE_WAIT = 5
 READ_WAIT = 5                      # signal: a read waits only on a checkpoint, never on a writer (WAL)
 OLD_REGISTER = "kit-tests.json"    # K1's register, imported once into the store
+_TRIED = set()                     # the stores whose import was tried in this process (a busy store: next process)
 
 
 def path(root):
@@ -82,8 +83,9 @@ def migrate(p):
     """K1's kit-tests.json into the store, once: its rows go in, the file is renamed `.imported`. The number of rows
     imported; 0 when there is nothing to import or the store is busy (tried again next time)."""
     old = os.path.join(_common_dir(p), OLD_REGISTER) if p else ""
-    if not old or not os.path.isfile(old):
+    if not old or p in _TRIED or not os.path.isfile(old):
         return 0
+    _TRIED.add(p)
     try:
         with open(old, encoding="utf-8") as fh:
             d = json.load(fh)
@@ -92,7 +94,10 @@ def migrate(p):
     rows = [(suite, json.dumps(x["stamps"], sort_keys=True), json.dumps(x["deps"], sort_keys=True), int(x.get("at") or 0),
              x.get("tree") or "") for suite, xs in (d if isinstance(d, dict) else {}).items() for x in xs or []
             if isinstance(x, dict) and x.get("deps") and x.get("stamps")]
-    if _write(p, lambda db: db.executemany("insert into suite_pass values(?,?,?,?,?)", rows)):
+    def put(db):                   # a runner not updated yet may write the file again: imported again, never twice a row
+        db.executemany("delete from suite_pass where suite=? and stamps=?", [(r[0], r[1]) for r in rows])
+        db.executemany("insert into suite_pass values(?,?,?,?,?)", rows)
+    if _write(p, put):
         return 0
     os.replace(old, old + ".imported")
     return len(rows)
