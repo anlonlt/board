@@ -194,12 +194,12 @@
  "part": "CT1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-11T05:49:25Z",
+  "at": "2026-12-11T06:21:13Z",
   "branch": "ct1",
-  "commit": "5c3df72b6",
-  "key": "980f96521b13e347",
+  "commit": "85f496fcb",
+  "key": "1557d03808908620",
   "needs_real": false,
-  "sha": "5c3df72b6bf36a3919f5a46e2e3845bf2f8a000c"
+  "sha": "85f496fcb876d91c146065fa0436eae79ee64e8a"
  },
  "repo": "anlonlt/board",
  "runner": "claude-cli",
@@ -250,7 +250,7 @@
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T06:15:54Z",
+ "updated_at": "2026-12-11T06:21:15Z",
  "verdict": "Pieces 1 to 4 and 6 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
  "work_branch": "main",
  "working_by": ""
