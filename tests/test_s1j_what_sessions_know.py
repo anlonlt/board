@@ -523,6 +523,9 @@ class N4CodeReview(unittest.TestCase):
         form = ("## lead\nl\n## verdict\nv\n## bars\n- b\n## asked\n(nothing)\n## intent\nx\n## artifacts\n- a.py\n"
                 "## not_checked\n- n\n## check\nc\n## breaks\nrevert\n## handoff\nh\n## code_review\n- guard.py:12 a None case\n"
                 "## body\nb\n")
+        empty = tempfile.mkdtemp(prefix="s1j-no-pillars-")                    # no pillars.md: P5.2's contribution
+        self.addCleanup(shutil.rmtree, empty, True)                            # is test_pillars', not this one's
+        self.enterContext(mock.patch.object(self.F, "_memory_dir", return_value=empty))
         f, err = self.F.read_form(form)
         self.assertEqual(err, [])
         self.assertEqual(f["code_review"], ["guard.py:12 a None case"])
