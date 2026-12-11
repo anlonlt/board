@@ -556,10 +556,14 @@ def _carte_cmd(a):
     """P3.3: `kit.py carte`: one-line-per-module index via kitcore.blueprint (replaces kit.py map)."""
     if getattr(a, "action", None) == "flow":
         return _carte_flow_cmd(a)
-    if getattr(a, "action", None):
+    if getattr(a, "action", None) in ("add", "confirm"):
         return _carte_entry_cmd(a)
     from kitcore import blueprint
-    out = blueprint.carte(root=a.root or K("ROOT"), include_external=getattr(a, "external", False))
+    words = [w for w in [getattr(a, "action", None), getattr(a, "id_", None)] + list(getattr(a, "more", None) or []) if w]
+    out = blueprint.carte(root=a.root or K("ROOT"), include_external=getattr(a, "external", False), words=words)
+    if words and not out.strip():
+        print("carte: no module, trap or note holds %s (`kit.py find %s` searches everywhere)" % (" or ".join(words), words[0]))
+        return 1
     if out:
         sys.stdout.write(out)
     return 0

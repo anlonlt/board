@@ -36,6 +36,11 @@ QUEUE_NOT = re.compile(r"\b(?:never|not|no|without|nor|cannot|can't|won't|doesn'
 QUEUE_BLOCKS_ALL = re.compile(r"\b(?:every|all|each)\s+(?:other\s+)?steps?\b[^.]{0,60}\bwait|\bnothing\s+(?:reaches|lands|merges|"
                               r"goes)\b[^.]{0,40}\buntil\b", re.I)
 QUEUE_BUG = re.compile(r"\b(bug|bugs|fix|fixe[sd]|broken|regress\w*|crash\w*|wrong|wrongly|leaks?)\b", re.I)
+# GC1 (the owner, 2026-12-10): a kit fix is ranked by how many jobs it slows, not by its after-links: a bug in what
+# every job runs through (the gates of done and land, the carte, find) slows all of them
+EVERY_JOB_FILES = {"kitcore/landing.py", "kitcore/_done.py", "run_all_tests.py", "stage_gate.py", "kitcore/blueprint.py",
+                   "kitcore/find.py", "kitcore/goal_audit.py", "kitcore/suite_lines.py", "landing.py"}
+EVERY_JOB_WORDS = re.compile(r"\b(?:gates?|carte|find|land|lands|landing|done)\b", re.I)
 QUEUE_PATH = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)*[\w-]+\.(?:py|js|json|md|html|sh|ts|css|toml|ya?ml))\b")
 
 
@@ -287,6 +292,8 @@ def step_facts(pid, q, areas=None, modules=None):
             "areas": _q_areas(q, areas), "after": [str(x) for x in after], "created": str(q.get("created_at") or ""),
             "running": _state.status(_state.parse_status(q).raw) == _state.Status.IN_PROGRESS, "damage_why": str(q.get("damage") or said), "held": step_hold(q),
             "blocks_all": QUEUE_BLOCKS_ALL.search(_q_text(q)) is not None,
+            "every_job": bug and kind != "feature" and bool(_q_files(q) & EVERY_JOB_FILES or
+                                                           EVERY_JOB_WORDS.search(str(q.get("title") or ""))),
             "anchors": mp["anchors"], "mfiles": mp["files"], "commands": mp["commands"], "shared": mp["shared"]}
 
 
@@ -395,10 +402,28 @@ def _unlanded_before(q, posts, open_):
     return out
 
 
-def queue_rank(posts, areas=None, modules=None):
+def _pillars_data(pillars):
+    """P5.4: the pillars the queue ranks by (None: the project's pillars.md, when it has one)."""
+    if pillars is not None:
+        return pillars or None
+    from kitcore import pillars as _pillars
+    from kitcore import landing as _landing
+    try:
+        return _pillars.load(os.path.join(K("ROOT"), _landing._memory_rel()))
+    except Exception:  # noqa: BLE001 - no pillars is the queue as before
+        return None
+
+
+def queue_rank(posts, areas=None, modules=None, pillars=None):
     """Every open train step, ranked: [{id, part, place, why, running, can_start, waits}] (place 1 is launched first).
-    Re-ranked whole at each call: nothing is kept between two rankings."""
+    Re-ranked whole at each call: nothing is kept between two rankings. P5.4: the owner's explicit priority
+    (`owner_priority`) first after damage, then what unblocks most, bugs, then the rank of the step's pillar (a weak
+    pillar first), never a count of parts."""
+    from kitcore import pillars as _pillars
     open_, f, _hub = queue_facts(posts, areas, modules)
+    pdata = _pillars_data(pillars)
+    view = _pillars.pillar_view(posts, pdata) if pdata else {}
+    pk = {pid: _pillars.queue_key(open_[pid], posts, pdata, view=view) for pid in open_}
     deps = {pid: {} for pid in open_}          # pid -> {id it waits on: why}
     clash = {pid: {} for pid in open_}         # pid -> {id it cannot run beside: files/areas}
     ids = sorted(open_)
@@ -425,7 +450,10 @@ def queue_rank(posts, areas=None, modules=None):
         if f[pid]["blocks_all"]:
             waiters[pid] |= set(open_) - {pid}
     unlanded = {pid: _unlanded_before(open_[pid], posts, open_) for pid in open_}   # R8: done is not landed
-    key = lambda pid: (0 if f[pid]["damage"] else 1, -len(waiters[pid]), 0 if f[pid]["bug"] else 1, f[pid]["created"], pid)  # noqa: E731
+    # GC1: how many jobs each slows: a kit fix to what every job runs through slows them all; else those after it
+    slows = {pid: (len(open_) - 1) if f[pid].get("every_job") else len(waiters[pid]) for pid in open_}
+    key = lambda pid: (0 if f[pid]["damage"] else 1, pk[pid][0], -slows[pid], 0 if f[pid]["bug"] else 1, pk[pid][1],  # noqa: E731
+                       f[pid]["created"], pid)
     order, left = [], set(open_)
     while left:
         ready = [p for p in left if not (set(deps[p]) & left)] or list(left)    # a cycle: the best of what is left
@@ -446,6 +474,12 @@ def queue_rank(posts, areas=None, modules=None):
             why.append("after %s" % ", ".join(f[x]["part"] for x in deps[pid] if x in open_))
         if f[pid]["blocks_all"]:
             why.append("every other step waits behind it (its task says so)")
+        elif f[pid].get("every_job"):
+            why.append("a kit fix every job runs through: slows all %d open steps" % (len(open_) - 1))
+        if pk[pid][0] < 999:
+            why.append("the owner's priority %d" % pk[pid][0])
+        if pk[pid][2]:
+            why.append("pillar %s (rank %d%s)" % (pk[pid][2], pk[pid][3], ", weak lately: lifted" if pk[pid][4] else ""))
         if not why:
             why.append("bug before features" if f[pid]["bug"] else "feature, by date (no fact sets it apart)")
         waits = []

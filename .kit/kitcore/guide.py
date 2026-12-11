@@ -305,9 +305,18 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
         return {"error": "no post %s on the board" % pid}
     rows = pieces_of(p)
     same = lambda a, b: a.strip().lower() == b.strip().lower()  # noqa: E731
+
+    def cut(t):
+        """GC1: a title that is the start of exactly one piece's title, or whose start one piece's title is (a task
+        subject shortened, or a piece cut at 120 characters), is that piece (GC1's list made pieces 7 and 8 twice)."""
+        a = t.strip().lower()
+        hits = [x for x in rows if len(a) >= 24 and len(x["title"].strip()) >= 24
+                and (x["title"].strip().lower().startswith(a) or a.startswith(x["title"].strip().lower()))]
+        return hits[0] if len(hits) == 1 else None
     for t in names:
         hit = next((x for x in rows if t.isdigit() and x["n"] == int(t)), None) or next(
-            (x for x in rows if same(x["title"], was or t)), None) or next((x for x in rows if same(x["title"], t)), None)
+            (x for x in rows if same(x["title"], was or t)), None) or next((x for x in rows if same(x["title"], t)), None) \
+            or (None if t.isdigit() else cut(was or t))
         if t.isdigit() and not hit:
             return {"error": "%s has no piece %s: %s" % (pid, t, ", ".join(str(x["n"]) for x in rows) or "none")}
         fixed = bool(hit) and hit.get("from") == "task"
@@ -320,7 +329,8 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
                 rows = [x for x in rows if x is not hit]
         elif hit:
             # a piece named again by a session that takes over is not undone by it; the task's words for a piece stay
-            hit.update(title=hit["title"] if fixed or t.isdigit() else t, status=_state.row_status(hit) if status == "open" else status)
+            longer = hit["title"].strip().lower().startswith(t.strip().lower())     # GC1: never cut to a shorter title
+            hit.update(title=hit["title"] if fixed or t.isdigit() or longer else t, status=_state.row_status(hit) if status == "open" else status)
         elif known and any(x.get("from") == "task" for x in rows):
             continue
         elif len(rows) >= 30:

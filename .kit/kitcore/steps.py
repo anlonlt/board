@@ -470,8 +470,28 @@ def train_record(posts, train):
     return r if isinstance(r, dict) else None
 
 
-def trains_new(train, goal, db_path=None):
-    """`kit.py trains new <id> --goal "..."`: a train is one goal, said in one sentence, that it can finish."""
+def _pillar_for(goal, pillar):
+    """P5.2: (pillar id, assigned?, error). A named pillar must be a live one (never a fix); none named: the one the goal
+    fits, marked assigned so the brief shows it. No pillars.md yet: whatever was named, unchecked."""
+    from kitcore import pillars as _pillars
+    from kitcore import landing as _landing
+    if pillar and _pillars.banned(pillar):
+        return "", False, _pillars.banned(pillar)
+    data = _pillars.load(os.path.join(K("ROOT"), _landing._memory_rel()))
+    if data is None:
+        return _pillars.slug(pillar), False, ""
+    if pillar:
+        p = _pillars.find(data, pillar)
+        if p is None or (p.get("state") or "active") != "active":
+            return "", False, "no live pillar %r: one of %s (`kit.py pillars`)" % (pillar, ", ".join(x["id"] for x in _pillars.active(data)))
+        return p["id"], False, ""
+    m = _pillars.match(data, goal)
+    return (m["id"] if m else ""), bool(m), ""
+
+
+def trains_new(train, goal, db_path=None, pillar=""):
+    """`kit.py trains new <id> --goal "..." [--pillar <id>]`: a train is one goal, said in one sentence, that it can
+    finish, under one pillar (P5.2)."""
     t = _norm_train(train)
     if not t or not str(goal or "").strip():
         return {"error": "a train needs an id and a goal (--goal \"what is true when it is finished\")"}
@@ -480,11 +500,21 @@ def trains_new(train, goal, db_path=None):
         return {"error": "cannot read the board: %s" % _config_sync.BOARD_ERRORS[-1]}
     if train_record(posts, t):
         return {"error": "train %s exists: %s" % (t, train_record(posts, t).get("goal"))}
+    pil, assigned, why = _pillar_for(goal, str(pillar or "").strip())
+    if why:
+        return {"error": why}
     doc = {"title": "Train %s" % t, "kind": "train", "train": t, "goal": str(goal).strip(), "status": "open",
            "column": "info", "from": "orchestrator", "created_at": _now_z()}
+    if pil:
+        doc["pillar"] = pil
+        if assigned:
+            doc["pillar_assigned"] = True
     if not _board_write("set", "posts", "_train-" + t, doc):
         return {"error": "the board did not take train %s (is the board server running?)" % t}
-    return {"train": t, "goal": doc["goal"], "ok": True}
+    res = {"train": t, "goal": doc["goal"], "ok": True}
+    if pil:
+        res["pillar"] = pil + (" (assigned from its goal: `--pillar` to choose)" if assigned else "")
+    return res
 
 
 def trains_close(train, why="", db_path=None):

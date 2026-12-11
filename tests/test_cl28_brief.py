@@ -140,7 +140,12 @@ class ResumeCarriesWhatTheBriefAdded(unittest.TestCase):
         posts = {k: dict(v, train="harmony") for k, v in POSTS.items()}
         kit._compact._load_board_docs = lambda m, db_path=None: (posts, COMMENTS)
         kit._index._attached_boards = lambda: ([], [])
+        # a local board: the repo running the test may have an Artifact board attached (W1j), whose seals would
+        # leave none of the fixture's comments the owner's (A1a)
+        kit._board_store.owner_seals = lambda *a, **k: None
         self.out = kit._index.resume("/nonexistent", alive=set(), cli="claude", session="test-cl28")
+        kit._board_store.owner_seals = lambda *a, **k: {"c-new": {"post_id": COMMENTS["c-new"].get("post_id")}}
+        self.sealed = kit._index.resume("/nonexistent", alive=set(), cli="claude", session="test-cl28")
 
     def section(self, title):
         return self.out.split("## " + title, 1)[1].split("\n## ", 1)[0]
@@ -159,6 +164,11 @@ class ResumeCarriesWhatTheBriefAdded(unittest.TestCase):
         self.assertIn("Like", s)
         self.assertNotIn("an old one", s)
         self.assertNotIn("an answer", s)
+
+    def test_on_an_artifact_board_only_sealed_comments_are_his(self):
+        s = self.sealed.split("## The owner's decisions", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("already decided to close that train", s)
+        self.assertNotIn("Like", s)
 
     def test_a_stale_orchestrator_id_is_flagged(self):
         self.assertIn("MISMATCH: `_orchestrator` names session session_old, you are test-cl28", self.out)

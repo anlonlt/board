@@ -21,6 +21,7 @@ from kitcore._map_workflow import (
 )
 from kitcore import carte_entries
 from kitcore._map_readers import docx_text, documents_reader, folder_reader, powerbi_reader
+from kitcore._map_sources import attach as attach_sources, question_lines as source_question_lines
 from kitcore._map_render import (
     _card_name, _schema_fields, _write, area_card, joins_md, overview_md,
     reader_card, render_workflow_md, workflow_card, write_workflow_md,

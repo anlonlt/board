@@ -81,6 +81,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--gate", action="store_true", help="CL62: the start-now steps this orchestrator neither launched nor held (exit 1 when any), with the commands")
     s = sp.add_parser("find", help="P4.1b: one search everywhere (board now and its history, commits, unmerged branches, docs, code, chat logs, transcripts); prints where it looked")
     s.add_argument("words", nargs="+")
+    s = sp.add_parser("stage", help="V1a: a part's stage on its post (brief, survey, build, check, land), from its stage tasks")
+    s.add_argument("post"); s.add_argument("name", choices=["brief", "survey", "build", "check", "land"]); s.add_argument("--done", action="store_true")
+    s = sp.add_parser("gates", help="GC1: what each land and done gate costs against what it catches (land records, transcripts)")
+    s = sp.add_parser("fix-claim", help="GC1: claim a bug fix (refs/kit/fix/<key>), first push wins; --list, --release")
+    s.add_argument("key", nargs="?", default=""); s.add_argument("--why", default=""); s.add_argument("--release", action="store_true"); s.add_argument("--list", action="store_true")
     s = sp.add_parser("search"); s.add_argument("query"); s.add_argument("--db", default=None); s.add_argument("--limit", type=int, default=25)
     s = sp.add_parser("train", aliases=["track"]); s.add_argument("target"); s.add_argument("--zoom", default=None); s.add_argument("--db", default=None); s.add_argument("--json", dest="as_json", action="store_true")
     s.add_argument("--brief", action="store_true", help="two lines a step and the current one (the default)")
@@ -174,10 +179,12 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
     s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
-    s.add_argument("action", nargs="?", choices=["add", "confirm", "flow"], default=None,
+    s.add_argument("action", nargs="?", default=None,
                    help="P3.3c: add (an entry the scan cannot see, with its check and link, into workflow.md) | confirm <id> "
-                   "(the date a browser check was done) | P3.3d: flow <point> (find the leak: each link's check run from there)")
+                   "(the date a browser check was done) | P3.3d: flow <point> (find the leak: each link's check run from there) | "
+                   "C1: any other words: only the modules and traps that hold one")
     s.add_argument("id_", metavar="id", nargs="?", default=None)
+    s.add_argument("more", nargs="*", default=[], help="C1: more words")
     s.add_argument("--root", default=None)
     s.add_argument("--external", action="store_true", help="include external workflow summary on consumer projects")
     s.add_argument("--id", default=None); s.add_argument("--kind", default="external-service"); s.add_argument("--name", default=None)
@@ -212,6 +219,18 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("trains", aliases=["tracks"], help="a train is one goal: new <id> --goal, close <id> --why, or list them")
     s.add_argument("action", nargs="?", choices=["list", "new", "close"], default="list"); s.add_argument("train", nargs="?")
     s.add_argument("--goal", default=""); s.add_argument("--why", default=""); s.add_argument("--db", default=None)
+    s.add_argument("--pillar", default="", help="P5.2: the pillar this train serves (none: the one its goal fits, shown in the brief)")
+    s = sp.add_parser("pillars", help="P5.2-P5.4: the project's pillars (pillars.md): show them with what each gained, "
+                      "veto <key> an applied proposal, rank <id> --to N (the owner's order)")
+    s.add_argument("action", nargs="?", choices=["show", "veto", "rank"], default="show"); s.add_argument("target", nargs="?")
+    s.add_argument("--to", type=int, default=1); s.add_argument("--by", default=""); s.add_argument("--db", default=None)
+    s = sp.add_parser("sources", help="P5.1b: where the project lives beyond the repo: each source, how it is read, its "
+                      "gaps (list); record <sid> what the AI fetched into .board/sources/<sid>/ (step0/sources.md)")
+    s.add_argument("action", nargs="?", choices=["list", "record"], default="list"); s.add_argument("sid", nargs="?")
+    s.add_argument("--route", default=""); s.add_argument("--version", default="")
+    s.add_argument("--file", action="append", default=[]); s.add_argument("--unread", action="append", default=[],
+                                                                          help='"<what>: <why it could not be read>"')
+    s.add_argument("--json", action="store_true")
     s = sp.add_parser("capacity", help="the device's session cap (.kit/device.py): --gate exits 1 when no slot is free")
     s.add_argument("--gate", action="store_true"); s.add_argument("--json", action="store_true")
     s = sp.add_parser("launch", help="start a part: its post in progress + Trains row running, then claude --bg (CLI), "

@@ -1,0 +1,197 @@
+{
+ "carte_bytes": 28445,
+ "carte_lines": 103,
+ "carte_sha256": {
+  "carte": "6e4c71b15b7eb5810468d023d8c67611800b85287bbef8c12c03482efdc45ab9",
+  "oracle": "aa7cc51f8b80aea1c0f9c5f410163fcc8db0408b060d6f5e56fc2f831a0bbff9"
+ },
+ "key": "scripts/carte_ab_board_key.json",
+ "key_sha256": "92bd4a2b0bccade9e4eba5621ee7cd66678d5de9031cba0d0e59f1e022dc152a",
+ "made": "2026-12-10T00:36:20Z",
+ "mode": "plan",
+ "project": "anlonlt/board (the board kit)",
+ "project_commit": "ac585c0c4d2f6a993bbf20de95a555528d22a2fb",
+ "project_dir": "/home/anon/board-p51c",
+ "trials": [
+  {
+   "label": "Z",
+   "question": "t12",
+   "trial": "t12-Z"
+  },
+  {
+   "label": "X",
+   "question": "t11",
+   "trial": "t11-X"
+  },
+  {
+   "label": "Z",
+   "question": "t2",
+   "trial": "t2-Z"
+  },
+  {
+   "label": "Z",
+   "question": "t4",
+   "trial": "t4-Z"
+  },
+  {
+   "label": "X",
+   "question": "t9",
+   "trial": "t9-X"
+  },
+  {
+   "label": "X",
+   "question": "t5",
+   "trial": "t5-X"
+  },
+  {
+   "label": "Z",
+   "question": "t5",
+   "trial": "t5-Z"
+  },
+  {
+   "label": "Z",
+   "question": "t1",
+   "trial": "t1-Z"
+  },
+  {
+   "label": "Z",
+   "question": "t6",
+   "trial": "t6-Z"
+  },
+  {
+   "label": "Y",
+   "question": "t7",
+   "trial": "t7-Y"
+  },
+  {
+   "label": "X",
+   "question": "t4",
+   "trial": "t4-X"
+  },
+  {
+   "label": "Z",
+   "question": "t10",
+   "trial": "t10-Z"
+  },
+  {
+   "label": "Z",
+   "question": "t7",
+   "trial": "t7-Z"
+  },
+  {
+   "label": "X",
+   "question": "t12",
+   "trial": "t12-X"
+  },
+  {
+   "label": "Y",
+   "question": "t2",
+   "trial": "t2-Y"
+  },
+  {
+   "label": "X",
+   "question": "t10",
+   "trial": "t10-X"
+  },
+  {
+   "label": "Y",
+   "question": "t11",
+   "trial": "t11-Y"
+  },
+  {
+   "label": "Y",
+   "question": "t9",
+   "trial": "t9-Y"
+  },
+  {
+   "label": "X",
+   "question": "t2",
+   "trial": "t2-X"
+  },
+  {
+   "label": "X",
+   "question": "t7",
+   "trial": "t7-X"
+  },
+  {
+   "label": "Z",
+   "question": "t9",
+   "trial": "t9-Z"
+  },
+  {
+   "label": "X",
+   "question": "t8",
+   "trial": "t8-X"
+  },
+  {
+   "label": "Y",
+   "question": "t10",
+   "trial": "t10-Y"
+  },
+  {
+   "label": "Y",
+   "question": "t1",
+   "trial": "t1-Y"
+  },
+  {
+   "label": "X",
+   "question": "t3",
+   "trial": "t3-X"
+  },
+  {
+   "label": "Y",
+   "question": "t8",
+   "trial": "t8-Y"
+  },
+  {
+   "label": "Z",
+   "question": "t8",
+   "trial": "t8-Z"
+  },
+  {
+   "label": "Z",
+   "question": "t3",
+   "trial": "t3-Z"
+  },
+  {
+   "label": "Y",
+   "question": "t5",
+   "trial": "t5-Y"
+  },
+  {
+   "label": "Y",
+   "question": "t12",
+   "trial": "t12-Y"
+  },
+  {
+   "label": "X",
+   "question": "t6",
+   "trial": "t6-X"
+  },
+  {
+   "label": "X",
+   "question": "t1",
+   "trial": "t1-X"
+  },
+  {
+   "label": "Z",
+   "question": "t11",
+   "trial": "t11-Z"
+  },
+  {
+   "label": "Y",
+   "question": "t4",
+   "trial": "t4-Y"
+  },
+  {
+   "label": "Y",
+   "question": "t3",
+   "trial": "t3-Y"
+  },
+  {
+   "label": "Y",
+   "question": "t6",
+   "trial": "t6-Y"
+  }
+ ]
+}

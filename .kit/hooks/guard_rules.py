@@ -785,13 +785,18 @@ def bash_main(data, claude) -> int:
         return 0
     slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
     full = capacity_refusal(command, project_dir(data)) if not reason else None
-    if slow and not full:
+    fixed = self_match_fix(command) if not reason and claude and tname == "Bash" else command
+    if (slow or fixed != command) and not full:
         # D8 / D15 (the owner, 2026-12-10): prebake, never refuse for a retry: a long call from any session goes to the
         # background by itself (the same call, run_in_background set), so no session waits in the foreground
-        ti = dict(data.get("tool_input") or {}, run_in_background=True)
+        ti = dict(data.get("tool_input") or {}, command=fixed)
+        if slow:
+            ti["run_in_background"] = True
+        why = "; ".join(x for x in ("D8: a long run goes to the background by itself" if slow else "",
+                                    "D8: pgrep/pkill -f made unable to match its own shell" if fixed != command else "") if x)
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "allow",
-            "permissionDecisionReason": "D8: a long run goes to the background by itself", "updatedInput": ti}}))
+            "permissionDecisionReason": why, "updatedInput": ti}}))
         return 0
     if full:
         msg = ("NOT LAUNCHED: %s.\n\nThe kit's guard keeps this device under its session cap (`python3 -I .kit/device.py`): "
@@ -802,6 +807,10 @@ def bash_main(data, claude) -> int:
             return 2
         print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
         return 0
+    said = owner_asked(data, command) if reason else None
+    if said:                                      # D17: what the owner asked for in so many words goes through, recorded
+        record_owner_asked(data, command, reason, said)
+        reason = None
     if not reason:
         if not claude:
             print(json.dumps({"decision": "allow"}))
@@ -814,7 +823,8 @@ def bash_main(data, claude) -> int:
             "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
             "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
             "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
-            "If the owner explicitly asked for this exact command, say so and ask them to run it."
+            "If the owner asked for it in so many words (D17), end the command with `# owner said: <his words, as he "
+            "typed them>`: it goes through when those words are in a message he typed in this session."
         )
     if claude:
         print(msg, file=sys.stderr)
@@ -822,6 +832,95 @@ def bash_main(data, claude) -> int:
     print(json.dumps({"decision": "deny", "reason": msg}, ensure_ascii=False))
     return 0
 
+
+
+# D6/D8 (GC1, 2026-12-10): `until ! pgrep -f X` never ended, and `pkill -f X` killed its own shell: the shell running the
+# command holds X in its own command line, so the pattern matched it. The first character of the pattern becomes a
+# bracket class ([X]...), which matches the same processes and never the text "[X]..." of the command itself.
+SELF_MATCH = re.compile(r"""(\bp(?:grep|kill)\b(?:\s+-[A-Za-z]+(?:\s+\S+)?)*?\s+-[A-Za-z]*f[A-Za-z]*\s+)(["']?)([A-Za-z0-9_/.])""")
+
+
+def self_match_fix(command):
+    """The command with every `pgrep -f`/`pkill -f` pattern unable to match the shell that runs it (an unquoted one is
+    quoted too: a bare [x]... would be a shell glob)."""
+    cmd = str(command or "")
+    out, at = [], 0
+    for m in SELF_MATCH.finditer(cmd):
+        out.append(cmd[at:m.start()])
+        if m.group(2):
+            out.append("%s%s[%s]" % (m.group(1), m.group(2), m.group(3)))
+            at = m.end()
+        else:
+            tok = re.match(r"[^\s;&|)]*", cmd[m.start(3):]).group(0)
+            out.append("%s'[%s]%s'" % (m.group(1), tok[0], tok[1:].replace("'", "'\\''")))
+            at = m.start(3) + len(tok)
+    return "".join(out) + cmd[at:]
+
+
+# D17 (the owner, 2026-12-10: "a kit shouldn't block something I ask explicitly"): a guarded command goes through when it
+# quotes the owner (`# owner said: <his words>`) and those words are in a message he typed in this session: an agent's
+# own text, a tool's output, another session's message or a hook's note never count. Each pass is recorded.
+OWNER_SAID = re.compile(r"#\s*owner said:\s*(.+?)\s*$", re.I | re.S)
+OWNER_SAID_MIN = 12                                   # characters: "yes" or "do it" names no command
+NOT_TYPED = ("<cross-session-message", "<system-reminder", "<task-notification", "<command-", "<local-command",
+             "[SYSTEM NOTIFICATION", "<artifact-content")
+
+
+def _norm(t):
+    return " ".join(str(t or "").lower().replace("\u2019", "'").strip("\"'` ").split())
+
+
+def typed_by_owner(transcript):
+    """The messages the owner typed in this session: user rows whose content is his text, never a tool's result or a
+    relayed message."""
+    out = []
+    try:
+        fh = open(transcript, encoding="utf-8", errors="replace")
+    except OSError:
+        return out
+    with fh:
+        for raw in fh:
+            if '"user"' not in raw:
+                continue
+            try:
+                row = json.loads(raw)
+            except ValueError:
+                continue
+            if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+                continue
+            c = (row.get("message") or {}).get("content")
+            if isinstance(c, list):
+                if any(isinstance(x, dict) and x.get("type") == "tool_result" for x in c):
+                    continue
+                c = "\n".join(x.get("text", "") for x in c if isinstance(x, dict) and x.get("type") == "text")
+            if isinstance(c, str) and c.strip() and not any(m in c for m in NOT_TYPED):
+                out.append(c)
+    return out
+
+
+def owner_asked(data, command):
+    """D17: his words, quoted at the end of the command, when he typed them in this session; else None."""
+    m = OWNER_SAID.search(str(command or "").splitlines()[-1] if command else "")
+    if not m:
+        return None
+    quote = _norm(m.group(1))
+    if len(quote) < OWNER_SAID_MIN:
+        return None
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    if not tp or "/subagents/" in tp:
+        return None
+    return quote if any(quote in _norm(t) for t in typed_by_owner(tp)) else None
+
+
+def record_owner_asked(data, command, reason, said):
+    try:
+        d = os.path.join(project_dir(data), ".kit", "run")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "owner-asked.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": data.get("session_id"),
+                                 "guard": reason, "said": said, "command": str(command)[:500]}, ensure_ascii=False) + "\n")
+    except OSError:
+        pass
 
 
 # CA4: the refusals that lose work (verdict's deletions); a push to the trunk, a PR merge or a secret's add are not

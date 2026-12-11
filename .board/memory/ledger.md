@@ -474,13 +474,15 @@ theme: land only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
 created_at: 2026-12-10T09:30:35Z
 
-## R31 (rule, active): Each open row of the cleanup plan is an item of a job (at most 6 items a job, never one job per row), put on the board once by scripts/archive/plan_to_board.py (2026-12-10); the status lives on the job and the plan's Status column is regenerated from the board, never edited by hand
+## R31 (rule, active): A new bug fix becomes an item of an open job (same train, or the live session that owns the area), never a job of its own
 scope: project
 enforced_by: test:tests/test_plan_to_board.py
 theme: plan on the board
-quote: if a job per bug fix was already too much before, how is making the plan 111 jobs not going to waste tokens
-source: docs/CLEANUP-PLAN.md § 0.1 rule 7 (the owner, 2026-12-10)
+quote: You couldn't add any job to it ? Instead of having a whole job for a single bug fix ?
+source: owner in orchestrator chat 2026-12-10
 created_at: 2026-12-10T09:30:35Z
+rewritten_at: 2026-12-10T23:26:14Z
+said: 2
 
 ## R32 (rule, active): Docstrings, commit and PR text are plain English and short; no new prose rules in tests
 scope: project
