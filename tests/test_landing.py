@@ -244,6 +244,38 @@ class AfterReview(Board):
         self.assertEqual(json.loads(self.run_("kit.py", "landing", "--branch", "zz").stdout)["steps"], [])
 
 
+class PostBranch(Board):
+    """LB1 (2026-12-11): land merges the branch the post names, never the checkout's (an orchestrator's step complete,
+    from its own branch, merged that branch)."""
+
+    def from_another_checkout(self):
+        self.patch(review_auto=False)
+        self.assertIn("OK: s1", self.run_("kit.py", "done", "s1").stdout)
+        self.g("checkout", "-q", "-b", "orch", "origin/main")
+        self.put("orch.txt", "the orchestrator's own work\n")
+        self.g("push", "-q", "-u", "origin", "orch")
+        self.patch(proof=dict(self.get()["proof"], branch="orch"))      # as done wrote it, run on the orchestrator's branch
+
+    def test_I1_a_post_on_branch_x_completed_from_a_checkout_on_y_lands_x(self):
+        self.from_another_checkout()
+        r = self.run_("kit.py", "step", "complete", "s1")
+        self.assertTrue(self.has("new.txt"), r.stdout + r.stderr)
+        self.assertFalse(self.has("orch.txt"))
+        self.assertTrue(self.get().get("landed"))
+        self.assertEqual(self.remote("orch"), self.g("rev-parse", "HEAD").stdout.strip())   # its branch untouched
+
+    def test_I2_a_post_that_names_no_branch_is_refused(self):
+        self.from_another_checkout()
+        self.patch(branch="")
+        before = self.remote()
+        self.run_("kit.py", "step", "complete", "s1")
+        r = self.land()
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("s1", r.stdout)
+        self.assertEqual(self.remote(), before)
+        self.assertFalse(self.get().get("landed"))
+
+
 class AtDone(Board):
     conf = dict(Board.conf, land="at_done")
 

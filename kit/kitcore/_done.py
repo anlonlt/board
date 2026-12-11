@@ -93,8 +93,7 @@ def owner_words(pid, p, db_path=None):
 
 def step_ref(p, root):
     """O12: the ref of the step's own branch here (origin/<branch>, else <branch>), or '' when it names none."""
-    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
-    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    br = L.state.post_branch(p)
     for r in (("origin/" + br) if br else "", br):
         if r and common.git("rev-parse", "--verify", "-q", r + "^{commit}", cwd=root).returncode == 0:
             return r
@@ -344,7 +343,7 @@ def landing_steps(posts, git=True):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
             continue
         pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
-        br = str(pr.get("branch") or p.get("branch") or "")
+        br = _state.post_branch(p)
         st, rv = str(_state.parse_status(p).raw or "").lower(), str(p.get("review") or "").lower()
         if not br or p.get("landed") or str(p.get("column") or "") == "done" or st in ("done", "dropped", "planned"):
             if not (br and p.get("landed")):

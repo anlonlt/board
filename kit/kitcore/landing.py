@@ -169,11 +169,15 @@ def not_landable(pid):
     or no such post."""
     try:
         rc, so, _ = _kit("landing", "--post", pid)
-        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+        got = json.loads(so) if rc == 0 else {}
+        st, br = got.get("post_status", ""), got.get("post_branch")
     except (OSError, ValueError, AttributeError):
-        st = ""
+        st, br = "", None
     if st is None:
         return "no post %s on this board" % pid
+    if br == "" and not str(st).lower().startswith("planned"):
+        return "NOT LANDED: post %s names no branch (its `branch` field is empty): land never takes this checkout's " \
+               "branch for it; write the part's branch on the post, then land again" % pid
     if not st:
         return "not in the landing list (the board could not say why)"
     if str(st).lower().startswith("planned"):

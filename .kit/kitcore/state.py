@@ -102,6 +102,12 @@ def is_complete(post):
     return status(post) == Status.COMPLETE
 
 
+def post_branch(post):
+    """The branch a post names in its own `branch` field, "" for none. Never proof.branch: that is the checkout `done`
+    ran in (an orchestrator's step complete wrote its own branch there and land merged that)."""
+    return str(post.get("branch") or "").strip() if isinstance(post, dict) else ""
+
+
 def is_closed(post):
     """True when the post is finished or closed (complete, done, merged, closed, dropped, removed)."""
     if isinstance(post, dict) and post.get("removed"):
@@ -427,7 +433,7 @@ class Landed:
         if str(it.get("state") or "") == "on the trunk" and self._on(str(it.get("commit") or "")) and \
                 (not here or self.integrated):          # RA1: IA1 took BD2's prompt commit as its work
             res = (str(it["commit"]), "integrated (%s)" % (it.get("by") or "an integration"), [])
-        br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "").strip()
+        br = post_branch(p)
         tip = self._tip(br)
         seen = self.seen if self.seen and self._on(self.seen) and (not here or self._holds_own(self.seen)) else ""
         if res is None and tip and not self._on(tip):

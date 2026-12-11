@@ -349,7 +349,7 @@ def record(pid, verdict, review_id, commit=None):
     get_cmt = _HOOKS["get_comment"]() if _HOOKS.get("get_comment") else None
     if get_cmt is not None and not get_cmt(review_id):
         return {"ok": False, "why": "no comment %s on this board: the review's verdict is its comment; post it first" % review_id}
-    br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
+    br = state.post_branch(p)
     sha = ""
     if commit:
         sha = common.git("rev-parse", "-q", "--verify", commit + "^{commit}").stdout.strip()

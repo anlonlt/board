@@ -860,7 +860,7 @@ def review(pid=None, train=None, dry_run=False, force=False, db_path=None, cli=N
         if _board_git.artifact_here():   # M11 (CR-m11) / R5: web review's first pull reads only the step's documents
             scope += (" The board, on the web: `python3 -I .kit/kit.py resume --role review --post %s` prints the one "
                       "filtered read to make first (CL91)." % pid)
-        br = str((p.get("proof") or {}).get("branch") or p.get("branch") or "")
+        br = _state.post_branch(p)
         if br and _launch.lands_after_review() and force and not dry_run:
             # CL71: a review started again reads the branch as it is now: that commit is what it lands (CL57's third review)
             _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), timeout=300, cwd=K("ROOT"))
