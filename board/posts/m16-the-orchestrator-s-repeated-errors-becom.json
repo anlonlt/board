@@ -132,6 +132,11 @@
   "real": "none: the real board is an Artifact this part only copies; each refusal is replayed on a fixture board (a temp board server and board.db) by the tests",
   "updated_at": "2026-11-30T03:51:41Z"
  },
+ "items": {
+  "done": 9,
+  "now": "",
+  "total": 9
+ },
  "kept_on_train": "design step the CL72 gate requires for a recurring ledger theme; memory is the train that turns repeats into checks (M10)",
  "kind": "bug",
  "landed": true,
@@ -148,6 +153,7 @@
  "result": "Closed 2026-12-04: its branch is already in origin/main (landed); nothing left to continue.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhYtve6uwcbKGkeFSv",
+ "stage": null,
  "started_at": "2026-11-30T02:49:40Z",
  "status": "merged",
  "subtasks": [
@@ -206,5 +212,7 @@
  "train": "memory",
  "updated_at": "2026-12-04T01:36:05Z",
  "verdict": "Yes: the eight repeated orchestrator errors are refused or listed by the kit (replayed on a fixture board); an unacted review suggestion blocks the stop; your corrections and token waste are logged unasked.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "orch-2026-11-29"
 }

@@ -175,6 +175,11 @@
   ],
   "updated_at": "2026-12-11T06:15:51Z"
  },
+ "items": {
+  "done": 5,
+  "now": "",
+  "total": 6
+ },
  "landed": "7b5d917d721829bcb01f7dfa8df3ca5ce4b0f0ac",
  "landed_at": "2026-12-11T06:00:47Z",
  "landed_by": "kit: the work is on the trunk (its branch ct1 is on the trunk)",
@@ -252,6 +257,8 @@
  "train": "checks",
  "updated_at": "2026-12-11T06:21:15Z",
  "verdict": "Pieces 1 to 4 and 6 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

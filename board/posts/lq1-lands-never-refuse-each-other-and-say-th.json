@@ -195,6 +195,11 @@
   ],
   "updated_at": "2026-12-10T12:17:42Z"
  },
+ "items": {
+  "done": 25,
+  "now": "",
+  "total": 26
+ },
  "kind": "bug",
  "landed": "e57990dde",
  "landed_at": "2026-12-10T12:54:19Z",
@@ -237,6 +242,7 @@
  "review_commit": "08edbfe0254f01e5e52158c8684b530b5770b8b3",
  "runner": "claude-cli",
  "session_id": "62a1a5be-5abb-46a3-9bf0-27f2193c8ee2",
+ "stage": null,
  "start_commit": "0f7db791b55fc5f761057d22c1cead5fff27ff1c",
  "started_at": "2026-12-10T11:39:42Z",
  "status": "complete",
@@ -385,6 +391,8 @@
  "train": "landing",
  "updated_at": "2026-12-10T15:10:37Z",
  "verdict": "Two lands at once both land, a moved trunk lands on a second pass, the runner's red-on-main line is the land's cause, launch keeps its prompt off main, and BG2's docs line runs 8 suites, not 20.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

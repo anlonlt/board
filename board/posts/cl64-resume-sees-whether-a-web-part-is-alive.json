@@ -131,6 +131,11 @@
   ],
   "updated_at": "2026-12-04T12:40:07Z"
  },
+ "items": {
+  "done": 3,
+  "now": "Redone 2 times for one cause, its own: loop: trunk chase (0 min, 0 tokens): mak…",
+  "total": 4
+ },
  "kind": "bug",
  "landed": "24666fd66c6b047c14837ef4c018323d61eae58e",
  "landed_at": "2026-12-05T06:13:38Z",
@@ -189,6 +194,7 @@
  "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
  "runner": "claude-web",
  "session_id": "session_01AE1HGi6vW819dFs8W34Bco",
+ "stage": null,
  "started_at": "2026-12-04T12:04:21Z",
  "status": "complete",
  "subtasks": [
@@ -227,5 +233,7 @@
  "train": "takeover",
  "updated_at": "2026-12-05T06:13:38Z",
  "verdict": "Yes: on the live board, web parts called \"not running\" went from 12 of 12 to 0, and \"stalled\" from 4 to 0; 5 now show running from their own writes, 8 say to check the session list.",
+ "view_state": "done",
+ "waits_on": [],
  "working_by": ""
 }

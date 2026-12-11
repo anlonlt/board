@@ -159,6 +159,11 @@
   ],
   "updated_at": "2026-12-04T12:07:50Z"
  },
+ "items": {
+  "done": 1,
+  "now": "Redone 2 times for one cause, its own: found work not planned (12 min, 9203321…",
+  "total": 2
+ },
  "kind": "feature",
  "landed": "6853a784ded484e5e040b195c28410dfde004a58",
  "landed_at": "2026-12-05T04:22:33Z",
@@ -212,6 +217,7 @@
  "sources": [
   "owner, 2026-12-04 chat with orchestrator 4"
  ],
+ "stage": null,
  "started_at": "2026-12-04T12:06:31Z",
  "status": "complete: landed at 6853a784d",
  "subtasks": [
@@ -231,5 +237,7 @@
  "train": "lean-start",
  "updated_at": "2026-12-05T04:22:33Z",
  "verdict": "Redo counts now appear just in time, once, when a counted cause repeats (relaunch, done, board write), and no longer at the top of resume; the week stays one flag away.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main"
 }

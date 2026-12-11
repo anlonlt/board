@@ -13,6 +13,11 @@
   "why": "built into P4.2 (meta-test pruning, CLEANUP-PLAN Appendix F)"
  },
  "held_prev_status": "planned",
+ "items": {
+  "done": 0,
+  "now": "Delete the suites of landed steps whose review said redirect",
+  "total": 3
+ },
  "kind": "bug",
  "part": "CL86",
  "planned_by": "orchestrator",
@@ -20,6 +25,7 @@
  "removed_at": "2026-12-10T09:53:42Z",
  "repo": "anlonlt/board",
  "runner": "claude-web",
+ "stage": null,
  "status": "held: built into P4.2 (meta-test pruning, CLEANUP-PLAN Appendix F)",
  "subtasks": [
   {
@@ -49,5 +55,7 @@
  "title": "Tests from partial fixes and suites over 10 minutes are deleted; the scoped run stays short",
  "train": "green-main",
  "updated_at": "2026-12-10T09:53:46Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "orch-2026-11-29"
 }

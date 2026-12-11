@@ -12,6 +12,11 @@
   "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
  },
  "held_prev_status": "planned",
+ "items": {
+  "done": 0,
+  "now": "Part",
+  "total": 7
+ },
  "not_after": {
   "steps": [
    "CT1",
@@ -23,6 +28,7 @@
  "part": "RS1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
+ "stage": null,
  "status": "held: Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot",
  "subtasks": [
   {
@@ -72,5 +78,13 @@
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
  "updated_at": "2026-12-11T06:25:23Z",
+ "view_state": "later",
+ "waits_on": [
+  {
+   "kind": "hold",
+   "ref": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+   "text": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
+  }
+ ],
  "work_branch": "main"
 }

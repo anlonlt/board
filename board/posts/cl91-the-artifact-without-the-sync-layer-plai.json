@@ -124,6 +124,11 @@
   "real": "this very session (CL91 on the live Artifact board): its turn 1 measured under the old layer, then its form and Done under the new one",
   "updated_at": "2026-11-30T03:12:43Z"
  },
+ "items": {
+  "done": 5,
+  "now": "",
+  "total": 5
+ },
  "kind": "bug",
  "landed": "0d216e6829",
  "landed_at": "2026-12-01T21:00:00Z",
@@ -150,6 +155,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgikDngek7fLu6Qvfb",
+ "stage": null,
  "started_at": "2026-11-30T03:11:39Z",
  "status": "complete",
  "subtasks": [
@@ -192,6 +198,8 @@
  "train": "green-main",
  "updated_at": "2026-12-01T20:47:25Z",
  "verdict": "Done: the sync layer is replaced by plain ArtifactData calls and one guard rule; on this live session the board work dropped from 29 calls to 7, and the post reached the board in a single pinned update.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

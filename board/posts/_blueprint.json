@@ -1,0 +1,183 @@
+{
+ "card": "blueprint",
+ "groups": {
+  ".": {
+   "lines": [
+    {
+     "id": "install.py",
+     "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
+    }
+   ],
+   "more": 0
+  },
+  "kit": {
+   "lines": [
+    {
+     "id": "kit/append_merge.py",
+     "title": "CL92: the files every part appends to merge by keeping both sides' entries, never a conflict to redo work for."
+    },
+    {
+     "id": "kit/end_session.py",
+     "title": "End a session's work ON the trunk (origin: anlonlt/harmonize .claude/skills/story/scripts/end-session.sh)."
+    },
+    {
+     "id": "kit/forks.py",
+     "title": "CL61: a project hook that does a kit hook's job (a fork) and how `install.py --update` folds it into the kit's."
+    },
+    {
+     "id": "kit/git_watch.py",
+     "title": "Lightweight git listener for hybrid mode (Claude Code Web Artifact <-> git <-> agy on a computer)."
+    },
+    {
+     "id": "kit/handover.py",
+     "title": "Hand a Claude Code CLI session over to a fresh one: a context RESET, not a compaction."
+    },
+    {
+     "id": "kit/hook.py",
+     "title": "The kit's hooks behind one line per event: `python3 -I .kit/hook.py <web|cli|agy> <Event>`."
+    },
+    {
+     "id": "kit/kit_manifest.py",
+     "title": "CL71: `.kit/manifest.json` (what the kit installed: path -> sha256, and `_kit_commit`) is generated, so it is not in"
+    }
+   ],
+   "more": 5
+  },
+  "kit/board": {
+   "lines": [
+    {
+     "id": "kit/board/access.py",
+     "title": "Who may do what on a local board: one place, for every route (board_server.py asks it, deny by default)."
+    },
+    {
+     "id": "kit/board/board_cli.py",
+     "title": "CLI client for the local agy board server (replaces ArtifactData, ArtifactComments, Artifact)."
+    },
+    {
+     "id": "kit/board/board_server.py",
+     "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
+    },
+    {
+     "id": "kit/board/board_token.py",
+     "title": "One board token per machine (CL11): every project on this computer serves the board on the same origin"
+    },
+    {
+     "id": "kit/board/gh_sync.py",
+     "title": "Optional GitHub PR / CI badge sync for board (zero external dependencies; uses `gh` CLI)."
+    },
+    {
+     "id": "kit/board/kit_cards.py",
+     "title": "kit cards: the board's \"Where we are\" card (posts/_dashboard) and its trains (posts/_trains), built, never hand-written."
+    },
+    {
+     "id": "kit/board/mcp_stdio.py",
+     "title": "Minimal zero-dependency MCP (Model Context Protocol) stdio server for board kit."
+    }
+   ],
+   "more": 2
+  },
+  "kit/hooks": {
+   "lines": [
+    {
+     "id": "kit/hooks/guard.py",
+     "title": "The kit's one PreToolUse guard (P2.1): what it refuses is said in guard_rules.py, which this runs."
+    },
+    {
+     "id": "kit/hooks/guard_rules.py",
+     "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
+    },
+    {
+     "id": "kit/hooks/loop_kinds.py",
+     "title": "P2.4b: LG1's loop kinds, back in observe.py as one-line notices (they never refuse a tool, never stop a part)."
+    },
+    {
+     "id": "kit/hooks/memory_jit.py",
+     "title": "Just-in-time (JIT) memory, run by stage_gate.py's PreToolUse on a file write (P4.1: no hook of its own)."
+    },
+    {
+     "id": "kit/hooks/observe.py",
+     "title": "The kit's one watching hook (P2.4): every call, the owner's prompts, a part's activity, the board's records and side"
+    },
+    {
+     "id": "kit/hooks/observe_rules.py",
+     "title": "P2.4: what observe.py does, one process for every event where the kit only watches (it never refuses a tool)."
+    },
+    {
+     "id": "kit/hooks/save_on_stop.py",
+     "title": "Stop / PreCompact / SessionEnd (P2.3): the only hook that writes git. One process, in this order on Stop:"
+    }
+   ],
+   "more": 3
+  },
+  "kit/kitcore": {
+   "lines": [
+    {
+     "id": "kit/kitcore/_carried.py",
+     "title": "kitcore._carried (CL81, split out of kitcore/landing.py to keep it under 900 lines, rule B8): `carried`, the open"
+    },
+    {
+     "id": "kit/kitcore/_done.py",
+     "title": "kitcore._done (P3.1a): `done(post)` with its 8 checks, and the landing list (`landing_steps`, `land_lines`). Part of"
+    },
+    {
+     "id": "kit/kitcore/_map_code.py",
+     "title": "kitcore._map_code: TypeScript/Next.js/Zod and Python code readers for consumer project scans (P3.3)."
+    },
+    {
+     "id": "kit/kitcore/_map_readers.py",
+     "title": "kitcore._map_readers: readers beyond code for consumer project scans (M4): Power BI (PBIP, legacy, service-only), docum…"
+    },
+    {
+     "id": "kit/kitcore/_map_render.py",
+     "title": "kitcore._map_render: Markdown card and workflow.md renderers for consumer project maps (P3.3)."
+    },
+    {
+     "id": "kit/kitcore/_map_sources.py",
+     "title": "kitcore._map_sources (P5.1b): where a project lives beyond its repo, each place a `source` thing in the M9 inventory"
+    },
+    {
+     "id": "kit/kitcore/_map_workflow.py",
+     "title": "kitcore._map_workflow: M9 external workflow scanner (runners, CLIs, browsers, remotes, services) (P3.3)."
+    }
+   ],
+   "more": 53
+  },
+  "scripts": {
+   "lines": [
+    {
+     "id": "scripts/canary.py",
+     "title": "CN1: every batch proves itself on its first items before it spends the rest."
+    },
+    {
+     "id": "scripts/carte_ab.py",
+     "title": "P5.1c (`map3`): the carte measured blind. The same questions about a real project go to fresh sessions with and"
+    },
+    {
+     "id": "scripts/cleanup_metrics.py",
+     "title": "Read-only baseline and progress metrics for the kit cleanup (P0.1)."
+    },
+    {
+     "id": "scripts/device.py",
+     "title": "The device's session cap (CL15): how many agent sessions THIS machine can hold, measured, never guessed."
+    },
+    {
+     "id": "scripts/gh_pr.py",
+     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, merge (N5: work done by hand again is a script)."
+    },
+    {
+     "id": "scripts/kit.py",
+     "title": "kit: a git copy of the board (kit version in anlonlt/board; origin anlonlt/harmonize scripts/kit.py; names in --config)"
+    },
+    {
+     "id": "scripts/limits_audit.py",
+     "title": "MS1: every number in the kit names its measurement; a guessed one is refused."
+    }
+   ],
+   "more": 6
+  }
+ },
+ "id": "_blueprint",
+ "kind": "view_card",
+ "source_sig": "136:1796971512909788862",
+ "updated_at": "2026-12-11T06:53:46Z"
+}

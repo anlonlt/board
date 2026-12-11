@@ -8,6 +8,11 @@
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
+ "items": {
+  "done": 0,
+  "now": "Step 0's survey (step0/survey-map.md) writes, for each row of the aiguillage, t…",
+  "total": 4
+ },
  "kept_whole": "one survey, its run on board and its measure",
  "parent": "MAP2",
  "part": "MAP3",
@@ -15,6 +20,7 @@
  "removed": true,
  "repo": "anlonlt/board",
  "result": "Dropped: replaced by MAP6 (the map in domain modules), 2026-12-04.",
+ "stage": null,
  "status": "planned",
  "subtasks": [
   {
@@ -55,5 +61,7 @@
  "title": "Step 0's carte states each situation's traps: the gap to the oracle halves",
  "train": "map",
  "updated_at": "2026-12-04T03:48:15Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "map2"
 }

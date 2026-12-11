@@ -92,6 +92,11 @@
   "real": "this repo, the kit's own code (a 12,900-line kit.py), 6 questions, one fresh claude -p session per question per arm, run here",
   "updated_at": "2026-12-01T20:41:02Z"
  },
+ "items": {
+  "done": 4,
+  "now": "",
+  "total": 4
+ },
  "kind": "feature",
  "landed": true,
  "landed_at": "2026-12-01T20:39:45Z",
@@ -127,6 +132,7 @@
  "sources": [
   "m1-owner-no-question"
  ],
+ "stage": null,
  "started_at": "2026-12-01T20:39:59Z",
  "status": "merged",
  "subtasks": [
@@ -167,5 +173,7 @@
  "train": "map",
  "updated_at": "2026-12-04T01:36:05Z",
  "verdict": "Not met yet: with the surveyed carte Haiku names 68% of the traps in your original requests (no map 56%, ceiling of any carte 89%); the steps that close the gap are planned.",
+ "view_state": "done",
+ "waits_on": [],
  "working_by": "owner"
 }

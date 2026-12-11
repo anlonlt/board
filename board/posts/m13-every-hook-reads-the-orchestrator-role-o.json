@@ -73,6 +73,11 @@
   "real": "none: on Claude Code web a part never attaches Harmonize; the orchestrator runs the real-project check (real_project pending).",
   "updated_at": "2026-11-30T03:07:49Z"
  },
+ "items": {
+  "done": 6,
+  "now": "",
+  "total": 6
+ },
  "kept_on_train": "M12's review redirect; M12 lands with it",
  "kind": "bug",
  "landed": true,
@@ -98,6 +103,7 @@
  "sources": [
   "CR-m12-the-orchestrator-hands-over-at-its-conte"
  ],
+ "stage": null,
  "started_at": "2026-11-30T03:06:35Z",
  "status": "merged",
  "subtasks": [
@@ -139,5 +145,7 @@
  "title": "Every hook reads the orchestrator role one way: 6 of 6 on the takeover fixture",
  "train": "memory",
  "updated_at": "2026-12-06T17:14:48Z",
- "verdict": "Yes: on M12's takeover fixture all six role hooks now say orchestrator after an earlier no (five of six before, two of six when the board names it), and question sessions and parts still say no in all six."
+ "verdict": "Yes: on M12's takeover fixture all six role hooks now say orchestrator after an earlier no (five of six before, two of six when the board names it), and question sessions and parts still say no in all six.",
+ "view_state": "done",
+ "waits_on": []
 }

@@ -163,6 +163,11 @@
   "updated_at": "2026-12-05T04:31:24Z"
  },
  "intent_first_call": "2026-12-05T04:31:20Z",
+ "items": {
+  "done": 3,
+  "now": "",
+  "total": 3
+ },
  "kind": "bug",
  "landed": "4de14a23f2d7e92a0e74d5f9327733c6690e6229",
  "landed_at": "2026-12-09T05:11:03Z",
@@ -202,6 +207,7 @@
  "review_started": "2026-11-27T03:49:03Z",
  "runner": "claude-web",
  "session_id": "session_01AE1HGmFFPewQTKqVqEDTW1",
+ "stage": null,
  "stalled_at": "2026-12-05T06:37:11Z",
  "start_commit": "ef6c8abbfabc9fe8f30d5ce5a722a300e49d5963",
  "started_at": "2026-12-05T04:31:00Z",
@@ -235,5 +241,7 @@
  "train": "takeover",
  "updated_at": "2026-12-10T09:53:46Z",
  "verdict": "Yes: a web takeover now writes only the web's own address, the Antigravity entry stays, and the clerk routes your words to the post's own orchestrator or, when none owns it, to every live one.",
+ "view_state": "done",
+ "waits_on": [],
  "working_by": ""
 }

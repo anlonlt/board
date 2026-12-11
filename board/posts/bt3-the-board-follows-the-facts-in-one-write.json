@@ -12,6 +12,7 @@
   "why": "built into P1.4 (board_store.batch, CLEANUP-PLAN Appendix F)"
  },
  "held_prev_status": "planned",
+ "items": null,
  "kind": "feature",
  "not_after": {
   "steps": [
@@ -25,11 +26,14 @@
  "removed": true,
  "removed_at": "2026-12-10T09:53:42Z",
  "repo": "anlonlt/board",
+ "stage": null,
  "status": "held: built into P1.4 (board_store.batch, CLEANUP-PLAN Appendix F)",
  "superseded_by": "docs/CLEANUP-PLAN.md P1.4",
  "task": "BT2 found it: kit.py facts (and resume's facts section) prints one ArtifactData update per changed post: 22 page writes on the live run where one batch would do, and each resends the post's whole diff against an old copy (BL1 and LN1, live parts, would have been overwritten). Print one pinned batch of only the changed stamp and status fields.",
  "title": "The board follows the facts in one write: many changed posts go to the page as one batch",
  "train": "board-truth",
  "updated_at": "2026-12-10T09:53:46Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "bt2"
 }

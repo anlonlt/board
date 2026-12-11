@@ -27,6 +27,11 @@
   "state": "superseded",
   "why": "replaced by MAP6 (the map in domain modules), 2026-12-04; relaunched by mistake 05:10 by orchestrator 9, stopped"
  },
+ "items": {
+  "done": 0,
+  "now": "A key written before any run from the owner's jeu frustrations (.story/ issues,…",
+  "total": 4
+ },
  "launched_at": "2026-12-05T05:10:13Z",
  "not_after": {
   "steps": [
@@ -45,6 +50,7 @@
  "result": "Dropped: replaced by MAP6 (the map in domain modules), 2026-12-04.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGgqW2zXAZWwEASAxiM",
+ "stage": null,
  "start_commit": "a2f9ff54bb24594331236183a37d68c61a5f9715",
  "started_at": "2026-12-05T05:11:55Z",
  "status": "held: Superseded by MAP6 (2026-12-04). Closed, never to relaunch; the drop of a started step is refused by the kit.",
@@ -85,6 +91,8 @@
  "title": "The French game's surveyed carte, measured on the owner's own requests",
  "train": "map",
  "updated_at": "2026-12-05T05:12:41Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "map2",
  "working_by": "owner"
 }

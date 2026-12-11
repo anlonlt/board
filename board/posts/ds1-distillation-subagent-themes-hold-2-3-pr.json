@@ -12,10 +12,16 @@
   "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
  },
  "held_prev_status": "planned",
+ "items": {
+  "done": 0,
+  "now": "A distillation subagent (Haiku or Sonnet",
+  "total": 4
+ },
  "part": "DS1",
  "planned_by": "orchestrator",
  "removed": false,
  "repo": "anlonlt/board",
+ "stage": null,
  "status": "held: Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends",
  "subtasks": [
   {
@@ -50,5 +56,13 @@
  "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
  "train": "know",
  "updated_at": "2026-12-11T04:28:39Z",
+ "view_state": "later",
+ "waits_on": [
+  {
+   "kind": "hold",
+   "ref": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+   "text": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+  }
+ ],
  "work_branch": "main"
 }

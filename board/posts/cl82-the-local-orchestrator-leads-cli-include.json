@@ -95,6 +95,11 @@
   "real": "the live board-mirror of anlonlt/board on this computer: `kit.py resume --role orchestrator` here writes board/leader.json and `kit.py leader status --fetch` reads it back as local; checked read-only on a scratch clone (no push)",
   "updated_at": "2026-11-30T03:12:09Z"
  },
+ "items": {
+  "done": 5,
+  "now": "",
+  "total": 5
+ },
  "kind": "bug",
  "landed": true,
  "landed_at": "2026-12-01T19:05:34Z",
@@ -132,6 +137,7 @@
  "result": "Closed 2026-12-04: its branch is already in origin/main (landed); nothing left to continue.",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjyfEyKDbNWugddztf",
+ "stage": null,
  "stalled_why": "paused on the owner's computer 2026-11-29 (its work is committed and pushed on branch cl82); continue it on Claude Code web from that branch",
  "started_at": "2026-11-30T02:49:51Z",
  "status": "merged",
@@ -181,6 +187,8 @@
  "train": "takeover",
  "updated_at": "2026-12-06T17:14:46Z",
  "verdict": "Done: a local orchestrator (CLI or agy) claims and renews the lead at every resume and gives it back at sign-out or when no local part runs; the web one is refused the lead, stays off running local parts' files, and syncs the Artifact once.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "orch-2026-11-29",
  "working_by": ""
 }

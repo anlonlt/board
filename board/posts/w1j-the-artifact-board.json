@@ -94,6 +94,11 @@
   "an owner comment written before this page is published has no seal: resume will not count it as his on an Artifact board",
   "run_all_tests' fresh-tree selection picked 136 suites by name (D10): the orchestrator's MB fixes it"
  ],
+ "items": {
+  "done": 0,
+  "now": "A1a",
+  "total": 5
+ },
  "kept_on_train": "the plan's own track",
  "launched_at": "2026-12-10T15:51:04Z",
  "not_checked": [
@@ -127,6 +132,7 @@
  "review_auto": false,
  "runner": "claude-cli",
  "session_id": "6a9f4733-26a3-4646-8a13-d296469cf7f6",
+ "stage": null,
  "status": "held: The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now",
  "subtasks": [
   {
@@ -168,6 +174,14 @@
  "train": "web",
  "updated_at": "2026-12-10T20:41:44Z",
  "verdict": "A1a-A1e built on branch w1j: the owner's word sealed where only the page writes, a drop box, Link Readers that ask listTools(), a start-the-orchestrator button, and every store-tool form guarded; none checked on the phone yet.",
+ "view_state": "later",
+ "waits_on": [
+  {
+   "kind": "hold",
+   "ref": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
+   "text": "The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now"
+  }
+ ],
  "work_branch": "main",
  "working_by": "owner"
 }

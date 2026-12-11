@@ -141,6 +141,11 @@
   "updated_at": "2026-12-05T06:20:35Z"
  },
  "intent_first_call": "2026-12-05T06:06:39Z",
+ "items": {
+  "done": 3,
+  "now": "",
+  "total": 3
+ },
  "kind": "bug",
  "landed": "17dcad7a0892fd89081d1309584f810814aa7b5a",
  "landed_at": "2026-12-06T16:06:36Z",
@@ -176,6 +181,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkNvEkdgYjnFzeqMx6",
+ "stage": null,
  "start_commit": "52e287692a3d327b42a396391fd6e2dc2aa6ad2e",
  "started_at": "2026-12-05T06:03:28Z",
  "status": "complete: landed at 17dcad7a0",
@@ -205,6 +211,8 @@
  "train": "board-truth",
  "updated_at": "2026-12-10T09:53:46Z",
  "verdict": "Git writes the board at every kit push to main, a stamp counts only with the step's own commits (held steps too), land checks that before saying \"on the trunk\", and the live run fixed 23 false stamps.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

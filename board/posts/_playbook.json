@@ -1,0 +1,162 @@
+{
+ "card": "playbook",
+ "groups": {
+  "decision": {
+   "lines": [
+    {
+     "id": "D1",
+     "title": "Every AI link reaches its post's drop box: an outside AI attaches files, never pastes them"
+    },
+    {
+     "id": "D2",
+     "title": "The web's cards agent is installed in every repo, computer installs too"
+    },
+    {
+     "id": "D3",
+     "title": "One board token per machine, kept across projects and checkouts"
+    },
+    {
+     "id": "D4",
+     "title": "Git is the one source: the board, its mirror and the Artifact are copies that follow it"
+    },
+    {
+     "id": "D5",
+     "title": "A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minute…"
+    },
+    {
+     "id": "D6",
+     "title": "A problem found in a step's work, a kit bug included, is fixed at once, never only logged and never planned as a new st…"
+    },
+    {
+     "id": "D7",
+     "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
+    }
+   ],
+   "more": 13
+  },
+  "fix": {
+   "lines": [
+    {
+     "id": "F1",
+     "title": "A rule made for one platform applies to that platform only: every platform check is a row of PLATFORM_RULES"
+    },
+    {
+     "id": "F24",
+     "title": "A step is proved on the owner's intent, not its literal task: cases before code, each proved by a named test that can f…"
+    },
+    {
+     "id": "F27",
+     "title": "The orchestrator's repeated errors are refusals, not memory lines (M16): a guessed post id, a running step not named in…"
+    },
+    {
+     "id": "F33",
+     "title": "A review's redirect or a start-now step is acted on before the orchestrator ends its turn"
+    },
+    {
+     "id": "F35",
+     "title": "35 of 43 reviews said continue after rerunning what done proves; 25 logged reviews cost $82.96, 12 found something new"
+    },
+    {
+     "id": "F36",
+     "title": "Every Done, review start, verdict and redirect relayed through the orchestrator; delays whenever it was busy or refused…"
+    },
+    {
+     "id": "F38",
+     "title": "Launch prompt points to docs/prompts/<post>.md and to resume, which prints the same task; plus false alarms about the p…"
+    }
+   ],
+   "more": 7
+  },
+  "observation": {
+   "lines": [
+    {
+     "id": "O1",
+     "title": "A part never takes another step's unlanded work into its branch: each step's branch holds only its own commits and main…"
+    },
+    {
+     "id": "O12",
+     "title": "kit.py done run from the orchestrator's checkout (detached main) says a part's committed test file does not exist: it r…"
+    },
+    {
+     "id": "O18",
+     "title": "Waste is said by the hook, in one line, once a turn: a board call past 6, a suite or a document read the third time, wi…"
+    },
+    {
+     "id": "O86",
+     "title": "The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading…"
+    }
+   ],
+   "more": 0
+  },
+  "principle": {
+   "lines": [
+    {
+     "id": "P1",
+     "title": "Mobile first, nothing leaves the screen: design for the phone, then widen; every header, title, button row and table fi…"
+    },
+    {
+     "id": "P2",
+     "title": "Zero chrome, a gesture before a button: pinch to zoom the content, edge swipes for side panes, shift-click opens a wind…"
+    },
+    {
+     "id": "P3",
+     "title": "Icon first, zero emoji: a control is a monochrome inline SVG (currentColor, stroke 2) with aria-label and title; never…"
+    },
+    {
+     "id": "P4",
+     "title": "Progressive disclosure with fade: show what matters now, the rest one gesture away; unused chrome fades to semi-transpa…"
+    },
+    {
+     "id": "P5",
+     "title": "Pointer-aware drawers, each with its touch gesture: side panes open when the pointer reaches their edge (left: document…"
+    },
+    {
+     "id": "P6",
+     "title": "Scroll containment: scrolling inside a window, drawer, pane or modal never scrolls the board behind it"
+    },
+    {
+     "id": "P7",
+     "title": "OS-style windows: floating views move by their header, come to front on click, resize from 8 edges and corners with the…"
+    }
+   ],
+   "more": 6
+  },
+  "rule": {
+   "lines": [
+    {
+     "id": "R6",
+     "title": "Everything is pushed, always, without asking; a session never asks the owner whether to push"
+    },
+    {
+     "id": "R7",
+     "title": "A session redoing work because of another's fault is a failure and is logged"
+    },
+    {
+     "id": "R8",
+     "title": "Never hide an error: what failed is said, with why, never a quiet success"
+    },
+    {
+     "id": "R14",
+     "title": "Design for NL1: a part's write of its own post is a plain overwrite (no if_version, no 'differs from the Artifact' refu…"
+    },
+    {
+     "id": "R15",
+     "title": "All merge loops must be killed: done, post and sync must never go round (done -> artifact post -> done)"
+    },
+    {
+     "id": "R16",
+     "title": "Orchestrator 5 wrote LG1's loop decision with a raw ArtifactData update instead of kit.py loop --decide (which needed o…"
+    },
+    {
+     "id": "R17",
+     "title": "Orchestrator 5 asked the owner to choose (relaunch CL89, narrow a guard) while in auto mode"
+    }
+   ],
+   "more": 15
+  }
+ },
+ "id": "_playbook",
+ "kind": "view_card",
+ "source_sig": "1796971336766762903:42775",
+ "updated_at": "2026-12-11T06:53:46Z"
+}
