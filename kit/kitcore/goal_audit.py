@@ -562,7 +562,7 @@ def carte_lines(root, paths):
     (a lookup, no model call). A hit in .kit/ is its kit/ source's."""
     try:
         from kitcore import blueprint
-        blocks = blueprint.blocks(root)
+        blocks = blueprint.blocks(root, ["kit/" + p[len(".kit/"):] if p.startswith(".kit/") else p for p in paths])
     except Exception:  # noqa: BLE001 - the carte is a help here, never a reason the audit fails
         return []
     seen, out = set(), []

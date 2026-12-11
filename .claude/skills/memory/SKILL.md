@@ -8,14 +8,19 @@ description: What this project keeps between sessions and where: where things st
 **Commit and push at the end of every turn that changed something.** The `Stop` hook blocks a stop once while work is uncommitted or unpushed.
 
 ## What lives where (the owner, 2026-11-23: "everything is on the board")
-| what | where | never |
+One lookup: `python3 -I .kit/kit.py where "<the thing>"` (CT1, the memory router). Ask in order; the first yes says where it is saved:
+
+| the question | where | how |
 |---|---|---|
-| where a step stands, its result, what is next | its **board post** (status: planned, in progress, held, closed, done); the train is the task list | a memory file |
-| what waits on the owner | a `question` post (with its default) | an awaits list |
-| a defect found and not fixed now | a **board post**, `kind: "issue"`, `status: "open"`, then `"closed (<commit>)"` | an issues folder |
-| a decision the owner gives in chat | a comment from you on the post it concerns (or `_orchestrator`), the owner's words and the date | only the chat |
-| what sessions run or build from | **git**: code, the kit, prompts (`docs/prompts/`), reports (`docs/`) | the board |
-| what no post holds | **memory** (`<memory dir>/`): lessons, the workflow, preferences, the orchestrator's open timers | |
+| Does it reach outside git: a URL, a connector, an app (Power BI), an account, a tool, a manual step? | the workflow (<memory dir>/workflow.md), with its check | `kit.py carte add --id <id> --kind external-service --check '{"exists": ...}' (a manual step: --check '{"probe": "<what to open and see>"}')` |
+| Does it hold for every future session, with a check? | the ledger (<memory dir>/ledger.md) | `kit.py ledger observe\|decide, or kit.py lesson add <id> ... --check <test\|hook\|code\|refusal>` |
+| Is it about the owner: how he wants things? | his preferences (<memory dir>/preferences.md) | `a - <how he wants it> line in <memory dir>/preferences.md, committed` |
+| Is it where a step stands, its result or what is next? | its board post | `kit.py sub <post> <piece> --status ...; kit.py form <post>; kit.py checkpoint <post>` |
+| Does it wait on the owner? | a question post (with its default) | `kit.py ask --needs ...` |
+| Is it a defect found and not fixed now? | a board post, kind issue, status open | `a post with kind "issue", status "open", then "closed (<commit>)"` |
+| Is it a decision the owner gave in chat? | a comment on the post it concerns (or _orchestrator) | `board_cli.py reply / a comment with his words and the date` |
+| Is it one of the orchestrator's open timers? | <memory dir>/state/orchestrator.md | `a line in <memory dir>/state/orchestrator.md` |
+| Is it something sessions run or build from: code, the kit, a prompt, a report? | git (a commit, pushed) | `git commit and push (docs/prompts/ for prompts, docs/ for reports)` |
 
 `python3 -I .kit/kit.py resume` reads where things stand from the board: the task list, questions included.
 

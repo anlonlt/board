@@ -259,6 +259,9 @@ def main(argv=None):
         return 0
     if a.cmd == "carte":
         return _memory._carte_cmd(a)
+    if a.cmd == "where":
+        from kitcore import memory_router
+        return memory_router.where_cmd(a)
     if a.cmd == "whoami":
         print(_sessions.whoami(a.name))
         return 0
