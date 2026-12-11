@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T03:05:45Z",
+ "created_at": "2026-12-11T03:38:01Z",
  "rows": [
   {
    "at": 15,
@@ -371,7 +371,8 @@
    "state": "running",
    "steps": [
     "What sessions know",
-    "Script library: repeated scripts become kit commands, seeded at install, refined by eve..."
+    "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
+    "Distillation subagent: themes hold 2-3 principles, principles hold rules"
    ],
    "train": "P-know"
   },
@@ -565,5 +566,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T03:05:45Z"
+ "updated_at": "2026-12-11T03:38:01Z"
 }

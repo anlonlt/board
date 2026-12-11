@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T03:05:45Z",
+ "created_at": "2026-12-11T03:38:01Z",
  "rows": [
   {
    "also": [],
@@ -366,7 +366,8 @@
    "also": [],
    "children": [
     "S1j",
-    "SL1"
+    "SL1",
+    "DS1"
    ],
    "parent": "",
    "part": "P-know",
@@ -2771,8 +2772,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "DS1",
+   "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T03:05:45Z"
+ "updated_at": "2026-12-11T03:38:01Z"
 }
