@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T23:39:04Z",
+ "created_at": "2026-12-11T23:51:02Z",
  "rows": [
   {
    "at": 15,
@@ -462,12 +462,12 @@
    "at": 1,
    "key": "Z",
    "name": "Owner",
-   "note": "Next: The owner's view",
-   "post": "b1j-the-owner-s-view",
-   "state": "running",
+   "note": "Next: Board V2 page",
+   "post": "b2j-board-v2-page",
+   "state": "done",
    "steps": [
-    "Board V2 page",
-    "The owner's view"
+    "The owner's view",
+    "Board V2 page"
    ],
    "train": "P-owner"
   },
@@ -569,5 +569,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T23:39:04Z"
+ "updated_at": "2026-12-11T23:51:02Z"
 }
