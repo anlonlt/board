@@ -617,7 +617,11 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
-        no = _sessions.still_working_refusal("land", said=a.said)
+        try:                                          # the board this land reads, never another one
+            bp, bc = _compact._load_board_docs(m)
+        except Exception:  # noqa: BLE001 - an unreadable board never blocks
+            bp, bc = {}, {}
+        no = _sessions.still_working_refusal("land", bp, bc, said=a.said, m=m)
         if no:                                        # the outgoing orchestrator still lands after its hand-over
             print(no)
             return 1

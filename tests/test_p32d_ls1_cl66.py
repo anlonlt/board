@@ -345,16 +345,6 @@ def _z(minutes_ago):
     return (datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-class _Git:
-    """No git: an empty trunk log (or the `Land` lines given), every other call a no-op."""
-
-    def __init__(self, log=""):
-        self.log = log
-
-    def __call__(self, *a, **k):
-        return mock.Mock(returncode=0, stdout=self.log if a and a[0] == "log" else "")
-
-
 class LiveHandover(unittest.TestCase):
     """Orchestrator 12 (2026-12-11) posted its hand-over and kept landing for 20 minutes; resume told 13 "you take
     over" and 13 landed the same branches. Resume and claim now see the outgoing one still at work."""
@@ -369,15 +359,13 @@ class LiveHandover(unittest.TestCase):
                                          "created_at": _z(3), "text": "Landed d9-unblockers-first."}
         return posts, comments
 
-    def patches(self, claims=(), log=""):
+    def patches(self, claims=(), leader=None):
         return [mock.patch.object(sessions._land_claims, "claims", return_value=list(claims)),
-                mock.patch.object(sessions._common, "git", side_effect=_Git(log)),
-                mock.patch.object(sessions._common, "trunk", return_value="main"),
-                mock.patch.object(sessions._board_git, "read_leader", return_value={})]
+                mock.patch.object(sessions._board_git, "read_leader", return_value=leader or {})]
 
-    def run_with(self, fn, claims=(), log=""):
-        ps = self.patches(claims, log)
-        with ps[0], ps[1], ps[2], ps[3]:
+    def run_with(self, fn, claims=(), leader=None):
+        ps = self.patches(claims, leader)
+        with ps[0], ps[1]:
             return fn()
 
     def test_I1_a_later_write_by_the_same_session_says_still_working_and_claim_refuses(self):
@@ -393,28 +381,29 @@ class LiveHandover(unittest.TestCase):
         store = Store(posts)
         ps = board_patches(store)
         with as_me(NEW), ps[0], ps[1], ps[2], ps[3], \
-                mock.patch.object(sessions._steps, "_all_posts", return_value=posts), \
-                mock.patch.object(sessions._steps, "_all_comments", return_value=comments):
+                mock.patch.object(sessions, "board_docs_at", return_value=(posts, comments)):
             r = self.run_with(lambda: sessions.claim("_orchestrator"))
             self.assertFalse(r["ok"], r)
             self.assertIn("still working", r["error"])
             self.assertEqual(store.posts["_orchestrator"]["session_id"], OLD, "nothing written")
-            no = self.run_with(lambda: sessions.still_working_refusal("land", NEW))
+            no = self.run_with(lambda: sessions.still_working_refusal("land", posts, comments, NEW))
             self.assertIn("land: NOT DONE", no)
             r = self.run_with(lambda: sessions.claim("_orchestrator", said="take the board now"))   # D17
             self.assertTrue(r["ok"], r)
         self.assertIsNone(self.run_with(lambda: sessions.still_working(posts, comments, OLD)), "never for itself")
 
-    def test_stress_I1_an_open_land_claim_or_a_land_commit_after_the_hand_over_is_still_working(self):
+    def test_stress_I1_an_open_land_claim_or_its_heartbeat_is_still_working_a_land_commit_is_not(self):
         posts, comments = self.board(later=False)
         claim = {"who": "cse_" + OLD.split("_", 1)[1], "at": _z(40), "key": "fix-b4-library", "ref": "refs/kit/land/fix-b4-library",
                  "ends": _z(-30)}
         w = self.run_with(lambda: sessions.still_working(posts, comments, NEW), claims=[claim])
         self.assertIn("is landing `fix-b4-library`", w["acts"][0][1])
-        w = self.run_with(lambda: sessions.still_working(posts, comments, NEW), log="%s\tLand d9-unblockers-first\n" % _z(5))
-        self.assertIn("landed: Land d9-unblockers-first", w["acts"][0][1])
-        old = self.run_with(lambda: sessions.still_working(posts, comments, NEW), log="%s\tLand d9\n" % _z(24))
+        w = self.run_with(lambda: sessions.still_working(posts, comments, NEW), leader={"session_id": OLD, "heartbeat": _z(5)})
+        self.assertIn("renewed its leader lease", w["acts"][0][1])
+        old = self.run_with(lambda: sessions.still_working(posts, comments, NEW), leader={"session_id": OLD, "heartbeat": _z(24)})
         self.assertIsNone(old, "a last act past STILL_WORKING_MIN: it has stopped")
+        self.assertNotIn("lands", sessions.outgoing_acts.__code__.co_varnames,
+                         "a trunk `Land` commit names no session: the successor's own lands are never the outgoing one's")
         other = dict(claim, who="session_someone_else")
         self.assertIsNone(self.run_with(lambda: sessions.still_working(posts, comments, NEW), claims=[other]))
 
@@ -427,8 +416,7 @@ class LiveHandover(unittest.TestCase):
         store = Store(posts)
         ps = board_patches(store)
         with as_me(NEW), ps[0], ps[1], ps[2], ps[3], \
-                mock.patch.object(sessions._steps, "_all_posts", return_value=posts), \
-                mock.patch.object(sessions._steps, "_all_comments", return_value=comments):
+                mock.patch.object(sessions, "board_docs_at", return_value=(posts, comments)):
             r = self.run_with(lambda: sessions.claim("_orchestrator"))
         self.assertTrue(r["ok"], r)
         self.assertEqual(store.posts["_orchestrator"]["session_id"], NEW)
@@ -437,11 +425,19 @@ class LiveHandover(unittest.TestCase):
         posts, comments = self.board()
         posts["_orchestrator"].update(orchestrator=NEW, claimed_at=_z(10))     # 13 claimed after 12's hand-over
         self.assertIsNone(sessions.handed_over(posts, comments))
+        posts, comments = self.board()                # 2026-12-11: 12's hand-over came after 13's claim, signed by 12
+        posts["_orchestrator"].update(session_id=NEW, started_at=_z(60))
+        comments["orch12-handover-2215"]["session_id"] = OLD
+        comments["orch13-own"] = {"post_id": "_orchestrator", "session_id": NEW, "created_at": _z(1), "text": "13 at work."}
+        self.assertIsNone(sessions.handed_over(posts, comments), "the holder (13) never handed over")
         posts, comments = self.board(later=False)
         posts["_orchestrator"][sessions.HANDOVER_KEY] = {"from": OLD, "at": _z(30)}   # CL93: handover.py's record
         self.assertIn("_orchestrator.handover_from", sessions.handed_over(posts, {})[1])
         for cmd in ("land", "claim _orchestrator"):
-            self.assertEqual(sessions.still_working_refusal(cmd, NEW, said="his words", posts=posts, comments=comments), "")
+            self.assertEqual(sessions.still_working_refusal(cmd, posts, comments, NEW, said="his words"), "")
+        self.assertEqual(sessions.still_working_refusal("land", {}, {}, NEW), "", "a board with no hand-over: never refused")
+        with mock.patch.object(sessions._land_claims, "claims", side_effect=AssertionError("git read with no hand-over")):
+            self.assertIsNone(sessions.still_working({"_orchestrator": {"session_id": "o"}}, {}, NEW))
 
 
 if __name__ == "__main__":
