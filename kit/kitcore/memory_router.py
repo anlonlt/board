@@ -17,6 +17,13 @@ ROUTES = (
      "'{\"probe\": \"<what to open and see>\"}')",
      "url urls http https link site connector app apps power bi dashboard account login manual browser runner tool tools "
      "device machine limit quota install service api outside source sources"),
+    # the owner, 2026-12-11: "You've put in rule ledger what belongs in post context... not the first time" (R35 the
+    # first, 2026-12-10): his idea or design for one job is that job's context, asked before the ledger's question
+    ("context", "Is it the owner's idea, design or context for a job (what to build or how)?",
+     "a context comment on that job's post",
+     "board_cli.py reply <post> --text \"Context from the owner (chat, <date>), for this job's intent, not a rule: <his words>\"",
+     "idea ideas design designs context job jobs build built feature features intent layout look approach how plan "
+     "screen page mockup"),
     ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger.md)",
      "kit.py ledger observe|decide, or kit.py lesson add <id> ... --check <test|hook|code|refusal>",
      "rule always never every session lesson mistake must check enforce guard decision principle"),

@@ -285,13 +285,14 @@ class I5(unittest.TestCase):
         self.assertEqual(out.get("decision"), "continue", out)
         self.assertIn("could not push", out.get("reason", ""))
         self.assertIn("never ask the owner whether to push", out.get("reason", ""))
+        data = {"cwd": self.proj}                     # NR1: its commits are not on the remote: any question is refused
         for t in ("Tests pass. Should I push this to main?", "Want me to merge it onto main?",
                   "Do you want me to push the branch now?", "Dois-je pousser la branche ?"):
-            self.assertTrue(kit_say_it_once.asks_push(t), t)
-            self.assertEqual(kit_say_it_once.closing_reason(t, {}), kit_say_it_once.ASK_PUSH_REASON, t)
-        for t in ("Pushed to main: 0 failed.", "I pushed it. Should I start CL90 next?", "·"):
-            self.assertFalse(kit_say_it_once.asks_push(t), t)
-        self.assertIsNone(kit_say_it_once.closing_reason("Pushed to main.", {}))
+            self.assertTrue(kit_say_it_once.asks_push(t, data), t)
+            self.assertEqual(kit_say_it_once.closing_reason(t, data), kit_say_it_once.ASK_PUSH_REASON, t)
+        for t in ("Pushed to main: 0 failed.", "·"):
+            self.assertFalse(kit_say_it_once.asks_push(t, data), t)
+        self.assertIsNone(kit_say_it_once.closing_reason("Pushed to main.", data))
 
 
 if __name__ == "__main__":

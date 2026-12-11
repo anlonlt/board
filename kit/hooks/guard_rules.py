@@ -1580,7 +1580,8 @@ def subagent_verdict(ti, root):
             continue
         did = str(w.get("doc_id") or "")
         if m.group(2) == "comments":
-            why = g.check_comment(did, d) if "text" in d else None
+            why = g.check_comment(did, d, parts=lambda: {str(p.get("part") or "") for p in board_posts(root).values()} - {""}) \
+                if "text" in d else None
         else:
             why = None if did.startswith("_") else "lane %r does not exist: %s" % (d["column"], ", ".join(g.LANES)) if d.get("column") and d["column"] not in g.LANES \
                 else "a step is completed by `kit.py step complete`, after `kit.py done`" if g.state.is_complete_status(d.get("status")) and not g.proved(d) and d.get("column") != "done" \
@@ -1653,34 +1654,34 @@ def message_shape(msg):
     return ""
 
 
-_VERB = r"(?:push|merge|commit|land)\b(?!\s+(?:message|strategy|page|request))"
-_VERB_FR = r"(?:pousse|push|merge|fusionne|commit)\w*"
-
-# CR-train-green-main-4: the push verb must be the thing asked for, right after the asking frame (not "explain how land
-# works", not "the commit message"), in English and in French; a question that only starts with the verb counts too.
-ASK_PUSH_RE = re.compile(
-    r"(?:\b(?:should|shall|can|may|do)\s+(?:i|we)|\bwant\s+me\s+to|\bfor\s+me\s+to|\bok(?:ay)?\s+(?:if\s+i|to)|\bready\s+to)"
-    r"\s+(?:go\s+ahead\s+and\s+)?" + _VERB + r"[^?]{0,80}\?"
-    r"|^\s*" + _VERB + r"[^?]{0,40}\?"
-    r"|\b(?:je|on)\s+(?:peux\s+|peut\s+|vais\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
-    r"|\b(?:puis-je|peut-on|est-ce\s+que\s+(?:je|j'|on))\s*(?:peux\s+|peut\s+|dois\s+)?(?:l[ea]\s+|les\s+|l')?" + _VERB_FR + r"[^?]{0,80}\?"
-    r"|\b(?:dois-je|veux-tu\s+que\s+je|voulez-vous\s+que\s+je|tu\s+veux\s+que\s+je)\s+(?:\S+\s+){0,3}?" + _VERB_FR + r"[^?]{0,80}\?",
-    re.I)
-
-
-def asks_push(text):
-    """True when a message asks the owner whether to push (merge, commit, land): a question the kit answers itself.
-    Read sentence by sentence, so a statement before a question ("I pushed it. Next: should we add a test?") is not read
-    as one."""
-    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
-        if sent.strip().endswith("?") and ASK_PUSH_RE.search(sent):
-            return True
-    return False
+# R6 / CL89 (the owner: "everything should always be pushed"), judged by NR1 (2026-12-10: "nothing should rely on
+# regex to enforce stuff"): ASK_PUSH_RE (a list of English and French ways to ask "should I push?") is gone. The words
+# are never read: a message that asks (NR1's mark, a sentence ending with "?") while HEAD holds commits no remote has is
+# a question asked with the work unpushed, whatever it asks; pushed work leaves nothing to ask about pushing.
+def unpushed(root):
+    """The number of HEAD's commits that no remote branch holds (git's own count); 0 with no remote or no git."""
+    try:
+        if not subprocess.run(["git", "-C", root, "remote"], capture_output=True, text=True, timeout=5).stdout.strip():
+            return 0                                   # nowhere to push: nothing is unpushed
+        # signal: git's count decides; the timeout only stops a git that hangs (a hook must end)
+        r = subprocess.run(["git", "-C", root, "rev-list", "--count", "HEAD", "--not", "--remotes"],
+                           capture_output=True, text=True, timeout=5)
+        return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return 0
 
 
-ASK_PUSH_REASON = ("REFUSED (CL89): your message asks the owner whether to push. Never ask: everything is always pushed "
-                   "(the stop hook pushes your commits itself, or names why it cannot). Push now (`python3 -I "
-                   ".kit/end_session.py`), and say that it is pushed, or why it could not be.")
+def asks_push(text, data=None):
+    """True when a message asks something (NR1: its last sentence ends with "?"; "Push? Done." answers itself) while
+    this checkout has commits not pushed (R6)."""
+    sents = sentences(text)
+    return bool(sents) and sents[-1].endswith("?") and unpushed(project_dir(data or {})) > 0
+
+
+ASK_PUSH_REASON = ("REFUSED (R6, CL89): your message asks a question while your commits are not pushed. Never ask whether "
+                   "to push: everything is always pushed (the stop hook pushes your commits itself, or names why it "
+                   "cannot). Push now (`python3 -I .kit/end_session.py`), say that it is pushed, or why it could not be, "
+                   "then ask what you need.")
 
 
 
@@ -1787,24 +1788,85 @@ LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?
 # (his ears, his taste, money, a licence, a change of direction, deleting his things, his access) is ONE question post
 # (`kit.py ask --needs ...`), never a question in his chat. A question that asks nothing of him ("Why did it loop?
 # Because ...") passes, and so does every question under balanced or gated.
-ASK_CHOICE_RE = re.compile(
-    r"(?<!why )(?<!how )\b(?:should|shall)\s+(?:i|we)\b"
-    r"|\b(?:can|may)\s+i\s+(?:go\s+ahead|proceed|start|launch|relaunch|continue|do|fix|narrow|drop|skip)\b"
-    r"|\b(?:do|would)\s+you\s+(?:want|prefer|like)\b|\bwant\s+me\s+to\b|\bor\s+(?:would\s+you|do\s+you)\b"
-    r"|\bwhich\s+(?:one|option|way|path|of\s+(?:these|the|them)|do\s+you|would\s+you|should\s+(?:i|we))\b"
-    r"|\b(?:your\s+call|up\s+to\s+you|let\s+me\s+know\s+(?:which|if|whether))\b"
-    r"|\b(?:dois-je|veux-tu|voulez-vous|pr[eé]f[eéè]res?-tu|pr[eé]f[eéè]rez-vous|tu\s+pr[eé]f[eéè]res|lequel|laquelle)\b"
-    r"|\b(?:je|on)\s+(?:fais|fait|lance|relance)\b[^?]{0,60}\bou\b",
-    re.I)
+# NR1 (the owner, 2026-12-10: "Wasn't there literally something that stated that nothing should rely on regex to
+# enforce stuff ?"): the choice is judged by what it touches, never by its wording. A question (a sentence that ends
+# with "?") names steps by their part names (CL89, K2: the names the kit writes); read on the board, a step the asking
+# session's role acts on itself (the orchestrator: one it launched or has yet to launch; a part: its own) is its own to
+# decide. Sessions it did not start, another orchestrator's steps, or nothing the kit knows: his to answer.
+STEP_NAME = re.compile(r"\b[A-Z][A-Z0-9]{0,5}\d+[a-z]?\b")      # a part name, as `kit.py step new` writes it
 
 
-def asks_choice(text):
-    """True when a message asks the owner to choose or to allow what a full_auto session decides itself (R17). Read
-    sentence by sentence: only a sentence that ends with "?" counts."""
-    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
-        if sent.strip().endswith("?") and ASK_CHOICE_RE.search(sent):
-            return True
-    return False
+def questions(text):
+    """Each sentence of a message that ends with "?", with the sentence before it (what it asks about: "Two fixes for
+    CL89. Which one?"); split at . ! ? and line ends, quoted lines and code left out."""
+    sents = sentences(text)
+    return [" ".join(sents[max(0, i - 1):i + 1]) for i, s in enumerate(sents) if s.endswith("?")]
+
+
+def sentences(text):
+    """A message's own sentences: split at . ! ? and line ends, quoted lines and code left out."""
+    t = re.sub(r"```.*?```|`[^`\n]*`", " ", str(text or ""), flags=re.S)
+    t = "\n".join(ln for ln in t.split("\n") if not ln.lstrip().startswith(">"))
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", t) if s.strip()]
+
+
+def board_posts(root):
+    """{part name or post id, lower case: post} from the board (board_cli.py list posts); {} when it cannot be read."""
+    cli = os.path.join(root or "", ".kit", "board_cli.py")
+    if not os.path.isfile(cli):
+        return {}
+    try:
+        # measured: IG1, 2026-12-05, a board read takes 0.07 to 0.09 s; 10 s keeps a Stop hook inside its budget
+        r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
+        docs = json.loads(r.stdout).get("docs") or [] if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    out = {}
+    for d in docs:
+        p = d.get("data") if isinstance(d, dict) and isinstance(d.get("data"), dict) else None
+        if p is None or str(d.get("id") or "").startswith("_"):
+            continue
+        p = dict(p, id=d.get("id"))
+        out[str(d.get("id")).lower()] = p
+        if p.get("part"):
+            out.setdefault(str(p["part"]).lower(), p)
+    return out
+
+
+def _sid(data):
+    return str((data or {}).get("session_id") or (data or {}).get("conversationId") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+
+
+def own_choice(text, data, posts=None, role=None):
+    """NR1: (step name, whose) of the first question in `text` that names a step this session's side decides, else None.
+    The orchestrator owns a step it launched (the post's `orchestrator` is this session) or one no session was launched
+    on; a part owns its own post (KIT_POST, or its session id on the post), and another step is the orchestrator's."""
+    qs = questions(text)
+    names = [n for q in qs for n in STEP_NAME.findall(q)]
+    if not names:
+        return None
+    root = project_dir(data)
+    posts = board_posts(root) if posts is None else posts
+    role = role or (os.environ.get("KIT_ROLE") or "").strip().lower() or ("orchestrator" if is_orchestrator(data) else "")
+    sid, mine = _sid(data), str(os.environ.get("KIT_POST") or "").lower()
+    for n in names:
+        p = posts.get(n.lower())
+        if not isinstance(p, dict):
+            continue
+        if role == "orchestrator":
+            o = str(p.get("orchestrator") or "")
+            if not o or (sid and o == sid) or (not p.get("launched_at") and not p.get("session_id")):
+                return n, role
+        elif role == "part":            # its own step is its to do; another is the orchestrator's (PART_CHOICE), never his
+            own = str(p.get("id") or "").lower() == mine or (sid and str(p.get("session_id") or "") == sid)
+            return n, ("part" if own else "orchestrator's")
+    return None
+
+
+def asks_choice(text, data=None, posts=None, role=None):
+    """True when a message asks the owner to choose what the session decides itself (R17), judged by NR1's
+    `own_choice`: what the question touches, not its words."""
+    return own_choice(text, data or {}, posts=posts, role=role) is not None
 
 
 def full_auto(data):
@@ -1829,9 +1891,9 @@ def closing_reason(text, data):
     t = str(text or "").strip()
     if t in ("", "\u00b7"):
         return None
-    if asks_push(t):
+    if asks_push(t, data):
         return ASK_PUSH_REASON
-    if full_auto(data) and asks_choice(t):
+    if full_auto(data) and asks_choice(t, data):
         return ASK_CHOICE_REASON
     return None
 
@@ -1844,7 +1906,7 @@ def send_main(data, claude):
         return _allow(claude)
     cap = min(limit("done_message_chars", 240, data) if msg.lstrip().startswith("Done.") else limit("message_chars", 600, data),
               MESSAGE_CEILING)
-    if asks_push(msg):
+    if asks_push(msg, data):
         return _deny(claude, ASK_PUSH_REASON)
     shape = message_shape(msg)
     if len(msg) > cap or shape:

@@ -107,8 +107,11 @@ class R16R17Recorded(unittest.TestCase):
         ti = {"action": "update", "collection": "repos/board/posts", "doc_id": "lg1-x", "data": {"loop": {"decision": "continue"}}}
         self.assertTrue(g.hand_loop(ti, ROOT))
         self.assertIsNone(g.hand_loop(dict(ti, data={"lead": "x"}), ROOT))
-        self.assertTrue(s.asks_choice("Should I relaunch CL89 or narrow the guard?"))
-        self.assertFalse(s.asks_choice("Why did it loop? Because the trunk moved."))
+        posts = {"cl89": {"id": "cl89-x", "part": "CL89", "orchestrator": "o1"}}     # NR1: judged by what it touches
+        self.assertTrue(s.asks_choice("Should I relaunch CL89 or narrow the guard?", {"session_id": "o1"}, posts=posts,
+                                      role="orchestrator"))
+        self.assertFalse(s.asks_choice("Why did it loop? Because the trunk moved.", {"session_id": "o1"}, posts=posts,
+                                       role="orchestrator"))
 
 
 class I2LoopCauses(unittest.TestCase):

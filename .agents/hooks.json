@@ -19,13 +19,8 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "run_command|update_steps",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 -I ../.kit/hook.py agy PostToolUse"
-          }
-        ]
+        "type": "command",
+        "command": "python3 -I ../.kit/hook.py agy PostToolUse"
       }
     ],
     "PreInvocation": [

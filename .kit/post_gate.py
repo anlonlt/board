@@ -2,10 +2,10 @@
 
 - A post's lane follows what it is: options or kind question -> question (he chooses), minutes or runner owner -> todo (he
   does something); an unknown lane is refused. Nothing he must choose or do waits in the news lane or in a thread.
-- An agent's comment never asks him for a choice (a Like, "should I", "which one"): that is a question post (`kit.py ask`).
+- An agent's comment never asks him (a sentence that ends with "?"): a choice of his is a question post (`kit.py ask`).
 - Under `full_auto` a question says which of the few things only he can give it needs.
 - A step is complete only with the proof `kit.py done` left on it, for the very fields it proved.
-The owner's own writes (the page) do not come through here. Wording is matched in English; a Like's sign in any language.
+The owner's own writes (the page) do not come through here. No wording is matched (NR1).
 """
 import hashlib
 import json
@@ -15,14 +15,6 @@ LANES = ("todo", "question", "info", "done")
 NEEDS = {"senses": "his ears, eyes or phone", "taste": "a taste only he can judge", "money": "money", "licence": "a licence or a gate",
          "direction": "a change of direction", "delete": "deleting something of his", "access": "an account or access only he has"}
 PROVED = ("verdict", "bars", "check", "breaks", "asked", "not_checked", "artifacts", "body")
-ASK = re.compile("|".join((
-    r"\b(?:an?|one|tap|your)\s+(?:\U0001F44D|thumbs?[ -]?up|like)\s*(?:here|below|if|to\b|=|means|launches|on (?:this|it|my)|on proposal)",
-    r"\b(?:an?|one)\s+(?:\U0001F44D|thumbs?[ -]?up|like)\s+is\b",
-    r"\btap\s+\U0001F44D", r"\U0001F44D\s*(?:if|=|here|means|launches)", r"\blike (?:this|it|here) (?:to|and|if)\b",
-    r"\b(?:should|shall|may) I\b[^.?!\n]*\?", r"\b(?:do you|would you(?: like)?) want\b[^.?!\n]*\?", r"(?:^|[.!?:]\s+|\byou\s+)want me to\b",
-    r"\bis it ok(?:ay)? (?:if|to)\b", r"\bconfirm (?:before|and) (?:I|we)\b", r"\bgive me (?:the|a|your) (?:go|green light|ok|okay|yes)\b",
-    r"^\s*(?:please )?(?:pick|choose) (?:between |one\b|[A-Z1-9]\b)", r"\btell me which\b", r"\blet me know (?:which|if you(?:'d| would)? (?:want|like)|whether)\b",
-    r"^\s*(?:\*\*)?question(?:\*\*)?\s*:", r"\bon your (?:yes|go),?\s+(?:I|we|it)\b")), re.I | re.M)
 QUOTED = re.compile(r"^\s*>.*$|```.*?```|`[^`\n]*`|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d", re.M | re.S)
 
 
@@ -379,27 +371,56 @@ def other_owner(post_id, post, orch=None, me=""):
 # CL62 (the owner, 2026-11-27 03:15 and 03:18: "Why was there a handover instead of it just asking you to run the resume
 # command?"): no free-text hand-over. A step-state claim ("M2 and M3 wait on M1") under _orchestrator went stale within
 # minutes and a successor followed it over the queue; resume computes step state from the board, so it is never written.
-STEP_STATE = re.compile(r"\b[A-Z]{1,4}\d+[a-z]?(?:\s*(?:,|and|&|\+)\s*[A-Z]{1,4}\d+[a-z]?)*\s+(?:still\s+)?"
-                        r"(?:waits?|waiting|are waiting|is waiting|stays? behind|(?:is |are )?blocked|(?:is |are )?held|go(?:es)? after|come?s? after)"
-                        r"\s+(?:on|for|behind|by|until)?\s*[A-Z]{1,4}\d+[a-z]?\b")
+# NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): the claim is read by what it names, not
+# by its verbs (the old STEP_STATE matched "waits on", "is blocked by", "goes after"...): an agent's comment under
+# _orchestrator that names two steps or more by their part names (the names `kit.py step new` writes, as guard_rules'
+# STEP_NAME) states how steps stand to each other, which is the board's to compute; one step's news goes on its post.
+STEP_NAME = re.compile(r"\b[A-Z][A-Z0-9]{0,5}\d+[a-z]?\b")
 
 
-def check_comment(doc_id, c, post=None):
-    """Why this agent's comment is refused, or None."""
+def step_names(text):
+    """The distinct part names in a comment's own words (QUOTED taken out first), in order."""
+    out = []
+    for n in STEP_NAME.findall(QUOTED.sub("", str(text or ""))):
+        if n not in out:
+            out.append(n)
+    return out
+
+
+def check_comment(doc_id, c, post=None, parts=None):
+    """Why this agent's comment is refused, or None. `parts`: a callable giving the board's part names (read only for a
+    comment under _orchestrator), so a ledger id (R6, NR1) is not taken for a step; without it every name counts."""
     if not isinstance(c, dict) or c.get("from") == "owner" or c.get("like"):          # no `from`: an agent that left it out
         return None
     if c.get("post_id") == "_orchestrator":
-        hit = STEP_STATE.search(QUOTED.sub("", str(c.get("text") or "")))
-        if hit:
-            return ("a step's state under _orchestrator (%r) is a hand-over line, and there is none (CL62): resume computes what "
+        names = step_names(c.get("text"))
+        if len(names) >= 2 and parts is not None:
+            try:
+                known = {str(x).upper() for x in (parts() or ())}
+            except Exception:  # noqa: BLE001 - a board that cannot be read: every name counts
+                known = None
+            names = names if known is None else [n for n in names if n.upper() in known]
+        if len(names) >= 2:
+            return ("a comment under _orchestrator naming steps %s is a hand-over line, and there is none (CL62): resume computes what "
                     "waits on what from the board, and a successor runs `python3 -I .kit/kit.py resume --role orchestrator` and "
                     "nothing else. A step that should not start: `python3 -I .kit/kit.py hold <post> --why \"...\"`; the owner's "
-                    "decision: a comment under the post it concerns, quoting him." % hit.group(0).strip()[:60])
+                    "decision: a comment under the post it concerns, quoting him." % ", ".join(names[:4]))
     if str(doc_id).startswith("welcome-") or c.get("kind") == "review" or (post or {}).get("column") == "question":
         return None
-    hit = ASK.search(QUOTED.sub("", str(c.get("text") or "")))
+    hit = next(iter(questions(QUOTED.sub("", str(c.get("text") or "")))), None)
     if not hit:
         return None
     return ("this asks him in a thread (%r): a choice of his is a question post: `python3 -I .kit/kit.py ask --title ... --option A "
             "--option B --default A --deadline <date>`, and this comment points to it. A step in his direction needs no asking: do it, "
-            "then say so." % hit.group(0).strip()[:60])
+            "then say so." % hit[:60])
+
+
+def questions(text):
+    """NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): the sentences that ask, by their
+    mark alone (a "?" ends them), never by a list of phrases: under a step's post, an agent's question is about that
+    step, which its side decides (the orchestrator launches and lands, a part does its own), so it is never his to
+    answer in a thread. Only the last sentence counts ("Why did it loop? The trunk moved." answers itself). Quoted text
+    and code are taken out before (QUOTED). A request with no question mark ("A Like here launches it") is not caught:
+    the price of matching no words."""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", str(text or "")) if s.strip()]
+    return sents[-1:] if sents and sents[-1].endswith("?") else []      # a question the comment answers asks nothing
