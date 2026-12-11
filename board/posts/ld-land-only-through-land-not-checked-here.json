@@ -1,11 +1,73 @@
 {
  "after": [],
- "body": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. L1: The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror\n2. T2: Tests declare what they need: the runner says \"not checked here\" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`)\n3. CA1: No refusal a project or runtime cannot clear: done's capability-matrix check only in the kit's repo; the guard's trunk-push and `rm -r` rules read the command's real target; no \"ask the owner to run it\" where he has no terminal; `plan_to_board.py --dry-run` without a board; `attach` clones on a computer (`docs/cleanup/command-audit-2026-12-10.md` § 1)\n4. CA2: No land or verdict that checked nothing: `land`/`step complete` refuse when no suites are named (`kit.land_suites` from install), never \"suites: off\" by absence; `reviewed` refuses an unknown review id or a step not complete; `trains close` needs `--why` and no open step; a measure never records a refusal's size (`docs/cleanup/command-audit-2026-12-10.md` § 2)\n5. CA5: A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5)\n6. F2: A suite this runtime cannot run is owed, not a reason to wait: `land` notes it on the merge (git note `kit-tests`, \"owed: <suite> (needs board_copy)\") and lands; the next `land` on a runtime that has the need runs the owed suites on its merged tree with the rest; green clears them; red is bisected only among the commits since the suite last passed, and the commit that broke it gets the fix job. Replaces T2's `--verified-by` demand for not-checked suites (owner, 2026-12-10)\n\n> **L1** (author Claude Code (`web`), verifier Claude Code on `cli` (rule 6: hooks), built (PR #12's branch), to verify on `cli`)\n> - **L1 The trunk moves only through `kit.py land`** (the owner, 2026-12-10: \"isn't this just offloading stuff from board\n>   to GitHub? ... we've now added a new place agents need to check\"; \"shouldn't it be done instead of planned\").\n>   - **What PRs gave, measured on #9-#15:** a gate on a branch, not on the merged tree. #14 passed its own gate and\n>     failed once merged with the current main (PR #7's lessons in the ledger, a count). The merged-tree gate that\n>     found it is `land`'s own (`suites_gate`). What they cost: findings in PR comments that `find` and `resume` never\n>     read, and finished work waiting a day for a hand merge.\n>   - **Built (PR #12's branch):**\n>     - `kit.py land --branch <b> [--verified-by <link>] [--title T]` (`kitcore/landing.py` `land_branch`). It merges\n>       on the trunk as it is now, runs `suites_gate` (the runner's own selection on the merged tree; a red on the trunk\n>       stops it, as for a step), and pushes once, never forced.\n>     - A branch touching `RUNTIME_PATHS` (hooks, `hook.py`, `handover.py`, `platform.py`, `probe.py`, `install.py`, the\n>       board page, the Artifact page, `up`, `.claude/settings.json`) is refused without `--verified-by` (rule 6).\n>     - The merge commit carries the gate's SUMMARY and the verdict.\n>     - The guard (`guard_rules.trunk_push`, `pr_merge`) refuses an agent's push to the trunk (a refspec to it,\n>       `--all`/`--mirror`, a bare push from it) and a PR merged by hand (`gh pr merge`, `gh api .../pulls/N/merge` or\n>       `/ccr/auto_merge`, `gh_pr.py merge`). `land` pushes from its own process, so it passes.\n>     - Tests: `tests/test_l1_land_only.py` (8).\n>   - **Still to do:** a post for work with no post, so the board shows it as Done (today the merge commit is the\n>     record); `gh_pr.py merge` retired or kept only for the owner's own use.\n>\n> **T2** (author Claude Code (`web`), verifier Claude Code on `cli` (rule 6: runner, probe, landing), built (PR #12's branch), to verify on `cli`)\n> Tests declare what they need: the runner says \"not checked here\" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`)\n>\n> **CA1** (author Claude Code, verifier a `web` session, todo)\n> No refusal a project or runtime cannot clear: done's capability-matrix check only in the kit's repo; the guard's trunk-push and `rm -r` rules read the command's real target; no \"ask the owner to run it\" where he has no terminal; `plan_to_board.py --dry-run` without a board; `attach` clones on a computer (`docs/cleanup/command-audit-2026-12-10.md` § 1)\n>\n> **CA2** (author Claude Code, verifier a `web` session, todo)\n> No land or verdict that checked nothing: `land`/`step complete` refuse when no suites are named (`kit.land_suites` from install), never \"suites: off\" by absence; `reviewed` refuses an unknown review id or a step not complete; `trains close` needs `--why` and no open step; a measure never records a refusal's size (`docs/cleanup/command-audit-2026-12-10.md` § 2)\n>\n> **CA5** (author Claude Code, verifier a `web` session, todo)\n> A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5)\n>\n> **F2** (author Claude Code, verifier a `cli` session, todo)\n> A suite this runtime cannot run is owed, not a reason to wait: `land` notes it on the merge (git note `kit-tests`, \"owed: <suite> (needs board_copy)\") and lands; the next `land` on a runtime that has the need runs the owed suites on its merged tree with the rest; green clears them; red is bisected only among the commits since the suite last passed, and the commit that broke it gets the fix job. Replaces T2's `--verified-by` demand for not-checked suites (owner, 2026-12-10)\n",
+ "audit": {
+  "at": "2026-12-11T23:42:31Z",
+  "changes": [
+   "kit/hooks/guard_rules.py:138",
+   "kit/hooks/guard_rules.py:164",
+   "kit/hooks/guard_rules.py:183",
+   "kit/hooks/guard_rules.py:190",
+   "kit/hooks/guard_rules.py:194",
+   "kit/hooks/guard_rules.py:195",
+   "kit/hooks/guard_rules.py:196",
+   "kit/hooks/guard_rules.py:201",
+   "kit/hooks/guard_rules.py:363",
+   "kit/kitcore/artifact.py:875",
+   "kit/kitcore/cli_main.py:689",
+   "kit/kitcore/cli_main.py:701",
+   "kit/kitcore/cli_main.py:916",
+   "kit/kitcore/landing.py:1026",
+   "kit/kitcore/landing.py:1032",
+   "kit/kitcore/landing.py:1151",
+   "kit/kitcore/landing.py:1157",
+   "kit/kitcore/landing.py:1218",
+   "kit/kitcore/reach.py:37",
+   "kit/kitcore/reach.py:368",
+   "kit/kitcore/reach.py:371",
+   "kit/kitcore/reach.py:622",
+   "scripts/archive/plan_to_board.py:178",
+   "scripts/archive/plan_to_board.py:181",
+   "scripts/gh_pr.py:7",
+   "scripts/gh_pr.py:8",
+   "scripts/gh_pr.py:9",
+   "scripts/gh_pr.py:10",
+   "scripts/gh_pr.py:11",
+   "scripts/gh_pr.py:12",
+   "scripts/gh_pr.py:13",
+   "scripts/gh_pr.py:120",
+   "scripts/gh_pr.py:168",
+   "scripts/gh_pr.py:170",
+   "scripts/gh_pr.py:183"
+  ],
+  "classes": {
+   "change": 35,
+   "helper": 2,
+   "out": 203
+  },
+  "hits": 240,
+  "queries": [
+   "def trunk_push|def check\\(|def verdict|_head_branch\\(",
+   "REACH_TABLES|def reach_platforms",
+   "Make this call \\(Claude Code on the web",
+   "cannot read the board: %s|def posts\\(self\\)",
+   "gh_pr\\.py|\"merge\"",
+   "a\\.mark and a\\.post|_kit\\(\"landing\", \"--post\", post",
+   "def save\\(mid_turn"
+  ],
+  "tests": [
+   "tests/test_ld_land_only.py [cross-entry]",
+   "tests/test_l1_land_only.py",
+   "tests/test_gh_pr.py",
+   "tests/test_platform_matrix.py"
+  ]
+ },
+ "body": "Surveying the guard's trunk-push and rm -r rules, plan_to_board --dry-run, attach, done's capability check (CA1), then SV1 and L1's leftovers",
  "branch": "ld",
  "column": "info",
  "created_at": "2026-12-10T09:53:40Z",
  "differs": "LD: builds on MB (F2, CA2, CA5 landed), LQ1 (land queue, launch cleanup) and GC1 (land claims, re-merge, branch drop); LD does only what none holds: CA1 (guard trunk-push and rm -r read the real target, no owner-terminal asks, plan_to_board --dry-run, attach clones), SV1 (snapshot before checkout --/restore/reset --keep), L1's leftovers (a post for postless lands, gh_pr.py merge retired) and the cli verification of L1/T2",
  "from": "orchestrator",
+ "heartbeat": "2026-12-11T23:40:22Z",
  "held": {
   "at": "2026-12-11T23:37:57Z",
   "by": "session_01AE1HGkXoX2qnzmmSYYpccG",
@@ -28,7 +90,11 @@
  "repo": "anlonlt/board",
  "review_auto": false,
  "runner": "claude-web",
- "session_id": "pending: create_session (board-ld)",
+ "session_id": "session_01AE1HGjDLzdHGXsoJM5z6Gd",
+ "stage": "survey",
+ "stage_at": "2026-12-11T23:40:36Z",
+ "start_commit": "1bbb78605a54c5781f66c37a4fec3aa0bf60a4e0",
+ "started_at": "2026-12-11T23:40:22Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -96,7 +162,7 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. L1: The trunk moves only through `kit.py land`: `land --branch` for work with no post (merged-tree gate, verdict for runtime-dependent changes, the record in the merge commit); the guard refuses an agent's push or PR merge to the trunk; PRs only a mirror\n2. T2: Tests declare what they need: the runner says \"not checked here\" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`)\n3. CA1: No refusal a project or runtime cannot clear: done's capability-matrix check only in the kit's repo; the guard's trunk-push and `rm -r` rules read the command's real target; no \"ask the owner to run it\" where he has no terminal; `plan_to_board.py --dry-run` without a board; `attach` clones on a computer (`docs/cleanup/command-audit-2026-12-10.md` § 1)\n4. CA2: No land or verdict that checked nothing: `land`/`step complete` refuse when no suites are named (`kit.land_suites` from install), never \"suites: off\" by absence; `reviewed` refuses an unknown review id or a step not complete; `trains close` needs `--why` and no open step; a measure never records a refusal's size (`docs/cleanup/command-audit-2026-12-10.md` § 2)\n5. CA5: A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5)\n6. F2: A suite this runtime cannot run is owed, not a reason to wait: `land` notes it on the merge (git note `kit-tests`, \"owed: <suite> (needs board_copy)\") and lands; the next `land` on a runtime that has the need runs the owed suites on its merged tree with the rest; green clears them; red is bisected only among the commits since the suite last passed, and the commit that broke it gets the fix job. Replaces T2's `--verified-by` demand for not-checked suites (owner, 2026-12-10)\n\n> **L1** (author Claude Code (`web`), verifier Claude Code on `cli` (rule 6: hooks), built (PR #12's branch), to verify on `cli`)\n> - **L1 The trunk moves only through `kit.py land`** (the owner, 2026-12-10: \"isn't this just offloading stuff from board\n>   to GitHub? ... we've now added a new place agents need to check\"; \"shouldn't it be done instead of planned\").\n>   - **What PRs gave, measured on #9-#15:** a gate on a branch, not on the merged tree. #14 passed its own gate and\n>     failed once merged with the current main (PR #7's lessons in the ledger, a count). The merged-tree gate that\n>     found it is `land`'s own (`suites_gate`). What they cost: findings in PR comments that `find` and `resume` never\n>     read, and finished work waiting a day for a hand merge.\n>   - **Built (PR #12's branch):**\n>     - `kit.py land --branch <b> [--verified-by <link>] [--title T]` (`kitcore/landing.py` `land_branch`). It merges\n>       on the trunk as it is now, runs `suites_gate` (the runner's own selection on the merged tree; a red on the trunk\n>       stops it, as for a step), and pushes once, never forced.\n>     - A branch touching `RUNTIME_PATHS` (hooks, `hook.py`, `handover.py`, `platform.py`, `probe.py`, `install.py`, the\n>       board page, the Artifact page, `up`, `.claude/settings.json`) is refused without `--verified-by` (rule 6).\n>     - The merge commit carries the gate's SUMMARY and the verdict.\n>     - The guard (`guard_rules.trunk_push`, `pr_merge`) refuses an agent's push to the trunk (a refspec to it,\n>       `--all`/`--mirror`, a bare push from it) and a PR merged by hand (`gh pr merge`, `gh api .../pulls/N/merge` or\n>       `/ccr/auto_merge`, `gh_pr.py merge`). `land` pushes from its own process, so it passes.\n>     - Tests: `tests/test_l1_land_only.py` (8).\n>   - **Still to do:** a post for work with no post, so the board shows it as Done (today the merge commit is the\n>     record); `gh_pr.py merge` retired or kept only for the owner's own use.\n>\n> **T2** (author Claude Code (`web`), verifier Claude Code on `cli` (rule 6: runner, probe, landing), built (PR #12's branch), to verify on `cli`)\n> Tests declare what they need: the runner says \"not checked here\" (never a pass or a red on main), `--as <platform> --list`, `land` writes it in the merge; the plan onto the board (`plan_to_board.py`), a landed job in Done (`docs/cleanup/T1-plan-2026-12-10.md`)\n>\n> **CA1** (author Claude Code, verifier a `web` session, todo)\n> No refusal a project or runtime cannot clear: done's capability-matrix check only in the kit's repo; the guard's trunk-push and `rm -r` rules read the command's real target; no \"ask the owner to run it\" where he has no terminal; `plan_to_board.py --dry-run` without a board; `attach` clones on a computer (`docs/cleanup/command-audit-2026-12-10.md` § 1)\n>\n> **CA2** (author Claude Code, verifier a `web` session, todo)\n> No land or verdict that checked nothing: `land`/`step complete` refuse when no suites are named (`kit.land_suites` from install), never \"suites: off\" by absence; `reviewed` refuses an unknown review id or a step not complete; `trains close` needs `--why` and no open step; a measure never records a refusal's size (`docs/cleanup/command-audit-2026-12-10.md` § 2)\n>\n> **CA5** (author Claude Code, verifier a `web` session, todo)\n> A failed command leaves nothing: `launch` writes its prompt on the step's branch and undoes its worktree and branch when the start fails; a checkpoint stages the step's files, never every untracked file (`docs/cleanup/command-audit-2026-12-10.md` § 5)\n>\n> **F2** (author Claude Code, verifier a `cli` session, todo)\n> A suite this runtime cannot run is owed, not a reason to wait: `land` notes it on the merge (git note `kit-tests`, \"owed: <suite> (needs board_copy)\") and lands; the next `land` on a runtime that has the need runs the owed suites on its merged tree with the rest; green clears them; red is bisected only among the commits since the suite last passed, and the commit that broke it gets the fix job. Replaces T2's `--verified-by` demand for not-checked suites (owner, 2026-12-10)\n",
  "title": "Land only through `land`; not checked here",
  "train": "landing",
- "updated_at": "2026-12-11T23:38:35Z",
+ "updated_at": "2026-12-11T23:42:31Z",
  "work_branch": "main",
  "working_by": "owner"
 }
