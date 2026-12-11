@@ -839,7 +839,8 @@ def stale_parts(posts, alive=None, tip_epoch=None, slack=STALE_SLACK_S):
     more than `slack`; `due`: no reminder recorded since the post last changed. `alive`: the running sessions' ids and
     names (None: not known, every running post counts); tip_epoch(branch) -> epoch or None (default: origin's tip)."""
     def tip(br):
-        r = _common.git("log", "-1", "--format=%ct", "origin/%s" % br, cwd=K("ROOT"), timeout=30)
+        r = _common.git("log", "-1", "--format=%ct", "origin/%s" % br, cwd=K("ROOT"),
+                        timeout=30)   # signal: a local git read; git's exit decides, 30 s only stops a hang
         return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
     tip_epoch = tip_epoch or tip
     out = []

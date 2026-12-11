@@ -71,7 +71,9 @@ def _widen(led, md, before, after, baseline):
 # FL1: the ledger entry each breach kind breaks (scripts/usage.py tags its rows with it; older rows are read by kind)
 BREACH_IDS = {"suite rerun with nothing changed": "R22", "same test rerun": "R22", "test run killed at its timeout": "D12",
               "a kill that matched its own command": "D12", "a test run's output hidden by a pipe": "D8",
-              "his rule not recorded": "D12", "said, not done": "D9"}
+              "his rule not recorded": "D12", "said, not done": "D9",
+              # H2 piece 7: what a session held open and the board lacked at its hand-over (D4: git and the board are the record)
+              "hand-over gap": "D4", "post behind its branch": "D4"}
 BREACH_DAYS = 7        # signal: FL1's window; a week of sessions shows a rule broken again, not one bad day
 BREACH_RIPE = 3        # measured: M10 on the ledger (2026-11-28), the same 3 as MIN_CLUSTER: a kind fixed three times becomes a check; a rule broken three times, a fix item
 

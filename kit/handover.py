@@ -58,17 +58,17 @@ def successor_prompt(role, gen, cli="claude"):
 
 
 # H2: the successor's two reads must fit where it reads them (kitcore.resume.BRIEF_BYTES, kitcore.form.TOOL_OUTPUT_FITS_CHARS)
-BRIEF_BYTES = 3000
-FULL_CHARS = 30000
+BRIEF_BYTES = 3000      # signal: kitcore.resume.BRIEF_BYTES, the owner's 3,000-byte brief (P3.2)
+FULL_CHARS = 30000      # signal: kitcore.form.TOOL_OUTPUT_FITS_CHARS, what a tool result shows inline
 RULE_LINE = re.compile(r"^- \*\*[RDP]\d+\*\*", re.M)     # the brief's owner lines (kitcore.resume.owner_lines)
 
 
-def _resume(args, timeout=600):
+def _resume(args, timeout=600):   # signal: resume's own exit decides; 600 s only stops a hung read
     """(exit code, output) of `kit.py resume <args>` here; a kit that cannot run is exit 127."""
     kit = os.path.join(ROOT, ".kit", "kit.py")
     if not os.path.isfile(kit):
         return 127, "no .kit/kit.py here"
-    try:   # signal: resume's own exit decides; 600 s only stops a hung read (the whole resume took 2 min on 12-10)
+    try:
         r = subprocess.run([sys.executable, "-I", kit, "resume"] + list(args), capture_output=True, text=True,
                            timeout=timeout, cwd=ROOT)
         return r.returncode, r.stdout
@@ -107,9 +107,9 @@ def _stale_reminders():
     kit = os.path.join(ROOT, ".kit", "kit.py")
     if not os.path.isfile(kit):
         return []
-    try:   # signal: the command's own exit decides; 300 s only stops a hung board read
+    try:
         r = subprocess.run([sys.executable, "-I", kit, "stale-parts", "--remind"], capture_output=True, text=True,
-                           timeout=300, cwd=ROOT)
+                           timeout=300, cwd=ROOT)   # signal: the command's own exit decides; 300 s only stops a hung read
     except (OSError, subprocess.SubprocessError) as e:
         return ["`kit.py stale-parts --remind` did not run: %s" % e]
     if r.returncode != 0:
@@ -154,7 +154,8 @@ def _branch():
     """(this checkout's branch when it has work not on the trunk, pushed or not); ('', True) on the trunk or none."""
     def g(*a):
         try:
-            return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True, timeout=30)
+            return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True,
+                                  timeout=30)   # signal: local git reads; git's exit decides, 30 s only stops a hang
         except (OSError, subprocess.SubprocessError):
             return None
     r = g("rev-parse", "--abbrev-ref", "HEAD")

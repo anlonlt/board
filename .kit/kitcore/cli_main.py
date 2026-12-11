@@ -818,6 +818,17 @@ def main(argv=None):
             return 2
         print(_index.adopt_text(r), end="")
         return 0
+    if a.cmd == "stale-parts":                         # H2: the hand-over check's part reminders; silent when clean
+        posts, _ = _compact._load_board_docs(m)
+        alive = _board_facts._alive_for()
+        if a.remind:
+            for ln in _sessions.remind_stale(posts, alive=alive):
+                print(ln)
+        else:
+            for s in _sessions.stale_parts(posts, alive=alive):
+                print("stale part %s (%s): branch %s, %d min newer than the post%s" % (
+                    s["post"], s["session"], s["branch"], s["behind_s"] // 60, "" if s["due"] else "; reminded"))
+        return 0
     if a.cmd == "handover-mark":
         r = _sessions.handover_mark(a.name, url=a.board_url, token=a.token)
         if not r.get("ok"):
