@@ -1,0 +1,18 @@
+{
+ "body": "It reverses D18 (no session runs suites; land does). Today S1j bounced off land 4 times and B2j twice, each fixed by a new agent with no context while the part that wrote the code had stopped. Suites left done (D13/GC1) because done plus land ran everything twice; since D22 (landed today) a suite that passed on the same contents is reused anywhere, so that cost is gone. Proposal: done merges origin/main into the branch, runs the suites the change reaches there, and the part fixes what fails while it has the context (D6); land reruns only suites whose files changed since done, most skipped by D22. Land stays the only way onto main (R30).",
+ "column": "question",
+ "created_at": "2026-12-11T21:56:40Z",
+ "deadline": "24h",
+ "default_option": "Adopt: done runs the merged-tree suites, land reruns only what changed",
+ "from": "orchestrator",
+ "kind": "question",
+ "needs": "direction",
+ "options": [
+  "Adopt: done runs the merged-tree suites, land reruns only what changed",
+  "Keep D18: land alone runs suites"
+ ],
+ "priority": 1,
+ "status": "open",
+ "title": "Suites back in done, on the branch merged with main; land reruns only what changed",
+ "train": "landing"
+}

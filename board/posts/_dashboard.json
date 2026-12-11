@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T21:47:08Z",
+ "created_at": "2026-12-11T21:56:40Z",
  "rows": [
   {
    "at": 15,
@@ -117,8 +117,24 @@
    "train": "P-green-main"
   },
   {
-   "at": 7,
+   "at": 3,
    "key": "D",
+   "name": "Landing",
+   "note": "Next: Suites back in done, on the branch merged with main; land reruns only what changed",
+   "post": "q-suites-back-in-done-on-the-branch-merged",
+   "state": "you",
+   "steps": [
+    "Merge blockers and loops: nothing stops a land that should pass",
+    "Lands never refuse each other and say their real cause",
+    "Gates measured: a gate that costs more than it catches goes",
+    "Land only through `land`; not checked here",
+    "Suites back in done, on the branch merged with main; land reruns only what changed"
+   ],
+   "train": "P-landing"
+  },
+  {
+   "at": 7,
+   "key": "E",
    "name": "Lean start",
    "note": "Next: Test the three stage options on fresh sessions: token cost and steps followed",
    "post": "st1-test-the-three-stage-options-on-fresh-se",
@@ -137,7 +153,7 @@
   },
   {
    "at": 15,
-   "key": "E",
+   "key": "F",
    "name": "Memory",
    "note": "Next: Any role's correction is logged and found work is planned before done",
    "post": "m19-any-role-s-correction-is-logged-and-foun",
@@ -164,7 +180,7 @@
   },
   {
    "at": 3,
-   "key": "F",
+   "key": "G",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -179,7 +195,7 @@
   },
   {
    "at": 3,
-   "key": "G",
+   "key": "H",
    "name": "Release",
    "note": "Next: Review release checklist for v0.1",
    "post": "demo-todo-2",
@@ -194,7 +210,7 @@
   },
   {
    "at": 3,
-   "key": "H",
+   "key": "I",
    "name": "Runners",
    "note": "Next: kit.py launch updates runner on takeover and supports agy launches",
    "post": "r7-kit-py-launch-updates-runner-on-takeover",
@@ -209,7 +225,7 @@
   },
   {
    "at": 11,
-   "key": "I",
+   "key": "J",
    "name": "Takeover",
    "note": "Next: A hand-over moves the outgoing orchestrator's parts to its successor",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -232,7 +248,7 @@
   },
   {
    "at": 0,
-   "key": "J",
+   "key": "K",
    "name": "Orchestrator state (web session T2 -> the next orchestrator, 2026-12-10)",
    "note": "",
    "post": "P-orchestrator",
@@ -244,7 +260,7 @@
   },
   {
    "at": 1,
-   "key": "K",
+   "key": "L",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -257,7 +273,7 @@
   },
   {
    "at": 3,
-   "key": "L",
+   "key": "M",
    "name": "Autonomy",
    "note": "Next: Launching a part is one command, two tool calls at most",
    "post": "ln1-launching-a-part-is-one-command-two-tool",
@@ -272,7 +288,7 @@
   },
   {
    "at": 2,
-   "key": "M",
+   "key": "N",
    "name": "Board writes",
    "note": "Next: The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
@@ -286,7 +302,7 @@
   },
   {
    "at": 0,
-   "key": "N",
+   "key": "O",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -298,7 +314,7 @@
   },
   {
    "at": 3,
-   "key": "O",
+   "key": "P",
    "name": "Checks",
    "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one...",
    "post": "ct1-carte-and-traces-untraced-suites-picked",
@@ -313,7 +329,7 @@
   },
   {
    "at": 6,
-   "key": "P",
+   "key": "Q",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -331,7 +347,7 @@
   },
   {
    "at": 8,
-   "key": "Q",
+   "key": "R",
    "name": "Enforced memory",
    "note": "Next: A part cannot write code before its intent: a hook refuses the first edit, not done at...",
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
@@ -351,7 +367,7 @@
   },
   {
    "at": 1,
-   "key": "R",
+   "key": "S",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -364,7 +380,7 @@
   },
   {
    "at": 2,
-   "key": "S",
+   "key": "T",
    "name": "Know",
    "note": "Next: Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
    "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
@@ -377,21 +393,6 @@
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically"
    ],
    "train": "P-know"
-  },
-  {
-   "at": 3,
-   "key": "T",
-   "name": "Landing",
-   "note": "Next: Land only through `land`; not checked here",
-   "post": "ld-land-only-through-land-not-checked-here",
-   "state": "ready",
-   "steps": [
-    "Merge blockers and loops: nothing stops a land that should pass",
-    "Lands never refuse each other and say their real cause",
-    "Gates measured: a gate that costs more than it catches goes",
-    "Land only through `land`; not checked here"
-   ],
-   "train": "P-landing"
   },
   {
    "at": 0,
@@ -568,5 +569,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T21:47:08Z"
+ "updated_at": "2026-12-11T21:56:40Z"
 }
