@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "Lands: d27-class-fix 8efd468f7, ledger-d24 67a3c2d0b (D25/D27 given checks). Not landed: fix-live-handover (main red: test_n6_function_level, test_mb_merge_blockers; branch fixed at 90dbd22f3, re-land once green); ledger-routes-context (7 suites red: the new unpushed-commits question refusal vs old wording tests, 2 timeouts; needs a job, R31); B2j (land refused by the permission classifier, owner approval needed). Red-on-main fix running in background (D9)."
+}
