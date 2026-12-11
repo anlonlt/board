@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T05:36:40Z",
+ "created_at": "2026-12-11T05:56:29Z",
  "rows": [
   {
    "at": 15,
@@ -462,7 +462,7 @@
    "name": "Owner",
    "note": "Next: The owner's view",
    "post": "b1j-the-owner-s-view",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "The owner's view",
     "Board V2 page"
@@ -567,5 +567,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T05:36:40Z"
+ "updated_at": "2026-12-11T05:56:29Z"
 }
