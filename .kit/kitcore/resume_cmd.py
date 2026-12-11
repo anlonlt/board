@@ -388,6 +388,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                                                                   if len(bl) > 1 else ""), ""]
         except Exception:                             # never fails a resume
             pass
+        try:                                          # OW1: a failed outcome watch, one line each; a settled one is written once
+            from kitcore import watch as _watch
+            from kitcore import redo as _redo
+            rows = _watch.usage_rows(K("ROOT"))
+            wl = _watch.failed_lines(posts, rows)
+            _watch.settle(posts, rows, write=lambda pid, f: _steps._board_write("update", "posts", pid, f),
+                          reopen=lambda pid, item, why: _guide.subtask(pid, item, "open", why=why),
+                          redo=lambda row: _redo._redo_write(row))
+            if wl:
+                out += wl + [""]
+        except Exception as e:                        # never fails a resume, never hidden (R8)
+            out += ["- Watches (OW1) not read: %s: %s" % (type(e).__name__, e), ""]
         # P4.1 step 5: his rules and decisions right after the first section, never past the 30,000 characters a tool
         # result shows inline (TOOL_OUTPUT_FITS_CHARS, R18), where a session never reads
         pl = _memory._principle_lines("orchestrator")

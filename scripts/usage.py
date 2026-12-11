@@ -1273,6 +1273,13 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     row["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     row["recorded_by"] = "usage.py"
     found = breaches(transcript)                          # R19 (P4.1c): logged with the row, never printed
+    try:                                                  # OW1: the open watches this session shows or fails
+        from kitcore import watch as _watch
+        got = _watch.results(root, [c[2] for c in _tool_calls(transcript)], found, row.get("role"), row.get("session_id"))
+        if got:
+            row["watches"] = got
+    except Exception:  # noqa: BLE001 - a watch never breaks the row
+        pass
     hand, shapes = repeats(transcript, earlier_shapes(root, row.get("session_id")))     # N5: the same, never printed
     found += hand
     if shapes:

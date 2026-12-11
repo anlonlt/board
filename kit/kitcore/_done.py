@@ -262,6 +262,9 @@ def done(pid, db_path=None, root=None):
             _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
     err += pieces + _form().plan_errors(p)                              # 7, V1a: each plan Item ticked, its cases named
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
+    if not (p.get("watch") or {}).get("query"):                          # OW1: asked, never refused (D8)
+        warn.append("watch: none named: what should the next sessions show once this lands? `## watch` in the form "
+                    "(`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`")
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
     err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8

@@ -346,5 +346,96 @@ class FirstWriteGuards(unittest.TestCase):
         self.assertEqual(kinds([("Edit", {"file_path": ROOT + "/.kit/kitcore/redo.py"}), ("Edit", {"file_path": ROOT + "/docs/a.md"})]), [])
 
 
+LQ1_SEED = "first TaskCreate 3 | role part | sessions 3 | pass 3 | item lq1-seed"
+
+
+class OutcomeWatch(unittest.TestCase):
+    """OW1 (the owner, 2026-12-10): a job names its outcome watch at Done; each session's end evaluates the open ones;
+    resume prints only a failed one; a failure reopens its item (redo row); N passes close it silently."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import watch
+        self.w = watch
+
+    def test_I4_the_lq1_seed_watch_reads_and_judges_a_session(self):
+        w, why = self.w.parse(LQ1_SEED)
+        self.assertEqual(why, "")
+        self.assertEqual((w["role"], w["sessions"], w["pass"], w["item"]), ("part", 3, 3, "lq1-seed"))
+        self.assertTrue(self.w.evaluate(w, ["Bash", "TaskCreate", "Read"]))
+        self.assertFalse(self.w.evaluate(w, ["Bash", "Read", "Bash", "TaskCreate"]))
+        nb, _ = self.w.parse("no-breach said, not done | role any | sessions 2")
+        self.assertTrue(self.w.evaluate(nb, [], [{"kind": "same test rerun"}]))
+        self.assertFalse(self.w.evaluate(nb, [], [{"kind": "said, not done"}]))
+
+    def test_stress_I4_lines_that_do_not_read_and_none(self):
+        for bad in ("first TaskCreate", "count Bash 3", "first TaskCreate 3 | role robot", "first X 3 | sessions none"):
+            self.assertTrue(self.w.parse(bad)[1], bad)
+        self.assertEqual(self.w.parse("none: a doc change, nothing a session shows"), (None, ""))
+        self.assertEqual(self.w.parse("first X 3 | sessions 2 | pass 5")[0]["pass"], 2)    # never above the sessions
+
+    def test_I4_the_form_puts_the_watch_on_the_post(self):
+        from kitcore import form
+        parts = {k: "x" for k in form.FORM_PARTS}
+        parts.update(asked="(nothing)", intent="goal: x", artifacts="- a.py", bars="- 1 of 1")
+        text = "".join("## %s\n%s\n\n" % (k, v) for k, v in parts.items() if k != "body")
+        f, err = form.read_form(text + "## watch\n`%s`\n\n## body\nb\n" % LQ1_SEED)
+        self.assertEqual(err, [])
+        self.assertEqual(f["watch"]["query"], "first TaskCreate 3")
+        self.assertTrue(f["watch"]["since"])
+        f, err = form.read_form(text + "## watch\n%s\n\n## body\nb\n" % form.WATCH_FILL)          # left blank: asked, not refused
+        self.assertEqual(err, [])
+        self.assertNotIn("watch", f)
+        self.assertTrue(form.read_form(text + "## watch\nfirst TaskCreate\n\n## body\nb\n")[1])
+
+    def test_I4_cross_entry_a_session_end_row_holds_the_result(self):
+        import tempfile
+        from unittest import mock
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        p = _transcript(d, [("Your prompt is printed by kit.py start", [("tool", "Bash"), ("tool", "TaskCreate"), ("text", "·")])])
+        usage = _usage()
+        w, _ = self.w.parse(LQ1_SEED)
+        with mock.patch.object(self.w, "open_watches", lambda root, ref=None: [("lq1-x", w), ("orch-y", dict(w, role="orchestrator"))]), \
+                mock.patch.object(usage, "save_local", lambda root, row: None):
+            row = usage.record(d, p, role="part", session_id="s-1")
+        self.assertEqual(row.get("watches"), {"lq1-x": True})
+
+    def rows(self, *oks, pid="lq1-x", since="2026-12-10T00:00:00Z"):
+        return [{"watches": {pid: ok}, "ended": "2026-12-11T0%d:00:00Z" % i} for i, ok in enumerate(oks)] + \
+               [{"watches": {pid: False}, "ended": "2026-12-09T00:00:00Z"}]                     # before it was set: ignored
+
+    def test_I4_three_passes_close_it_silently_a_failure_is_one_line(self):
+        w = dict(self.w.parse(LQ1_SEED)[0], since="2026-12-10T00:00:00Z")
+        self.assertEqual(self.w.tally("lq1-x", w, self.rows(True, True, True))["state"], "passed")
+        self.assertEqual(self.w.tally("lq1-x", w, self.rows(True, True))["state"], "open")
+        self.assertEqual(self.w.tally("lq1-x", w, self.rows(True, False))["state"], "failed")      # 3 of 3 can no longer pass
+        posts = {"lq1-x": {"watch": w}, "ok-y": {"watch": dict(w)}}
+        rows = self.rows(True, False) + [{"watches": {"ok-y": True}, "ended": "2026-12-11T0%d:00:00Z" % i} for i in range(3)]
+        lines = self.w.failed_lines(posts, rows)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("lq1-x", lines[0])
+
+    def test_stress_I4_settle_reopens_once_and_writes_the_redo_row(self):
+        w = dict(self.w.parse(LQ1_SEED)[0], since="2026-12-10T00:00:00Z")
+        posts = {"lq1-x": {"watch": w}, "ok-y": {"watch": dict(w)}, "open-z": {"watch": dict(w)}}
+        rows = self.rows(False) + [{"watches": {"ok-y": True}, "ended": "2026-12-11T0%d:00:00Z" % i} for i in range(3)]
+        wrote, opened, redo = {}, [], []
+        got = self.w.settle(posts, rows, write=lambda pid, f: wrote.update({pid: f}),
+                            reopen=lambda pid, item, why: opened.append((pid, item)), redo=redo.append)
+        self.assertEqual(sorted(got), [("lq1-x", "failed"), ("ok-y", "passed")])
+        self.assertEqual(opened, [("lq1-x", "lq1-seed")])
+        self.assertEqual([r["step"] for r in redo], ["lq1-x"])
+        self.assertTrue(wrote["ok-y"]["watch"]["closed"])
+        posts = {k: dict(v, **wrote.get(k, {})) for k, v in posts.items()}
+        self.assertEqual(self.w.settle(posts, rows, write=lambda *a: None, reopen=opened.append, redo=redo.append), [])
+        self.assertEqual(len(opened), 1)                                                         # once, never again
+
+    def test_I4_real_the_board_copy_is_read(self):
+        got = self.w.open_watches(ROOT)
+        self.assertIsInstance(got, list)
+        self.assertTrue(all(w.get("query") for _, w in got))
+
+
 if __name__ == "__main__":
     unittest.main()
