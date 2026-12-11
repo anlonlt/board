@@ -1,0 +1,73 @@
+{
+ "arms": [
+  "nocarte",
+  "carte",
+  "oracle"
+ ],
+ "gap": {
+  "closed": -0.366,
+  "met": false,
+  "why": "carte -9.8 pts over no carte, oracle +26.8 pts: -37% of the gap closed (bar: 50%)"
+ },
+ "models": [
+  "claude-haiku-5-5"
+ ],
+ "runs": [
+  "docs/cleanup/carte-ab-2026-12-09/board-r1",
+  "docs/cleanup/carte-ab-2026-12-09/board-r2",
+  "docs/cleanup/carte-ab-2026-12-09/board-r3"
+ ],
+ "stats": {
+  "carte": {
+   "checks_ok": 80,
+   "checks_total": 153,
+   "contaminated": 0,
+   "cost_usd": 0.4776,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 38.0,
+   "mean_tokens": 287182,
+   "mean_tool_calls": 7.7,
+   "n": 36,
+   "rate": 0.5229,
+   "right": 7,
+   "seconds": 1368.9,
+   "tokens": 10338558,
+   "tool_calls": 277
+  },
+  "nocarte": {
+   "checks_ok": 95,
+   "checks_total": 153,
+   "contaminated": 0,
+   "cost_usd": 0.2987,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 27.0,
+   "mean_tokens": 154402,
+   "mean_tool_calls": 6.5,
+   "n": 36,
+   "rate": 0.6209,
+   "right": 10,
+   "seconds": 971.1000000000001,
+   "tokens": 5558474,
+   "tool_calls": 234
+  },
+  "oracle": {
+   "checks_ok": 136,
+   "checks_total": 153,
+   "contaminated": 0,
+   "cost_usd": 0.4008,
+   "dropped": 0,
+   "errors": 0,
+   "mean_seconds": 31.7,
+   "mean_tokens": 220985,
+   "mean_tool_calls": 6.2,
+   "n": 36,
+   "rate": 0.8889,
+   "right": 25,
+   "seconds": 1139.5,
+   "tokens": 7955449,
+   "tool_calls": 224
+  }
+ }
+}

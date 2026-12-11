@@ -389,6 +389,7 @@ def listed_suites(w, since):
     _seed_memo(w)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     try:   # signal: a --list runs no suite (it reads the files and the memo); the number only stops a hung one
+        # signal: the runner's own exit decides (--list runs no suite); the number only stops a hung listing
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--keep-going", "--since", since], cwd=w,
                            capture_output=True, text=True, timeout=600, env=env)
     except (OSError, subprocess.SubprocessError):
@@ -725,6 +726,7 @@ NOTES = "kit-tests"     # the runner's notes on trunk commits; F2 adds "owed": {
 def owed_read(ref):
     """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
     "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
+    # signal: git's own exit decides; the number only stops a git hung on the network
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -753,6 +755,7 @@ def owed_write(sha, owed, since=""):
         d["owed_since"] = since
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
+    # signal: git's own exit decides; the number only stops a git hung on the network
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
     return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
 
@@ -774,6 +777,7 @@ def owed_gate(w, base, owed, ran=None):
         sys.executable, words, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1")
+    # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, each suite already stopped at SUITE_MAX_S
     rc, text = stream(cmd, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)
     if ran is not None:
         ran.append(text or "")
@@ -822,17 +826,23 @@ def merged_check(s, w, tip, head, pid, br, t, suites_text=""):
     return ""
 
 
-def _board_parts():
-    """Every step's part on the board (found work naming one has its home); () when the board cannot be read."""
+def _board_posts():
+    """The board's posts for the landing's memory batch; None when the board cannot be read (said by the caller)."""
     try:
         from kitcore import steps as _st
-        return {str(q.get("part")) for k, q in (_st._all_posts() or {}).items()
-                if isinstance(q, dict) and not str(k).startswith("_") and q.get("part")}
+        return _st._all_posts() or None
     except Exception:                                    # never fails a land: found work is only recorded
-        return ()
+        return None
 
 
-def land_record(w, s, pid, base, tip, parts=()):
+def _board_parts(posts=None):
+    """Every step's part on the board (found work naming one has its home); () when the board cannot be read."""
+    posts = _board_posts() if posts is None else posts
+    return {str(q.get("part")) for k, q in (posts or {}).items()
+            if isinstance(q, dict) and not str(k).startswith("_") and q.get("part")} or ()
+
+
+def land_record(w, s, pid, base, tip, parts=(), posts=None):
     """P4.0 (M10, M19; audit 1): the landing's one batch in the memory, written in the merged tree `w` before the push
     and committed there (P4.1: the ledger is written at land): the post's `fixes` (`<kind>: <what was broken>`) and each
     branch commit's `Fix-kind:` line, one fix of its kind each (`ledger.record_fix`, once per source); each line of
@@ -877,9 +887,18 @@ def land_record(w, s, pid, base, tip, parts=()):
         if isinstance(r, dict) and not r.get("error"):
             wrote = True
             said.append("found work with no step recorded as %s: %s" % ((r.get("entry") or {}).get("id", "an observation"), row["line"][:100]))
+    from kitcore import pillars as _pillars
+    c = s.get("contribution")
+    if isinstance(c, dict) and c.get("pillar"):          # P5.2: what the step added, on its pillar's lines
+        try:
+            if _pillars.record(md, pid, c):
+                wrote = True
+                said.append("contribution recorded on pillar %s (%s): %s" % (c["pillar"], c.get("kind"), c.get("what")))
+        except Exception as e:  # noqa: BLE001 - said, never refuses the land
+            said.append("the contribution could not be recorded: %s" % e)
     from kitcore import distil as _distil
     try:                                                 # P4.1: the memory's flow, after every landing (D8)
-        flow = _distil.run(md)
+        flow = _distil.run(md, posts=posts)
     except Exception as e:  # noqa: BLE001 - said, never refuses the land
         flow = {"wrote": False, "proposed": [], "said": ["the memory's flow could not run: %s" % e]}
     said += flow["said"]
@@ -890,6 +909,8 @@ def land_record(w, s, pid, base, tip, parts=()):
     msg = "memory: %s's fixes and found work, recorded at its landing (P4.0)" % pid
     if flow.get("proposed"):
         msg += "\n\nproposed: %s (P4.1; the owner keeps or vetoes each)" % ", ".join(flow["proposed"])
+    if flow.get("pillars"):
+        msg += "\n\npillars: %s (P5.3; applied, the owner vetoes with `kit.py pillars veto <key>`)" % ", ".join(flow["pillars"])
     c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--no-verify", "-m", msg, cwd=w)
     return said, (out("rev-parse", "HEAD", cwd=w) if c.returncode == 0 else "")
 
@@ -1030,10 +1051,14 @@ def _land(pid):
                 refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
                 if refused:
                     return 1, refused
-            said, mem = land_record(w, s, pid, base, tip, parts=_board_parts())
+            bp = _board_posts()
+            said, mem = land_record(w, s, pid, base, tip, parts=_board_parts(bp or {}), posts=bp)
+            if bp is None:                              # R8: said, never a quiet skip
+                said = said + ["the board could not be read: found work not matched, pillars not distilled this time"]
             for n in said:                              # P4.0: its fixes and found work, in the ledger, one batch
                 print("land %s: %s" % (pid, n))
             head = mem or head
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break
@@ -1160,6 +1185,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
                 "-m", "\n".join(body), cwd=w)
             head = out("rev-parse", "HEAD", cwd=w)
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break

@@ -454,10 +454,12 @@ def stamps(deps, files):
 
 
 def why(memo, name, files):
-    """Why this suite runs ('' : it passed on these very files)."""
+    """Why this suite runs ('' : it passed on these very files, here or in another worktree of this clone)."""
     m = memo.get(name) or {}
     if m.get("failed"):
         return "failed last time"
+    if register_hit(name, files):
+        return ""
     if not m.get("deps"):
         return "never passed here"
     if m.get("borrowed") and not m.get("stamps"):
@@ -777,6 +779,7 @@ class Flaky:
     commit is not a fast-forward: refused, never forced). Its message names the session, which may fix it. A later run
     still runs the suite; a failure of a known one says "flaky (known, taken by S)" and never fails the run."""
 
+    # signal: a suite's own pass or fail decides; 600 s is the one-suite cap (D5: a suite over 10 minutes goes)
     def __init__(self, root=REPO_ROOT, env=None, work=None, timeout=600):
         self.root, self.env, self.work, self.timeout = root, env or {}, work or tempfile.gettempdir(), timeout
         self._known = None
@@ -791,6 +794,7 @@ class Flaky:
     def known(self, name):
         """The session that holds the claim on this suite, or None when it is not known flaky."""
         if self._known is None:                       # once a run: what origin knows, fetched into the local refs
+            # signal: git's own exit decides; the number only stops a git hung on the network
             _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (FLAKY_REF, FLAKY_REF), timeout=20)
             self._known = {}
             for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
@@ -826,6 +830,7 @@ class Flaky:
             return me, True
         ref = self._ref(name)
         has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
+        # signal: git's own exit decides; the number only stops a git hung on the network
         if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=30).returncode:
             self._known = None                         # refused: someone was first; read whose it is
             got = self.known(name)
@@ -894,6 +899,7 @@ class Listeners:
                 fh.write(heard + "\n" + REPO_ROOT + "\n")
             with open(heard, "w"):
                 pass
+            # signal: the trace helper's own exit decides; the number only stops a hung child
             subprocess.run([py, "-I", os.path.join(REPO_ROOT, "scripts", "test_trace.py")], timeout=30, env={"PATH": os.defpath})
             with open(heard, encoding="utf-8") as fh:
                 if "mod scripts/test_trace.py" not in fh.read():
@@ -903,6 +909,60 @@ class Listeners:
             self.why = str(e) or type(e).__name__
             self.out("no listener (%s): every suite runs again next time" % self.why)
             return None
+
+
+# The orchestrator, 2026-12-10: a fresh worktree borrowed only what main's suites read, never their passes, and picked 136
+# suites. One register in the clone's git common dir, which every worktree shares: a suite's pass keyed by the hashes
+# of the files its trace read; every worktree writes its passes there and reads them back.
+REGISTER = "kit-tests.json"
+REGISTER_KEEP = 4                  # signal: the last few passes a suite had (a branch and the trunk each keep theirs)
+_REG = {}
+
+
+def register_path(root=REPO_ROOT):
+    r = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    d = r.stdout.strip() if r.returncode == 0 else ""
+    return os.path.join(d, REGISTER) if d and os.path.isdir(d) else ""
+
+
+def register_read(root=REPO_ROOT):
+    """{suite: [{deps, stamps, at, tree}]}, read once a run."""
+    if root not in _REG:
+        p = register_path(root)
+        _REG[root] = _read_json(p) if p else {}
+    return _REG[root]
+
+
+def register_hit(name, files, root=REPO_ROOT):
+    """True when a pass of this suite was recorded on files whose contents are these, in any worktree."""
+    for x in register_read(root).get(name) or []:
+        if isinstance(x, dict) and x.get("deps") and x.get("stamps") and stamps(x["deps"], files) == x["stamps"]:
+            return True
+    return False
+
+
+def register_pass(name, deps, st, root=REPO_ROOT):
+    """A pass, written into the shared register (under a lock: two worktrees finish suites at once)."""
+    p = register_path(root)
+    if not p or not st:
+        return
+    try:
+        import fcntl
+    except ImportError:            # no fcntl (Windows): the write is still atomic, a race may lose one pass
+        fcntl = None
+    try:
+        with open(p + ".lock", "a") as lk:
+            if fcntl:
+                fcntl.flock(lk, fcntl.LOCK_EX)
+            d = _read_json(p)
+            rows = [x for x in d.get(name) or [] if isinstance(x, dict) and x.get("stamps") != st]
+            d[name] = (rows + [{"deps": deps, "stamps": st, "at": int(time.time()), "tree": REPO_ROOT}])[-REGISTER_KEEP:]
+            with open(p + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(d, fh, sort_keys=True)
+            os.replace(p + ".tmp", p)
+    except OSError:
+        pass                       # the register is a shortcut: without it the suite only runs again
+    _REG.pop(root, None)
 
 
 def _read_json(path):
@@ -971,6 +1031,7 @@ def run_commit(root):
 def note_read(root, commit, fetch=True):
     """What a full run on `commit` already did: {"passed": {suite: seconds}, "failed": [...], ...} ({} for none)."""
     if fetch:
+        # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF), timeout=20)
     r = _git(root, "notes", "--ref", NOTES_REF, "show", commit)
     try:
@@ -991,6 +1052,7 @@ def note_push(root, wait=False):
     cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF)]
     try:
         if wait:
+            # signal: git's own exit decides; the number only stops a git hung on the network
             return subprocess.run(cmd, capture_output=True, timeout=60).returncode == 0
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                          start_new_session=True)
@@ -1161,6 +1223,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 fresh = not files.touched(deps["files"] + list(deps.get("fns", {})), time.time() - dt)
                 m.update(deps=deps, stamps=stamps(deps, files) if fresh else {}, failed=False)
                 m.pop("borrowed", None)
+                register_pass(name, deps, m["stamps"])
         elif ok:
             m["failed"] = False                     # not listened to: what it rests on stays as last noted
         else:
@@ -1447,6 +1510,7 @@ def unshallow(root):
     if r.returncode != 0 or r.stdout.strip() != "true":
         return ""
     try:
+        # signal: git's own exit decides; the number only stops a git hung on the network (a whole history: the slowest fetch the runner makes)
         f = subprocess.run(["git", "-C", root, "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True,
                            timeout=900)
     except subprocess.TimeoutExpired:

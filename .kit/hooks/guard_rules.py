@@ -861,7 +861,8 @@ def self_match_fix(command):
 # quotes the owner (`# owner said: <his words>`) and those words are in a message he typed in this session: an agent's
 # own text, a tool's output, another session's message or a hook's note never count. Each pass is recorded.
 OWNER_SAID = re.compile(r"#\s*owner said:\s*(.+?)\s*$", re.I | re.S)
-OWNER_SAID_MIN = 12                                   # characters: "yes" or "do it" names no command
+# signal: his quote must name the command he asked for; "yes" or "do it" names none, and 12 characters only refuses those
+OWNER_SAID_MIN = 12
 NOT_TYPED = ("<cross-session-message", "<system-reminder", "<task-notification", "<command-", "<local-command",
              "[SYSTEM NOTIFICATION", "<artifact-content")
 
