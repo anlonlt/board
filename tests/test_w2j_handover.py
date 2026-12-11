@@ -20,7 +20,6 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import temp_cleanup  # noqa: E402,F401  CL52
 from kitcore import resume as R  # noqa: E402
 from kitcore import trunk_gap as G  # noqa: E402
 

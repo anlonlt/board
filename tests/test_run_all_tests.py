@@ -234,6 +234,27 @@ class CleansUp(Runner):
         self.assertFalse(subprocess.run(["pgrep", "-f", "time.sleep\\(300\\)"], capture_output=True).stdout, "the stray process is killed")
         self.assertEqual(os.listdir(tmp), [], "the run's own folder (each suite's TMPDIR, logs, launchers, jobs) is gone")
 
+    def test_every_suite_gets_temp_cleanup_without_importing_it(self):
+        """The fourth leak in a day (cl16): a suite that never imports temp_cleanup still has its folders removed; the
+        processes it starts do not inherit the mark."""
+        for f in ("tests/temp_cleanup.py", "tests/autoload/sitecustomize.py"):
+            self.write(f, (ROOT / f).read_text(encoding="utf-8"))
+        tmp = self.d / "tmp"
+        tmp.mkdir()
+        self.suite("forgets", "import tempfile; d = tempfile.mkdtemp(prefix='proj-'); open(d + '/token', 'w').write('x'); "
+                              "self.assertIn('temp_cleanup', sys.modules); "
+                              "c = subprocess.run([sys.executable, '-c', 'import os, sys; print(os.environ.get(\"KIT_TEMP_CLEANUP\"), "
+                              "\"temp_cleanup\" in sys.modules, \"autoload\" in os.environ.get(\"PYTHONPATH\", \"\"))'], "
+                              "capture_output=True, text=True); self.assertEqual(c.stdout.split(), ['None', 'False', 'False'])")
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        env["TMPDIR"] = str(tmp)
+        r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "--keep-going", "forgets"],
+                           capture_output=True, text=True, env=env, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        line = next(x for x in r.stdout.splitlines() if "test_forgets.py" in x)
+        self.assertTrue(line.startswith("[PASS]") and "LEFT" not in line, line)
+        self.assertEqual(os.listdir(tmp), [])
+
     def test_a_suite_that_writes_past_its_temp_folder_fails_the_run(self):
         tmp = self.d / "tmp"
         tmp.mkdir()

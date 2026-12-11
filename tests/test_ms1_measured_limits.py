@@ -21,7 +21,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "scripts", "archive"))   # measure_limits.py, one-off (P4.2)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 import limits_audit as la  # noqa: E402
 
 GOOD = "measured: 2026-12-04, trains on the board hold p50 4, p90 20 steps (23 trains)"

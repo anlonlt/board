@@ -771,6 +771,17 @@ def main_env(env, tree):
     return e
 
 
+def cleanup_env(env, tree):
+    """CL52 for every suite: the environment that makes a suite's own process load tests/temp_cleanup.py (through
+    tests/autoload/sitecustomize.py), when `tree` has it; what that process makes with mkdtemp goes when it ends."""
+    auto = os.path.join(tree, "tests", "autoload")
+    if not os.path.isfile(os.path.join(auto, "sitecustomize.py")):
+        return dict(env)
+    e = dict(env, KIT_TEMP_CLEANUP="1")
+    e["PYTHONPATH"] = os.pathsep.join([auto] + [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p])
+    return e
+
+
 # signal: git's own exit decides; the timeout only stops an unshallow fetch that hangs on the network
 UNSHALLOW_S = 300
 
@@ -820,7 +831,7 @@ class MainCheck:
     def _once(self, name, cmd, d):
         tmp = os.path.join(self.work, "main-tmp-" + re.sub(r"\W+", "-", name))
         os.makedirs(tmp, exist_ok=True)
-        e = dict(main_env(self.env, d), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+        e = dict(cleanup_env(main_env(self.env, d), d), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
         try:
             res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                  timeout=self.timeout, start_new_session=True).returncode != 0
@@ -893,7 +904,7 @@ class Flaky:
     def passes_alone(self, cmd):
         """True when the suite passes run alone on this tree now (its own temp folder)."""
         tmp = tempfile.mkdtemp(prefix="flaky-", dir=self.work)
-        e = dict(self.env, TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+        e = dict(cleanup_env(self.env, self.root), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
         try:
             return subprocess.run(cmd, cwd=self.root, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                   stdin=subprocess.DEVNULL, timeout=self.timeout, start_new_session=True).returncode == 0
@@ -1264,7 +1275,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
     def start(name, cmd, folders):
         base = os.path.join(work, re.sub(r"\W+", "-", name))
         log = open(base + ".log", "wb")
-        e, venv = dict(env), None
+        e, venv = cleanup_env(env, REPO_ROOT), None
         tmp = base + ".tmp"
         run_dir = base + ".run"
         os.makedirs(tmp, exist_ok=True)

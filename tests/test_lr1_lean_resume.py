@@ -9,7 +9,6 @@ import tempfile
 import unittest
 from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOW = "2026-12-04T07:00:00Z"

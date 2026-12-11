@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+import temp_cleanup  # noqa: E402,F401  CL52: under pytest (one process) too; the runner loads it for unittest
+
 # (module, attribute): attribute None means the module's `_HOOKS` dict, restored in place.
 _REGISTRIES = (
     ("kitcore.landing", None),
