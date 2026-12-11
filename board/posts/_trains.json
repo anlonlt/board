@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T23:13:13Z",
+ "created_at": "2026-12-11T23:21:17Z",
  "rows": [
   {
    "also": [],
@@ -475,7 +475,7 @@
    "post": "b1j-the-owner-s-view",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -504,7 +504,7 @@
    "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -576,7 +576,7 @@
    "post": "w1j-the-artifact-board",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2607,8 +2607,8 @@
    "part": "W2j",
    "post": "w2j-the-web-clerk-and-hand-overs",
    "prompt": "",
-   "session": "pending: create_session (board-w2j)",
-   "state": "done",
+   "session": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
+   "state": "running",
    "store": []
   },
   {
@@ -2618,8 +2618,8 @@
    "part": "R1j",
    "post": "r1j-runtime-parity",
    "prompt": "",
-   "session": "",
-   "state": "held",
+   "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
+   "state": "running",
    "store": []
   },
   {
@@ -2651,8 +2651,8 @@
    "part": "B2j",
    "post": "b2j-board-v2-page",
    "prompt": "",
-   "session": "session_01AE1HGgffBt3DzhTXc6wcnE",
-   "state": "done",
+   "session": "session_01AE1HGhLACSRisHYW4BkdtS",
+   "state": "running",
    "store": []
   },
   {
@@ -2822,5 +2822,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T23:13:13Z"
+ "updated_at": "2026-12-11T23:21:17Z"
 }

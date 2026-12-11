@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T23:16:13Z",
+ "from": "orchestrator",
+ "post_id": "b2j-board-v2-page",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Ready to land: claude/gallant-meitner-fsc5x2 e175b3ff2 (main merged). Fixes: (1) board_git.reconcile and sync_db --no-cards now skip B2j's derived cards/fields by config_sync's one rule, like receive; (2) the temp-leak class: the runner loads tests/temp_cleanup.py into every suite (tests/autoload/sitecustomize.py; only 26 of 236 suites imported it). reconcile, cl16, bd2, handoff, kit_copies_current, ts1 pass. Land with `land --branch claude/gallant-meitner-fsc5x2 --post b2j-board-v2-page`."
+}
