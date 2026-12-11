@@ -60,6 +60,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     w = dict(nargs="+", action=_Words, default="")
     s.add_argument("--summary", **w); s.add_argument("--quote", **w); s.add_argument("--source", **w)
     s.add_argument("--scope", default=None, help="all|project|role:<r>|train:<t>|files:<glob> (observe: project; propose: the rows' own)"); s.add_argument("--theme", **w); s.add_argument("--kind", default="observation")
+    s.add_argument("--rule", **w, help="observe/decide (RG1): why this is a rule for every session, kept in the ledger "
+                   "even when the router would put it on a job's post as context")
     s.add_argument("--enforced-by", dest="enforced_by", default="", help="test:|hook:|code:|refusal: (none: the entry is open, EM1)"); s.add_argument("--because", **w); s.add_argument("--rejected", **w)
     s.add_argument("--check", dest="design_check", default="", help="design: the check (test:<file>[::Class.test], hook:, refusal:<file>#<text>) on main or the step's branch")
     s.add_argument("--breaks", dest="design_breaks", default="", help="design: a command that breaks what the check guards; the check must then fail")
@@ -182,6 +184,17 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
     s = sp.add_parser("where", help="CT1: where a thing is saved (the memory router); without words, its questions in order")
     s.add_argument("words", nargs="*")
+    s.add_argument("--save", action="store_true", help="RG1: write it to the store the router picks from these flags")
+    s.add_argument("--as", dest="as_store", default=None, help="the store you meant (context|rule|preference|question|issue)")
+    s.add_argument("--post", default="", help="the job's post it concerns (open: its context)")
+    s.add_argument("--check", default="", help="what enforces it (test:|hook:|code:|refusal:): the ledger")
+    s.add_argument("--topic", default="", help="the topic: an open job whose task or comments hold it gets it as context")
+    s.add_argument("--owner", action="store_true", help="it is about the owner: his preferences")
+    s.add_argument("--defect", action="store_true", help="a defect found and not fixed now: an issue post")
+    s.add_argument("--option", action="append", default=[]); s.add_argument("--default", default="")
+    s.add_argument("--deadline", default=""); s.add_argument("--needs", default=""); s.add_argument("--db", default=None)
+    s.add_argument("--quote", **w); s.add_argument("--source", **w)
+    s.add_argument("--force", **w, help="why the --as store stands whatever the flags say")
     s = sp.add_parser("carte", aliases=["blueprint"], help="P3.3: generated module index (one line per module: docstring line 1 + public names, no line cap)")
     s.add_argument("action", nargs="?", default=None,
                    help="P3.3c: add (an entry the scan cannot see, with its check and link, into workflow.md) | confirm <id> "
