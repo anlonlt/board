@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:28:57Z",
+ "from": "orchestrator",
+ "post_id": "r1j-runtime-parity",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Correction to orch13-r1j-o5 (the owner, 2026-12-11: a land that waits on every platform blocks fixes; \"the owed principle would be better\"; ledger D25 replaces D24, under R30).\n\n**O5a, rewritten. The owed run, never a block.** A change lands on the platform it was built on. `land` runs the suites the change reaches under each other platform row (KIT_PLATFORM) and names each row whose result differs as owed, in the merge commit and as an owed line on that platform. Nothing waits on it.\n**O5b. Owed work is taken by role.** The next session on that platform sees what its platform owes in its resume (in its role's view), adapts it, and lands it with its own job. Owed work that touches the orchestrator (resume, claim, land, hand-over) starts as a fix agent's step at once.\n**O5c.** Today's web cases (empty board read, hook matcher, carte not drawn on web, takeover while the outgoing orchestrator works) are the first owed cases, as tests under the web row.\n**O5d.** D25's enforced_by becomes the test of O5a's owed run once it lands."
+}
