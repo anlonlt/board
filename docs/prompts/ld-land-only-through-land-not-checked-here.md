@@ -53,3 +53,6 @@ Items, one per row of docs/CLEANUP-PLAN.md § 0.3:
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+LD: builds on MB (F2, CA2, CA5 landed), LQ1 (land queue, launch cleanup) and GC1 (land claims, re-merge, branch drop); LD does only what none holds: CA1 (guard trunk-push and rm -r read the real target, no owner-terminal asks, plan_to_board --dry-run, attach clones), SV1 (snapshot before checkout --/restore/reset --keep), L1's leftovers (a post for postless lands, gh_pr.py merge retired) and the cli verification of L1/T2
