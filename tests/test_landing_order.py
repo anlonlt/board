@@ -40,7 +40,7 @@ class LandingOrder(unittest.TestCase):
         rows = [{"post": p, "landed": ""} for p in ("a-step", "b-runner", "c-step", "d-red", "e-step")]
         files = {"a-step": ["kit/kitcore/posts.py"], "b-runner": ["scripts/run_all_tests.py"], "c-step": [],
                  "d-red": ["tests/test_red_one.py"], "e-step": ["docs/x.md"]}
-        red = {"test_red_one": "red-post"}
+        red = {"test_red_one": ["red-post"]}
         for r in rows:
             r["first"] = _done.unblocks(r["post"], files[r["post"]], red)
         got = [r["post"] for r in _done.land_order(rows)]
@@ -61,6 +61,12 @@ class LandingOrder(unittest.TestCase):
         self.assertEqual([s["post"] for s in got], ["z-red", "a-step", "b-step"])
         self.assertIn("test_red_one", got[0]["first"])
         self.assertEqual([s["first"] for s in got[1:]], ["", ""])
+
+    def test_two_red_posts_for_one_suite_both_land_first(self):
+        posts = {"a-step": step("A1"), "r1": step("R1", red_on_main="tests/test_red_one.py"),
+                 "r2": step("R2", red_on_main="tests/test_red_one.py")}
+        got = [s["post"] for s in kit._launch.landing_steps(posts, git=False)]
+        self.assertEqual(got, ["r1", "r2", "a-step"])
 
     def test_a_dropped_red_post_no_longer_counts(self):
         posts = {"r": step("R1", red_on_main="tests/test_red_one.py", status="dropped", removed=True)}

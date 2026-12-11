@@ -1258,8 +1258,10 @@ def land_all(said):
         if bad:
             return 1, "land --all: NOT LANDED: the board did not take the note on %s, so none lands" % ", ".join(bad)
         lines.append("land --all: named on the board first, landing without their real-project run: %s" % ", ".join(pending))
-    todo = [s["post"] for s in got if not s.get("landed") and (s.get("ready") or s.get("held_real_only")
-                                                               or (s.get("real_pending") and s.get("anyway") and not s.get("held")))]
+    go = [s for s in got if not s.get("landed") and (s.get("ready") or s.get("held_real_only")
+                                                     or (s.get("real_pending") and s.get("anyway") and not s.get("held")))]
+    todo = [s["post"] for s in go]                      # D9: in landing_steps' order, what unblocks the rest first
+    lines += ["land --all: %s first (D9: %s)" % (s["post"], s["first"]) for s in go if s.get("first")]
     rc = 0
     for pid in todo:
         r1, t1 = land(pid)
