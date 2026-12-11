@@ -7,10 +7,16 @@
  "created_at": "2026-12-11T03:05:43Z",
  "differs": "K1: K1 built the shared pass register; CT1 picks untraced suites by the carte's call graph, shows tested-by in the carte, and adds the memory router",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-11T03:58:24Z",
+  "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "why": "Waits for RAM: the done checks of K1 and S1j and a land run now (787 MB free, a session needs 450 + 500 spare); launched when they end"
+ },
+ "held_prev_status": "planned",
  "part": "CT1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Waits for RAM: the done checks of K1 and S1j and a land run now (787 MB free, a session needs 450 + 500 spare); launched",
  "subtasks": [
   {
    "from": "task",
