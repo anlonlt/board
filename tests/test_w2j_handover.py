@@ -160,29 +160,29 @@ class H2(unittest.TestCase):
 
     def test_I3_an_open_task_the_board_lacks_stops_the_handover_and_is_named(self):
         gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=["Ship X", "Fix the clerk: its wake"],
-                                      branch=("w2j", True))
+                                      branch=("w2j", True), stale=lambda: [])
         self.assertEqual(gaps, ["open task not on the board: Fix the clerk: its wake"])
 
     def test_I3_a_brief_over_3000_bytes_stops_it(self):
         gaps = self.ho.successor_gaps("orchestrator", run=fake_run(brief=BRIEF_OK + "x" * 3000), tasks=[],
-                                      branch=("", True))
+                                      branch=("", True), stale=lambda: [])
         self.assertEqual(len(gaps), 1, gaps)
         self.assertIn("over its 3000", gaps[0])
         self.assertEqual(self.ho.BRIEF_BYTES, R.BRIEF_BYTES)
 
     def test_I3_a_clean_session_hands_over(self):
-        self.assertEqual(self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=["Ship X"], branch=("w2j", True)), [])
+        self.assertEqual(self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=["Ship X"], branch=("w2j", True), stale=lambda: []), [])
 
     def test_stress_I3_failed_reads_no_rules_a_long_read_and_an_unpushed_branch_are_each_named(self):
-        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(rcb=2, brief="boom"), tasks=[], branch=("", True))
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(rcb=2, brief="boom"), tasks=[], branch=("", True), stale=lambda: [])
         self.assertTrue(any("--brief" in g and "exit 2" in g for g in gaps), gaps)
-        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(brief="# Brief\n"), tasks=[], branch=("", True))
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(brief="# Brief\n"), tasks=[], branch=("", True), stale=lambda: [])
         self.assertTrue(any("none of the owner's rules" in g for g in gaps), gaps)
-        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(full="x" * 30001), tasks=[], branch=("", True))
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(full="x" * 30001), tasks=[], branch=("", True), stale=lambda: [])
         self.assertTrue(any("30001 characters" in g for g in gaps), gaps)
-        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", False))
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", False), stale=lambda: [])
         self.assertEqual(gaps, ["branch `w9` has commits not on origin: push it"])
-        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", True))
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("w9", True), stale=lambda: [])
         self.assertEqual(gaps, ["branch `w9` is not in the resume"])
 
     def test_stress_I3_the_clerk_needs_no_rules_and_reads_this_sessions_task_files(self):
@@ -202,7 +202,7 @@ class H2(unittest.TestCase):
         with open(os.path.join(ROOT, "kit", "handover.py")) as src, open(os.path.join(t, ".kit", "handover.py"), "w") as dst:
             dst.write(src.read())
         with open(os.path.join(t, ".kit", "kit.py"), "w") as fh:
-            fh.write("import sys\nprint(%r if '--brief' in sys.argv else %r)\n" % (brief, FULL_OK))
+            fh.write("import sys\nif 'stale-parts' not in sys.argv:\n    print(%r if '--brief' in sys.argv else %r)\n" % (brief, FULL_OK))
         env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_"))}
         env.update(CLAUDE_CODE_REMOTE="true", HOME=t)
         return subprocess.run([sys.executable, "-I", os.path.join(t, ".kit", "handover.py"), "--role", "orchestrator",
@@ -382,6 +382,82 @@ class A1f(unittest.TestCase):
         ho = load_handover()
         gaps = ho.successor_gaps("clerk", run=fake_run(rcf=1, full="board down"), tasks=[], branch=("", True))
         self.assertTrue(gaps and "exit 1" in gaps[0], gaps)
+
+
+class Piece7(unittest.TestCase):
+    """H2 piece 7 (comment orch3-w2j-p7-0501): gaps are breaches in the usage rows; a stale part is reminded once."""
+    ho = load_handover()
+
+    def posts(self, **extra):
+        p = {"title": "X", "part": "X1", "status": "in progress", "session_id": "sess-x1", "branch": "x1",
+             "checkpoint": {"at": "2026-12-11T01:00:00Z"}}
+        p.update(extra)
+        return {"x1-post": p, "_orchestrator": {"session_id": "o"}}
+
+    def test_I3_a_running_part_behind_its_branch_is_reminded_once_and_recorded(self):
+        from kitcore import sessions as S
+        posts, wrote = self.posts(), []
+        tip = lambda br: S._post_epoch(posts["x1-post"]) + 3600          # its branch an hour newer than its post
+        lines = S.remind_stale(posts, alive={"sess-x1"}, tip_epoch=tip,
+                               write=lambda pid, f: wrote.append((pid, f)) or {"ok": True})
+        self.assertEqual(len(lines), 1, lines)
+        self.assertIn("send sess-x1 once", lines[0])
+        self.assertIn(S.REMIND_TEXT, lines[0])
+        self.assertEqual(wrote[0][0], "x1-post")
+        posts["x1-post"].update(wrote[0][1])                               # the board now holds `reminded`
+        self.assertEqual(S.remind_stale(posts, alive={"sess-x1"}, tip_epoch=tip, write=lambda *a: {"ok": True}), [])
+        posts["x1-post"]["heartbeat"] = "2026-12-11T01:10:00Z"             # the post changed: due again if still behind
+        self.assertEqual(len(S.remind_stale(posts, alive={"sess-x1"}, tip_epoch=tip, write=lambda *a: {"ok": True})), 1)
+
+    def test_stress_I3_a_dead_part_a_fresh_post_and_a_done_one_get_no_reminder(self):
+        from kitcore import sessions as S
+        posts = self.posts()
+        late = lambda br: S._post_epoch(posts["x1-post"]) + 3600
+        self.assertEqual(S.stale_parts(posts, alive={"someone-else"}, tip_epoch=late), [])
+        self.assertEqual(S.stale_parts(posts, alive={"sess-x1"}, tip_epoch=lambda br: S._post_epoch(posts["x1-post"]) + 60), [])
+        self.assertEqual(S.stale_parts(self.posts(status="complete"), alive={"sess-x1"}, tip_epoch=late), [])
+
+    def test_I3_the_reminder_stops_the_hand_over_until_sent(self):
+        gaps = self.ho.successor_gaps("orchestrator", run=fake_run(), tasks=[], branch=("", True),
+                                      stale=lambda: ["stale part x1-post (branch x1 is 60 min newer than the post): send sess-x1 once"])
+        self.assertEqual(len(gaps), 1)
+        self.assertTrue(gaps[0].startswith("stale part x1-post"))
+        self.assertEqual(self.ho.successor_gaps("clerk", run=fake_run(), tasks=[], branch=("", True),
+                                                stale=lambda: ["never for a clerk"]), [])
+
+    def test_I3_each_gap_is_a_breach_in_the_usage_rows(self):
+        spec = importlib.util.spec_from_file_location("usage_w2j", os.path.join(ROOT, "scripts", "usage.py"))
+        usage = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(usage)
+        res = ("handover: STOPPED: 2 gap(s), each a breach (the usage rows); fix each on the board, send each reminder "
+               "named, then run this again:\n- open task not on the board: Ship Y\n"
+               "- stale part x1-post (branch x1 is 60 min newer than the post): send sess-x1 once: \"...\"")
+        d = tempfile.mkdtemp(prefix="w2j-tr-")
+        path = os.path.join(d, "t.jsonl")
+        with open(path, "w") as fh:
+            fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-11T04:00:00Z", "message": {"content": [
+                {"type": "tool_use", "id": "tu1", "name": "Bash",
+                 "input": {"command": "python3 -I .kit/handover.py --role orchestrator"}}]}}) + "\n")
+            fh.write(json.dumps({"type": "user", "timestamp": "2026-12-11T04:01:00Z", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "tu1", "content": res}]}}) + "\n")
+        got = [(b["kind"], b["rule_id"]) for b in usage.breaches(path)]
+        self.assertIn(("hand-over gap", "D4"), got)
+        self.assertIn(("post behind its branch", "D4"), got)
+        self.assertEqual(len([k for k, _ in got if k in ("hand-over gap", "post behind its branch")]), 2)
+
+    def test_stress_I3_a_clean_hand_over_logs_no_breach(self):
+        spec = importlib.util.spec_from_file_location("usage_w2j2", os.path.join(ROOT, "scripts", "usage.py"))
+        usage = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(usage)
+        d = tempfile.mkdtemp(prefix="w2j-tr-")
+        path = os.path.join(d, "t.jsonl")
+        with open(path, "w") as fh:
+            fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-11T04:00:00Z", "message": {"content": [
+                {"type": "tool_use", "id": "tu1", "name": "Bash",
+                 "input": {"command": "python3 -I .kit/handover.py --role orchestrator"}}]}}) + "\n")
+            fh.write(json.dumps({"type": "user", "timestamp": "2026-12-11T04:01:00Z", "message": {"content": [
+                {"type": "tool_result", "tool_use_id": "tu1", "content": "- not a gap\nhandover: ending this session"}]}}) + "\n")
+        self.assertEqual([b for b in usage.breaches(path) if b["kind"] in ("hand-over gap", "post behind its branch")], [])
 
 
 if __name__ == "__main__":
