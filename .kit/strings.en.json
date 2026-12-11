@@ -972,6 +972,122 @@
   "kind": "js"
  },
  {
+  "en": "All goals, step by step",
+  "kind": "js"
+ },
+ {
+  "en": "Plan",
+  "kind": "js"
+ },
+ {
+  "en": "Explore",
+  "kind": "js"
+ },
+ {
+  "en": "Build",
+  "kind": "js"
+ },
+ {
+  "en": "Test",
+  "kind": "js"
+ },
+ {
+  "en": "Deliver",
+  "kind": "js"
+ },
+ {
+  "en": "Runs in the cloud",
+  "kind": "js"
+ },
+ {
+  "en": "Runs on your computer",
+  "kind": "js"
+ },
+ {
+  "en": "Steps: ",
+  "kind": "js"
+ },
+ {
+  "en": "Stuck: it tried the same thing ",
+  "kind": "js"
+ },
+ {
+  "en": "Picks itself at ",
+  "kind": "js"
+ },
+ {
+  "en": "Needs your answer",
+  "kind": "js"
+ },
+ {
+  "en": "Later",
+  "kind": "js"
+ },
+ {
+  "en": "Swipe left, or tap: it comes back tomorrow",
+  "kind": "js"
+ },
+ {
+  "en": " (recommended)",
+  "kind": "js"
+ },
+ {
+  "en": "Open it",
+  "kind": "js"
+ },
+ {
+  "en": "No rush. If you don't answer by ",
+  "kind": "js"
+ },
+ {
+  "en": ", it picks the recommended option. You can change it after.",
+  "kind": "js"
+ },
+ {
+  "en": "Your AI is working on ",
+  "kind": "js"
+ },
+ {
+  "en": " things. ",
+  "kind": "js"
+ },
+ {
+  "en": " need your answer.",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing needs you right now · ",
+  "kind": "js"
+ },
+ {
+  "en": " being worked on · ",
+  "kind": "js"
+ },
+ {
+  "en": "Swipe right to say yes, left for later",
+  "kind": "js"
+ },
+ {
+  "en": " done · ",
+  "kind": "js"
+ },
+ {
+  "en": " running · ",
+  "kind": "js"
+ },
+ {
+  "en": " more, not started",
+  "kind": "js"
+ },
+ {
+  "en": "Up next",
+  "kind": "js"
+ },
+ {
+  "en": " tasks)",
+  "kind": "js"
+ },
+ {
   "en": "post/",
   "kind": "js"
  },
@@ -989,6 +1105,50 @@
  },
  {
   "en": "Focus",
+  "kind": "js"
+ },
+ {
+  "en": "Switch view, filter and tools",
+  "kind": "js"
+ },
+ {
+  "en": "What the colours and icons mean",
+  "kind": "js"
+ },
+ {
+  "en": "Needs you",
+  "kind": "js"
+ },
+ {
+  "en": "an AI helper is on it now",
+  "kind": "js"
+ },
+ {
+  "en": "Picks itself",
+  "kind": "js"
+ },
+ {
+  "en": "Waiting",
+  "kind": "js"
+ },
+ {
+  "en": "not started yet, or waiting on another task",
+  "kind": "js"
+ },
+ {
+  "en": "Main",
+  "kind": "js"
+ },
+ {
+  "en": "Home",
+  "kind": "js"
+ },
+ {
+  "en": "Memory",
+  "kind": "js"
+ },
+ {
+  "en": "Chat",
   "kind": "js"
  },
  {
