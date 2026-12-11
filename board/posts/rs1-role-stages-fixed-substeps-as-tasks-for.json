@@ -56,11 +56,21 @@
    "n": 5,
    "status": "open",
    "title": "done runs a unittest check verbosely itself, so its cases count as proved on the first run (SL1 added -v and reran done;"
+  },
+  {
+   "n": 6,
+   "status": "open",
+   "title": "Stage line once: remove it from start's brief now resume prints it (57450ed62 left CLI parts reading it twice)"
+  },
+  {
+   "n": 7,
+   "status": "open",
+   "title": "Survey names the real entry path (who calls it: land --since, a web session without start) and done needs one case run t"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-11T05:37:59Z",
+ "updated_at": "2026-12-11T06:25:23Z",
  "work_branch": "main"
 }
