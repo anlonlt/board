@@ -22,7 +22,9 @@ def _traps():
 class CarteNotes(unittest.TestCase):
     def test_the_carte_prints_the_notes(self):
         out = blueprint.carte(root=ROOT)
-        self.assertIn("## Traps", out)
+        # C1 (GC1): each trap is printed under its module, never as one global "## Traps" list
+        self.assertEqual(sum(1 for ln in out.splitlines() if ln.startswith("    trap (")) + out.count("\n- trap ("),
+                         len(_traps()))
         self.assertIn("## Do not believe", out)
         self.assertIn("kit/kitcore/", out)
 

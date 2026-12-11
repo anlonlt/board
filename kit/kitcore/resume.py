@@ -92,6 +92,30 @@ def owner_lines(start, budget):
 
 # N5 (the owner, 2026-11-26): the scripting reflex, said in both briefs; usage.py's Stop read measures it (R34)
 REFLEX = "reflex: a thing done twice by hand is scripted before the third (N5, R34)"
+# V1a (the owner, 2026-12-09: "Yes, you can add it"): a part's task list starts with its stages, then its pieces
+# Every role's stages, as docs/CLEANUP-PLAN.md's table names them ("Every role has its own Stages")
+ROLE_STAGES = {
+    "part": ("Brief", "Survey", "Build", "Check", "Land"),
+    "orchestrator": ("Takeover", "Read the Board", "Plan", "Launch", "Watch", "Answer the owner", "Done check", "Inspect",
+                     "Act on the verdict", "Land", "Handover"),
+    "review": ("Read", "Survey the intent", "Does the Done hold", "Real-project check", "Verdict", "Record", "Report"),
+    "clerk": ("Watch", "Forward", "Rotate"),
+}
+STAGES = ROLE_STAGES["part"]
+
+
+def stage_line(role):
+    """V1a: the first action of a role's session: its stages as tasks, in order, each marked a stage."""
+    st = ROLE_STAGES.get(role) or ()
+    if not st:
+        return ""
+    tail = ("; then your plan's Items (the form's `- item:` lines), one task each, between Build and Check"
+            if role == "part" else "")
+    return ("first: one TaskCreate per stage, in order, %s, each with metadata {\"stage\": \"<name>\"} (a stage is never a "
+            "piece)%s" % (" → ".join(st), tail))
+
+
+STAGE_LINE = stage_line("part")
 
 
 def orchestrator(posts, open_comments=(), ready=(), rules=()):
@@ -107,7 +131,8 @@ def orchestrator(posts, open_comments=(), ready=(), rules=()):
         bl = _blocked_by(p, posts)
         if _state.status(p) == _state.Status.HELD or bl:
             hb.append(step_line(pid, p, (" · waits on " + ", ".join(bl)) if bl else ""))
-    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)", REFLEX]
+    out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)", REFLEX,
+           stage_line("orchestrator")]
     out += _section("Questions waiting on the owner", qs, "`kit.py resume --role orchestrator --section \"Open questions\"`")
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
@@ -127,6 +152,7 @@ def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
     out.append(REFLEX)
+    out.append(STAGE_LINE)
     tail = []
     if str(a.get("at") or "").strip():
         tail.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))

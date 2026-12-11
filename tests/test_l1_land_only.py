@@ -82,7 +82,7 @@ class LandBranch(Repo):
         msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
         self.assertIn("Land fix/docs: a note", msg)
         self.assertIn("Gate (the runner's own selection on the merged tree): suites: off", msg)
-        self.assertIn("already on main", self.land("fix/docs").stdout)
+        self.assertEqual(self.remote("fix/docs"), "")          # GC1: a landed branch is dropped from origin
 
     def test_runtime_dependent_lands_and_owes_its_check(self):
         # the owner, 2026-12-10: rule 6 measures cross-platform behaviour; it never blocks a land
