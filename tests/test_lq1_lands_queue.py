@@ -601,10 +601,11 @@ class BreachLogRead(Repo):
     def test_stress_I6_below_three_or_no_usage_branch_says_nothing_about_it(self):
         import datetime
         from kitcore import distil
-        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 10)), [])   # no kit-usage branch
+        d20 = lambda day: [ln for ln in distil.breach_lines(self.d, today=day) if ln.startswith("D20 ")]   # its own rule's line
+        self.assertEqual(d20(datetime.date(2026, 12, 10)), [])   # no kit-usage branch
         self.rows([{"session_id": "s1", "breaches": [{"kind": "same test rerun", "evidence": "x"}] * 2}])
-        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 10)), [])
-        self.assertEqual(distil.breach_lines(self.d, today=datetime.date(2026, 12, 30)), [])  # out of the week
+        self.assertEqual(d20(datetime.date(2026, 12, 10)), [])
+        self.assertEqual(d20(datetime.date(2026, 12, 30)), [])  # out of the week
 
 
 class LedgerWords(unittest.TestCase):
