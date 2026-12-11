@@ -15,7 +15,8 @@ HAS_ORCH=1
 if [ -f ".kit/config.json" ]; then
   CFG_PORT="$(python3 -I -c 'import json,re; u=json.load(open(".kit/config.json")).get("board_url",""); m=re.search(r":(\d+)",u); print(m.group(1) if m else "")' 2>/dev/null || true)"
   [ -n "$CFG_PORT" ] && PORT="$CFG_PORT"
-  PARTS="$(python3 -I -c 'import json; p=json.load(open(".kit/config.json")).get("kit",{}).get("parts",{}); print(int(p.get("board",True)), int(p.get("clerk",True)), int(p.get("orchestrator",True)))' 2>/dev/null || echo "1 1 1")"
+  # W2: the clerk runs only where the owner talks on the board (kit.owner_talks; unset: what kit.parts.clerk said)
+  PARTS="$(python3 -I -c 'import json; k=json.load(open(".kit/config.json")).get("kit",{}); p=k.get("parts",{}); t=str(k.get("owner_talks") or "").lower(); c=(t=="board") if t in ("chat","board") else p.get("clerk",True) is not False; print(int(p.get("board",True)), int(c), int(p.get("orchestrator",True)))' 2>/dev/null || echo "1 1 1")"
   read -r HAS_BOARD HAS_CLERK HAS_ORCH <<< "$PARTS"
 fi
 [ ! -f ".kit/board_server.py" ] && HAS_BOARD=0
@@ -24,9 +25,11 @@ fi
 
 HYBRID=0
 BOARD_ONLY=0
+HEADLESS=0
 CLI="${KIT_CLI:-}"
 for arg in "$@"; do
   [ "$arg" = "--hybrid" ] && HYBRID=1
+  [ "$arg" = "--headless" ] && HEADLESS=1
   [ "$arg" = "--board-only" ] && BOARD_ONLY=1
   [ "$arg" = "--agy" ] && CLI=agy
   [ "$arg" = "--claude" ] && CLI=claude
@@ -37,6 +40,33 @@ if [ -f ".kit/config.json" ]; then
   if [ -z "$CLI" ]; then
     CLI="$(python3 -I -c 'import json; print(json.load(open(".kit/config.json")).get("kit",{}).get("cli") or "auto")' 2>/dev/null || echo auto)"
   fi
+fi
+# W2: --headless starts the board server alone (no CLI, no page) and leaves it running, so `done`'s gate is there for
+# a lead that never opens the page; it needs neither agy nor claude
+if [ "$HEADLESS" -eq 1 ]; then
+  [ "$HAS_BOARD" -eq 1 ] || { echo "ERROR: --headless needs the board (.kit/board_server.py and kit.parts.board)." >&2; exit 1; }
+  mkdir -p .kit/board_data
+  if curl -sf "http://127.0.0.1:${PORT}/_api/health" >/dev/null 2>&1; then
+    echo "Board (headless): already running on http://127.0.0.1:${PORT}/"
+    exit 0
+  fi
+  TOK_ARGS=()
+  [ -f ".kit/board_data/token" ] && TOK_ARGS=(--token "$(cat .kit/board_data/token)")
+  SEED=""
+  [ ! -f ".kit/board_data/board.db" ] && SEED="--seed-from-mirror"
+  nohup python3 -I .kit/board_server.py --host "${KIT_BOARD_HOST:-127.0.0.1}" --port "$PORT" --root "$ROOT" "${TOK_ARGS[@]}" \
+    --auto-sync-interval "${KIT_AUTO_SYNC_INTERVAL:-15}" $SEED </dev/null >"${TMPDIR:-/tmp}/kit-board-${PORT}.log" 2>&1 &
+  HPID=$!
+  for _ in $(seq 1 50); do
+    curl -sf "http://127.0.0.1:${PORT}/_api/health" >/dev/null 2>&1 && break
+    sleep 0.2
+  done
+  if ! curl -sf "http://127.0.0.1:${PORT}/_api/health" >/dev/null 2>&1; then
+    echo "ERROR: the board server did not answer on port ${PORT} (log: ${TMPDIR:-/tmp}/kit-board-${PORT}.log)." >&2
+    exit 1
+  fi
+  echo "Board (headless): http://127.0.0.1:${PORT}/ (pid ${HPID}; no page, no CLI; stop it with: kill ${HPID})"
+  exit 0
 fi
 if [ -z "$CLI" ] || [ "$CLI" = "auto" ]; then
   if [ "$RUNTIME" = "agy" ] || [ "$RUNTIME" = "both" ]; then

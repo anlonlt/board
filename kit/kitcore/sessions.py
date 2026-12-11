@@ -818,3 +818,62 @@ def inherit_lines(posts, url=None, token=None):
     return out
 
 
+
+
+# H2 piece 7 (the owner, 2026-12-10/11): a running part whose post is behind its branch gets one reminder from the
+# hand-over check, recorded on its post (`reminded`), so a second hand-over sends none until the post changes.
+# signal: the 30 minutes the orchestrator's save-point rule already gives a running part to update its post
+STALE_SLACK_S = 30 * 60
+REMIND_TEXT = "Your post is behind your branch: update it (kit.py sub / form)"
+
+
+def _post_epoch(p):
+    """When a post last said where its part is: the newest of its checkpoint, heartbeat and update times."""
+    ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+    got = [_state._epoch(x) for x in (ck.get("at"), p.get("heartbeat"), p.get("updated_at"))]
+    got = [x for x in got if x]
+    return max(got) if got else 0
+
+
+def stale_parts(posts, alive=None, tip_epoch=None, slack=STALE_SLACK_S):
+    """[{post, session, branch, behind_s, due}] of running parts whose branch's last commit is newer than their post by
+    more than `slack`; `due`: no reminder recorded since the post last changed. `alive`: the running sessions' ids and
+    names (None: not known, every running post counts); tip_epoch(branch) -> epoch or None (default: origin's tip)."""
+    def tip(br):
+        r = _common.git("log", "-1", "--format=%ct", "origin/%s" % br, cwd=K("ROOT"),
+                        timeout=30)   # signal: a local git read; git's exit decides, 30 s only stops a hang
+        return int(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip().isdigit() else None
+    tip_epoch = tip_epoch or tip
+    out = []
+    for pid, p in sorted((posts or {}).items()):
+        if not isinstance(p, dict) or pid.startswith("_") or p.get("removed"):
+            continue
+        if _state.parse_status(p).kind != _state.Status.IN_PROGRESS:
+            continue
+        sid, br = str(p.get("session_id") or ""), _steps.step_branch(p)
+        if not (sid and br) or (alive is not None and sid not in alive and str(p.get("session_name") or "") not in alive):
+            continue
+        t, at = tip_epoch(br), _post_epoch(p)
+        if not t or t - at <= slack:
+            continue
+        rem = p.get("reminded") if isinstance(p.get("reminded"), dict) else {}
+        out.append({"post": pid, "session": str(p.get("session_name") or sid), "branch": br, "behind_s": t - at,
+                    "due": rem.get("post_at") != at})
+    return out
+
+
+def remind_stale(posts, alive=None, tip_epoch=None, write=None):
+    """`kit.py stale-parts --remind`: for each stale part not yet reminded, the line to send it, and its post marked
+    `reminded` {at, post_at, gap} so the next hand-over sends nothing until the post changes. -> [line]."""
+    write = write or (lambda pid, fields: _owner_write(pid, fields, narrow=True))
+    lines = []
+    for s in stale_parts(posts, alive=alive, tip_epoch=tip_epoch):
+        if not s["due"]:
+            continue
+        gap = "branch %s is %d min newer than the post" % (s["branch"], s["behind_s"] // 60)
+        r = write(s["post"], {"reminded": {"at": _steps._now_z(), "post_at": _post_epoch(posts[s["post"]]), "gap": gap}})
+        if isinstance(r, dict) and r.get("ok") is False:
+            lines.append("stale part %s: its reminder was not recorded: %s" % (s["post"], r.get("error")))
+            continue
+        lines.append("stale part %s (%s): send %s once: \"%s\"" % (s["post"], gap, s["session"], REMIND_TEXT))
+    return lines

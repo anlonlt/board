@@ -548,6 +548,17 @@ def request(url, path, body=None, token=None, method=None, actor=None):
         return json.load(res)
 
 
+def clerk_watching(cfg=None, repo_root=None):
+    """W2/A1f: True when a clerk watches the local board's comments, False when the server answers with none, None
+    when no board server answers here (the web: the clerk's "board clerk ready, watching" message is the proof)."""
+    c = common.config(repo_root) if cfg is None else (cfg or {})
+    try:
+        st = request(local_board_url(c, repo_root=repo_root), "comments/status", token=resolve_board_token(repo_root=repo_root))
+    except Exception:  # noqa: BLE001 - no server: not known, said by the caller
+        return None
+    return "clerk" in (st.get("watchers") or []) if isinstance(st, dict) else None
+
+
 def write(cmd, coll, doc_id, data, env=None, repo_root=None):
     """Write to the local board via .kit/board_cli.py."""
     r = repo_root or common.root()

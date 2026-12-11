@@ -141,7 +141,7 @@ class HandoverAndResume(unittest.TestCase):
 
     def handover(self):
         r = subprocess.run([sys.executable, "-I", str(self.t / ".kit" / "handover.py"), "--role", "orchestrator",
-                            "--dry-run"], capture_output=True, text=True, cwd=str(self.t), timeout=60,
+                            "--dry-run", "--no-check"], capture_output=True, text=True, cwd=str(self.t), timeout=60,
                            env=dict(ENV, CLAUDE_CODE_REMOTE="true"))
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)["create_session"]

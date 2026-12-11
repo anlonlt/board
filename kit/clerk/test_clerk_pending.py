@@ -5,7 +5,7 @@ answer (reply_to his doc_id, no thread id, as every session writes it) ends the 
 
     python3 -I kit/clerk/test_clerk_pending.py
 """
-import importlib.util, json, os, sys, tempfile
+import atexit, importlib.util, json, os, shutil, sys, tempfile
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +26,7 @@ HIS = {"doc_id": "h1", "post_id": "P", "from": "owner", "thread_id": "th1", "cre
 
 def setup(comments, pending="h1 th1 2026-11-16T03:00:10.500Z P B12\n"):
     d = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, d, True)  # the runner fails a suite that leaves its temp folders (LEFT n)
     open(os.path.join(d, "pending.txt"), "w").write(pending)
     os.makedirs(os.path.join(d, "t", "h1", "comments"))
     for c in comments:

@@ -267,6 +267,9 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                       "a takeover replaces only its own; --release gives it back")
     s.add_argument("--release", action="store_true"); s.add_argument("--board-url", default=None)
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
+    s = sp.add_parser("stale-parts", help="H2: running parts whose post is behind their branch; --remind records one "
+                                         "reminder on each post and prints the line to send (nothing when none is due)")
+    s.add_argument("--remind", action="store_true")
     s = sp.add_parser("handover-mark", help="CL93: handover.py, before its last board sync: this orchestrator leaves; its "
                       "address goes on _orchestrator so the successor's resume (any container, same device) inherits its running parts")
     s.add_argument("--name", default=""); s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
