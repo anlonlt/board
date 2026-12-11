@@ -62,6 +62,10 @@ class Stubbed(unittest.TestCase):
     """done() with the board, the trunk and the slow checks stubbed: one check at a time can be made to refuse."""
 
     def setUp(self):
+        env = mock.patch.dict(os.environ)       # P0.6: its fixture is its own repo, so a breaks copy around it changes nothing
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("KIT_BREAKS_COPY", None)
         self.root = repo(self)
         self.post = dict(GOOD)
         self.refused, self.counted = [], []
@@ -122,8 +126,15 @@ class F40RefusalsCounted(Stubbed):
             return mock.patch.object(kit._redo, "check_trunk_merged", lambda root, check, warn: [
                 "the trunk moved under the branch: merge it first: `git merge origin/main`"])
         elif check == "suites":
-            return mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None:
-                                     "suites: red on %s's branch (tests/test_a.py): fix them" % pid)
+            # D13: done runs suites only with kit.done_runs_suites (land runs them); this check is counted when it is on
+            import contextlib
+            cfg = kit._posts._kit_config
+            on = lambda *a, **k: dict(cfg(*a, **k) or {}, kit=dict((cfg(*a, **k) or {}).get("kit") or {}, done_runs_suites=True))  # noqa: E731
+            stack = contextlib.ExitStack()
+            stack.enter_context(mock.patch.object(kit._posts, "_kit_config", on))
+            stack.enter_context(mock.patch.object(D, "suites_green", lambda p, pid, root, timeout=None, out=None:
+                                                  "suites: red on %s's branch (tests/test_a.py): fix them" % pid))
+            return stack
         elif check == "secrets":
             return mock.patch.object(D, "secrets_in_diff", lambda p, root, warn=None: ["secrets: a token in a.txt:1; then `git commit --amend`"])
         elif check == "pieces":

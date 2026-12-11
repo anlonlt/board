@@ -36,6 +36,10 @@ For every approved connector, pull a lightweight read-only sample:
 - **Calendar (`Google Calendar`, `Outlook Calendar`):** recurring meetings/deadlines → identify ongoing workstreams and weekly cadence.
 - **Record exact MCP Link Reader adapters needed:** map every connector found to `board`'s pluggable reader IDs (`sharepoint`, `outlook`, `gmail`, `gdrive`, `notion`, `linear`) and generate the matching `--mcp-readers` list.
 
+- **Where the project lives (P5.1b):** once the kit is installed, follow `step0/sources.md`: record your tool list
+  (`kit.py probe --tools ... --complete`), ask once where else the project lives, then read each source by its route
+  (connector, CLI or API, browser, the owner) and record it (`kit.py sources record`): every gap is named.
+
 #### 1B. Past AI Chats & Local Workspace (If Available)
 - If chat/session history exists: measure active projects, repeated instructions, forgotten context, usage/action-budget limits, re-approval friction, and autonomy vs. feature-sprawl habits.
 - If running in a local repository: run `python3 -I scripts/step0_scan.py .` (if available) to gather local transcript metrics, sibling projects, colour palettes, and repo connector links.

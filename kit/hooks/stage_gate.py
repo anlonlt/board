@@ -14,7 +14,8 @@
       orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
       files itself (`python3 gen.py`).
   PreToolUse also gives a file write the memory it needs (memory_jit.py, P4.1: kit_memory_jit's job, once a session
-      per entry; agy gets it at PostInvocation).
+      per entry; agy gets it at PostInvocation), and, at any session's first write to kit/, scripts/ or install.py, the
+      suites that guard it (G1, read by the runner itself; never a block).
   PostToolUse: after `kit.py audit --save` passed, the Stage 2 guide once (Claude: now; agy accepts injected steps only
       at SessionStart, Pre- and PostInvocation, so it waits for PostInvocation). (`kit.py resume` stamps its own read
       since P4.1b: kitcore.common.stamp_read.)
@@ -581,6 +582,64 @@ def memory_note(data, root):
         return ""
 
 
+KIT_FILES = re.compile(r"^(?:kit/|scripts/|install\.py$)")
+LIST_LINE = "python3 scripts/run_all_tests.py --list"
+
+
+def _kit_files(data, root):
+    """The files under kit/, scripts/ or install.py this call writes, relative to the project."""
+    name, args = _tool(data)
+    if name in WRITE_TOOLS:
+        targets = edit_targets(args)
+    elif name in BASH_TOOLS:
+        targets = bash_targets(_cmd(args))
+    else:
+        return []
+    cwd, r, out = str(data.get("cwd") or root), os.path.realpath(root), []
+    for t in targets:
+        if t == UNKNOWN:
+            continue
+        t = os.path.expanduser(t)
+        full = os.path.realpath(t if os.path.isabs(t) else os.path.join(cwd, t))
+        rel = os.path.relpath(full, r).replace(os.sep, "/")
+        if full.startswith(r + os.sep) and KIT_FILES.match(rel) and rel not in out:
+            out.append(rel)
+    return out
+
+
+def guards_note(data, root, show=8):
+    """G1: at a session's first write to a kit file (kit/, scripts/, install.py), any session, part or not: the suites
+    that reach it, read by the runner itself (their trace, else their imports); once a
+    session, never a block ("" when there is no runner here, or the session was already told). The session runs none of
+    them (D18, the owner 2026-12-10): land does."""
+    files = _kit_files(data, root)
+    runner = os.path.join(root, "scripts", "run_all_tests.py")
+    if not files or not os.path.isfile(runner):
+        return ""
+    path = state_path(root, data)
+    st = _load(path)
+    if st.get("guards_said"):
+        return ""
+    st["guards_said"] = files[0]
+    _save(path, st)
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kit_runner_g1", runner)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        got = mod.guards(files, root)
+    except Exception as e:  # noqa: BLE001 - said, never hidden (R8), never a block
+        return "G1: the suites that guard %s could not be read (%s: %s); `land` runs them (D18); `%s` lists them." % (
+            files[0], type(e).__name__, e, LIST_LINE)
+    if not got:
+        return "G1: no suite reaches %s yet (no trace, no import): write its test; `land` runs it (D18)." % ", ".join(files)
+    static = sum(1 for _, w in got if w.startswith("static"))
+    names = ", ".join(n.split("/")[-1] for n, _ in got[:show]) + (" and %d more" % (len(got) - show) if len(got) > show else "")
+    return ("G1: %s is guarded by %d suite(s) (%d by their trace, %d by their imports): %s. You run none of them (D18): "
+            "`kit.py land` runs the ones your change reaches, once, on the merged tree." % (
+                ", ".join(files), len(got), len(got) - static, static, names))
+
+
 def queue(root, data, text):
     """agy: a text PostInvocation injects (its only place for injected steps after a tool)."""
     path = state_path(root, data)
@@ -620,11 +679,11 @@ def main():
             if msg:
                 print(msg, file=sys.stderr)
                 return 2
-            jit = memory_note(data, root)
+            jit = "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
             if jit:
                 _context(ev, jit)
             return 0
-        jit = "" if msg else memory_note(data, root)
+        jit = "" if msg else "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
         if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
             queue(root, data, jit)
         print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))

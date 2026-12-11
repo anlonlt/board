@@ -2,9 +2,11 @@
 import hashlib
 import os
 import re
+import time
 import subprocess
 from datetime import datetime, timedelta, timezone
 from kitcore import common as _common
+from kitcore import state as _state
 from kitcore import goal_audit as _goal_audit
 from kitcore.landing import K
 from kitcore import memory as _memory
@@ -19,6 +21,9 @@ from kitcore import steps as _steps
 FORM_PARTS = ("lead", "verdict", "bars", "asked", "intent", "artifacts", "not_checked", "check", "breaks", "handoff", "body")
 FORM_LISTS = ("bars", "artifacts", "not_checked")
 _BLANK = re.compile(r"<fill[^>]*>")
+# OW1: optional, never refused when left blank (`done` then says none was named)
+WATCH_FILL = ("<fill: what later sessions must show once this lands, one line: `first <Tool> <k> | role part | sessions 3 | "
+              "pass 3` or `no-breach <breach kind words> | role part | sessions 3`; or `none: <why>`>")
 
 
 def form_path(pid):
@@ -63,11 +68,54 @@ def form(pid, doing="", db_path=None):
         "handoff": "<fill: what the next step needs from yours>",
         "body": "<fill: the rest, under ### headings (they fold). Picture ![what](path.png), diagram a mermaid block, audio its path in a "
                 "code span. A choice for him is not here: kit.py ask>"}
+    parts = list(FORM_PARTS)
+    ask = contribution_ask(p)
+    if ask:                                              # P5.2: what the step adds to a pillar, asked once pillars exist
+        say["contribution"] = ask
+        parts.insert(parts.index("handoff") + 1, "contribution")
+    say["watch"] = WATCH_FILL                           # OW1: optional, before the body
+    parts.insert(parts.index("body"), "watch")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("Replace each <fill...>, keep the ## lines (artifacts `auto`: the files your branch changes). Then: python3 -I .kit/kit.py done %s (it sends this and checks it).\n\n%s" % (
-            pid, "".join("## %s\n%s\n\n" % (k, say[k]) for k in FORM_PARTS)))
+            pid, "".join("## %s\n%s\n\n" % (k, say[k]) for k in parts)))
     return 0, "\n".join(out + ["%s: fill it as you go, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
+
+
+def _memory_dir():
+    from kitcore import landing as _landing
+    return os.path.join(K("ROOT"), _landing._memory_rel())
+
+
+def contribution_ask(p):
+    """P5.2: the form's `## contribution` line ('' while the project has no pillars.md), naming the pillar the step's
+    train serves when one is known."""
+    from kitcore import pillars as _pillars
+    data = _pillars.load(_memory_dir())
+    if data is None:
+        return ""
+    pil = _pillars.train_pillar(_steps._all_posts(), data, (p or {}).get("train")) if (p or {}).get("train") else ""
+    return ("<fill: `<pillar>: strengthens|repairs|extends: <what it added, one line>`; a fix is `repairs` on the pillar "
+            "it repairs; pillars: %s%s>" % (", ".join(x["id"] for x in _pillars.active(data)),
+                                             "; this train's: %s" % pil if pil else ""))
+
+
+def read_contribution(got):
+    """(contribution or None, errors) from a form's sections: asked once pillars.md exists, checked against it."""
+    from kitcore import pillars as _pillars
+    md = _memory_dir()
+    have = _pillars.load(md) is not None
+    raw = got.get("contribution")
+    if raw is None or not raw.strip():
+        return None, (["form: `## contribution` is missing: `<pillar>: strengthens|repairs|extends: <what it added>` "
+                       "(pillars: `kit.py pillars`)"] if have else [])
+    if _BLANK.search(raw):
+        return None, ["form: `## contribution` still has <fill...>"] if have else []
+    c, why = _pillars.parse_contribution(raw)
+    if c is None:
+        return None, ["form: `## contribution`: %s" % why]
+    why = _pillars.check_contribution(md, c)
+    return (None, ["form: `## contribution`: %s" % why]) if why else (c, [])
 
 
 def _guide_open(p):
@@ -112,8 +160,21 @@ def read_form(text):
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
             x for x in _memory._changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
+    if got.get("watch") and not _BLANK.search(got["watch"]):     # OW1, optional: the job's outcome watch
+        from kitcore import watch as _watch
+        w, why = _watch.parse(got["watch"])
+        if why:
+            return None, ["form: `## %s`" % why]
+        if w:
+            f["watch"] = dict(w, since=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                              session=str(os.environ.get("CLAUDE_CODE_SESSION_ID") or ""))
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
+    contrib, cerr = read_contribution(got)                    # P5.2: recorded on its pillar at land
+    if cerr:
+        return None, cerr
+    if contrib:
+        f["contribution"] = contrib
     if got.get("intent") and not _BLANK.search(got["intent"]):   # CL76: parsed here, judged by `done` (check_intent)
         f["intent"] = parse_intent(got["intent"])
     f["verdict"] = re.sub(r"\s+", " ", f["verdict"])
@@ -321,11 +382,17 @@ _INTENT_CASE = re.compile(r"^[-*]\s*(I\d+)\s*((?:\[(?:outside|goal)\]\s*)*)\s*[:
 def parse_intent(text):
     """{goal, cases: [{id, text, outside, not_covered}], real, found} of a form's `## intent` (lenient: `done` judges it).
     `found`: the part's own findings before the intent (`- found: ...`, the owner 2026-12-04: reflect, do not only fill)."""
-    goal, real, cases, found, rules = "", "", [], [], []
+    goal, real, cases, found, rules, items = "", "", [], [], [], []
     for line in str(text or "").splitlines():
         s = line.strip()
         m = _INTENT_CASE.match(s)
-        if m:
+        it = re.match(r"(?i)[-*]\s*item\s*:\s*(.+)$", s)
+        if it:                                                    # V1a: the plan, its Items in order
+            parts = [x.strip() for x in it.group(1).split("|")]
+            cs = next((x.split(":", 1)[1] for x in parts[1:] if x.lower().startswith("cases")), "")
+            ts = next((x.split(":", 1)[1].strip() for x in parts[1:] if x.lower().startswith("test")), "")
+            items.append({"title": parts[0], "cases": re.findall(r"\bI\d+\b", cs.upper()), "test": ts})
+        elif m:
             body = m.group(3).strip()
             nc = re.search(r"(?:^|\|)\s*not covered\s*:\s*(.*)$", body, re.I)
             mn = None if nc else re.search(r"(?:^|\|)\s*manual\s*:\s*(.*)$", body, re.I)   # CL80: a hand-only step covers it
@@ -345,7 +412,31 @@ def parse_intent(text):
             rules.append(s.split(":", 1)[1].strip())
         elif cases and s and not s.startswith(("-", "*")):
             cases[-1]["text"] += " " + s                          # a case written over two lines
-    return {"goal": goal, "cases": cases, "real": real, "found": found, "rules": rules}
+    return {"goal": goal, "cases": cases, "real": real, "found": found, "rules": rules, "items": items}
+
+
+def plan_errors(p):
+    """V1a: the plan's Items (`- item: <title> | cases: I1 I2 | test: <name>` under `## intent`), each a piece of the post
+    that is done, each naming cases the intent has. [] when the form has no plan (the pieces alone are checked)."""
+    it = p.get("intent") if isinstance(p.get("intent"), dict) else {}
+    items = it.get("items") or []
+    ids = {c["id"] for c in _intent_cases(it)} if it else set()
+    rows = [x for x in (p.get("subtasks") or []) if isinstance(x, dict)]
+    err = []
+    for x in items:
+        t = str(x.get("title") or "").strip().lower()
+        hit = next((r for r in rows if str(r.get("title") or "").strip().lower() == t), None) or next(
+            (r for r in rows if len(t) >= 24 and str(r.get("title") or "").strip().lower().startswith(t)), None)
+        if not hit:
+            err.append("plan: item %r is no piece of the post: a TaskCreate with its title makes it one" % x.get("title"))
+        elif str(_state.row_status(hit) or "") not in ("done", "dropped"):
+            err.append("plan: item %r is not ticked (piece %s is %s)" % (x.get("title"), hit.get("n"), _state.row_status(hit) or "open"))
+        if not x.get("cases"):
+            err.append("plan: item %r names no case (`| cases: I1`)" % x.get("title"))
+        for c in x.get("cases") or []:
+            if c not in ids:
+                err.append("plan: item %r names %s, which the intent has not" % (x.get("title"), c))
+    return err
 
 
 # R18 (the owner, 2026-12-04: "Then measure what size actually fits, don't guess"): what a session can read in one

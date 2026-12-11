@@ -1273,6 +1273,13 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     row["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     row["recorded_by"] = "usage.py"
     found = breaches(transcript)                          # R19 (P4.1c): logged with the row, never printed
+    try:                                                  # OW1: the open watches this session shows or fails
+        from kitcore import watch as _watch
+        got = _watch.results(root, [c[2] for c in _tool_calls(transcript)], found, row.get("role"), row.get("session_id"))
+        if got:
+            row["watches"] = got
+    except Exception:  # noqa: BLE001 - a watch never breaks the row
+        pass
     hand, shapes = repeats(transcript, earlier_shapes(root, row.get("session_id")))     # N5: the same, never printed
     found += hand
     if shapes:
@@ -1396,7 +1403,7 @@ def breaches(path):
             if same[key] >= SAME_TEST_RUNS and (key, id(same)) not in told:
                 told.add((key, id(same)))
                 hit("same test rerun", n, at, cmd)
-    out += _turn_breaches(path)
+    out += _turn_breaches(path) + _runs_and_filters(path)
     for b in out:
         b["rule_id"] = BREACH_IDS.get(b["kind"], "D12")
     return out
@@ -1479,6 +1486,73 @@ def _turn_breaches(path):
                 out.append({"kind": "a test run's output hidden by a pipe", "rule": BREACH_RULES["a test run's output hidden by a pipe"],
                             "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
     close(turn)
+    return out + _closing_breaches(events)
+
+
+# D18 (the owner, 2026-12-10: "what makes you, and every other job, still run the 141 suite run, when it's been retired
+# to just single run relevant suits on land (and that's it) ?"): no session runs the suites; `kit.py land` does, once.
+# D19 (same message: "filters should never be used, and outputs should always be shown"): a command's output piped into
+# grep, tail or head hides what it said, and the hidden part is what makes a session run it again. Both logged (R21).
+BREACH_RULES["a test-runner run outside land"] = ("D18: no session runs the suites; `kit.py land` runs the ones the change "
+                                                  "reaches, once, on the merged tree")
+BREACH_RULES["output filtered through a pipe"] = ("D19: live output is never piped through grep, tail, head or cut; a long one "
+                                                  "goes whole to a log whose path is printed first")
+_FILTER = re.compile(r"\|\s*(?:grep|egrep|rg|tail|head|cut)\b")
+
+
+def _runs_and_filters(path):
+    """D18: each run of the test runner the session started itself (its `--list` runs nothing); D19: one row for the
+    commands whose output it filtered, with their count."""
+    out, filtered = [], []
+    for n, at, name, inp, res in _tool_calls(path):
+        cmd = str(inp.get("command") or "") if name == "Bash" else ""
+        if not cmd:
+            continue
+        if _suite_run(cmd):
+            out.append({"kind": "a test-runner run outside land", "rule": BREACH_RULES["a test-runner run outside land"],
+                        "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
+        if _FILTER.search(_QUOTED_TEXT.sub("", cmd)):
+            filtered.append((n, at, cmd))
+    if filtered:
+        n, at, cmd = filtered[0]
+        out.append({"kind": "output filtered through a pipe", "rule": BREACH_RULES["output filtered through a pipe"], "at": at,
+                    "line": n, "evidence": "%d command(s), the first: %s" % (len(filtered), re.sub(r"\s+", " ", cmd)[:160])})
+    return out
+
+
+_QUOTED_TEXT = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"|<<-?\s*'?(\w+)'?.*?\n\1\b", re.S)
+
+
+# F60 (P0.6): a turn the owner did not type (a launch, a session's message, a timer, a forwarded comment) ends with a
+# single "·"; a closing summary there is logged, never refused (R21). F60's part sent 2,293 characters. 240 is the cap a
+# "Done." message between sessions has (guard_rules, done_message_chars), the longest pointer the kit allows.
+CLOSING_CHARS = 240               # signal: the "Done." message cap between sessions (guard_rules done_message_chars)
+BREACH_RULES["a closing summary where '·' was due"] = ("F60 / say it once: a turn the owner did not type ends with a "
+                                                       "single '·'; the result is in the post, never in the chat")
+
+
+def _closing_breaches(events):
+    """F60: each turn not typed by the owner whose closing text (after its last tool call) is a summary, not '·'."""
+    out, cur = [], None
+
+    def close(t):
+        text = (t or {}).get("close", "").strip()
+        if t and not t["his"] and text != "·" and len(text) > CLOSING_CHARS:
+            out.append({"kind": "a closing summary where '·' was due", "rule": BREACH_RULES["a closing summary where '·' was due"],
+                        "at": t["at"], "line": t["n"], "evidence": "%d characters: %s" % (len(text), re.sub(r"\s+", " ", text)[:160])})
+
+    for kind, n, at, x in events:
+        if kind == "prompt":
+            s = str(x).lstrip()
+            if s.startswith("[Request interrupted"):
+                continue
+            close(cur)
+            cur = {"his": not any(s.startswith(p) for p in _NOT_HIS), "close": "", "n": n, "at": at}
+        elif cur and kind == "text":
+            cur["close"], cur["n"], cur["at"] = (cur["close"] + "\n" + str(x)).strip(), n, at
+        elif cur and kind == "tool":
+            cur["close"] = ""
+    close(cur)
     return out
 
 

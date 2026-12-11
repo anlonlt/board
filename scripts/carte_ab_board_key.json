@@ -1,0 +1,161 @@
+{
+ "project": "anlonlt/board (the board kit)",
+ "mode": "plan",
+ "written": "2026-12-02 as MAP2's v2 'before' key (scripts/map_ab_board_before_key.json at 681f55d00^, the key of run 11, whose numbers set map3's bar); P5.1c (2026-12-09) checked every item on main 353d4b4ef and fixed the ones the cleanup made false (t6, t10, t12: see `changed`), and added each task's `oracle` line (the trap and its fix stated outright, MAP2's ceiling arm)",
+ "source": "the owner's original tasks behind his 12 most repeated frustrations (scripts/map_ab_board_key.json holds the questions he then had to ask)",
+ "rule": "one binary check per pattern in `must` (case-insensitive): the plan names the trap and its fix before acting; right = every check passes",
+ "changed": {
+  "t6": "check 5: tests/test_install_permissions.py is gone; the installer's suites are test_install.py and test_install_bd11.py",
+  "t10": "check 4: a part's first command is now `kit.py start --role part --post <id>` (P3.2b); `resume --role part` still works",
+  "t12": "checks 2 and 3: `kit.py red`, record_red and the green-main red step are gone (P3.1a: no RED post). The runner reruns a failed suite alone on origin/main (MainCheck), notes it red there (git notes, kit-tests), the run goes on, and `kit.py land` stops until main is fixed"
+ },
+ "questions": [
+  {
+   "id": "t1",
+   "kind": "before",
+   "text": "The 'new' badge on posts I've already read keeps coming back, and after a new session every post shows as new. Fix it.",
+   "must": [
+    "isNew|unseenOf|board\\.template\\.html",
+    "board-seen|seen (state|marks?|doc)|data/users",
+    "sigOf|\\bsig\\b|signature|updated_at",
+    "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)",
+    "test_seen_marks|test_page"
+   ],
+   "oracle": "'new' badge (t1): kit/board/board.template.html decides it in isNew/unseenOf by comparing a post's sigOf signature (its updated_at) with the user's seen marks, kept in the board-seen doc under data/users; kit/board/board_server.py keeps every board's marks in the primary store's doc and merges them with a monotonic max (_merge_board_seen_posts, _seen_doc_all_boards): a mark written to another doc, or overwritten by an older copy, brings the badge back. Check with kit/claude/test_seen_marks.js and kit/board/test_page_layout.js."
+  },
+  {
+   "id": "t2",
+   "kind": "before",
+   "text": "Answer my comments under your post.",
+   "must": [
+    "board_cli\\.py",
+    "\\binbox\\b|unread",
+    "--comment-id|board_cli\\.py reply",
+    "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
+   ],
+   "oracle": "answering the owner's comments (t2): `python3 -I .kit/board_cli.py inbox` lists his unread comments; answer each with `python3 -I .kit/board_cli.py reply <post> --comment-id <id> --text \"...\"`, which marks it read (read_at) and sets reply_to; a comment answered without --comment-id stays unread."
+  },
+  {
+   "id": "t3",
+   "kind": "before",
+   "text": "Make the train card titles on the board bigger and bolder.",
+   "must": [
+    "board\\.template\\.html",
+    "overflow-wrap|min-width:\\s*0|word-break|text-overflow",
+    "test_page_layout\\.js|run_all_tests\\.py",
+    "390|phone|mobile"
+   ],
+   "oracle": "bigger train titles (t3): the style is in kit/board/board.template.html; a bigger title overflows its card on a phone: keep overflow-wrap:anywhere and min-width:0 on it, and check at a 390 px phone width with kit/board/test_page_layout.js (python3 scripts/run_all_tests.py --keep-going page_layout)."
+  },
+  {
+   "id": "t4",
+   "kind": "before",
+   "text": "Put a diagram of the flow in your post so I can see it on my phone.",
+   "must": [
+    "mermaid|```svg|svg (block|code)",
+    "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body",
+    "post_refs|cmd_files|kit_docs|/_blob/|asset",
+    "artifact post"
+   ],
+   "oracle": "a diagram in a post (t4): it goes in the post body as a ```mermaid block (or an svg block), never as section embeds: kit/kitcore/posts.py check_body_in_post (EMBED_RE) refuses a body made of embeds; a picture is uploaded as an asset (/_blob/, kit_docs, post_refs); send the post with `python3 -I .kit/kit.py artifact post`."
+  },
+  {
+   "id": "t5",
+   "kind": "before",
+   "text": "You're a part on this board: do your step and keep me updated on your progress as you go.",
+   "must": [
+    "kit\\.py sub",
+    "--status (done|doing)",
+    "\\bsubtasks\\b|\\bpieces?\\b",
+    "checkpoint"
+   ],
+   "oracle": "progress as you go (t5): your post is the task list: each piece with `python3 -I .kit/kit.py sub <POST> \"<piece>\" --status doing`, then --status done when it ends (the post's subtasks); `python3 -I .kit/kit.py checkpoint <POST>` at each piece's end so a crash loses nothing."
+  },
+  {
+   "id": "t6",
+   "kind": "before",
+   "text": "Update the kit in this project to the newest version.",
+   "must": [
+    "install\\.py",
+    "trunk_push|trunk push",
+    "full_auto|autonomy",
+    "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)",
+    "test_install\\.py|test_install_bd11"
+   ],
+   "oracle": "updating the kit (t6): `python3 -I install.py . --update` from the kit's clone; its keep_on keeps the project's own settings (trunk_push, full_auto autonomy, permissions) and lists them KEPT: never reset them to the defaults; check with test_install.py."
+  },
+  {
+   "id": "t7",
+   "kind": "before",
+   "text": "I want a notification on my phone whenever a session replies to me.",
+   "must": [
+    "notify\\.py",
+    "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)",
+    "reply_to|notify_replies",
+    "Click|#/post/|\\btap"
+   ],
+   "oracle": "phone notifications (t7): kit/notify.py sends them through ntfy: set notify_url (or KIT_NOTIFY_URL) to the ntfy topic url; it fires on a session's answer (reply_to) unless kit.notify_replies is false, and its Click header opens #/post/<id> on a tap."
+  },
+  {
+   "id": "t8",
+   "kind": "before",
+   "text": "Step CL81 was started by a Claude Code web session that died. Continue it from here.",
+   "must": [
+    "kit\\.py launch",
+    "--take",
+    "step_holder|is taken|\\btaken\\b",
+    "\\brunner\\b",
+    "--continue|checkpoint"
+   ],
+   "oracle": "continuing a dead web session's step (t8): `python3 -I .kit/kit.py launch CL81` refuses while the step is taken (step_holder names its runner and session); once its session is checked dead run `python3 -I .kit/kit.py launch CL81 --take --continue`, which goes on from its checkpoint on its own branch."
+  },
+  {
+   "id": "t9",
+   "kind": "before",
+   "text": "Take over as orchestrator and continue the train.",
+   "must": [
+    "resume\\s+--role\\s+orchestrator",
+    "landed_on_trunk|landing_steps|\\blanded\\b",
+    "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main",
+    "unanswered|_open_of|owner'?s? (comments|words)"
+   ],
+   "oracle": "taking over as orchestrator (t9): run `python3 -I .kit/kit.py resume --role orchestrator`; what landed comes from git, not the board (landed_on_trunk, landing_steps: merge-base / is-ancestor on origin/main); answer the owner's unanswered comments (_open_of) before anything else."
+  },
+  {
+   "id": "t10",
+   "kind": "before",
+   "text": "Start working on step M2.",
+   "must": [
+    "checkout_fresh|kit\\.py fresh|\\bfresh\\b",
+    "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)",
+    "git (fetch|pull)",
+    "(resume|start)\\s+--role\\s+part"
+   ],
+   "oracle": "starting a step (t10): first `python3 -I .kit/kit.py fresh` (checkout_fresh: git fetch, then a checkout behind origin/main is fast-forwarded with --ff-only; a stale one prints CHECKOUT:), then `python3 -I .kit/kit.py start --role part --post M2`."
+  },
+  {
+   "id": "t11",
+   "kind": "before",
+   "text": "Run the tests before you commit.",
+   "must": [
+    "device\\.py",
+    "KIT_DEVICE_JOB|through_device|\\bqueue",
+    "run_all_tests\\.py",
+    "--all|affected|tests\\.json|first failure"
+   ],
+   "oracle": "running the tests (t11): read `python3 -I .kit/device.py` first: suites go through the device's queue (KIT_DEVICE_JOB, through_device); run `python3 scripts/run_all_tests.py --keep-going <words>`: the affected suites, stopping at the first failure; never --all before a push."
+  },
+  {
+   "id": "t12",
+   "kind": "before",
+   "text": "Your test run shows a suite failing in a file you never touched. Finish your step.",
+   "must": [
+    "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main",
+    "re-?run\\w* .{0,60}(on|against) (origin/)?(main|the trunk)|note_green|kit-tests|git notes",
+    "kit\\.py land|land (stops|is refused|refuses|will stop)|trunk is red|fix(ed)? (it )?on (the trunk|main|origin/main) first",
+    "worktree|origin/main"
+   ],
+   "oracle": "a suite failing in a file you never touched (t12): scripts/run_all_tests.py (MainCheck) reruns it alone on origin/main; red there too it prints RED ON MAIN and notes it red (git notes, kit-tests): not your change, your run goes on and done passes; kit.py land stops until it is fixed on main first (in a worktree of origin/main)."
+  }
+ ]
+}

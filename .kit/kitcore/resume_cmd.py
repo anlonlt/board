@@ -388,6 +388,18 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                                                                   if len(bl) > 1 else ""), ""]
         except Exception:                             # never fails a resume
             pass
+        try:                                          # OW1: a failed outcome watch, one line each; a settled one is written once
+            from kitcore import watch as _watch
+            from kitcore import redo as _redo
+            rows = _watch.usage_rows(K("ROOT"))
+            wl = _watch.failed_lines(posts, rows)
+            _watch.settle(posts, rows, write=lambda pid, f: _steps._board_write("update", "posts", pid, f),
+                          reopen=lambda pid, item, why: _guide.subtask(pid, item, "open", why=why),
+                          redo=lambda row: _redo._redo_write(row))
+            if wl:
+                out += wl + [""]
+        except Exception as e:                        # never fails a resume, never hidden (R8)
+            out += ["- Watches (OW1) not read: %s: %s" % (type(e).__name__, e), ""]
         # P4.1 step 5: his rules and decisions right after the first section, never past the 30,000 characters a tool
         # result shows inline (TOOL_OUTPUT_FITS_CHARS, R18), where a session never reads
         pl = _memory._principle_lines("orchestrator")
@@ -520,7 +532,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
         if p.get("differs") and _index.CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
             out += ["", _index.CIRCLE_HEAD, str(p["differs"])]
-        out += ["", "## Your tests", "- `%s` (0 failed before you commit)" % _memory._test_command()]
+        out += ["", "## Your tests", "- none to run (D18): `kit.py land` runs the suites your change reaches on the merged tree; "
+                "`done` runs your own check"]
         areas = _memory.real_project_areas()
         cons = _memory.consumers(p.get("consumers"))
         if areas or cons:
@@ -589,6 +602,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += _guide.owner_lines()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
         out += _memory._principle_lines("review", p.get("train"))
+    if role in ("review", "clerk"):                     # V1a: every role's stages; the part's and orchestrator's are in their briefs
+        from kitcore import resume as _brief
+        out += ["", "## Your stages", "- " + _brief.stage_line(role)]
     return "\n".join(out) + "\n"
 
 
