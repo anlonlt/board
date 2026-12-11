@@ -787,7 +787,7 @@ def main(argv=None):
             for line in sw:
                 print(line)
             if res:
-                print(_resume_delta.memory_line())
+                print(_resume_delta.memory_line(pointer=False))      # CA6: never "run lessons check" from lessons check
             if a.ask:
                 pairs = [c for c in _memory.memory_conflicts() if c["kind"] in ("contradiction", "authority")]
                 if pairs:

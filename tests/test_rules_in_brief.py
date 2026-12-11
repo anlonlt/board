@@ -141,8 +141,10 @@ class OnAFixtureLedger(unittest.TestCase):
         self.assertIn("then and a reason", whole[1])
         clause = R.owner_lines(rows, R._size([R.RULES_HEAD % (0, 8)] + ["- **R%d**: Rule %d first" % (i, i) for i in range(1, 9)]))
         self.assertEqual(clause[1], "- **R1**: Rule 1 first")
-        tight = R.owner_lines({"rules": rows, "rest": 3}, 300)
-        self.assertLessEqual(R._size(tight), 300)
+        # the tightest budget that still holds the head, every id on the not-shown line and the closing count
+        budget = R._size([R.RULES_HEAD % (0, 8), R.NOT_SHOWN % (R.BRIEF_BYTES, ", ".join(i for i, _ in rows)), R.REST % 3])
+        tight = R.owner_lines({"rules": rows, "rest": 3}, budget)
+        self.assertLessEqual(R._size(tight), budget)
         self.assertTrue(tight[-2].startswith("- not shown"), tight)
         self.assertEqual(rest_count("\n".join(tight)), 3)
         self.assertEqual(named("\n".join(tight)), {i for i, _ in rows})
@@ -167,6 +169,10 @@ class OnThisRepo(unittest.TestCase):
         mdir = kit._artifact._resolve_memory_dir()
         live = [e for e in ledger.load_entries(mdir, kit_root=ROOT) if e["status"] == "active"]
         ids = {e["id"] for e in live if e["kind"] in ("rule", "decision", "principle") and ledger._matches_scope(e, "orchestrator")}
+        themes = ledger.load_themes(mdir)
+        if themes:      # M1 (S1j): a rule or decision a theme holds comes at start only when a start theme of the role holds it
+            keep, themed = set(ledger.start_ids(themes, "orchestrator")), ledger.themed_ids(themes)
+            ids = {e["id"] for e in live if e["id"] in ids and (e["kind"] == "principle" or e["id"] in keep or e["id"] not in themed)}
         his = [e for e in ledger.load_entries(mdir) if e["status"] == "active"]     # the rest counts his ledger, not the kit's
         self.assertTrue(ids, mdir)
         out = brief("orchestrator", None, board(120))

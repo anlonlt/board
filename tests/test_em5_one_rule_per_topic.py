@@ -189,9 +189,11 @@ class I3EnforcedLeaveResume(unittest.TestCase):
             if led.is_hook_enforced({"enforced_by": x.get("check")}) and not led.check_note(ROOT, x):
                 self.assertNotIn("**%s**" % x["id"], out)
         res = "\n".join(led.format_resume(MEM, "orchestrator", kit_root=ROOT))
+        themes = led.load_themes(MEM)                            # M1: a themed entry off the role's start set comes
+        later = led.themed_ids(themes) - set(led.start_ids(themes, "orchestrator")) if themes else set()  # just in time
         for e in live(MEM):
             if e["kind"] in ("rule", "decision", "principle"):   # P4.1 step 5, #14: his, shown even with a check
-                if e.get("status") == "active" and led._matches_scope(e, "orchestrator"):
+                if e.get("status") == "active" and led._matches_scope(e, "orchestrator") and e["id"] not in later:
                     self.assertIn("**%s**" % e["id"], res, "%s is his and is hidden" % e["id"])
             elif led.is_hook_enforced(e):
                 self.assertNotIn("**%s**" % e["id"], res, "%s has a check and still prints" % e["id"])

@@ -39,9 +39,28 @@ def audit_recorded(p):
     return isinstance(a, dict) and bool(str(a.get("at") or "").strip())
 
 
-def report_missing(p, pid):
+# N4 (the owner, 2026-12-09: "Yes"): a change to what every step shares (R26's baton paths), or a milestone step, lands
+# only with Claude Code's /code-review findings on its post; inside check 8, the report (R28: no new check)
+SHARED = ("scripts/kit.py", "kit/kitcore/", "kit/hook.py", "kit/hooks/", "install.py")
+
+
+def needs_code_review(p, files):
+    """Why this step needs /code-review's findings on its post ("" when it does not): its files that every step shares,
+    or its being a milestone (a review of its own)."""
+    shared = sorted(f for f in files or () if f.startswith(SHARED))
+    if shared:
+        return "it changes what every step shares (%s%s)" % (", ".join(shared[:3]), ", ..." if len(shared) > 3 else "")
+    return "it is a milestone step" if p.get("review_auto") is True else ""
+
+
+def report_missing(p, pid, files=None, root=None):
     """Check 8: the report fields the post lacks, each with the one command that fills it."""
     out = []
+    why = needs_code_review(p, _memory()._changed_files(root) if files is None else files)
+    if why and not [x for x in (p.get("code_review") or []) if str(x).strip()]:
+        out.append("report: code_review missing: %s: run Claude Code's `/code-review` on your branch's diff (an agy part: "
+                   "from a Claude Code session) and put its findings, or `- none found`, under `## code_review` above `## body` in %s; done "
+                   "sends them to the post" % (why, _say("python3 -I .kit/kit.py form %s" % pid)))
     for k, what in REPORT_FIELDS:
         v = p.get(k)
         empty = not str(v or "").strip() if not isinstance(v, list) else not [x for x in v if str(x).strip()]
@@ -266,7 +285,7 @@ def done(pid, db_path=None, root=None):
                     "(`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`")
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
-    err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
+    err += report_missing(p, pid, root=root) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
     ran, runs = [], {}
     if not err:                                                          # 5, last: the slow one
         lim = int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None
@@ -333,9 +352,59 @@ def done(pid, db_path=None, root=None):
 
 
 # ---------------------------------------------------------------- the landing list (moved from kit.py)
+# D9 (the owner, 2026-12-11): among waiting lands, the one that unblocks or speeds up the rest goes first: a fix for a
+# suite red on main, or a change to the files every land and suite selection runs through. Ties keep the post order.
+LANDING_PATH = ("scripts/run_all_tests.py", "kit/kitcore/landing.py", "kit/kitcore/land_claims.py",
+                "kit/kitcore/suite_store.py", ".kit/kitcore/landing.py", ".kit/kitcore/land_claims.py",
+                ".kit/kitcore/suite_store.py")
+
+
+def _suite_name(x):
+    return os.path.splitext(os.path.basename(str(x or "").strip()))[0]
+
+
+def unblocks(pid, files, red):
+    """D9: why a waiting land goes ahead of the others, or ''. `files`: what its branch changes since the trunk; `red`:
+    {suite: [its red-on-main posts]} of the suites red on main now."""
+    files = set(files)
+    names = {_suite_name(f) for f in files if f.endswith(".py")}
+    hit = sorted(s for s, rp in red.items() if pid in rp or s in names)
+    if hit:
+        return "fixes %s, red on main" % ", ".join(hit)
+    path = [f for f in LANDING_PATH if f in files]
+    return "changes the landing path (%s)" % ", ".join(path) if path else ""
+
+
+def red_suites(posts):
+    """{suite: [its red-on-main posts]} of the suites red on main: every red post not dropped (RM1 drops one once its suite
+    passes on main), a complete one still waiting to land included, unlike `red_steps`. A landed stamp is not read: git's
+    word on it is landing_steps' own."""
+    out = {}
+    for pid, p in sorted((posts or {}).items()):
+        suite = _step_new()._red_suite(p) if isinstance(p, dict) and not str(pid).startswith("_") else ""
+        if suite and not p.get("removed") and "dropped" not in str(L.state.parse_status(p).raw or "").lower():
+            out.setdefault(_suite_name(suite), []).append(pid)
+    return out
+
+
+def land_order(rows):
+    """D9: the rows that unblock the rest first (`first` set), the others after; each group keeps its order."""
+    return sorted(rows, key=lambda r: not r.get("first"))
+
+
+def _branch_files(p, root):
+    """The files a step's branch changes since it left the trunk ([] when git cannot say)."""
+    ref = step_ref(p, root)
+    if not ref:
+        return []
+    r = common.git("diff", "--name-only", "%s...%s" % (L.state._trunk_ref(root), ref), cwd=root)
+    return r.stdout.split() if r.returncode == 0 else []
+
+
 def landing_steps(posts, git=True):
-    """[{post, part, branch, commit, seen, check, review, landed, held, why}] of the steps that have work of their own on a
-    branch: which may reach the trunk, and why one may not yet."""
+    """[{post, part, branch, commit, seen, check, review, landed, held, why, first}] of the steps that have work of their own
+    on a branch: which may reach the trunk, and why one may not yet. In landing order (D9): `first` says why a step goes
+    ahead of the rest."""
     K = L.K
     _state = L.state
     g, hold, out = _posts()._post_gate(), _launch().lands_after_review(), []
@@ -399,18 +468,20 @@ def landing_steps(posts, git=True):
                     "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and _state.is_complete_status(_state.parse_status(p).raw) and not why and not landed)})
-    return out
+    red = red_suites(posts)
+    for s in out:
+        s["first"] = "" if s["landed"] else unblocks(s["post"], _branch_files(posts[s["post"]], L.ROOT) if git else [], red)
+    return land_order(out)
 
 
 def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     K = L.K
     nt = _steps()._norm_train
-    out = []
+    out, undone = [], []
     for s in _launch().landing_steps(posts):
         if s.get("undone") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
-            out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
-                s["part"], s["post"], s["undone"][:9]))
+            undone.append(s)
         if s.get("found") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
             _board_facts().mark_landed(s)                           # CL71: on the trunk already, said once and marked
             out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
@@ -419,8 +490,16 @@ def land_lines(posts, train=None, skip=None):
             continue
         if s["landed"] or s["post"] == skip or not (s["held"] or s["ready"]) or (train and nt(posts[s["post"]].get("train")) != nt(train)):
             continue
-        out.append("- %s (`%s`) on branch `%s`: %s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
-                                                      "%s: `python3 -I .kit/kit.py land %s`" % (_board_facts().ready_label(posts[s["post"]]), s["post"])))
+        out.append("- %s (`%s`) on branch `%s`: %s%s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
+                                                        "%s: `python3 -I .kit/kit.py land %s`" % (_board_facts().ready_label(posts[s["post"]]), s["post"]),
+                                                        "; lands first (D9: %s)" % s["first"] if s.get("first") else ""))
+    if len(undone) == 1:
+        s = undone[0]
+        out.insert(0, "- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
+            s["part"], s["post"], s["undone"][:9]))
+    elif undone:                    # M1, say it once: one line for them all, each by its part name (its post: `kit.py post`)
+        out.insert(0, "- %d steps' landed stamps were false, no commit of their own is on the trunk: undone (RA1): %s" % (
+            len(undone), ", ".join(sorted({str(s["part"]) for s in undone}))))
     return out
 
 
@@ -543,6 +622,12 @@ def _board_git():
     """kitcore.board_git, imported at the call (it imports landing, which imports this module)."""
     from kitcore import board_git
     return board_git
+
+
+def _step_new():
+    """kitcore.step_new, imported at the call (it imports landing, which imports this module)."""
+    from kitcore import step_new
+    return step_new
 
 
 def _posts():
