@@ -20,39 +20,34 @@
   "session_id": "session_01AE1HGijbNxm6H1SKCEtKju"
  },
  "body": "Orchestrator of the board kit's own repository (anlonlt/board): it reads the board, launches each step as a part on its own branch, merges what is reviewed and answers the owner here. Start it with `python3 -I .kit/kit.py resume --role orchestrator`.",
- "claimed_at": "2026-12-05T04:30:00Z",
+ "claimed_at": "2026-12-11T21:59:26Z",
  "column": "info",
  "created_at": "2026-11-20T02:50:36Z",
  "device": "web",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
- "handover_from": {
+ "handover_from": null,
+ "handover_taken": {
   "at": "2026-12-11T21:57:33Z",
+  "by": "session_01AE1HGiMHTTTmhvTDLKJsVN",
   "device": "web",
   "from": "session_01AE1HGijbNxm6H1SKCEtKju",
-  "name": "board-orchestrator"
- },
- "handover_taken": {
-  "at": "2026-12-10T20:40:12Z",
-  "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
-  "device": "penguin",
-  "from": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "name": "board-orchestrator",
-  "taken_at": "2026-12-10T20:41:44Z"
+  "taken_at": "2026-12-11T21:59:15Z"
  },
  "leads": "claude-code-web",
- "orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator": "session_01AE1HGiMHTTTmhvTDLKJsVN",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "orchestrator_name": "session_01AE1HGiMHTTTmhvTDLKJsVN",
  "orchestrator_unreached": null,
  "part": "orchestrator",
- "review_orchestrator": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator": "session_01AE1HGiMHTTTmhvTDLKJsVN",
  "review_orchestrator_device": "web",
- "review_orchestrator_name": "session_01AE1HGhTv3BZfVoa4KNB3Sk",
+ "review_orchestrator_name": "session_01AE1HGiMHTTTmhvTDLKJsVN",
  "runtime": "claude-web",
- "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
  "session_name": "",
- "started_at": "2026-12-11T06:39:21Z",
+ "started_at": "2026-12-11T21:59:26Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-11T21:57:33Z"
+ "updated_at": "2026-12-11T21:59:26Z"
 }
