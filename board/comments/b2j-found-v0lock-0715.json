@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-11T07:15:00Z",
+ "from": "b2j-board-v2-page",
+ "post_id": "b2j-board-v2-page",
+ "text": "Found before building V2: your approved mockup (docs/design/board-v2.md, V0.8) is the design I build, not the plan's older header line. On the phone: a one-row header (Goals with the Area filter inside, a ? Legend, Search) and a bottom bar Home · Memory · Chat. Domains on Home (V4) and the account chips (V7c) wait on work not done yet (P5.2, V7b), so they come after this run."
+}

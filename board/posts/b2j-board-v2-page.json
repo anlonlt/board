@@ -1,48 +1,344 @@
 {
  "after": [],
+ "artifacts": [
+  "docs/design/board-v0.8-mockup.html",
+  "install.py",
+  "kit/board/board.template.html",
+  "kit/board/board_server.py",
+  "kit/board/kit_cards.py",
+  "kit/board/shim.js",
+  "kit/board/strings.en.json",
+  "kit/board/test_page_home.js",
+  "kit/claude/artifact_repos.js",
+  "kit/hook.py",
+  "kit/kitcore/board_store.py",
+  "kit/kitcore/config_sync.py",
+  "tests/test_owner_fields.py",
+  "tests/test_view_fields.py"
+ ],
  "audit": {
-  "at": "2026-12-11T06:04:15Z",
+  "at": "2026-12-11T06:55:54Z",
   "changes": [
-   "kit/board/board_server.py:896",
-   "kit/board/board_server.py:1101",
-   "kit/board/board_server.py:1132",
-   "kit/board/board_server.py:1251"
+   "kit/board/board.template.html:53",
+   "kit/board/board.template.html:367",
+   "kit/board/board.template.html:369",
+   "kit/board/board.template.html:373",
+   "kit/board/board.template.html:374",
+   "kit/board/board.template.html:375",
+   "kit/board/board.template.html:512",
+   "kit/board/board.template.html:519",
+   "kit/board/board.template.html:520",
+   "kit/board/board.template.html:524",
+   "kit/board/board.template.html:528",
+   "kit/board/board.template.html:529",
+   "kit/board/board.template.html:626",
+   "kit/board/board.template.html:628",
+   "kit/board/board.template.html:872",
+   "kit/board/board.template.html:873",
+   "kit/board/board.template.html:874",
+   "kit/board/board.template.html:875",
+   "kit/board/board.template.html:876",
+   "kit/board/board.template.html:877",
+   "kit/board/board.template.html:878",
+   "kit/board/board.template.html:879",
+   "kit/board/board.template.html:880",
+   "kit/board/board.template.html:881",
+   "kit/board/board.template.html:882",
+   "kit/board/board.template.html:883",
+   "kit/board/board.template.html:884",
+   "kit/board/board.template.html:885",
+   "kit/board/board.template.html:887",
+   "kit/board/board.template.html:888",
+   "kit/board/board.template.html:889",
+   "kit/board/board.template.html:961",
+   "kit/board/board.template.html:962",
+   "kit/board/board.template.html:1085",
+   "kit/board/board.template.html:1167",
+   "kit/board/board.template.html:1252",
+   "kit/board/board.template.html:1488",
+   "kit/board/board.template.html:1507",
+   "kit/board/board.template.html:1509",
+   "kit/board/board.template.html:1625",
+   "kit/board/board.template.html:1670",
+   "kit/board/board.template.html:1722",
+   "kit/board/board.template.html:1828",
+   "kit/board/board.template.html:1875",
+   "kit/board/board.template.html:1889",
+   "kit/board/board.template.html:1926",
+   "kit/board/board.template.html:1927",
+   "kit/board/board.template.html:1981",
+   "kit/board/board.template.html:1982",
+   "kit/board/board.template.html:1990",
+   "kit/board/board.template.html:1995",
+   "kit/board/board.template.html:2014",
+   "kit/board/board.template.html:2024",
+   "kit/board/board.template.html:2025",
+   "kit/board/board.template.html:2029",
+   "kit/board/board.template.html:2094",
+   "kit/board/board.template.html:2113",
+   "kit/board/board.template.html:2114",
+   "kit/board/board.template.html:2122",
+   "kit/board/board.template.html:2124",
+   "kit/board/board.template.html:2131",
+   "kit/board/board.template.html:2485",
+   "kit/board/board.template.html:2601",
+   "kit/board/board.template.html:3067",
+   "kit/board/board.template.html:3085",
+   "kit/board/board.template.html:3674",
+   "kit/board/board.template.html:4633",
+   "kit/board/board.template.html:4639",
+   "kit/board/board.template.html:4692",
+   "kit/board/board.template.html:4721",
+   "kit/board/board.template.html:4736",
+   "kit/board/board.template.html:4745",
+   "kit/board/board.template.html:4752",
+   "kit/board/board.template.html:4760",
+   "kit/board/board_server.py:926",
+   "kit/board/board_server.py:1214",
+   "kit/board/board_server.py:1246",
+   "kit/board/board_server.py:1365",
+   "kit/claude/artifact_repos.js:230",
+   "kit/kitcore/config_sync.py:657"
   ],
   "classes": {
-   "change": 4,
-   "helper": 1,
-   "out": 30
+   "change": 80,
+   "helper": 5,
+   "out": 22
   },
-  "hits": 35,
+  "hits": 107,
   "queries": [
+   "renderWaiting|renderDash|waitRow",
+   "header\\.top",
+   "kit-views",
+   "id=\"waiting\"|id=\"dash\"",
    "_sync_post_link_and_cards",
    "state\\.special",
-   "def view\\("
+   "def view\\(",
+   "DERIVED_CARDS"
   ],
   "tests": [
    "tests/test_view_fields.py",
+   "kit/board/test_page_ux.js",
+   "kit/board/test_page_layout.js",
+   "kit/board/test_strings.py",
+   "kit/board/test_page_phone_bars.js [cross-entry]",
    "tests/test_view_fields.py::AllBoards [cross-entry]"
   ]
  },
- "body": "Reading the plan (CLEANUP-PLAN § 0.3), the train and the code for V1 before the intent",
+ "bars": [
+  "25 of 25 page checks pass in kit/board/test_page_home.js (cases I6-I13) at 390 and 1280 px",
+  "8 of 8 store tests (tests/test_view_fields.py) and 3 of 3 contract tests (tests/test_owner_fields.py) pass",
+  "phone chrome: header 1 row, 59 px (was 2 rows, 111 px), plus the bottom bar: 2 rows as locked",
+  "live board, 390 px: Home 639 px tall (lock: under about 1,450 px)",
+  "13 owner fields, each written by the store and drawn on the page"
+ ],
+ "body": "The board opens on Home, as you approved on the mockup: one sentence on what runs and what waits on you, your waiting questions with the recommended answer ready, one block per goal with what is being worked on now, and the rest folded under Up next. On a phone the top is one row and Home, Memory and Chat sit at the bottom; every other button is in the Goals menu. A task opens on its stage and steps, and Memory shows how your rules form, from failures to checks.\n\n### What you get\n- **Home** opens first (the Goals view): \"Your AI is working on N things. M need your answer.\", or the calm line with what finished since you last looked. Your waiting questions: the first open on a phone, the rest one line each, three side by side on a computer; each with its recommended answer, \"Picks itself at ... · changeable\", a Later button, and swipe right/left. One block per goal with its running tasks on two lines (Now: stage, Steps: n of m, what it is doing, or \"Stuck: it tried the same thing N times\"), \"N more, not started yet\", \"K finished since yesterday\"; goals with nothing running fold into \"Up next\". The old step-by-step goal lists stay, folded under \"All goals, step by step\".\n- **Phone chrome**: one header row (the board's name or the repo picker, Goals menu, the ? Legend, Search) and the bottom bar Home · Memory · Chat. Lanes, Feed, Focus, the role filter, sort, select, import and the documents button moved into the Goals menu on a phone; on a computer they stay in the header. Nothing was removed: windows, the file viewer, the inline viewer, the cross-repo picker and the gestures are as they were.\n- **Task card**: a task opens on its goal, its stage bar (Plan, Explore, Build, Test, Deliver) with \"Now:\" and the step count apart, \"Try another way\" when it loops (a message to its AI helper), its lead, its steps read-only (\"updated by the AI helper\"), and Passed/Redo only once finished. In its text below, only the current stage's section opens by itself; your own folds still win.\n- **Library**: the document viewer gains Memory (how rules form: Failures, Groups, Rules, Checks; a tap shows the trail: where a rule came from, what guards it; a solid tick only where a check enforces it) and the Project map (modules by folder with the tasks changing each). A learned rule the memory proposes waits in \"Waiting for you\" too, Keep it or Undo it going to the Main AI. A quiet dot marks Memory when it changed.\n\n### How it reads the board\n- The board store writes view_state, stage, items and waits_on onto every post, and rebuilds three small cards: _now, _playbook (with the four stages of the memory, from the ledger and the week's rule breaches) and _blueprint. The page draws from those fields, never its own guess. In all-boards mode each attached board keeps its own cards (`_now@<board>`).\n- The owner-fields contract lists 13 fields; each is written by the store and drawn on the page (tests/test_owner_fields.py, kit/board/test_page_home.js).\n\n### Built from\n- your approved mockup, kept now at docs/design/board-v0.8-mockup.html, and its written lock docs/design/board-v2.md",
  "branch": "claude/gallant-meitner-fsc5x2",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_view_fields tests.test_owner_fields -v && KIT_REQUIRE_BROWSER=1 node kit/board/test_page_home.js && node kit/board/test_page_layout.js && node kit/board/test_page_ux.js",
  "checkpoint": {
-  "at": "2026-12-11T06:05:46Z",
+  "at": "2026-12-11T07:34:06Z",
   "branch": "claude/gallant-meitner-fsc5x2",
   "pushed": true,
-  "sha": "33fff090d"
+  "sha": "964e4bbef"
  },
  "column": "info",
+ "completed_at": "2026-12-11T21:02:59Z",
  "created_at": "2026-12-10T09:53:33Z",
  "from": "orchestrator",
- "heartbeat": "2026-12-11T06:05:46Z",
+ "handoff": "V4 builds on Home's goal blocks (renderHome in board.template.html, one .hm-goal per train) and the _domains card to come; V7c adds its chips in the header row built by _kitFitHeader (phone: one row, the rest in #kit-menu). The owner-fields contract (tests/test_owner_fields.py and OWNER_FIELDS in kit/board/test_page_home.js) must list any new field the owner sees.",
+ "heartbeat": "2026-12-11T07:34:39Z",
  "held": {
   "at": "2026-12-10T17:01:46Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "why": "The owner stopped launches: land and done still serialize every session; waiting for his go on making them parallel"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-11T07:35:24Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every post carries view_state, stage, items and waits_on, view_state always state.view of the post (a stale value sent by a caller is overwritten)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the _now card lists each open post in its owner state (you, default, running, later), done ones never, a Later one with the reason it waits"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a rebuild with nothing new writes nothing, and _playbook/_blueprint rebuild only when the ledger or the code changed"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "in all-boards mode each attached board keeps its own _now/_playbook/_blueprint (`_now@other`), never over the primary's"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "a dependency on a post of another attached board",
+    "outside": true,
+    "text": "a post waiting on a step that closes is not itself written, so a per-write field would go stale: refreshed with its dependency"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "Home opens with \"Your AI is working on N things. M need your answer.\", or the calm line \"Nothing needs you right now · N being worked on · K finished since you last looked\", K tappable to unfold those"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the waiting cards: the first open on the phone, the rest folded to one line, each with a visible Later button beside the swipe; a due one says \"Picks itself at 18:20 · changeable\""
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "active goals show progress dots (no duplicate count), their running task(s), \"+N more, not started yet\" and \"K finished since yesterday\"; goals with nothing running gather into one folded \"Up next (N goals · M tasks)\" card; Home stays under about 1,450 px at 390 px on the live board"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the phone has 2 rows of chrome: a 1-row header (Goals with the Area filter inside, ? Legend, Search) and the bottom bar Home · Memory · Chat; the Legend explains the 5 colours in words"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the task sheet labels \"Now: Build\" and \"Steps: 3 of 5\" separately, shows Passed/Redo only on a finished or reviewed task, draws steps read-only (\"updated by the AI helper\"), and a stuck task shows \"Stuck: it tried the same thing N times\" with a one-line \"Try another way\""
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "Memory shows the 4 stages (Failures, Groups 3-segment, Rules, Checks), 4 columns on desktop and stacked at 390 px with no sideways scroll; a solid tick only where a check enforces the rule, hollow where none does"
+   },
+   {
+    "id": "I12",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "each owner field in OWNER_FIELDS is written by the board store and drawn on the page; a field dropped from either side fails the contract"
+   },
+   {
+    "id": "I13",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "two attached boards in all-boards mode: Home counts both boards' _now cards | not covered until V2 reads `_now@<repo>` (planned in V2)"
+   }
+  ],
+  "found": [
+   "366 posts on the live board: 312 done, 12 later, 2 running, 0 you; _now is 2.0 KB, _playbook 4.6 KB, _blueprint 5.6 KB (every group capped at 7)",
+   "the blueprint signature walks kit/ and scripts/ on each post write: 136 files, 0.3 ms",
+   "the view cards are derived like _dashboard/_trains: git sync (config_sync DERIVED_CARDS) and the exports must treat them the same; both added",
+   "the V0.8 mockup itself (the owner gave it, 2026-12-11; now docs/design/board-v0.8-mockup.html) is the reference V2, V3 and V5 are built and screenshot against: desktop header Goals, a status line, Legend, Search, Memory, Chat; desktop waiting cards in 3 columns, goals in 2; the task sheet a centred window with the 5-stage bar (Plan Explore Build Test Deliver), Try another way, the map link, read-only steps",
+   "the owner's V0.8 lock (docs/design/board-v2.md) differs from the plan's V-e: 1-row header plus a bottom bar (Home · Memory · Chat), not one bar holding everything; stage words Plan · Explore · Build · Test · Deliver; the plan's \"Tracks\" are \"Goals\" on screen. His lock wins (his newest word)",
+   "today at 390 px the header is 2 rows, 111 px (measured with page_driver on the layout test's stub), not the plan's 3 rows / 153 px (V1b changed it)",
+   "B1j (held) carries O6 \"the one-row phone header tested at his bar\": the same header as V2's I9; built here once, B1j's O6 then only checks it",
+   "V4 waits on P5.2 and V7c on V7b, both todo in the plan's table: not items of this run (full_auto: the default, later, applied)"
+  ],
+  "goal": "the owner's V0.8 lock (docs/design/board-v2.md): \"Plain language everywhere ... This matters most for ADHD\"; Home opens with \"Your AI is working on N things. M need your answer.\"; the page \"keeps the current feel\" (warm off-white, terracotta, zero dependencies); train owner: \"The owner sees and steers the work without effort, with or without the page\"",
+  "items": [
+   {
+    "cases": [
+     "I1",
+     "I2",
+     "I3",
+     "I4",
+     "I5"
+    ],
+    "test": "tests/test_view_fields.py",
+    "title": "V1: Owner-facing fields on posts + _now/_playbook/_blueprint cards"
+   },
+   {
+    "cases": [
+     "I6",
+     "I7",
+     "I8",
+     "I9",
+     "I13"
+    ],
+    "test": "kit/board/test_page_home.js",
+    "title": "V2: Home"
+   },
+   {
+    "cases": [
+     "I10"
+    ],
+    "test": "kit/board/test_page_home.js",
+    "title": "V3: Job card in the sheet / OS window"
+   },
+   {
+    "cases": [
+     "I11"
+    ],
+    "test": "kit/board/test_page_home.js",
+    "title": "V5: The Library"
+   },
+   {
+    "cases": [
+     "I12"
+    ],
+    "test": "tests/test_owner_fields.py, kit/board/test_page_home.js",
+    "title": "V6: Owner-fields contract + phone checks"
+   }
+  ],
+  "real": "the live board's 366 posts (measured above through the local copy of the Artifact board)",
+  "rules": [
+   "AGENTS.md: D18/D7: no suite runs from a session; land runs them",
+   "AGENTS.md: P1-P13 before any UI change: P1 mobile first with screenshots at 390 and 1280 light and dark, P3 icons and zero emoji, P12 the 5-state colours, P13 zero dependencies",
+   ".board/memory/ledger.md: R24: after a change under kit/, install.py . --update keeps .kit/ equal",
+   ".board/memory/ledger.md: R26: V1 holds the baton (kit/kitcore/config_sync.py touched)",
+   "docs/CLEANUP-PLAN.md: screen words only in kit/board/strings.en.json (test_strings.py)"
+  ],
+  "updated_at": "2026-12-11T07:35:24Z"
+ },
+ "items": {
+  "done": 5,
+  "now": "",
+  "total": 7
+ },
  "kept_on_train": "the plan's own track",
+ "launched_at": "2026-12-11T06:41:44Z",
+ "not_checked": [
+  "V4 (Domains on Home) and V7c (account chips): not built, they wait on P5.2 and V7b (todo in the plan)",
+  "the project map is module cards by folder with the tasks touching each, not the mockup's floor plan (rooms sized by lines, layers, pipes): that needs line counts and links the _blueprint card does not hold yet",
+  "swipe gestures on the waiting cards are wired (right = recommended, left = Later) but only tapped in the tests, never swiped on a real touch screen",
+  "the Artifact (web) board: checked through the same page in a browser with a stub board and on the local board server; not opened on claude.ai",
+  "test_page_speed.js on Home: not run here (land runs it)",
+  "the page tests were added to a new file (kit/board/test_page_home.js) instead of test_page_ux.js, so the existing suites stay as they were"
+ ],
+ "orchestrator": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "orchestrator_unreached": {
+  "at": "2026-12-11T07:46:31Z",
+  "device": "web",
+  "to": "session_01AE1HGijbNxm6H1SKCEtKju",
+  "why": "send_message to session_01AE1HGijbNxm6H1SKCEtKju refused: elevated_session_untrusted_device (that session needs a trusted device; nothing was sent)"
+ },
  "part": "B2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -55,29 +351,46 @@
   "V7c"
  ],
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-11T21:01:22Z",
+  "branch": "claude/sharp-johnson-axcic6",
+  "commit": "3e360bf0d",
+  "key": "8c1129a991675cde",
+  "needs_real": false,
+  "sha": "3e360bf0dcdb8e24dfe97b8cae6c5750894c53dc"
+ },
+ "relaunched": {
+  "at": "2026-12-11T06:41:44Z",
+  "from": "session_01AE1HGhLACSRisHYW4BkdtS",
+  "n": 1
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
- "session_id": "session_01AE1HGhLACSRisHYW4BkdtS",
+ "review_commit": "3e360bf0dcdb8e24dfe97b8cae6c5750894c53dc",
+ "runner": "claude-web",
+ "session_id": "session_01AE1HGgffBt3DzhTXc6wcnE",
+ "stage": "land done",
+ "stage_at": "2026-12-11T07:46:35Z",
  "start_commit": "a2c8bbd660e0b37639b4d0b28d8a2a492790a03f",
- "started_at": "2026-12-11T05:56:29Z",
- "status": "in progress",
+ "started_at": "2026-12-11T06:55:06Z",
+ "status": "complete",
  "subtasks": [
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "V1: Owner-facing fields on posts + _now/_playbook/_blueprint cards"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "planned",
+   "status": "done",
    "title": "V2: Home"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "planned",
+   "status": "done",
    "title": "V3: Job card in the sheet / OS window"
   },
   {
@@ -89,13 +402,13 @@
   {
    "from": "task",
    "n": 5,
-   "status": "planned",
+   "status": "done",
    "title": "V5: The Library"
   },
   {
    "from": "task",
    "n": 6,
-   "status": "planned",
+   "status": "done",
    "title": "V6: Owner-fields contract + phone checks"
   },
   {
@@ -107,6 +420,10 @@
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. V1: Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards\n2. V2: Home: Tracks + \"Your call\" strip + two-line Job rows + one-row header\n3. V3: Job card in the sheet / OS window\n4. V4: Domains on Home (after P5.2)\n5. V5: The Library: Playbook + Blueprint in the document viewer\n6. V6: Owner-fields contract + phone checks\n\n> **V1** (author Claude Code, verifier Antigravity, todo)\n> #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)\n> - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and\n>   `waits_on`, on the writes that change them. **No per-Job card documents:** a `_job/<id>` id would be encoded on the\n>   Artifact, rejected by the server's routes and dropped by `kit_artifact_sync.py:147`, and it would double the posts.\n> - **Cross-post cards:** `_now`, `_playbook` and `_blueprint` (and `_domains` after P5.2). They are small (lead lines,\n>   ≤ 7 per group + \"N more\") and rebuilt when their inputs change.\n> - **All boards:** in \"all\" mode, `board_server.py` and `artifact_repos.js` merge each repo's special documents per\n>   repo, so attached boards never overwrite each other in `state.special`.\n> - **Tests:** `tests/test_view_fields.py`: every shown state equals `state.view`; sizes are capped; a rebuild is\n>   idempotent; all-boards mode keeps each repo's cards.\n>\n> **V2** (author Antigravity, verifier Claude Code, todo)\n> #### V2 Home (after V1 and V1b; Antigravity)\n> - V-a, V-c, V-d, V-e, V-h on today's Trains view:\n>   - the \"Your call\" strip with Focus gestures and the empty-state line;\n>   - Track blocks with capped segment headers;\n>   - two-line Job rows with the reason a Later Job waits;\n>   - the one-row header.\n> - The Stage bar fills in from P2.2; until then it shows Brief and Land only.\n>\n> **V3** (author Antigravity, verifier Claude Code, todo)\n> #### V3 Job card (Antigravity)\n> - In the existing post sheet (phone) or OS window (desktop), never a separate screen.\n> - **Layer 1** stays open: state, Stage bar, Item checklist (live), Track and Domain chips, the lead paragraph, the\n>   verdict chip (Pass / Rework).\n> - **Layer 2** is the folded audit sections. Only the current Stage's section opens by itself (V-h).\n>\n> **V4** (author Antigravity, verifier Claude Code, todo)\n> #### V4 Domains on Home (after P5.2; Antigravity)\n> - V-i: Tracks grouped under quiet Domain headers, strengthens vs repairs when unfolded, with learnt folds.\n>\n> **V5** (author Antigravity, verifier Claude Code, todo)\n> #### V5 The Library: Playbook and Blueprint in the document viewer (after P4.1 for Playbook, P3.3 for Blueprint; Antigravity)\n> - V-g: the drawers, the sections, the flow strip with 3-segment clusters, veto taps, Decisions that fold to\n>   because/rejected/quote, Blueprint module cards with Job chips and P5.1 flags.\n> - **The one new capability the viewer needs:** interactive structured sections (strip, pills, veto buttons, Job\n>   chips) rendered beside Markdown.\n> - Vetoable changes are mirrored into \"Your call\"; there is a `.newdot` on the Book icon.\n>\n> **V6** (author Claude Code, verifier Antigravity, todo)\n> #### V6 The owner-fields contract + phone checks (with V2; Claude Code)\n> - **`tests/test_owner_fields.py`:** a positive contract over an explicit `OWNER_FIELDS` list (about 12–15 fields:\n>   `view_state`, `stage`, `items`, `waits_on`, `title`, `lead`, `train`, `domain`, `default_option`, `due`, `verdict`,\n>   `activity`…). Each must be written by `board_store` **and** rendered in the DOM. Internal bookkeeping keys (117\n>   distinct keys live today) are not listed and not policed, so this does not become another busywork test.\n> - **Phone checks, added to the existing page tests:**\n>   - `test_page_ux.js`/`test_page_layout.js`: the header is 1 row at 390 px (V-e); only the § 12 animations run (V-b);\n>     ≤ 7 Jobs per group, and line 2 only on Running/You (V-d); the empty \"Your call\" line (V-a); the own-tap overlay\n>     (V-f).\n>   - `test_page_speed.js` on Home.\n> - **Kept safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,\n>   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,\n>   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).\n",
  "title": "Board V2 page",
  "train": "owner",
- "updated_at": "2026-12-11T06:05:46Z",
- "work_branch": "main"
+ "updated_at": "2026-12-11T21:02:59Z",
+ "verdict": "Board V2 is built from your approved mockup: Home, the task card and Memory read only what the board store writes on each post; Domains on Home and the account chips wait on P5.2 and V7b.",
+ "view_state": "running",
+ "waits_on": [],
+ "work_branch": "main",
+ "working_by": ""
 }

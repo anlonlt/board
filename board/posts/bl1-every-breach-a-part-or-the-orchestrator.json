@@ -167,6 +167,11 @@
   "updated_at": "2026-12-05T06:40:47Z"
  },
  "intent_first_call": "2026-12-05T05:45:25Z",
+ "items": {
+  "done": 4,
+  "now": "",
+  "total": 4
+ },
  "kind": "bug",
  "landed": "",
  "landed_at": "",
@@ -211,6 +216,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGj9jwjBNMBdDxws2ux",
+ "stage": null,
  "stalled_at": "2026-12-06T16:06:35Z",
  "start_commit": "509aec2ff639afe673c91282a6d9e404d5689972",
  "started_at": "2026-12-05T05:35:46Z",
@@ -247,6 +253,8 @@
  "train": "enforced-memory",
  "updated_at": "2026-12-10T09:53:46Z",
  "verdict": "Every breach is now logged from the session's own transcript as its own fault and every correction you type is a row; on today's real transcripts all 8 real breaches are found. The stop is deleted, as you ordered.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": "owner"
 }

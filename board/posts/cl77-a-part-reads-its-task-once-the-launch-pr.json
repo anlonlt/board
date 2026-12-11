@@ -87,6 +87,11 @@
   "real": "none: the live launch is the orchestrator's (a launched part never creates sessions); the orchestrator's real-project run on anlonlt/harmonize is recorded in real_project",
   "updated_at": "2026-11-30T00:49:53Z"
  },
+ "items": {
+  "done": 5,
+  "now": "",
+  "total": 5
+ },
  "kind": "bug",
  "landed": "b543f9fe58d6f6ae50a8fec4b02119d82cc5a748",
  "landed_at": "2026-11-30T01:28:14Z",
@@ -122,6 +127,7 @@
  "review_orchestrator_name": "session_01AE1HGheYVSgzk7DuEd3w2h",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiHaxNHBwnQpTx2K1c",
+ "stage": null,
  "started_at": "2026-11-30T00:46:21Z",
  "status": "complete",
  "subtasks": [
@@ -156,6 +162,8 @@
  "train": "reviews",
  "updated_at": "2026-11-30T01:28:14Z",
  "verdict": "Done: the launch line names only resume, resume holds each task line once, train skips the reader's own step, and both false alarms are gone for a fresh launch while another session still warns.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

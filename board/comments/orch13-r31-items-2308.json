@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T23:08:48Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "R31 breach by orchestrator 13 (the owner, 2026-12-11: \"why are there fix agents? Does this replace the grouped bug fix jobs that integrate partly done jobs too?\"): today's fixes ran as standalone agent branches with no post, no item, no fix-claim. Each is now an item of the job that owns its area:\n- W1j (web): fix-empty-artifact-read (landed 61894c06c: the PostToolUse matcher, empty reads recorded).\n- W2j (hand-overs): fix-live-handover (f029ff94e, queued to land).\n- DS1 (know, the ledger): fix-ledger-conflict-refuse (035cc5471, queued), ledger-routes-context (in progress: every save through the router), nr1-class-fix (d06261b49+, no word regex in hooks).\n- RS1 (stages): d27-class-fix (617e4528b, queued) beside CF1; M10 (a bug fixed three times becomes a check) already held D27's intent.\nAlso found: `kit.py fix-claim` (GC1) cannot claim from a web session: every push to refs/kit/fix/* is refused by the proxy (land's claim pushes too). Owed on web (D25), item O5g on R1j's parity: claims and land notes need a path web can write (the board, or a branch), not refs/kit/*."
+}

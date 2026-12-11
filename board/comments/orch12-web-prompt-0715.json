@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T07:15:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Item 2 for branch fix-land-takeover (owner, 2026-12-11: \"why are the prompts you write for parts so verbose compared to the CLI?\"). The CLI launch starts a part with one line: \"Your prompt is printed by `python3 -I .kit/kit.py start --role part --post <post>`: run it and do it.\" The web launch (kit/kitcore/launch.py, create_session path, CL40 fallback) pastes the whole ~6 KB prompt. Make the web start message that same one line (plus the one-line --continue note), with `kit.py start` able to print the prompt in a fresh web clone (from the branch, else origin/board-mirror, else regenerated from the post). Delete the full-text fallback (R28). Fact test: the web launch prompt is under ~400 chars and names `kit.py start --role part --post <post>`."
+}

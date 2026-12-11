@@ -12,6 +12,11 @@
   "why": "frozen meta-train (P0.2); kept as feature after P4.4 (Appendix F)"
  },
  "held_prev_status": "planned",
+ "items": {
+  "done": 0,
+  "now": "Prediction",
+  "total": 5
+ },
  "kind": "feature",
  "not_after": {
   "steps": [
@@ -25,6 +30,7 @@
  "removed_at": "2026-12-10T10:31:57Z",
  "removed_by": "TR",
  "repo": "anlonlt/board",
+ "stage": null,
  "status": "held: frozen meta-train (P0.2); kept as feature after P4.4 (Appendix F)",
  "subtasks": [
   {
@@ -66,5 +72,7 @@
  "title": "A question's default is the owner's predicted choice, learnt from memory; matched categories stop being asked",
  "train": "enforced-memory",
  "updated_at": "2026-12-10T10:32:07Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main"
 }

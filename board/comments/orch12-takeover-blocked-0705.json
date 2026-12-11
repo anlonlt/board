@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T07:05:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Takeover of the crashed lands is blocked here: this web session's git proxy refuses (HTTP 403) any push outside its own branch, so it can neither move refs/kit/land/* nor push main. orch3-done-revert and worktree-orch3-since-register stay unlanded; they need a land from your computer.\n\nWhy B2j skipped its stage tasks: the fix (resume prints every role's stages, since a web session never runs start) is commit 57450ed62 on worktree-orch3-since-register, never landed. B2j loaded TaskCreate only at 06:52, after you asked.\n\n## Audit\n- Kit gaps: (1) no way to take over a land claim on the owner's word before the 1 h grace; (2) a web session's land cannot push at all, yet resume lists land commands for it."
+}

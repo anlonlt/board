@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:53:36Z",
+ "from": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Item FU1 for RS1 (the owner, 2026-12-11, his design; ledger D29). Supersedes O5e on R1j (that was its narrow half).\n\n**FU1. The follow-up stage, after land, for every part.**\n1. In its check stage a part writes a follow-up plan on its post: which sessions should use its change (role, platform, the calls that reach it) and what each must show in its transcript.\n2. The kit runs it on the next three of those sessions by parsing their transcripts (the usage rows and ~/.claude/projects logs the kit already reads).\n3. A plan that fails, or shows the change partly working, is logged as a job failure on the post (how much works, what does not).\n4. The orchestrator audits that part's own transcript for where it went wrong, and turns what it finds into an improvement of the part stages (RS1's stage tasks), so every past part improves the next ones.\n5. The half-done job goes to a bug-fix job that completes it (D6: the live holder of its kind; D27: as a class fix when the cause repeats).\nFirst case: W1j A1e (store-reply recording) landed 12-10 and never ran: its follow-up would have failed on the first web session."
+}

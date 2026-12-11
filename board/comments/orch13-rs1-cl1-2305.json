@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T23:05:33Z",
+ "from": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Item CF1 for RS1 (the owner, 2026-12-11: \"So what can enforce this rule, and is it already planned?\"; ledger D27).\n\nPlanned so far: branch d27-class-fix (queued to land) catches only a REPEAT: a cause back after its fix is handed over as a class fix, and done refuses without `## class: <class>: <shared path>`. Today's narrow fixes (the hook matcher, the synonym word list, ledger decide alone, NR1's first two sites) were narrow at design time, before any repeat.\n\n**CF1. The class at design time, for every fix step.**\n1. Survey stage: before building, the part writes `## class` (the class its failure belongs to, the shared path, and the other sites of that class it found with `kit.py find`, open branches included, D28).\n2. done (inside check 8, R28: no new check): `kit.py find` for the class's pattern returns no site outside the ones the change fixed or names as owed; else it refuses, naming the unfixed sites.\n3. The orchestrator's fix-agent prompts carry the same: name the class and its sites first (a launch template line, so it never depends on the orchestrator remembering)."
+}

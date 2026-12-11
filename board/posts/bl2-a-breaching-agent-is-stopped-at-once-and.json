@@ -6,6 +6,11 @@
  "column": "info",
  "created_at": "2026-12-05T06:40:25Z",
  "from": "orchestrator",
+ "items": {
+  "done": 0,
+  "now": "The moment a breach BL1 detects is confirmed (not a test text",
+  "total": 4
+ },
  "kind": "bug",
  "part": "BL2",
  "planned_by": "orchestrator",
@@ -13,6 +18,7 @@
  "removed_at": "2026-12-10T09:53:42Z",
  "repo": "anlonlt/board",
  "result": "superseded by CLEANUP-PLAN P2.4 (lockouts removed; loop breaker stops cleanly)",
+ "stage": null,
  "status": "dropped",
  "subtasks": [
   {
@@ -48,5 +54,7 @@
  "title": "A breaching agent is stopped at once and freed only by the orchestrator's decision on its post",
  "train": "enforced-memory",
  "updated_at": "2026-12-10T09:53:46Z",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main"
 }

@@ -152,6 +152,11 @@
   "agy_web not probed; Claude web fixture rebuilt from the plan's measured fields",
   "Gemini weekly quota on agy is spent (0% left, resets 2026-12-12 23:06 UTC)"
  ],
+ "items": {
+  "done": 4,
+  "now": "",
+  "total": 4
+ },
  "kept_on_train": "the plan's own track",
  "landed": "7a27595aac5d31bdd5d32c78ff8f5d1ae548336f",
  "landed_at": "2026-12-10T16:35:49Z",
@@ -188,6 +193,7 @@
  "review_auto": false,
  "runner": "claude-cli",
  "session_id": "68719a8f-c8a8-455c-961d-833a407ea1e6",
+ "stage": null,
  "start_commit": "a5613b925ea019d1124003dae0c28a7d34334e43",
  "started_at": "2026-12-10T15:25:34Z",
  "status": "in progress",
@@ -231,6 +237,8 @@
  "train": "platforms",
  "updated_at": "2026-12-10T16:36:16Z",
  "verdict": "Limits are measured again (the MS1 check is back, 0 of 205 limits unsourced), each platform's quota source is probed, and account readings are recorded to the kit-usage branch; automatic repair parts are now one open at a time.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }

@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:00:00Z",
+ "from": "orchestrator",
+ "post_id": "prop-due-work-as-stage-tasks",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Added item (the owner, 2026-12-11: \"Would the sub agents need a command (much like roles have resume) so that the orchestrator doesn't have to write long prompts?\"):\n\n- **Each due task says who does it.** Mechanical ones run as a kit command (apply a default, take over a dead land with --take-over --said, relaunch a stalled part with launch --continue). Judgment ones say: launch a subagent with `kit.py resume --role agent --job <kind> --post <id>`.\n- **A subagent role.** `resume --role agent` prints the brief once, from the ledger and the job kind: branch <job>-<post> from origin/main, never push main or run land, suites alone (D18/D19/D21), install.py --update after kit/ changes, and the report form (branch, commits, cause, suites run and results, left). The job kinds: red suite, merge a part's branch with main, trace a redo cause, distil observations, kit bug. The orchestrator's prompt is one line, as a part's is.\n\n## Audit\nToday orchestrator 12 wrote 12 subagent prompts by hand; about 80% of each was the same rules (R34: a third repeat becomes one command)."
+}

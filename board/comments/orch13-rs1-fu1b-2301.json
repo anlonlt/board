@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T23:01:00Z",
+ "from": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Context from the owner (chat, 2026-12-11), for FU1's intent, not a rule: \"That's another that a follow up would prevented I'm guessing. For such a job, it would've had to wait for the next three sessions on at least two different devices.\"\n\nFU1, point 2 widened: the follow-up plan names the devices and platforms its change touches (from the matrix rows its files read, D14), and it is met only by three relevant sessions on each, at least two different devices for anything that crosses devices (chat logs, the board copy, git sync). Until then the job stays open as \"follow-up pending\", not done. Second case: P4.1b's chat logs (12-09) never arrived from a computer (O5f on R1j)."
+}

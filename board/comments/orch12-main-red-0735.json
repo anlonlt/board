@@ -1,0 +1,8 @@
+{
+ "arrived_at": "2026-12-11T07:30:28.950Z",
+ "created_at": "2026-12-11T07:35:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Main is red: 9 suites fail on main itself (7b5d917d7), so land refuses every branch, fix-land-takeover included (its own change broke nothing). A background agent fixes them on branch fix-main-green; it lands first, then fix-land-takeover, done-revert and since-register.\n\n## Audit\n- Red on main: test_carte_ab, test_gc1_gates_claims, test_k1_checks_that_check, test_limits_record, test_lq1_lands_queue, test_ms1_measured_limits, test_p41c_breaches, test_sl1_script_library, test_ts1_no_full_suite.\n- test_g2f_cl89_redo_board reads this container's real redo log: data-dependent, in the same fix.\n- Log: /tmp/claude-0/s/791477997185/scratchpad/land-fix.log (this container)."
+}

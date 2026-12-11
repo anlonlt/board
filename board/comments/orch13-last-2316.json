@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T23:13:27Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "For orchestrator 14, after orch13-state-2312: w2j LANDED (be1db1bf9 on main; its owed note and branch delete were refused, 403). Nothing of 13 runs now but the B2j fix agent. nr1-class-fix moved to 445e0fd0c (owner turns are usage rows, not ledger); ledger-routes-context (eea888f8c) holds an older nr1: merge nr1-class-fix into it before landing. Still word regexes: scripts/usage.py _RULE/_PROMISE (the NR1 class, owed)."
+}

@@ -143,6 +143,11 @@
   ],
   "updated_at": "2026-12-11T05:12:27Z"
  },
+ "items": {
+  "done": 3,
+  "now": "",
+  "total": 3
+ },
  "landed": "a2c8bbd660e0b37639b4d0b28d8a2a492790a03f",
  "landed_at": "2026-12-11T05:36:35Z",
  "landed_by": "kit: the work is on the trunk (its branch sl1 is on the trunk)",
@@ -207,6 +212,8 @@
  "train": "know",
  "updated_at": "2026-12-11T05:38:11Z",
  "verdict": "Yes: the audit fill and the top repeated runs are now kit commands, install seeds the library, and a script rewritten a third time is logged as an R34 breach that becomes a fix item.",
+ "view_state": "done",
+ "waits_on": [],
  "watch": {
   "pass": 3,
   "query": "no-breach a kit command redone by hand",
