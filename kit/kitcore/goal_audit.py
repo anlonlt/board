@@ -499,12 +499,14 @@ def audit_path(pid):
 
 def _rg_hits(queries, root=None, paths=None):
     """Every line `rg` finds for the queries over the project (it honours .gitignore), or under `paths` only:
-    [(path, line, text)]. Falls back to git ls-files + Python regex when `rg` is not installed on the machine."""
+    [(path, line, text)]. Falls back to git ls-files + Python regex when `rg` is not installed on the machine. Both
+    read hidden paths (.kit/ is the installed copy, classed `out` by fill), never .git/."""
     if not queries:
         return []
     cwd = root or K("ROOT")
     if shutil.which("rg"):
-        cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never", "--with-filename"]
+        cmd = ["rg", "-n", "--no-heading", "--no-messages", "--color", "never", "--with-filename", "--hidden",
+               "--glob", "!.git/"]
         for q in queries:
             cmd += ["-e", q]
         r = subprocess.run(cmd + ["--"] + (list(paths) if paths else ["."]), capture_output=True, text=True, cwd=cwd,
