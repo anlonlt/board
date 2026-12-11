@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T00:14:55Z",
+ "created_at": "2026-12-11T00:15:09Z",
  "rows": [
   {
    "also": [],
@@ -482,7 +482,7 @@
    "post": "pl-pillars",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2567,8 +2567,7 @@
    "parent": "P-checks",
    "part": "K1",
    "post": "k1-checks-that-check",
-   "prompt": "docs/prompts/k1-checks-that-check.md",
-   "runner": "claude-cli",
+   "prompt": "",
    "session": "board-k1",
    "state": "running",
    "store": []
@@ -2667,9 +2666,10 @@
    "parent": "P-pillars",
    "part": "PL",
    "post": "pl-pillars",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/pl-pillars.md",
+   "runner": "claude-cli",
+   "session": "board-pl",
+   "state": "running",
    "store": []
   },
   {
@@ -2751,5 +2751,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T00:14:55Z"
+ "updated_at": "2026-12-11T00:15:10Z"
 }
