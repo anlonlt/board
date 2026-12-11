@@ -2683,9 +2683,10 @@
    "parent": "P-landing",
    "part": "LD",
    "post": "ld-land-only-through-land-not-checked-here",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/ld-land-only-through-land-not-checked-here.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-ld)",
+   "state": "running",
    "store": []
   },
   {
