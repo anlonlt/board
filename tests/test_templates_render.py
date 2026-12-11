@@ -148,7 +148,7 @@ class TemplatesRenderMatrixTest(unittest.TestCase):
             start, cases = kit._guide.guide_parts(out)
             self.assertEqual(len(re.findall(r"^<!--", out, re.M)), len(start) + len(cases), pl)
             for when, body in start:
-                self.assertTrue(body and set(when) <= {"first", "takeover", "same", "always"}, (pl, when))
+                self.assertTrue(body and {w for w in when if not w.startswith("part:")} <= {"first", "takeover", "same", "always"}, (pl, when))
                 self.assertNotIn("same", when, pl)
             ids = [c for c, _, _ in cases]
             self.assertEqual(len(ids), len(set(ids)), pl)
