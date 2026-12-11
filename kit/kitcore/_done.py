@@ -423,11 +423,10 @@ def land_lines(posts, train=None, skip=None):
     """The steps whose work is not on the trunk yet, for a session that would build on it or has to land it."""
     K = L.K
     nt = _steps()._norm_train
-    out = []
+    out, undone = [], []
     for s in _launch().landing_steps(posts):
         if s.get("undone") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
-            out.append("- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
-                s["part"], s["post"], s["undone"][:9]))
+            undone.append(s)
         if s.get("found") and not (train and nt(posts[s["post"]].get("train")) != nt(train)):
             _board_facts().mark_landed(s)                           # CL71: on the trunk already, said once and marked
             out.append("- %s (`%s`) is on the trunk (at %s): marked landed%s" % (
@@ -438,6 +437,13 @@ def land_lines(posts, train=None, skip=None):
             continue
         out.append("- %s (`%s`) on branch `%s`: %s" % (s["part"], s["post"], s["branch"], s["why"] if s["held"] else
                                                       "%s: `python3 -I .kit/kit.py land %s`" % (_board_facts().ready_label(posts[s["post"]]), s["post"])))
+    if len(undone) == 1:
+        s = undone[0]
+        out.insert(0, "- %s (`%s`): its landed stamp (at %s) was false, no commit of its own is on the trunk: undone (RA1)" % (
+            s["part"], s["post"], s["undone"][:9]))
+    elif undone:                    # M1, say it once: one line for them all, each by its part name (its post: `kit.py post`)
+        out.insert(0, "- %d steps' landed stamps were false, no commit of their own is on the trunk: undone (RA1): %s" % (
+            len(undone), ", ".join(sorted({str(s["part"]) for s in undone}))))
     return out
 
 
