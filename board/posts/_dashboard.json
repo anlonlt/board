@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T23:36:36Z",
+ "created_at": "2026-12-11T00:05:40Z",
  "rows": [
   {
    "at": 15,
@@ -87,12 +87,12 @@
    "train": "P-cli"
   },
   {
-   "at": 17,
+   "at": 18,
    "key": "C",
    "name": "Green main",
    "note": "Next: Red on main: tests/test_cb1_claim_batch.py",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -111,8 +111,8 @@
     "Red on main: tests/test_lr1_lean_resume.py",
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_install_present_runtimes.py",
-    "Red on main: tests/test_cb1_claim_batch.py",
-    "Red on main: tests/test_cl28_brief.py"
+    "Red on main: tests/test_cl28_brief.py",
+    "Red on main: tests/test_cb1_claim_batch.py"
    ],
    "train": "P-green-main"
   },
@@ -563,5 +563,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-10T23:36:36Z"
+ "updated_at": "2026-12-11T00:05:40Z"
 }

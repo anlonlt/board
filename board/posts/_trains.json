@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-10T23:36:36Z",
+ "created_at": "2026-12-11T00:05:40Z",
  "rows": [
   {
    "also": [],
@@ -106,7 +106,7 @@
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2745,10 +2745,10 @@
    "post": "red-cl28-bri-red-on-main-tests-test-cl28-brief-py",
    "prompt": "",
    "session": "board-red-cl28-brief",
-   "state": "running",
+   "state": "done",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-10T23:36:36Z"
+ "updated_at": "2026-12-11T00:05:40Z"
 }
