@@ -75,6 +75,11 @@
  "orchestrator_name": "board-orchestrator",
  "part": "SL1",
  "planned_by": "orchestrator",
+ "real_project": {
+  "command": "python3 -I install.py <clone> --update; python3 -I .kit/kit.py library --seed; python3 -I .kit/kit.py look 'def ' scripts --around 0",
+  "output": "install.py <scratch clone of anlonlt/harmonize> --update: rc 0; carte: drawn (388 modules); library: 3 commands, 0 fix items from 0 usage rows, 43 project scripts. After fetching its kit-usage branch, kit.py library --seed: 3 commands, 5 fix items from 12 usage rows, 43 project scripts; look: still by hand 31 times in 7 sessions; first fix items: `kit.py artifact > ReadNotifications` in 4 sessions, `mcp:create_session > kit.py launch` in 5. kit.py look 'def ' scripts --around 0: rc 0, 844 lines. Scratch clone in /tmp, never pushed.",
+  "project": "anlonlt/harmonize"
+ },
  "removed": false,
  "repo": "anlonlt/board",
  "runner": "claude-cli",
@@ -110,7 +115,7 @@
  "task": "The owner's idea (2026-12-10, K1 chat, comment k1-idea-scripts-1): \"What if scripts were prewritten during step 0 and install, based on the project board is used to manage, and then iterated upon over and over again by every part that uses it, much like carte?\"\nDesign (orchestrator 3): the library is kit commands (R34), never loose scripts, so it never sprawls and `kit.py commands <word>` finds them.\n1. Seed: at install and step 0, from the usage rows' repeated sequences across sessions (today: grep->sed in 172 sessions, sed->grep 146, ArtifactData get->kit.py artifact 125) and the project's own sources.\n2. Grow: a throwaway script a session writes that matches one already seen twice (the audit-fill scripts K1, PL and S1j each wrote on 2026-12-10) becomes a fix item to add or extend a command, read from transcripts (FL1's pipeline), never by a session's own call.\n3. Refine: each part that uses a command and needs a change edits the command, like the carte.\nDone when: the audit fill and the top 3 repeated sequences are commands, and the next 3 part sessions write none of those scripts (an OW1 watch).\n",
  "title": "Script library: repeated scripts become kit commands, seeded at install, refined by every part",
  "train": "know",
- "updated_at": "2026-12-11T05:01:39Z",
+ "updated_at": "2026-12-11T05:11:12Z",
  "work_branch": "main",
  "working_by": "owner"
 }
