@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T06:50:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Land (the owner: \"Land\"): both refused as already running. The previous orchestrator (3b5e5c57, your computer) still holds the land claims: orch3-done-revert since 05:48 (projected end 06:37, overdue), worktree-orch3-since-register since 06:26 (projected end 08:34). Not started twice. I check again at 07:10: if done-revert is still not on main, its claim is stale and I land it."
+}
