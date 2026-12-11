@@ -1,17 +1,41 @@
 {
  "after": [],
+ "audit": {
+  "at": "2026-12-11T06:04:15Z",
+  "changes": [
+   "kit/board/board_server.py:896",
+   "kit/board/board_server.py:1101",
+   "kit/board/board_server.py:1132",
+   "kit/board/board_server.py:1251"
+  ],
+  "classes": {
+   "change": 4,
+   "helper": 1,
+   "out": 30
+  },
+  "hits": 35,
+  "queries": [
+   "_sync_post_link_and_cards",
+   "state\\.special",
+   "def view\\("
+  ],
+  "tests": [
+   "tests/test_view_fields.py",
+   "tests/test_view_fields.py::AllBoards [cross-entry]"
+  ]
+ },
  "body": "Reading the plan (CLEANUP-PLAN § 0.3), the train and the code for V1 before the intent",
  "branch": "claude/gallant-meitner-fsc5x2",
  "checkpoint": {
-  "at": "2026-12-11T05:59:24Z",
+  "at": "2026-12-11T06:05:46Z",
   "branch": "claude/gallant-meitner-fsc5x2",
   "pushed": true,
-  "sha": "1c7bd46fb"
+  "sha": "33fff090d"
  },
  "column": "info",
  "created_at": "2026-12-10T09:53:33Z",
  "from": "orchestrator",
- "heartbeat": "2026-12-11T05:59:24Z",
+ "heartbeat": "2026-12-11T06:05:46Z",
  "held": {
   "at": "2026-12-10T17:01:46Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -47,42 +71,42 @@
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "planned",
    "title": "V2: Home"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "planned",
    "title": "V3: Job card in the sheet / OS window"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "planned",
    "title": "V4: Domains on Home (after P5.2)"
   },
   {
    "from": "task",
    "n": 5,
-   "status": "open",
+   "status": "planned",
    "title": "V5: The Library"
   },
   {
    "from": "task",
    "n": 6,
-   "status": "open",
+   "status": "planned",
    "title": "V6: Owner-fields contract + phone checks"
   },
   {
    "n": 7,
-   "status": "open",
+   "status": "planned",
    "title": "V7c: Account limits: one chip per account in the header bar, with its platform mark (after V7b in R2j and V2 here: CLEAN"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. V1: Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards\n2. V2: Home: Tracks + \"Your call\" strip + two-line Job rows + one-row header\n3. V3: Job card in the sheet / OS window\n4. V4: Domains on Home (after P5.2)\n5. V5: The Library: Playbook + Blueprint in the document viewer\n6. V6: Owner-fields contract + phone checks\n\n> **V1** (author Claude Code, verifier Antigravity, todo)\n> #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)\n> - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and\n>   `waits_on`, on the writes that change them. **No per-Job card documents:** a `_job/<id>` id would be encoded on the\n>   Artifact, rejected by the server's routes and dropped by `kit_artifact_sync.py:147`, and it would double the posts.\n> - **Cross-post cards:** `_now`, `_playbook` and `_blueprint` (and `_domains` after P5.2). They are small (lead lines,\n>   ≤ 7 per group + \"N more\") and rebuilt when their inputs change.\n> - **All boards:** in \"all\" mode, `board_server.py` and `artifact_repos.js` merge each repo's special documents per\n>   repo, so attached boards never overwrite each other in `state.special`.\n> - **Tests:** `tests/test_view_fields.py`: every shown state equals `state.view`; sizes are capped; a rebuild is\n>   idempotent; all-boards mode keeps each repo's cards.\n>\n> **V2** (author Antigravity, verifier Claude Code, todo)\n> #### V2 Home (after V1 and V1b; Antigravity)\n> - V-a, V-c, V-d, V-e, V-h on today's Trains view:\n>   - the \"Your call\" strip with Focus gestures and the empty-state line;\n>   - Track blocks with capped segment headers;\n>   - two-line Job rows with the reason a Later Job waits;\n>   - the one-row header.\n> - The Stage bar fills in from P2.2; until then it shows Brief and Land only.\n>\n> **V3** (author Antigravity, verifier Claude Code, todo)\n> #### V3 Job card (Antigravity)\n> - In the existing post sheet (phone) or OS window (desktop), never a separate screen.\n> - **Layer 1** stays open: state, Stage bar, Item checklist (live), Track and Domain chips, the lead paragraph, the\n>   verdict chip (Pass / Rework).\n> - **Layer 2** is the folded audit sections. Only the current Stage's section opens by itself (V-h).\n>\n> **V4** (author Antigravity, verifier Claude Code, todo)\n> #### V4 Domains on Home (after P5.2; Antigravity)\n> - V-i: Tracks grouped under quiet Domain headers, strengthens vs repairs when unfolded, with learnt folds.\n>\n> **V5** (author Antigravity, verifier Claude Code, todo)\n> #### V5 The Library: Playbook and Blueprint in the document viewer (after P4.1 for Playbook, P3.3 for Blueprint; Antigravity)\n> - V-g: the drawers, the sections, the flow strip with 3-segment clusters, veto taps, Decisions that fold to\n>   because/rejected/quote, Blueprint module cards with Job chips and P5.1 flags.\n> - **The one new capability the viewer needs:** interactive structured sections (strip, pills, veto buttons, Job\n>   chips) rendered beside Markdown.\n> - Vetoable changes are mirrored into \"Your call\"; there is a `.newdot` on the Book icon.\n>\n> **V6** (author Claude Code, verifier Antigravity, todo)\n> #### V6 The owner-fields contract + phone checks (with V2; Claude Code)\n> - **`tests/test_owner_fields.py`:** a positive contract over an explicit `OWNER_FIELDS` list (about 12–15 fields:\n>   `view_state`, `stage`, `items`, `waits_on`, `title`, `lead`, `train`, `domain`, `default_option`, `due`, `verdict`,\n>   `activity`…). Each must be written by `board_store` **and** rendered in the DOM. Internal bookkeeping keys (117\n>   distinct keys live today) are not listed and not policed, so this does not become another busywork test.\n> - **Phone checks, added to the existing page tests:**\n>   - `test_page_ux.js`/`test_page_layout.js`: the header is 1 row at 390 px (V-e); only the § 12 animations run (V-b);\n>     ≤ 7 Jobs per group, and line 2 only on Running/You (V-d); the empty \"Your call\" line (V-a); the own-tap overlay\n>     (V-f).\n>   - `test_page_speed.js` on Home.\n> - **Kept safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,\n>   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,\n>   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).\n",
  "title": "Board V2 page",
  "train": "owner",
- "updated_at": "2026-12-11T05:59:24Z",
+ "updated_at": "2026-12-11T06:05:46Z",
  "work_branch": "main"
 }
