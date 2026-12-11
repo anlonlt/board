@@ -202,6 +202,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--json", action="store_true", help="flow: the walk as JSON")
     s = sp.add_parser("commands", help="the kit's commands: the topics, or those a word finds (`all`)")
     s.add_argument("word", nargs="?", default=None)
+    s = sp.add_parser("look", help="SL1: each rg hit with the lines around it (or its whole def): grep then sed in one call")
+    s.add_argument("pattern"); s.add_argument("paths", nargs="*", default=[])
+    s.add_argument("--around", type=int, default=3, help="lines each side of a hit"); s.add_argument("--def", dest="whole_def", action="store_true", help="the whole def or class a hit is in")
+    s = sp.add_parser("library", help="SL1: the script library: the commands that replace scripts sessions kept rewriting")
+    s.add_argument("word", nargs="?", default=None); s.add_argument("--seed", action="store_true", help="draw it again from the usage rows")
     s = sp.add_parser("adopt", help="once: give every post made before the kit's trains its train (from its part)")
     s.add_argument("--dry-run", action="store_true"); s.add_argument("--db", default=None)
     s = sp.add_parser("artifact", help="an Artifact board (CL91, no sync layer): post <id> (your post's pinned write) | "
@@ -298,6 +303,11 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--bg", action="store_true", help="BG1: run detached; the next `kit.py resume` shows the result once")
     s = sp.add_parser("audit", help="P2.2 Stage 1: rg hits classed + tests, onto the post before the first code edit")
     s.add_argument("post"); s.add_argument("--query", action="append", default=[]); s.add_argument("--save", action="store_true"); s.add_argument("--db", default=None)
+    s.add_argument("--fill", action="store_true", help="SL1: class the hits and write the tests in one call")
+    for c in ("change", "helper", "out"):
+        s.add_argument("--" + c, action="append", default=[], help="--fill: path:line, path, glob or dir/ classed %s" % c)
+    s.add_argument("--rest", default=None, help="--fill: the class of a hit no pattern matches")
+    s.add_argument("--test", action="append", default=[], help="--fill: a line under ## tests (one with [cross-entry])")
     s = sp.add_parser("goal-test", help="G1: run a step's [goal] case's tests and record whether they read real data, on the post")
     s.add_argument("post"); s.add_argument("--db", default=None); s.add_argument("--no-record", action="store_true")
     s = sp.add_parser("pair"); s.add_argument("post"); s.add_argument("--answer", default=None); s.add_argument("--db", default=None)

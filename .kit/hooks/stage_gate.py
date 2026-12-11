@@ -292,8 +292,9 @@ def refusal(pid, targets):
 def brief(pid):
     return ("STAGE 1 (Survey), step %s: before your first code edit, find the code you will touch with rg, not from "
             "memory: `%s` (as many --query as needed) writes .kit/run/form/%s.audit.md; class each hit change, helper or "
-            "out, list your tests (one [cross-entry]), then `python3 -I .kit/kit.py audit %s --save`. Code edits are "
-            "refused until then." % (pid, audit_cmd(pid), pid, pid))
+            "out, list your tests (one [cross-entry]), then `python3 -I .kit/kit.py audit %s --save` (or class, test and "
+            "save in one call: `audit %s --fill --change <path|glob|path:line> --helper ... --rest out --test \"<test> "
+            "[cross-entry]\" --save`, never a script). Code edits are refused until then." % (pid, audit_cmd(pid), pid, pid, pid))
 
 
 def stage2(pid):

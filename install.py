@@ -2087,6 +2087,11 @@ def main(argv=None):
             notes += [drawn["said"], drawn["line"]]
         except Exception as e:  # noqa: BLE001 - said, never fatal to an install
             notes.append("carte: not drawn (%s: %s)" % (type(e).__name__, str(e)[:160]))
+        try:                                           # SL1: the script library, seeded from the usage rows
+            from kitcore import library as _library
+            notes.append(_library.save(t))
+        except Exception as e:  # noqa: BLE001 - said, never fatal to an install
+            notes.append("library: not seeded (%s: %s)" % (type(e).__name__, str(e)[:160]))
     print("\n".join(ins.log + ins.kept) if ins.log + ins.kept else "", end="\n" if ins.log + ins.kept else "")
     if a.update and ins.kept:
         print("update: %d file(s) changed in the project were KEPT as they are (listed above). To see what the kit would put "

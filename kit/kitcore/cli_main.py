@@ -501,7 +501,17 @@ def main(argv=None):
         print(_goal_audit.goal_test_text(a.post, res))
         return rc
     if a.cmd == "audit":
-        rc, msg = _goal_audit.audit(a.post, a.query, save=a.save, db_path=a.db)
+        if a.fill:                                     # SL1: --query (optional), the classes and tests, then --save
+            if a.query:
+                rc, msg = _goal_audit.audit(a.post, a.query, db_path=a.db)
+                print(msg)
+                if rc:
+                    return rc
+            rc, msg = _goal_audit.fill(a.post, a.change, a.helper, a.out, a.rest, a.test)
+            print(msg)
+            if rc or not a.save:
+                return rc
+        rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "done":
@@ -812,6 +822,16 @@ def main(argv=None):
         return 1 if res.get("error") else 0
     if a.cmd == "commands":
         print(_index.commands_text(a.word), end="")
+        return 0
+    if a.cmd in ("look", "library"):                                # SL1: the script library
+        from kitcore import library as _library
+        if a.cmd == "look":
+            rc, out = _library.look(K("ROOT"), a.pattern, a.paths, around=max(0, a.around), whole_def=a.whole_def)
+            print(out, end="" if out.endswith("\n") else "\n")
+            return rc
+        if a.seed:
+            print(_library.save(K("ROOT")))
+        print(_library.text(K("ROOT"), a.word), end="")
         return 0
     if a.cmd == "adopt":
         try:
