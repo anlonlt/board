@@ -58,8 +58,9 @@ TABLE = [
                                               ("create_session", "web")),
                                 "cli": _tools("Bash|Agent|Task", ("board", "cli"), ("declare", "cli"), ("send", "cli")),
                                 "agy": "run_command|invoke_subagent|send_message"}, GUARD, 25),
-    ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash",
-                                     "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+    # M1: AskUserQuestion too, the trigger of R17's line (stage_gate never refuses it)
+    ("PreToolUse", "stage_gate.py", {"web": "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion",
+                                     "cli": "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion",
                                      "agy": "edit_file|write_file|run_command"}, GUARD, 25),
     ("PostToolUse", "stage_gate.py", {"web": "Bash", "cli": "Bash", "agy": "run_command"}, PLAIN, 20),
     ("PostToolUse", "task_sync.py", {"web": "TaskCreate|TaskUpdate", "cli": "TaskCreate|TaskUpdate",
@@ -91,8 +92,14 @@ def rows(runtime, event=None):
 
 
 def tools(runtime, event):
-    """The tools one line of this event must cover (None: an event without tools). Every other tool starts nothing."""
-    got = [t for r in rows(runtime, event) if r[1] for t in r[1].split("|")]
+    """The tools one line of this event must cover (None: an event without tools, or a row that runs on every call: the
+    line then has no matcher). Every other tool starts nothing. A row with ANY on a tool event (observe.py's PostToolUse)
+    once left the line's matcher at the other rows' tools, so no PostToolUse hook saw an ArtifactData reply and a read
+    that matched nothing never counted as a read."""
+    rs = rows(runtime, event)
+    if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure") and any(not r[1] for r in rs):
+        return None
+    got = [t for r in rs if r[1] for t in r[1].split("|")]
     return "|".join(dict.fromkeys(got)) or None
 
 

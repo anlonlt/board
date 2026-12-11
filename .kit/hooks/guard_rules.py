@@ -1787,24 +1787,80 @@ LAUNCH_RE = re.compile(r"^\s*Your prompt is (\S+: (read it and (do|follow) it\.?
 # (his ears, his taste, money, a licence, a change of direction, deleting his things, his access) is ONE question post
 # (`kit.py ask --needs ...`), never a question in his chat. A question that asks nothing of him ("Why did it loop?
 # Because ...") passes, and so does every question under balanced or gated.
-ASK_CHOICE_RE = re.compile(
-    r"(?<!why )(?<!how )\b(?:should|shall)\s+(?:i|we)\b"
-    r"|\b(?:can|may)\s+i\s+(?:go\s+ahead|proceed|start|launch|relaunch|continue|do|fix|narrow|drop|skip)\b"
-    r"|\b(?:do|would)\s+you\s+(?:want|prefer|like)\b|\bwant\s+me\s+to\b|\bor\s+(?:would\s+you|do\s+you)\b"
-    r"|\bwhich\s+(?:one|option|way|path|of\s+(?:these|the|them)|do\s+you|would\s+you|should\s+(?:i|we))\b"
-    r"|\b(?:your\s+call|up\s+to\s+you|let\s+me\s+know\s+(?:which|if|whether))\b"
-    r"|\b(?:dois-je|veux-tu|voulez-vous|pr[eé]f[eéè]res?-tu|pr[eé]f[eéè]rez-vous|tu\s+pr[eé]f[eéè]res|lequel|laquelle)\b"
-    r"|\b(?:je|on)\s+(?:fais|fait|lance|relance)\b[^?]{0,60}\bou\b",
-    re.I)
+# NR1 (the owner, 2026-12-10: "Wasn't there literally something that stated that nothing should rely on regex to
+# enforce stuff ?"): the choice is judged by what it touches, never by its wording. A question (a sentence that ends
+# with "?") names steps by their part names (CL89, K2: the names the kit writes); read on the board, a step the asking
+# session's role acts on itself (the orchestrator: one it launched or has yet to launch; a part: its own) is its own to
+# decide. Sessions it did not start, another orchestrator's steps, or nothing the kit knows: his to answer.
+STEP_NAME = re.compile(r"\b[A-Z][A-Z0-9]{0,5}\d+[a-z]?\b")      # a part name, as `kit.py step new` writes it
 
 
-def asks_choice(text):
-    """True when a message asks the owner to choose or to allow what a full_auto session decides itself (R17). Read
-    sentence by sentence: only a sentence that ends with "?" counts."""
-    for sent in re.split(r"(?<=[.!?])\s+|\n", str(text or "")):
-        if sent.strip().endswith("?") and ASK_CHOICE_RE.search(sent):
-            return True
-    return False
+def questions(text):
+    """Each sentence of a message that ends with "?", with the sentence before it (what it asks about: "Two fixes for
+    CL89. Which one?"); split at . ! ? and line ends, quoted lines and code left out."""
+    t = re.sub(r"```.*?```|`[^`\n]*`", " ", str(text or ""), flags=re.S)
+    t = "\n".join(ln for ln in t.split("\n") if not ln.lstrip().startswith(">"))
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", t) if s.strip()]
+    return [" ".join(sents[max(0, i - 1):i + 1]) for i, s in enumerate(sents) if s.endswith("?")]
+
+
+def board_posts(root):
+    """{part name or post id, lower case: post} from the board (board_cli.py list posts); {} when it cannot be read."""
+    cli = os.path.join(root or "", ".kit", "board_cli.py")
+    if not os.path.isfile(cli):
+        return {}
+    try:
+        # measured: IG1, 2026-12-05, a board read takes 0.07 to 0.09 s; 10 s keeps a Stop hook inside its budget
+        r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
+        docs = json.loads(r.stdout).get("docs") or [] if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    out = {}
+    for d in docs:
+        p = d.get("data") if isinstance(d, dict) and isinstance(d.get("data"), dict) else None
+        if p is None or str(d.get("id") or "").startswith("_"):
+            continue
+        p = dict(p, id=d.get("id"))
+        out[str(d.get("id")).lower()] = p
+        if p.get("part"):
+            out.setdefault(str(p["part"]).lower(), p)
+    return out
+
+
+def _sid(data):
+    return str((data or {}).get("session_id") or (data or {}).get("conversationId") or os.environ.get("CLAUDE_CODE_SESSION_ID") or "")
+
+
+def own_choice(text, data, posts=None, role=None):
+    """NR1: (step name, whose) of the first question in `text` that names a step this session's side decides, else None.
+    The orchestrator owns a step it launched (the post's `orchestrator` is this session) or one no session was launched
+    on; a part owns its own post (KIT_POST, or its session id on the post), and another step is the orchestrator's."""
+    qs = questions(text)
+    names = [n for q in qs for n in STEP_NAME.findall(q)]
+    if not names:
+        return None
+    root = project_dir(data)
+    posts = board_posts(root) if posts is None else posts
+    role = role or (os.environ.get("KIT_ROLE") or "").strip().lower() or ("orchestrator" if is_orchestrator(data) else "")
+    sid, mine = _sid(data), str(os.environ.get("KIT_POST") or "").lower()
+    for n in names:
+        p = posts.get(n.lower())
+        if not isinstance(p, dict):
+            continue
+        if role == "orchestrator":
+            o = str(p.get("orchestrator") or "")
+            if not o or (sid and o == sid) or (not p.get("launched_at") and not p.get("session_id")):
+                return n, role
+        elif role == "part":            # its own step is its to do; another is the orchestrator's (PART_CHOICE), never his
+            own = str(p.get("id") or "").lower() == mine or (sid and str(p.get("session_id") or "") == sid)
+            return n, ("part" if own else "orchestrator's")
+    return None
+
+
+def asks_choice(text, data=None, posts=None, role=None):
+    """True when a message asks the owner to choose what the session decides itself (R17), judged by NR1's
+    `own_choice`: what the question touches, not its words."""
+    return own_choice(text, data or {}, posts=posts, role=role) is not None
 
 
 def full_auto(data):
@@ -1831,7 +1887,7 @@ def closing_reason(text, data):
         return None
     if asks_push(t):
         return ASK_PUSH_REASON
-    if full_auto(data) and asks_choice(t):
+    if full_auto(data) and asks_choice(t, data):
         return ASK_CHOICE_REASON
     return None
 

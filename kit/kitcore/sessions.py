@@ -61,7 +61,8 @@ def merged_branches(root=None, delete=False):
            "fully on %s: %s" % (trunk, " ".join(done_) or "none"),
            "kept (work not on %s): %s" % (trunk, " ".join(kept) or "none")]
     if not delete:
-        out.append("Delete those fully on %s: `python3 -I .kit/kit.py branches --delete` (the owner's go)." % trunk)
+        if done_:                                # CA6: no delete hint with none to delete
+            out.append("Delete those fully on %s: `python3 -I .kit/kit.py branches --delete` (the owner's go)." % trunk)
         return "\n".join(out), 0
     if not done_:
         return "\n".join(out + ["nothing to delete"]), 0

@@ -154,7 +154,7 @@ with tempfile.TemporaryDirectory() as d:
     guard_m = next((m for ev, m in loc_matchers if ev == "PreToolUse" and m and "SendMessage" in m.split("|")), "")
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
           set(say_pre.split("|")) | {"Bash", "Agent", "Task", "ArtifactData"} <= set(guard_m.split("|"))
-          and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash") in loc_matchers
+          and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion") in loc_matchers
           and ("PostToolUse", "Bash") in loc_matchers and ("PostToolUse", None) in loc_matchers
           and ("PreCompact", None) in loc_matchers
           and not any(m and ((("Artifact" in m) and (ev, m) != ("PreToolUse", guard_m))

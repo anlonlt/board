@@ -44,9 +44,15 @@ def tmp_root(test):
     return d
 
 
+# NR1: what the question touches decides, read on the board: CL89 is this orchestrator's step, K2 another's
+POSTS = {"cl89": {"id": "cl89-x", "part": "CL89", "orchestrator": "o1", "launched_at": "2026-12-04T10:00:00Z"},
+         "k2": {"id": "k2-x", "part": "K2", "orchestrator": "o2", "launched_at": "2026-12-10T10:00:00Z"}}
+
+
 def verdict(text, cfg, human=True):
-    with mock.patch.object(say, "config", return_value=cfg):
-        return say.closing_reason(text, {})
+    with mock.patch.object(say, "config", return_value=cfg), mock.patch.object(say, "board_posts", return_value=POSTS), \
+            mock.patch.dict(os.environ, {"KIT_ROLE": "orchestrator"}):
+        return say.closing_reason(text, {"session_id": "o1"})
 
 
 class I1HandLoop(unittest.TestCase):
@@ -118,18 +124,21 @@ class I2ChatChoice(unittest.TestCase):
         self.assertIn("kit.py ask --needs", why)
 
     def test_stress_I2_other_shapes_and_french_are_refused(self):
-        for t in ("I found two fixes. Which one do you want?",
+        # NR1: any wording, any language: a question that names a step of its own is refused
+        for t in ("I found two fixes for CL89. Which one do you want?",
                   "Want me to relaunch CL89 now?",
-                  "Do you prefer A or B?",
-                  "Shall we narrow the guard first?",
-                  "Can I go ahead and relaunch it?",
-                  "Relaunch or narrow, your call?",
-                  "Let me know which you prefer?",
+                  "CL89: A or B?",
+                  "Pick A or B for CL89?",
+                  "Relaunch or narrow CL89, your call?",
                   "Je relance CL89 ou je corrige la garde ?",
-                  "Tu préfères A ou B ?",
                   "Dois-je relancer CL89 ?"):
             self.assertEqual(verdict(t, FULL), say.ASK_CHOICE_REASON, t)
             self.assertEqual(verdict(t, FULL, human=False), say.ASK_CHOICE_REASON, t)
+
+    def test_stress_I2_a_choice_on_what_is_not_its_own_is_his(self):
+        # NR1 (2026-12-10): it asked whether to stop sessions it had not started, and was told to do it
+        for t in ("Should I stop K2? I did not start it.", "Should I relaunch a step?", "Which one do you want?"):
+            self.assertIsNone(verdict(t, FULL), t)
 
     def test_stress_I2_full_auto_read_from_each_config_spelling(self):
         for cfg in ({"kit": {"autonomy": {"carry_on": True}}}, {"kit": {"autonomy": {"auto_defaults": True}}},
@@ -151,7 +160,7 @@ class I5QuestionPost(unittest.TestCase):
         """A refused chat question must name the one legal way, and that way must pass the post gate for each need."""
         sys.path.insert(0, os.path.join(ROOT, "kit", "board"))
         import post_gate as g
-        why = verdict("Which voice do you prefer, A or B?", FULL)
+        why = verdict("Which voice do you prefer for CL89, A or B?", FULL)     # NR1: a choice on its own step
         self.assertIn("kit.py ask --needs", why)
         q = {"column": "question", "title": "Which voice?", "default_option": "A", "options": ["A", "B"]}
         for n in g.NEEDS:

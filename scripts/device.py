@@ -274,6 +274,36 @@ def per_session_mb(procs):
     return int(statistics.median(sizes)) if sizes else DEFAULT_SESSION_MB
 
 
+def boot_id(path="/proc/sys/kernel/random/boot_id"):
+    """This boot's id (Linux), else the boot time rounded to the minute (other systems), else ""."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        pass
+    try:
+        import time
+        return str(int((time.time() - time.monotonic()) // 60))
+    except Exception:
+        return ""
+
+
+def boot_cap(store, auto, boot=None):
+    """CA6 (command audit, 2026-12-10: five runs in ten minutes read 80, 78, 79, 77, 76): the measured cap is taken once
+    a boot and then holds still; a new boot measures again. The owner's own cap is never touched here."""
+    boot = boot_id() if boot is None else boot
+    if not boot:
+        return auto
+    if store.get("auto_cap_boot") == boot and isinstance(store.get("auto_cap"), int):
+        return store["auto_cap"]
+    store["auto_cap_boot"], store["auto_cap"] = boot, auto
+    try:
+        save_store(store)
+    except OSError:
+        pass
+    return auto
+
+
 def survey(env=None, mem=None, procs=None, running=None, store=None, meminfo_path=None):
     import platform
     import socket
@@ -282,12 +312,15 @@ def survey(env=None, mem=None, procs=None, running=None, store=None, meminfo_pat
     mem = (memory(meminfo_path) if meminfo_path else memory()) if mem is None else mem
     held = helpers_mb() if procs is None else 0
     procs = processes() if procs is None else procs
+    live_store = store is None
     store = load_store() if store is None else store
     cloud = is_cloud(env)
     per = per_session_mb(procs)
     total = mem.get("total_mb")
     # Claude Code's spares and helpers hold RAM no session can use: the cap is counted on what is left
     auto = None if cloud else (max(1, (total - BASE_MB - held) // per) if total else None)
+    if auto is not None and live_store:
+        auto = boot_cap(store, auto)
     cap, source = auto, ("cloud: each web session gets its own container" if cloud else
                          "measured" if total else "unknown: this OS did not report its RAM")
     override = env.get("KIT_MAX_SESSIONS") or store.get("max_sessions")

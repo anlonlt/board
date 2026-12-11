@@ -208,6 +208,7 @@ def parse_ledger(text, source=""):
                 "said": "",
                 "closed_by": "",
                 "closed_at": "",
+                "trigger": "",           # M1: the actions that bring it (`tool:<Name>`, `cmd:<words>`), `;` between
                 "roles": [],             # a lesson (`kit.py lesson add`): the roles resume gives it to,
                 "where": "",             # `attached` (only a project with another repo attached, or the kit's own),
                 "files": [],             # the files that bring it to a part (and the JIT hook), and its words
@@ -257,6 +258,8 @@ def render_ledger(entries):
             out.append("theme: %s" % e["theme"])
         if e.get("topic"):
             out.append("topic: %s" % e["topic"])
+        if e.get("trigger"):
+            out.append("trigger: %s" % e["trigger"])
         for k in ("quote", "source", "because", "rejected", "text", "opens", "not_for", "broke", "design", "design_at", "design_check",
                   "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
@@ -1014,13 +1017,157 @@ def _id_key(eid):
     return (m.group(1), int(m.group(2)) if m.group(2) else 0, str(eid))
 
 
+THEMES_FILE = "themes.md"
+THEME_HEAD = re.compile(r"^##\s+(.+?)\s*$")
+
+
+def load_themes(memory_dir):
+    """M1: the memory's themes (`<memory>/themes.md`): [{"name", "words", "start", "entries"}], [] when there is none.
+    `words` pull the theme in from a prompt or a task; `start` names the roles that get it at session start."""
+    try:
+        with open(os.path.join(memory_dir, THEMES_FILE), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return []
+    out, cur = [], None
+    for line in text.split("\n"):
+        m = THEME_HEAD.match(line)
+        if m:
+            cur = {"name": m.group(1), "words": set(), "start": set(), "entries": []}
+            out.append(cur)
+            continue
+        kv = KV_LINE.match(line.strip()) if cur is not None else None
+        if not kv or kv.group(1) not in ("words", "start", "entries"):
+            continue
+        vals = [x.strip() for x in kv.group(2).split(",") if x.strip()]
+        if kv.group(1) == "words":
+            cur["words"] = {x.lower() for x in vals}
+        elif kv.group(1) == "start":
+            cur["start"] = {x.lower() for x in vals}
+        else:
+            cur["entries"] = vals
+    return out
+
+
+def text_words(text):
+    """The words of a prompt or a task, lower case (a word is letters, digits, `_`, `-` or `.` inside it)."""
+    return {w.strip(".-_") for w in re.findall(r"[a-z0-9][a-z0-9_.-]*", str(text or "").lower())} - {""}
+
+
+def themes_in(themes, text):
+    """M1: the themes whose words are in this text, in the file's order."""
+    words = text_words(text)
+    return [t for t in themes if t["words"] & words]
+
+
+def themed_ids(themes):
+    return {i for t in themes for i in t["entries"]}
+
+
+def start_ids(themes, role):
+    """The entries a role gets at its start: those of the themes whose `start:` names it."""
+    role = str(role or "").lower()
+    return [i for t in themes if role in t["start"] for i in t["entries"]]
+
+
+def triggers(entry):
+    """M1: an entry's triggers as (kind, words): `tool:AskUserQuestion` -> ("tool", ["askuserquestion"]);
+    `cmd:git push` -> ("cmd", ["git", "push"])."""
+    out = []
+    for spec in str(entry.get("trigger") or "").split(";"):
+        kind, _, val = spec.strip().partition(":")
+        if kind.strip() in ("tool", "cmd") and val.strip():
+            out.append((kind.strip(), val.strip().lower().split()))
+    return out
+
+
+def command_words(cmd):
+    """The command's words, segment by segment (`&&`, `;`, `|`), each a path's base name, flags dropped: what a `cmd:`
+    trigger is matched against. A command is a format the shell defines, never prose."""
+    import shlex
+    segs = []
+    for seg in re.split(r"&&|\|\||;|\||\n", str(cmd or "")):
+        try:
+            words = shlex.split(seg)
+        except ValueError:
+            words = seg.split()
+        keep, skip = [], False
+        for w in words:
+            if skip or not w:
+                skip = False
+                continue
+            if w in ("-C", "-c"):            # git -C <dir>, -c <key=value>: the value is no word of the command
+                skip = True
+            elif not w.startswith("-"):
+                keep.append(os.path.basename(w.rstrip("/")).lower())
+        segs.append(keep)
+    return [s for s in segs if s]
+
+
+# what may stand before a command's own words: an interpreter or a wrapper (`python3 -I .kit/kit.py ask`, `env X=1 git
+# push`), never another command (`echo git push` runs echo)
+LEADS = frozenset({"python", "python3", "env", "sudo", "nohup", "time", "timeout", "exec", "command"})
+
+
+def _has_run(seq, run):
+    """True when the segment runs `run`: its words are at the segment's start, after leads alone."""
+    for i in range(len(seq) - len(run) + 1):
+        if seq[i:i + len(run)] == run:
+            return True
+        if not (seq[i] in LEADS or "=" in seq[i] or seq[i].isdigit()):
+            return False
+    return False
+
+
+def trigger_hits(entry, tool="", cmd=""):
+    """True when this tool call is one of the entry's triggers (a tool by its name; a command by consecutive words)."""
+    tool_l = str(tool or "").lower()
+    segs = command_words(cmd) if cmd else []
+    for kind, words in triggers(entry):
+        if kind == "tool" and tool_l and words == [tool_l]:
+            return True
+        if kind == "cmd" and any(_has_run(s, words) for s in segs):
+            return True
+    return False
+
+
+def _jit_rows(memory_dir, role, kit_root=None):
+    """The active principles, rules, decisions, fixes and observations a role may be shown (its scope holds)."""
+    return [e for e in load_entries(memory_dir, kit_root=kit_root)
+            if e.get("status") == "active" and not is_routed_lesson(e) and _matches_scope(e, role, resume=True)]
+
+
+def for_themes(memory_dir, names, role, kit_root=None):
+    """M1: the active entries of these themes this role may be shown, in the themes' order."""
+    themes = {t["name"]: t for t in load_themes(memory_dir)}
+    rows = {e["id"]: e for e in _jit_rows(memory_dir, role, kit_root)}
+    out, seen = [], set()
+    for n in names:
+        for i in (themes.get(n) or {}).get("entries", []):
+            if i in rows and i not in seen:
+                seen.add(i)
+                out.append(dict(rows[i], _theme=n))
+    return out
+
+
+def for_action(memory_dir, role, tool="", cmd="", kit_root=None):
+    """M1: the active entries whose trigger is this tool call (R6 at `git push`, R17 at a question to the owner)."""
+    return [e for e in _jit_rows(memory_dir, role, kit_root) if e.get("trigger") and trigger_hits(e, tool, cmd)]
+
+
 def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
     """P4.1 step 5 and the owner (2026-12-10): a session's start set: the active distilled principles, then his rules and
     decisions (R*, D*) this role needs at start, by the ledger's own scoping (`for_resume`), as (id, summary), each by
-    number; and how many other active entries the ledger holds (they come just in time: by file at the first edit)."""
+    number; and how many other active entries the ledger holds (they come just in time: by file at the first edit).
+    M1: with themes, a rule or decision comes at start only when a theme of the role's start holds it (or no theme
+    does): the rest come by theme from the prompt, at their trigger, or by file."""
     d = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root)
     pr = sorted(d["principles"], key=lambda e: _id_key(e["id"]))
     rows = [e for e in d["decisions"] + d["active"] if e.get("kind") in ("rule", "decision")]
+    themes = load_themes(memory_dir)
+    if themes:
+        keep, themed = set(start_ids(themes, role)), themed_ids(themes)
+        rows = [e for e in rows if e["id"] in keep or e["id"] not in themed]
     rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
     shown = {e["id"] for e in pr + rows}
     # the rest is his ledger alone: the kit's own folded lessons (PR #7) are not his rules, so they are not counted here
@@ -1029,10 +1176,33 @@ def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
             "rules": [(e["id"], _flat(e.get("summary") or "")) for e in rows], "rest": rest}
 
 
+# signal: R18's measured 22,008-byte bar on the orchestrator's full resume (2026-12-10: 36,293 with the ledger whole);
+# a principle keeps its first 140 characters there (the brief keeps 100), the rest one `ledger show` away
+PRINCIPLE_CHARS = 140
+
+
+def _cut_words(text, n):
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:") + " …"
+
+
 def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_file_scoped=False):
     """Render compact Markdown lines for `kit.py resume --role <role>`."""
     data = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root,
                       skip_file_scoped=skip_file_scoped)
+    themes = load_themes(memory_dir)
+    later = 0
+    if themes:                   # M1: what comes just in time (by theme, at its trigger) leaves the full resume too
+        keep, themed = set(start_ids(themes, role)), themed_ids(themes)
+        for k in ("decisions", "active"):
+            kept = [e for e in data[k] if e["id"] in keep or e["id"] not in themed]
+            later += len(data[k]) - len(kept)
+            data[k] = kept
+        # the full resume names each principle and decision by its title; its words, reasons and rejections are one
+        # `kit.py ledger show <id>` away (M1: under the measured bar, R18)
+        title = lambda e: dict(e, summary=str(e.get("summary") or "").split(": ", 1)[0], because="", rejected="")  # noqa: E731
+        data["principles"] = [dict(e, summary=_cut_words(e.get("summary"), PRINCIPLE_CHARS)) for e in data["principles"]]
+        data["decisions"] = [title(e) for e in data["decisions"]]
     lines = []
     root = kit_root
     cache = read_checks_cache(root) if root else {}
@@ -1069,6 +1239,10 @@ def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_
     if data["hook_enforced_count"]:
         lines.append("")
         lines.append("*(+ %d hook/test-enforced invariants active silently; not repeated here)*" % data["hook_enforced_count"])
+    if later:
+        lines.append("")
+        lines.append("*(+ %d come just in time: by theme from the prompt or task, at their action; `kit.py ledger show "
+                     "<id>`)*" % later)
     return lines
 
 
@@ -1813,8 +1987,9 @@ def check_note(root, entry, cache=None):
     return ""
 
 
-def memory_line(results, cache_at=""):
-    """The one line the orchestrator's resume carries."""
+def memory_line(results, cache_at="", pointer=True):
+    """The one line the orchestrator's resume carries (`pointer`: it names `lessons check`, which `lessons check` itself
+    never prints)."""
     kit = [r for r in results if r["status"] == "kit"]
     results = [r for r in results if r["status"] != "kit"]
     n = len(results)
@@ -1829,8 +2004,10 @@ def memory_line(results, cache_at=""):
         tail = "; tests as of %s" % cache_at[:16].replace("T", " ")
     if kit:
         tail += "; the kit's own %d checked lessons are run in the kit's repo, not here" % len(kit)
-    return ("Memory: %d entries: %d checked, %d failing%s, %d unchecked%s: `python3 -I .kit/kit.py lessons check` runs them"
-            % (n, len(ok) + len(bad), len(bad), (" (%s)" % ", ".join(r["id"] for r in bad)) if bad else "", len(un), tail))
+    # CA6: `lessons check` printed this line naming itself as what runs them: the pointer only where another command reads it
+    run = ": `python3 -I .kit/kit.py lessons check` runs them" if pointer else ""
+    return ("Memory: %d entries: %d checked, %d failing%s, %d unchecked%s%s"
+            % (n, len(ok) + len(bad), len(bad), (" (%s)" % ", ".join(r["id"] for r in bad)) if bad else "", len(un), tail, run))
 
 
 def propose_check(root, title, text, files=()):
