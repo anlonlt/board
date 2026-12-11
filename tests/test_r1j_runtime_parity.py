@@ -33,6 +33,8 @@ ASK = {"questions": [{"question": "Which store should the cache use?", "header":
                       "options": [{"label": "Memory", "description": "fast, lost on restart"},
                                   {"label": "SQLite (Recommended)", "description": "kept"},
                                   {"label": "Files", "description": ""}], "multiSelect": False}]}
+BALANCED = {"kit": {"autonomy": {"level": "balanced"}}}
+FULL_AUTO = {"kit": {"autonomy": {"level": "full_auto"}}}
 CLEAN = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY"))}
 
 
@@ -75,10 +77,12 @@ def payload(tool, ti, sid="s-part", resp=None):
 # ---------------------------------------------------------------- N1
 
 class N1Questions(unittest.TestCase):
-    def ask(self, ti, env, board=None, read=lambda root, pid: {"train": "platforms"}):
+    def ask(self, ti, env, board=None, read=lambda root, pid: {"train": "platforms"}, cfg=None):
         need(self)
         board = board or Board()
+        cfg = cfg if cfg is not None else BALANCED
         with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(stage_gate, "config", lambda data: cfg), \
                 mock.patch.object(stage_gate, "part_of", lambda data, st: env.get("KIT_POST", "")), \
                 mock.patch.object(stage_gate, "state_path", lambda root, data: os.path.join(self.tmp, "st.json")):
             return stage_gate.ask_verdict(payload("AskUserQuestion", ti), ROOT, read=read, write=board.write), board
@@ -123,6 +127,25 @@ class N1Questions(unittest.TestCase):
         bad.write = lambda *a: False                                      # the board is down
         msg, _ = self.ask(ASK, env, board=bad)
         self.assertIn("kit.py ask", msg)                                  # still refused: a dead dialog is never shown
+
+    def test_I1_full_auto_part_decides_with_the_recommended_option_and_files_nothing(self):
+        msg, board = self.ask(ASK, dict(CLEAN, KIT_POST=STEP), cfg=FULL_AUTO)
+        self.assertEqual(board.of("posts"), {})                          # the board takes no such question (R17)
+        self.assertIn("DECIDE", msg)
+        self.assertIn("**SQLite**", msg)                                 # the recommended option, named
+        self.assertIn("--needs", msg)
+
+    def test_stress_I1_the_filed_post_passes_the_boards_own_gate(self):
+        need(self)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("pg_r1j", os.path.join(ROOT, "kit", "board", "post_gate.py"))
+        pg = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pg)
+        qid, q = rp.question_posts(ASK, STEP, now=NOW)[0]
+        self.assertIsNone(pg.check_post(qid, q, None, BALANCED)[2])
+        self.assertIsNotNone(pg.check_post(qid, q, None, FULL_AUTO)[2])
+        _, t, _ = rp.timer_post("ScheduleWakeup", {"delaySeconds": 60, "prompt": "p"}, "s", now=NOW)
+        self.assertIsNone(pg.check_post("t-x", t, None, FULL_AUTO)[2])     # a timer is no question: taken on full_auto
 
     def test_I1_answer_reaches_a_dead_sessions_successor(self):
         need(self)

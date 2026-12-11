@@ -571,6 +571,33 @@ def unattended(data, root):
         return False
 
 
+def _gate_error(root, qid, doc, cfg):
+    """The board's own refusal of a post (post_gate.check_post, the gate board_cli.py applies), or ''."""
+    import importlib.util
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(root, ".kit", "post_gate.py"), os.path.join(root, "kit", "board", "post_gate.py"),
+              os.path.join(here, "board", "post_gate.py"), os.path.join(here, "post_gate.py")):
+        if os.path.isfile(p):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_post_gate_n1", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return str(mod.check_post(qid, doc, None, cfg)[2] or "")
+            except Exception:  # noqa: BLE001 - no gate read: the board's own write still applies it
+                return ""
+    return ""
+
+
+def decide_text(filed, why):
+    """N1 under full_auto (R17): the board takes no question that needs nothing only he can give, so the part
+    decides: the recommended option, said in its post."""
+    picks = "; ".join("**%s** for \"%s\"" % (doc["default_option"], doc["title"][:80]) for _, doc in filed)
+    return ("DECIDE (N1, R17): no one answers a dialog in this session, and the board takes no question on full_auto "
+            "unless it needs his senses, taste, money, a licence, a change of direction, deleting his things or his "
+            "access. Go on with %s, and say in your post what you chose and why. Only such a choice is a question: "
+            "`python3 -I .kit/kit.py ask --needs <which> ...`. (the board: %s)" % (picks, why[:160]))
+
+
 def ask_verdict(data, root, read=read_post, write=_write_doc):
     """N1, PreToolUse on the question tool: in an unattended part, each question becomes a question post under its step
     and the call is refused with the posts' ids (the part goes on with the default); "" lets the dialog show."""
@@ -586,9 +613,13 @@ def ask_verdict(data, root, read=read_post, write=_write_doc):
     if rp is None:
         return ""
     post = read(root, pid) or {}
-    hours = ((config(data).get("kit") or {}).get("questions") or {}).get("default_hours") or rp.QUESTION_HOURS
-    filed = [(qid, doc) for qid, doc in rp.question_posts(args, pid, train=str(post.get("train") or ""), session=_sid(data),
-                                                           hours=hours) if write(root, "posts", qid, doc)]
+    cfg = config(data)
+    hours = ((cfg.get("kit") or {}).get("questions") or {}).get("default_hours") or rp.QUESTION_HOURS
+    asked = rp.question_posts(args, pid, train=str(post.get("train") or ""), session=_sid(data), hours=hours)
+    why = next((e for e in (_gate_error(root, qid, doc, cfg) for qid, doc in asked) if e), "")
+    if asked and why:                                 # the board would refuse it (R17 on full_auto): the part decides
+        return decide_text(asked, why)
+    filed = [(qid, doc) for qid, doc in asked if write(root, "posts", qid, doc)]
     if filed:
         return rp.refusal_text(filed)
     return ("NOT ASKED (N1): no one can answer a dialog in this session and the board did not take your question. "

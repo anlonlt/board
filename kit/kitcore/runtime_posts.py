@@ -222,7 +222,7 @@ def _timer_doc(title, what, due, session, owner_post, tool, t, why="", job=""):
         body.append("**Why:** " + why)
     body.append("It runs by itself at its time in the session that set it. That session gone, whoever takes over re-arms "
                 "it from here (`kit.py resume` lists it).")
-    doc = {"title": title[:200], "body": "\n\n".join(body), "kind": "timer", "column": "default", "status": "open",
+    doc = {"title": title[:200], "body": "\n\n".join(body), "kind": "timer", "column": "info", "status": "open",
            "default_option": what[:300] or title, "deadline": due, "due": due, "session_id": session,
            "parent": owner_post, "source": tool, "from": "hook", "created_at": _z(t), "updated_at": _z(t)}
     if job:
