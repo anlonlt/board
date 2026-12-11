@@ -389,6 +389,7 @@ def listed_suites(w, since):
     _seed_memo(w)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     try:   # signal: a --list runs no suite (it reads the files and the memo); the number only stops a hung one
+        # signal: the runner's own exit decides (--list runs no suite); the number only stops a hung listing
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--keep-going", "--since", since], cwd=w,
                            capture_output=True, text=True, timeout=600, env=env)
     except (OSError, subprocess.SubprocessError):
@@ -725,6 +726,7 @@ NOTES = "kit-tests"     # the runner's notes on trunk commits; F2 adds "owed": {
 def owed_read(ref):
     """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
     "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
+    # signal: git's own exit decides; the number only stops a git hung on the network
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -753,6 +755,7 @@ def owed_write(sha, owed, since=""):
         d["owed_since"] = since
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
+    # signal: git's own exit decides; the number only stops a git hung on the network
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
     return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
 
@@ -774,6 +777,7 @@ def owed_gate(w, base, owed, ran=None):
         sys.executable, words, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1")
+    # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, each suite already stopped at SUITE_MAX_S
     rc, text = stream(cmd, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)
     if ran is not None:
         ran.append(text or "")
@@ -1034,6 +1038,7 @@ def _land(pid):
             for n in said:                              # P4.0: its fixes and found work, in the ledger, one batch
                 print("land %s: %s" % (pid, n))
             head = mem or head
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break
@@ -1160,6 +1165,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
                 "-m", "\n".join(body), cwd=w)
             head = out("rev-parse", "HEAD", cwd=w)
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break

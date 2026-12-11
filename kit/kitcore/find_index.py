@@ -18,8 +18,12 @@ import time
 
 from kitcore import common
 
-CHUNK = 2000            # a longer line is stored as pieces of this many characters, overlapping by OVER (a phrase across
-OVER = 200              # a cut is still in one piece unless it is longer than OVER)
+# A longer line is stored as pieces of CHUNK characters, each overlapping the next by OVER, so a phrase across a cut is
+# still in one piece unless it is longer than OVER.
+# signal: what a search finds decides; CHUNK only bounds the size of one stored piece of a long line
+CHUNK = 2000
+# signal: a phrase a search looks for is shorter than OVER, so it is never split by a cut; the hits decide the rest
+OVER = 200
 SCHEMA = (
     "create table if not exists meta(k text primary key, v text)",
     "create table if not exists lines(id integer primary key, h blob unique, text text)",
@@ -73,6 +77,7 @@ class Index:
             self.db = self._open()
 
     def _open(self):
+        # signal: sqlite's busy wait: the lock's holder decides; the number only stops a wait on a stuck writer
         db = sqlite3.connect(self.path, timeout=60)
         db.execute("pragma journal_mode=wal")
         db.execute("pragma synchronous=normal")
