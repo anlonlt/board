@@ -17,6 +17,18 @@
  "branch": "nl1",
  "breaks": "git checkout b817257f -- scripts/kit.py .kit/kit.py kit/hooks/kit_config.py .kit/hooks/kit_config.py kit/hooks/kit_stop.py .kit/hooks/kit_stop.py",
  "check": "python3 -m pytest -v tests/test_nl1_no_loops.py",
+ "class_fix": {
+  "at": "2026-12-11T23:46:28Z",
+  "cause": "its own: map",
+  "fixes": [
+   {
+    "at": "2026-12-03T00:32:21Z",
+    "commit": "True",
+    "post": "nl1-every-merge-and-sync-loop-killed-at-its"
+   }
+  ],
+  "text": "class fix (D27): its own: map came back after it was fixed by nl1-every-merge-and-sync-loop-killed-at-its (True): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "column": "info",
  "created_at": "2026-12-02T02:48:23Z",
  "damage": "MAP2's done looped (done -> post -> done, stale if_version 9 vs 17); the owner found it",
@@ -185,13 +197,18 @@
    "n": 8,
    "status": "open",
    "title": "Redone 2 times for one cause, its own: map (7 min, 2224030 tokens): make it impossible here (a check before the work sta"
+  },
+  {
+   "n": 9,
+   "status": "open",
+   "title": "Class fix (D27): its own: map, back after nl1-every-merge-and-sync-loop-killed-at-its"
   }
  ],
  "task": "The owner, 2026-12-02 (comment map2-owner-merge-loops-20261202): \"Why the fuck is there still a fucking merge loop!!! All merge loops must be killed.\" Every merge or sync loop is killed at its source:\n1. done sends the post itself: after its own write it never asks for a re-send (MAP2 went done -> artifact post -> done round).\n2. The kit records the version from every write's reply, so `artifact post` never pins a stale if_version (MAP2: pinned 9 while the Artifact was at 17).\n3. No test leaves a server on the board's port 8765 (a /tmp/m15-* board_server answered 401 for the real board).\n4. done's merge of a moving trunk never goes round (O17, M15): one merge, then done checks against that merge.\nGoal test on real data: MAP2's done, replayed, reaches OK with no second post and no second merge.\n",
  "title": "Every merge and sync loop killed at its source: done sends its own post, versions from each reply, no test on port 8765",
  "train": "no-loops",
- "updated_at": "2026-12-04T01:36:05Z",
+ "updated_at": "2026-12-11T23:46:29Z",
  "verdict": "Yes for the four loops named: done sends its own post, versions come from each refusal, no test takes port 8765, a merged branch is judged once; the GitHub pull-request landing waits for your answer.",
  "work_branch": "orch3",
- "working_by": "owner"
+ "working_by": ""
 }
