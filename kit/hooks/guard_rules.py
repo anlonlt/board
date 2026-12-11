@@ -166,6 +166,8 @@ def _git_dirs(start):
 def _head_branch(start):
     """The branch checked out at `start` (or above it), read from .git/HEAD without running git (B1)."""
     _, gd, _ = _git_dirs(start)
+    if not gd:
+        return ""
     try:
         with open(os.path.join(gd, "HEAD"), encoding="utf-8") as fh:
             head = fh.read().strip()
@@ -177,14 +179,17 @@ def _head_branch(start):
 def _remote_url(start, name):
     """The url of remote `name` in the repo at `start`, read from its config file, or ''."""
     _, _, common = _git_dirs(start)
+    if not common:
+        return ""
     try:
         with open(os.path.join(common, "config"), encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return ""
     sec = re.search(r'^\s*\[remote "%s"\]\s*$(.*?)(?=^\s*\[|\Z)' % re.escape(name), text, re.M | re.S)
-    url = re.search(r"^\s*url\s*=\s*(.+?)\s*$", sec.group(1), re.M) if sec else None
-    return url.group(1) if url else ""
+    url = (re.search(r"^\s*pushurl\s*=\s*(.+?)\s*$", sec.group(1), re.M) or
+           re.search(r"^\s*url\s*=\s*(.+?)\s*$", sec.group(1), re.M)) if sec else None
+    return url.group(1).strip('"') if url else ""
 
 
 def _repo_key(url, base):
@@ -193,9 +198,10 @@ def _repo_key(url, base):
     u = u[:-4] if u.endswith(".git") else u
     if not u:
         return ""
-    if "://" not in u and not re.match(r"^[\w.-]+@[\w.-]+:", u):
+    scp = "://" not in u and re.match(r"^[^/]+:", u) and not re.match(r"^[A-Za-z]:[\\/]", u)   # git's rule: host:path
+    if "://" not in u and not scp:
         return os.path.realpath(u if os.path.isabs(u) else os.path.join(base, u))
-    path = re.sub(r"^[\w.-]+@[\w.-]+:", "", u.split("://", 1)[-1].split("/", 1)[-1] if "://" in u else u)
+    path = u.split("://", 1)[1].split("/", 1)[-1] if "://" in u else u.split(":", 1)[1]
     return "/".join(path.split("/")[-2:]).lower()
 
 
@@ -263,7 +269,7 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
             return check(args[i + 1], never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
         return None
     if cmd in ("bash", "sh", "zsh") and args and not args[0].startswith("-"):
-        return verdict(args, never_add, allow_add, cwd=cwd, project=project)
+        return verdict(args, never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
 
     if cmd.startswith(("python", "pypy")) or cmd in ("node", "nodejs", "bun", "deno", "ruby", "perl"):
         # only the code right after -c/-e is code: a "-c" after a script name (or "-", stdin) is the script's own
@@ -318,7 +324,7 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
                     continue
                 if scmd in DESTRUCTIVE_EXEC:
                     return f"find {a} {scmd} outside /tmp"
-                v = verdict(sub_clean, never_add, allow_add, cwd=cwd)
+                v = verdict(sub_clean, never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
                 if v:
                     return f"find {a}: {v}"
         return None
@@ -412,6 +418,18 @@ def assigned(words: list[str], known: dict) -> None:
                 known[n] = expand([v], known)[0]
 
 
+def cd_kept(command: str) -> bool:
+    """CA1: True when a `cd` in `command` holds for every later segment; a subshell, `popd`, `||`, a pipe or `&` can
+    undo it, and then no cd is followed (the command is judged where it starts)."""
+    lexer = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=";&|()")
+    lexer.whitespace_split = True
+    try:
+        toks = list(lexer)
+    except ValueError:
+        return False
+    return not ({"(", ")", "||", "|", "&", "|&", "popd"} & set(toks))
+
+
 def moved_to(seg: list[str], cwd: str | None) -> str | None:
     """CA1: the folder a `cd <dir>` / `pushd <dir>` segment moves the rest of the command to, else `cwd`."""
     if len(seg) == 2 and seg[0] in ("cd", "pushd") and not seg[1].startswith("-"):
@@ -425,10 +443,11 @@ def check(command: str, never_add=(), allow_add=(), cwd: str | None = None, trun
     """The first refusal for `command`, run at `cwd`; `project` is the repo whose trunk is guarded (default: cwd)."""
     known = {}
     project = cwd if project is None else project
+    follow = cd_kept(command)
     for seg in segments(command):
         assigned(seg, known)
         seg = expand(seg, known)
-        cwd = moved_to(seg, cwd)
+        cwd = moved_to(seg, cwd) if follow else cwd
         v = verdict(seg, never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
         if v:
             return v
@@ -827,18 +846,20 @@ def _discards(words: list[str]) -> bool:
     return False
 
 
-def discard_save(command: str, root: str) -> str:
-    """SV1: `command` with the kit's own save first (tracked, untracked and unpushed work onto wip/<branch>, the branch
-    untouched) when it discards work in this project's repo or one of its worktrees; else `command` unchanged."""
+def discard_save(command: str, root: str, start: str | None = None) -> str:
+    """SV1: `command` with the kit's own save first (tracked, untracked and unpushed work onto refs/wip/<branch> in
+    this clone, no network wait; the Stop hook pushes it) when it discards work in this project's repo or one of its
+    worktrees; else `command` unchanged. Only a command made of cd and git alone is rewritten: the prebake approves
+    the whole command, so nothing else may ride with it."""
     saver = os.path.join(root, ".kit", "landing.py")
     if not os.path.isfile(saver):
         return command
     common = _git_dirs(root)[2]
-    known, cwd = {}, root
+    known, cwd, follow = {}, start or root, cd_kept(command)
     for seg in segments(command):
         assigned(seg, known)
         seg = expand(seg, known)
-        cwd = moved_to(seg, cwd)
+        cwd = moved_to(seg, cwd) if follow else cwd
         if not _discards(seg):
             continue
         words = strip_prefix(seg)[1:]
@@ -847,10 +868,22 @@ def discard_save(command: str, root: str) -> str:
             c = words[words.index("-C") + 1]
             at = c if os.path.isabs(c) else os.path.join(cwd, c)
         top, _, mine = _git_dirs(at)
-        if top and common and mine == common:
-            return ("KIT_LANDING_ROOT=%s python3 -I %s save --mid-turn; %s"
+        if top and common and mine == common and all(
+                (strip_prefix(s) or ["cd"])[0].rsplit("/", 1)[-1] in ("git", "cd", "pushd") for s in segments(command)):
+            return ("KIT_LANDING_ROOT=%s python3 -I %s save --mid-turn --local; %s"
                     % (shlex.quote(top), shlex.quote(saver), command))
     return command
+
+
+def kit_home(data):
+    """CA1: the project whose trunk the guard keeps: $CLAUDE_PROJECT_DIR / $KIT_PROJECT_DIR, else the folder that holds
+    this hook's kit (never the shell's live folder, which a `cd` into a scratch repo moves)."""
+    for k in ("KIT_PROJECT_DIR", "CLAUDE_PROJECT_DIR"):
+        v = os.environ.get(k)
+        if v and os.path.isdir(v):
+            return os.path.abspath(v)
+    up = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return up if os.path.isdir(os.path.join(up, ".git")) or os.path.isfile(os.path.join(up, ".git")) else project_dir(data)
 
 
 def bash_main(data, claude) -> int:
@@ -886,7 +919,9 @@ def bash_main(data, claude) -> int:
         return 0
     command = args.get("CommandLine") or args.get("command") or (data.get("tool_input") or {}).get("command") or ""
     trunk = str(config(data).get("kit", {}).get("main_branch") or "main")
-    reason = check(command, never_add, allow_add, cwd=project_dir(data), trunk=trunk)
+    home = kit_home(data)
+    here = data.get("cwd") if isinstance(data.get("cwd"), str) and os.path.isdir(data.get("cwd")) else home
+    reason = check(command, never_add, allow_add, cwd=here, trunk=trunk, project=home)
     loop = batch_refusal(command) if not reason else None
     if loop:
         if claude:
@@ -897,7 +932,7 @@ def bash_main(data, claude) -> int:
     slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
     full = capacity_refusal(command, project_dir(data)) if not reason else None
     fixed = self_match_fix(command) if not reason and claude and tname == "Bash" else command
-    saved = discard_save(fixed, project_dir(data)) if not reason and claude and tname == "Bash" else fixed
+    saved = discard_save(fixed, home, here) if not reason and claude and tname == "Bash" else fixed
     if (slow or saved != command) and not full:
         # D8 / D15 (the owner, 2026-12-10): prebake, never refuse for a retry: a long call from any session goes to the
         # background by itself (the same call, run_in_background set), so no session waits in the foreground

