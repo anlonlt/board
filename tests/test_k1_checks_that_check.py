@@ -197,7 +197,8 @@ class LedgerBreaks(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))
         import kit  # noqa: F401  (kitcore's hooks are wired by kit.py)
         from kitcore import memory
-        return memory.prove_design_check(spec, breaks, root=ROOT)
+        br = subprocess.run(["git", "-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
+        return memory.prove_design_check(spec, breaks, branch="" if br == "HEAD" else br, root=ROOT)
 
     def test_I2_every_design_breaks_makes_its_check_fail(self):
         proved = [e for e in self.entries() if e["status"] == "active" and str(e.get("design_breaks") or "").strip()]
