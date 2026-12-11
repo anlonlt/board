@@ -14,3 +14,6 @@ Done when: a fresh worktree's selection picks 0 suites by reading where the cart
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+K1: K1 built the shared pass register; CT1 picks untraced suites by the carte's call graph, shows tested-by in the carte, and adds the memory router
