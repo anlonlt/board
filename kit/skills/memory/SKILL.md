@@ -13,6 +13,7 @@ One lookup: `python3 -I .kit/kit.py where "<the thing>"` (CT1, the memory router
 | the question | where | how |
 |---|---|---|
 | Does it reach outside git: a URL, a connector, an app (Power BI), an account, a tool, a manual step? | the workflow (<memory dir>/workflow.md), with its check | `kit.py carte add --id <id> --kind external-service --check '{"exists": ...}' (a manual step: --check '{"probe": "<what to open and see>"}')` |
+| Is it the owner's idea, design or context for a job (what to build or how)? | a context comment on that job's post | `board_cli.py reply <post> --text "Context from the owner (chat, <date>), for this job's intent, not a rule: <his words>"` |
 | Does it hold for every future session, with a check? | the ledger (<memory dir>/ledger.md) | `kit.py ledger observe\|decide, or kit.py lesson add <id> ... --check <test\|hook\|code\|refusal>` |
 | Is it about the owner: how he wants things? | his preferences (<memory dir>/preferences.md) | `a - <how he wants it> line in <memory dir>/preferences.md, committed` |
 | Is it where a step stands, its result or what is next? | its board post | `kit.py sub <post> <piece> --status ...; kit.py form <post>; kit.py checkpoint <post>` |
