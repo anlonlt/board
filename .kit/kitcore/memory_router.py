@@ -9,6 +9,14 @@ import re
 
 # (id, the question, where it is saved, the command that saves it, the words that say it)
 ROUTES = (
+    # the owner, 2026-12-11: "logs workflow, url, sources, basically anything and everything that an agent would need from
+    # the outside of git to reproduce the workflow ... like for my friend that builds Power BI apps": asked first
+    ("outside", "Does it reach outside git: a URL, a connector, an app (Power BI), an account, a tool, a manual step?",
+     "the workflow (<memory dir>/workflow.md), with its check",
+     "kit.py carte add --id <id> --kind external-service --check '{\"exists\": ...}' (a manual step: --check "
+     "'{\"probe\": \"<what to open and see>\"}')",
+     "url urls http https link site connector app apps power bi dashboard account login manual browser runner tool tools "
+     "device machine limit quota install service api outside source sources"),
     ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger.md)",
      "kit.py ledger observe|decide, or kit.py lesson add <id> ... --check <test|hook|code|refusal>",
      "rule always never every session lesson mistake must check enforce guard decision principle"),
@@ -24,8 +32,6 @@ ROUTES = (
      "a post with kind \"issue\", status \"open\", then \"closed (<commit>)\"", "bug defect broken issue fails failing error found fix fixed"),
     ("chat", "Is it a decision the owner gave in chat?", "a comment on the post it concerns (or _orchestrator)",
      "board_cli.py reply / a comment with his words and the date", "said told chat decided message comment"),
-    ("workflow", "Is it about runners, tools, accounts or limits?", "the workflow (<memory dir>/workflow.md)",
-     "a line under its section of <memory dir>/workflow.md", "runner tool account limit device machine quota token install"),
     ("timer", "Is it one of the orchestrator's open timers?", "<memory dir>/state/orchestrator.md",
      "a line in <memory dir>/state/orchestrator.md", "timer wake remind later schedule cron"),
     ("code", "Is it something sessions run or build from: code, the kit, a prompt, a report?", "git (a commit, pushed)",

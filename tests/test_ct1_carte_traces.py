@@ -272,7 +272,7 @@ class Router(unittest.TestCase):
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "where", "a", "lesson", "with",
                             "a", "check"], capture_output=True, text=True, timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn(memory_router.ROUTES[0][2], r.stdout)
+        self.assertIn(dict((x[0], x[2]) for x in memory_router.ROUTES)["rule"], r.stdout)
 
     def test_stress_I4_no_words_and_a_tie(self):
         """No matching word: no route (the questions are printed, exit 1); a tie goes to the first question in order."""

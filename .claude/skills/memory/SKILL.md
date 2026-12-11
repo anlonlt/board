@@ -12,13 +12,13 @@ One lookup: `python3 -I .kit/kit.py where "<the thing>"` (CT1, the memory router
 
 | the question | where | how |
 |---|---|---|
+| Does it reach outside git: a URL, a connector, an app (Power BI), an account, a tool, a manual step? | the workflow (<memory dir>/workflow.md), with its check | `kit.py carte add --id <id> --kind external-service --check '{"exists": ...}' (a manual step: --check '{"probe": "<what to open and see>"}')` |
 | Does it hold for every future session, with a check? | the ledger (<memory dir>/ledger.md) | `kit.py ledger observe\|decide, or kit.py lesson add <id> ... --check <test\|hook\|code\|refusal>` |
 | Is it about the owner: how he wants things? | his preferences (<memory dir>/preferences.md) | `a - <how he wants it> line in <memory dir>/preferences.md, committed` |
 | Is it where a step stands, its result or what is next? | its board post | `kit.py sub <post> <piece> --status ...; kit.py form <post>; kit.py checkpoint <post>` |
 | Does it wait on the owner? | a question post (with its default) | `kit.py ask --needs ...` |
 | Is it a defect found and not fixed now? | a board post, kind issue, status open | `a post with kind "issue", status "open", then "closed (<commit>)"` |
 | Is it a decision the owner gave in chat? | a comment on the post it concerns (or _orchestrator) | `board_cli.py reply / a comment with his words and the date` |
-| Is it about runners, tools, accounts or limits? | the workflow (<memory dir>/workflow.md) | `a line under its section of <memory dir>/workflow.md` |
 | Is it one of the orchestrator's open timers? | <memory dir>/state/orchestrator.md | `a line in <memory dir>/state/orchestrator.md` |
 | Is it something sessions run or build from: code, the kit, a prompt, a report? | git (a commit, pushed) | `git commit and push (docs/prompts/ for prompts, docs/ for reports)` |
 
