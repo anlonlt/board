@@ -592,7 +592,7 @@ quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
 
-## D18 (decision, active): No session runs test suites: the only run is land's, of the suites the change reaches; a part, done or a pre-commit step never starts the runner
+## D18 (decision, active): No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1)
 scope: project
 enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18)
 theme: tests run only at land
@@ -604,7 +604,7 @@ design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' 
 replaces: R22
 created_at: 2026-12-11T02:37:02Z
 
-## D19 (decision, active): Command and test output is shown whole, never filtered (no grep, tail or head on it), so nothing is rerun to see what was hidden
+## D19 (decision, active): Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path is printed first; reading or searching that saved log afterwards is fine
 scope: project
 enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
 theme: output shown whole
@@ -615,7 +615,7 @@ design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_
 design_breaks: sed -i 's/^ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
 created_at: 2026-12-11T02:37:04Z
 
-## D20 (decision, active): Code and tests are deterministic: a test that needs repeats to pass is the wrong design and is rewritten, never rerun
+## D20 (decision, active): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main
 scope: project
 enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
 theme: deterministic tests

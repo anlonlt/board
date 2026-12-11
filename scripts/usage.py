@@ -1495,8 +1495,9 @@ def _turn_breaches(path):
 # grep, tail or head hides what it said, and the hidden part is what makes a session run it again. Both logged (R21).
 BREACH_RULES["a test-runner run outside land"] = ("D18: no session runs the suites; `kit.py land` runs the ones the change "
                                                   "reaches, once, on the merged tree")
-BREACH_RULES["output filtered through a pipe"] = "D19: command and test output is shown whole, never piped into grep, tail or head"
-_FILTER = re.compile(r"\|\s*(?:grep|egrep|rg|tail|head)\b")
+BREACH_RULES["output filtered through a pipe"] = ("D19: live output is never piped through grep, tail, head or cut; a long one "
+                                                  "goes whole to a log whose path is printed first")
+_FILTER = re.compile(r"\|\s*(?:grep|egrep|rg|tail|head|cut)\b")
 
 
 def _runs_and_filters(path):
