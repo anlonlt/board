@@ -21,6 +21,12 @@ usage = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(usage)
 
 SUITE = "python3 scripts/run_all_tests.py --keep-going usage"
+# every runner run (D18) and every filtered output (D19) is a breach of its own; test_k1's I7 checks those, these the rest
+K1_KINDS = {"a test-runner run outside land", "output filtered through a pipe"}
+
+
+def others(found):
+    return [b for b in found if b["kind"] not in K1_KINDS]
 
 
 def write(path, calls):
@@ -45,11 +51,11 @@ class Breaches(unittest.TestCase):
 
     def kinds(self, calls):
         write(self.tp, calls)
-        return [b["kind"] for b in usage.breaches(self.tp)]
+        return [b["kind"] for b in others(usage.breaches(self.tp))]
 
     def test_each_breach_is_matched_to_its_rule(self):
         write(self.tp, [bash(SUITE), bash(SUITE + " 2>&1 | tail -5")])
-        b = usage.breaches(self.tp)
+        b = others(usage.breaches(self.tp))
         # LQ1: the rerun is piped into tail in the foreground too: its output hidden, a breach of its own (the owner)
         self.assertEqual([x["kind"] for x in b], ["suite rerun with nothing changed", "a test run's output hidden by a pipe"])
         self.assertIn("rerun only after a change", b[0]["rule"])
@@ -75,7 +81,7 @@ class Breaches(unittest.TestCase):
         finally:
             os.environ.clear()
             os.environ.update(env)
-        self.assertEqual([b["kind"] for b in row["breaches"]], ["suite rerun with nothing changed"])
+        self.assertEqual([b["kind"] for b in others(row["breaches"])], ["suite rerun with nothing changed"])
         self.assertEqual(out.getvalue(), "")
 
 
