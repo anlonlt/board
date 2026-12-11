@@ -149,9 +149,11 @@ with tempfile.TemporaryDirectory() as d:
           and all(os.path.isfile(os.path.join(t_loc, ".kit", "claude-cli", f + ".md")) for f in ("orchestrator", "ORCHESTRATOR", "consultant", "clerk")))
     # CL38: the message cap covers both send tools (a local-runtime repo, the kit's own, is also worked on the web)
     say_pre = "mcp__claude-code-remote__send_message|SendMessage"
-    guard_m = "Bash|Agent|Task|ArtifactData|" + say_pre   # P2.1: the one guard, the send rule included
+    # P2.1: the one guard, the send rule included; W1j added the Artifact store tools it gates (a fact: the tools it
+    # covers, never its exact text, D11)
+    guard_m = next((m for ev, m in loc_matchers if ev == "PreToolUse" and m and "SendMessage" in m.split("|")), "")
     check("`local` maps the agy hooks onto Claude Code tools (Bash, SendMessage), no Artifact or other cloud-session matchers",
-          ("PreToolUse", guard_m) in loc_matchers
+          set(say_pre.split("|")) | {"Bash", "Agent", "Task", "ArtifactData"} <= set(guard_m.split("|"))
           and ("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash") in loc_matchers
           and ("PostToolUse", "Bash") in loc_matchers and ("PostToolUse", None) in loc_matchers
           and ("PreCompact", None) in loc_matchers
