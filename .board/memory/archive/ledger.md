@@ -1858,11 +1858,3 @@ source: the owner in chat, 2026-12-11
 replaced_by: D25
 created_at: 2026-12-11T22:21:10Z
 
-## D29.1 (decision, replaced): A landed hook, command or path is followed up on real use: its first real run is recorded, and one that has not run in the sessions that should have used it is a fault filed at once
-scope: project
-enforced_by: open
-theme: follow-up, dead code paths
-quote: a hook that never ran after its creation, and a job that basically worked for nothing until we finally noticed today is quite concerning. Would be job follow-up idea have prevented this ?
-source: the owner in chat, 2026-12-11
-replaced_by: D29
-created_at: 2026-12-11T22:45:08Z
