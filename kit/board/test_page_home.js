@@ -1,0 +1,124 @@
+// V2 (B2j): Home as the owner locked it at V0.8 (docs/design/board-v0.8-mockup.html), in a real browser on a stub board:
+// the opening line, the waiting cards, the goal blocks and Up next, the phone's two rows of chrome. Cases I6-I9, I13 of
+// post b2j-board-v2-page. TAP output (`ok N - name`), read by `kit.py done`. node kit/board/test_page_home.js
+// No browser: SKIP (never a pass), unless KIT_REQUIRE_BROWSER=1.
+const { launch } = require('../claude/page_driver');
+const fs = require('fs'), path = require('path');
+
+function stub(opts) {
+  return `(function () {
+  const O = ${JSON.stringify(opts || {})};
+  const now = Date.now(), at = (m) => new Date(now - m * 60000).toISOString(), inn = (m) => new Date(now + m * 60000).toISOString();
+  try { localStorage.clear(); if (O.lastLook) localStorage.setItem('board-last-look', at(O.lastLook)); } catch (e) {}
+  const P = {
+    q1: { title: "Should AI helpers check every affected file?", column: "question", view_state: "default", options: ["Wait", "Guidance only"], default_option: "Wait", due: inn(90), created_at: at(120), body: "Before editing, wait for the search?" },
+    q2: { title: "New learned rule: fetch full history", column: "question", view_state: "default", options: ["Keep it", "Undo it"], default_option: "Keep it", due: inn(300), created_at: at(60), body: "Checked automatically." },
+    q3: { title: "Where should the tests run?", column: "question", view_state: "you", options: ["My computer", "Try 2 of each first"], created_at: at(30), body: "The cloud blocked nested sessions.", _repo: "other" },
+    a1: { title: "Keep each AI helper on its own board", train: "safe", part: "A1", status: "in progress", column: "info", view_state: "running", stage: "build", items: { done: 3, total: 5 }, runner: "claude-web", created_at: at(40) },
+    a2: { title: "Pass the safety tests", train: "safe", part: "A2", status: "planned", column: "info", view_state: "later", waits_on: [{ kind: "step", ref: "A1", text: "Keep each AI helper" }], created_at: at(30) },
+    a3: { title: "Done earlier", train: "safe", part: "A0", status: "complete", column: "done", view_state: "done", done_at: at(60), created_at: at(400) },
+    b1: { title: "One source for task status", train: "reality", part: "B1", status: "in progress", column: "info", view_state: "running", stage: "check", items: { done: 3, total: 4 }, runner: "cli", created_at: at(50) },
+    o1: { title: "Other board's running step", train: "other-goal", part: "O1", status: "in progress", column: "info", view_state: "running", stage: "survey", created_at: at(20), _repo: "other" },
+    c1: { title: "Idle one", train: "quiet", part: "C1", status: "planned", column: "info", view_state: "later", created_at: at(30) },
+    c2: { title: "Idle two", train: "quiet", part: "C2", status: "planned", column: "info", view_state: "later", created_at: at(30) },
+    d1: { title: "Another idle", train: "calm", part: "D1", status: "planned", column: "info", view_state: "later", created_at: at(30) },
+    v1: { title: "Status says running, the store says later", train: "calm", part: "D2", status: "in progress", column: "info", view_state: "later", created_at: at(30) }
+  };
+  (O.drop || []).forEach((k) => delete P[k]);
+  for (let i = 0; i < (O.many || 0); i++) P["m" + i] = { title: "Many " + i, train: "many", part: "M" + i, status: "in progress", column: "info", view_state: "running", stage: "build", created_at: at(i) };
+  const store = { posts: P, activity: { a1: { at: at(1), actions: 30, what: "Run tests", state: "working", loop: 5 } }, comments: {}, typing: {} };
+  window.__writes = []; const subs = [];
+  function snap(c) { return { metadata: { fromCache: false }, docs: Object.entries(store[c] || {}).map(([id, d]) => ({ id, data: () => d })) }; }
+  function fire() { subs.forEach(([c, f]) => f(snap(c))); }
+  const q = (c) => ({ orderBy: () => q(c), where: () => q(c), limit: () => q(c), onSnapshot: (f) => { subs.push([c, f]); setTimeout(() => f(snap(c)), 0); return () => {}; } });
+  let n = 0; const write = (p, o) => { window.__writes.push([p, o]); const [c, id] = p.split('/'); if (store[c] && store[c][id]) { store[c][id] = Object.assign({}, store[c][id], o); fire(); } };
+  const getDoc = async (p) => { const [c, id] = p.split('/'); const d = store[c] && store[c][id]; return { id, exists: !!d, data: () => d }; };
+  const docRef = (p) => ({ id: p.split('/').pop(), get: () => getDoc(p), update: async (o) => write(p, o), set: async (o) => write(p, o) });
+  const coll = (c) => Object.assign(q(c), { doc: (id) => docRef(c + '/' + (id || 'new' + (++n))), add: async (o) => { window.__writes.push([c + '/new' + (++n), o]); return { id: 'new' + n }; } });
+  const db = { collection: coll, doc: (p) => ({ get: () => getDoc(p), update: async (o) => write(p, o), set: async (o) => write(p, o), onSnapshot: (f) => { setTimeout(() => f({ exists: false, metadata: { fromCache: false } }), 0); return () => {}; } }) };
+  window.confirm = () => true;
+  window.claude = { use: async (n) => n === 'db' ? db : n === 'user' ? { isOwner: async () => true, id: async () => 'u1' } : null };
+})();`;
+}
+
+(async () => {
+  const page = fs.readFileSync(process.env.KIT_PAGE || path.join(__dirname, 'board.template.html'), 'utf8').replace(/\{\{[A-Z_]+\}\}/g, 'Test');
+  const html = (o) => page.replace('<script>', '<script>' + stub(o) + '</script><script>');
+  const p = await launch();
+  if (!p || !p.viewport) { console.log('SKIP no Playwright and no Chrome/Edge/Brave/Chromium found'); process.exit(process.env.KIT_REQUIRE_BROWSER === '1' ? 1 : 0); }
+  let n = 0, fails = 0;
+  const t = (name, ok, more) => { n++; console.log((ok ? 'ok ' : 'not ok ') + n + ' - ' + name + (ok || !more ? '' : '\n# ' + JSON.stringify(more))); fails += !ok; };
+  const ev = (fn, a) => p.evaluate(fn, a);
+  const open = async (w, h, o) => { await p.viewport(w, h); await p.open(html(o)); await p.wait(700); };
+  const line = () => ev(() => { const e = document.querySelector('#kit-home .hm-open'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; });
+  const header = () => ev(() => {
+    const W = document.documentElement.clientWidth, hs = [...document.querySelectorAll('header.top h1, header.top > button, header.top .tools > *, header.top #kit-search-wrap')]
+      .filter((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden');
+    const rows = []; hs.forEach((e) => { const r = e.getBoundingClientRect(); if (r.width < 1) return; const c = (r.top + r.bottom) / 2; if (!rows.some((x) => Math.abs(x - c) < 14)) rows.push(c); });
+    const off = hs.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > W + 1; }).map((e) => e.id || e.tagName);
+    return { rows: rows.length, off };
+  });
+
+  // I6, I13: the opening line counts what runs and what waits, on every board shown (q3 and o1 are the other board's)
+  await open(390, 844, {});
+  let l = await line();
+  t('test_I6_opening_line_counts_running_and_waiting', l === 'Your AI is working on 3 things. 3 need your answer.', l);
+  t('test_I13_all_boards_posts_counted_on_home', /working on 3 things/.test(l) && await ev(() => !!document.querySelector('.hm-card[data-id="q3"]') && !!document.querySelector('.hm-job[data-id="o1"]')), l);
+  await open(390, 844, { drop: ['q1', 'q2', 'q3'], lastLook: 120 });
+  l = await line();
+  const fin = await ev(() => { const b = document.querySelector('#kit-home .hm-link'); if (!b) return null; const f = document.querySelector('#kit-home .hm-fin'); const before = f.hidden; b.click(); return { before, after: f.hidden, ids: [...f.querySelectorAll('.hm-job')].map((x) => x.dataset.id) }; });
+  t('test_stress_I6_empty_state_line_and_finished_unfold', l === 'Nothing needs you right now · 3 being worked on · 1 finished since you last looked' && fin && fin.before && !fin.after && fin.ids.join() === 'a3', { l, fin });
+  t('test_stress_I13_other_board_waiting_card_answers_its_own_post', await (async () => { await open(390, 844, {}); return ev(async () => {
+    const c = document.querySelector('.hm-card[data-id="q3"]'); c.querySelector('.hm-card-h').click(); const o = [...c.querySelectorAll('.hm-opt')].find((x) => /Try 2/.test(x.textContent)); o.click();
+    await new Promise((r) => setTimeout(r, 200)); return window.__writes.some(([p, d]) => /^comments\//.test(p) && d.post_id === 'q3' && d.answer === 'Try 2 of each first'); }); })());
+
+  // I7: the waiting cards, first open on a phone, the rest one line; Later and the answer both write
+  await open(390, 844, {});
+  const cards = await ev(() => [...document.querySelectorAll('#kit-home .hm-card')].map((c) => ({ id: c.dataset.id, open: c.classList.contains('open'), later: !!(c.querySelector('.hm-later') || {}).offsetParent, h: Math.round(c.getBoundingClientRect().height) })));
+  t('test_I7_first_waiting_card_open_rest_folded_on_phone', cards.length === 3 && cards[0].open && cards[0].later && cards.slice(1).every((c) => !c.open && c.h < 64), cards);
+  const tag = await ev(() => (document.querySelector('.hm-card.open .hm-tag') || {}).textContent || '');
+  t('test_I7_due_card_says_it_picks_itself_and_is_changeable', /^Picks itself at .+ · changeable$/.test(tag.trim()), tag);
+  const w = await ev(async () => {
+    const c = document.querySelector('.hm-card.open'), id = c.dataset.id; c.querySelector('.hm-later').click();
+    await new Promise((r) => setTimeout(r, 150));
+    return { id, snoozed: window.__writes.some(([p, d]) => p === 'posts/' + id && d.snoozed_until && Date.parse(d.snoozed_until) > Date.now()), gone: !document.querySelector('.hm-card[data-id="' + id + '"]') };
+  });
+  t('test_stress_I7_later_snoozes_the_card_until_tomorrow', w.snoozed && w.gone, w);
+  await open(1280, 900, {});
+  const desk = await ev(() => [...document.querySelectorAll('#kit-home .hm-card')].map((c) => c.classList.contains('open')));
+  t('test_stress_I7_on_a_computer_every_waiting_card_is_open', desk.length === 3 && desk.every(Boolean), desk);
+
+  // I8: goal blocks, two-line rows from the store's fields, Up next, the page's height on a phone
+  await open(390, 844, {});
+  const g = await ev(() => ({
+    goals: [...document.querySelectorAll('#kit-home .hm-goal .hm-goal-t')].map((x) => x.textContent),
+    a1: (() => { const r = document.querySelector('.hm-job[data-id="a1"]'); return r ? r.textContent.replace(/\s+/g, ' ') : ''; })(),
+    up: (document.querySelector('#kit-home .hm-fold.upnext .hm-fold-t') || {}).textContent || '',
+    H: document.getElementById('kit-home').getBoundingClientRect().height
+  }));
+  t('test_I8_goal_blocks_two_line_rows_and_up_next', g.goals.length === 3 && /Now: Build/.test(g.a1) && /Steps: 3 of 5/.test(g.a1) && /Stuck: it tried the same thing 5 times/.test(g.a1)
+    && g.up.replace(/\s+/g, ' ').trim() === 'Up next (2 goals · 4 tasks)' && g.H < 1450, g);
+  await open(390, 844, { many: 10 });
+  const m = await ev(() => { const b = [...document.querySelectorAll('#kit-home .hm-goal')].find((x) => /Many/i.test(x.textContent)); return b ? { rows: b.querySelectorAll(':scope > .hm-job').length, more: (b.querySelector('.hm-fold-t') || {}).textContent } : null; });
+  const vf = await ev(() => { const r = document.querySelector('.hm-job[data-id="v1"]'); return r ? r.className : 'not drawn'; });
+  t('test_stress_I8_at_most_7_jobs_and_the_store_state_wins', m && m.rows === 7 && /^3 more/.test(m.more) && !/running/.test(vf), { m, vf });
+
+  // I9: the phone's chrome, two rows: one header row and the bottom bar; every button still reachable
+  await open(390, 844, {});
+  const ph = await header();
+  const bar = await ev(() => { const b = document.getElementById('kit-bottom'); return b && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().bottom <= innerHeight + 1 ? [...b.children].map((x) => x.textContent.trim()) : null; });
+  t('test_I9_phone_header_one_row_and_bottom_bar', ph.rows === 1 && !ph.off.length && bar && bar.join() === 'Home,Memory,Chat', { ph, bar });
+  const legend = await ev(() => { document.getElementById('kit-help-btn').click(); const l = document.getElementById('kit-legend'); return l.hidden ? '' : l.textContent; });
+  t('test_I9_legend_names_the_five_states_in_words', ['Needs you', 'Working', 'Picks itself', 'Done', 'Waiting'].every((x) => legend.indexOf(x) >= 0), legend);
+  const ids = ['kit-views', 'sel-toggle', 'imp-btn', 'kit-sort-btn'];
+  const inMenu = await ev((ids) => ids.map((i) => { const x = document.getElementById(i); return x ? !!x.closest('#kit-menu') : 'missing'; }), ids);
+  await p.viewport(1280, 900); await p.wait(300);
+  const back = await ev((ids) => ids.map((i) => { const x = document.getElementById(i); return x ? !x.closest('#kit-menu') && !!x.closest('header.top .tools') && !!x.offsetParent : 'missing'; }), ids);
+  const dk = await header();
+  const barDesk = await ev(() => { const b = document.getElementById('kit-bottom'); return b ? getComputedStyle(b).display : 'none'; });
+  t('test_stress_I9_every_header_button_reachable_on_phone_and_back_on_a_computer', inMenu.every((x) => x === true) && back.every((x) => x === true) && dk.rows === 1 && barDesk === 'none', { inMenu, back, dk, barDesk });
+
+  console.log('1..' + n);
+  await p.close();
+  process.exit(fails ? 1 : 0);
+})();
