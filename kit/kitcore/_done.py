@@ -39,9 +39,28 @@ def audit_recorded(p):
     return isinstance(a, dict) and bool(str(a.get("at") or "").strip())
 
 
-def report_missing(p, pid):
+# N4 (the owner, 2026-12-09: "Yes"): a change to what every step shares (R26's baton paths), or a milestone step, lands
+# only with Claude Code's /code-review findings on its post; inside check 8, the report (R28: no new check)
+SHARED = ("scripts/kit.py", "kit/kitcore/", "kit/hook.py", "kit/hooks/", "install.py")
+
+
+def needs_code_review(p, files):
+    """Why this step needs /code-review's findings on its post ("" when it does not): its files that every step shares,
+    or its being a milestone (a review of its own)."""
+    shared = sorted(f for f in files or () if f.startswith(SHARED))
+    if shared:
+        return "it changes what every step shares (%s%s)" % (", ".join(shared[:3]), ", ..." if len(shared) > 3 else "")
+    return "it is a milestone step" if p.get("review_auto") is True else ""
+
+
+def report_missing(p, pid, files=None):
     """Check 8: the report fields the post lacks, each with the one command that fills it."""
     out = []
+    why = needs_code_review(p, _memory()._changed_files() if files is None else files)
+    if why and not [x for x in (p.get("code_review") or []) if str(x).strip()]:
+        out.append("report: code_review missing: %s: run Claude Code's `/code-review` on your branch's diff (an agy part: "
+                   "from a Claude Code session) and put its findings, or `- none found`, under `## code_review` in %s; done "
+                   "sends them to the post" % (why, _say("python3 -I .kit/kit.py form %s" % pid)))
     for k, what in REPORT_FIELDS:
         v = p.get(k)
         empty = not str(v or "").strip() if not isinstance(v, list) else not [x for x in v if str(x).strip()]

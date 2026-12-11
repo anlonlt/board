@@ -467,3 +467,35 @@ class CA8Rules(unittest.TestCase):
         first = " ".join(r.split("|")[1].lower() for r in doc.split("|---|", 1)[1].split("\n") if r.startswith("|"))
         for words in ("search", "full test suite", "breach is logged"):              # the rule's words are gone from it
             self.assertNotIn(words, first)
+
+
+class N4CodeReview(unittest.TestCase):
+    """I3: a shared-module or milestone step lands only with /code-review's findings on its post (inside done's report
+    check: no new check, R28)."""
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        from test_handoff import kit
+        cls.D = kit._landing_core
+        cls.F = kit._form
+
+    def missing(self, p, files):
+        return [e for e in self.D.report_missing(dict({"verdict": "v", "bars": ["b"], "not_checked": ["n"]}, **p), "p",
+                                                 files=files) if "code_review" in e]
+
+    def test_I3_a_shared_module_step_needs_the_findings(self):
+        self.assertTrue(self.missing({}, ["kit/hooks/guard_rules.py", "tests/test_x.py"]))
+        self.assertTrue(self.missing({"review_auto": True}, ["docs/x.md"]))
+        self.assertEqual(self.missing({"code_review": ["none found"]}, ["kit/kitcore/form.py"]), [])
+
+    def test_stress_I3_a_step_off_the_shared_paths_needs_none_and_the_findings_reach_the_post(self):
+        self.assertEqual(self.missing({}, ["docs/x.md", "kit/board/board.template.html", "scripts/device.py"]), [])
+        self.assertEqual(self.missing({"code_review": ["  "]}, ["install.py"])[0][:30], "report: code_review missing: i")
+        form = ("## lead\nl\n## verdict\nv\n## bars\n- b\n## asked\n(nothing)\n## intent\nx\n## artifacts\n- a.py\n"
+                "## not_checked\n- n\n## check\nc\n## breaks\nrevert\n## handoff\nh\n## code_review\n- guard.py:12 a None case\n"
+                "## body\nb\n")
+        f, err = self.F.read_form(form)
+        self.assertEqual(err, [])
+        self.assertEqual(f["code_review"], ["guard.py:12 a None case"])
+        self.assertIn("### Code review", f["body"])
