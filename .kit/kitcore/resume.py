@@ -168,7 +168,7 @@ def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
     out.append(STAGE_LINE)
     tail = []
     if str(a.get("at") or "").strip():
-        tail.append("audit: saved %s (%d hits)" % (a.get("at"), len(a.get("hits") or [])))
+        tail.append("audit: saved %s (%d hits)" % (a.get("at"), (lambda h: len(h) if isinstance(h, (list, tuple)) else int(h or 0))(a.get("hits"))))
     else:
         tail.append("audit: not saved: `python3 -I .kit/kit.py audit %s --query '<rg pattern>'`, then `--save`" % pid)
     tail.append("detail: `python3 -I .kit/kit.py resume --role part --post %s`" % pid)

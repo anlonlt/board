@@ -460,5 +460,17 @@ class Piece7(unittest.TestCase):
         self.assertEqual([b for b in usage.breaches(path) if b["kind"] in ("hand-over gap", "post behind its branch")], [])
 
 
+class BriefAudit(unittest.TestCase):
+    """The part's brief when its saved audit records its hits as a count (goal_audit saves an int)."""
+
+    def test_brief_with_an_audit_count_does_not_crash(self):
+        out = R.part("p1", {"audit": {"at": "2026-12-11T02:59:32Z", "hits": 355}})
+        self.assertIn("355", out)
+
+    def test_stress_brief_with_an_audit_list_or_none(self):
+        self.assertIn("(2 hits)", R.part("p1", {"audit": {"at": "x", "hits": ["a", "b"]}}))
+        self.assertIn("(0 hits)", R.part("p1", {"audit": {"at": "x", "hits": None}}))
+
+
 if __name__ == "__main__":
     unittest.main()
