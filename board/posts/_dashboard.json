@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T05:56:29Z",
+ "created_at": "2026-12-11T06:01:48Z",
  "rows": [
   {
    "at": 15,
@@ -300,9 +300,9 @@
    "at": 3,
    "key": "O",
    "name": "Checks",
-   "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
+   "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one...",
    "post": "ct1-carte-and-traces-untraced-suites-picked",
-   "state": "running",
+   "state": "done",
    "steps": [
     "Checks that check",
     "Saves, loops and errors said",
@@ -567,5 +567,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T05:56:29Z"
+ "updated_at": "2026-12-11T06:01:48Z"
 }

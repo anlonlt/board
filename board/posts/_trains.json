@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T05:56:29Z",
+ "created_at": "2026-12-11T06:01:48Z",
  "rows": [
   {
    "also": [],
@@ -308,7 +308,7 @@
    "post": "ct1-carte-and-traces-untraced-suites-picked",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2771,7 +2771,7 @@
    "post": "ct1-carte-and-traces-untraced-suites-picked",
    "prompt": "",
    "session": "a279119e-153f-45d4-a434-39504e007783",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2798,5 +2798,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T05:56:29Z"
+ "updated_at": "2026-12-11T06:01:48Z"
 }
