@@ -119,12 +119,12 @@ created_at: 2026-11-29T22:52:48Z
 scope: project
 enforced_by: test:tests/test_em2_ledger_checks.py::D5ShortTests; test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
 theme: tests stay short
-design: k1-checks-that-check
-design_check: test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
-design_breaks: sed -i 's/    if added and str(s.get("review") or "").lower() == "redirect"/    if False and added and str(s.get("review") or "").lower() == "redirect"/' kit/kitcore/landing.py .kit/kitcore/landing.py
-design_proved: K1 (P0.6), 2026-12-10: its first clause is `land`'s refusal of a redirected step that adds a suite (landing.suites_gate); audit 2 #13 had found only the 10-minute cap tested
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
 because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
+design: k1-checks-that-check
+design_check: test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
+design_breaks: sed -i 's/ if added and str(s.get("review") or "").lower() == "redirect"/ if False and added and str(s.get("review") or "").lower() == "redirect"/' kit/kitcore/landing.py .kit/kitcore/landing.py
+design_proved: K1 (P0.6), 2026-12-10: its first clause is `land`'s refusal of a redirected step that adds a suite (landing.suites_gate); audit 2 #13 had found only the 10-minute cap tested
 created_at: 2026-11-30T00:09:35Z
 
 ## F49 (fix, active): seen_record read ArtifactData replies as text; the tool now returns objects, so no version was recorded and every sync batch went unpinned; a post id containing 'refused' marked a committed batch refused
@@ -172,7 +172,7 @@ theme: say it once
 source: m13-every-hook-reads-the-orchestrator-role-o
 design: k1-checks-that-check
 design_check: test:tests/test_k1_checks_that_check.py::SayItOnceLogged
-design_breaks: sed -i 's/    return out + _closing_breaches(events)/    return out/' scripts/usage.py .kit/usage.py
+design_breaks: sed -i 's/ return out + _closing_breaches(events)/ return out/' scripts/usage.py .kit/usage.py
 design_proved: K1 (P0.6), 2026-12-10: re-pointed from test_cl60_last_message::Resume, which passed whatever the closing message was; the summary is now a breach logged from the transcript (R21)
 created_at: 2026-11-30T03:43:49Z
 
@@ -599,3 +599,27 @@ theme: guard, owner's word
 quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
+
+## D18 (decision, active): No session runs test suites: the only run is land's, of the suites the change reaches; a part, done or a pre-commit step never starts the runner
+scope: project
+enforced_by: open
+theme: tests run only at land
+quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-11T02:37:02Z
+
+## D19 (decision, active): Command and test output is shown whole, never filtered (no grep, tail or head on it), so nothing is rerun to see what was hidden
+scope: project
+enforced_by: open
+theme: output shown whole
+quote: filters should never be used, and outputs should always be shown, no ?
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-11T02:37:04Z
+
+## D20 (decision, active): Code and tests are deterministic: a test that needs repeats to pass is the wrong design and is rewritten, never rerun
+scope: project
+enforced_by: open
+theme: deterministic tests
+quote: If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty
+source: the owner in chat, 2026-12-10
+created_at: 2026-12-11T02:37:05Z
