@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "b2j-board-v2-page",
+ "text": "B2j fixed at d64f1c29a (merged with e175b3ff2 from another session): every suite gets tests/temp_cleanup.py via tests/autoload/sitecustomize.py on the runner PYTHONPATH; 27 per-file imports removed; reconcile counted V1 view cards, now hermetic. Gap: a test file run outside the runner and pytest no longer cleans up. Land queued after ledger-d24."
+}
