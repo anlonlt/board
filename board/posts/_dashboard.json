@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T00:15:27Z",
+ "created_at": "2026-12-11T02:38:46Z",
  "rows": [
   {
    "at": 15,
@@ -471,7 +471,7 @@
    "name": "Pillars",
    "note": "Next: Pillars",
    "post": "pl-pillars",
-   "state": "running",
+   "state": "done",
    "steps": [
     "Pillars"
    ],
@@ -563,5 +563,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T00:15:27Z"
+ "updated_at": "2026-12-11T02:38:46Z"
 }
