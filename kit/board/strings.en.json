@@ -740,6 +740,138 @@
   "kind": "js"
  },
  {
+  "en": "_playbook",
+  "kind": "js"
+ },
+ {
+  "en": "How rules form",
+  "kind": "js"
+ },
+ {
+  "en": "Tap a failure, group, rule or check to see where it came from and what guards it.",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing learned yet: the memory card appears once the board has read the project's ledger.",
+  "kind": "js"
+ },
+ {
+  "en": "None",
+  "kind": "js"
+ },
+ {
+  "en": " · trail",
+  "kind": "js"
+ },
+ {
+  "en": "Came from",
+  "kind": "js"
+ },
+ {
+  "en": "No failure logged this week",
+  "kind": "js"
+ },
+ {
+  "en": "Guarded by",
+  "kind": "js"
+ },
+ {
+  "en": "No check yet",
+  "kind": "js"
+ },
+ {
+  "en": "Group",
+  "kind": "js"
+ },
+ {
+  "en": "Not grouped yet",
+  "kind": "js"
+ },
+ {
+  "en": "Failures",
+  "kind": "js"
+ },
+ {
+  "en": " logged · ",
+  "kind": "js"
+ },
+ {
+  "en": "Groups",
+  "kind": "js"
+ },
+ {
+  "en": "Rules",
+  "kind": "js"
+ },
+ {
+  "en": "Checks",
+  "kind": "js"
+ },
+ {
+  "en": "A check enforces this",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing checks this yet",
+  "kind": "js"
+ },
+ {
+  "en": "Learned rules",
+  "kind": "js"
+ },
+ {
+  "en": "Your rules",
+  "kind": "js"
+ },
+ {
+  "en": "Decisions",
+  "kind": "js"
+ },
+ {
+  "en": "Fixes",
+  "kind": "js"
+ },
+ {
+  "en": "Observations",
+  "kind": "js"
+ },
+ {
+  "en": "Lessons",
+  "kind": "js"
+ },
+ {
+  "en": "_blueprint",
+  "kind": "js"
+ },
+ {
+  "en": "Project map",
+  "kind": "js"
+ },
+ {
+  "en": "The code by folder, each module with its first line, and the tasks changing it now.",
+  "kind": "js"
+ },
+ {
+  "en": "No map yet: it appears once the board has read the project's code.",
+  "kind": "js"
+ },
+ {
+  "en": "Your AI's memory changed",
+  "kind": "js"
+ },
+ {
+  "en": "Library",
+  "kind": "js"
+ },
+ {
+  "en": "Memory",
+  "kind": "js"
+ },
+ {
+  "en": "Library · how rules form",
+  "kind": "js"
+ },
+ {
   "en": "Your answer (tap another to change it):",
   "kind": "js"
  },
@@ -1176,7 +1308,7 @@
   "kind": "js"
  },
  {
-  "en": "Memory",
+  "en": "kit:memory",
   "kind": "js"
  },
  {

@@ -216,6 +216,16 @@ def _view_cards():
         return None
 
 
+def _breach_counts(root):
+    """{rule id: breaches in the last 7 days} from the usage rows (kitcore.distil), or {} without them: V5's failures."""
+    try:
+        from kitcore import distil as _distil
+        got, _ = _distil.breaches_read(root)
+        return {k: len(v) for k, v in (got or {}).items()}
+    except Exception:  # noqa: BLE001 - no kitcore or no usage branch: the card shows no failures
+        return {}
+
+
 def _tree_sig(root, dirs):
     """A cheap signature of the .py files under `dirs` (count, newest mtime): the blueprint card's input."""
     n, newest = 0, 0
@@ -1090,11 +1100,12 @@ class BoardStore:
                     if os.path.isfile(p)), "")
         if led:
             st = os.stat(led)
-            sig = "%d:%d" % (st.st_mtime_ns, st.st_size)
+            br = _breach_counts(root)
+            sig = "%d:%d:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
                 try:
                     with open(led, encoding="utf-8") as fh:
-                        cards["_playbook"] = dict(kc.playbook_card(fh.read()), source_sig=sig)
+                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br), source_sig=sig)
                 except OSError:
                     pass
         sig = _tree_sig(root, ("kit", "scripts"))

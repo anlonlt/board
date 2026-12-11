@@ -1055,6 +1055,7 @@ header.top { position: sticky; }
   .kit-bottom-b { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .72rem; font-weight: 600; padding: 4px 18px; cursor: pointer; }
   .kit-bottom-b svg { width: 20px; height: 20px; }
   .kit-bottom-b.on { color: var(--ember); }
+  .kit-bottom-b { position: relative; } .kit-bottom-b .newdot.mem { position: absolute; top: 2px; right: 22px; }
   body { padding-bottom: 64px; }
   [data-view="focus"] ~ .kit-bottom, body:has(#sheet:not([hidden])) .kit-bottom { display: none; }
 }
@@ -1084,6 +1085,37 @@ header.top { position: sticky; }
 .job-ic { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; }
 .job-steps li.done .job-ic { border-color: var(--done); color: var(--done); }
 .job-ic svg { width: 11px; height: 11px; }
+/* V5 the Library's structured pages */
+.lib { padding: 18px 20px 28px; max-width: 980px; margin: 0 auto; }
+.lib h1 { font-size: 1.3rem; margin: 0 0 4px; } .lib-sub { color: var(--muted); font-size: .88rem; margin: 0 0 14px; }
+.lib-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; background: var(--sunk); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.lib-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lib-col-h { display: flex; justify-content: space-between; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 0 2px 4px; border-bottom: 1px solid var(--line); }
+.lib-it { display: flex; flex-direction: column; gap: 4px; text-align: left; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--ink); font: inherit; font-size: .82rem; min-width: 0; overflow-wrap: anywhere; }
+.lib-it.on { border-color: var(--question); box-shadow: 0 0 0 2px color-mix(in srgb, var(--question) 25%, transparent); }
+.lib-dots { display: flex; gap: 3px; flex-wrap: wrap; } .lib-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--todo); }
+.lib-seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; } .lib-seg3 span { height: 4px; border-radius: 2px; background: var(--line); } .lib-seg3 span.on { background: var(--question); }
+.lib-t { font-weight: 600; } .lib-t2 { color: var(--muted); font-size: .78rem; }
+.lib-id { font-family: var(--mono); font-size: .75rem; font-weight: 700; background: var(--sunk); border-radius: 5px; padding: 0 5px; align-self: flex-start; }
+.lib-code { font-family: var(--mono); font-size: .76rem; overflow-wrap: anywhere; }
+.lib-it.chk { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lib-tick { width: 16px; height: 16px; border-radius: 50%; border: 1.5px dashed var(--later); flex: none; display: inline-flex; align-items: center; justify-content: center; }
+.lib-tick.on { border: 0; background: var(--done); color: #fff; } .lib-tick svg { width: 11px; height: 11px; }
+.lib-trail { margin-top: 14px; border: 1px solid var(--question); background: color-mix(in srgb, var(--question) 6%, var(--surface)); border-radius: 14px; padding: 14px; }
+.lib-trail h2 { font-size: 1.02rem; margin: 2px 0 10px; } .lib-trail-k { font-size: .72rem; font-weight: 700; color: var(--question); text-transform: uppercase; letter-spacing: .04em; }
+.lib-trail-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lib-tc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: .84rem; min-width: 0; overflow-wrap: anywhere; } .lib-tc p { margin: 6px 0 0; }
+.lib-q { color: var(--muted); font-style: italic; }
+.lib-kind { margin-top: 12px; } .lib-kind > summary { cursor: pointer; font-weight: 700; padding: 6px 0; } .lib-kind .lib-it { margin-bottom: 6px; }
+.lib-room { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; margin-bottom: 12px; }
+.lib-room-h { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 6px; } .lib-room-h span { color: var(--muted); }
+.lib-mod { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.lib-job { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: .75rem; border: 1px solid var(--line); background: var(--sunk); border-radius: 999px; padding: 1px 8px; cursor: pointer; color: var(--ink); }
+@media (max-width: 640px) {
+  .lib { padding: 14px 12px 24px; }
+  .lib-stages { grid-template-columns: minmax(0, 1fr); }
+  .lib-trail-cols { grid-template-columns: minmax(0, 1fr); }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
@@ -3533,6 +3565,107 @@ header.top { position: sticky; }
       box.appendChild(ul);
     }
   }
+  /* V5 the Library's structured pages (the owner's V0.8 lock § 5-6), drawn from the board's cards (V1): Memory shows how
+     rules form, Failures -> Groups -> Rules -> Checks, each tap opening its trail; the project map shows the code's
+     modules by folder with the tasks that touch each. No placeholder: a stage with no data says so. */
+  function libCard(id) {
+    var c = state.special[id]; if (c) return c;
+    var k = Object.keys(state.special).filter(function (x) { return x.indexOf(id + "@") === 0; })[0];
+    return k ? state.special[k] : null;
+  }
+  function libMemory() {
+    var pb = libCard("_playbook"), st = pb && pb.stages, root = el("div", "lib lib-mem");
+    root.appendChild(el("h1", "", "How rules form"));
+    root.appendChild(el("p", "lib-sub", "Tap a failure, group, rule or check to see where it came from and what guards it."));
+    if (!st) { root.appendChild(el("p", "note", "Nothing learned yet: the memory card appears once the board has read the project's ledger.")); return root; }
+    var rules = {}; (st.rules.lines || []).forEach(function (r) { rules[r.id] = r; });
+    var checks = {}; (st.checks.lines || []).forEach(function (r) { checks[r.id] = r.check; });
+    var fails = {}; (st.failures.lines || []).forEach(function (r) { fails[r.id] = r.n; });
+    var grid = el("div", "lib-stages"), trail = el("div", "lib-trail"); trail.hidden = true;
+    function col(n, title, count, rows) {
+      var c = el("section", "lib-col"); var h = el("div", "lib-col-h"); h.appendChild(el("span", "", n + ". " + title)); h.appendChild(el("span", "", count)); c.appendChild(h);
+      if (!rows.length) c.appendChild(el("p", "note", "None"));
+      rows.forEach(function (r) { c.appendChild(r); }); grid.appendChild(c);
+    }
+    function pick(id, btn) {
+      Array.prototype.forEach.call(grid.querySelectorAll(".lib-it.on"), function (x) { x.classList.remove("on"); });
+      if (btn) btn.classList.add("on");
+      var r = rules[id] || { id: id, title: "" }; trail.hidden = false; trail.textContent = "";
+      trail.appendChild(el("div", "lib-trail-k", id + " · trail")); trail.appendChild(el("h2", "", str(r.title) || id));
+      var cols = el("div", "lib-trail-cols");
+      var a = el("div", "lib-tc"); a.appendChild(el("b", "", "Came from")); a.appendChild(el("p", "", fails[id] ? fails[id] + " failures in the last 7 days" : "No failure logged this week"));
+      if (r.quote) a.appendChild(el("p", "lib-q", "“" + r.quote + "”" + (r.source ? " (" + r.source + ")" : "")));
+      var g = el("div", "lib-tc"); g.appendChild(el("b", "", "Guarded by")); g.appendChild(el("p", checks[id] ? "lib-code" : "", checks[id] || "No check yet"));
+      var t = el("div", "lib-tc"); t.appendChild(el("b", "", "Group")); t.appendChild(el("p", "", str(r.theme) || "Not grouped yet"));
+      cols.appendChild(a); cols.appendChild(g); cols.appendChild(t); trail.appendChild(cols);
+    }
+    function item(cls, id, kids) { var b = el("button", "lib-it " + cls); b.type = "button"; kids.forEach(function (k) { b.appendChild(k); }); b.addEventListener("click", function () { pick(id, b); }); return b; }
+    function more(cap) { return cap.more ? [el("p", "note", cap.more + " more")] : []; }
+    col(1, "Failures", (st.failures.lines || []).reduce(function (t, r) { return t + r.n; }, 0), (st.failures.lines || []).map(function (r) {
+      var d = el("span", "lib-dots"); for (var i = 0; i < Math.min(r.n, 10); i++) d.appendChild(el("span", "lib-dot")); 
+      return item("fail", r.id, [d, el("span", "lib-t", r.n + " logged · " + r.id)]);
+    }).concat(more(st.failures)));
+    col(2, "Groups", (st.groups.lines || []).length + (st.groups.more || 0), (st.groups.lines || []).map(function (g) {
+      var s = el("span", "lib-seg3"); for (var i = 0; i < 3; i++) s.appendChild(el("span", i < g.fill ? "on" : ""));
+      return item("grp " + g.state.replace(/\s/g, "-"), g.ids[0], [s, el("span", "lib-t", g.fill + "/3 · " + g.state), el("span", "lib-t2", g.theme)]);
+    }).concat(more(st.groups)));
+    col(3, "Rules", st.total, (st.rules.lines || []).map(function (r) { return item("rule", r.id, [el("span", "lib-id", r.id), el("span", "lib-t", r.title)]); }).concat(more(st.rules)));
+    col(4, "Checks", (st.total - st.unchecked) + " / " + st.total, (st.checks.lines || []).map(function (r) {
+      var ic = el("span", "lib-tick" + (r.check ? " on" : "")); ic.innerHTML = r.check ? ICON.checkSm : "";
+      ic.title = r.check ? "A check enforces this" : "Nothing checks this yet";
+      return item("chk", r.id, [ic, el("span", "lib-code", r.check || "No check yet"), el("span", "lib-t2", r.id)]);
+    }).concat(more(st.checks)));
+    root.appendChild(grid); root.appendChild(trail);
+    var kinds = pb.groups || {}, names = { principle: "Learned rules", rule: "Your rules", decision: "Decisions", fix: "Fixes", observation: "Observations", lesson: "Lessons" };
+    Object.keys(kinds).forEach(function (k) {
+      var d = el("details", "lib-kind"), sm = el("summary", "", (names[k] || k) + " (" + ((kinds[k].lines || []).length + (kinds[k].more || 0)) + ")"); d.appendChild(sm);
+      (kinds[k].lines || []).forEach(function (r) { var b = el("button", "lib-it rule"); b.type = "button"; b.appendChild(el("span", "lib-id", r.id)); b.appendChild(el("span", "lib-t", r.title)); b.addEventListener("click", function () { pick(r.id, null); trail.scrollIntoView({ block: "nearest" }); }); d.appendChild(b); });
+      if (kinds[k].more) d.appendChild(el("p", "note", kinds[k].more + " more"));
+      root.appendChild(d);
+    });
+    return root;
+  }
+  function libMap() {
+    var bp = libCard("_blueprint"), root = el("div", "lib lib-map");
+    root.appendChild(el("h1", "", "Project map"));
+    root.appendChild(el("p", "lib-sub", "The code by folder, each module with its first line, and the tasks changing it now."));
+    if (!bp || !bp.groups) { root.appendChild(el("p", "note", "No map yet: it appears once the board has read the project's code.")); return root; }
+    var touch = {};
+    (state.posts || []).forEach(function (p) {
+      var v = str(p.view_state); if (!v || v === "done") return;
+      var ch = p.audit && Array.isArray(p.audit.changes) ? p.audit.changes : [];
+      ch.forEach(function (c) { var f = str(c).split(":")[0]; (touch[f] = touch[f] || []).push(p); });
+    });
+    Object.keys(bp.groups).forEach(function (dir) {
+      var g = bp.groups[dir], sec = el("section", "lib-room"), h = el("div", "lib-room-h");
+      h.appendChild(el("b", "", dir)); h.appendChild(el("span", "", ((g.lines || []).length + (g.more || 0)) + " modules")); sec.appendChild(h);
+      (g.lines || []).forEach(function (m) {
+        var c = el("div", "lib-mod"); c.appendChild(el("span", "lib-code", str(m.id).split("/").pop())); c.appendChild(el("span", "lib-t2", m.title));
+        (touch[m.id] || []).slice(0, 3).forEach(function (p) { var j = el("button", "lib-job " + str(p.view_state)); j.type = "button"; j.appendChild(el("span", "hm-dot " + str(p.view_state))); j.appendChild(document.createTextNode(str(p.title).slice(0, 48))); j.addEventListener("click", function () { openPost(p.id); }); c.appendChild(j); });
+        sec.appendChild(c);
+      });
+      if (g.more) sec.appendChild(el("p", "note", g.more + " more"));
+      root.appendChild(sec);
+    });
+    return root;
+  }
+  function memNew() {
+    var pb = libCard("_playbook"), seen = ""; try { seen = localStorage.getItem("board-mem-seen") || ""; } catch (e) {}
+    return !!(pb && str(pb.updated_at) && str(pb.updated_at) > seen);
+  }
+  function paintMemDot() {   /* V5: one quiet dot on Memory while the memory changed since he last opened it, no counter */
+    var on = memNew();
+    ["kit-docs-btn"].map(function (i) { return document.getElementById(i); }).concat([document.querySelector('#kit-bottom [data-go="memory"]')]).forEach(function (b) {
+      if (!b) return; var d = b.querySelector(":scope > .newdot.mem");
+      if (on && !d) { d = el("span", "newdot mem"); d.title = "Your AI's memory changed"; b.appendChild(d); }
+      else if (!on && d) d.remove();
+    });
+  }
+  window._kitPaintMemDot = paintMemDot;
+  window._kitLibraryView = function (name) {
+    if (name !== "map") { try { localStorage.setItem("board-mem-seen", new Date().toISOString()); } catch (e) {} setTimeout(paintMemDot, 0); }
+    return name === "map" ? { title: "Project map", sub: "Library", node: libMap() } : { title: "Memory", sub: "Library · how rules form", node: libMemory() };
+  };
   function renderOpts(p, cs) {
     var box = $("p-opts"), opts = Array.isArray(p.options) ? p.options.map(str).filter(Boolean) : [];
     box.textContent = ""; box.hidden = !opts.length; if (!opts.length) return;
@@ -5065,6 +5198,7 @@ header.top { position: sticky; }
         var t = up.querySelector(".hm-fold-t"); t.appendChild(el("b", "", "Up next")); t.appendChild(document.createTextNode(" (" + idle.length + " goals · " + n + " tasks)"));
         homeEl.appendChild(up);
       }
+      if (window._kitPaintMemDot) window._kitPaintMemDot();
       var hs = document.getElementById("kit-home-sub");
       if (hs) hs.textContent = running.length + " being worked on · " + waiting.length + " need you";
     }
@@ -5226,7 +5360,7 @@ header.top { position: sticky; }
       window._kitFitHeader = fit;
       /* the bottom bar: Home, Memory (the Library), Chat (the Main AI) */
       var nav = el("nav", "kit-bottom"); nav.id = "kit-bottom"; nav.setAttribute("aria-label", "Main");
-      [["home", "Home", function () { switchView("trains"); }], ["memory", "Memory", function () { var d = document.getElementById("kit-docs-btn"); if (d) d.click(); }], ["chat", "Chat", function () { var a = $("ask"); if (a) a.click(); }]].forEach(function (r) {
+      [["home", "Home", function () { switchView("trains"); }], ["memory", "Memory", function () { if (typeof window._kitOpenRepoDoc === "function") window._kitOpenRepoDoc("kit:memory"); else { var d = document.getElementById("kit-docs-btn"); if (d) d.click(); } }], ["chat", "Chat", function () { var a = $("ask"); if (a) a.click(); }]].forEach(function (r) {
         var b = el("button", "kit-bottom-b"); b.type = "button"; b.dataset.go = r[0]; b.innerHTML = ICON[r[0]]; b.appendChild(el("span", "", r[1]));
         b.setAttribute("aria-label", r[1]); b.addEventListener("click", r[2]); nav.appendChild(b);
       });

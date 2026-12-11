@@ -387,14 +387,57 @@ def now_card(posts):
 LEDGER_HEAD = re.compile(r"^## ([A-Z]+\d+[a-z]?) \(([a-z]+), ([a-z]+)\): (.+)$")
 
 
-def playbook_card(ledger_text):
-    """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads."""
-    groups = {}
+def _entry_fields(ledger_text):
+    """{id: {theme, check, quote, source}} from each entry's `key: value` lines (the ledger's own format)."""
+    out, cur = {}, None
+    for line in str(ledger_text or "").splitlines():
+        m = LEDGER_HEAD.match(line)
+        if m:
+            cur = out.setdefault(m.group(1), {})
+            continue
+        if cur is not None and ":" in line and not line.startswith(("#", "-", " ")):
+            k, v = line.split(":", 1)
+            if k.strip() in ("theme", "enforced_by", "quote", "source", "subsumes"):
+                cur[k.strip()] = v.strip()
+    return out
+
+
+def playbook_card(ledger_text, breaches=None):
+    """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads; and
+    V5's four stages of how rules form: failures (the rules broken, from the usage rows: `breaches` {rule id: n}),
+    groups (each theme filling 1/3 to 3/3), rules, and checks (an entry with a check, or none: a hollow tick)."""
+    groups, fields, entries = {}, _entry_fields(ledger_text), []
     for line in str(ledger_text or "").splitlines():
         m = LEDGER_HEAD.match(line)
         if m and m.group(3) == "active":
-            groups.setdefault(m.group(2), []).append({"id": m.group(1), "title": _cut(m.group(4))})
-    return {"kind": "view_card", "card": "playbook", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+            f = fields.get(m.group(1)) or {}
+            chk = [x.strip() for x in str(f.get("enforced_by") or "").split(";") if x.strip()]
+            row = {"id": m.group(1), "title": _cut(m.group(4))}
+            groups.setdefault(m.group(2), []).append(row)
+            entries.append(dict(row, kind=m.group(2), theme=str(f.get("theme") or ""), check=_cut(chk[0], 80) if chk else "",
+                                quote=_cut(f.get("quote"), 160), source=_cut(f.get("source"), 60)))
+    principled = set()
+    for e in entries:
+        if e["kind"] == "principle":
+            principled.update(x.strip() for x in str((fields.get(e["id"]) or {}).get("subsumes") or "").replace(",", " ").split())
+    themes = {}
+    for e in entries:
+        if e["theme"]:
+            themes.setdefault(e["theme"], []).append(e)
+    tl = []
+    for th, es in themes.items():
+        ids = [e["id"] for e in es]
+        st = ("learned" if principled & set(ids) else "enforced" if any(e["check"] for e in es)
+              else "fix open" if len(es) >= 3 else "watching")
+        tl.append({"theme": _cut(th, 80), "n": len(es), "fill": min(len(es), 3), "state": st, "ids": ids[:7]})
+    tl.sort(key=lambda g: (-g["n"], g["theme"]))
+    fl = sorted(({"id": k, "n": int(v)} for k, v in (breaches or {}).items() if v), key=lambda x: (-x["n"], x["id"]))
+    ent = sorted(entries, key=lambda e: (-(breaches or {}).get(e["id"], 0), e["id"]))
+    return {"kind": "view_card", "card": "playbook", "groups": {k: _capped(v) for k, v in sorted(groups.items())},
+            "stages": {"failures": _capped(fl), "groups": _capped(tl),
+                       "rules": _capped([{k: e[k] for k in ("id", "kind", "title", "theme", "quote", "source")} for e in ent]),
+                       "checks": _capped([{"id": e["id"], "check": e["check"]} for e in ent]),
+                       "unchecked": sum(1 for e in entries if not e["check"]), "total": len(entries)}}
 
 
 def blueprint_card(rows):
