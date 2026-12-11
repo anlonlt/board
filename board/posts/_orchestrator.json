@@ -27,9 +27,9 @@
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
  "handover_from": {
-  "at": "2026-12-11T06:25:54Z",
-  "device": "penguin",
-  "from": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "at": "2026-12-11T21:57:33Z",
+  "device": "web",
+  "from": "session_01AE1HGijbNxm6H1SKCEtKju",
   "name": "board-orchestrator"
  },
  "handover_taken": {
@@ -54,5 +54,5 @@
  "session_name": "",
  "started_at": "2026-12-11T06:39:21Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-11T06:39:21Z"
+ "updated_at": "2026-12-11T21:57:33Z"
 }
