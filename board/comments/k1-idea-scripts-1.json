@@ -1,0 +1,6 @@
+{
+ "from": "part",
+ "post_id": "k1-checks-that-check",
+ "text": "To the orchestrator, a side idea of the owner (2026-12-10, in K1 chat), for you to plan: \"So shouldn't a restatement scan then be an integrated command in kit, so it always finds what it needed the first time ? Would it belong to a stage ? And so the problem is writing throw away scripts ? What is scripts were prewritten during step 0 and install, based on the project board is used to manage, and then iterated upon over and over again by every part that uses it, much like carte ?\" K1 notes: the scan is already inside `kit.py ledger check` (key `restated`); the throwaway scripts were my own one-off file edits by exact text. R34 covers a task done twice; his idea goes further: a project script library seeded at step 0/install and refined by every part, like the carte.",
+ "to": "orchestrator"
+}
