@@ -688,7 +688,7 @@ def main(argv=None):
             return 0
         if a.mark and a.branch and not a.post:          # L1: a land with no post gets one, in Done, so the board shows it
             now = _steps._now_z()
-            pid = "land-" + _posts._slug(a.branch, 60)
+            pid = "land-%s-%s" % (_posts._slug(a.branch, 50), a.mark[:7])       # one per land: a reused name keeps both
             doc = {"title": (a.title or "").strip() or "Landed %s" % a.branch, "column": "done",
                    "status": "complete: landed at %s" % a.mark[:9], "branch": a.branch, "landed": a.mark,
                    "landed_at": now, "done_at": now, "from": "kit land --branch", "created_at": now, "updated_at": now,

@@ -8,7 +8,7 @@ while it is being done. No agent has to remember either.
                                   step, the review runs it on `continue`); it is held, with the reason said, while the
                                   step is not complete, a milestone step's review has not said `continue`, or its
                                   real-project run is pending
-    landing.py save [--quiet] [--mid-turn]
+    landing.py save [--quiet] [--mid-turn] [--local]
                                   a snapshot of the working tree on wip/<branch>; the tree, index and branch untouched
                                   (--mid-turn: never a part's checkpoint commit; the observe hook's save, P2.3b)
     landing.py pre-push           git's own hook: refuses nothing since 854a059d (the owner, 2026-12-02: "kill the hook");
@@ -1220,7 +1220,7 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
                      "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, (so + se).strip()[-160:] or
                                                                                       "the board did not answer", post, head[:9]))
     else:                                               # L1: work with no post gets one in Done, so the board shows it
-        rc, so, se = _kit("landing", "--branch", br, "--mark", head, "--title", title or "")
+        rc, so, se = _kit("landing", "--branch", br, "--mark", head, "--title=" + (title or ""))
         try:
             pid = json.loads(so).get("post") or ""
         except ValueError:
@@ -1383,7 +1383,7 @@ def main(argv=None):
     elif cmd == "land" and len(a) > 1:
         rc, txt = land(a[1], said=a[a.index("--take-over") + 1] if "--take-over" in a[:-1] else "")
     elif cmd == "save":
-        rc, txt = save(mid_turn="--mid-turn" in a)
+        rc, txt = save(mid_turn="--mid-turn" in a, local="--local" in a)
         txt = "" if "--quiet" in a else txt
     elif cmd == "pre-push":
         rc, txt = pre_push(sys.stdin.read().splitlines())
