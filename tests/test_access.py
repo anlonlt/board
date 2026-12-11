@@ -510,8 +510,14 @@ class Agents(Case):
         self.assertEqual(self.rq("GET", "/_api/changes", "MASTER")[1]["changes"][-1]["actor"], "lin")
 
     def test_the_owners_words_are_the_owners_in_resume(self):
-        src = kit.source_text()            # P3.4: kit.py and its pieces
-        self.assertIn('c.get("from") != owner or not c.get("created_at")', src)
+        # D11: the fact, not the line of code (W1j moved it to board_store.is_his): his `from` counts on the local board,
+        # a session's never; on an Artifact board only the page's seal for that comment on that post does
+        from kitcore import board_store
+        self.assertTrue(board_store.is_his("c1", {"from": "owner"}, None))
+        self.assertFalse(board_store.is_his("c1", {"from": "part"}, None))
+        self.assertFalse(board_store.is_his("c1", {"from": "owner", "post_id": "p"}, {}))
+        self.assertTrue(board_store.is_his("c1", {"from": "x", "post_id": "p"}, {"c1": {"post_id": "p"}}))
+        self.assertFalse(board_store.is_his("c1", {"from": "owner", "post_id": "p"}, {"c1": {"post_id": "q"}}))
 
 
 class Pages(unittest.TestCase):
