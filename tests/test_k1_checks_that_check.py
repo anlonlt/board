@@ -446,7 +446,14 @@ class OutcomeWatch(unittest.TestCase):
         self.assertEqual(self.w.parse("first X 3 | sessions 2 | pass 5")[0]["pass"], 2)    # never above the sessions
 
     def test_I4_the_form_puts_the_watch_on_the_post(self):
+        import tempfile
+        from unittest import mock
         from kitcore import form
+        md = tempfile.mkdtemp()                                   # its own memory dir: no pillars.md, so no contribution asked
+        self.addCleanup(__import__("shutil").rmtree, md, True)
+        patch = mock.patch.object(form, "_memory_dir", return_value=md)
+        patch.start()
+        self.addCleanup(patch.stop)
         parts = {k: "x" for k in form.FORM_PARTS}
         parts.update(asked="(nothing)", intent="goal: x", artifacts="- a.py", bars="- 1 of 1")
         text = "".join("## %s\n%s\n\n" % (k, v) for k, v in parts.items() if k != "body")
