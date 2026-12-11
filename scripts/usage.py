@@ -1284,6 +1284,16 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
     found += hand
     if shapes:
         row["hand_shapes"] = shapes
+    try:                                                  # SL1 Grow: a throwaway script written again, read here
+        from kitcore import library as _library
+        grown, sigs = _library.grow([c[:4] for c in _tool_calls(transcript)],
+                                    _library.earlier_sigs(ledger_rows(root) + local_rows(root), row.get("session_id")),
+                                    BREACH_RULES)
+        found += grown
+        if sigs:
+            row["script_sigs"] = sigs
+    except ImportError:                                   # no kitcore beside this copy: nothing to sign scripts with
+        pass
     if found:
         row["breaches"] = found
     save_local(root, row)
@@ -1567,6 +1577,10 @@ def _closing_breaches(events):
 # measured: 2026-12-09, one session sent a pull request by hand 7 times, synced .kit/ by hand about 6 times and reran
 # the runner's "red on main too?" by hand 4 times; the rule says before the third time
 HAND_RUNS = 3
+BREACH_RULES["a script written again"] = ("R34 (SL1): a script written in a third session becomes a kit command (add or "
+                                          "extend one, `kit.py library`), never written a third time")
+BREACH_RULES["a kit command redone by hand"] = ("R34 (SL1): a kit command that exists is used, never redone by hand "
+                                                "(`kit.py library` names it and where to extend it)")
 BREACH_RULES["work done by hand again"] = ("N5 (R34): a task done again becomes one script with one entry point before "
                                            "its third time; a kit command that exists is used, never redone by hand")
 _ROUTINE = {"cd", "ls", "cat", "head", "tail", "less", "wc", "grep", "rg", "find", "echo", "pwd", "sed", "awk", "nl",
