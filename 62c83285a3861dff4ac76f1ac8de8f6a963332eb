@@ -1,1 +1,1 @@
-{"commit": "62c83285a3861dff4ac76f1ac8de8f6a963332eb", "failed": ["tests/test_k1_checks_that_check.py"], "passed": {}}
+{"commit": "62c83285a3861dff4ac76f1ac8de8f6a963332eb", "failed": ["tests/test_k1_checks_that_check.py"], "passed": {"tests/test_n6_since_static.py": 0}}
