@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:59:03Z",
+ "from": "orchestrator",
+ "post_id": "r1j-runtime-parity",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Item O5f (the owner, 2026-12-11: \"would it be a good idea for computer sessions to upload project specific transcripts from brain and Claude projects in the same format as Claude code web sessions already do? ... quite a few times find hasn't done its job, because only CLI can search through those transcripts\").\n\nSeen: P4.1b (db9f84250, 2026-12-09) already saves every session's chat log at Stop/SessionEnd (scripts/usage.py save_chat; agy's brain transcript.jsonl included) and pushes it to kit-usage, on every platform. kit-usage holds 5 chat logs, all from today's web sessions: none from a computer session since 12-09. So the feature exists and is silently not working on computers (owed there, D25), and his earlier follow-up paragraph, typed on a computer, was never searchable.\n\n**O5f, owed on the computer (CLI and agy), for its next session:**\n1. Find why a computer session's chat log never reaches kit-usage (save_chat, local_chats, the push), and fix it there.\n2. Backfill: a one-time `usage` import of this project's existing transcripts (~/.claude/projects/<project>/ and agy brain sessions for this repo) into chats/, secrets redacted as save_chat does.\n3. Follow-up (FU1 on RS1): the next three computer sessions each show their chat log on kit-usage, and `kit.py find` on a web session finds a phrase typed on the computer."
+}
