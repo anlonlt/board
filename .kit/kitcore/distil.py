@@ -11,6 +11,7 @@
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 from kitcore import memory as _memory
 from kitcore import state as _state
@@ -124,10 +125,38 @@ def breach_lines(root, led=None, md=None, **kw):
     return out
 
 
-def run(md, now=None):
-    """Steps 1-4 on the memory `md`. -> {wrote, filed, proposed: [ids], fix: [...], widen: [...], said: [lines]}."""
+def _comments(comments):
+    """The board's comments (his words rank the pillars); {} when they cannot be read."""
+    if comments is not None:
+        return comments
+    try:
+        from kitcore import compact as _compact
+        return _compact._load_board_docs(os.path.join(_memory.K("ROOT"), "board-mirror-missing"))[1]
+    except Exception:  # noqa: BLE001 - comments only rank pillars by his recent words
+        return {}
+
+
+def pillar_job(md, posts=None, comments=None, now=None):
+    """P5.3, the second job at every landing: the pillars distilled from what landed (kitcore.pillars.distil). `posts`:
+    the board as the landing read it (None: no board was read, so nothing is seeded)."""
+    from kitcore import pillars as _pillars
+    if posts is None:
+        return {"wrote": False, "applied": [], "said": []}
+    try:
+        comments = _comments(comments)
+        when = datetime.fromtimestamp(now, timezone.utc) if isinstance(now, (int, float)) else now
+        return _pillars.distil(md, posts, comments, now=when)
+    except Exception as e:  # noqa: BLE001 - said, never fails the land (R8)
+        return {"wrote": False, "applied": [], "said": ["the pillars could not be distilled: %s" % e]}
+
+
+def run(md, now=None, posts=None, comments=None):
+    """Steps 1-4 on the memory `md`, then the pillars (P5.3). -> {wrote, filed, proposed: [ids], fix: [...],
+    widen: [...], pillars: [keys applied], said: [lines]}."""
     led = _led()
-    res = {"wrote": False, "filed": 0, "proposed": [], "fix": [], "widen": [], "said": []}
+    res = {"wrote": False, "filed": 0, "proposed": [], "fix": [], "widen": [], "pillars": [], "said": []}
+    pj = pillar_job(md, posts, comments, now)
+    res["pillars"], res["wrote"], res["said"] = pj["applied"], pj["wrote"], list(pj["said"])
     if led is None or not os.path.isfile(led.ledger_path(md)):
         return res
     rows = led.read_routing(md)
@@ -136,7 +165,7 @@ def run(md, now=None):
     c = led.cluster(md, now=now) if [e for e in live if e["id"] not in before] else {"wrote": False}
     after = led._filed_map(led.read_routing(md))
     res["filed"] = len(set(after) - set(before))
-    res["wrote"] = bool(c.get("wrote"))
+    res["wrote"] = res["wrote"] or bool(c.get("wrote"))
     for cl in ripe(md, led):
         first = cl["items"][0]["summary"]
         summary = "%s (%d entries): %s" % (cl["theme"], cl["count"], first)
@@ -191,6 +220,13 @@ def brief_lines(md, cfg=None):
     if prop:
         out.append("- Memory: %d proposed principle(s) wait on the owner (%s): keep `kit.py ledger confirm <id> --by "
                    "<his yes>`, veto `kit.py ledger veto <id>`" % (len(prop), ", ".join(e["id"] for e in prop[:6])))
+    try:                                                 # P5.4: the three signals, one line each, never a refusal
+        from kitcore import pillars as _pillars
+        if _pillars.load(md) is not None:
+            from kitcore import steps as _steps
+            out += _pillars.brief_lines(md, _steps._all_posts())
+    except Exception as e:  # noqa: BLE001 - said (R8), never a failure of the brief
+        out.append("- Pillars: could not be read: %s" % e)
     if _parts_on(cfg):
         return out
     fix = unchecked(md, led)

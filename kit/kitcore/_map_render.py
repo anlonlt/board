@@ -63,6 +63,15 @@ def workflow_card(r):
     return "\n".join(L) + "\n"
 
 
+def _sources_section(external_data):
+    """P5.1b: where the project lives beyond the repo, each source with its route and its gaps (regenerated each scan;
+    absent when the scan did not survey sources)."""
+    if "sources" not in (external_data or {}):
+        return []
+    from kitcore import _map_sources
+    return ["", "## Sources"] + _map_sources.lines(external_data["sources"], external_data.get("source_references") or 0)
+
+
 def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/workflow.md", existing_text=None):
     """Generate the concise workflow memory file (M9 §4): ONLY what cannot be checked, pointing at the map for the rest.
 
@@ -74,7 +83,7 @@ def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/wo
     clis = [t["id"].split(":", 1)[-1] for t in things if t.get("kind") == "external-cli"]
 
     # Preserve ALL owner-edited content (prose, any list style, custom sections) from existing workflow.md
-    standard_headings = ("Runners", "The cycle of a change", "Limits", "The owner's habits")
+    standard_headings = ("Runners", "Sources", "The cycle of a change", "Limits", "The owner's habits")
     preserved = {}
     extra_sections = []   # [(heading, lines)] for any custom ## sections the owner added
     if existing_text:
@@ -119,7 +128,7 @@ def render_workflow_md(project_name, external_data, map_rel=".board/map/areas/wo
         "*Checked facts (CLIs, remotes, deploy configs, services, data sources, URLs, IDs, browser profiles, secret locations) live on the map: `%s`. This file keeps only what cannot be checked.*" % map_rel,
         "",
         "## Runners",
-    ] + runner_lines + [
+    ] + runner_lines + _sources_section(external_data) + [
         "",
         "## The cycle of a change",
     ] + _keep_or("The cycle of a change", [

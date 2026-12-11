@@ -866,7 +866,7 @@ def main(argv=None):
         return rc
     if a.cmd == "trains":
         if a.action == "new":
-            res = _steps.trains_new(a.train, a.goal, db_path=a.db)
+            res = _steps.trains_new(a.train, a.goal, db_path=a.db, pillar=a.pillar)
         elif a.action == "close":
             res = _steps.trains_close(a.train, a.why, db_path=a.db)
         else:
@@ -881,6 +881,45 @@ def main(argv=None):
                                "status": _state.row_status(_steps.train_record(posts, t) or {}) or "open (no record)"} for t in names]}
         print(json.dumps(res, ensure_ascii=False, indent=1))
         return 1 if res.get("error") else 0
+    if a.cmd == "sources":
+        from kitcore import _map_sources as _src
+        from kitcore import _map_workflow as _wf
+        root = K("ROOT")
+        ext = _src.attach(root, _wf.scan_external(root), cfg={"kit": _posts._kit_config()})
+        rows = ext["sources"]
+        if a.action == "record":
+            src = next((r for r in rows if r["sid"] == a.sid), None)
+            if src is None:
+                print("no source %s: `kit.py sources` lists them (%s)" % (a.sid, ", ".join(r["sid"] for r in rows[:8])), file=sys.stderr)
+                return 1
+            unread = [tuple(x.split(":", 1)) if ":" in x else (x, "not said") for x in a.unread]
+            man = _src.record(root, src, a.route or src["route"], version=a.version, unread=unread, files=a.file)
+            got = _src.read_snapshot(root, src["sid"])
+            print(json.dumps({"manifest": man, "read": sorted(got["files"]), "unread": got["unread"]}, ensure_ascii=False, indent=1))
+            return 0
+        if a.json:
+            print(json.dumps([{k: r.get(k) for k in ("sid", "kind", "url", "route", "via", "gaps")} for r in rows], indent=1))
+        else:
+            print("\n".join(_src.lines(rows, ext.get("source_references") or 0)))
+        return 0
+    if a.cmd == "pillars":
+        from kitcore import pillars as _pillars
+        from kitcore import landing as _landing_mod
+        md = os.path.join(K("ROOT"), _landing_mod._memory_rel())
+        if a.action == "veto":
+            res = _pillars.veto(md, a.target or "")
+        elif a.action == "rank":
+            res = _pillars.set_owner_rank(md, a.target or "", a.to, by=a.by)
+        else:
+            data = _pillars.load(md)
+            if data is None:
+                print("no pillars yet: the first landing seeds them from the trains (%s)" % _pillars.path(md))
+                return 0
+            posts = _steps._all_posts(a.db)
+            print("\n".join(_pillars.view_lines(posts, data) + _pillars.brief_lines(md, posts)))
+            return 0
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+        return 0 if res.get("ok") else 1
     if a.cmd == "capacity":
         d = _steps._device()
         if d is None:

@@ -224,6 +224,13 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                       "veto <key> an applied proposal, rank <id> --to N (the owner's order)")
     s.add_argument("action", nargs="?", choices=["show", "veto", "rank"], default="show"); s.add_argument("target", nargs="?")
     s.add_argument("--to", type=int, default=1); s.add_argument("--by", default=""); s.add_argument("--db", default=None)
+    s = sp.add_parser("sources", help="P5.1b: where the project lives beyond the repo: each source, how it is read, its "
+                      "gaps (list); record <sid> what the AI fetched into .board/sources/<sid>/ (step0/sources.md)")
+    s.add_argument("action", nargs="?", choices=["list", "record"], default="list"); s.add_argument("sid", nargs="?")
+    s.add_argument("--route", default=""); s.add_argument("--version", default="")
+    s.add_argument("--file", action="append", default=[]); s.add_argument("--unread", action="append", default=[],
+                                                                          help='"<what>: <why it could not be read>"')
+    s.add_argument("--json", action="store_true")
     s = sp.add_parser("capacity", help="the device's session cap (.kit/device.py): --gate exits 1 when no slot is free")
     s.add_argument("--gate", action="store_true"); s.add_argument("--json", action="store_true")
     s = sp.add_parser("launch", help="start a part: its post in progress + Trains row running, then claude --bg (CLI), "
