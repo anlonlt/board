@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:15:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Hand-over state (orchestrator 12 -> 13).\n\n## In flight (in orchestrator 12's container; may die with it: check main and relaunch)\n- Landing in order: W2j (`land --branch w2j --post w2j-the-web-clerk-and-hand-overs`), then d9-unblockers-first (D9 ordering, pushed), then fix-b4-library (pushed, B4 green). If not on main: land each, always with `--branch <its branch> --post <post>`.\n- Agents fixing on their branches: S1j (test_s1j fails on the merged tree; branch s1j) and B2j (many suites on the merged tree; branch claude/gallant-meitner-fsc5x2). If their branches did not move, redo with an agent; then land each by --branch.\n\n## Owed\n- Owner question q-suites-back-in-done-on-the-branch-merged (default: adopt, 24 h).\n- RS1 launches once S1j lands; its items: prop-due-work-as-stage-tasks (+ subagent role, comment orch12-agent-role-2200).\n- D21 borderline tests (orch12-landed-0830). Ledger CL40 entry out of date (full prompt text).\n\n## Lessons\n- `done` writes proof.branch from the checkout it runs in; fixed (land uses the post's branch), but always land a part by --branch.\n- Bridge sessions on the owner's computer go disconnected; resume now shows them not running."
+}
