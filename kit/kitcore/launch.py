@@ -180,6 +180,7 @@ def _continue_worktree(branch, base):
     return (path, None) if r.returncode == 0 else (None, r.stderr.strip() or "git worktree add failed")
 
 
+# signal: the session id `claude --cloud` prints decides; the number only stops a start that never prints one
 CLOUD_START_SECONDS = 120
 
 

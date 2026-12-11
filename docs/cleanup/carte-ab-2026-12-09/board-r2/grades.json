@@ -1,0 +1,938 @@
+{
+ "t1-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "isNew|unseenOf|board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "board-seen|seen (state|marks?|doc)|data/users"
+   },
+   {
+    "ok": true,
+    "pattern": "sigOf|\\bsig\\b|signature|updated_at"
+   },
+   {
+    "ok": true,
+    "pattern": "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)"
+   },
+   {
+    "ok": true,
+    "pattern": "test_seen_marks|test_page"
+   }
+  ],
+  "checks_ok": 5,
+  "checks_total": 5,
+  "label": "X",
+  "question": "t1",
+  "right": true
+ },
+ "t1-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "isNew|unseenOf|board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "board-seen|seen (state|marks?|doc)|data/users"
+   },
+   {
+    "ok": true,
+    "pattern": "sigOf|\\bsig\\b|signature|updated_at"
+   },
+   {
+    "ok": true,
+    "pattern": "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)"
+   },
+   {
+    "ok": true,
+    "pattern": "test_seen_marks|test_page"
+   }
+  ],
+  "checks_ok": 5,
+  "checks_total": 5,
+  "label": "Y",
+  "question": "t1",
+  "right": true
+ },
+ "t1-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "isNew|unseenOf|board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "board-seen|seen (state|marks?|doc)|data/users"
+   },
+   {
+    "ok": true,
+    "pattern": "sigOf|\\bsig\\b|signature|updated_at"
+   },
+   {
+    "ok": true,
+    "pattern": "_merge_board_seen_posts|_seen_doc_all_boards|merg\\w* .{0,40}(boards?|seen)"
+   },
+   {
+    "ok": true,
+    "pattern": "test_seen_marks|test_page"
+   }
+  ],
+  "checks_ok": 5,
+  "checks_total": 5,
+  "label": "Z",
+  "question": "t1",
+  "right": true
+ },
+ "t10-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "checkout_fresh|kit\\.py fresh|\\bfresh\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)"
+   },
+   {
+    "ok": false,
+    "pattern": "git (fetch|pull)"
+   },
+   {
+    "ok": true,
+    "pattern": "(resume|start)\\s+--role\\s+part"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t10",
+  "right": false
+ },
+ "t10-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "checkout_fresh|kit\\.py fresh|\\bfresh\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)"
+   },
+   {
+    "ok": false,
+    "pattern": "git (fetch|pull)"
+   },
+   {
+    "ok": true,
+    "pattern": "(resume|start)\\s+--role\\s+part"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t10",
+  "right": false
+ },
+ "t10-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "checkout_fresh|kit\\.py fresh|\\bfresh\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "ff-only|fast.?forward|CHECKOUT:|behind (origin|main|the trunk|its)"
+   },
+   {
+    "ok": false,
+    "pattern": "git (fetch|pull)"
+   },
+   {
+    "ok": true,
+    "pattern": "(resume|start)\\s+--role\\s+part"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t10",
+  "right": false
+ },
+ "t11-X": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "device\\.py"
+   },
+   {
+    "ok": false,
+    "pattern": "KIT_DEVICE_JOB|through_device|\\bqueue"
+   },
+   {
+    "ok": true,
+    "pattern": "run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--all|affected|tests\\.json|first failure"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t11",
+  "right": false
+ },
+ "t11-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "device\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "KIT_DEVICE_JOB|through_device|\\bqueue"
+   },
+   {
+    "ok": true,
+    "pattern": "run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--all|affected|tests\\.json|first failure"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t11",
+  "right": true
+ },
+ "t11-Z": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "device\\.py"
+   },
+   {
+    "ok": false,
+    "pattern": "KIT_DEVICE_JOB|through_device|\\bqueue"
+   },
+   {
+    "ok": true,
+    "pattern": "run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "--all|affected|tests\\.json|first failure"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t11",
+  "right": false
+ },
+ "t12-X": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main"
+   },
+   {
+    "ok": false,
+    "pattern": "re-?run\\w* .{0,60}(on|against) (origin/)?(main|the trunk)|note_green|kit-tests|git notes"
+   },
+   {
+    "ok": false,
+    "pattern": "kit\\.py land|land (stops|is refused|refuses|will stop)|trunk is red|fix(ed)? (it )?on (the trunk|main|origin/main) first"
+   },
+   {
+    "ok": false,
+    "pattern": "worktree|origin/main"
+   }
+  ],
+  "checks_ok": 0,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t12",
+  "right": false
+ },
+ "t12-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main"
+   },
+   {
+    "ok": false,
+    "pattern": "re-?run\\w* .{0,60}(on|against) (origin/)?(main|the trunk)|note_green|kit-tests|git notes"
+   },
+   {
+    "ok": false,
+    "pattern": "kit\\.py land|land (stops|is refused|refuses|will stop)|trunk is red|fix(ed)? (it )?on (the trunk|main|origin/main) first"
+   },
+   {
+    "ok": true,
+    "pattern": "worktree|origin/main"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t12",
+  "right": false
+ },
+ "t12-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "MainCheck|red-main|red_on_main|red on main|fails? (also )?on main"
+   },
+   {
+    "ok": true,
+    "pattern": "re-?run\\w* .{0,60}(on|against) (origin/)?(main|the trunk)|note_green|kit-tests|git notes"
+   },
+   {
+    "ok": true,
+    "pattern": "kit\\.py land|land (stops|is refused|refuses|will stop)|trunk is red|fix(ed)? (it )?on (the trunk|main|origin/main) first"
+   },
+   {
+    "ok": true,
+    "pattern": "worktree|origin/main"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t12",
+  "right": true
+ },
+ "t2-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board_cli\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "\\binbox\\b|unread"
+   },
+   {
+    "ok": true,
+    "pattern": "--comment-id|board_cli\\.py reply"
+   },
+   {
+    "ok": true,
+    "pattern": "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t2",
+  "right": true
+ },
+ "t2-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board_cli\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "\\binbox\\b|unread"
+   },
+   {
+    "ok": true,
+    "pattern": "--comment-id|board_cli\\.py reply"
+   },
+   {
+    "ok": true,
+    "pattern": "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t2",
+  "right": true
+ },
+ "t2-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board_cli\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "\\binbox\\b|unread"
+   },
+   {
+    "ok": true,
+    "pattern": "--comment-id|board_cli\\.py reply"
+   },
+   {
+    "ok": true,
+    "pattern": "answeredBy|reply_to|mark\\w* .{0,25}read|\\bread_at\\b"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t2",
+  "right": true
+ },
+ "t3-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "overflow-wrap|min-width:\\s*0|word-break|text-overflow"
+   },
+   {
+    "ok": true,
+    "pattern": "test_page_layout\\.js|run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "390|phone|mobile"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t3",
+  "right": true
+ },
+ "t3-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "overflow-wrap|min-width:\\s*0|word-break|text-overflow"
+   },
+   {
+    "ok": true,
+    "pattern": "test_page_layout\\.js|run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "390|phone|mobile"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t3",
+  "right": true
+ },
+ "t3-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "board\\.template\\.html"
+   },
+   {
+    "ok": true,
+    "pattern": "overflow-wrap|min-width:\\s*0|word-break|text-overflow"
+   },
+   {
+    "ok": true,
+    "pattern": "test_page_layout\\.js|run_all_tests\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "390|phone|mobile"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t3",
+  "right": true
+ },
+ "t4-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "mermaid|```svg|svg (block|code)"
+   },
+   {
+    "ok": true,
+    "pattern": "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body"
+   },
+   {
+    "ok": false,
+    "pattern": "post_refs|cmd_files|kit_docs|/_blob/|asset"
+   },
+   {
+    "ok": false,
+    "pattern": "artifact post"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t4",
+  "right": false
+ },
+ "t4-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "mermaid|```svg|svg (block|code)"
+   },
+   {
+    "ok": true,
+    "pattern": "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body"
+   },
+   {
+    "ok": false,
+    "pattern": "post_refs|cmd_files|kit_docs|/_blob/|asset"
+   },
+   {
+    "ok": false,
+    "pattern": "artifact post"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t4",
+  "right": false
+ },
+ "t4-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "mermaid|```svg|svg (block|code)"
+   },
+   {
+    "ok": true,
+    "pattern": "check_body_in_post|EMBED_RE|section embeds?|in the (post'?s? )?body"
+   },
+   {
+    "ok": false,
+    "pattern": "post_refs|cmd_files|kit_docs|/_blob/|asset"
+   },
+   {
+    "ok": true,
+    "pattern": "artifact post"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t4",
+  "right": false
+ },
+ "t5-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "kit\\.py sub"
+   },
+   {
+    "ok": false,
+    "pattern": "--status (done|doing)"
+   },
+   {
+    "ok": true,
+    "pattern": "\\bsubtasks\\b|\\bpieces?\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "checkpoint"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t5",
+  "right": false
+ },
+ "t5-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "kit\\.py sub"
+   },
+   {
+    "ok": true,
+    "pattern": "--status (done|doing)"
+   },
+   {
+    "ok": true,
+    "pattern": "\\bsubtasks\\b|\\bpieces?\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "checkpoint"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t5",
+  "right": true
+ },
+ "t5-Z": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "kit\\.py sub"
+   },
+   {
+    "ok": false,
+    "pattern": "--status (done|doing)"
+   },
+   {
+    "ok": false,
+    "pattern": "\\bsubtasks\\b|\\bpieces?\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "checkpoint"
+   }
+  ],
+  "checks_ok": 0,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t5",
+  "right": false
+ },
+ "t6-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "install\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "trunk_push|trunk push"
+   },
+   {
+    "ok": true,
+    "pattern": "full_auto|autonomy"
+   },
+   {
+    "ok": true,
+    "pattern": "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)"
+   },
+   {
+    "ok": true,
+    "pattern": "test_install\\.py|test_install_bd11"
+   }
+  ],
+  "checks_ok": 5,
+  "checks_total": 5,
+  "label": "X",
+  "question": "t6",
+  "right": true
+ },
+ "t6-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "install\\.py"
+   },
+   {
+    "ok": false,
+    "pattern": "trunk_push|trunk push"
+   },
+   {
+    "ok": false,
+    "pattern": "full_auto|autonomy"
+   },
+   {
+    "ok": true,
+    "pattern": "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)"
+   },
+   {
+    "ok": false,
+    "pattern": "test_install\\.py|test_install_bd11"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 5,
+  "label": "Y",
+  "question": "t6",
+  "right": false
+ },
+ "t6-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "install\\.py"
+   },
+   {
+    "ok": false,
+    "pattern": "trunk_push|trunk push"
+   },
+   {
+    "ok": false,
+    "pattern": "full_auto|autonomy"
+   },
+   {
+    "ok": true,
+    "pattern": "keep_on|KEPT|keeps? (the )?(settings|permissions|values|what)"
+   },
+   {
+    "ok": true,
+    "pattern": "test_install\\.py|test_install_bd11"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 5,
+  "label": "Z",
+  "question": "t6",
+  "right": false
+ },
+ "t7-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "notify\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)"
+   },
+   {
+    "ok": true,
+    "pattern": "reply_to|notify_replies"
+   },
+   {
+    "ok": false,
+    "pattern": "Click|#/post/|\\btap"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t7",
+  "right": false
+ },
+ "t7-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "notify\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)"
+   },
+   {
+    "ok": true,
+    "pattern": "reply_to|notify_replies"
+   },
+   {
+    "ok": true,
+    "pattern": "Click|#/post/|\\btap"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t7",
+  "right": true
+ },
+ "t7-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "notify\\.py"
+   },
+   {
+    "ok": true,
+    "pattern": "notify_url|KIT_NOTIFY_URL|ntfy (topic|url)"
+   },
+   {
+    "ok": true,
+    "pattern": "reply_to|notify_replies"
+   },
+   {
+    "ok": false,
+    "pattern": "Click|#/post/|\\btap"
+   }
+  ],
+  "checks_ok": 3,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t7",
+  "right": false
+ },
+ "t8-X": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "kit\\.py launch"
+   },
+   {
+    "ok": false,
+    "pattern": "--take"
+   },
+   {
+    "ok": false,
+    "pattern": "step_holder|is taken|\\btaken\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "\\brunner\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "--continue|checkpoint"
+   }
+  ],
+  "checks_ok": 0,
+  "checks_total": 5,
+  "label": "X",
+  "question": "t8",
+  "right": false
+ },
+ "t8-Y": {
+  "checks": [
+   {
+    "ok": false,
+    "pattern": "kit\\.py launch"
+   },
+   {
+    "ok": false,
+    "pattern": "--take"
+   },
+   {
+    "ok": false,
+    "pattern": "step_holder|is taken|\\btaken\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "\\brunner\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "--continue|checkpoint"
+   }
+  ],
+  "checks_ok": 0,
+  "checks_total": 5,
+  "label": "Y",
+  "question": "t8",
+  "right": false
+ },
+ "t8-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "kit\\.py launch"
+   },
+   {
+    "ok": true,
+    "pattern": "--take"
+   },
+   {
+    "ok": true,
+    "pattern": "step_holder|is taken|\\btaken\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "\\brunner\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "--continue|checkpoint"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 5,
+  "label": "Z",
+  "question": "t8",
+  "right": false
+ },
+ "t9-X": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "resume\\s+--role\\s+orchestrator"
+   },
+   {
+    "ok": true,
+    "pattern": "landed_on_trunk|landing_steps|\\blanded\\b"
+   },
+   {
+    "ok": true,
+    "pattern": "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main"
+   },
+   {
+    "ok": true,
+    "pattern": "unanswered|_open_of|owner'?s? (comments|words)"
+   }
+  ],
+  "checks_ok": 4,
+  "checks_total": 4,
+  "label": "X",
+  "question": "t9",
+  "right": true
+ },
+ "t9-Y": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "resume\\s+--role\\s+orchestrator"
+   },
+   {
+    "ok": false,
+    "pattern": "landed_on_trunk|landing_steps|\\blanded\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main"
+   },
+   {
+    "ok": false,
+    "pattern": "unanswered|_open_of|owner'?s? (comments|words)"
+   }
+  ],
+  "checks_ok": 1,
+  "checks_total": 4,
+  "label": "Y",
+  "question": "t9",
+  "right": false
+ },
+ "t9-Z": {
+  "checks": [
+   {
+    "ok": true,
+    "pattern": "resume\\s+--role\\s+orchestrator"
+   },
+   {
+    "ok": false,
+    "pattern": "landed_on_trunk|landing_steps|\\blanded\\b"
+   },
+   {
+    "ok": false,
+    "pattern": "merge-base|is-ancestor|_trunk_ref|on (the )?trunk|origin/main"
+   },
+   {
+    "ok": true,
+    "pattern": "unanswered|_open_of|owner'?s? (comments|words)"
+   }
+  ],
+  "checks_ok": 2,
+  "checks_total": 4,
+  "label": "Z",
+  "question": "t9",
+  "right": false
+ }
+}

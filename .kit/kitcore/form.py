@@ -68,11 +68,54 @@ def form(pid, doing="", db_path=None):
         "handoff": "<fill: what the next step needs from yours>",
         "body": "<fill: the rest, under ### headings (they fold). Picture ![what](path.png), diagram a mermaid block, audio its path in a "
                 "code span. A choice for him is not here: kit.py ask>"}
+    parts = list(FORM_PARTS)
+    ask = contribution_ask(p)
+    if ask:                                              # P5.2: what the step adds to a pillar, asked once pillars exist
+        say["contribution"] = ask
+        parts.insert(parts.index("handoff") + 1, "contribution")
+    say["watch"] = WATCH_FILL                           # OW1: optional, before the body
+    parts.insert(parts.index("body"), "watch")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("Replace each <fill...>, keep the ## lines (artifacts `auto`: the files your branch changes). Then: python3 -I .kit/kit.py done %s (it sends this and checks it).\n\n%s" % (
-            pid, "".join("## %s\n%s\n\n" % (k, say[k]) for k in FORM_PARTS[:-1]) + "## watch\n%s\n\n## body\n%s\n\n" % (WATCH_FILL, say["body"])))
+            pid, "".join("## %s\n%s\n\n" % (k, say[k]) for k in parts)))
     return 0, "\n".join(out + ["%s: fill it as you go, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
+
+
+def _memory_dir():
+    from kitcore import landing as _landing
+    return os.path.join(K("ROOT"), _landing._memory_rel())
+
+
+def contribution_ask(p):
+    """P5.2: the form's `## contribution` line ('' while the project has no pillars.md), naming the pillar the step's
+    train serves when one is known."""
+    from kitcore import pillars as _pillars
+    data = _pillars.load(_memory_dir())
+    if data is None:
+        return ""
+    pil = _pillars.train_pillar(_steps._all_posts(), data, (p or {}).get("train")) if (p or {}).get("train") else ""
+    return ("<fill: `<pillar>: strengthens|repairs|extends: <what it added, one line>`; a fix is `repairs` on the pillar "
+            "it repairs; pillars: %s%s>" % (", ".join(x["id"] for x in _pillars.active(data)),
+                                             "; this train's: %s" % pil if pil else ""))
+
+
+def read_contribution(got):
+    """(contribution or None, errors) from a form's sections: asked once pillars.md exists, checked against it."""
+    from kitcore import pillars as _pillars
+    md = _memory_dir()
+    have = _pillars.load(md) is not None
+    raw = got.get("contribution")
+    if raw is None or not raw.strip():
+        return None, (["form: `## contribution` is missing: `<pillar>: strengthens|repairs|extends: <what it added>` "
+                       "(pillars: `kit.py pillars`)"] if have else [])
+    if _BLANK.search(raw):
+        return None, ["form: `## contribution` still has <fill...>"] if have else []
+    c, why = _pillars.parse_contribution(raw)
+    if c is None:
+        return None, ["form: `## contribution`: %s" % why]
+    why = _pillars.check_contribution(md, c)
+    return (None, ["form: `## contribution`: %s" % why]) if why else (c, [])
 
 
 def _guide_open(p):
@@ -127,6 +170,11 @@ def read_form(text):
                               session=str(os.environ.get("CLAUDE_CODE_SESSION_ID") or ""))
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
+    contrib, cerr = read_contribution(got)                    # P5.2: recorded on its pillar at land
+    if cerr:
+        return None, cerr
+    if contrib:
+        f["contribution"] = contrib
     if got.get("intent") and not _BLANK.search(got["intent"]):   # CL76: parsed here, judged by `done` (check_intent)
         f["intent"] = parse_intent(got["intent"])
     f["verdict"] = re.sub(r"\s+", " ", f["verdict"])

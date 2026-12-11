@@ -798,6 +798,7 @@ class Flaky:
     commit is not a fast-forward: refused, never forced). Its message names the session, which may fix it. A later run
     still runs the suite; a failure of a known one says "flaky (known, taken by S)" and never fails the run."""
 
+    # signal: a suite's own pass or fail decides; 600 s is the one-suite cap (D5: a suite over 10 minutes goes)
     def __init__(self, root=REPO_ROOT, env=None, work=None, timeout=600):
         self.root, self.env, self.work, self.timeout = root, env or {}, work or tempfile.gettempdir(), timeout
         self._known = None
@@ -812,6 +813,7 @@ class Flaky:
     def known(self, name):
         """The session that holds the claim on this suite, or None when it is not known flaky."""
         if self._known is None:                       # once a run: what origin knows, fetched into the local refs
+            # signal: git's own exit decides; the number only stops a git hung on the network
             _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (FLAKY_REF, FLAKY_REF), timeout=20)
             self._known = {}
             for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
@@ -847,6 +849,7 @@ class Flaky:
             return me, True
         ref = self._ref(name)
         has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
+        # signal: git's own exit decides; the number only stops a git hung on the network
         if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=30).returncode:
             self._known = None                         # refused: someone was first; read whose it is
             got = self.known(name)
@@ -915,6 +918,7 @@ class Listeners:
                 fh.write(heard + "\n" + REPO_ROOT + "\n")
             with open(heard, "w"):
                 pass
+            # signal: the trace helper's own exit decides; the number only stops a hung child
             subprocess.run([py, "-I", os.path.join(REPO_ROOT, "scripts", "test_trace.py")], timeout=30, env={"PATH": os.defpath})
             with open(heard, encoding="utf-8") as fh:
                 if "mod scripts/test_trace.py" not in fh.read():
@@ -1046,6 +1050,7 @@ def run_commit(root):
 def note_read(root, commit, fetch=True):
     """What a full run on `commit` already did: {"passed": {suite: seconds}, "failed": [...], ...} ({} for none)."""
     if fetch:
+        # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF), timeout=20)
     r = _git(root, "notes", "--ref", NOTES_REF, "show", commit)
     try:
@@ -1066,6 +1071,7 @@ def note_push(root, wait=False):
     cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF)]
     try:
         if wait:
+            # signal: git's own exit decides; the number only stops a git hung on the network
             return subprocess.run(cmd, capture_output=True, timeout=60).returncode == 0
         subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                          start_new_session=True)
@@ -1523,6 +1529,7 @@ def unshallow(root):
     if r.returncode != 0 or r.stdout.strip() != "true":
         return ""
     try:
+        # signal: git's own exit decides; the number only stops a git hung on the network (a whole history: the slowest fetch the runner makes)
         f = subprocess.run(["git", "-C", root, "fetch", "-q", "--unshallow", "origin"], capture_output=True, text=True,
                            timeout=900)
     except subprocess.TimeoutExpired:

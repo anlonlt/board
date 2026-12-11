@@ -129,9 +129,9 @@ def suites_green(p, pid, root, timeout=None, out=None):
         if os.path.isfile(os.path.join(w, "tests", "test_boundaries.py")) and "run_all_tests.py" in cmd:
             cmds.append(cmd.split(" --since ")[0] + " --keep-going boundaries")
         for c in cmds:
-# signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is already
-# stopped at SUITE_MAX_S
             whole = []
+            # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, and each suite is
+            # already stopped at SUITE_MAX_S
             rc, text = L._check(c, w, int(timeout or L.kit_cfg().get("land_suites_timeout_s") or 3600), out=whole,
                                 env={"KIT_TESTS_VERBOSE": "1"})
             if out is not None:

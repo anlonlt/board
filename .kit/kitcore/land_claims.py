@@ -24,6 +24,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 STALE_GRACE_S = 3600
 
 
+# signal: git's own exit decides; the number only stops a git hung on the network (the default of every call below)
 def _git(root, *a, timeout=60):
     try:
         return common.git(*a, cwd=root, timeout=timeout)
@@ -72,6 +73,7 @@ def _read(root, sha):
 
 
 def _remote_sha(root, ref):
+    # signal: git's own exit decides; the number only stops a git hung on the network
     r = _git(root, "ls-remote", "origin", ref, timeout=30)
     if r is None or r.returncode:
         return None
@@ -86,6 +88,7 @@ def holder(root, ns, key):
         sha = _remote_sha(root, ref)
         if not sha:
             return None
+        # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
     else:
         r = _git(root, "rev-parse", "-q", "--verify", ref)
@@ -122,17 +125,20 @@ def claim(root, ns, key, **what):
             if u is not None and u.returncode == 0:
                 return True, dict(body, sha=sha, took_over=h)
         return False, h
+    # signal: git's own exit decides; the number only stops a git hung on the network
     p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
         return True, dict(body, sha=sha)
     h = holder(root, ns, key)
     if h is None:                                        # gone between the two calls: one more try, never a loop
+        # signal: git's own exit decides; the number only stops a git hung on the network
         p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
         if p is not None and p.returncode == 0:
             return True, dict(body, sha=sha)
         h = holder(root, ns, key) or {"who": "?", "error": (p.stderr if p is not None else "")[-200:]}
     if ns == LAND and h.get("sha") and stale(h):
+        # signal: git's own exit decides; the number only stops a git hung on the network
         p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, h["sha"]), "origin", "%s:%s" % (sha, ref), timeout=60)
         if p is not None and p.returncode == 0:
             return True, dict(body, sha=sha, took_over=h)
@@ -144,6 +150,7 @@ def release(root, ns, key, sha=None):
     ref = ns + safe_key(key)
     if _has_origin(root):
         lease = ["--force-with-lease=%s:%s" % (ref, sha)] if sha else []
+        # signal: git's own exit decides; the number only stops a git hung on the network
         p = _git(root, "push", "-q", *lease, "origin", ":" + ref, timeout=60)
         ok = p is not None and p.returncode == 0
     else:
@@ -155,6 +162,7 @@ def release(root, ns, key, sha=None):
 def claims(root, ns):
     """Every claim under `ns` now: [{key, who, at, ...}], read from origin when there is one."""
     if _has_origin(root):
+        # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
     r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
     out = []
