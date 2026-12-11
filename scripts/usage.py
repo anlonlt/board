@@ -1298,8 +1298,77 @@ def record(root, transcript, role=None, part=None, title=None, conf=None, sessio
         b.setdefault("rule_id", BREACH_IDS.get(b["kind"], "D12"))
     if found:
         row["breaches"] = found
+    turns = owner_turns(transcript)                       # NR1: his turns after the session's messages, for distil
+    if turns:
+        row["owner_turns"] = turns
     save_local(root, row)
     return row
+
+
+# ---------------------------------------------------------------- NR1: the owner's turns (were the hook's ledger rows)
+# NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): observe_rules no longer judges his words
+# (CORRECTION, THANKS) nor writes a `<role>-error` ledger entry (the ledger holds rules only). The row holds each turn he
+# typed after a message of the session, read from the transcript's structure: a user text entry (origin human when the
+# runtime says it, no harness wrapper) that follows an assistant entry. distil reads them; the reader judges which
+# correct the session. `said` is his words without the swearing (observe_rules.mistake_of), `quote` all of them.
+_WRAPPED = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification", "<cross-session", "<webhook-payload",
+            "<child-session-event", "Your prompt is ", "Your prompt follows", "<agent-message",
+            "Another Claude session sent a message", "[Request interrupted")
+
+
+def _clean():
+    """observe_rules.mistake_of (EM5/EM6: his words without the swearing), or None when no hook copy is beside this one."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (os.path.join(here, "hooks"), os.path.join(os.path.dirname(here), "kit", "hooks")):
+        if os.path.isfile(os.path.join(d, "observe_rules.py")):
+            import importlib.util
+            try:
+                spec = importlib.util.spec_from_file_location("_usage_observe_rules", os.path.join(d, "observe_rules.py"))
+                mod = importlib.util.module_from_spec(spec)
+                sys.path.insert(0, d)
+                try:
+                    spec.loader.exec_module(mod)
+                finally:
+                    sys.path.remove(d)
+                return mod.mistake_of
+            except Exception:  # noqa: BLE001 - the raw words are kept then
+                return None
+    return None
+
+
+def owner_turns(path):
+    """Each turn the owner typed after a message of the session: [{at, line, said, quote}], a repeated prompt once."""
+    out, spoke, seen, clean = [], False, set(), _clean()
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            lines = list(fh)
+    except OSError:
+        return []
+    for n, line in enumerate(lines):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict) or e.get("isMeta") or e.get("isSidechain") or e.get("isCompactSummary"):
+            continue
+        if e.get("type") in ("assistant", "PLANNER_RESPONSE"):
+            spoke = True
+            continue
+        if e.get("type") != "user" or e.get("toolUseResult") is not None:
+            continue
+        c = (e.get("message") or {}).get("content")
+        text = c if isinstance(c, str) else "\n".join(b.get("text") or "" for b in c or []
+                                                      if isinstance(b, dict) and b.get("type") == "text")
+        kind = (e.get("origin") or {}).get("kind")
+        if not text.strip() or (kind and kind != "human") or any(m in text[:400] for m in _WRAPPED):
+            continue
+        if spoke and text not in seen:
+            seen.add(text)
+            quote = re.sub(r"\s+", " ", text).strip()[:600]
+            out.append({"at": str(e.get("timestamp") or ""), "line": n,
+                        "said": ((clean(text) if clean else quote) or "(only swearing; his words are in the quote)")[:200],
+                        "quote": quote})
+    return out
 
 
 # ---------------------------------------------------------------- R19: the breaches in the transcript (P4.1c)

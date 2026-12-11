@@ -258,14 +258,12 @@ def act_save(path, st):
 # M16: what the owner should never have to point out, said by the kit (Claude Code, web and computer).
 #
 # UserPromptSubmit, on every session (M19: a part, a review, the clerk too, not only the orchestrator; the role from
-#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): every turn the owner
-#     typed that follows a message of the session is written to the ledger as a `<role>-error` observation
-#     (`orchestrator-error`, `part-error`...), "the owner's turn after the <role>'s message", his words as the quote,
-#     with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose to be
-#     marked automatically????"). NR1 (2026-12-10: "nothing should rely on regex to enforce stuff"): which turns are
-#     rows is structural (who typed it, after what, in which role's chat; the CORRECTION and THANKS word lists are
-#     gone); whether one is a correction is the reader's to judge (the session at its next turn, distil), never the
-#     hook's. A turn he did not type (a notice, an agent's or a session's message, the clerk's forward) is never a row.
+#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): NR1 (2026-12-10:
+#     "nothing should rely on regex to enforce stuff"): the CORRECTION and THANKS word lists are gone, and so is the
+#     `<role>-error` ledger entry they wrote (the ledger holds rules only). Each turn he typed after a message of the
+#     session is a row of the usage log (scripts/usage.py owner_turns: who typed, after what, in which role's chat),
+#     which distil reads; whether a turn corrects is the reader's to judge, never a word's. owner_turn and mistake_of
+#     stay here as the one definition of a turn he typed and of his words without the swearing.
 #     Every prompt starts a new turn for the count below.
 # PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board calls, the runs of one test suite and
 #     the reads of one document; past WASTE_LIMITS the session is told ONCE per kind and turn, in one line, to say the
@@ -532,27 +530,12 @@ def role_of(data):
 
 
 def on_prompt(data):
-    """A new turn; on every session (M19), his turn after the session's message to the ledger with the role (NR1: a
-    row by its structure; the reader judges whether it corrects). Returns the entry written, or None."""
-    p = str(data.get("prompt") or "")
+    """A new turn: the per-turn counts start again. NR1: his turns are no longer judged or written here; the usage row
+    (scripts/usage.py owner_turns, on the kit-usage branch) holds each turn he typed after a message of the session,
+    and distil reads them (the ledger holds rules only). Returns None (it writes no entry)."""
     prev = sig_load(data)
-    s = {"turn": int(prev.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": prev.get("seen", [])[-50:]}
-    hit = owner_turn(p, data, prev)
-    entry = None
-    h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
-    if hit and h not in s["seen"]:
-        # EM5/EM6: his words without the swearing; nothing left (a bare expletive) is still his turn, said so
-        mistake = mistake_of(p) or "(only swearing; his words are in the quote)"
-        role = role_of(data)
-        # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the
-        # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
-        r = None if _theme_checked(data, "%s-error" % role) else _observe(
-            data, "The owner's turn after the %s's message: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
-            "%s-error" % role, role=role, refines=_live_on_theme(data, "%s-error" % role))
-        s["seen"].append(h)
-        entry = (r or {}).get("entry") if isinstance(r, dict) else None
-    sig_save(data, s)
-    return entry
+    sig_save(data, {"turn": int(prev.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": prev.get("seen", [])[-50:]})
+    return None
 
 
 def _keys(data):

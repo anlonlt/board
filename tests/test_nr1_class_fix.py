@@ -26,6 +26,26 @@ import post_gate  # noqa: E402
 from kitcore import memory_router  # noqa: E402
 import test_asks_push_cases as cases  # noqa: E402
 
+_spec = __import__("importlib.util").util.spec_from_file_location("usage_nr1", os.path.join(ROOT, "scripts", "usage.py"))
+usage = __import__("importlib.util").util.module_from_spec(_spec)
+_spec.loader.exec_module(usage)
+
+
+def turns(prompts, first_spoke=True, root=None):
+    """NR1: the usage row's owner turns for a transcript where the session answered before each of `prompts`."""
+    d = root or tempfile.mkdtemp(prefix="nr1-turns-")
+    tp = os.path.join(d, "transcript-%d.jsonl" % len(os.listdir(d)))
+    with open(tp, "w", encoding="utf-8") as fh:
+        for i, p in enumerate(prompts):
+            if first_spoke or i:
+                fh.write(json.dumps({"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}) + "\n")
+            fh.write(json.dumps({"type": "user", "timestamp": "2026-12-11T00:00:%02dZ" % i, "message": {"content": p}}) + "\n")
+    try:
+        return usage.owner_turns(tp)
+    finally:
+        if root is None:
+            shutil.rmtree(d, ignore_errors=True)
+
 
 class RuleHintByItsWrapper(unittest.TestCase):
     """The UserPromptSubmit hook, as Claude Code calls it: the context it adds, or none."""
@@ -103,22 +123,26 @@ class StepStateByItsNames(unittest.TestCase):
 
 
 class OwnerTurnByStructure(unittest.TestCase):
-    """CORRECTION/THANKS gone: a row is his typed turn after a message of the session, whatever its words."""
+    """CORRECTION/THANKS gone: a usage row holds each turn he typed after a message of the session, whatever its words;
+    the hook writes no ledger entry (the ledger holds rules only)."""
 
-    def test_a_turn_after_a_message_is_a_row_and_the_words_decide_nothing(self):
-        d = tempfile.mkdtemp(prefix="nr1-turn-")
-        self.addCleanup(shutil.rmtree, d, True)
-        tp = os.path.join(d, "t.jsonl")
-        with open(tp, "w") as fh:
-            fh.write('{"type": "user", "message": {"content": "go"}}\n')
-        self.assertFalse(observe_rules.owner_turn("Why did you push it?", {"transcript_path": tp}), "no message yet")
-        with open(tp, "a") as fh:
-            fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
-        for p in ("Why did you push it?", "thanks", "Make the header blue"):
-            self.assertTrue(observe_rules.owner_turn(p, {"transcript_path": tp}), p)
-        self.assertFalse(observe_rules.owner_turn('<agent-message from="a">Why did you push it?</agent-message>',
-                                                  {"transcript_path": tp}))
+    def test_a_turn_after_a_message_is_a_usage_row_and_the_words_decide_nothing(self):
+        got = turns(["Why did you push it?", "thanks", "Make the header blue"])
+        self.assertEqual([t["quote"] for t in got], ["Why did you push it?", "thanks", "Make the header blue"])
+        self.assertEqual(turns(["Why did you push it?"], first_spoke=False), [], "his first prompt follows no message")
+        self.assertEqual(turns(['<agent-message from="a">Why did you push it?</agent-message>',
+                                "Another Claude session sent a message: why?"]), [])
         self.assertFalse(hasattr(observe_rules, "CORRECTION") or hasattr(observe_rules, "THANKS"))
+
+    def test_stress_the_hook_writes_no_ledger_entry(self):
+        d = tempfile.mkdtemp(prefix="nr1-noled-")
+        self.addCleanup(shutil.rmtree, d, True)
+        os.makedirs(os.path.join(d, ".kit"))
+        os.makedirs(os.path.join(d, ".board", "memory"))
+        with mock.patch.dict(os.environ, {"KIT_SIGNAL_DIR": d, "KIT_ROLE": "orchestrator"}):
+            for sid in ("a", "a", "b"):
+                self.assertIsNone(observe_rules.on_prompt({"prompt": "Why did you skip it?", "session_id": sid, "cwd": d}))
+        self.assertFalse(os.path.exists(os.path.join(d, ".board", "memory", "ledger.md")))
 
 
 class RouterAsksForAJobsContext(unittest.TestCase):

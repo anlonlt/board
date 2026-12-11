@@ -104,6 +104,42 @@ def breaches_read(root, days=BREACH_DAYS, today=None):
     return by, drafts
 
 
+def owner_turns_read(root, days=BREACH_DAYS, today=None):
+    """NR1: the owner's turns after a session's message, from the usage rows (scripts/usage.py owner_turns; they were
+    `<role>-error` ledger entries): [{at, said, quote, role, session, part}], the last `days` days. Which correct the
+    session is the reader's to judge."""
+    import datetime
+    from kitcore import common
+    day = today or datetime.date.today()
+    out = []
+    for i in range(days):
+        d = (day - datetime.timedelta(days=i)).isoformat()
+        r = common.git("show", "origin/kit-usage:usage/%s.jsonl" % d, cwd=root)
+        if r.returncode:
+            continue
+        for ln in r.stdout.splitlines():
+            try:
+                row = json.loads(ln)
+            except ValueError:
+                continue
+            for t in row.get("owner_turns") or []:
+                out.append(dict(t, role=row.get("role"), session=row.get("session_id"), part=row.get("part")))
+    return out
+
+
+def owner_turn_lines(root, **kw):
+    """One line: how many turns he typed after a session's message, by role, and the latest few, for the reader."""
+    turns = sorted(owner_turns_read(root, **kw), key=lambda t: str(t.get("at") or ""))
+    if not turns:
+        return []
+    by = {}
+    for t in turns:
+        by[t.get("role") or "session"] = by.get(t.get("role") or "session", 0) + 1
+    return ["his turns after a session's message (%d: %s), the latest: %s; judge which correct the session (a rule: "
+            "`kit.py where`)" % (len(turns), ", ".join("%s %d" % kv for kv in sorted(by.items())),
+                                 "; ".join('"%s"' % str(t.get("said") or "")[:80] for t in turns[-3:]))]
+
+
 def breach_lines(root, led=None, md=None, **kw):
     """FL1: one line per rule broken BREACH_RIPE times or more (a fix item for the job that owns its check), and his rules
     not recorded (each a ledger draft to write with its check), at most 3 of them named."""
@@ -183,6 +219,7 @@ def run(md, now=None, posts=None, comments=None):
             res["said"].append("cluster %s not proposed: %s" % (cl["theme"], r.get("error")))
     try:                                                 # FL1: what happened, read beside what should hold
         res["said"] += breach_lines(os.path.dirname(os.path.dirname(os.path.abspath(md))), led, md)
+        res["said"] += owner_turn_lines(os.path.dirname(os.path.dirname(os.path.abspath(md))))
     except Exception as e:  # noqa: BLE001 - said, never fails the land
         res["said"].append("the breach log could not be read: %s" % e)
     res["fix"] = unchecked(md, led)
