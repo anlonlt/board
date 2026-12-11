@@ -1396,7 +1396,7 @@ def breaches(path):
             if same[key] >= SAME_TEST_RUNS and (key, id(same)) not in told:
                 told.add((key, id(same)))
                 hit("same test rerun", n, at, cmd)
-    out += _turn_breaches(path)
+    out += _turn_breaches(path) + _kit_unrun(path)
     for b in out:
         b["rule_id"] = BREACH_IDS.get(b["kind"], "D12")
     return out
@@ -1480,6 +1480,29 @@ def _turn_breaches(path):
                             "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
     close(turn)
     return out + _closing_breaches(events)
+
+
+# G1: a session that writes a file under kit/, scripts/ or install.py runs the suites that reach it (the runner's own
+# selection) after its last such write; one that ends without is logged (R21), never stopped.
+BREACH_RULES["a kit file changed, its suites not run"] = ("G1 / R22: after a change to kit/, scripts/ or install.py, the "
+                                                          "runner's own selection runs before the session ends")
+_KIT_PATH = re.compile(r"(?:^|/)(?:kit/[^\s'\"]+|scripts/[^\s'\"]+|install\.py)\b")
+
+
+def _kit_unrun(path):
+    """G1: one breach when the session's last write to a kit file is followed by no run of the test runner."""
+    last = None
+    for n, at, name, inp, res in _tool_calls(path):
+        cmd = str(inp.get("command") or "") if name == "Bash" else ""
+        p = str(inp.get("file_path") or inp.get("notebook_path") or "") if name in _WRITES else ""
+        if _suite_run(cmd):
+            last = None
+        elif (p and _KIT_PATH.search(p) and "/.kit/" not in p) or (cmd and _CHANGE.search(cmd) and _KIT_PATH.search(cmd)):
+            last = (n, at, p or cmd)
+    if not last:
+        return []
+    return [{"kind": "a kit file changed, its suites not run", "rule": BREACH_RULES["a kit file changed, its suites not run"],
+             "at": last[1], "line": last[0], "evidence": re.sub(r"\s+", " ", last[2])[:200]}]
 
 
 # F60 (P0.6): a turn the owner did not type (a launch, a session's message, a timer, a forwarded comment) ends with a

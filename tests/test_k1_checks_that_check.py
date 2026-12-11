@@ -266,5 +266,85 @@ class Restated(unittest.TestCase):
         self.assertTrue({"kit/kitcore/index.py", "kit/templates/part.md"} <= where)
 
 
+class FirstWriteGuards(unittest.TestCase):
+    """G1 (PR #12's A1 session, 2026-12-10): any session's first write to a kit file names the suites that guard it, from
+    the runner's own reading, and the line that runs them; never a block; a session that ends without running them is
+    a logged breach (R21)."""
+
+    def setUp(self):
+        import tempfile
+        from unittest import mock
+        self.run = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.run, True)
+        env = mock.patch.dict(os.environ, {"KIT_RUN_DIR": self.run})
+        env.start()
+        self.addCleanup(env.stop)
+        for k in ("KIT_POST", "KIT_ROLE"):
+            os.environ.pop(k, None)
+        sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+        import stage_gate
+        self.sg = stage_gate
+
+    def call(self, tool, sid="g1-a", **inp):
+        return {"hook_event_name": "PreToolUse", "session_id": sid, "cwd": ROOT, "tool_name": tool, "tool_input": inp}
+
+    def test_I3_a_plain_session_first_kit_write_names_its_suites(self):
+        note = self.sg.guards_note(self.call("Edit", file_path=os.path.join(ROOT, "kit", "kitcore", "redo.py")), ROOT)
+        runner = _load("rat_g1", "scripts/run_all_tests.py")
+        got = runner.guards(["kit/kitcore/redo.py"], ROOT)
+        names = {n for n, _ in got}
+        self.assertTrue({"tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py"} <= names, sorted(names)[:20])
+        self.assertIn(" %d suite(s) " % len(got), note)
+        self.assertIn(self.sg.RUN_LINE, note)
+        self.assertEqual(self.sg.guards_note(self.call("Edit", file_path=os.path.join(ROOT, "scripts", "kit.py")), ROOT), "")
+
+    def test_stress_I3_not_a_kit_file_and_a_bash_write_to_install(self):
+        self.assertEqual(self.sg.guards_note(self.call("Write", file_path=os.path.join(ROOT, "docs", "x.md")), ROOT), "")
+        self.assertEqual(self.sg.guards_note(self.call("Write", file_path=os.path.join(ROOT, ".kit", "kitcore", "redo.py")), ROOT), "")
+        self.assertEqual(self.sg.guards_note(self.call("Write", file_path="/tmp/kit/x.py"), ROOT), "")
+        note = self.sg.guards_note(self.call("Bash", sid="g1-b", command="sed -i 's/a/b/' install.py"), ROOT)
+        self.assertIn("install.py", note)
+        self.assertIn("suite(s)", note)
+
+    def test_stress_I3_a_new_file_no_suite_reaches_is_said(self):
+        note = self.sg.guards_note(self.call("Write", sid="g1-c", file_path=os.path.join(ROOT, "kit", "kitcore", "zz_%s_g1.py" % "fresh")), ROOT)   # a name no suite holds
+        self.assertIn("no suite reaches", note)
+
+    def test_I3_cross_entry_the_hook_itself_tells_a_plain_session_and_lets_it_write(self):
+        import json
+        env = dict(os.environ, KIT_RUN_DIR=self.run)
+        env.pop("KIT_POST", None)
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "hooks", "stage_gate.py")], cwd=ROOT, env=env,
+                           input=json.dumps(self.call("Edit", sid="g1-d", file_path=os.path.join(ROOT, "kit", "ledger.py"))),
+                           capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("kit/ledger.py", ctx)
+        self.assertIn(self.sg.RUN_LINE, ctx)
+
+    def test_I3_a_session_that_never_ran_them_is_logged(self):
+        import tempfile
+        usage = _usage()
+
+        def kinds(calls):
+            import json
+            d = tempfile.mkdtemp()
+            self.addCleanup(__import__("shutil").rmtree, d, True)
+            p = os.path.join(d, "t.jsonl")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps({"type": "user", "message": {"content": "go"}}) + "\n")
+                for i, (name, inp) in enumerate(calls):
+                    fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-10T00:00:%02dZ" % i, "message": {
+                        "content": [{"type": "tool_use", "id": "c%d" % i, "name": name, "input": inp}]}}) + "\n")
+            return [b["kind"] for b in usage.breaches(p) if b["kind"].startswith("a kit file")]
+
+        edit = ("Edit", {"file_path": ROOT + "/kit/kitcore/redo.py"})
+        run = ("Bash", {"command": "python3 scripts/run_all_tests.py --keep-going"})
+        self.assertEqual(len(kinds([edit])), 1)
+        self.assertEqual(kinds([edit, run]), [])
+        self.assertEqual(len(kinds([run, edit])), 1)                                   # stress: run before the change
+        self.assertEqual(kinds([("Edit", {"file_path": ROOT + "/.kit/kitcore/redo.py"}), ("Edit", {"file_path": ROOT + "/docs/a.md"})]), [])
+
+
 if __name__ == "__main__":
     unittest.main()
