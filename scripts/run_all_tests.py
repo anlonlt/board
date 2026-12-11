@@ -945,12 +945,18 @@ def main_checkout_memo(root=REPO_ROOT):
 
 
 def load_memo():
-    """This tree's record; a suite it never traced takes what the main checkout's trace says it reads (`deps` only,
-    marked `borrowed`: it never says the suite passed here)."""
+    """This tree's record; a suite it never traced takes what the main checkout's trace says it reads (`deps`, marked
+    `borrowed`), and its pass with it when main saw it pass (`stamps`): `why` then compares those stamps with this
+    tree's files, so a suite whose files are the same here as when it passed on main is not run again (the
+    orchestrator, 2026-12-10: a fresh worktree borrowed only deps and picked 136 suites)."""
     d = _read_json(MEMO)
     for name, m in main_checkout_memo().items():
-        if isinstance(m, dict) and m.get("deps") and not (d.get(name) or {}).get("deps"):
-            d.setdefault(name, {}).update(deps=m["deps"], borrowed=True)
+        here = d.get(name) or {}
+        if isinstance(m, dict) and m.get("deps") and (not here.get("deps") or (here.get("borrowed") and not here.get("stamps"))):
+            got = dict(deps=m["deps"], borrowed=True)     # an earlier borrow saved without main's pass is borrowed again
+            if m.get("stamps") and not m.get("failed"):
+                got["stamps"] = m["stamps"]
+            d.setdefault(name, {}).update(got)
     return d
 
 
