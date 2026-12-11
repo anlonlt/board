@@ -103,8 +103,21 @@ def migrate(p):
     return len(rows)
 
 
+def _old_rows(p):
+    """K1's file read as it is, while the store cannot import it (a find held the lock: land's tree then saw no pass and
+    picked 43 suites as never passed, 2026-12-11)."""
+    old = os.path.join(_common_dir(p), OLD_REGISTER) if p else ""
+    try:
+        with open(old, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return {s: [x for x in xs if isinstance(x, dict) and x.get("deps") and x.get("stamps")]
+            for s, xs in (d if isinstance(d, dict) else {}).items() if isinstance(xs, list)}
+
+
 def passes(p):
-    """{suite: [{deps, stamps, at, tree}]}, oldest first."""
+    """{suite: [{deps, stamps, at, tree}]}, oldest first: the store's, and K1's file's while it is not imported yet."""
     if not p:
         return {}
     migrate(p)
@@ -114,6 +127,11 @@ def passes(p):
             out.setdefault(suite, []).append({"stamps": json.loads(st), "deps": json.loads(deps), "at": at, "tree": tree})
         except ValueError:
             continue
+    for suite, rows in _old_rows(p).items():
+        have = {json.dumps(x["stamps"], sort_keys=True) for x in out.get(suite, [])}
+        new = [x for x in rows if json.dumps(x["stamps"], sort_keys=True) not in have]
+        if new:
+            out[suite] = sorted(out.get(suite, []) + new, key=lambda x: int(x.get("at") or 0))
     return out
 
 
