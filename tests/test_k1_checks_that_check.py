@@ -128,5 +128,114 @@ class PlanDrops(unittest.TestCase):
         self.assertEqual(plan_drops.built_in_drops(text, lists), [])
 
 
+def _transcript(d, turns):
+    """A Claude Code transcript: turns of (prompt, [("text", s) | ("tool", name)])."""
+    import json
+    p = os.path.join(d, "t.jsonl")
+    with open(p, "w", encoding="utf-8") as fh:
+        n = 0
+        for prompt, blocks in turns:
+            fh.write(json.dumps({"type": "user", "timestamp": "2026-12-10T00:00:%02dZ" % n, "message": {"content": prompt}}) + "\n")
+            for kind, x in blocks:
+                n += 1
+                b = {"type": "text", "text": x} if kind == "text" else {"type": "tool_use", "id": "t%d" % n, "name": x, "input": {}}
+                fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-10T00:00:%02dZ" % n, "message": {"content": [b]}}) + "\n")
+    return p
+
+
+def _usage():
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import usage
+    return usage
+
+
+SUMMARY = "Done. " + "Here is everything I did and why, step by step. " * 48     # F60's part: 2,293 characters
+
+
+class SayItOnceLogged(unittest.TestCase):
+    """P0.6, F60 re-pointed: a closing summary on a turn the owner did not type is a logged breach (R21: never refused)."""
+
+    def setUp(self):
+        import tempfile
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+
+    def kinds(self, turns):
+        return [b["kind"] for b in _usage().breaches(_transcript(self.d, turns)) if "'·'" in b["kind"]]
+
+    def test_I2_a_part_closing_summary_is_logged(self):
+        got = self.kinds([("Your prompt is printed by kit.py start: run it", [("tool", "Bash"), ("text", SUMMARY)])])
+        self.assertEqual(len(got), 1)
+
+    def test_I2_a_session_message_answered_with_a_summary_is_logged(self):
+        got = self.kinds([("<cross-session-message from=\"o\">check post x</cross-session-message>", [("text", SUMMARY)]),
+                          ("<task-notification>done</task-notification>", [("tool", "Bash"), ("text", "·")])])
+        self.assertEqual(len(got), 1)
+
+    def test_stress_I2_his_turn_a_dot_and_text_before_a_tool_are_not(self):
+        got = self.kinds([("why is the board slow?", [("text", SUMMARY)]),                          # he typed it
+                          ("<task-notification>x</task-notification>", [("text", SUMMARY), ("tool", "Bash"), ("text", "·")]),
+                          ("[Request interrupted by user]", []),
+                          ("Board comment from the owner: ok", [("tool", "Bash"), ("text", "Answered on the board.")])])
+        self.assertEqual(got, [])
+
+
+def _ledger():
+    sys.path.insert(0, os.path.join(ROOT, "kit"))
+    import ledger
+    return ledger
+
+
+class LedgerBreaks(unittest.TestCase):
+    """P0.6 (audit 2 #13): each entry's design_breaks makes its check fail, and the check passes again on the real code
+    (the break runs in a throwaway copy); an entry with no design_breaks is listed by `ledger check`."""
+
+    def entries(self):
+        return _ledger().load_entries(os.path.join(ROOT, ".board", "memory"))
+
+    def prove(self, spec, breaks):
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import kit  # noqa: F401  (kitcore's hooks are wired by kit.py)
+        from kitcore import memory
+        return memory.prove_design_check(spec, breaks, root=ROOT)
+
+    def test_I2_every_design_breaks_makes_its_check_fail(self):
+        proved = [e for e in self.entries() if e["status"] == "active" and str(e.get("design_breaks") or "").strip()]
+        self.assertGreaterEqual(len(proved), 6)
+        for e in proved:
+            spec = e.get("design_check") or e["enforced_by"].split(";")[0].strip()
+            _, err = self.prove(spec, e["design_breaks"])
+            self.assertEqual(err, [], e["id"])
+
+    def test_I2_the_re_pointed_entries_name_a_proved_check(self):
+        by = {e["id"]: e for e in self.entries()}
+        for i in ("F24", "F60", "D5"):
+            self.assertTrue(str(by[i].get("design_breaks") or "").strip(), i)
+            self.assertIn(by[i]["design_check"].split("::")[0], by[i]["enforced_by"], i)
+
+    def test_stress_I2_a_break_the_check_does_not_see_is_refused(self):
+        if os.environ.get("KIT_BREAKS_COPY"):
+            self.skipTest("inside a breaks copy: prove_check does not nest")
+        _, err = self.prove("test:tests/test_k1_checks_that_check.py::SayItOnceLogged", "true")
+        self.assertTrue(err)
+
+    def test_I2_an_entry_without_design_breaks_is_listed(self):
+        import tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        with open(os.path.join(d, "ledger.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Memory Ledger\n\n## F1 (fix, active): a\nscope: project\nenforced_by: test:tests/a.py\n"
+                     "design_check: test:tests/a.py\ndesign_breaks: sed -i s/a/b/ a.py\n\n"
+                     "## F2 (fix, active): b\nscope: project\nenforced_by: test:tests/b.py\n\n"
+                     "## O3 (observation, active): c\nscope: project\nenforced_by: review\n")
+        self.assertEqual(_ledger().check_ledger(d)["no_breaks"], ["F2"])
+
+    def test_I2_real_the_ledger_lists_what_is_not_proved(self):
+        res = _ledger().check_ledger(os.path.join(ROOT, ".board", "memory"), root=ROOT)
+        proved = {e["id"] for e in self.entries() if str(e.get("design_breaks") or "").strip()}
+        self.assertTrue(res["no_breaks"])
+        self.assertFalse(proved & set(res["no_breaks"]))
+
+
 if __name__ == "__main__":
     unittest.main()

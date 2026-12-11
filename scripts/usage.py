@@ -1479,6 +1479,39 @@ def _turn_breaches(path):
                 out.append({"kind": "a test run's output hidden by a pipe", "rule": BREACH_RULES["a test run's output hidden by a pipe"],
                             "at": at, "line": n, "evidence": re.sub(r"\s+", " ", cmd)[:200]})
     close(turn)
+    return out + _closing_breaches(events)
+
+
+# F60 (P0.6): a turn the owner did not type (a launch, a session's message, a timer, a forwarded comment) ends with a
+# single "·"; a closing summary there is logged, never refused (R21). F60's part sent 2,293 characters. 240 is the cap a
+# "Done." message between sessions has (guard_rules, done_message_chars), the longest pointer the kit allows.
+CLOSING_CHARS = 240
+BREACH_RULES["a closing summary where '·' was due"] = ("F60 / say it once: a turn the owner did not type ends with a "
+                                                       "single '·'; the result is in the post, never in the chat")
+
+
+def _closing_breaches(events):
+    """F60: each turn not typed by the owner whose closing text (after its last tool call) is a summary, not '·'."""
+    out, cur = [], None
+
+    def close(t):
+        text = (t or {}).get("close", "").strip()
+        if t and not t["his"] and text != "·" and len(text) > CLOSING_CHARS:
+            out.append({"kind": "a closing summary where '·' was due", "rule": BREACH_RULES["a closing summary where '·' was due"],
+                        "at": t["at"], "line": t["n"], "evidence": "%d characters: %s" % (len(text), re.sub(r"\s+", " ", text)[:160])})
+
+    for kind, n, at, x in events:
+        if kind == "prompt":
+            s = str(x).lstrip()
+            if s.startswith("[Request interrupted"):
+                continue
+            close(cur)
+            cur = {"his": not any(s.startswith(p) for p in _NOT_HIS), "close": "", "n": n, "at": at}
+        elif cur and kind == "text":
+            cur["close"], cur["n"], cur["at"] = (cur["close"] + "\n" + str(x)).strip(), n, at
+        elif cur and kind == "tool":
+            cur["close"] = ""
+    close(cur)
     return out
 
 

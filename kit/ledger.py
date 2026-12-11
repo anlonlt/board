@@ -1124,7 +1124,10 @@ def check_ledger(memory_dir, root=None, comments=None):
                 errors.append("%s: keeps %s, which is not active" % (e["id"], k))
         if e["status"] == "proposed" and e["kind"] == "principle":
             warnings.append("%s: proposed principle waiting on owner confirmation" % e["id"])
-    return {"ok": not errors, "errors": errors, "warnings": warnings, "count": len(entries)}
+    # P0.6: a check is known to test its rule only once its break was seen making it fail; the others are listed
+    no_breaks = [e["id"] for e in entries if e["status"] == "active" and check_specs(e.get("enforced_by"))
+                 and not str(e.get("design_breaks") or "").strip()]
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "count": len(entries), "no_breaks": no_breaks}
 
 
 def init_ledger(memory_dir):
