@@ -281,6 +281,139 @@ def _kitcore_state():
 _state = _kitcore_state()
 
 
+# ---------------------------------------------------------------- V1: owner-facing fields and the view cards
+# The owner reads these, never the 150 bookkeeping keys: each post's state in the 5-state language (P12), its stage,
+# its pieces and what it waits on; and three small cards across posts (P4: what matters now, the rest one gesture
+# away). The board server writes them; nothing here writes.
+OWNER_KEYS = ("view_state", "stage", "items", "waits_on")
+VIEW_CARDS = ("_now", "_playbook", "_blueprint")
+GROUP_CAP = 7          # P4 / DESIGN-PRINCIPLES § 12: at most 7 lines a group, then "N more"
+LINE_CAP = 120         # one lead line, cut with an ellipsis
+NOW_GROUPS = ("you", "default", "running", "later")
+ITEM_DONE = ("done", "complete", "completed")
+ITEM_OFF = ("drop", "dropped", "removed")
+
+
+def _cut(s, n=LINE_CAP):
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[:n - 1].rstrip() + "…"
+
+
+def post_items(post):
+    """{done, total, now}: the post's pieces (subtasks); a dropped one does not count; `now` is the title of the piece
+    being done, else the first one open; None when the post has no pieces."""
+    subs = [s for s in (post.get("subtasks") or []) if isinstance(s, dict)]
+    subs = [s for s in subs if str(s.get("status") or "").lower() not in ITEM_OFF]
+    if not subs:
+        return None
+    done = [s for s in subs if str(s.get("status") or "").lower() in ITEM_DONE]
+    doing = [s for s in subs if str(s.get("status") or "").lower() == "doing"]
+    rest = [s for s in subs if s not in done and str(s.get("status") or "").lower() != "planned"]
+    cur = (doing or rest or [None])[0]
+    return {"done": len(done), "total": len(subs), "now": _cut(cur.get("title"), 80) if cur else ""}
+
+
+def post_waits_on(post, parts=None):
+    """What the post waits on, for the owner: [{kind, ref, text}]. kind: owner (a question for him), hold (held, with
+    its reason), step (an `after` part or `blocked_by` post not finished yet). `parts`: {part or post id: post}."""
+    if _state.is_closed(post):
+        return []
+    out, parts = [], parts or {}
+    if _state.view(post) in ("you", "default"):
+        out.append({"kind": "owner", "ref": "", "text": "your answer"})
+    held = post.get("held") if isinstance(post.get("held"), dict) else None
+    if held and _state.post_state(post) == "held":
+        out.append({"kind": "hold", "ref": str(held.get("by") or ""), "text": _cut(held.get("why"))})
+    for ref in list(post.get("after") or []) + list(post.get("blocked_by") or []):
+        other = parts.get(str(ref))
+        if other is None or not _state.is_closed(other):
+            out.append({"kind": "step", "ref": str(ref), "text": _cut((other or {}).get("title") or ref)})
+    return out
+
+
+def owner_fields(post, parts=None):
+    """The owner-facing fields of one post: {view_state, stage, items, waits_on} (V1)."""
+    stage = str(post.get("stage") or "").strip()
+    return {"view_state": _state.view(post), "stage": stage or None, "items": post_items(post),
+            "waits_on": post_waits_on(post, parts)}
+
+
+def apply_owner_fields(post, parts=None):
+    """Write the owner fields onto `post` in place; True when one changed (a write that changes nothing stays one)."""
+    if not isinstance(post, dict):
+        return False
+    new = owner_fields(post, parts)
+    changed = any(post.get(k) != v for k, v in new.items())
+    post.update(new)
+    return changed
+
+
+def parts_index(posts):
+    """{part: post, post id: post} over a board's posts, for `waits_on`."""
+    idx = {}
+    for pid, p in (posts or {}).items():
+        if isinstance(p, dict) and not str(pid).startswith("_"):
+            idx[str(pid)] = p
+            if p.get("part"):
+                idx.setdefault(str(p["part"]), p)
+    return idx
+
+
+def _capped(lines):
+    return {"lines": lines[:GROUP_CAP], "more": max(0, len(lines) - GROUP_CAP)}
+
+
+def now_card(posts):
+    """`_now`: the open posts by owner state (you, default, running, later), newest first, capped; never a done one."""
+    groups = {g: [] for g in NOW_GROUPS}
+    open_posts = [(pid, p) for pid, p in (posts or {}).items()
+                  if isinstance(p, dict) and not str(pid).startswith("_") and not p.get("removed")]
+    open_posts.sort(key=lambda x: str(x[1].get("updated_at") or x[1].get("created_at") or ""), reverse=True)
+    idx = parts_index(posts)
+    for pid, p in open_posts:
+        v = _state.view(p)
+        if v not in groups:
+            continue
+        f = owner_fields(p, idx)
+        line = {"id": pid, "title": _cut(p.get("title") or pid), "train": str(p.get("train") or "")}
+        if f["items"]:
+            line["items"] = "%d/%d" % (f["items"]["done"], f["items"]["total"])
+        if f["waits_on"] and v == "later":
+            line["why"] = f["waits_on"][0]["text"]
+        groups[v].append(line)
+    return {"kind": "view_card", "card": "now", "groups": {g: _capped(v) for g, v in groups.items()}}
+
+
+LEDGER_HEAD = re.compile(r"^## ([A-Z]+\d+[a-z]?) \(([a-z]+), ([a-z]+)\): (.+)$")
+
+
+def playbook_card(ledger_text):
+    """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads."""
+    groups = {}
+    for line in str(ledger_text or "").splitlines():
+        m = LEDGER_HEAD.match(line)
+        if m and m.group(3) == "active":
+            groups.setdefault(m.group(2), []).append({"id": m.group(1), "title": _cut(m.group(4))})
+    return {"kind": "view_card", "card": "playbook", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+
+
+def blueprint_card(rows):
+    """`_blueprint`: the module index (blueprint.module_index rows) by directory, each module's first doc line, capped."""
+    groups = {}
+    for r in rows or []:
+        path = str(r.get("path") or "")
+        if not path:
+            continue
+        doc = r.get("doc")
+        groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path)})
+    return {"kind": "view_card", "card": "blueprint", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+
+
+def repo_card_id(card_id, repo_id):
+    """In all-boards mode an attached repo's card is kept under `<card>@<repo>`, never over another repo's."""
+    return "%s@%s" % (card_id, repo_id)
+
+
 def _load_board_posts(board, prefix=None, root=ROOT):
     posts = {}
     if isinstance(board, dict):
