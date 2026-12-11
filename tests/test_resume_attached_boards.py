@@ -150,7 +150,7 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
         with self.cfg(), self.root, mock.patch.dict(os.environ, {"KIT_CLI": "agy"}):
             out = self.kit._index.resume(self.tmp, db_path=self.db)
         self.assertIn("Resume in agy:", out)
-        self.assertIn("session dead-cl9 (unknown)", out)
+        self.assertIn("session dead-cl9 (%s)" % self.kit._board_facts.WEB_CHECK, out)
         self.assertIn("relaunch", out)
         self.assertIn('Each step belongs to a board: this one ("harmonize")', out)
         self.assertNotIn("TaskCreate", out)

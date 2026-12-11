@@ -13,3 +13,4 @@ __pycache__/
 !.board/map/modules/
 .kit/manifest.json
 .kit/artifact-files/
+kit/.kit/

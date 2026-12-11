@@ -282,7 +282,7 @@ COMMANDS = [
     ("launch and finish", "kit.py link <post> [--hours H]", "the one link an outside AI (a runner card, LMArena, another account's app) gets for a post: its invite, scoped to the post: attach files to it (its drop box) and write its result, first (CL56)"),
     ("read the board", "kit.py sections", "which ## sections the owner opens and folds"),
     ("read the board", "kit.py report / doctor [--fix]", "the board's size, columns, oldest question, missing files / full install, hook parity, conflict & sync health"),
-    ("sessions", "kit.py sessions record [--file F] / show", "CL64: list_sessions' JSON (as it printed it) kept 30 min under .kit/run, so resume shows each web part by its status_bucket instead of 'not running'; show: the record"),
+    ("sessions", "kit.py sessions record [--file F] / show", "CL64: list_sessions' JSON (as it printed it) kept 30 min under .kit/run, so resume shows each part by its row (disconnected, idle, archived, completed or failed: not running, with its relaunch line); show: the record"),
     ("sessions", "kit.py permission-mode", "the mode the kit starts Claude Code sessions in: every check off once he accepted it, else auto"),
     ("read the board", "kit.py portfolio", "every project of this owner and where each stands"),
     ("write the board", "kit.py sub <post> <number>... | \"<piece>\" [--status doing|done|drop] [--why \"...\"]", "a step's pieces by number (the task's numbered lines) or title, lines on its post; done refuses an open one; a piece the task names drops only with --why"),
