@@ -153,6 +153,12 @@
  "orchestrator": "session_01AE1HGijbNxm6H1SKCEtKju",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "orchestrator_unreached": {
+  "at": "2026-12-11T20:52:33Z",
+  "device": "web",
+  "to": "session_01AE1HGijbNxm6H1SKCEtKju",
+  "why": "send_message refused: the orchestrator's session needs a trusted device (elevated_session_untrusted_device)"
+ },
  "part": "W2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
