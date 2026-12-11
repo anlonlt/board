@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T04:29:27Z",
+ "created_at": "2026-12-11T04:31:33Z",
  "rows": [
   {
    "at": 15,
@@ -368,7 +368,7 @@
    "name": "Know",
    "note": "Next: Script library: repeated scripts become kit commands, seeded at install, refined by every part",
    "post": "sl1-script-library-repeated-scripts-become-k",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "What sessions know",
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
@@ -566,5 +566,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T04:29:27Z"
+ "updated_at": "2026-12-11T04:31:33Z"
 }
