@@ -69,6 +69,8 @@ class Lands(Repo):
 
 
 class TwoLandsAtOnce(Lands):
+    # D13 deleted the clone's land lock these tests guarded ("lands run side by side"); GC1: each land claims its branch
+    # first and a moved trunk is merged again (tests/test_gc1_gates_claims.py)
     def test_I1_two_lands_at_once_both_land(self):
         self.gate("sleep 2")
         self.branch("b1", "one.txt", "1\n")
@@ -79,13 +81,9 @@ class TwoLandsAtOnce(Lands):
         o1, o2 = p1.communicate(timeout=120)[0], p2.communicate(timeout=120)[0]
         self.assertEqual((p1.returncode, p2.returncode), (0, 0), o1 + o2)
         self.assertTrue(self.has("one.txt") and self.has("two.txt"))
-        b = self.bases()
-        self.assertEqual(len(b), 2, b)                                  # one gate each: none went stale, none reran
-        self.g("fetch", "-q", "origin")
-        first = self.g("rev-parse", "origin/main^1").stdout.strip()      # b2's merge sits on b1's land
-        self.assertEqual(b[1], first, "b2's gate ran on the trunk b1 had just landed: it waited for it")
+        self.assertLessEqual(len(self.bases()), 3, self.bases())     # side by side: at most one re-merge, never a loop
 
-    def test_stress_I1_three_lands_and_a_crashed_holder(self):
+    def test_stress_I1_three_lands_and_a_crashed_one(self):
         self.gate("sleep 1")
         for i in (1, 2, 3):
             self.branch("c%d" % i, "c%d.txt" % i, "%d\n" % i)
@@ -93,16 +91,15 @@ class TwoLandsAtOnce(Lands):
         outs = [p.communicate(timeout=180)[0] for p in ps]
         self.assertEqual([p.returncode for p in ps], [0, 0, 0], outs)
         self.assertTrue(all(self.has("c%d.txt" % i) for i in (1, 2, 3)))
-        self.assertEqual(len(self.bases()), 3, self.bases())          # three gates, no second pass: each waited
-        # a holder killed mid-gate frees the lock with its process: the next land does not wait for it forever
+        # a land killed mid-gate holds nothing another branch's land waits on
         self.gate("sleep 30")
         self.branch("c4", "c4.txt", "4\n")
         before = set(os.listdir(tempfile.gettempdir()))
         dead = self.land("c4")
         time.sleep(1.5)
-        os.killpg(dead.pid, 9)                                      # the land, as a crash leaves it
+        os.killpg(dead.pid, 9)
         dead.communicate()
-        gate = os.path.join(self.t, "gate.sh")                     # its gate runs in a process group of its own
+        gate = os.path.join(self.t, "gate.sh")
         for pid in subprocess.run(["pgrep", "-f", gate], capture_output=True, text=True).stdout.split():
             try:
                 os.killpg(os.getpgid(int(pid)), 9)
@@ -137,14 +134,19 @@ class TrunkMoved(Lands):
         self.g("fetch", "-q", "origin")
         self.assertEqual(self.g("log", "-1", "--format=%s", "origin/main^1").stdout.strip(), "moved")
 
-    def test_stress_I2_a_trunk_that_moves_on_every_pass_is_refused_with_nothing_pushed(self):
-        self.gate(self.mover())
+    def test_stress_I2_a_trunk_that_moves_twice_lands_on_the_third_pass(self):
+        # GC1 deleted the two-pass cap this test guarded (the owner: "no retry cap"); a refused push with the trunk
+        # still is said once (tests/test_gc1_gates_claims.py::ReMerge)
+        n = os.path.join(self.t, "n")
+        e = self.clone("e")
+        self.gate("c=$(cat %s 2>/dev/null || echo 0); if [ $c -lt 2 ]; then echo $((c+1)) > %s; "
+                  "git -C %s commit -q --allow-empty -m moved$c && git -C %s push -q origin HEAD:main; fi" % (n, n, e, e))
         self.branch("b1", "one.txt", "1\n")
         p = self.land("b1")
         o = p.communicate(timeout=120)[0]
-        self.assertEqual(p.returncode, 1, o)
-        self.assertFalse(self.has("one.txt"))
-        self.assertEqual(len(self.bases()), 2)                         # two passes, never a loop
+        self.assertEqual(p.returncode, 0, o)
+        self.assertTrue(self.has("one.txt"))
+        self.assertEqual(len(self.bases()), 3)
 
     def test_stress_I2_a_red_second_pass_refuses_and_says_so(self):
         mark = os.path.join(self.t, "moved")

@@ -11,3 +11,6 @@ Done when: `python3 scripts/run_all_tests.py --keep-going test_cl28_brief` passe
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+RED-LR1-LEAN-RESUME-3: that one capped resume's trains section; this fixes the owner's-decisions section of resume, which now counts none from a 2-hour-old owner comment

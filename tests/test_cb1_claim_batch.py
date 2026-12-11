@@ -373,8 +373,12 @@ class ClaimBatch(Session):
         self.assertEqual(sum(c["action"] == "query" for c in calls), -(-len(stamps) // 30), txt[:500])
         self.assertEqual(sum(c["action"] == "get" for c in calls), len(nostamp))
         self.assertEqual(self.run_calls(calls), [True] * len(calls))
+        # newer than every real post (D11: the real board keeps moving, a fixed date falls behind it and the claim is
+        # then rightly refused as an older copy)
+        newest = max([str(v.get("updated_at") or "") for v in real.values()] + ["2026-12-05T00:00:00Z"])
+        later = "%04d%s" % (int(newest[:4]) + 1, newest[4:])
         for pid in ids:
-            self.local("posts", pid, dict(self.local_get("posts", pid), lead="claimed", updated_at="2026-12-05T00:00:00Z"))
+            self.local("posts", pid, dict(self.local_get("posts", pid), lead="claimed", updated_at=later))
         txt, calls = kit._artifact.artifact_posts(ids, url=self.url, token=TOKEN)
         self.assertEqual([c["action"] for c in calls], ["batch"] * (len(ids) // 50) + (["update"] if len(ids) % 50 == 1 else
                          ["batch"] if len(ids) % 50 else []), txt[:500])
