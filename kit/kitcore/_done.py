@@ -260,18 +260,24 @@ def done(pid, db_path=None, root=None):
         pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (
             "; ".join("%d. %s" % (x["n"], x["title"][:60]) for x in left)[:300],
             _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
-    err += pieces
+    err += pieces + _form().plan_errors(p)                              # 7, V1a: each plan Item ticked, its cases named
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     e_w, n_w = owner_words(pid, p, db_path=db_path)                      # 8, with his words (P3.1c)
     warn += n_w
     err += report_missing(p, pid) + ["report: " + e for e in e_w + _form().plain_notes(p)]   # 8
     ran, runs = [], {}
     if not err:                                                          # 5, last: the slow one
-        sg = suites_green(p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
-                          out=ran)
+        lim = int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None
+        sg = None
+        if (_posts()._kit_config().get("kit") or {}).get("done_runs_suites"):
+            sg = suites_green(p, pid, root, timeout=lim, out=ran)
+        else:
+            # D13 (the owner, 2026-12-10: "land still clashes, done still clashes"): done runs no suite; land is the one
+            # gate and runs them on the merged tree. GC1: the step's own check and its break still run here (D13's
+            # first cut skipped them too, so a check that cannot fail passed done)
+            warn.append("suites: not run by done (D13): land runs them on the merged tree")
         e_c, n_c = ([], []) if sg else check_can_fail(       # 5: the step's own check can fail (P3.1d)
-            p, pid, root, timeout=int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None,
-            suites_text="".join(ran), runs=runs)
+            p, pid, root, timeout=lim, suites_text="".join(ran), runs=runs)
         warn += n_c
         err += [sg] if sg else e_c
     g = _posts()._post_gate()

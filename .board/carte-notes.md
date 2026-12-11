@@ -31,6 +31,6 @@ find` (P4.1b) and the tests answer those, and a hand-kept copy went stale a comm
 
 - **artifact-board:** "kit.py artifact pull / reconcile keeps the Artifact in sync". *Why not:* CL91 removed the sync layer: plain filtered ArtifactData reads and one pinned update per post.
 - **git-merge:** ".board/map-added.json merges through the kit-append driver". *Why not:* MAP6 removed map-added.json and its driver: each domain is its own module file, two modules merge as two files.
-- **map:** "BOARD-CARTE.md is the board's map, read whole in one turn". *Why not:* MAP6 removed it (line numbers went stale, regenerated whole, a conflict on every commit): `kit.py map` renders the modules on demand.
+- **map:** "BOARD-CARTE.md is the board's map, read whole in one turn". *Why not:* MAP6 removed it (line numbers went stale, regenerated whole, a conflict on every commit): `kit.py carte` prints the index on demand (`kit.py carte <words>`: only the modules and traps that hold them).
 - **map:** "kit.py map flow --ask or --flows finds the right flow for a question". *Why not:* MAP2V: bag-of-words over function names started at the wrong flow on most tasks; MAP6 removed it.
 - **part-lifecycle:** "a part may write its result in docs/<STEP>.md". *Why not:* the result lives in its post body (K9); done refuses a body made of section embeds.

@@ -5,13 +5,15 @@ another id still matches by its text), every branch's commit messages and the un
 docs/, the code, the chat logs (the kit-usage branch and this machine's .kit/run/chats/), and the runtimes' own
 transcript folders when this machine has them (Claude Code's ~/.claude/projects/, Antigravity's brain folder).
 It prints each matching line with where it came from, then the places it searched. The words match as one phrase,
-case-insensitive.
+case-insensitive. GC1: it answers from an index (kitcore.find_index, SQLite FTS5) that first reads only what is new.
 """
 import glob
 import os
 import subprocess
+import time
 
 from kitcore import common as _common
+from kitcore import find_index as _fi
 from kitcore.landing import K
 
 MIRROR = "board-mirror"
@@ -41,74 +43,152 @@ def _short(line, n=220):
     return line if len(line) <= n else line[:n - 3] + "..."
 
 
-def _grep_ref(root, ref, phrase, paths=()):
-    rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, ref, "--", *paths)
-    return [l for l in out.splitlines() if l] if rc == 0 else []
+def unmerged_branches(root):
+    trunk = _ref(root, "main") or "HEAD"
+    rc, out = _git(root, "branch", "-r", "--no-merged", trunk, "--format=%(refname)")
+    return [b for b in out.split() if not b.endswith(("/" + MIRROR, "/" + USAGE, "/HEAD"))] if rc == 0 else []
+
+
+def catch_up(root, home=None, ix=None):
+    """GC1: the index reads what is new since the last find, nothing else: each ref's tip, the board's history since
+    its last read, every commit no find saw, each local file's size and time. Returns the index and what it read."""
+    ix = ix or _fi.Index(root)
+    mirror, usage = _ref(root, MIRROR), _ref(root, USAGE)
+    if mirror:
+        ix._tree("board", mirror, "board/")
+        ix._history("board-history", mirror, "board/")
+    ix._commits("commits")
+    branches = unmerged_branches(root)
+    for b in branches:
+        ix._tree("branch:" + b, b)
+    live = {"branch:" + b for b in branches}
+    for (place,) in ix.db.execute("select place from tips where place like 'branch:%'").fetchall():
+        if place not in live:                           # merged or deleted since: no longer an unmerged branch's file
+            ix.db.execute("delete from refmap where place=?", (place,))
+            ix.db.execute("delete from tips where place=?", (place,))
+    ix._tree("checkout", "HEAD")
+    rc, out = _git(root, "status", "--porcelain", "--untracked-files=all")
+    changed = [ln[3:].split(" -> ")[-1] for ln in out.splitlines() if len(ln) > 3] if rc == 0 else []
+    ix._files("checkout", [os.path.join(root, f) for f in changed if not f.startswith((".kit/", ".board/"))])
+    if usage:
+        ix._tree("usage", usage, "chats/")
+    ix._files("chats", sorted(glob.glob(os.path.join(root, ".kit", "run", "chats", "*.md"))))
+    ix.transcripts = _fi.transcript_files(home, TRANSCRIPTS)
+    for d, files in ix.transcripts:
+        ix._files("transcripts:" + d, files)
+    ix.commit()
+    return ix, changed, branches, mirror, usage
+
+
+def _line_of(text, n):
+    lines = text.splitlines()
+    return lines[n - 1] if 0 < n <= len(lines) else ""
 
 
 def find(words, root=None, home=None):
-    """{phrase, hits: [(where, line)], searched: [places], more: {place: n}}."""
+    """{phrase, hits: [(where, line)], searched: [places], more: {place: n}, seconds, read}."""
     root = root or K("ROOT")
     phrase = " ".join(words).strip()
-    hits, searched, more = [], [], {}
-
-    def add(place, rows):
-        searched.append(place)
-        for r in rows[:LIMIT]:
-            hits.append((place, _short(r)))
-        if len(rows) > LIMIT:
-            more[place] = len(rows) - LIMIT
-
     if not phrase:
         return {"phrase": "", "hits": [], "searched": [], "more": {}}
-    mirror = _ref(root, MIRROR)
-    if mirror:
-        add("the board now (%s)" % mirror.rsplit("/", 1)[-1], _grep_ref(root, mirror, phrase, ("board/",)))
-        rc, out = _git(root, "log", mirror, "-i", "-S", phrase, "--format=%h %ad %s", "--date=short", "--", "board/")
-        add("the board's history (comments and posts as they were)", out.splitlines() if rc == 0 else [])
-    else:
-        searched.append("the board: no %s branch here (`git fetch origin %s`)" % (MIRROR, MIRROR))
-    rc, out = _git(root, "log", "--all", "-i", "-F", "--grep", phrase, "--format=%h %ad %D %s", "--date=short")
-    add("every branch's commit messages", out.splitlines() if rc == 0 else [])
-    trunk = _ref(root, "main") or "HEAD"
-    rc, out = _git(root, "branch", "-r", "--no-merged", trunk, "--format=%(refname)")
-    unmerged = [b for b in out.split() if not b.endswith(("/" + MIRROR, "/" + USAGE, "/HEAD"))] if rc == 0 else []
-    rows = []
-    for b in unmerged:
-        rows += ["%s %s" % (b.rsplit("/", 1)[-1], l.split(":", 1)[-1]) for l in _grep_ref(root, b, phrase)]
-    add("the unmerged branches' files (%d branches)" % len(unmerged), rows)
-    rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, "--", "docs/")
-    add("the plan and docs/", out.splitlines() if rc == 0 else [])
-    rc, out = _git(root, "grep", "-I", "-i", "-F", "-n", "-e", phrase, "--", ".", ":!docs/", ":!.kit/", ":!.board/")
-    add("the code (this checkout)", out.splitlines() if rc == 0 else [])
-    usage = _ref(root, USAGE)
-    rows = _grep_ref(root, usage, phrase, ("chats/",)) if usage else []
-    local = sorted(glob.glob(os.path.join(root, ".kit", "run", "chats", "*.md")))
-    for f in local:
-        try:
-            with open(f, encoding="utf-8", errors="replace") as fh:
-                rows += ["%s:%d:%s" % (os.path.basename(f), i + 1, l.rstrip()) for i, l in enumerate(fh)
-                         if phrase.lower() in l.lower()]
-        except OSError:
+    t0 = time.time()
+    ix, changed, branches, mirror, usage = catch_up(root, home)
+    caught = time.time() - t0
+    ids = ix.lines_matching(phrase)
+    occ = []
+    for i in range(0, len(ids), 500):
+        chunk = ids[i:i + 500]
+        occ += ix.db.execute("select occ.line, occ.n, srcs.kind, srcs.key, srcs.label from occ join srcs on srcs.id = occ.src "
+                             "where occ.line in (%s)" % ",".join("?" * len(chunk)), chunk).fetchall()
+    places = {}                                         # place name -> [(sort key, loader of the line shown)]
+    low = phrase.lower()
+    board = "the board now (%s)" % MIRROR
+    hist = "the board's history (comments and posts as they were)"
+    commits = "every branch's commit messages"
+    unm = "the unmerged branches' files (%d branches)" % len(branches)
+    docs, code = "the plan and docs/", "the code (this checkout)"
+    chats = "the chat logs (%s; .kit/run/chats/)" % (usage.rsplit("/", 1)[-1] if usage else "no %s branch here" % USAGE)
+    changed_set = set(changed)
+    blobs, seen = {}, set()
+
+    def blob_text(sha):
+        if sha not in blobs:
+            blobs[sha] = _git(root, "cat-file", "-p", sha)[1]
+        return blobs[sha]
+
+    for line, n, kind, key, label in sorted(set(occ)):
+        if kind == "commit":
+            k = (commits, key)
+            if k not in seen:
+                seen.add(k)
+                places.setdefault(commits, []).append((label, lambda label=label: label))
             continue
-    add("the chat logs (%s; .kit/run/chats/)" % (usage.rsplit("/", 1)[-1] if usage else "no %s branch here" % USAGE), rows)
-    for d in TRANSCRIPTS:
-        full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
-        if not os.path.isdir(full):
-            continue
-        rows = []
-        for f in glob.glob(os.path.join(full, "**", "*.jsonl"), recursive=True) + \
-                glob.glob(os.path.join(full, "**", "*.md"), recursive=True):
-            try:
-                with open(f, encoding="utf-8", errors="replace") as fh:
-                    for i, l in enumerate(fh):
-                        if phrase.lower() in l.lower():
-                            rows.append("%s:%d" % (os.path.relpath(f, full), i + 1))
-                            break
-            except OSError:
+        if kind == "file":
+            k = (label, key)
+            if k in seen:
                 continue
-        add("the runtime's transcripts (%s)" % d, rows)
-    return {"phrase": phrase, "hits": hits, "searched": searched, "more": more}
+            if label == "checkout":
+                rel = os.path.relpath(key, root)
+                where = docs if rel.startswith("docs/") else code
+                places.setdefault(where, []).append(((rel, n), lambda key=key, n=n, rel=rel: "%s:%d:%s" % (rel, n, _file_line(key, n))))
+            elif label == "chats":
+                places.setdefault(chats, []).append(((key, n), lambda key=key, n=n: "%s:%d:%s" % (os.path.basename(key), n, _file_line(key, n))))
+            else:                                       # a transcript: the file and its first matching line
+                seen.add(k)
+                d = label.split(":", 1)[1]
+                full = os.path.expanduser(d) if home is None else d.replace("~", home, 1)
+                places.setdefault("the runtime's transcripts (%s)" % d, []).append(((key, n), lambda key=key, n=n, full=full: "%s:%d" % (os.path.relpath(key, full), n)))
+            continue
+        rows = ix.db.execute("select place, ref, path from refmap where blob=?", (key,)).fetchall()
+        rows = [r for r in rows if (r[0] == "board-history") == (kind == "hblob")]   # a version's own lines are history's
+        for place, ref, path in rows:
+            k = (place, ref, path, n)
+            if k in seen:
+                continue
+            seen.add(k)
+            if place == "board":
+                places.setdefault(board, []).append(((path, n), lambda key=key, n=n, path=path: "%s:%d:%s" % (path, n, _line_of(blob_text(key), n))))
+            elif place == "board-history":
+                places.setdefault(hist, []).append(((ref, path, n), lambda key=key, n=n, path=path, ref=ref: "%s %s:%d:%s" % (ref, path, n, _line_of(blob_text(key), n))))
+            elif place.startswith("branch:"):
+                places.setdefault(unm, []).append(((ref, path, n), lambda key=key, n=n, path=path, ref=ref: "%s %s:%d:%s" % (ref.rsplit("/", 1)[-1], path, n, _line_of(blob_text(key), n))))
+            elif place == "checkout":
+                if path in changed_set or path.startswith((".kit/", ".board/")):
+                    continue                            # its working copy differs: the file's own lines answer
+                where = docs if path.startswith("docs/") else code
+                places.setdefault(where, []).append(((path, n), lambda key=key, n=n, path=path: "%s:%d:%s" % (path, n, _line_of(blob_text(key), n))))
+            elif place == "usage":
+                places.setdefault(chats, []).append(((path, n), lambda key=key, n=n, path=path: "%s:%d:%s" % (path, n, _line_of(blob_text(key), n))))
+    hits, searched, more = [], [], {}
+    order = ([board, hist] if mirror else []) + [commits, unm, docs, code, chats] + \
+        ["the runtime's transcripts (%s)" % d for d, _ in ix.transcripts]
+    if not mirror:
+        searched.append("the board: no %s branch here (`git fetch origin %s`)" % (MIRROR, MIRROR))
+    for place in order:
+        searched.append(place)
+        rows, shown = sorted(places.get(place, []), key=lambda r: str(r[0])), 0
+        for _, load in rows:
+            text = load()
+            if low not in text.lower() and place not in (commits,) and not place.startswith("the runtime's"):
+                continue                                # a stale row (a file rewritten since): not a hit
+            if shown < LIMIT:
+                hits.append((place, _short(text)))
+            shown += 1
+        if shown > LIMIT:
+            more[place] = shown - LIMIT
+    return {"phrase": phrase, "hits": hits, "searched": searched, "more": more,
+            "seconds": round(time.time() - t0, 2), "caught_up_s": round(caught, 2), "read": dict(ix.read)}
+
+
+def _file_line(path, n):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for i, ln in enumerate(fh, 1):
+                if i == n:
+                    return ln.rstrip("\n")
+    except OSError:
+        pass
+    return ""
 
 
 def find_text(res):
@@ -118,6 +198,9 @@ def find_text(res):
     for where, n in res["more"].items():
         out.append("- [%s] ... %d more" % (where, n))
     out.append("Searched: " + "; ".join(res["searched"]) + ".")
+    if res.get("read") is not None:
+        new = sum(res["read"].values())
+        out.append("Index: %s new piece(s) read since the last find, answered in %.1f s." % (new, res.get("seconds") or 0))
     if not res["hits"]:
         out.append("Not found in any of those: say \"not found in <places>\", never \"there is none\".")
     return "\n".join(out)

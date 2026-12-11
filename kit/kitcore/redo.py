@@ -51,7 +51,7 @@ REDO_FAULT_RX = (                                    # first match wins; nothing
 
 # G2F-CL89: a refusal whose headline is one of done's own labels is the part's own, whatever its detail quotes (a
 # piece's text naming a conflict made "pieces still open" a conflict with the trunk); a known kind names its fault.
-_REDO_OWN_LABEL = re.compile(r"^\s*(pieces still open|intent|breaks|check|map|bars|lead|verdict|artifacts|format|asked)"
+_REDO_OWN_LABEL = re.compile(r"^\s*(pieces still open|plan|intent|breaks|check|map|bars|lead|verdict|artifacts|format|asked)"
                              r"(?=:\s)", re.I)
 REDO_KIND_FAULT = {"stale board copy": "the orchestrator"}   # + BOARD_WRITE_REFUSED: "another step", at the call (P3.4b: never K() at import)
 

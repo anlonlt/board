@@ -155,6 +155,7 @@
   "unified_hooks": "2026-11-24",
   "memory": {
    "review_days": 90
-  }
+  },
+  "done_runs_suites": false
  }
 }
