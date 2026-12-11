@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T00:15:23Z",
+ "created_at": "2026-12-11T00:15:27Z",
  "rows": [
   {
    "also": [],
@@ -371,7 +371,7 @@
    "post": "s1j-what-sessions-know",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2655,9 +2655,10 @@
    "parent": "P-know",
    "part": "S1j",
    "post": "s1j-what-sessions-know",
-   "prompt": "",
-   "session": "",
-   "state": "held",
+   "prompt": "docs/prompts/s1j-what-sessions-know.md",
+   "runner": "claude-cli",
+   "session": "board-s1j",
+   "state": "running",
    "store": []
   },
   {
@@ -2750,5 +2751,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T00:15:23Z"
+ "updated_at": "2026-12-11T00:15:28Z"
 }
