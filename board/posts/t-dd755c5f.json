@@ -1,0 +1,18 @@
+{
+ "body": "**What it does:** R1j real-data check: a wakeup\n\n**When:** 2026-12-12T00:13:25Z\n\n**Owned by session:** `r1j-real-check`\n\n**Why:** R1j real-data check\n\nIt runs by itself at its time in the session that set it. That session gone, whoever takes over re-arms it from here (`kit.py resume` lists it).",
+ "closed_at": "2026-12-11T23:43:32Z",
+ "column": "info",
+ "created_at": "2026-12-11T23:43:25Z",
+ "deadline": "2026-12-12T00:13:25Z",
+ "default_option": "R1j real-data check: a wakeup",
+ "due": "2026-12-12T00:13:25Z",
+ "from": "hook",
+ "kind": "timer",
+ "parent": "r1j-runtime-parity",
+ "removed": true,
+ "session_id": "r1j-real-check",
+ "source": "ScheduleWakeup",
+ "status": "closed",
+ "title": "Wakeup: R1j real-data check",
+ "updated_at": "2026-12-11T23:43:34Z"
+}

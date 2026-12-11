@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T23:21:17Z",
+ "created_at": "2026-12-11T23:43:34Z",
  "rows": [
   {
    "also": [],
@@ -497,7 +497,8 @@
     "PL1",
     "R1j",
     "R2j",
-    "AS1"
+    "AS1",
+    "t-dd755c5f"
    ],
    "parent": "",
    "part": "P-platforms",
@@ -584,7 +585,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -641,7 +642,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -663,7 +664,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -685,7 +686,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -2819,8 +2820,19 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "t-dd755c5f",
+   "post": "t-dd755c5f",
+   "prompt": "",
+   "session": "r1j-real-check",
+   "state": "closed",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T23:21:17Z"
+ "updated_at": "2026-12-11T23:43:34Z"
 }

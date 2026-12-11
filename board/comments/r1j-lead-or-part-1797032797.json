@@ -1,0 +1,7 @@
+{
+ "author": "R1j",
+ "created_at": "2026-12-11T23:46:37Z",
+ "from": "part",
+ "post_id": "r1j-runtime-parity",
+ "text": "To the orchestrator, the owner in chat 2026-12-11: \"when you're done the job, see if there would be a way for the single board command to ask if the user wants to run as lead or part, and then list the jobs, with the ones marked for cli runners first (was r1j marked for a cli runner ?)\". Found: R1j had no runner mark; kit.py queue --runner cli listed 0 cards."
+}
