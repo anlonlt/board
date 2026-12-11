@@ -136,7 +136,7 @@ def appendix_f(text):
             if line.startswith("|---") or line.startswith("| Post |"):
                 continue
             c = cells(line)
-            by = re.search(r"\b(P\d\.\d+[a-z]?|[A-Z]\d+[a-z]?)\b", c[-1])
+            by = re.search(r"\b(P\d\.\d+[a-z]?|[A-Z]\d+[a-z]?)\b", c[2] if len(c) > 3 else c[-1])   # Built in has a Done-when column (P0.5)
             for name in re.findall(r"`([^`]+)`", c[0]) or [c[0]]:
                 out.append((name, by.group(1) if by else ""))
     return out

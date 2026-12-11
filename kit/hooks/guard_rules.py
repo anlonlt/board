@@ -861,7 +861,8 @@ def self_match_fix(command):
 # quotes the owner (`# owner said: <his words>`) and those words are in a message he typed in this session: an agent's
 # own text, a tool's output, another session's message or a hook's note never count. Each pass is recorded.
 OWNER_SAID = re.compile(r"#\s*owner said:\s*(.+?)\s*$", re.I | re.S)
-OWNER_SAID_MIN = 12                                   # characters: "yes" or "do it" names no command
+# signal: his quote must name the command he asked for; "yes" or "do it" names none, and 12 characters only refuses those
+OWNER_SAID_MIN = 12
 NOT_TYPED = ("<cross-session-message", "<system-reminder", "<task-notification", "<command-", "<local-command",
              "[SYSTEM NOTIFICATION", "<artifact-content")
 
@@ -1512,10 +1513,7 @@ def hand_completion(ti, root, attached_files_pass=False):
     return None
 
 
-INLINE = re.compile(r"^Your prompt follows; first commit it to docs/prompts/([\w.-]+)\.md on your branch")
-
-
-def launch_marked(pid, prompt, root, inline=False):
+def launch_marked(pid, prompt, root):
     """CL30: `kit.py launch <post>` ran for this part (its mark in .kit/run/launch/ of this repo or the step's clone)."""
     _, repos, _ = known_repos(root)
     for r in [root] + [c for c in repos.values() if c and c != root]:
@@ -1526,7 +1524,7 @@ def launch_marked(pid, prompt, root, inline=False):
             fresh = time.time() - float(d.get("at") or 0) <= LAUNCH_MAX_AGE_S
         except (TypeError, ValueError):
             fresh = False
-        if fresh and str(d.get("prompt") or "").strip() == prompt and bool(d.get("inline")) == inline:
+        if fresh and str(d.get("prompt") or "").strip() == prompt:
             return True
     return False
 
@@ -1555,9 +1553,6 @@ def launch_verdict(ti, root):
             return ("a part started without the kit's launch: run `python3 -I .kit/kit.py launch %s` first (it puts the "
                     "post in progress and its Trains row running, and prints this create_session call; the hook after it records "
                     "the session: two calls in all)." % pid)
-        return None
-    m = INLINE.match(prompt)          # CL40: the board could not be pushed, `kit.py launch` wrote this text and marked it
-    if m and launch_marked(m.group(1), prompt, root, inline=True):
         return None
     return "a part launched with an inline prompt: %s." % LAUNCH_WAY
 

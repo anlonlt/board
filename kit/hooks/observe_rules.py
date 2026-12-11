@@ -563,7 +563,7 @@ def waste_line(kind, key, n):
                        "suite is punishable by death\")" % key[:80]}[kind]
     cheaper = {"board": "batch them: `kit.py resume` makes the one filtered read, `kit.py artifact post <id>` the one pinned write (CL91)",
                "suite": "run only the failing test until it passes, then the suites your change touches once, with --keep-going",
-               "fullrun": "name the suites your change touches: `python3 scripts/run_all_tests.py --keep-going <words of their names>`",
+               "fullrun": "run none (D18): `kit.py land` runs the suites the change reaches",
                "reread": "read it once and keep what you need, or read only the part you need"}[kind]
     return ("WASTE: %s. Say the cost to the owner in one line and propose the cheaper rule (%s)." % (what, cheaper))
 

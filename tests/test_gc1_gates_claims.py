@@ -14,6 +14,7 @@ Run via: python3 -m unittest tests.test_gc1_gates_claims -v
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -414,11 +415,15 @@ class Carte(unittest.TestCase):
     def test_I3_carte_words_print_only_their_modules_with_traps_and_every_kit_file_is_read(self):
         from kitcore import blueprint
         full = blueprint.carte(str(ROOT))
-        mods = [ln.split(" ", 1)[0] for ln in full.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        def modules(text):
+            return [ln.split(" ", 1)[0] for ln in text.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        mods = modules(full)
         for f in ("install.py", "scripts/run_all_tests.py", "kit/landing.py", "kit/kitcore/landing.py"):
             self.assertIn(f, mods)
         out = blueprint.carte(str(ROOT), words=["landing"]).splitlines()
-        self.assertLess(len(out), len(full.splitlines()) / 3)
+        picked = modules("\n".join(out))                        # a module's own lines (tested by, traps) may be many
+        self.assertLessEqual(set(picked), set(mods))
+        self.assertLess(len(picked), len(mods) / 3)
         at = out.index(next(ln for ln in out if ln.startswith("kit/kitcore/landing.py ")))
         self.assertTrue(out[at + 1].startswith("    trap (landing):"), out[at:at + 2])     # its trap, under it
         self.assertNotIn("## Traps\n", "\n".join(out))                                   # never one global list
@@ -584,8 +589,14 @@ class SelfMatch(unittest.TestCase):
     def test_I12_a_wait_loop_on_a_finished_process_ends(self):
         import guard_rules
         loop = 'until ! pgrep -f "gc1 self match probe" >/dev/null; do sleep 0.2; done; echo ended'
-        with self.assertRaises(subprocess.TimeoutExpired):              # as written, it waits on itself
-            subprocess.run(["bash", "-c", loop], capture_output=True, text=True, timeout=3)
+        p = subprocess.Popen(["bash", "-c", loop], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)                    # its own group: no sleep is left behind
+        try:
+            with self.assertRaises(subprocess.TimeoutExpired):          # as written, it waits on itself
+                p.wait(timeout=3)
+        finally:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
         r = subprocess.run(["bash", "-c", guard_rules.self_match_fix(loop)], capture_output=True, text=True, timeout=10)
         self.assertEqual(r.stdout.strip(), "ended")
 

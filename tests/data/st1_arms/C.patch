@@ -1,8 +1,8 @@
 diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
-index 6671606e8..12a3fb7ab 100644
+index 131bb3759..d39bcc57f 100644
 --- a/kit/hooks/stage_gate.py
 +++ b/kit/hooks/stage_gate.py
-@@ -570,11 +570,8 @@ def main():
+@@ -674,11 +674,8 @@ def main():
              _inject(msg) if msg else print("{}")
          return 0
      if ev == "PreToolUse":
@@ -12,11 +12,11 @@ index 6671606e8..12a3fb7ab 100644
 -            if msg:
 -                print(msg, file=sys.stderr)
 -                return 2
-             jit = memory_note(data, root)
+             jit = "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
              if jit:
                  _context(ev, jit)
-@@ -582,7 +579,7 @@ def main():
-         jit = "" if msg else memory_note(data, root)
+@@ -686,7 +683,7 @@ def main():
+         jit = "" if msg else "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
          if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
              queue(root, data, jit)
 -        print(json.dumps({"decision": "deny", "reason": msg} if msg else {"decision": "allow"}, ensure_ascii=False))

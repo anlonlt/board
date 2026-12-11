@@ -253,6 +253,21 @@ def _fill_part(tpl, pid, doc):
     return tpl
 
 
+def _prompt_in_git(path, rel, p):
+    """The prompt file: in this checkout, else on the step's branch on origin, else on origin/board-mirror (a fresh web
+    clone of the trunk, where launch could not push it). "" when none has it."""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    for ref in [b for b in (p.get("branch"), p.get("work_branch")) if b] + ["board-mirror"]:
+        # signal: git's own exit decides; the number only stops a fetch hung on the network
+        _common.git("fetch", "-q", "--no-tags", "origin", str(ref), timeout=60, cwd=K("ROOT"))
+        r = _common.git("show", "FETCH_HEAD:" + rel, cwd=K("ROOT"))
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    return ""
+
+
 def part_prompt(pid, p, cli=None):
     """What a part starts from: its task (docs/prompts/<pid>.md, in git) and how a part works on this platform (the kit's, never
     copied into the file). A file from before 2026-11-25 holds both."""
@@ -262,14 +277,11 @@ def part_prompt(pid, p, cli=None):
     if str(p.get("task") or "").strip():       # CL54: the post is where the task is written; the file is its copy
         task = (_render_step_prompt(pid, p, cli=cli, path=path if os.path.isfile(path) else None) or "").strip()
         task = re.sub(r"(?m)^Run `python3 -I \.kit/kit\.py resume --role part[^\n]*\n+", "", task)
-    if task:
-        pass
-    elif os.path.isfile(path):
-        with open(path, encoding="utf-8") as fh:
-            task = fh.read().strip()
+    if not task:
+        task = _prompt_in_git(path, rel, p)
         # the task in git, without the line that sends a reader of the file here
         task = re.sub(r"(?m)^Run `python3 -I \.kit/kit\.py resume --role part[^\n]*\n+", "", task)
-    elif p.get("task"):
+    if not task and p.get("task"):
         task = "## The task\n%s" % str(p["task"]).strip()
     out = [task or "(`%s` is NOT in this clone and the post holds no task: fetch its branch)" % rel]
     if tpl and HOW_HEAD in tpl and HOW_HEAD not in task:

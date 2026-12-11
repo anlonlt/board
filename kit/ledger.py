@@ -1124,7 +1124,88 @@ def check_ledger(memory_dir, root=None, comments=None):
                 errors.append("%s: keeps %s, which is not active" % (e["id"], k))
         if e["status"] == "proposed" and e["kind"] == "principle":
             warnings.append("%s: proposed principle waiting on owner confirmation" % e["id"])
-    return {"ok": not errors, "errors": errors, "warnings": warnings, "count": len(entries)}
+    # P0.6: a check is known to test its rule only once its break was seen making it fail; the others are listed
+    no_breaks = [e["id"] for e in entries if e["status"] == "active" and check_specs(e.get("enforced_by"))
+                 and not str(e.get("design_breaks") or "").strip()]
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "count": len(entries), "no_breaks": no_breaks,
+            "restated": restatements(entries, root) if root else []}
+
+
+# P0.6 (audit 2 #28): a rule restated outside the ledger outlives its merge (CL89's "a cause seen twice becomes a step"
+# against D6). These texts are read for each live rule's "never/not X": a sentence that says X with no negation is
+# listed, for the part to correct or the owner to rule on. Lexical only (no model call): a restatement in other words
+# is not seen.
+RESTATED_IN = ("kit/templates/*.md", "kit/kitcore/index.py", "scripts/review/g2_goal_tests.py", "kit/**/*.py",
+               "scripts/*.py")
+_NEG_PHRASE = re.compile(r"\b(?:never|not|no)\s+(?=((?:[a-z]+\s+){1,5}[a-z]+))", re.I)
+_ANY_NEG = re.compile(r"\b(?:never|not|no|don't|doesn't|cannot|can't|without|nor|unless|instead of|rather than)\b", re.I)
+
+
+_ARTICLES = ("a", "an", "the")
+
+
+def _phrase(words):
+    return [_stem(w) for w in words if w not in _ARTICLES]
+
+
+def negated_phrases(entry):
+    """Each `never X` / `not X` a live rule or decision says, as X's first four words (articles left out, stemmed):
+    at least two words of its own (not stop words)."""
+    out = []
+    for m in _NEG_PHRASE.finditer(str(entry.get("summary") or "")):
+        c = _phrase(_words(re.split(r"[,;:.()]|\s(?:and|or|but|never|not)\s", m.group(1))[0]))[:4]
+        if sum(1 for w in c if len(w) >= 3 and w not in STOP_WORDS) >= 2 and c not in out:
+            out.append(c)
+    return out
+
+
+def _says(words, phrase):
+    """The phrase, word for word, somewhere in the sentence."""
+    n = len(phrase)
+    return any(words[i:i + n] == phrase for i in range(len(words) - n + 1))
+
+
+def restated_texts(root):
+    """[(path:line, sentence)] of the texts a rule is restated in: templates, index.py's command texts, the goal lines,
+    and the comments of the kit's code."""
+    import glob as _glob
+    out, seen = [], set()
+    for pat in RESTATED_IN:
+        for p in sorted(_glob.glob(os.path.join(root, pat), recursive=True)):
+            rel = os.path.relpath(p, root)
+            if rel in seen or "/archive/" in rel or os.path.basename(rel).startswith("test_"):
+                continue
+            seen.add(rel)
+            try:
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    lines = fh.read().splitlines()
+            except OSError:
+                continue
+            whole = rel.endswith(".md") or rel.endswith(("index.py", "g2_goal_tests.py"))
+            for n, ln in enumerate(lines, 1):
+                text = ln if whole else (ln.split("#", 1)[1] if "#" in ln else "")
+                for sent in re.split(r"(?<=[.;!?])\s+", text.strip()):
+                    if len(sent) >= 20:
+                        out.append(("%s:%d" % (rel, n), sent))
+    return out
+
+
+def restatements(entries, root, texts=None):
+    """[{rule, where, text, words}]: a sentence outside the ledger that says what a live rule says never to."""
+    rules = [(e, negated_phrases(e)) for e in entries if e.get("status") == "active" and e.get("kind") in RULE_KINDS]
+    rules = [(e, ps) for e, ps in rules if ps]
+    out = []
+    for where, sent in restated_texts(root) if texts is None else texts:
+        sent = re.sub(r"\"[^\"]*\"", "", sent)            # his words quoted are the rule's own source, not a restatement
+        if _ANY_NEG.search(sent):
+            continue
+        have = _phrase(_words(sent))
+        for e, ps in rules:
+            hit = next((p for p in ps if _says(have, p)), None)
+            if hit:
+                out.append({"rule": e["id"], "where": where, "text": sent[:200], "words": " ".join(hit)})
+                break
+    return out
 
 
 def init_ledger(memory_dir):

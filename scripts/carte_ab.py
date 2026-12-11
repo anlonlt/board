@@ -285,10 +285,12 @@ def base_for(arm, src, carte_text=None, commit="HEAD"):
 
 def workdir_for(arm, src, carte_text=None, commit="HEAD"):
     """One trial's folder: hard links to the arm's base copy (new folders, the same read-only files), so a trial
-    starts at once and a session cannot change what the next one reads."""
+    starts at once and a session cannot change what the next one reads. Root writes through a read-only mode, so
+    under root each trial gets its own copy instead."""
     base = base_for(arm, src, carte_text, commit)
     d = tempfile.mkdtemp(prefix="trial_", dir=_trial_base())
-    r = subprocess.run(["cp", "-al", base + "/.", d], capture_output=True, text=True)
+    root = getattr(os, "geteuid", lambda: 1)() == 0
+    r = subprocess.run(["cp", "-a" if root else "-al", base + "/.", d], capture_output=True, text=True)
     if r.returncode:
         shutil.rmtree(d, ignore_errors=True)
         raise Refused("could not link the trial copy: %s" % r.stderr.strip()[-200:])

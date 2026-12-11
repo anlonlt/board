@@ -389,6 +389,7 @@ def listed_suites(w, since):
     _seed_memo(w)
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     try:   # signal: a --list runs no suite (it reads the files and the memo); the number only stops a hung one
+        # signal: the runner's own exit decides (--list runs no suite); the number only stops a hung listing
         r = subprocess.run([sys.executable, "scripts/run_all_tests.py", "--list", "--keep-going", "--since", since], cwd=w,
                            capture_output=True, text=True, timeout=600, env=env)
     except (OSError, subprocess.SubprocessError):
@@ -425,25 +426,28 @@ def projected_end(names, now=None):
 _HELD = []                                # the land claims this process holds, released when its land ends
 
 
-def take_claim(br, base, tip, w, label):
+def take_claim(br, base, tip, w, label, said=""):
     """GC1: the land's claim, pushed first (refs/kit/land/<branch>): its files, its suites, its projected end. (refusal
-    text or "", notes). A live claim of another land of the same branch: that land lands it, this one stops."""
+    text or "", notes). A live claim of another land of the same branch: that land lands it, this one stops, unless
+    `said` holds the owner's order to take it over (D17)."""
     files = out("diff", "--name-only", "%s...%s" % (base, tip)).split()
     mine = listed_suites(w, base)
     ends, secs = projected_end(sorted(mine or ()))
     taken, h = land_claims.claim(ROOT, land_claims.LAND, br, files=files[:200], suites=sorted(mine or ())[:200],
-                                 ends=ends, seconds=secs, base=base, tip=tip, land=label)
+                                 ends=ends, seconds=secs, base=base, tip=tip, land=label, said=said)
     notes = []
     if not taken and h.get("error") and h.get("who") == "?":
         notes.append("claim: not pushed (%s): this land goes on unclaimed" % h["error"][:120])
     elif not taken:
         return ("another land of %s is running: %s since %s, projected end %s (%s): it lands this work; nothing to do "
-                "here" % (br, h.get("who") or "?", h.get("at") or "?", h.get("ends") or "?", land_claims.LAND + br)), notes, mine
+                "here (if the owner says it died: --take-over --said \"<his words>\")" % (br, h.get("who") or "?", h.get("at") or "?",
+                                                                       h.get("ends") or "?", h.get("ref") or land_claims.LAND + br)), notes, mine
     else:
         _HELD.append((br, h.get("sha")))
         if h.get("took_over"):
-            notes.append("claim: took over %s's claim, past its projected end %s" % (h["took_over"].get("who"), h["took_over"].get("ends")))
-        notes.append("claim: %s%s, %d file(s), %d suite(s), projected end %s" % (land_claims.LAND, br, len(files), len(mine or ()), ends))
+            notes.append("claim: took over %s's claim (projected end %s)%s" % (
+                h["took_over"].get("who"), h["took_over"].get("ends"), (", the owner said: \"%s\"" % said) if said else ""))
+        notes.append("claim: %s, %d file(s), %d suite(s), projected end %s" % (h.get("ref"), len(files), len(mine or ()), ends))
     for c in land_claims.claims(ROOT, land_claims.LAND):
         if c.get("key") == br:
             continue
@@ -725,6 +729,7 @@ NOTES = "kit-tests"     # the runner's notes on trunk commits; F2 adds "owed": {
 def owed_read(ref):
     """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
     "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
+    # signal: git's own exit decides; the number only stops a git hung on the network
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -753,6 +758,7 @@ def owed_write(sha, owed, since=""):
         d["owed_since"] = since
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
+    # signal: git's own exit decides; the number only stops a git hung on the network
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
     return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
 
@@ -774,6 +780,7 @@ def owed_gate(w, base, owed, ran=None):
         sys.executable, words, base, int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
     env.update(PYTHONDONTWRITEBYTECODE="1")
+    # signal: the suites' own pass or fail decides the land; 3600 s only stops a hung run, each suite already stopped at SUITE_MAX_S
     rc, text = stream(cmd, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)
     if ran is not None:
         ran.append(text or "")
@@ -936,22 +943,22 @@ def _pass_gate(w, base, s, pid, ran, since, mine):
     return refused, ["re-merge: the suites both changes reach: " + ", ".join(both)] + notes
 
 
-def land(pid):
+def land(pid, said=""):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. D13: lands run side
     by side (no lock): when the trunk moved under one, it merges again and runs only what both changes reach. GC1: its
     claim first (refs/kit/land/<branch>), released at the end, and one record of how it went (`kit.py gates`)."""
     t0 = time.time()
     _LAST.clear()
     try:
-        rc, txt = _land(pid)
+        rc, txt = _land(pid, said)
     finally:
         _release_claims()
     write_record(pid, rc, txt, time.time() - t0, post=pid, branch=_LAST.get("branch") or "", done_at=_LAST.get("done_at") or "",
-                 passes=_LAST.get("passes") or 0)
+                 passes=_LAST.get("passes") or 0, **({"said": said} if said else {}))
     return rc, txt
 
 
-def _land(pid):
+def _land(pid, said=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land %s: NOT LANDED: %s (a shallow clone is forbidden: TS1); run `git fetch --unshallow origin`" % (pid, shallow)
@@ -1027,7 +1034,7 @@ def _land(pid):
             base = out("rev-parse", "origin/" + t)
             ran = []
             if not second:                              # GC1: the claim first: files, suites, projected end
-                refused, cnotes, mine = take_claim(br, base, tip, w, "land " + pid)
+                refused, cnotes, mine = take_claim(br, base, tip, w, "land " + pid, said)
                 for n in cnotes:
                     print("land %s: %s" % (pid, n), flush=True)
                 if refused:
@@ -1054,6 +1061,7 @@ def _land(pid):
             for n in said:                              # P4.0: its fixes and found work, in the ledger, one batch
                 print("land %s: %s" % (pid, n))
             head = mem or head
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break
@@ -1090,7 +1098,7 @@ def runtime_files(base, tip):
     return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
 
 
-def land_branch(br, verified_by="", title="", post="", suites=""):
+def land_branch(br, verified_by="", title="", post="", suites="", said=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
     reached is said, never a reason to undo the land). D13: lands run side by side; a moved trunk is merged again. GC1:
@@ -1098,14 +1106,15 @@ def land_branch(br, verified_by="", title="", post="", suites=""):
     t0 = time.time()
     _LAST.clear()
     try:
-        rc, txt = _land_branch(br, verified_by, title, post, suites)
+        rc, txt = _land_branch(br, verified_by, title, post, suites, said)
     finally:
         _release_claims()
-    write_record("--branch " + br, rc, txt, time.time() - t0, branch=br, post=post or "", passes=_LAST.get("passes") or 0)
+    write_record("--branch " + br, rc, txt, time.time() - t0, branch=br, post=post or "", passes=_LAST.get("passes") or 0,
+                 **({"said": said} if said else {}))
     return rc, txt
 
 
-def _land_branch(br, verified_by="", title="", post="", suites=""):
+def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -1147,7 +1156,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             merged = out("rev-parse", "HEAD", cwd=w)
             ran = []
             if not second:                              # GC1: the claim first: files, suites, projected end
-                refused, cnotes, mine = take_claim(br, base, tip, w, "land --branch " + br)
+                refused, cnotes, mine = take_claim(br, base, tip, w, "land --branch " + br, said)
                 for n in cnotes:
                     print("land --branch %s: %s" % (br, n), flush=True)
                 if refused:
@@ -1180,6 +1189,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
                 "-m", "\n".join(body), cwd=w)
             head = out("rev-parse", "HEAD", cwd=w)
+            # signal: git's own exit decides; the number only stops a git hung on the network (a push of a whole landing)
             p = git("push", "origin", "%s:refs/heads/%s" % (head, t), cwd=w, timeout=300)
             if not p.returncode:
                 break
@@ -1354,9 +1364,9 @@ def main(argv=None):
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
         opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
         rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
-                              suites=opt("--suites"))
+                              suites=opt("--suites"), said=opt("--take-over"))
     elif cmd == "land" and len(a) > 1:
-        rc, txt = land(a[1])
+        rc, txt = land(a[1], said=a[a.index("--take-over") + 1] if "--take-over" in a[:-1] else "")
     elif cmd == "save":
         rc, txt = save(mid_turn="--mid-turn" in a)
         txt = "" if "--quiet" in a else txt

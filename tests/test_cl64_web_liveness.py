@@ -152,7 +152,7 @@ class Local(Base):
     def test_stress_I4_no_claude_agents_at_all_is_unknown_and_never_stalled(self):
         posts = {"m-x": step("M", "board-m1", quiet=600)}
         got, _ = self.lines(posts, alive=None)
-        self.assertIn("(unknown)", got["m-x"])
+        self.assertIn("(%s)" % kit._board_facts.WEB_CHECK, got["m-x"])
         self.assertNotIn("stalled", got["m-x"])
         self.record([{"id": "session_01XYZ", "status_bucket": "failed"}])   # a web record never speaks for a local id
         got, _ = self.lines(posts, alive={"other"})
@@ -255,11 +255,15 @@ class OnTheLiveBoard(Base):
     def test_stress_I3_live_board_with_no_web_part_in_progress(self):
         """CU1 I3 stress: the live board with every web part closed: resume has nothing to say of one, and fails nothing."""
         posts = self.live_posts()
-        for p in self.web_parts(posts).values():
-            p["status"] = "complete"
+        closed = list(self.web_parts(posts))
+        for pid in closed:
+            posts[pid]["status"] = "complete"
         self.assertEqual(self.web_parts(posts), {})
         got, text = self.lines(posts)
-        self.assertNotIn(": stalled", text)
+        # D20: only what this test set up is judged: a local part the live board holds may be stalled for real, and
+        # that is the board's state, not this code's (it failed whenever any local step was quiet 30 minutes)
+        said = [ln for ln in text.splitlines() if ": stalled" in ln and any("`%s`" % pid in ln for pid in closed)]
+        self.assertEqual(said, [])
         self.assert_none_stalled(posts, {})
 
     def assert_none_stalled(self, posts, web):

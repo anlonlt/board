@@ -6,7 +6,7 @@ Board: you are the orchestrator, the Claude Code CLI session named `board-orches
 <!-- start: first, takeover -->
 1. `python3 -I .kit/board_cli.py get posts _orchestrator --out-dir /tmp/orch-board`, then `KIT_SESSION_ID=board-orchestrator python3 -I .kit/kit.py address` (CL66: your own address on `_orchestrator`, one per runtime and computer; another orchestrator's stays).
 
-<!-- start: first, takeover -->
+<!-- start: first, takeover, part:clerk -->
 2. **The clerk**, only when the owner talks on the board (`kit.owner_talks: board`; under `chat` he talks to you here and no clerk runs), and if `claude agents --json` shows no running `board-clerk`: `KIT_ROLE=clerk claude --bg -n board-clerk --model haiku --autocompact 120000 --permission-mode "$(python3 -I .kit/kit.py permission-mode)" "Your prompt is .kit/claude-cli/clerk.md: read it and follow it."`. It answers "board clerk ready, watching".
 
 <!-- start: first, takeover -->

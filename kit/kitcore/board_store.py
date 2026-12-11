@@ -424,6 +424,7 @@ def owner_seals(cfg=None, repo_root=None, db_path=None):
     db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
     out = {}
     try:
+        # signal: sqlite's busy wait: the lock's holder decides; the number only stops a wait on a stuck writer
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
         try:
             for did, raw in conn.execute("SELECT doc_id, data FROM docs WHERE collection=?", (OWNER_COLL,)):

@@ -3698,19 +3698,19 @@ lists the test files it had to edit for this, and nothing else.
 | 1 | `_get_post` | keep |
 | 2 | `send_form` (form syntax) | replace with `audit` recorded |
 | 3 | `check_done` | keep the "report filled" part only |
-| 4 | `check_asked` | retire |
-| 5 | `check_his_words`, `plain_notes` | retire |
+| 4 | `check_asked` | retire; no reason was given (flattening audit 2026-12-08), so the owner had it restored inside check 3 by P3.1c |
+| 5 | `check_his_words`, `plain_notes` | retire; no reason was given (flattening audit 2026-12-08), so the owner had it restored inside check 3 by P3.1c |
 | 6 | `check_intent` | retire (replaced by the audit) |
 | 7 | `pieces_unchecked` / 12 `pieces_open` | keep, as one check |
-| 8 | `found_work_errors` | retire |
-| 9 | `record_step_fix` | retire |
-| 10 | `scan_fix_commits` (warn) | retire |
+| 8 | `found_work_errors` | retire as a `done` refusal; the found-work record is written by `land` instead (P4.0, owner 2026-12-08) |
+| 9 | `record_step_fix` | retire as a `done` check; the fix kind is recorded by `land` instead (P4.0, owner 2026-12-08) |
+| 10 | `scan_fix_commits` (warn) | retire as a `done` warning; `land` reads the fix kinds instead (P4.0, owner 2026-12-08) |
 | 11 | `decision_breaks` | retire (the boundary lints replace it) |
 | 13 | `check_real_project` | keep only where `platform` says a real-project run is the part's job |
 | 14 | `check_carried` | keep |
 | 15 | `check_trunk_merged` | keep |
-| 16 | `check_map` | retire (P3.3) |
-| 17 | `check_reach` | retire (P3.3) |
+| 16 | `check_map` | retire (P3.3: the map is replaced by the carte, generated from the code, so nothing hand-kept can drift) |
+| 17 | `check_reach` | retire (P3.3 deleted it with the map; audit 2 #6 found rules 1 and 4 had no successor, so P3.1e restored them as `kitcore/reach.py`) |
 | 18 | `git_copy_has` | keep only for `board_io=git_mirror` |
 | 19 | `prove_check`, `intent_coverage` | replace with "scoped suites + boundaries green" |
 | 20 | `goal_test` (G1) | retire; the `[cross-entry]` test from the audit takes its place |
@@ -3762,37 +3762,37 @@ lists the test files it had to edit for this, and nothing else.
 
 **Built in:** the step's goal becomes part of a cleanup PR's design and acceptance checks, and that PR closes the post.
 
-| Post | Its goal | Built into |
-|---|---|---|
-| `bt2` BT1's gaps (held steps follow facts, only own commits land a step) | one landed fact | P1.3b (`state.landed`, `post_fact`) |
-| `cl70` a merged step shows landed (the reviewed commit on main counts) | same | P1.3b |
-| `bt3` many changed posts go to the page as one batch | batched board writes | P1.4 (`board_store.batch`, used by `follow_facts`) |
-| `dw1` every printed Artifact write has its db_write fallback | one write path | P1.4 (`ArtifactPlan` emits both forms) |
-| `ow1` a part writes only its own post (CL59) | write scope | P1.4 + P2.1: a part session's `scope()` is narrowed to its own post and its comments |
-| `q-of1` OF1's orchestrator writes | same | P1.4 (orchestrator writes go through `board_store`) |
-| `r1` Antigravity on the web: profile | a platform | P1.2: a capability row `agy_web` (only values, no code) |
-| `r2` Gemini tasks: profile | a platform | P1.2: a capability row, once measured |
-| `cl74` a part starts its own review at Done; a redirect goes back to it | review flow | P1.5 (`review.start` from `done`, the redirect goes to the part's session) |
-| `cl75` review only what a test cannot judge | review rule | P1.5 `needs_review`: milestone, or the audit marks a manual case, or the step touches a module another pillar owns |
-| `rv1` a step's intent decides its review | same | P1.5 (read from the audit instead of the intent) |
-| `cl65` a re-review's commit is the one `land` checks | review record | P1.5 `review.record(commit)` + P3.1 `land` |
-| `cl46` end_session says why a push failed | never hide an error (R8) | P2.3 (`save_on_stop` prints git's reason) |
-| `bl1` every breach logged from the transcript | failures recorded | P2.4 (`observe`) + P4.1 flow step 1 |
-| `bg1` the orchestrator never blocks (land/done/tests in the background) | non-blocking orchestrator | P3.1: `kit.py land --bg` / `done --bg` are explicit flags; the result arrives in the next brief (`resume`), never through a task checkbox |
-| `rg1` a part's end_session never merges onto main | review gate | P3.1: `end_session.py` for a part pushes its branch only; `land` is the one way onto main |
-| `cl63` a takeover sets the step's runner (`launch --take`) | runner record | P3.1 |
-| `r8` queue and launch enforce cross-step prerequisites | queue truth | P3.1 (`blocked_by` read by `state.queue_rank`) |
-| `ls3` a takeover reads only what changed since the last hand-over | short start | P3.2 (`resume.brief` delta since `handover-from.json`) |
-| `cl66` two orchestrators keep their own address | sessions | P3.4 (`sessions.py`) |
-| `qu2` shared registries can never conflict | no hand-kept registries | P3.3 (carte generated) + B-lints + the append-merge driver |
-| `cl86` tests from partial fixes and suites over 10 min are deleted | lean tests | P4.2 + § 5.3 |
-| `m12` the owner's design decisions are never silently undone | decisions kept | P0.3 `test_rules_kept` + P4.1 (`D*` always shown) + `decisions.md` lints |
-| `m18` the ledger's repeated fixes become valves in the code | memory → checks | P4.1 flow steps 3–4 |
-| `fb1` a bug goes to the step that caused it, or the open bug step on its module | fixes attach | P4.1 flow step 3 + P5.2 (`repairs` on the owning pillar/module) |
-| `m2` install draws the first map | first architecture view | P5.1 (step 0 survey) + P3.3 (`carte` at install) |
-| `r9` a new step is compared with open steps by what it is about | overlap by meaning | P5.4 (pillar + modules) + P3.1 (module overlap); port from `origin/r9` (11 functions, audit 2) |
-| `failures-2026-12-05` every failure of the day | evidence | an input to P0.1's baseline and P4.1's seed run |
-| `ia2` close the posts IA1 put on main | hygiene | P0.2 |
+| Post | Its goal | Built into | The source's Done when |
+|---|---|---|---|
+| `bt2` BT1's gaps (held steps follow facts, only own commits land a step) | one landed fact | P1.3b (`state.landed`, `post_fact`) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl70` a merged step shows landed (the reviewed commit on main counts) | same | P1.3b | met 1 (`state.landed` reads `review_commit`), 2 (`landing` lists newer commits apart), 3 (`tests/test_landing.py`) |
+| `bt3` many changed posts go to the page as one batch | batched board writes | P1.4 (`board_store.batch`, used by `follow_facts`) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `dw1` every printed Artifact write has its db_write fallback | one write path | P1.4 (`ArtifactPlan` emits both forms) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `ow1` a part writes only its own post (CL59) | write scope | P1.4 + P2.1: a part session's `scope()` is narrowed to its own post and its comments | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `q-of1` OF1's orchestrator writes | same | P1.4 (orchestrator writes go through `board_store`) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `r1` Antigravity on the web: profile | a platform | P1.2: a capability row `agy_web` (only values, no code) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `r2` Gemini tasks: profile | a platform | P1.2: a capability row, once measured | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl74` a part starts its own review at Done; a redirect goes back to it | review flow | P1.5 (`review.start` from `done`, the redirect goes to the part's session) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl75` review only what a test cannot judge | review rule | P1.5 `needs_review`: milestone, or the audit marks a manual case, or the step touches a module another pillar owns | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `rv1` a step's intent decides its review | same | P1.5 (read from the audit instead of the intent) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl65` a re-review's commit is the one `land` checks | review record | P1.5 `review.record(commit)` + P3.1 `land` | met 1 (`review.record` writes `review_commit`), 2 (`review.reviewed_commit` takes the newest CR comment's); 3 not traced to its exact case |
+| `cl46` end_session says why a push failed | never hide an error (R8) | P2.3 (`save_on_stop` prints git's reason) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `bl1` every breach logged from the transcript | failures recorded | P2.4 (`observe`) + P4.1 flow step 1 | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `bg1` the orchestrator never blocks (land/done/tests in the background) | non-blocking orchestrator | P3.1: `kit.py land --bg` / `done --bg` are explicit flags; the result arrives in the next brief (`resume`), never through a task checkbox | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `rg1` a part's end_session never merges onto main | review gate | P3.1: `end_session.py` for a part pushes its branch only; `land` is the one way onto main | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl63` a takeover sets the step's runner (`launch --take`) | runner record | P3.1 | met 1 (`launch --take` writes `runner`), 2 (agy prints `invoke_subagent`); not met 3: `resume` has no runner-vs-session line |
+| `r8` queue and launch enforce cross-step prerequisites | queue truth | P3.1 (`blocked_by` read by `state.queue_rank`) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `ls3` a takeover reads only what changed since the last hand-over | short start | P3.2 (`resume.brief` delta since `handover-from.json`) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl66` two orchestrators keep their own address | sessions | P3.4 (`sessions.py`) | met 1 (`post_gate.address_fields`), 2 (`post_gate` routes to the post's own orchestrator), 3's test (`tests/test_p32d_ls1_cl66.py`); resume's line not checked |
+| `qu2` shared registries can never conflict | no hand-kept registries | P3.3 (carte generated) + B-lints + the append-merge driver | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `cl86` tests from partial fixes and suites over 10 min are deleted | lean tests | P4.2 + § 5.3 | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `m12` the owner's design decisions are never silently undone | decisions kept | P0.3 `test_rules_kept` + P4.1 (`D*` always shown) + `decisions.md` lints | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `m18` the ledger's repeated fixes become valves in the code | memory → checks | P4.1 flow steps 3–4 | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `fb1` a bug goes to the step that caused it, or the open bug step on its module | fixes attach | P4.1 flow step 3 + P5.2 (`repairs` on the owning pillar/module) | open: P5.2 is todo |
+| `m2` install draws the first map | first architecture view | P5.1 (step 0 survey) + P3.3 (`carte` at install) | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
+| `r9` a new step is compared with open steps by what it is about | overlap by meaning | P5.4 (pillar + modules) + P3.1 (module overlap); port from `origin/r9` (11 functions, audit 2) | open: P5.4 is todo |
+| `failures-2026-12-05` every failure of the day | evidence | an input to P0.1's baseline and P4.1's seed run | none, because it is a list of failures, not a step |
+| `ia2` close the posts IA1 put on main | hygiene | P0.2 | none, because its post has no Done-when list (board-mirror, 2026-12-10) |
 
 **Superseded:** the plan removes the mechanism the step was fixing, so the step is closed.
 

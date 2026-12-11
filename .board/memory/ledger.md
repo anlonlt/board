@@ -61,7 +61,7 @@ source: CL76
 design: em5-the-nine-repeated-themes-each-get-a-chec
 design_check: test:tests/test_p31d_check_can_fail.py::CheckCanFail
 design_breaks: sed -i 's/= (\[\], \[\]) if sg else check_can_fail(/= ([], []) if True else check_can_fail(/' kit/kitcore/_done.py .kit/kitcore/_done.py
-design_proved: P3.1d/P3.1e, 6 of 7 cases fail under it (2026-12-08)
+design_proved: P3.1d/P3.1e, 6 of 7 cases fail under it (2026-12-08); K1 (P0.6), 2026-12-10: proved again, its tests no longer skip themselves inside a breaks copy
 created_at: 2026-11-27T09:15:14Z
 
 ## F27 (fix, active): The orchestrator's repeated errors are refusals, not memory lines (M16): a guessed post id, a running step not named in after, a real run overwritten, a promised step never written, a session without source_url, another orchestrator's question, a review finding not acted on
@@ -117,10 +117,14 @@ created_at: 2026-11-29T22:52:48Z
 
 ## D5 (decision, active): A test from a step that did not fully fix its problem (review redirect) is deleted at once; no test run takes 20 minutes: a scoped run that would, alone on this computer, is a bug, and its slowest suites are deleted or replaced until it fits (any single suite over 10 min goes at once); the web is for when this computer is busy, never for a run that is too long; the full fix brings a short test that keeps the scoped suite reasonable
 scope: project
-enforced_by: test:tests/test_em2_ledger_checks.py::D5ShortTests
+enforced_by: test:tests/test_em2_ledger_checks.py::D5ShortTests; test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
 theme: tests stay short
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
 because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
+design: k1-checks-that-check
+design_check: test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
+design_breaks: sed -i 's/ if added and str(s.get("review") or "").lower() == "redirect"/ if False and added and str(s.get("review") or "").lower() == "redirect"/' kit/kitcore/landing.py .kit/kitcore/landing.py
+design_proved: K1 (P0.6), 2026-12-10: its first clause is `land`'s refusal of a redirected step that adds a suite (landing.suites_gate); audit 2 #13 had found only the 10-minute cap tested
 created_at: 2026-11-30T00:09:35Z
 
 ## F49 (fix, active): seen_record read ArtifactData replies as text; the tool now returns objects, so no version was recorded and every sync batch went unpinned; a post id containing 'refused' marked a committed batch refused
@@ -163,9 +167,13 @@ created_at: 2026-11-30T03:01:09Z
 
 ## F60 (fix, active): A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary on a turn the owner did not type; the Stop hook only caught it after it was sent
 scope: project
-enforced_by: test:tests/test_cl60_last_message.py::Resume
+enforced_by: test:tests/test_k1_checks_that_check.py::SayItOnceLogged
 theme: say it once
 source: m13-every-hook-reads-the-orchestrator-role-o
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::SayItOnceLogged
+design_breaks: sed -i 's/ return out + _closing_breaches(events)/ return out/' scripts/usage.py .kit/usage.py
+design_proved: K1 (P0.6), 2026-12-10: re-pointed from test_cl60_last_message::Resume, which passed whatever the closing message was; the summary is now a breach logged from the transcript (R21)
 created_at: 2026-11-30T03:43:49Z
 
 ## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
@@ -410,14 +418,6 @@ quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
 created_at: 2026-12-10T09:30:35Z
 
-## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
-scope: project
-enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
-theme: scoped tests
-quote: a literal application never wastes test reruns for small changes
-source: AGENTS.md 1 (the owner, 2026-12-10)
-created_at: 2026-12-10T09:30:35Z
-
 ## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
 scope: project
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
@@ -525,14 +525,6 @@ source: the owner in LQ1's chat, 2026-12-10
 because: LQ1's done and land each started 98 suites picked by name only in a tree with no record
 created_at: 2026-12-10T12:57:04Z
 
-## D11 (decision, active): No test rests on fixed text: a test checks facts (a suite named, a commit, pushed or not, a file there), never a sentence of output, the ledger or a doc, which any rewording breaks and sends sessions round a loop
-scope: project
-enforced_by: test:tests/test_lq1_lands_queue.py
-theme: no fixed text in tests
-source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
-because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
-created_at: 2026-12-10T12:57:04Z
-
 ## D12 (decision, active): A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typing; never between pieces to report
 scope: project
 enforced_by: code:scripts/usage.py#def _turn_breaches; test:tests/test_lq1_lands_queue.py::FailuresLogged
@@ -591,3 +583,47 @@ theme: guard, owner's word
 quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
+
+## D18 (decision, active): No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1)
+scope: project
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18)
+theme: tests run only at land
+quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged
+design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' scripts/usage.py .kit/usage.py
+replaces: R22
+created_at: 2026-12-11T02:37:02Z
+
+## D19 (decision, active): Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path is printed first; reading or searching that saved log afterwards is fine
+scope: project
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
+theme: output shown whole
+quote: filters should never be used, and outputs should always be shown, no ?
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
+design_breaks: sed -i 's/ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
+created_at: 2026-12-11T02:37:04Z
+
+## D20 (decision, active): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main
+scope: project
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
+theme: deterministic tests
+quote: If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
+design_breaks: sed -i 's/"same test rerun": "D20"/"same test rerun": "R22"/' kit/kitcore/distil.py .kit/kitcore/distil.py
+created_at: 2026-12-11T02:37:05Z
+
+## D21 (decision, active): No test rests on fixed text or a fixed count: a test checks the facts its own case makes (a suite named, a commit, a file there, its own rows present), never a sentence of output, the ledger or a doc, nor the total or exact set of rows in a shared log, which any new rule or rewording changes
+scope: project
+enforced_by: test:tests/test_d21_no_fixed_counts.py
+theme: no fixed text in tests
+quote: So my question is, why are there suits expecting a specific number of rows ? That goes against my no fixed text as a text rule, no ? Shouldn't have to update random tests just because we used the breach rule log like we were supposed to.
+source: the owner in chat, 2026-12-11
+because: K1's new breach kinds turned p41c and lq1 red: they asserted every breach row of a fixture, not their own
+replaces: D11
+created_at: 2026-12-11T07:46:58Z

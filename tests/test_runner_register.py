@@ -48,6 +48,16 @@ class SharedPasses(unittest.TestCase):
         self.assertEqual(self.R.why({"tests/test_a.py": {"failed": True}}, "tests/test_a.py", self.R.Files(self.tree)),
                          "failed last time")                                                     # a failure here still runs
 
+    def test_I6_land_since_reads_the_shared_trace_when_its_tree_has_none(self):
+        # 2026-12-11: land's /tmp tree has no record, so --since called every suite "never passed here" (43 for a
+        # one-function fix); the store's trace decides instead
+        st = self.R.stamps(self.deps, self.R.Files(self.tree))
+        self.R.register_pass("tests/test_a.py", self.deps, st)
+        self.R._REG.clear()
+        self.assertEqual(self.R.why_since({}, "tests/test_a.py", {"b.py"}), "")
+        self.assertNotEqual(self.R.why_since({}, "tests/test_a.py", {"a.py"}), "")
+        self.assertEqual(self.R.why_since({}, "tests/test_none.py", {"a.py"}), "never passed here")
+
     def test_stress_I6_changed_contents_and_another_suite_do_not_count(self):
         st = self.R.stamps(self.deps, self.R.Files(self.tree))
         for i in range(6):                                       # older passes roll off, the newest stays
@@ -69,7 +79,7 @@ class SharedPasses(unittest.TestCase):
         git("worktree", "add", "-q", os.path.join(self.d, "wt"))
         a, b = self.R2.register_path(repo), self.R2.register_path(os.path.join(self.d, "wt"))
         self.assertEqual(a, b)
-        self.assertTrue(a.endswith(os.path.join(".git", "kit-tests.json")))
+        self.assertTrue(a.endswith(os.path.join(".kit", "run", "find.sqlite")))     # CT1: the find index's store
 
 
 if __name__ == "__main__":

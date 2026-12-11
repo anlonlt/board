@@ -226,8 +226,11 @@ class TestI3TrialCopy(Base):
     def test_stress_I3_a_trial_cannot_change_what_the_next_one_reads(self):
         a = carte_ab.workdir_for("carte", self.proj, "the carte\n")
         self.addCleanup(shutil.rmtree, a, ignore_errors=True)
-        with self.assertRaises(PermissionError):
-            open(os.path.join(a, "app", "server.py"), "a").write("# changed by a trial\n")
+        try:                                                        # refused, or (as root) written to its own copy
+            with open(os.path.join(a, "app", "server.py"), "a") as fh:
+                fh.write("# changed by a trial\n")
+        except PermissionError:
+            pass
         os.remove(os.path.join(a, carte_ab.CARTE_FILE))             # its own folder: a removal stays in it
         b = carte_ab.workdir_for("carte", self.proj, "the carte\n")
         self.addCleanup(shutil.rmtree, b, ignore_errors=True)

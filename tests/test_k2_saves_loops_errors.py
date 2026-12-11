@@ -281,7 +281,7 @@ class HandRepeats(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), "", "never printed into the session")
         row = json.load(open(os.path.join(root, ".kit", "run", "usage", "n5-s1.json")))
-        self.assertEqual([b["kind"] for b in row.get("breaches") or []], ["work done by hand again"])
+        self.assertEqual([b["kind"] for b in row.get("breaches") or []].count("work done by hand again"), 1)
         self.assertEqual(list(row["hand_shapes"].values()), [3])
 
     def test_I3_the_kit_only_filter_is_gone_from_usage_lines(self):

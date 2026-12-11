@@ -2,6 +2,7 @@
 import hashlib
 import os
 import re
+import time
 import subprocess
 from datetime import datetime, timedelta, timezone
 from kitcore import common as _common
@@ -20,6 +21,9 @@ from kitcore import steps as _steps
 FORM_PARTS = ("lead", "verdict", "bars", "asked", "intent", "artifacts", "not_checked", "check", "breaks", "handoff", "body")
 FORM_LISTS = ("bars", "artifacts", "not_checked")
 _BLANK = re.compile(r"<fill[^>]*>")
+# OW1: optional, never refused when left blank (`done` then says none was named)
+WATCH_FILL = ("<fill: what later sessions must show once this lands, one line: `first <Tool> <k> | role part | sessions 3 | "
+              "pass 3` or `no-breach <breach kind words> | role part | sessions 3`; or `none: <why>`>")
 
 
 def form_path(pid):
@@ -69,6 +73,8 @@ def form(pid, doing="", db_path=None):
     if ask:                                              # P5.2: what the step adds to a pillar, asked once pillars exist
         say["contribution"] = ask
         parts.insert(parts.index("handoff") + 1, "contribution")
+    say["watch"] = WATCH_FILL                           # OW1: optional, before the body
+    parts.insert(parts.index("body"), "watch")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("Replace each <fill...>, keep the ## lines (artifacts `auto`: the files your branch changes). Then: python3 -I .kit/kit.py done %s (it sends this and checks it).\n\n%s" % (
@@ -154,6 +160,14 @@ def read_form(text):
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
             x for x in _memory._changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
+    if got.get("watch") and not _BLANK.search(got["watch"]):     # OW1, optional: the job's outcome watch
+        from kitcore import watch as _watch
+        w, why = _watch.parse(got["watch"])
+        if why:
+            return None, ["form: `## %s`" % why]
+        if w:
+            f["watch"] = dict(w, since=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                              session=str(os.environ.get("CLAUDE_CODE_SESSION_ID") or ""))
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
     contrib, cerr = read_contribution(got)                    # P5.2: recorded on its pillar at land

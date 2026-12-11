@@ -259,6 +259,9 @@ def main(argv=None):
         return 0
     if a.cmd == "carte":
         return _memory._carte_cmd(a)
+    if a.cmd == "where":
+        from kitcore import memory_router
+        return memory_router.where_cmd(a)
     if a.cmd == "whoami":
         print(_sessions.whoami(a.name))
         return 0
@@ -498,7 +501,17 @@ def main(argv=None):
         print(_goal_audit.goal_test_text(a.post, res))
         return rc
     if a.cmd == "audit":
-        rc, msg = _goal_audit.audit(a.post, a.query, save=a.save, db_path=a.db)
+        if a.fill:                                     # SL1: --query (optional), the classes and tests, then --save
+            if a.query:
+                rc, msg = _goal_audit.audit(a.post, a.query, db_path=a.db)
+                print(msg)
+                if rc:
+                    return rc
+            rc, msg = _goal_audit.fill(a.post, a.change, a.helper, a.out, a.rest, a.test)
+            print(msg)
+            if rc or not a.save:
+                return rc
+        rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
     if a.cmd == "done":
@@ -604,9 +617,15 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        over = ()
+        if getattr(a, "take_over", False):
+            if not a.said.strip() or a.all or a.bg:
+                print("land --take-over: needs --said \"<the owner's words>\", with --branch or a post (not --all or --bg)")
+                return 2
+            over = ("--take-over", a.said)
         if getattr(a, "branch", ""):
             rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
-                                            *(("--post", a.job) if getattr(a, "job", "") else ()),
+                                            *(("--post", a.job) if getattr(a, "job", "") else ()), *over,
                                             *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)
             return rc
@@ -625,7 +644,7 @@ def main(argv=None):
             return 2
         if a.bg:
             return _board_facts._bg_start("land", a.post)
-        rc, txt = _board_facts._landing("land", a.post)
+        rc, txt = _board_facts._landing("land", a.post, *over)
         _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
             _posts.record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
@@ -809,6 +828,16 @@ def main(argv=None):
         return 1 if res.get("error") else 0
     if a.cmd == "commands":
         print(_index.commands_text(a.word), end="")
+        return 0
+    if a.cmd in ("look", "library"):                                # SL1: the script library
+        from kitcore import library as _library
+        if a.cmd == "look":
+            rc, out = _library.look(K("ROOT"), a.pattern, a.paths, around=max(0, a.around), whole_def=a.whole_def)
+            print(out, end="" if out.endswith("\n") else "\n")
+            return rc
+        if a.seed:
+            print(_library.save(K("ROOT")))
+        print(_library.text(K("ROOT"), a.word), end="")
         return 0
     if a.cmd == "adopt":
         try:
