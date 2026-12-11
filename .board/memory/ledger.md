@@ -612,7 +612,7 @@ quote: filters should never be used, and outputs should always be shown, no ?
 source: the owner in chat, 2026-12-10
 design: k1-checks-that-check
 design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
-design_breaks: sed -i 's/^ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
+design_breaks: sed -i 's/ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
 created_at: 2026-12-11T02:37:04Z
 
 ## D20 (decision, active): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main

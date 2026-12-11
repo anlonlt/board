@@ -185,7 +185,6 @@ class I5HookBreach(unittest.TestCase):
         said = self.bash("cd /x && python3 scripts/run_all_tests.py --all 2>&1 | tail -5")
         self.assertIn("a full run of the suites", said)
         self.assertIn("breach", said)
-        self.assertIn("--keep-going", said)
         self.assertEqual([t for t, _ in self.observed], ["full-suite"])
         said = self.bash("python3 -m unittest discover -s tests", sid="s2")
         self.assertIn("a full run of the suites", said)

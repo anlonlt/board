@@ -17,15 +17,15 @@ KINDS = ("strengthens", "repairs", "extends")
 # the plan's fixed list (P5.2): a fix, a bug or a guard is what repairs a pillar, never one
 NOT_PILLARS = ("bug", "bugs", "fix", "fixes", "fixing", "repair", "repairs", "guard", "guards", "kit guards", "kit-guards",
                "kit_guards", "hotfix", "hotfixes", "regression", "regressions")
-MAX_PILLARS = 8          # the plan's 3-8 (P5.2): more than 8 is no priority order
-VIEW_DAYS = 30           # the plan's window for pillar strength (P5.2)
-RETIRE_DAYS = 60         # the plan's: no contribution in 60 days proposes retiring (P5.3)
-SEED_DAYS = 90           # the plan's: the first run reads the last 90 days of trains (P5.3)
-NEW_MIN, NEW_TRAINS = 3, 2   # the plan's: a new pillar needs 3 contributions over 2 trains (P5.3)
+MAX_PILLARS = 8          # signal: the plan's 3-8 (P5.2): more than 8 is no priority order
+VIEW_DAYS = 30           # signal: the plan's window for pillar strength (P5.2)
+RETIRE_DAYS = 60         # signal: the plan's: no contribution in 60 days proposes retiring (P5.3)
+SEED_DAYS = 90           # signal: the plan's: the first run reads the last 90 days of trains (P5.3)
+NEW_MIN, NEW_TRAINS = 3, 2   # signal: the plan's: a new pillar needs 3 contributions over 2 trains (P5.3)
 LAST_KEEP = 5            # signal: the card shows the latest `what` lines, a handful is what fits a phone row
-TOP = 5                  # the plan's sprawl bar: a pillar outside the top 5 starting its third train this month
-FIX_SHARE, FIX_DAYS = 0.4, 7     # the plan's fix-takeover bar: repairs over 40% of contributions in 7 days (P5.4)
-DRIFT_RANK = 3           # the plan's identity drift: most contributions to a pillar he ranks below 3 (P5.4)
+TOP = 5                  # signal: the plan's sprawl bar: a pillar outside the top 5 starting its third train this month
+FIX_SHARE, FIX_DAYS = 0.4, 7     # signal: the plan's fix-takeover bar: repairs over 40% of contributions in 7 days (P5.4)
+DRIFT_RANK = 3           # signal: the plan's identity drift: most contributions to a pillar he ranks below 3 (P5.4)
 WEAK = 2                 # signal: fewer than 2 `strengthens` in the window is a weak pillar (queue lifts it)
 STOP = set("""a an and are as at be been by for from has have in into is it its of on or that the this to was were
 will with without never only each every when what which while who why how not no nor any all one two three

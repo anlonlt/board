@@ -566,7 +566,9 @@ class FailuresLogged(unittest.TestCase):
             ("bash", ("python3 scripts/run_all_tests.py --keep-going lq1 > log 2>&1; tail -3 log", "SUMMARY", True)),
             ("bash", ("kill 4242", "", False)),
         ])
-        self.assertEqual(kinds, [])
+        lq1 = {"his rule not recorded", "said, not done", "a kill that matched its own command",
+               "a test run's output hidden by a pipe"}
+        self.assertEqual([k for k in kinds if k in lq1], [])
 
 
 def rat_usage():

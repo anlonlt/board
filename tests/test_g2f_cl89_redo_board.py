@@ -147,12 +147,15 @@ class I2(Root):
                   {"why": piece, "fault": "another step", "kind": "conflict with the trunk"},
                   {"why": TRUNK, "fault": "another step", "kind": "conflict with the trunk"},
                   {"redone": "launch", "why": "the part's session ended before done", "fault": "the kit",
-                   "kind": "relaunch: the part s session ended before done"})
+                   "kind": "relaunch: the part s session ended before done"},
+                  {"redone": "watch", "why": "OW1: watch `x` passed 0 of 1 sessions (pass mark 3)", "fault": "its own",
+                   "kind": "watch failed"})
         self.assertEqual(kit._redo.redo_reclassify(self.d), {"g2f-x.jsonl": 3})
         got = [(r["fault"], r["kind"]) for r in kit._redo.redo_rows(self.d)]
         self.assertEqual(got, [("another step", kit._posts.BOARD_WRITE_REFUSED), ("the orchestrator", "stale board copy"),
                                ("its own", "pieces still open"), ("another step", "conflict with the trunk"),
-                               ("the kit", "relaunch: the part s session ended before done")])
+                               ("the kit", "relaunch: the part s session ended before done"),
+                               ("its own", "watch failed")])
         self.assertEqual(kit._redo.redo_reclassify(self.d), {}, "a second run changes nothing")
 
 
@@ -185,11 +188,15 @@ class I5(unittest.TestCase):
         sys.path.insert(0, os.path.join(ROOT, "scripts", "archive"))
         import g2_goal_tests as g2
         rows, designed = [], []
-        d = os.path.join(ROOT, ".board", "memory", "redo")
-        for f in sorted(os.listdir(d)):
+        # the log as this commit holds it, never the working copy that this machine's sessions append to (D20)
+        names = subprocess.run(["git", "ls-tree", "--name-only", "HEAD", ".board/memory/redo/"], cwd=ROOT,
+                               capture_output=True, text=True, check=True).stdout.split()
+        for f in sorted(names):
             if f.endswith(".jsonl"):
-                with open(os.path.join(d, f)) as fh:
-                    (designed if f == "_designed.jsonl" else rows).extend(json.loads(x) for x in fh if x.strip())
+                text = subprocess.run(["git", "show", "HEAD:" + f], cwd=ROOT, capture_output=True, text=True,
+                                      check=True).stdout
+                (designed if os.path.basename(f) == "_designed.jsonl" else rows).extend(
+                    json.loads(x) for x in text.splitlines() if x.strip())
         import argparse     # the board as the kit reads it (board.db + git copy, D4), not a stale board.db alone (as cu1, 6ac4675ff)
         posts, _ = kit._compact._load_board_docs(kit._config_sync.mirror_dir(argparse.Namespace(mirror=None)))
         return g2, g2.World(redo=rows, designed=designed, posts=posts)
