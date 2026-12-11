@@ -756,6 +756,15 @@ def main_ref(root=REPO_ROOT, rev=None):
     return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
 
 
+def autoload(e, root=REPO_ROOT):
+    """CL52: a suite's environment `e` (changed in place) makes its own process remove the temp folders it makes
+    (tests/temp_cleanup.py, by `root`'s tests/autoload/sitecustomize.py), whether or not its file imports it."""
+    d = os.path.join(root, "tests", "autoload")
+    if os.path.isfile(os.path.join(d, "sitecustomize.py")):
+        e["PYTHONPATH"] = os.pathsep.join([d] + [p for p in (e.get("PYTHONPATH") or "").split(os.pathsep) if p and p != d])
+    return e
+
+
 # RM1: what a main recheck keeps of the run's environment: the test guards the run sets, nothing of the part's session
 MAIN_KEEP = ("KIT_TEST", "KIT_NO_FUNNEL", "KIT_BIN_DIR", "KIT_JOBS_DIR")
 
@@ -768,17 +777,6 @@ def main_env(env, tree):
     guard = os.path.join(tree, "kit", "test_guard.py")
     if os.path.isfile(guard):
         e["KIT_TEST_GUARD"] = guard
-    return e
-
-
-def cleanup_env(env, tree):
-    """CL52 for every suite: the environment that makes a suite's own process load tests/temp_cleanup.py (through
-    tests/autoload/sitecustomize.py), when `tree` has it; what that process makes with mkdtemp goes when it ends."""
-    auto = os.path.join(tree, "tests", "autoload")
-    if not os.path.isfile(os.path.join(auto, "sitecustomize.py")):
-        return dict(env)
-    e = dict(env, KIT_TEMP_CLEANUP="1")
-    e["PYTHONPATH"] = os.pathsep.join([auto] + [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p])
     return e
 
 
@@ -831,7 +829,7 @@ class MainCheck:
     def _once(self, name, cmd, d):
         tmp = os.path.join(self.work, "main-tmp-" + re.sub(r"\W+", "-", name))
         os.makedirs(tmp, exist_ok=True)
-        e = dict(cleanup_env(main_env(self.env, d), d), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+        e = autoload(dict(main_env(self.env, d), TMPDIR=tmp, TMP=tmp, TEMP=tmp), d)
         try:
             res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                  timeout=self.timeout, start_new_session=True).returncode != 0
@@ -904,7 +902,7 @@ class Flaky:
     def passes_alone(self, cmd):
         """True when the suite passes run alone on this tree now (its own temp folder)."""
         tmp = tempfile.mkdtemp(prefix="flaky-", dir=self.work)
-        e = dict(cleanup_env(self.env, self.root), TMPDIR=tmp, TMP=tmp, TEMP=tmp)
+        e = autoload(dict(self.env, TMPDIR=tmp, TMP=tmp, TEMP=tmp), self.root)
         try:
             return subprocess.run(cmd, cwd=self.root, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                   stdin=subprocess.DEVNULL, timeout=self.timeout, start_new_session=True).returncode == 0
@@ -1275,13 +1273,14 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
     def start(name, cmd, folders):
         base = os.path.join(work, re.sub(r"\W+", "-", name))
         log = open(base + ".log", "wb")
-        e, venv = cleanup_env(env, REPO_ROOT), None
+        e, venv = dict(env), None
         tmp = base + ".tmp"
         run_dir = base + ".run"
         os.makedirs(tmp, exist_ok=True)
         os.makedirs(run_dir, exist_ok=True)
         e["TMPDIR"] = e["TMP"] = e["TEMP"] = tmp
         e["KIT_RUN_DIR"] = run_dir
+        autoload(e)
         if folders is None and listen:
             py, venv = ears.take(base + ".trace")
             if py:

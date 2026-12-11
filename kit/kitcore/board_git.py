@@ -412,12 +412,14 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             if new != local:
                 writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new, "if_version": d["version"]})
             continue
-        if kind == "posts" and key in _config_sync.DERIVED_CARDS:   # BD2/V1: rebuilt by each post write, never counted
-            if data != local and _config_sync._card_arrives(data, local):
+        if kind == "posts" and key in _config_sync.DERIVED_CARDS:
+            # BD2/V1: a card the board server rebuilds on every post write is never a divergence: git's copy goes
+            # in only as receive takes it (newer, never placeholder rows), after the posts and unpinned
+            if local != data and _config_sync._card_arrives(data, local):
                 cards.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": data})
             continue
         if local == data or (kind == "posts" and _config_sync._bare_post(local) == _config_sync._bare_post(data)):
-            continue
+            continue                  # V1: the owner fields the server derives on each post are not the record
         order = _config_sync.newer_doc(data, local) if local is not None else 1
         if local is None:
             n_add += 1
@@ -432,7 +434,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     _artifact._mark_elsewhere(writes)
     for w in writes:
         w.pop("new_here", None)
-    writes.extend(cards)                   # BD2: a derived card after the posts, unpinned
+    writes.extend(cards)
     # one document at a time: a write can touch another (a step post updates the trains card), so each is pinned to
     # the version read just before it; one that moved meanwhile is read again once
     for w in writes:

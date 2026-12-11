@@ -243,7 +243,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                     db_docs = {}
                     old_mirror = load_dir(m + "/board", coll)
                     for doc_id, raw in conn.execute("SELECT doc_id, data FROM docs WHERE collection=?", (coll,)):
-                        if no_cards and coll == "posts" and doc_id in ("_dashboard", "_trains"):
+                        if no_cards and coll == "posts" and doc_id in DERIVED_CARDS:
                             continue
                         doc = json.loads(raw)
                         db_docs[doc_id] = doc
@@ -294,7 +294,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
         old_s = load_dir(m + "/board", "seen") if os.path.isdir(sdir) else {}
         pw = pr = new = changed = removed = 0
         for coll, doc_id in rows:
-            if no_cards and coll == "posts" and doc_id in ("_dashboard", "_trains"):
+            if no_cards and coll == "posts" and doc_id in DERIVED_CARDS:
                 continue
             r = conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?", (coll, doc_id)).fetchone()
             if coll == "posts":
