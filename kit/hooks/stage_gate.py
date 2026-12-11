@@ -609,8 +609,9 @@ def _kit_files(data, root):
 
 def guards_note(data, root, show=8):
     """G1: at a session's first write to a kit file (kit/, scripts/, install.py), any session, part or not: the suites
-    that reach it, read by the runner itself (their trace, else their imports), and the line that runs them; once a
-    session, never a block ("" when there is no runner here, or the session was already told)."""
+    that reach it, read by the runner itself (their trace, else their imports); once a
+    session, never a block ("" when there is no runner here, or the session was already told). The session runs none of
+    them (D18, the owner 2026-12-10): land does."""
     files = _kit_files(data, root)
     runner = os.path.join(root, "scripts", "run_all_tests.py")
     if not files or not os.path.isfile(runner):
@@ -634,9 +635,9 @@ def guards_note(data, root, show=8):
         return "G1: no suite reaches %s yet (no trace, no import): write its test; `land` runs it (D18)." % ", ".join(files)
     static = sum(1 for _, w in got if w.startswith("static"))
     names = ", ".join(n.split("/")[-1] for n, _ in got[:show]) + (" and %d more" % (len(got) - show) if len(got) > show else "")
-    return ("G1: %s is guarded by %d suite(s) (%d by their trace, %d by their imports): %s. Before you commit, run what "
-            "your change reaches: `%s` (the runner picks them by what changed; never a full run)." % (
-                ", ".join(files), len(got), len(got) - static, static, names, RUN_LINE))
+    return ("G1: %s is guarded by %d suite(s) (%d by their trace, %d by their imports): %s. You run none of them (D18): "
+            "`kit.py land` runs the ones your change reaches, once, on the merged tree." % (
+                ", ".join(files), len(got), len(got) - static, static, names))
 
 
 def queue(root, data, text):
