@@ -6,6 +6,12 @@
  "column": "info",
  "created_at": "2026-12-11T05:04:19Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-11T05:05:53Z",
+  "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
+ },
+ "held_prev_status": "planned",
  "not_after": {
   "steps": [
    "CT1",
@@ -17,7 +23,7 @@
  "part": "RS1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot",
  "subtasks": [
   {
    "from": "task",
