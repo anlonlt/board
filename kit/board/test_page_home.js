@@ -9,7 +9,7 @@ function stub(opts) {
   return `(function () {
   const O = ${JSON.stringify(opts || {})};
   const now = Date.now(), at = (m) => new Date(now - m * 60000).toISOString(), inn = (m) => new Date(now + m * 60000).toISOString();
-  try { localStorage.clear(); if (O.lastLook) localStorage.setItem('board-last-look', at(O.lastLook)); } catch (e) {}
+  try { localStorage.clear(); sessionStorage.clear(); if (O.lastLook) localStorage.setItem('board-last-look', at(O.lastLook)); } catch (e) {}
   const P = {
     q1: { title: "Should AI helpers check every affected file?", column: "question", view_state: "default", options: ["Wait", "Guidance only"], default_option: "Wait", due: inn(90), created_at: at(120), body: "Before editing, wait for the search?" },
     q2: { title: "New learned rule: fetch full history", column: "question", view_state: "default", options: ["Keep it", "Undo it"], default_option: "Keep it", due: inn(300), created_at: at(60), body: "Checked automatically." },
@@ -33,6 +33,7 @@ function stub(opts) {
       stages: { failures: cap([{ id: "R1", n: 12 }]), groups: cap([{ theme: "always push", n: 1, fill: 1, state: "enforced", ids: ["R1"] }, { theme: "measure", n: 3, fill: 3, state: "fix open", ids: ["R2"] }]),
         rules: cap([{ id: "R1", kind: "rule", title: "Always push", theme: "always push", quote: "push it", source: "chat" }, { id: "R2", kind: "rule", title: "Never guess", theme: "measure", quote: "", source: "" }]),
         checks: cap([{ id: "R1", check: "test:tests/test_push.py" }, { id: "R2", check: "" }]), unchecked: 1, total: 2 } };
+    if (O.proposed) P._playbook.stages.proposed = [{ id: "P9", title: "Always fetch full git history first", theme: "git copies" }];
     P._blueprint = { kind: "view_card", card: "blueprint", groups: { "kit/board": cap([{ id: "kit/board/board_server.py", title: "The board server" }]) } };
     P.a1 = Object.assign({}, P.a1, { audit: { changes: ["kit/board/board_server.py:12"] } });
   }
@@ -161,6 +162,17 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   const m3 = await ev(() => { const v = window._kitLibraryView('memory'); return { rows: v.node.querySelectorAll('.lib-it').length, note: v.node.textContent }; });
   t('test_stress_I11_no_card_no_placeholder_rows', m3.rows === 0 && /Nothing learned yet/.test(m3.note), m3);
 
+  await open(390, 844, { proposed: true });
+  const pr = await ev(async () => {
+    const c = document.querySelector('.hm-card[data-id="_rule-P9"]'); if (!c) return null;
+    const tag = c.querySelector('.hm-tag').textContent.trim(); c.querySelector('.hm-card-h').click();
+    const undo = [...c.querySelectorAll('.hm-opt')].find((x) => /Undo it/.test(x.textContent)); undo.click(); await new Promise((r) => setTimeout(r, 200));
+    const sent = window.__writes.filter(([p, d]) => /^comments\//.test(p) && d.post_id === '_orchestrator').map(([p, d]) => d.text);
+    const lib = window._kitLibraryView('memory').node.querySelector('.lib-prop');
+    return { tag, sent, inLib: !!lib };
+  });
+  t('test_stress_I11_a_proposed_rule_waits_for_you_and_undo_goes_to_the_main_ai', pr && /learned a new rule/.test(pr.tag) && pr.sent.some((x) => /ledger veto P9/.test(x)), pr);
+
   // I12: each owner field drawn on the page (V6), from a post that carries it
   await open(390, 844, {});
   const home = await ev(() => {
@@ -191,7 +203,8 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   await open(390, 844, {});
   const ph = await header();
   const bar = await ev(() => { const b = document.getElementById('kit-bottom'); return b && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().bottom <= innerHeight + 1 ? [...b.children].map((x) => x.textContent.trim()) : null; });
-  t('test_I9_phone_header_one_row_and_bottom_bar', ph.rows === 1 && !ph.off.length && bar && bar.join() === 'Home,Memory,Chat', { ph, bar });
+  const why = await ev(() => { const b = document.getElementById('kit-bottom'); return { disp: b && getComputedStyle(b).display, bot: b && b.getBoundingClientRect().bottom, ih: innerHeight, sheet: !document.getElementById('sheet').hidden, hash: location.hash }; });
+  t('test_I9_phone_header_one_row_and_bottom_bar', ph.rows === 1 && !ph.off.length && bar && bar.join() === 'Home,Memory,Chat', { ph, bar, why });
   const legend = await ev(() => { document.getElementById('kit-help-btn').click(); const l = document.getElementById('kit-legend'); return l.hidden ? '' : l.textContent; });
   t('test_I9_legend_names_the_five_states_in_words', ['Needs you', 'Working', 'Picks itself', 'Done', 'Waiting'].every((x) => legend.indexOf(x) >= 0), legend);
   const ids = ['kit-views', 'sel-toggle', 'imp-btn', 'kit-sort-btn'];
