@@ -128,14 +128,14 @@ class N1Questions(unittest.TestCase):
         msg, _ = self.ask(ASK, env, board=bad)
         self.assertIn("kit.py ask", msg)                                  # still refused: a dead dialog is never shown
 
-    def test_I1_full_auto_part_decides_with_the_recommended_option_and_files_nothing(self):
+    def test_I10_full_auto_part_decides_with_the_recommended_option_and_files_nothing(self):
         msg, board = self.ask(ASK, dict(CLEAN, KIT_POST=STEP), cfg=FULL_AUTO)
         self.assertEqual(board.of("posts"), {})                          # the board takes no such question (R17)
         self.assertIn("DECIDE", msg)
         self.assertIn("**SQLite**", msg)                                 # the recommended option, named
         self.assertIn("--needs", msg)
 
-    def test_stress_I1_the_filed_post_passes_the_boards_own_gate(self):
+    def test_stress_I10_the_filed_post_passes_the_boards_own_gate(self):
         need(self)
         import importlib.util
         spec = importlib.util.spec_from_file_location("pg_r1j", os.path.join(ROOT, "kit", "board", "post_gate.py"))
