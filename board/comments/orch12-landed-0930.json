@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T09:30:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Landed: fix-takeover-unclaimed (9393992a4), clerk-off (f1ceb9104), CT1 (cd7b5cddd). Takeover now works from a web session: with the owner's order, a land whose claim push is refused goes on unclaimed. Both crashed lands were taken over that way.\n\nOpen: S1j (form.py conflict) and SL1 (check cannot fail) were sent back to their own sessions on your computer; B2j and W2j run.\n\n## Audit\n- A web session's proxy refuses every refs/kit/* push (HTTP 403), creation included: the first takeover fix assumed creation passed; test_land_takeover NoClaimRefs now covers it (13 tests OK)."
+}
