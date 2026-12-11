@@ -494,12 +494,12 @@ def design_gate(cmd):
     return "\n".join(lines)
 
 
-def memory_line():
-    """The orchestrator's one line: entries checked, failing, unchecked."""
+def memory_line(pointer=True):
+    """The orchestrator's one line: entries checked, failing, unchecked (`pointer=False` from `lessons check` itself)."""
     led = _memory._load_ledger_mod()
     if led is None or not hasattr(led, "memory_line"):
         return ""
-    return led.memory_line(memory_checks(run=False), led.read_checks_cache(K("ROOT")).get("at", ""))
+    return led.memory_line(memory_checks(run=False), led.read_checks_cache(K("ROOT")).get("at", ""), pointer=pointer)
 
 
 def _doc_only_lessons(les):

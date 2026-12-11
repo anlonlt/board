@@ -2,10 +2,10 @@
 
 - A post's lane follows what it is: options or kind question -> question (he chooses), minutes or runner owner -> todo (he
   does something); an unknown lane is refused. Nothing he must choose or do waits in the news lane or in a thread.
-- An agent's comment never asks him for a choice (a Like, "should I", "which one"): that is a question post (`kit.py ask`).
+- An agent's comment never asks him (a sentence that ends with "?"): a choice of his is a question post (`kit.py ask`).
 - Under `full_auto` a question says which of the few things only he can give it needs.
 - A step is complete only with the proof `kit.py done` left on it, for the very fields it proved.
-The owner's own writes (the page) do not come through here. Wording is matched in English; a Like's sign in any language.
+The owner's own writes (the page) do not come through here. No wording is matched (NR1).
 """
 import hashlib
 import json
@@ -15,14 +15,6 @@ LANES = ("todo", "question", "info", "done")
 NEEDS = {"senses": "his ears, eyes or phone", "taste": "a taste only he can judge", "money": "money", "licence": "a licence or a gate",
          "direction": "a change of direction", "delete": "deleting something of his", "access": "an account or access only he has"}
 PROVED = ("verdict", "bars", "check", "breaks", "asked", "not_checked", "artifacts", "body")
-ASK = re.compile("|".join((
-    r"\b(?:an?|one|tap|your)\s+(?:\U0001F44D|thumbs?[ -]?up|like)\s*(?:here|below|if|to\b|=|means|launches|on (?:this|it|my)|on proposal)",
-    r"\b(?:an?|one)\s+(?:\U0001F44D|thumbs?[ -]?up|like)\s+is\b",
-    r"\btap\s+\U0001F44D", r"\U0001F44D\s*(?:if|=|here|means|launches)", r"\blike (?:this|it|here) (?:to|and|if)\b",
-    r"\b(?:should|shall|may) I\b[^.?!\n]*\?", r"\b(?:do you|would you(?: like)?) want\b[^.?!\n]*\?", r"(?:^|[.!?:]\s+|\byou\s+)want me to\b",
-    r"\bis it ok(?:ay)? (?:if|to)\b", r"\bconfirm (?:before|and) (?:I|we)\b", r"\bgive me (?:the|a|your) (?:go|green light|ok|okay|yes)\b",
-    r"^\s*(?:please )?(?:pick|choose) (?:between |one\b|[A-Z1-9]\b)", r"\btell me which\b", r"\blet me know (?:which|if you(?:'d| would)? (?:want|like)|whether)\b",
-    r"^\s*(?:\*\*)?question(?:\*\*)?\s*:", r"\bon your (?:yes|go),?\s+(?:I|we|it)\b")), re.I | re.M)
 QUOTED = re.compile(r"^\s*>.*$|```.*?```|`[^`\n]*`|\"[^\"\n]*\"|\u201c[^\u201d\n]*\u201d", re.M | re.S)
 
 
@@ -397,9 +389,20 @@ def check_comment(doc_id, c, post=None):
                     "decision: a comment under the post it concerns, quoting him." % hit.group(0).strip()[:60])
     if str(doc_id).startswith("welcome-") or c.get("kind") == "review" or (post or {}).get("column") == "question":
         return None
-    hit = ASK.search(QUOTED.sub("", str(c.get("text") or "")))
+    hit = next(iter(questions(QUOTED.sub("", str(c.get("text") or "")))), None)
     if not hit:
         return None
     return ("this asks him in a thread (%r): a choice of his is a question post: `python3 -I .kit/kit.py ask --title ... --option A "
             "--option B --default A --deadline <date>`, and this comment points to it. A step in his direction needs no asking: do it, "
-            "then say so." % hit.group(0).strip()[:60])
+            "then say so." % hit[:60])
+
+
+def questions(text):
+    """NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): the sentences that ask, by their
+    mark alone (a "?" ends them), never by a list of phrases: under a step's post, an agent's question is about that
+    step, which its side decides (the orchestrator launches and lands, a part does its own), so it is never his to
+    answer in a thread. Only the last sentence counts ("Why did it loop? The trunk moved." answers itself). Quoted text
+    and code are taken out before (QUOTED). A request with no question mark ("A Like here launches it") is not caught:
+    the price of matching no words."""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", str(text or "")) if s.strip()]
+    return sents[-1:] if sents and sents[-1].endswith("?") else []      # a question the comment answers asks nothing
