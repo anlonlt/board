@@ -135,5 +135,21 @@ class LandBranch(ProxyBase):
         self.assertEqual([r.get("said") for r in rows], [None, "the old lands crashed"])
 
 
+class NoClaimRefs(Proxy):
+    """The real web proxy: origin refuses every ref outside the session's branch, a new claim ref too."""
+
+    def test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed(self):
+        self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
+        Path(self.o, "hooks", "pre-receive").write_text("#!/bin/sh\nwhile read old new ref; do\n"
+                                                         "  case \"$ref\" in refs/heads/*) ;; *) exit 1 ;; esac\ndone\n")
+        ok, h = self.claim(self.d, "next", ends=LIVE, said="they crashed, take over")
+        self.assertFalse(ok)
+        self.assertEqual(h["who"], "?")                           # take_claim reads this as: the land goes on unclaimed
+        self.assertIn("they crashed, take over", h["error"])
+        ok, h = self.claim(self.d, "next", ends=LIVE)               # without the order, the holder still stops it
+        self.assertFalse(ok)
+        self.assertEqual(h["who"], "dead")
+
+
 if __name__ == "__main__":
     unittest.main()

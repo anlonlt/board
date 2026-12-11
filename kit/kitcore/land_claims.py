@@ -159,6 +159,9 @@ def claim(root, ns, key, said="", **what):
         new = base if n < 0 else "%s@%d" % (base, n + 1)
         if _create(root, new, sha):
             return True, dict(body, sha=sha, ref=new, **({"took_over": took} if took else {}))
+        if took is not None and said and _top(root, ns, key)[0] == n:
+            # the owner's order and origin refuses every claim ref (a web session's proxy): the land goes on unclaimed
+            return False, {"who": "?", "error": "the takeover's claim push was refused (%s); the owner said: %s" % (new, said)}
     n, ref, h = _top(root, ns, key)
     return False, h or {"who": "?", "error": "the claim push was refused (%s)" % base}
 
