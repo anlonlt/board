@@ -63,7 +63,7 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "2/7",
+     "items": "3/7",
      "title": "Board V2 page",
      "train": "owner"
     },
@@ -83,5 +83,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-11T07:24:26Z"
+ "updated_at": "2026-12-11T07:27:56Z"
 }
