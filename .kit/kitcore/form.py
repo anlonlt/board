@@ -113,12 +113,16 @@ def read_form(text):
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
             x for x in _memory._changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
+    if got.get("code_review") and not _BLANK.search(got["code_review"]):   # N4: /code-review's findings, `- none found`
+        f["code_review"] = items(got["code_review"])
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
     if got.get("intent") and not _BLANK.search(got["intent"]):   # CL76: parsed here, judged by `done` (check_intent)
         f["intent"] = parse_intent(got["intent"])
     f["verdict"] = re.sub(r"\s+", " ", f["verdict"])
     f["body"] = got["lead"] + "\n\n" + got["body"]
+    if f.get("code_review"):                                   # N4: the findings show on the post, under their heading
+        f["body"] += "\n\n### Code review (Claude Code's /code-review, N4)\n" + "\n".join("- " + x for x in f["code_review"])
     asked = [re.match(r"([\w.-]+):\s*(.+)", x, re.S) for x in items(got["asked"]) if not x.startswith("(nothing")]
     if any(m is None for m in asked):
         return None, ["form: `## asked`: each line is `- <his comment's id>: <his words>`"]
