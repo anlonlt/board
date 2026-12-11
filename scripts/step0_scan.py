@@ -706,6 +706,10 @@ def build_workflow_question(project_name, external_data, checks=None, map_rel=".
         "- **Browser profiles:** %s" % _fmt_list(("browser-profile",)),
         "- **Secret locations (never values):** %s" % (", ".join(secret_locs[:8]) if secret_locs else "(none found)"),
     ]
+    if "sources" in (external_data or {}):              # P5.1b: where the project lives, every gap named
+        km = _load_kit_map()
+        if km is not None and hasattr(km, "source_question_lines"):
+            body_lines += km.source_question_lines(external_data["sources"])
     if checks:
         body_lines.append("- **Checks:** %d of %d runnable pass (%d failed); %d browser probe(s) (%d confirmed)." % (
             checks["passed"], checks["runnable"], checks["failed"], checks["probes_total"], checks["probes_confirmed"]))
@@ -727,6 +731,18 @@ def build_workflow_question(project_name, external_data, checks=None, map_rel=".
     }
 
 
+def _with_sources(km, target, ext):
+    """P5.1b: the sources (where the project lives, how each is read, the gaps) on the M9 scan; said, never fatal."""
+    if not hasattr(km, "attach_sources"):
+        return ext
+    try:
+        return km.attach_sources(target, ext)
+    except Exception as e:  # noqa: BLE001 - R8: the gap is said in workflow.md, the rest of step 0 goes on
+        ext["sources"] = [{"label": "Sources", "url": "", "route": "owner", "via": "", "ask": "the source survey failed: %s" % e,
+                           "gaps": ["the source survey failed: %s" % e]}]
+        return ext
+
+
 def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
     """Discover external workflow things, build concise workflow.md text, and build the owner's confirmation question."""
     km = _load_kit_map()
@@ -735,7 +751,7 @@ def scan_workflow(target_dir, home_dir=None, run_checks=False, network=True):
     if km is None:
         return {"summary": "workflow: kitcore.map_scan unavailable", "things": [], "links": [], "checks": None,
                 "workflow_md": "", "confirm_question": build_workflow_question(proj_name, {})}
-    ext = km.scan_external(target, home_dir=home_dir)
+    ext = _with_sources(km, target, km.scan_external(target, home_dir=home_dir))
     chk = km.check_external(target, home_dir=home_dir, network=network) if run_checks else None
     wf_md = km.render_workflow_md(proj_name, ext)
     q = build_workflow_question(proj_name, ext, checks=chk)
@@ -757,7 +773,7 @@ def write_workflow_files(target_dir, home_dir=None, memory_dir=None, map_out=Non
         raise RuntimeError("kitcore.map_scan not found next to step0_scan.py")
     target = os.path.abspath(target_dir)
     proj_name = os.path.basename(target.rstrip(os.sep)) or "project"
-    ext = km.scan_external(target, home_dir=home_dir)
+    ext = _with_sources(km, target, km.scan_external(target, home_dir=home_dir))
     wf_path, wf_text = km.write_workflow_md(target, memory_dir=memory_dir, external_data=ext, home_dir=home_dir,
                                             force=force_workflow_md)
     built_out = None
