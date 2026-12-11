@@ -39,6 +39,7 @@ SCHEMA = (
     "create table if not exists files(path text primary key, size integer, mtime real, done integer)",
 )
 VERSION = "4"
+FIND_TABLES = ("t", "lines", "srcs", "occ", "refmap", "tips", "files", "meta")   # the index's own (a version change drops them)
 
 
 def db_path(root):
@@ -85,7 +86,13 @@ class Index:
             db.execute(s)
         v = db.execute("select v from meta where k='version'").fetchone()
         if v and v[0] != VERSION:
-            raise sqlite3.DatabaseError("index version %s, this kit's %s" % (v[0], VERSION))
+            # CT1: another version's index is dropped table by table, never the file: the test runner's passes and
+            # traces (kitcore.suite_store) live in it too
+            for name in FIND_TABLES:
+                db.execute("drop table if exists " + name)
+            db.commit()
+            for s in SCHEMA:
+                db.execute(s)
         db.execute("insert or replace into meta values('version', ?)", (VERSION,))
         # no `pragma quick_check`: measured, it read the whole 450 MB index at every find (71 of 74 s); a file that is not
         # a database fails at the first statement above, and that is rebuilt from nothing
