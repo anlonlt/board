@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T04:28:14Z",
+ "created_at": "2026-12-11T04:28:39Z",
  "rows": [
   {
    "also": [],
@@ -366,15 +366,15 @@
    "also": [],
    "children": [
     "S1j",
-    "DS1",
-    "SL1"
+    "SL1",
+    "DS1"
    ],
    "parent": "",
    "part": "P-know",
-   "post": "s1j-what-sessions-know",
+   "post": "sl1-script-library-repeated-scripts-become-k",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "idle",
    "store": []
   },
   {
@@ -581,7 +581,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done",
+   "post": "demo-done-4",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -638,7 +638,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-info-2",
+   "post": "demo-todo-3",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -660,7 +660,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-todo-2",
+   "post": "demo-q-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -682,7 +682,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-todo",
+   "post": "demo-question",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -2786,5 +2786,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T04:28:14Z"
+ "updated_at": "2026-12-11T04:28:39Z"
 }
