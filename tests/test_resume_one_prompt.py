@@ -42,7 +42,7 @@ class Guides(unittest.TestCase):
             start, cases = kit._guide.guide_parts(text)
             self.assertEqual(len(re.findall(r"^<!--", text, re.M)), len(start) + len(cases), pl)     # none malformed
             for when, body in start:
-                self.assertTrue(body and set(when) <= {"first", "takeover", "same", "always"}, (pl, when))
+                self.assertTrue(body and {w for w in when if not w.startswith("part:")} <= {"first", "takeover", "same", "always"}, (pl, when))
             ids = [c for c, _, _ in cases]
             self.assertEqual(len(ids), len(set(ids)), pl)
             for need in ("like", "words", "done", "away", "archive", "hand-over", "runners"):
