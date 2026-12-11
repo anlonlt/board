@@ -24,6 +24,18 @@
   "pushed": true,
   "sha": "edf156e9"
  },
+ "class_fix": {
+  "at": "2026-12-11T23:46:28Z",
+  "cause": "main red: branch behind the trunk",
+  "fixes": [
+   {
+    "at": "2026-12-02T01:52:18Z",
+    "commit": "c162f9394",
+    "post": "em1-a-memory-entry-is-closed-only-by-a-check"
+   }
+  ],
+  "text": "class fix (D27): main red: branch behind the trunk came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "column": "info",
  "completed_at": "2026-12-05T03:02:51Z",
  "created_at": "2026-12-05T02:07:48Z",
