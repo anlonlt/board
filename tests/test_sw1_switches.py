@@ -57,7 +57,7 @@ def tmpdir(test):
     return d
 
 
-STEP = {"title": "t", "train": "tr", "part": "P1", "status": "complete", "column": "info", "proof": {"branch": "p1", "sha": "abc"}}
+STEP = {"title": "t", "train": "tr", "part": "P1", "status": "complete", "column": "info", "branch": "p1", "proof": {"branch": "p1", "sha": "abc"}}
 
 
 # ------------------------------------------------------------------ I1: no land hidden in the task hook (P2.5)

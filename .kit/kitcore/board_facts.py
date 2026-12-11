@@ -404,7 +404,7 @@ def step_complete(pid, db_path=None, cli=None):
         return {"post": pid, "ok": False, "why": why, "reviews": []}
     fields = {"status": "complete", "completed_at": _steps._now_z()}
     before = _steps._all_posts(db_path).get(pid) or {}
-    br = str((before.get("proof") or {}).get("branch") or before.get("branch") or "")
+    br = _state.post_branch(before)
     if br and _launch.lands_after_review():                          # what the review reads, so nothing after it lands unread
         _common.git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (br, br), cwd=K("ROOT"))
         tip = _common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=K("ROOT")).stdout.strip()

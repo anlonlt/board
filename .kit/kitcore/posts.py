@@ -281,9 +281,8 @@ def _as_command(v):
 
 
 def _part_branch(p):
-    """The part's branch a post names (proof.branch, else branch); "" for none or the trunk."""
-    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
-    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    """The part's branch its post names (never proof.branch, the checkout done ran in); "" for none or the trunk."""
+    br = _state.post_branch(p)
     return "" if br in ("main", "master") else br
 
 
