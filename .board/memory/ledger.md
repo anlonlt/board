@@ -591,3 +591,13 @@ theme: guard, owner's word
 quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
+
+## R35 (rule, active): The carte's first purpose: any agent knows the project's domain (in the French game: its roles, powers, cases) without the owner explaining it; the kit's lookup tools serve that
+scope: project
+enforced_by: open
+theme: carte domain knowledge
+quote: The original idea was that carte would allow any agent to know and understand exactly everything about the jeu in the French repo without being all confused as they were, always having me telling them of role cases, powers, etc..
+source: the owner in chat, 2026-12-10
+design: ct1-carte-and-traces-untraced-suites-picked
+design_at: 2026-12-11T03:09:34Z
+created_at: 2026-12-11T03:09:34Z
