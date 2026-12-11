@@ -381,7 +381,8 @@ class LandBranchPost(unittest.TestCase):
         a = cli.kit_parser(["part"], ["x"], ["cli"]).parse_args(["land", "--branch", "b1", "--post", "p1"])
         self.assertEqual((a.branch, a.job), ("b1", "p1"))
         seen = []
-        with mock.patch.object(cli_main._board_facts, "_landing", lambda *x: seen.append(x) or (0, "")):
+        with mock.patch.object(cli_main._board_facts, "_landing", lambda *x: seen.append(x) or (0, "")), \
+                mock.patch.object(cli_main._sessions, "still_working_refusal", lambda *a, **k: ""):   # not this repo's live board (D17)
             cli_main.main(["land", "--branch", "b1", "--post", "p1"])
         self.assertIn("p1", seen[0])                                    # reaches landing.land_branch's post
 
