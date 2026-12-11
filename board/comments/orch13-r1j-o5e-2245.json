@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:45:33Z",
+ "from": "orchestrator",
+ "post_id": "r1j-runtime-parity",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Item O5e (the owner, 2026-12-11: \"a hook that never ran after its creation, and a job that basically worked for nothing until we finally noticed today\"; ledger D29).\n\nSeen: observe.py's store-reply recording (W1j A1e, landed 12-10) never ran: since P3.5 (12-07) the PostToolUse matcher skipped rows on every tool. Its tests called the functions directly, never through the installed hook line, so they passed while the real wiring was dead on every platform.\n\n**O5e. Follow-up on real use.** For each hook row and kit command a land adds or changes, the usage rows record its first real run per platform. A row with no run in the sessions that made the calls it matches (e.g. ArtifactData calls with no observe record) is a fault filed at once on the owning step. Plus one test per hook row that runs the INSTALLED settings line (matcher included), not the function."
+}
