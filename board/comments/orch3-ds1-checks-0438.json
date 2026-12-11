@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Checks stay on rules; a principle gets a measure (the owner asked 2026-12-10: \"once rules are distilled to principles, should principles have a check instead of rules?\"). A check must fail on one concrete behaviour (D11), which only a rule names. A principle is measured by its rules breaches in the usage log before and after it loads. When distillation merges two rules into one, their two checks merge too (R33: no check lost), so the check count falls with the rule count."
+}
