@@ -740,7 +740,6 @@ def observe_rule(led, mdir, summary, kind, a, now=None):
     res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
                       kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
                       replaces=a.replaces, refines=a.refines, topic=a.topic, planned=planned,
-                      keeps=[x.strip() for x in str(getattr(a, "keeps", "") or "").split(",") if x.strip()],
                       refuse_conflicts=kind == "decision")
     if planned and res.get("ok"):
         e = res["entry"]

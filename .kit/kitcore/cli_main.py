@@ -399,6 +399,12 @@ def main(argv=None):
     if a.cmd == "find":                                 # P4.1b: search everywhere before saying it is absent
         from kitcore import find as _find
         res = _find.find(a.words)
+        led = _memory._load_ledger_mod()              # the ledger by its words: summary and learned keywords
+        if led is not None and res.get("phrase"):
+            mdir = _artifact._resolve_memory_dir()
+            res["hits"] += [("the ledger (summary and keywords)", "%s: %s" % (e["id"], e["summary"]))
+                            for e in led.search(led.load_entries(mdir, kit_root=K("ROOT")), res["phrase"])]
+            res["searched"].append("the ledger (summary and keywords)")
         print(_find.find_text(res))
         return 0 if res["hits"] else 1
     if a.cmd == "stage":                                # V1a: a stage task's start (or end) on the post

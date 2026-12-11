@@ -1,5 +1,6 @@
-"""`kit.py ledger decide` refuses a decision that conflicts with a live entry: nothing is written, and the first line of
-its output names each conflict (2026-12-11: D24 went in against R30 because the conflict sat in JSON past a `tail`)."""
+"""`kit.py ledger decide` refuses a decision that conflicts with a live entry: no entry is written, the first line names
+each conflict, and the one way forward is to rewrite it (2026-12-11: D24 went in against R30, its conflict buried in JSON).
+The old entry learns the new words (`keywords:`), so the next search with them finds it."""
 import importlib.util
 import io
 import os
@@ -44,42 +45,54 @@ class DecideRefusesConflicts(unittest.TestCase):
     def ids(self):
         return [e["id"] for e in led.load_entries(self.mdir) if e["status"] == "active"]
 
-    def test_a_conflicting_decision_writes_nothing_and_says_so_first(self):
-        before = open(led.ledger_path(self.mdir)).read()
+    def test_a_conflicting_decision_writes_no_entry_and_names_one_way_first(self):
         rc, out = self.decide()
         self.assertEqual(rc, 1)
         first = out.splitlines()[0]
         self.assertTrue(first.startswith("REFUSED"), out)
         self.assertIn("%s (%s)" % (self.rid, RULE), first)
-        for way in ("--refines %s" % self.rid, "--replaces %s" % self.rid, "--keeps %s" % self.rid):
-            self.assertIn(way, out)
-        self.assertEqual(open(led.ledger_path(self.mdir)).read(), before, "a refused decision wrote the ledger")
+        self.assertIn("enforced_by: test:tests/test_ledger_decide_conflicts.py", out)
+        self.assertIn("rewrite it: --refines %s" % self.rid, out)
+        for menu in ("--replaces", "--keeps"):
+            self.assertNotIn(menu, out)
+        self.assertEqual(self.ids(), [self.rid], "a refused decision wrote an entry")
 
-    def test_keeps_both_stand(self):
-        rc, out = self.decide("--keeps", self.rid, "--because", "both hold")
-        self.assertEqual(rc, 0, out)
-        self.assertEqual(len(self.ids()), 2)
-        d = [e for e in led.load_entries(self.mdir) if e["kind"] == "decision"][0]
-        self.assertEqual(d["keeps"], [self.rid])
-        self.assertEqual(led.check_ledger(self.mdir).get("errors") or [], [])
+    def test_after_a_refusal_the_old_entry_carries_the_new_words_and_a_search_finds_it(self):
+        self.assertEqual(led.search(led.load_entries(self.mdir), "platform"), [])
+        self.decide()
+        old = led.load_entries(self.mdir)[0]
+        self.assertTrue({"platform", "wait"} <= set(old["keywords"]), old)
+        self.assertIn("keywords: ", open(led.ledger_path(self.mdir)).read())
+        self.assertEqual([e["id"] for e in led.search(led.load_entries(self.mdir), "platforms")], [self.rid])
+        from kitcore import find as _find
+        none = {"phrase": "platforms", "hits": [], "searched": [], "more": {}}
+        buf = io.StringIO()
+        with mock.patch.object(_find, "find", return_value=none), \
+                mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=self.mdir), redirect_stdout(buf):
+            rc = kit.main(["find", "platforms"])
+        self.assertEqual(rc, 0, buf.getvalue())
+        self.assertIn("%s: %s" % (self.rid, RULE), buf.getvalue())
 
-    def test_replaces_retires_it(self):
+    def test_replaces_passes(self):
         rc, out = self.decide("--replaces", self.rid)
         self.assertEqual(rc, 0, out)
         self.assertNotIn(self.rid, self.ids())
 
-    def test_refines_rewrites_it(self):
+    def test_refines_rewrites_it_and_its_old_words_still_find_it(self):
         rc, out = self.decide("--refines", self.rid)
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.ids(), [self.rid])
-        self.assertEqual(led.load_entries(self.mdir)[0]["summary"], DECISION)
+        e = led.load_entries(self.mdir)[0]
+        self.assertEqual(e["summary"], DECISION)
+        self.assertEqual([x["id"] for x in led.search([e], "trunk runtimes")], [self.rid])
 
 
-class SameWord(unittest.TestCase):
-    def test_runtime_is_platform_and_lands_is_land(self):
-        self.assertEqual(led._keywords("runtimes runtime platforms lands"), {"platform", "land"})
-        old = {"id": "R1", "kind": "rule", "status": "active", "scope": ["project"], "summary": "A runtime lands first"}
-        self.assertEqual([c["id"] for c in led.find_conflicts([old], "the platform land waits", ["project"])], ["R1"])
+class Words(unittest.TestCase):
+    def test_a_plural_or_verb_s_is_one_word(self):
+        self.assertEqual(led._keywords("lands land runtimes runtime"), {"land", "runtime"})
+        old = {"id": "R1", "kind": "rule", "status": "active", "scope": ["project"], "summary": "A runtime lands first",
+               "keywords": ["platform"]}
+        self.assertEqual([c["id"] for c in led.find_conflicts([old], "the platforms land", ["project"])], ["R1"])
 
 
 if __name__ == "__main__":
