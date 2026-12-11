@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T03:52:59Z",
+ "created_at": "2026-12-11T04:28:14Z",
  "rows": [
   {
    "at": 15,
@@ -368,11 +368,9 @@
    "name": "Know",
    "note": "Next: What sessions know",
    "post": "s1j-what-sessions-know",
-   "state": "ready",
+   "state": "done",
    "steps": [
-    "What sessions know",
-    "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
-    "Distillation subagent: themes hold 2-3 principles, principles hold rules"
+    "What sessions know"
    ],
    "train": "P-know"
   },
@@ -566,5 +564,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T03:52:59Z"
+ "updated_at": "2026-12-11T04:28:14Z"
 }
