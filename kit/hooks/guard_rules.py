@@ -135,8 +135,8 @@ LAND_ONLY = ("%s: the trunk (%s) moves only through `kit.py land <post>` (or `ki
 PR_MERGE_API = re.compile(r"(?:^|/)pulls/\d+/(?:merge|ccr/auto_merge)$")
 
 
-def _head_branch(start):
-    """The branch checked out at `start` (or above it), read from .git/HEAD without running git (B1)."""
+def _git_dirs(start):
+    """(the work tree's top, its git dir, the common git dir) at `start` or above, read without running git (B1)."""
     d = os.path.abspath(start or os.getcwd())
     while True:
         dot = os.path.join(d, ".git")
@@ -144,27 +144,75 @@ def _head_branch(start):
             try:
                 with open(dot, encoding="utf-8") as fh:
                     line = fh.read().strip()
-                dot = line.split(":", 1)[1].strip() if line.startswith("gitdir:") else ""
-                dot = dot if os.path.isabs(dot) else os.path.join(d, dot)
             except OSError:
-                return ""
+                return d, "", ""
+            dot = line.split(":", 1)[1].strip() if line.startswith("gitdir:") else ""
+            dot = dot if os.path.isabs(dot) else os.path.join(d, dot)
         if dot and os.path.isdir(dot):
+            common = dot
             try:
-                with open(os.path.join(dot, "HEAD"), encoding="utf-8") as fh:
-                    head = fh.read().strip()
+                with open(os.path.join(dot, "commondir"), encoding="utf-8") as fh:
+                    c = fh.read().strip()
+                common = c if os.path.isabs(c) else os.path.join(dot, c)
             except OSError:
-                return ""
-            return head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else ""
+                pass
+            return d, os.path.realpath(dot), os.path.realpath(common)
         up = os.path.dirname(d)
         if up == d:
-            return ""
+            return "", "", ""
         d = up
 
 
-def trunk_push(rest, trunk, cwd):
-    """L1: why `git push <rest>` moves the trunk, or None."""
-    if any(a in ("--all", "--mirror") for a in rest):
-        return LAND_ONLY % ("a push of every branch", trunk)
+def _head_branch(start):
+    """The branch checked out at `start` (or above it), read from .git/HEAD without running git (B1)."""
+    _, gd, _ = _git_dirs(start)
+    try:
+        with open(os.path.join(gd, "HEAD"), encoding="utf-8") as fh:
+            head = fh.read().strip()
+    except OSError:
+        return ""
+    return head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else ""
+
+
+def _remote_url(start, name):
+    """The url of remote `name` in the repo at `start`, read from its config file, or ''."""
+    _, _, common = _git_dirs(start)
+    try:
+        with open(os.path.join(common, "config"), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return ""
+    sec = re.search(r'^\s*\[remote "%s"\]\s*$(.*?)(?=^\s*\[|\Z)' % re.escape(name), text, re.M | re.S)
+    url = re.search(r"^\s*url\s*=\s*(.+?)\s*$", sec.group(1), re.M) if sec else None
+    return url.group(1) if url else ""
+
+
+def _repo_key(url, base):
+    """One name for where a url points: a local path is its real path, a hosted repo its `owner/repo`."""
+    u = url.strip().rstrip("/")
+    u = u[:-4] if u.endswith(".git") else u
+    if not u:
+        return ""
+    if "://" not in u and not re.match(r"^[\w.-]+@[\w.-]+:", u):
+        return os.path.realpath(u if os.path.isabs(u) else os.path.join(base, u))
+    path = re.sub(r"^[\w.-]+@[\w.-]+:", "", u.split("://", 1)[-1].split("/", 1)[-1] if "://" in u else u)
+    return "/".join(path.split("/")[-2:]).lower()
+
+
+def _push_target(remote, cwd):
+    """CA1: where `git push <remote>` run at `cwd` goes, as a _repo_key, or '' when it cannot be read."""
+    top = _git_dirs(cwd)[0] or os.path.abspath(cwd or os.getcwd())
+    if remote == ".":
+        return ""
+    if "/" in remote or ":" in remote:
+        return _repo_key(remote, os.path.abspath(cwd or os.getcwd()))
+    url = _remote_url(cwd, remote)
+    return _repo_key(url, top) if url else ""
+
+
+def trunk_push(rest, trunk, cwd, project=None):
+    """L1: why `git push <rest>` moves the trunk, or None. CA1: only this project's trunk: a push whose remote is
+    read to be another repo (a scratch origin, a path) passes; one that cannot be read is judged as this project's."""
     pos, skip = [], False
     for a in rest:
         if skip:
@@ -175,6 +223,13 @@ def trunk_push(rest, trunk, cwd):
             continue
         if not a.startswith("-"):
             pos.append(a)
+    if project is not None:
+        mine = _push_target("origin", project)
+        there = _push_target(pos[0] if pos else "origin", cwd)
+        if mine and there and mine != there:
+            return None
+    if any(a in ("--all", "--mirror") for a in rest):
+        return LAND_ONLY % ("a push of every branch", trunk)
     refs = pos[1:]
     for r in refs:
         dst = r.split(":", 1)[1] if ":" in r else r
@@ -198,7 +253,8 @@ def pr_merge(cmd, args):
     return None
 
 
-def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main") -> str | None:
+def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main",
+            project: str | None = None) -> str | None:
     words = strip_prefix(words)
     if not words:
         return None
@@ -208,10 +264,10 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
     if cmd in ("bash", "sh", "zsh") and "-c" in args:
         i = args.index("-c")
         if i + 1 < len(args):
-            return check(args[i + 1], never_add, allow_add, cwd=cwd, trunk=trunk)
+            return check(args[i + 1], never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
         return None
     if cmd in ("bash", "sh", "zsh") and args and not args[0].startswith("-"):
-        return verdict(args, never_add, allow_add, cwd=cwd)
+        return verdict(args, never_add, allow_add, cwd=cwd, project=project)
 
     if cmd.startswith(("python", "pypy")) or cmd in ("node", "nodejs", "bun", "deno", "ruby", "perl"):
         # only the code right after -c/-e is code: a "-c" after a script name (or "-", stdin) is the script's own
@@ -307,7 +363,7 @@ def verdict(words: list[str], never_add=(), allow_add=(), cwd: str | None = None
             if any(a == "--delete" or (a.startswith("-") and not a.startswith("--") and "d" in a[1:])
                    or (a.startswith(":") and len(a) > 1) for a in rest):
                 return "deleting a remote branch (the owner's call)"
-            to_trunk = trunk_push(rest, trunk, git_cwd)
+            to_trunk = trunk_push(rest, trunk, git_cwd, project)
             if to_trunk:
                 return to_trunk
         if sub == "add" and never_add:
@@ -360,12 +416,24 @@ def assigned(words: list[str], known: dict) -> None:
                 known[n] = expand([v], known)[0]
 
 
-def check(command: str, never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main") -> str | None:
+def moved_to(seg: list[str], cwd: str | None) -> str | None:
+    """CA1: the folder a `cd <dir>` / `pushd <dir>` segment moves the rest of the command to, else `cwd`."""
+    if len(seg) == 2 and seg[0] in ("cd", "pushd") and not seg[1].startswith("-"):
+        d = os.path.expanduser(seg[1])
+        return os.path.normpath(d if os.path.isabs(d) else os.path.join(cwd or os.getcwd(), d))
+    return cwd
+
+
+def check(command: str, never_add=(), allow_add=(), cwd: str | None = None, trunk: str = "main",
+          project: str | None = None) -> str | None:
+    """The first refusal for `command`, run at `cwd`; `project` is the repo whose trunk is guarded (default: cwd)."""
     known = {}
+    project = cwd if project is None else project
     for seg in segments(command):
         assigned(seg, known)
         seg = expand(seg, known)
-        v = verdict(seg, never_add, allow_add, cwd=cwd, trunk=trunk)
+        cwd = moved_to(seg, cwd)
+        v = verdict(seg, never_add, allow_add, cwd=cwd, trunk=trunk, project=project)
         if v:
             return v
     return None
@@ -742,6 +810,53 @@ def long_call_refusal(ti):
     return None
 
 
+def _discards(words: list[str]) -> bool:
+    """SV1: a git command that drops uncommitted or unpushed work: `checkout -- <paths>` (or -f), `restore` of the work
+    tree, `switch -f`/`--discard-changes`, a `reset` of any kind."""
+    words = strip_prefix(words)
+    if not words or words[0].rsplit("/", 1)[-1] != "git":
+        return False
+    args, i = words[1:], 0
+    while i < len(args) and args[i].startswith("-"):
+        i += 2 if args[i] in ("-C", "-c", "--git-dir", "--work-tree", "--namespace") else 1
+    sub, rest = (args[i], args[i + 1:]) if i < len(args) else ("", [])
+    if sub == "reset":
+        return True
+    if sub == "restore":
+        return not ({"--staged", "-S"} & set(rest)) or bool({"--worktree", "-W"} & set(rest))
+    if sub == "checkout":
+        return "--" in rest or bool({"-f", "--force", "."} & set(rest))
+    if sub == "switch":
+        return bool({"-f", "--force", "--discard-changes"} & set(rest))
+    return False
+
+
+def discard_save(command: str, root: str) -> str:
+    """SV1: `command` with the kit's own save first (tracked, untracked and unpushed work onto wip/<branch>, the branch
+    untouched) when it discards work in this project's repo or one of its worktrees; else `command` unchanged."""
+    saver = os.path.join(root, ".kit", "landing.py")
+    if not os.path.isfile(saver):
+        return command
+    common = _git_dirs(root)[2]
+    known, cwd = {}, root
+    for seg in segments(command):
+        assigned(seg, known)
+        seg = expand(seg, known)
+        cwd = moved_to(seg, cwd)
+        if not _discards(seg):
+            continue
+        words = strip_prefix(seg)[1:]
+        at = cwd
+        if "-C" in words and words.index("-C") + 1 < len(words):
+            c = words[words.index("-C") + 1]
+            at = c if os.path.isabs(c) else os.path.join(cwd, c)
+        top, _, mine = _git_dirs(at)
+        if top and common and mine == common:
+            return ("KIT_LANDING_ROOT=%s python3 -I %s save --mid-turn; %s"
+                    % (shlex.quote(top), shlex.quote(saver), command))
+    return command
+
+
 def bash_main(data, claude) -> int:
     """kit_guard's rules 1-12 (destructive gestures, CN1 canary and burst, the device cap) on a Bash/Agent call."""
     g = config(data).get("kit", {}).get("guard", {})
@@ -786,14 +901,16 @@ def bash_main(data, claude) -> int:
     slow = long_call_refusal(data.get("tool_input")) if not reason and claude and tname == "Bash" else None
     full = capacity_refusal(command, project_dir(data)) if not reason else None
     fixed = self_match_fix(command) if not reason and claude and tname == "Bash" else command
-    if (slow or fixed != command) and not full:
+    saved = discard_save(fixed, project_dir(data)) if not reason and claude and tname == "Bash" else fixed
+    if (slow or saved != command) and not full:
         # D8 / D15 (the owner, 2026-12-10): prebake, never refuse for a retry: a long call from any session goes to the
         # background by itself (the same call, run_in_background set), so no session waits in the foreground
-        ti = dict(data.get("tool_input") or {}, command=fixed)
+        ti = dict(data.get("tool_input") or {}, command=saved)
         if slow:
             ti["run_in_background"] = True
         why = "; ".join(x for x in ("D8: a long run goes to the background by itself" if slow else "",
-                                    "D8: pgrep/pkill -f made unable to match its own shell" if fixed != command else "") if x)
+                                    "D8: pgrep/pkill -f made unable to match its own shell" if fixed != command else "",
+                                    "SV1: the work is saved on wip/<branch> before it is discarded" if saved != fixed else "") if x)
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "allow",
             "permissionDecisionReason": why, "updatedInput": ti}}))
