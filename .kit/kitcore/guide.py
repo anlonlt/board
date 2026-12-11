@@ -123,7 +123,9 @@ def start_lines(posts, comments, session=None):
     say = {"first": "the first session on this platform here", "takeover": "taking over from another session",
            "same": "you already started: only what always holds"}
     out = ["", "## Your start (%s)" % ", ".join(say[x] for x in sit)]
-    out += [t for when, t in start if "always" in when or set(when) & set(sit)]
+    off = {x for x, on in ((_posts._kit_config().get("kit") or {}).get("parts") or {}).items() if on is False}
+    out += [t for when, t in start if ("always" in when or set(when) & set(sit))
+            and not {w[5:] for w in when if w.startswith("part:")} & off]   # a block for a part turned off (kit.parts) is left out
     if cases:
         out += ["", "## When a case comes up: `python3 -I .kit/kit.py guide <case>`"] + ["- %s: %s" % (c, t) for c, t, _ in cases]
     return out
