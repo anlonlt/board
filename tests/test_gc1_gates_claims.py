@@ -414,11 +414,15 @@ class Carte(unittest.TestCase):
     def test_I3_carte_words_print_only_their_modules_with_traps_and_every_kit_file_is_read(self):
         from kitcore import blueprint
         full = blueprint.carte(str(ROOT))
-        mods = [ln.split(" ", 1)[0] for ln in full.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        def modules(text):
+            return [ln.split(" ", 1)[0] for ln in text.splitlines() if ln and not ln.startswith((" ", "#", "-", "*"))]
+        mods = modules(full)
         for f in ("install.py", "scripts/run_all_tests.py", "kit/landing.py", "kit/kitcore/landing.py"):
             self.assertIn(f, mods)
         out = blueprint.carte(str(ROOT), words=["landing"]).splitlines()
-        self.assertLess(len(out), len(full.splitlines()) / 3)
+        picked = modules("\n".join(out))                        # a module's own lines (tested by, traps) may be many
+        self.assertLessEqual(set(picked), set(mods))
+        self.assertLess(len(picked), len(mods) / 3)
         at = out.index(next(ln for ln in out if ln.startswith("kit/kitcore/landing.py ")))
         self.assertTrue(out[at + 1].startswith("    trap (landing):"), out[at:at + 2])     # its trap, under it
         self.assertNotIn("## Traps\n", "\n".join(out))                                   # never one global list
