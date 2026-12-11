@@ -1219,6 +1219,15 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
         notes.append("job %s: landed, in Done" % post if rc == 0 else
                      "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, (so + se).strip()[-160:] or
                                                                                       "the board did not answer", post, head[:9]))
+    else:                                               # L1: work with no post gets one in Done, so the board shows it
+        rc, so, se = _kit("landing", "--branch", br, "--mark", head, "--title", title or "")
+        try:
+            pid = json.loads(so).get("post") or ""
+        except ValueError:
+            pid = ""
+        notes.append("post %s: landed, in Done" % pid if rc == 0 and pid else
+                     "no post written (%s): `kit.py landing --branch %s --mark %s`" % (
+                         (so + se).strip()[-160:] or "the board did not answer", br, head[:9]))
     return 0, "land --branch %s: on %s at %s (%s)%s" % (br, t, head[:9], summary,
                                                          "".join("\nland --branch %s: %s" % (br, n) for n in notes))
 

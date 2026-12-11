@@ -49,7 +49,7 @@ class TrunkPushRefused(unittest.TestCase):
             self.assertIsNone(refused(cmd), cmd)
 
     def test_pr_merges(self):
-        for cmd in ("python3 -I scripts/gh_pr.py merge 9", "gh pr merge 9 --merge",
+        for cmd in ("gh pr merge 9 --merge",
                     "gh api -X PUT repos/o/r/pulls/9/merge -f merge_method=merge",
                     "gh api -X PUT repos/o/r/pulls/9/ccr/auto_merge -f merge_method=squash"):
             self.assertTrue(refused(cmd), cmd)

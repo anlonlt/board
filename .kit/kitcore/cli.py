@@ -121,6 +121,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
+    s.add_argument("--title", default="", help="L1: with --branch and --mark and no --post, the Done post of a land with no post")
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
                    "each step held only by its pending real run is named on the board and may land")
     sp.add_parser("save", aliases=["backup"], help="the work in progress to wip/<branch> now")

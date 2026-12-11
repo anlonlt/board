@@ -21,7 +21,9 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = next((d for d in (os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+             if os.path.isdir(os.path.join(d, "kit", "kitcore"))), "")    # the kit's repo, from scripts/archive/ too
 PLAN = os.path.join("docs", "CLEANUP-PLAN.md")
 NO_AFTER = "a row of the cleanup plan: its order is the plan's table"
 KEEP_WHOLE = "one row of docs/CLEANUP-PLAN.md: the plan already split it"
@@ -343,12 +345,22 @@ def main(argv=None):
     with open(os.path.join(root, a.plan), encoding="utf-8") as fh:
         text = fh.read()
     kit = Kit(root)
-    posts = kit.posts()
+    try:
+        posts = kit.posts()
+    except SystemExit as e:
+        if a.table or a.apply:
+            raise
+        posts = None                                  # CA1: a dry run lists the plan's rows with no board to compare
+        print("board: not compared: no board copy here (%s)" % e)
     if a.table:
         print(table(text, posts))
         return 0
     _, pm = kitcore(root)
-    res = plan(root, text, posts, pm._slug, a.plan)
+    res = plan(root, text, posts or {}, pm._slug, a.plan)
+    if posts is None:
+        res["hides"] = []
+        res["listed"] = [x for x in res["listed"] if not x.startswith("Appendix F")] + [
+            "Appendix F: not compared: no board copy"]
     n = show(res)
     if not a.apply or not n:
         return 0

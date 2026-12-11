@@ -34,7 +34,8 @@ REACH_PARSER = ("kit/kitcore/cli.py", ".kit/kitcore/cli.py")
 REACH_MAIN = ("kit/kitcore/cli_main.py", ".kit/kitcore/cli_main.py")
 REACH_INDEX = ("kit/kitcore/index.py", ".kit/kitcore/index.py")
 REACH_KITCORE = ("kit/kitcore/", ".kit/kitcore/")
-REACH_TABLES = ("kit/kitcore/platform.py", ".kit/kitcore/platform.py", "kit/kitcore/launch.py", ".kit/kitcore/launch.py")
+# CA1: the kit's own sources only: a project's installed copy (.kit/) has no capability matrix to follow it
+REACH_TABLES = ("kit/kitcore/platform.py", "kit/kitcore/launch.py")
 REACH_HOOK_PY = ("kit/hook.py", ".kit/hook.py")
 REACH_MATRIX = "tests/test_platform_matrix.py"         # EXPECTED_PLATFORM_RULES: the capability matrix, row by row
 REACH_PROFILES_TEST = "tests/test_pl1_capabilities.py"  # the capability profiles it pins
@@ -368,9 +369,9 @@ def _json_norm(x):
 def reach_platforms(old, new, changed, hook_py, probes=None):
     """(2) A platform's abilities changed (PLATFORM_RULES, PLATFORM_PROFILES, CAPABILITY_AXES, a runtime's hook table):
     the capability matrix rows they feed follow. (errors, notes)"""
-    if not (set(REACH_TABLES) | {hook_py}) & set(changed):
-        return [], []
     kit_py = "kit/kitcore/platform.py"
+    if not (set(REACH_TABLES) | {hook_py}) & set(changed) or new.read(kit_py) is None:
+        return [], []                                    # CA1: only in the kit's own repo, where its matrix lives
     a = (probes or {}).get("old") or _reach_probe(old, hook_py)
     b = (probes or {}).get("new") or _reach_probe(new, hook_py)
     if (probes is not None):

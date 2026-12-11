@@ -1,0 +1,295 @@
+"""LD (train landing): the trunk moves only through `land`, and nothing refuses what a project or a runtime cannot clear.
+
+I1 a land with no post gets a post in Done; no PR merge by script. I3 (CA1) the trunk-push rule reads where the push
+goes; done's capability-matrix check runs only in the kit's own repo; a plan dry run needs no board; attach on a
+computer says the clone's error. I4 (SV1) a discard first saves the work on wip/<branch>.
+
+Run via: python3 -m unittest tests.test_ld_land_only -v
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import uuid
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "kit" / "hooks"))
+sys.path.insert(0, str(ROOT / "kit"))
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guard_rules as g  # noqa: E402
+from kitcore import reach  # noqa: E402
+import gh_pr  # noqa: E402
+from test_landing import Repo  # noqa: E402
+from test_post_gate import BOOT, TOKEN, api_req  # noqa: E402
+
+ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
+ENV.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+           GIT_COMMITTER_EMAIL="t@t")
+
+
+def git(d, *a):
+    return subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True, env=ENV, timeout=60)
+
+
+def repo(top, name, origin=None):
+    """A clone of a fresh bare origin (or of `origin`), one commit on main."""
+    o = origin or os.path.join(top, name + ".git")
+    if not origin:
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", o], check=True, env=ENV)
+    d = os.path.join(top, name)
+    subprocess.run(["git", "clone", "-q", o, d], capture_output=True, env=ENV)
+    git(d, "checkout", "-q", "-B", "main")
+    if not origin:
+        Path(d, "a.txt").write_text("one\n")
+        git(d, "add", "a.txt")
+        git(d, "commit", "-qm", "one")
+        git(d, "push", "-q", "origin", "main")
+    return d
+
+
+class Scratch(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.p = repo(self.t, "project")
+        self.q = repo(self.t, "scratch")
+
+
+class PushTarget(Scratch):
+    """I3 (CA1): the trunk-push rule reads the command's real target."""
+
+    def refused(self, cmd):
+        return g.check(cmd, cwd=self.p)
+
+    def test_I3_a_push_to_another_repos_main_passes(self):
+        for cmd in ("cd %s && git push -q origin main" % self.q, "git -C %s push origin main" % self.q,
+                    "git push %s main" % os.path.join(self.t, "scratch.git"), "cd %s; git push" % self.q):
+            self.assertIsNone(self.refused(cmd), cmd)
+
+    def test_I3_this_projects_own_main_is_still_refused(self):
+        for cmd in ("git push origin main", "git push origin HEAD:main", "git push", "git push --all origin",
+                    "git -C %s push origin main" % self.p):
+            self.assertIn("kit.py land", self.refused(cmd) or "", cmd)
+
+    def test_stress_I3_another_clone_or_a_worktree_of_this_project_is_still_this_project(self):
+        other = repo(self.t, "clone2", origin=os.path.join(self.t, "project.git"))
+        git(self.p, "worktree", "add", "-q", "-b", "side", os.path.join(self.t, "wt"))
+        for cmd in ("cd %s && git push origin main" % other, "git -C %s push origin main" % other,
+                    "cd %s && git push origin main" % os.path.join(self.t, "wt"),
+                    "git push %s main" % os.path.join(self.t, "project.git"),
+                    "cd %s && git push nosuchremote main" % self.q, "cd /nonexistent/r && git push origin main"):
+            self.assertIn("kit.py land", self.refused(cmd) or "", cmd)
+
+    def test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo(self):
+        git(self.p, "remote", "set-url", "origin", "http://proxy@127.0.0.1:9/git/Owner/Board")
+        self.assertIn("kit.py land", self.refused("git push https://github.com/owner/board.git main") or "")
+        self.assertIsNone(self.refused("git push git@github.com:owner/other.git main"))
+
+
+class MatrixOnlyInTheKit(unittest.TestCase):
+    """I3 (CA1): done's capability-matrix check never refuses a project that only carries the kit's copy."""
+
+    class Tree:
+        def __init__(self, files):
+            self.f = files
+
+        def read(self, p):
+            return self.f.get(p)
+
+    PROBES = {"old": {"PLATFORM_RULES": {"r": {"web": 1}}}, "new": {"PLATFORM_RULES": {"r": {"web": 2}}, "EXPECTED": None}}
+
+    def test_I3_a_project_with_the_kit_installed_is_not_refused(self):
+        t = self.Tree({".kit/kitcore/platform.py": "X = 1\n", ".kit/hook.py": ""})
+        errs, notes = reach.reach_platforms(t, t, [".kit/kitcore/platform.py", ".kit/hook.py"], ".kit/hook.py",
+                                            dict(json.loads(json.dumps(self.PROBES))))
+        self.assertEqual((errs, notes), ([], []))
+        self.assertNotIn(".kit/kitcore/platform.py", reach.REACH_TABLES)
+
+    def test_stress_I3_the_kits_own_repo_is_still_checked(self):
+        t = self.Tree({"kit/kitcore/platform.py": "X = 1\n"})
+        errs, _ = reach.reach_platforms(t, t, ["kit/kitcore/platform.py"], "kit/hook.py",
+                                        dict(json.loads(json.dumps(self.PROBES))))
+        self.assertTrue(any("capability matrix" in e for e in errs), errs)
+
+
+class PlanDryRun(unittest.TestCase):
+    """I3 (CA1): `plan_to_board.py --dry-run` lists the plan's rows where there is no board."""
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        os.makedirs(os.path.join(self.t, "docs"))
+        shutil.copy(str(ROOT / "docs" / "CLEANUP-PLAN.md"), os.path.join(self.t, "docs"))
+
+    def run_(self, *a):
+        return subprocess.run([sys.executable, "-I", str(ROOT / "scripts" / "archive" / "plan_to_board.py"), "--root",
+                               self.t] + list(a), capture_output=True, text=True, env=ENV, cwd=self.t, timeout=120)
+
+    def test_I3_a_dry_run_with_no_board_lists_the_rows(self):
+        r = self.run_("--dry-run")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("not compared: no board copy", r.stdout)
+        self.assertIn("kit.py trains new", r.stdout)
+
+    def test_stress_I3_the_table_and_apply_still_need_the_board(self):
+        for a in ("--table", "--apply"):
+            r = self.run_(a)
+            self.assertNotEqual(r.returncode, 0, a)
+            self.assertIn("cannot read the board", r.stdout + r.stderr, a)
+
+
+class AttachOnAComputer(unittest.TestCase):
+    """I3 (CA1): attach on a computer says the clone's own error, never the web's add_repo call."""
+
+    def attach(self, platform):
+        from kitcore import artifact
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        root = os.path.join(t, "proj")
+        os.makedirs(os.path.join(root, ".kit"))
+        failed = mock.Mock(returncode=128, stdout="", stderr="fatal: could not read Username for 'https://github.com'")
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": platform}), \
+                mock.patch.object(artifact._common, "git", return_value=failed):
+            return artifact.attach_repo("someone/private-repo", root=root)
+
+    def test_I3_attach_on_cli_says_the_clones_error(self):
+        for pl in ("cli", "agy"):
+            txt, rc = self.attach(pl)
+            self.assertEqual(rc, 1, txt)
+            self.assertIn("could not read Username", txt, pl)
+            self.assertNotIn("add_repo", txt, pl)
+
+    def test_stress_I3_the_web_still_gets_the_add_repo_call(self):
+        txt, rc = self.attach("web")
+        self.assertEqual(rc, 1)
+        self.assertIn("mcp__claude-code-remote__add_repo", txt)
+
+
+class SaveBeforeDiscard(Scratch):
+    """I4 (SV1): a command that drops uncommitted or unpushed work saves it on wip/<branch> first."""
+
+    def setUp(self):
+        super().setUp()
+        kit = os.path.join(self.p, ".kit")
+        os.makedirs(kit)
+        shutil.copy(str(ROOT / "kit" / "landing.py"), kit)
+        shutil.copytree(str(ROOT / "kit" / "kitcore"), os.path.join(kit, "kitcore"))
+        Path(kit, "config.json").write_text(json.dumps({"project": "P", "kit": {"main_branch": "main"}}))
+        with open(os.path.join(self.p, ".git", "info", "exclude"), "a") as fh:
+            fh.write(".kit/\n")
+        git(self.p, "checkout", "-q", "-b", "work")
+        git(self.p, "push", "-q", "-u", "origin", "work")
+
+    def wip(self, f):
+        """`f` as the last save holds it, on origin's wip/work (or the clone's own ref), or None."""
+        for ref in ("origin/wip/work", "refs/wip/work"):
+            git(self.p, "fetch", "-q", "origin", "+refs/heads/wip/*:refs/remotes/origin/wip/*")
+            r = git(self.p, "show", "%s:%s" % (ref, f))
+            if r.returncode == 0:
+                return r.stdout
+        return None
+
+    def run_cmd(self, cmd):
+        fixed = g.discard_save(cmd, self.p)
+        self.assertNotEqual(fixed, cmd, cmd)
+        r = subprocess.run(["bash", "-c", fixed], capture_output=True, text=True, cwd=self.p, env=ENV, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_I4_checkout_dash_dash_saves_the_edit_first(self):
+        Path(self.p, "a.txt").write_text("edited, not committed\n")
+        Path(self.p, "new.txt").write_text("untracked\n")
+        self.run_cmd("git checkout -- a.txt")
+        self.assertEqual(Path(self.p, "a.txt").read_text(), "one\n")           # the discard ran as typed
+        self.assertEqual(self.wip("a.txt"), "edited, not committed\n")
+        self.assertEqual(self.wip("new.txt"), "untracked\n")
+
+    def test_I4_restore_and_every_reset_are_saved_first(self):
+        for cmd in ("git restore a.txt", "git reset --keep HEAD", "git reset", "git reset --mixed HEAD",
+                    "git switch -f work", "git checkout -f", "git checkout HEAD -- a.txt"):
+            self.assertIn("save --mid-turn; ", g.discard_save(cmd, self.p), cmd)
+
+    def test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it(self):
+        Path(self.p, "b.txt").write_text("unpushed\n")
+        git(self.p, "add", "b.txt")
+        git(self.p, "commit", "-qm", "unpushed")
+        self.run_cmd("git status; git reset -q --soft HEAD~1 && git rm -q --cached b.txt && rm b.txt")
+        self.assertFalse(Path(self.p, "b.txt").exists())
+        self.assertEqual(self.wip("b.txt"), "unpushed\n")
+
+    def test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed(self):
+        for cmd in ("git restore --staged a.txt", "git checkout main", "git status", "echo git reset",
+                    "cd %s && git reset --keep HEAD" % self.q, "git -C %s checkout -- a.txt" % self.q):
+            self.assertEqual(g.discard_save(cmd, self.p), cmd, cmd)
+
+    def test_I4_the_real_hook_saves_first_cross_entry(self):
+        """[cross-entry] Claude Code's PreToolUse through kit/hook.py: the same call comes back with the save first."""
+        data = {"tool_name": "Bash", "session_id": "ld-%s" % uuid.uuid4().hex[:8], "cwd": self.p,
+                "tool_input": {"command": "git checkout -- a.txt"}}
+        env = dict(ENV, KIT_TEST="1", KIT_ROLE="part", CLAUDE_PROJECT_DIR=self.p)
+        p = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hook.py"), "web", "PreToolUse"],
+                           input=json.dumps(data), capture_output=True, text=True, timeout=60, env=env, cwd=self.p)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        out = json.loads(p.stdout)["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "allow")
+        self.assertTrue(out["updatedInput"]["command"].endswith("save --mid-turn; git checkout -- a.txt"), out)
+        self.assertIn("SV1", out["permissionDecisionReason"])
+
+
+class NoPostLand(Repo):
+    """I1 (L1): work with no post lands through `land --branch` and the board shows it in Done."""
+
+    def setUp(self):
+        super().setUp()
+        self.srv = subprocess.Popen([sys.executable, "-I", "-c", BOOT, str(ROOT / "kit" / "board"),
+                                     os.path.join(self.d, ".kit", "board_data")], stdout=subprocess.PIPE, text=True,
+                                    env=self.env)
+        self.addCleanup(lambda: (self.srv.kill(), self.srv.wait(), self.srv.stdout.close()))
+        self.url = "http://127.0.0.1:%s" % self.srv.stdout.readline().strip()
+        self.env.update(KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN)
+
+    def branch(self, name, f, text):
+        self.g("checkout", "-q", "-b", name)
+        self.put(f, text)
+        self.g("push", "-q", "origin", name)
+        self.g("checkout", "-q", "main")
+
+    def doc(self, pid):
+        try:
+            return api_req(self.url, "doc/posts/" + pid, token=TOKEN).get("data") or None
+        except Exception:
+            return None
+
+    def test_I1_a_land_with_no_post_is_a_post_in_done(self):
+        self.branch("fix/docs", "docs/note.md", "a note\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/docs", "--title", "a note")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        head = self.remote()
+        self.assertIn("post land-fix-docs: landed, in Done", r.stdout)
+        d = self.doc("land-fix-docs")
+        self.assertEqual((d["column"], d["landed"], d["title"], d["branch"]), ("done", head, "a note", "fix/docs"))
+        self.assertTrue(d["status"].startswith("complete: landed at " + head[:9]))
+
+    def test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other(self):
+        api_req(self.url, "db/posts/job1", {"data": {"title": "job", "status": "planned"}}, token=TOKEN, method="PUT")
+        self.branch("fix/job", "docs/job.md", "job\n")
+        r = self.run_("landing.py", "land", "--branch", "fix/job", "--post", "job1")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.doc("job1")["column"], "done")
+        self.assertIsNone(self.doc("land-fix-job"))
+
+    def test_I1_no_pr_merge_by_script(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            gh_pr.parser().parse_args(["merge", "9"])
+        self.assertIn("kit.py land", g.check("gh pr merge 9 --squash") or "")
+
+
+if __name__ == "__main__":
+    unittest.main()
