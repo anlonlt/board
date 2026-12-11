@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T02:55:21Z",
+ "created_at": "2026-12-11T02:59:21Z",
  "rows": [
   {
    "also": [],
@@ -364,7 +364,8 @@
   {
    "also": [],
    "children": [
-    "S1j"
+    "S1j",
+    "SL1"
    ],
    "parent": "",
    "part": "P-know",
@@ -2747,8 +2748,19 @@
    "session": "board-red-cl28-brief",
    "state": "done",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "SL1",
+   "post": "sl1-script-library-repeated-scripts-become-k",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T02:55:21Z"
+ "updated_at": "2026-12-11T02:59:21Z"
 }

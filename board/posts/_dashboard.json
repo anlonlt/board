@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T02:51:25Z",
+ "created_at": "2026-12-11T02:59:21Z",
  "rows": [
   {
    "at": 15,
@@ -369,7 +369,8 @@
    "post": "s1j-what-sessions-know",
    "state": "running",
    "steps": [
-    "What sessions know"
+    "What sessions know",
+    "Script library: repeated scripts become kit commands, seeded at install, refined by eve..."
    ],
    "train": "P-know"
   },
@@ -563,5 +564,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T02:51:25Z"
+ "updated_at": "2026-12-11T02:59:21Z"
 }
