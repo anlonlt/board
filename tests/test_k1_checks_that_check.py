@@ -400,7 +400,7 @@ class SharedPasses(unittest.TestCase):
         self.assertTrue(a.endswith(os.path.join(".git", "kit-tests.json")))
 
 
-LQ1_SEED ="first TaskCreate 3 | role part | sessions 3 | pass 3 | item lq1-seed"
+LQ1_SEED = "first TaskCreate 3 | role part | sessions 3 | pass 3 | item lq1-seed"
 
 
 class OutcomeWatch(unittest.TestCase):
