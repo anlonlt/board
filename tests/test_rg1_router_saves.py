@@ -137,6 +137,17 @@ class Saves(unittest.TestCase):
         self.assertEqual([c["post_id"] for _, c in self.comments()], ["bp"])
         self.assertEqual([x for c, _, x in self.writes if c == "posts"], [])
 
+    def test_a_lesson_about_one_open_job_goes_to_its_post_and_one_with_a_check_to_the_ledger(self):
+        args = ["lesson", "add", "K99", "--roles", "part", "--title", "The header", "--text", "is blue", "--post", "bp"]
+        with mock.patch.object(kit._resume_delta, "lesson_add", return_value={"ok": True}) as add:
+            rc, out = self.run_kit(*args)
+            self.assertEqual((rc, add.call_count), (0, 0), out)
+            self.assertEqual([c["post_id"] for _, c in self.comments()], ["bp"])
+            for more in (["--check", "test:tests/test_rg1_router_saves.py"], ["--rule", "it holds everywhere"]):
+                rc, out = self.run_kit(*(args + more))
+                self.assertEqual(rc, 0, out)
+            self.assertEqual(add.call_count, 2)
+
     def test_stress_nothing_stated_saves_nothing(self):
         rc, out = self.run_kit("where", "something", "--save")
         self.assertEqual(rc, 1)

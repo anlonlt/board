@@ -848,6 +848,13 @@ def main(argv=None):
         print("\n".join(_resume_delta._lesson_lines(les, a.role, a.enforced)))
         return 0
     if a.cmd == "lesson":
+        from kitcore import memory_router as _router     # RG1: the router's question first, its store written
+        store, job = _router.pick("rule", post=a.post, check=a.check, force=a.rule)
+        if store == "context":
+            ok, cid = _router.save_context(job, "%s: %s" % (a.title, a.text))
+            print(_router.context_line(job, cid, "a lesson for every session: --check <check>, or --rule \"<why>\"") if ok
+                  else "NOT saved: the board did not take the context comment on %s" % job)
+            return 0 if ok else 1
         res = _resume_delta.lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
                          replaces=a.replaces)
         print(json.dumps(res, ensure_ascii=False))

@@ -180,6 +180,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--title", required=True); s.add_argument("--text", required=True)
     s.add_argument("--files", default=""); s.add_argument("--from", dest="frm", default="")
     s.add_argument("--replaces", default="", help="the lesson or ledger entry this one replaces: it goes to the archive")
+    s.add_argument("--post", default="", help="RG1: the job it is about; with no --check, an open job's post gets it as context")
+    s.add_argument("--rule", **w, help="RG1: why it is a lesson for every session, kept in the ledger whatever --post says")
     s.add_argument("--check", default="", help="what enforces it: test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | "
                    "refusal:<file>#<text> (`;` between several); without it the lesson is unchecked and a check is proposed")
     s = sp.add_parser("where", help="CT1: where a thing is saved (the memory router); without words, its questions in order")
