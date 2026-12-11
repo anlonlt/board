@@ -1176,6 +1176,16 @@ def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
             "rules": [(e["id"], _flat(e.get("summary") or "")) for e in rows], "rest": rest}
 
 
+# signal: R18's measured 22,008-byte bar on the orchestrator's full resume (2026-12-10: 36,293 with the ledger whole);
+# a principle keeps its first 140 characters there (the brief keeps 100), the rest one `ledger show` away
+PRINCIPLE_CHARS = 140
+
+
+def _cut_words(text, n):
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= n else t[:n].rsplit(" ", 1)[0].rstrip(",;:") + " …"
+
+
 def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_file_scoped=False):
     """Render compact Markdown lines for `kit.py resume --role <role>`."""
     data = for_resume(memory_dir, role, train=train, files=files, kit_root=kit_root,
@@ -1188,6 +1198,11 @@ def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_
             kept = [e for e in data[k] if e["id"] in keep or e["id"] not in themed]
             later += len(data[k]) - len(kept)
             data[k] = kept
+        # the full resume names each principle and decision by its title; its words, reasons and rejections are one
+        # `kit.py ledger show <id>` away (M1: under the measured bar, R18)
+        title = lambda e: dict(e, summary=str(e.get("summary") or "").split(": ", 1)[0], because="", rejected="")  # noqa: E731
+        data["principles"] = [dict(e, summary=_cut_words(e.get("summary"), PRINCIPLE_CHARS)) for e in data["principles"]]
+        data["decisions"] = [title(e) for e in data["decisions"]]
     lines = []
     root = kit_root
     cache = read_checks_cache(root) if root else {}
