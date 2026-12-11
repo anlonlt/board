@@ -313,6 +313,9 @@ def main(argv=None):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
             res = _memory.observe_rule(led, mdir, summary, kind, a)
+            if res.get("refused"):                       # its first line names the conflicts, never buried in JSON
+                print(res["error"])
+                return 1
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":

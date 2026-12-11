@@ -51,7 +51,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
                                        "fix", "kinds", "design", "scan"])
     s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
     s.add_argument("--since", default="", help="scan: the commits after this ref (default: this branch's own)")
-    s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle"); s.add_argument("--not-for", dest="not_for", default="")
+    s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle; decide: live entries it conflicts with that both stand"); s.add_argument("--not-for", dest="not_for", default="")
     s.add_argument("--refines", default="", help="the principle or field this one hardens; observe/decide: the live rule or decision this correction rewrites (EM5)")
     s.add_argument("--topic", default="", help="observe/decide: the topic of a rule (one live rule per topic, EM5; default: its theme)")
     s.add_argument("target", nargs="?", default=None, help="id for confirm/propose or summary for observe/decide")
