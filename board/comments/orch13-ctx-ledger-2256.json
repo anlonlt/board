@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:56:13Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGiMHTTTmhvTDLKJsVN",
+ "text": "Context from the owner (chat, 2026-12-11), for the ledger-conflict fix's intent (branch fix-ledger-conflict-refuse), not a rule: \"Does the fix apply only to a specific case, or fixes things more globally ? Like adding a keyword or synonym field to rules that fill in as they come up or don't come up when searching the ledger, - and overloading the user with choices isn't the right design.\" Built: a keywords field that fills itself; a conflict gives one way forward (rewrite the live entry). Was recorded as ledger D26 by mistake (taken out, as R35 was on 12-10)."
+}
