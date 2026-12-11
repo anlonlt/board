@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T03:38:01Z",
+ "created_at": "2026-12-11T03:52:59Z",
  "rows": [
   {
    "also": [],
@@ -305,10 +305,10 @@
    ],
    "parent": "",
    "part": "P-checks",
-   "post": "k1-checks-that-check",
+   "post": "ct1-carte-and-traces-untraced-suites-picked",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -374,7 +374,7 @@
    "post": "s1j-what-sessions-know",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2572,7 +2572,7 @@
    "post": "k1-checks-that-check",
    "prompt": "",
    "session": "2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2660,7 +2660,7 @@
    "post": "s1j-what-sessions-know",
    "prompt": "",
    "session": "0618e46c-a560-473f-b78e-9eb695e00bb5",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2786,5 +2786,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-11T03:38:01Z"
+ "updated_at": "2026-12-11T03:52:59Z"
 }

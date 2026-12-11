@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T03:38:01Z",
+ "created_at": "2026-12-11T03:52:59Z",
  "rows": [
   {
    "at": 15,
@@ -297,16 +297,16 @@
    "train": "P-canary"
   },
   {
-   "at": 2,
+   "at": 3,
    "key": "O",
    "name": "Checks",
-   "note": "Next: Checks that check",
-   "post": "k1-checks-that-check",
-   "state": "running",
+   "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
+   "post": "ct1-carte-and-traces-untraced-suites-picked",
+   "state": "ready",
    "steps": [
+    "Checks that check",
     "Saves, loops and errors said",
     "Triage: the jobs' files, baton and order; pre-cleanup steps closed",
-    "Checks that check",
     "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one..."
    ],
    "train": "P-checks"
@@ -368,7 +368,7 @@
    "name": "Know",
    "note": "Next: What sessions know",
    "post": "s1j-what-sessions-know",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "What sessions know",
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
@@ -566,5 +566,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T03:38:01Z"
+ "updated_at": "2026-12-11T03:52:59Z"
 }
