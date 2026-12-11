@@ -152,7 +152,7 @@ class Local(Base):
     def test_stress_I4_no_claude_agents_at_all_is_unknown_and_never_stalled(self):
         posts = {"m-x": step("M", "board-m1", quiet=600)}
         got, _ = self.lines(posts, alive=None)
-        self.assertIn("(unknown)", got["m-x"])
+        self.assertIn("(%s)" % kit._board_facts.WEB_CHECK, got["m-x"])
         self.assertNotIn("stalled", got["m-x"])
         self.record([{"id": "session_01XYZ", "status_bucket": "failed"}])   # a web record never speaks for a local id
         got, _ = self.lines(posts, alive={"other"})

@@ -294,7 +294,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--token", default=None); s.add_argument("--json", action="store_true")
     sp.add_parser("permission-mode", help="the permission mode the kit starts Claude Code sessions in")
     s = sp.add_parser("sessions", help="CL64: `record` list_sessions' JSON (a file, or stdin) so resume shows each web "
-                      "part by its status_bucket for 30 min; `show` the record")
+                      "part by its row for 30 min (disconnected or idle: not running); `show` the record")
     s.add_argument("action", choices=["record", "show"]); s.add_argument("--file", default=None)
     s = sp.add_parser("sub", aliases=["item"], help="a step's pieces, lines on its post: by number or title"); s.add_argument("post"); s.add_argument("title", nargs="+")
     s.add_argument("--why", default="", help="why a piece the task names is dropped"); s.add_argument("--known", action="store_true", help=argparse.SUPPRESS)

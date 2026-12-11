@@ -153,8 +153,8 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
     state, life = _board_facts.session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
     if state in ("running", "idle"):
         return "session %s is on it (%s)" % (sess, life)
-    if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
-        return ""                            # list_sessions says it failed: continue it or start again
+    if state == "not running" and (sess.startswith("session_") or alive is None) and (saved is None or saved >= CLAIM_MIN):
+        return ""                            # list_sessions says it stopped or is disconnected: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
         if alive is not None and not sess.startswith("session_") and _board_facts._launch_traces(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again

@@ -1,0 +1,53 @@
+{
+ "at": "2026-12-11T20:48:42Z",
+ "declared": {
+  "board_io": "artifact_mcp",
+  "browser": "headless",
+  "cards_builder": "agent",
+  "child_list": "session_api",
+  "cloud_start": "session_api",
+  "delegate": "named_agent",
+  "hook_format": "claude_settings",
+  "hooks": true,
+  "host": "cloud_vm",
+  "leader": "subordinate",
+  "message": "session_api",
+  "notify_from": "hook",
+  "owner_terminal": false,
+  "repo_access": "attached_git",
+  "shallow_clone": true,
+  "spawn": "remote_session",
+  "task_store": "runtime_todo"
+ },
+ "hook_events": [],
+ "mismatches": [
+  {
+   "capability": "hooks",
+   "declared": true,
+   "observed": false
+  },
+  {
+   "capability": "repo_access",
+   "declared": "attached_git",
+   "observed": "no git checkout here"
+  }
+ ],
+ "observed": {
+  "agent_bins": [
+   "claude"
+  ],
+  "browser": [
+   "google-chrome",
+   "playwright"
+  ],
+  "gh": true,
+  "git": false,
+  "hooks": false,
+  "local_board": true,
+  "mem_mb": 15355,
+  "node": true,
+  "owner_terminal": false,
+  "siblings": {}
+ },
+ "platform": "web"
+}
