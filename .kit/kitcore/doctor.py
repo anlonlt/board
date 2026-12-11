@@ -70,7 +70,11 @@ def _doctor_unified(root, issues, lines):
         for ev, gs in groups.items():                        # a tool missing from the line is a hook that never runs
             for g in gs:
                 if any(".kit/hook.py" in str(h.get("command") or "") for h in (g.get("hooks") or [g])):
-                    miss = set((table.tools(rt, ev) or "").split("|")) - set(str(g.get("matcher") or "").split("|"))
+                    want = table.tools(rt, ev)
+                    if want is None and g.get("matcher") and ev in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
+                        bad.append("%s %s runs only on %s (its hooks run on every tool)" % (rel, ev, g["matcher"]))
+                        continue
+                    miss = set((want or "").split("|")) - set(str(g.get("matcher") or "").split("|"))
                     if g.get("matcher") and miss:
                         bad.append("%s %s misses %s" % (rel, ev, ", ".join(sorted(miss))))
         # any kit hook file run on its own line (Phase 2's guard.py, observe.py, save_on_stop.py, task_sync.py too)
