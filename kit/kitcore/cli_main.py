@@ -617,9 +617,15 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        over = ()
+        if getattr(a, "take_over", False):
+            if not a.said.strip() or a.all or a.bg:
+                print("land --take-over: needs --said \"<the owner's words>\", with --branch or a post (not --all or --bg)")
+                return 2
+            over = ("--take-over", a.said)
         if getattr(a, "branch", ""):
             rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
-                                            *(("--post", a.job) if getattr(a, "job", "") else ()),
+                                            *(("--post", a.job) if getattr(a, "job", "") else ()), *over,
                                             *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)
             return rc
@@ -638,7 +644,7 @@ def main(argv=None):
             return 2
         if a.bg:
             return _board_facts._bg_start("land", a.post)
-        rc, txt = _board_facts._landing("land", a.post)
+        rc, txt = _board_facts._landing("land", a.post, *over)
         _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
             _posts.record_refusal(a.post, txt)                  # CL78 (M10): counted by its kind
@@ -703,6 +709,7 @@ def main(argv=None):
         if a.post and not sel:                    # CA4: what the post is, so land says "planned", never "no such step"
             p = posts.get(a.post) if isinstance(posts.get(a.post), dict) else None
             res["post_status"] = (_state.parse_status(p).raw or "planned") if p else None
+            res["post_branch"] = _state.post_branch(p) if p else None
         print(json.dumps(res, ensure_ascii=False))
         return 0
     if a.cmd == "guide":

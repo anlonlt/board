@@ -169,11 +169,15 @@ def not_landable(pid):
     or no such post."""
     try:
         rc, so, _ = _kit("landing", "--post", pid)
-        st = json.loads(so).get("post_status", "") if rc == 0 else ""
+        got = json.loads(so) if rc == 0 else {}
+        st, br = got.get("post_status", ""), got.get("post_branch")
     except (OSError, ValueError, AttributeError):
-        st = ""
+        st, br = "", None
     if st is None:
         return "no post %s on this board" % pid
+    if br == "" and not str(st).lower().startswith("planned"):
+        return "NOT LANDED: post %s names no branch (its `branch` field is empty): land never takes this checkout's " \
+               "branch for it; write the part's branch on the post, then land again" % pid
     if not st:
         return "not in the landing list (the board could not say why)"
     if str(st).lower().startswith("planned"):
@@ -426,25 +430,28 @@ def projected_end(names, now=None):
 _HELD = []                                # the land claims this process holds, released when its land ends
 
 
-def take_claim(br, base, tip, w, label):
+def take_claim(br, base, tip, w, label, said=""):
     """GC1: the land's claim, pushed first (refs/kit/land/<branch>): its files, its suites, its projected end. (refusal
-    text or "", notes). A live claim of another land of the same branch: that land lands it, this one stops."""
+    text or "", notes). A live claim of another land of the same branch: that land lands it, this one stops, unless
+    `said` holds the owner's order to take it over (D17)."""
     files = out("diff", "--name-only", "%s...%s" % (base, tip)).split()
     mine = listed_suites(w, base)
     ends, secs = projected_end(sorted(mine or ()))
     taken, h = land_claims.claim(ROOT, land_claims.LAND, br, files=files[:200], suites=sorted(mine or ())[:200],
-                                 ends=ends, seconds=secs, base=base, tip=tip, land=label)
+                                 ends=ends, seconds=secs, base=base, tip=tip, land=label, said=said)
     notes = []
     if not taken and h.get("error") and h.get("who") == "?":
         notes.append("claim: not pushed (%s): this land goes on unclaimed" % h["error"][:120])
     elif not taken:
         return ("another land of %s is running: %s since %s, projected end %s (%s): it lands this work; nothing to do "
-                "here" % (br, h.get("who") or "?", h.get("at") or "?", h.get("ends") or "?", land_claims.LAND + br)), notes, mine
+                "here (if the owner says it died: --take-over --said \"<his words>\")" % (br, h.get("who") or "?", h.get("at") or "?",
+                                                                       h.get("ends") or "?", h.get("ref") or land_claims.LAND + br)), notes, mine
     else:
         _HELD.append((br, h.get("sha")))
         if h.get("took_over"):
-            notes.append("claim: took over %s's claim, past its projected end %s" % (h["took_over"].get("who"), h["took_over"].get("ends")))
-        notes.append("claim: %s%s, %d file(s), %d suite(s), projected end %s" % (land_claims.LAND, br, len(files), len(mine or ()), ends))
+            notes.append("claim: took over %s's claim (projected end %s)%s" % (
+                h["took_over"].get("who"), h["took_over"].get("ends"), (", the owner said: \"%s\"" % said) if said else ""))
+        notes.append("claim: %s, %d file(s), %d suite(s), projected end %s" % (h.get("ref"), len(files), len(mine or ()), ends))
     for c in land_claims.claims(ROOT, land_claims.LAND):
         if c.get("key") == br:
             continue
@@ -940,22 +947,22 @@ def _pass_gate(w, base, s, pid, ran, since, mine):
     return refused, ["re-merge: the suites both changes reach: " + ", ".join(both)] + notes
 
 
-def land(pid):
+def land(pid, said=""):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. D13: lands run side
     by side (no lock): when the trunk moved under one, it merges again and runs only what both changes reach. GC1: its
     claim first (refs/kit/land/<branch>), released at the end, and one record of how it went (`kit.py gates`)."""
     t0 = time.time()
     _LAST.clear()
     try:
-        rc, txt = _land(pid)
+        rc, txt = _land(pid, said)
     finally:
         _release_claims()
     write_record(pid, rc, txt, time.time() - t0, post=pid, branch=_LAST.get("branch") or "", done_at=_LAST.get("done_at") or "",
-                 passes=_LAST.get("passes") or 0)
+                 passes=_LAST.get("passes") or 0, **({"said": said} if said else {}))
     return rc, txt
 
 
-def _land(pid):
+def _land(pid, said=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land %s: NOT LANDED: %s (a shallow clone is forbidden: TS1); run `git fetch --unshallow origin`" % (pid, shallow)
@@ -1031,7 +1038,7 @@ def _land(pid):
             base = out("rev-parse", "origin/" + t)
             ran = []
             if not second:                              # GC1: the claim first: files, suites, projected end
-                refused, cnotes, mine = take_claim(br, base, tip, w, "land " + pid)
+                refused, cnotes, mine = take_claim(br, base, tip, w, "land " + pid, said)
                 for n in cnotes:
                     print("land %s: %s" % (pid, n), flush=True)
                 if refused:
@@ -1095,7 +1102,7 @@ def runtime_files(base, tip):
     return [f for f in files if any(f == r or f.startswith(r) for r in RUNTIME_PATHS)]
 
 
-def land_branch(br, verified_by="", title="", post="", suites=""):
+def land_branch(br, verified_by="", title="", post="", suites="", said=""):
     """(exit code, text): `kit.py land --branch <br> [--post <job>]`. Never forced; nothing pushed on a conflict or a
     red suite. T1: `post` names the job this work is: once landed it is marked, in Done (a board that cannot be
     reached is said, never a reason to undo the land). D13: lands run side by side; a moved trunk is merged again. GC1:
@@ -1103,14 +1110,15 @@ def land_branch(br, verified_by="", title="", post="", suites=""):
     t0 = time.time()
     _LAST.clear()
     try:
-        rc, txt = _land_branch(br, verified_by, title, post, suites)
+        rc, txt = _land_branch(br, verified_by, title, post, suites, said)
     finally:
         _release_claims()
-    write_record("--branch " + br, rc, txt, time.time() - t0, branch=br, post=post or "", passes=_LAST.get("passes") or 0)
+    write_record("--branch " + br, rc, txt, time.time() - t0, branch=br, post=post or "", passes=_LAST.get("passes") or 0,
+                 **({"said": said} if said else {}))
     return rc, txt
 
 
-def _land_branch(br, verified_by="", title="", post="", suites=""):
+def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
     shallow = unshallow(ROOT)
     if shallow:
         return 1, "land --branch %s: NOT LANDED: %s (a shallow clone is forbidden: TS1)" % (br, shallow)
@@ -1152,7 +1160,7 @@ def _land_branch(br, verified_by="", title="", post="", suites=""):
             merged = out("rev-parse", "HEAD", cwd=w)
             ran = []
             if not second:                              # GC1: the claim first: files, suites, projected end
-                refused, cnotes, mine = take_claim(br, base, tip, w, "land --branch " + br)
+                refused, cnotes, mine = take_claim(br, base, tip, w, "land --branch " + br, said)
                 for n in cnotes:
                     print("land --branch %s: %s" % (br, n), flush=True)
                 if refused:
@@ -1360,9 +1368,9 @@ def main(argv=None):
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
         opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
         rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
-                              suites=opt("--suites"))
+                              suites=opt("--suites"), said=opt("--take-over"))
     elif cmd == "land" and len(a) > 1:
-        rc, txt = land(a[1])
+        rc, txt = land(a[1], said=a[a.index("--take-over") + 1] if "--take-over" in a[:-1] else "")
     elif cmd == "save":
         rc, txt = save(mid_turn="--mid-turn" in a)
         txt = "" if "--quiet" in a else txt

@@ -253,6 +253,24 @@ class OneStore(Temp):
         self.assertEqual(sorted(suite_store.passes(p)), ["tests/test_0.py", "tests/test_a.py", "tests/test_b.py"])
 
 
+    def test_stress_I3_a_locked_store_still_reads_the_old_register(self):
+        """Item 6 (2026-12-11): a find holding the lock kept the import from running, and land's tree read no pass at
+        all; until the import succeeds, the passes are read from K1's file itself."""
+        from unittest import mock
+        repo = os.path.join(self.t, "repo")
+        os.makedirs(repo)
+        git(repo, "init", "-q")
+        with open(os.path.join(repo, ".git", "kit-tests.json"), "w", encoding="utf-8") as fh:
+            json.dump({"tests/test_a.py": [{"deps": {"files": ["a.py"], "lists": []}, "stamps": {"a.py": "1"}, "at": 1}]}, fh)
+        p = suite_store.path(repo)
+        with mock.patch.object(suite_store, "_write", lambda *a, **k: "OperationalError: database is locked"):
+            got = suite_store.passes(p)
+        self.assertEqual(got["tests/test_a.py"][0]["stamps"], {"a.py": "1"})
+        self.assertTrue(os.path.exists(os.path.join(repo, ".git", "kit-tests.json")))
+        suite_store._TRIED.discard(p)
+        self.assertEqual(len(suite_store.passes(p)["tests/test_a.py"]), 1)      # imported now: once, not twice
+
+
 class Router(unittest.TestCase):
     def test_I4_where_is_it_saved(self):
         """One lookup answers where a thing is saved; the memory skill's table is the router's list."""

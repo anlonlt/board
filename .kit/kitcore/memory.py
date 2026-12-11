@@ -467,8 +467,8 @@ def _launch_workflow():
         lines.append("3. A step on an attached board (another repo's train, e.g. the kit's `cli`): the same command from here. "
                  "launch finds the post on that board and runs the launch in that repo's clone next to this one (missing: it "
                  "says the `git clone`); that clone starts no seeded board and never auto-pushes a board-mirror. A public board is "
-                 "cloned read-only, nothing to attach: when its push is refused, the create_session call launch prints carries the "
-                 "prompt's text (CL40)." + real_note)
+                 "cloned read-only, nothing to attach: when its push is refused, the part's `kit.py start` makes the prompt "
+                 "from its post (CL40)." + real_note)
     if art and (_resume_delta._attaches_repos() or _board_git.attached_board()):
         lines.append("4. With an Artifact board (yours or an attached one), make the %s update launch prints (the post's own pinned write, CL91)."
                      % _board_store.WRITE_TOOL)

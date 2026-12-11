@@ -281,9 +281,8 @@ def _as_command(v):
 
 
 def _part_branch(p):
-    """The part's branch a post names (proof.branch, else branch); "" for none or the trunk."""
-    pr = p.get("proof") if isinstance(p.get("proof"), dict) else {}
-    br = str(pr.get("branch") or p.get("branch") or "").strip()
+    """The part's branch its post names (never proof.branch, the checkout done ran in); "" for none or the trunk."""
+    br = _state.post_branch(p)
     return "" if br in ("main", "master") else br
 
 
@@ -546,6 +545,13 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
             m_rev = REVERT.match(breaks)
             if m_rev:
                 ok, msg = _revert_in(work, work if ref else root, m_rev.group(1) or merged)
+                if not ok and not (m_rev.group(1) or merged) and "nothing to revert" in msg:
+                    # a branch already on the trunk (end_session, a piece landed first) leaves no change since the
+                    # merge-base: the kit knows where the step started (LG3), so it reverts from there, never asks
+                    start = start_commit(p, root)
+                    if start:
+                        ok, msg = _revert_in(work, work if ref else root, start)
+                        notes.append("breaks: revert %s, the commit the step started from (filled by the kit)" % start[:12])
                 rc_b, tail_b = (0, msg) if ok else (1, msg)
                 if not ok:
                     err.append(msg)

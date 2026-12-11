@@ -21,6 +21,13 @@ usage = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(usage)
 
 SUITE = "python3 scripts/run_all_tests.py --keep-going usage"
+# the kinds this suite's cases make; other rules log their own rows from the same calls (D21: check these, not the total)
+OWN = {"suite rerun with nothing changed", "a test run's output hidden by a pipe", "same test rerun",
+       "test run killed at its timeout"}
+
+
+def own(found):
+    return [b for b in found if b["kind"] in OWN]
 
 
 def write(path, calls):
@@ -45,17 +52,18 @@ class Breaches(unittest.TestCase):
 
     def kinds(self, calls):
         write(self.tp, calls)
-        return [b["kind"] for b in usage.breaches(self.tp)]
+        return [b["kind"] for b in own(usage.breaches(self.tp))]
 
     def test_each_breach_is_matched_to_its_rule(self):
         write(self.tp, [bash(SUITE), bash(SUITE + " 2>&1 | tail -5")])
-        b = usage.breaches(self.tp)
+        b = {x["kind"]: x for x in own(usage.breaches(self.tp))}
         # LQ1: the rerun is piped into tail in the foreground too: its output hidden, a breach of its own (the owner)
-        self.assertEqual([x["kind"] for x in b], ["suite rerun with nothing changed", "a test run's output hidden by a pipe"])
-        self.assertIn("rerun only after a change", b[0]["rule"])
-        self.assertEqual(self.kinds([bash("python3 -m pytest tests/test_x.py")] * 3), ["same test rerun"])
-        self.assertEqual(self.kinds([bash("timeout 60 " + SUITE, "Exit code 124\nTerminated")]),
-                         ["test run killed at its timeout"])
+        self.assertIn("suite rerun with nothing changed", b)
+        self.assertIn("a test run's output hidden by a pipe", b)
+        self.assertEqual(b["suite rerun with nothing changed"]["rule_id"], "D18")
+        self.assertIn("same test rerun", self.kinds([bash("python3 -m pytest tests/test_x.py")] * 3))
+        self.assertIn("test run killed at its timeout",
+                      self.kinds([bash("timeout 60 " + SUITE, "Exit code 124\nTerminated")]))
 
     def test_a_change_or_another_suite_is_no_breach(self):
         self.assertEqual(self.kinds([bash(SUITE), ("Edit", {"file_path": "/r/kit/x.py"}, "ok"), bash(SUITE)]), [])
@@ -75,7 +83,7 @@ class Breaches(unittest.TestCase):
         finally:
             os.environ.clear()
             os.environ.update(env)
-        self.assertEqual([b["kind"] for b in row["breaches"]], ["suite rerun with nothing changed"])
+        self.assertIn("suite rerun with nothing changed", [b["kind"] for b in row["breaches"]])
         self.assertEqual(out.getvalue(), "")
 
 

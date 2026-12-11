@@ -389,7 +389,8 @@ def redo_classify(row):
     # refusal that looped, so re-reading it filed the loop under that refusal and CL89's goal never saw it handed on
     # a relaunch row and a loop row (DY1: LG1 names a loop's kind itself; read back from its evidence it became "its own:
     # refused" or "the trunk merged ... times", a cause the goal test saw unhanded) keep the kind they were written with
-    if why and r.get("redone") not in ("launch", "loop"):
+    # OW1: a failed outcome watch names its kind itself (`watch failed`); its `why` read back became "ow"
+    if why and r.get("redone") not in ("launch", "loop", "watch"):
         r["fault"], r["kind"] = redo_fault(why), redo_kind(why)
     return r
 

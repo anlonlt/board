@@ -602,7 +602,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += _guide.owner_lines()
         out += ["", "## Lessons for a review"] + _resume_delta._lesson_lines(_resume_delta.lessons_for("review"), "review")
         out += _memory._principle_lines("review", p.get("train"))
-    if role in ("review", "clerk"):                     # V1a: every role's stages; the part's and orchestrator's are in their briefs
+    if role in ("review", "clerk", "part", "orchestrator"):  # V1a: every role's stages; a web session never runs `start`
         from kitcore import resume as _brief
         out += ["", "## Your stages", "- " + _brief.stage_line(role)]
     return "\n".join(out) + "\n"

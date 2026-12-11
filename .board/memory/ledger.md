@@ -525,14 +525,6 @@ source: the owner in LQ1's chat, 2026-12-10
 because: LQ1's done and land each started 98 suites picked by name only in a tree with no record
 created_at: 2026-12-10T12:57:04Z
 
-## D11 (decision, active): No test rests on fixed text: a test checks facts (a suite named, a commit, pushed or not, a file there), never a sentence of output, the ledger or a doc, which any rewording breaks and sends sessions round a loop
-scope: project
-enforced_by: test:tests/test_lq1_lands_queue.py
-theme: no fixed text in tests
-source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
-because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
-created_at: 2026-12-10T12:57:04Z
-
 ## D12 (decision, active): A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typing; never between pieces to report
 scope: project
 enforced_by: code:scripts/usage.py#def _turn_breaches; test:tests/test_lq1_lands_queue.py::FailuresLogged
@@ -612,7 +604,7 @@ quote: filters should never be used, and outputs should always be shown, no ?
 source: the owner in chat, 2026-12-10
 design: k1-checks-that-check
 design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_piped_into_a_filter_is_one_row_with_its_count
-design_breaks: sed -i 's/^ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
+design_breaks: sed -i 's/ if filtered:$/ if False:/' scripts/usage.py .kit/usage.py
 created_at: 2026-12-11T02:37:04Z
 
 ## D20 (decision, active): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main
@@ -625,3 +617,21 @@ design: k1-checks-that-check
 design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
 design_breaks: sed -i 's/"same test rerun": "D20"/"same test rerun": "R22"/' kit/kitcore/distil.py .kit/kitcore/distil.py
 created_at: 2026-12-11T02:37:05Z
+
+## D21 (decision, active): No test rests on fixed text or a fixed count: a test checks the facts its own case makes (a suite named, a commit, a file there, its own rows present), never a sentence of output, the ledger or a doc, nor the total or exact set of rows in a shared log, which any new rule or rewording changes
+scope: project
+enforced_by: test:tests/test_d21_no_fixed_counts.py
+theme: no fixed text in tests
+quote: So my question is, why are there suits expecting a specific number of rows ? That goes against my no fixed text as a text rule, no ? Shouldn't have to update random tests just because we used the breach rule log like we were supposed to.
+source: the owner in chat, 2026-12-11
+because: K1's new breach kinds turned p41c and lq1 red: they asserted every breach row of a fixture, not their own
+replaces: D11
+created_at: 2026-12-11T07:46:58Z
+
+## D22 (decision, active): A land reuses every suite that already passed on the same file contents, in any worktree, whatever main did; a ledger, log or record meant to change (redo rows, usage rows, the board copy, the ledger) never counts as a change that reruns a suite
+scope: project
+enforced_by: test:tests/test_runner_register.py::LandReuse.test_I1_second_land_after_a_redo_row_and_a_ledger_line_reruns_nothing; code:scripts/run_all_tests.py#BY_DESIGN
+theme: tests: run only what changed
+quote: Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger or log that is supposed to change)
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-11T21:19:47Z

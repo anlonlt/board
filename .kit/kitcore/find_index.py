@@ -43,7 +43,7 @@ VERSION = "4"
 # loaded machine (2026-12-11) starved every other writer, so it commits at least every BATCH_S and leaves the lock free
 # YIELD_S after, longer than sqlite's longest busy-wait step (100 ms), so a waiting writer gets in
 BATCH_S = 2.0                      # signal: how long one catch-up transaction may hold the lock; the hits decide nothing here
-YIELD_S = 0.15
+YIELD_S = 0.15                     # signal: sqlite's busy-wait step (100 ms) decides; this only outlasts it
 FIND_TABLES = ("t", "lines", "srcs", "occ", "refmap", "tips", "files", "meta")   # the index's own (a version change drops them)
 
 

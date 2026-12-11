@@ -115,18 +115,25 @@ class NoRecord(Base):
 
 
 class Heartbeat(Base):
-    def test_I3_a_part_that_wrote_in_the_last_30_min_is_running_whatever_the_record(self):
+    def test_I3_a_heartbeat_wins_over_an_idle_record_and_never_over_an_ended_one(self):
+        """The owner, 2026-12-11: a recorded end (failed, disconnected) is a fact over any heartbeat; a heartbeat under
+        30 min wins over a record that says idle but connected, or over none."""
         posts = {"h-x": step("H", "session_01HHH", heartbeat=ago(5)),
+                 "i-x": step("I", "session_01III", heartbeat=ago(5)),
                  "k-x": step("K", "local-uuid-k", checkpoint={"sha": "abc1234", "at": ago(12), "pushed": True})}
-        self.record([{"id": "session_01HHH", "status_bucket": "failed"}])
-        got, text = self.lines(posts, alive=None)            # agy or a cloud VM: no claude agents to ask
-        self.assertIn("wrote 5 min ago", got["h-x"])
-        self.assertIn("wrote 12 min ago", got["k-x"], "no list to ask, the part saving: alive")
-        got2, _ = self.lines(posts)                          # a cloud container: claude agents lists only itself
-        self.assertIn("wrote 5 min ago", got2["h-x"], "a web part's heartbeat counts on the web too")
-        self.assertNotIn("relaunch:", text)
-        self.assertNotIn("quiet", text, "a part that wrote 5 min ago is not quiet")
-        self.assertIn("is on it (wrote", kit._launch.step_holder("h-x", posts["h-x"], alive=set()))
+        self.record([{"id": "session_01HHH", "status_bucket": "failed"},
+                     {"id": "session_01III", "status_bucket": "review_ready", "session_status": "SESSION_STATUS_IDLE",
+                      "connection_status": "connected"}])
+        for alive in (None, LOCAL):                          # agy or a cloud VM; a cloud container listing only itself
+            self.assertEqual(kit._board_facts.session_life(posts["h-x"], alive)[0], "not running", alive)
+            self.assertEqual(kit._board_facts.session_life(posts["i-x"], alive), ("running", "wrote 5 min ago"), alive)
+            self.assertEqual(kit._board_facts.session_life(posts["k-x"], None)[0], "running", "no list to ask, saving")
+        _, text = self.lines(posts, alive=None)
+        self.assertIn("launch h-x --continue", text)
+        self.assertNotIn("launch i-x --continue", text)
+        self.assertNotIn("launch k-x --continue", text)
+        self.assertIn("is on it", kit._launch.step_holder("i-x", posts["i-x"], alive=set()))
+        self.assertNotIn("is on it", kit._launch.step_holder("h-x", posts["h-x"], alive=set()))
 
     def test_stress_I3_updated_at_is_no_heartbeat_and_an_old_heartbeat_counts_for_nothing(self):
         posts = {"o-x": step("O", "session_01OOO", quiet=2, heartbeat=ago(kit._board_facts.LIFE_MIN + 1)),
@@ -152,7 +159,7 @@ class Local(Base):
     def test_stress_I4_no_claude_agents_at_all_is_unknown_and_never_stalled(self):
         posts = {"m-x": step("M", "board-m1", quiet=600)}
         got, _ = self.lines(posts, alive=None)
-        self.assertIn("(unknown)", got["m-x"])
+        self.assertIn("(%s)" % kit._board_facts.WEB_CHECK, got["m-x"])
         self.assertNotIn("stalled", got["m-x"])
         self.record([{"id": "session_01XYZ", "status_bucket": "failed"}])   # a web record never speaks for a local id
         got, _ = self.lines(posts, alive={"other"})

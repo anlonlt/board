@@ -153,8 +153,8 @@ def step_holder(pid, p, me=None, people=(), alive=None, saved=None, session=None
     state, life = _board_facts.session_life(p, alive)                  # CL64: its heartbeat, or the web record of list_sessions
     if state in ("running", "idle"):
         return "session %s is on it (%s)" % (sess, life)
-    if state == "not running" and sess.startswith("session_") and (saved is None or saved >= CLAIM_MIN):
-        return ""                            # list_sessions says it failed: continue it or start again
+    if state == "not running" and (sess.startswith("session_") or alive is None) and (saved is None or saved >= CLAIM_MIN):
+        return ""                            # list_sessions says it stopped or is disconnected: continue it or start again
     if saved is None or saved >= CLAIM_MIN:
         if alive is not None and not sess.startswith("session_") and _board_facts._launch_traces(pid, p):
             return ""                        # it started on this computer and no longer runs: continue or start again
@@ -524,7 +524,6 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
             src = base
             if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=K("ROOT")).returncode == 0:
                 src = branch                           # CL17: the new session clones the part's own branch, its work
-            prompt_text, inline = text, None
             pc = (out.get("prompt_sync") or {}).get("commit")
             if pc and base != "HEAD":
                 # CL54: the new session clones `src` from GitHub: the prompt commit goes there first; a continuation
@@ -535,11 +534,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 else:
                     # signal: git's own exit decides; the timeout only stops a push that hangs
                     pr = _common.git("push", "-q", "origin", "HEAD:refs/heads/%s" % base, timeout=180, cwd=K("ROOT")) if src == base else None
-                if pr is None or pr.returncode != 0:      # CL40: the prompt rides in the start message, committed by the session
-                    inline = ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None else \
-                        "the session continues from branch %s, which lacks the regenerated prompt" % branch
-                    prompt_text = _checkout._inline_prompt(text, rel, _checkout._read_text(os.path.join(K("ROOT"), rel)))
-                    out["prompt_inline"] = {"reason": inline}
+                if pr is None or pr.returncode != 0:      # the part's `kit.py start` makes the prompt from its post
+                    out["prompt_unpushed"] = {"reason": ((pr.stderr or pr.stdout).strip()[:300] or "push refused") if pr is not None
+                                              else "the session continues from branch %s, which lacks the regenerated prompt" % branch}
                 else:
                     out.pop("warning", None)
                 left = prompt_off_trunk(pc, branch, held=True)     # pushed to its branch, or riding in its start message
@@ -547,7 +544,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                     out["prompt_on_trunk"] = left
             out["create_session"] = {"title": ("%s %s" % (part, str(post.get("title") or "")[:60])).strip(),
                                      "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
-                                     "prompt": prompt_text}
+                                     "prompt": text}
             sess = "pending: create_session (%s)" % name
             # never from a test: a suite that launches with web=True created real cloud sessions waiting on the
             # owner (2026-12-10); the launch only starts one from the command line, never under unittest or the runner
@@ -558,10 +555,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 sess = session_id = sid
                 out["cloud_session"] = "https://claude.ai/code/" + sid
                 out.pop("create_session", None)
-            if inline:
-                _artifact.launch_mark(pid, prompt_text, inline=rel)
-            else:
-                _artifact.launch_mark(pid, text)                 # CL30: the orchestrator guard lets this create_session out
+            _artifact.launch_mark(pid, text)                     # CL30: the orchestrator guard lets this create_session out
         elif mode == "invoke_subagent":
             if not shutil.which("agy"):                # CL26 / R7: never an OSError on an absent binary
                 return dict(out, ok=False, error=(_goal_audit.NO_RUNTIME.replace("neither `claude` nor `agy`", "no `agy`") +
@@ -734,9 +728,9 @@ def launch_text(r):
         lines.append("claude --bg runs in %s (made from the current branch)." % r["worktree"])
     if r.get("warning"):
         lines.append("Warning: " + r["warning"])
-    if r.get("prompt_inline"):
-        lines.append("The prompt could not be pushed to the board (%s): the start message carries its full text and the "
-                     "session commits it on its branch (CL40)." % r["prompt_inline"]["reason"][:160])
+    if r.get("prompt_unpushed"):
+        lines.append("The prompt could not be pushed (%s): the part's `kit.py start` makes it from its post."
+                     % r["prompt_unpushed"]["reason"][:160])
     if r.get("invoke_subagent"):
         lines.append("Now start it: %s" % r["invoke_subagent"])
     if r.get("cloud_session"):
