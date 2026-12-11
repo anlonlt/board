@@ -101,7 +101,7 @@ def segments(command: str) -> list[list[str]]:
     except ValueError:  # an unbalanced quote: let the shell report it, judge the words we have
         tokens = command.split()
     for t in tokens:
-        if t in OPERATORS:
+        if t in OPERATORS or (t and set(t) <= set(";&|()")):     # shlex joins a run: `);`, `)&&`
             if cur:
                 out.append(cur)
             cur = []

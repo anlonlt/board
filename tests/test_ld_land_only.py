@@ -235,7 +235,7 @@ class SaveBeforeDiscard(Scratch):
         Path(self.p, "b.txt").write_text("unpushed\n")
         git(self.p, "add", "b.txt")
         git(self.p, "commit", "-qm", "unpushed")
-        self.run_cmd("git status; git reset -q --soft HEAD~1 && git rm -q --cached b.txt && rm b.txt")
+        self.run_cmd("git status; git reset -q --soft HEAD~1 && git rm -q -f b.txt")
         self.assertFalse(Path(self.p, "b.txt").exists())
         self.assertEqual(self.wip("b.txt"), "unpushed\n")
 
