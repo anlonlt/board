@@ -472,5 +472,25 @@ class BriefAudit(unittest.TestCase):
         self.assertIn("(0 hits)", R.part("p1", {"audit": {"at": "x", "hits": None}}))
 
 
+class HookLine(unittest.TestCase):
+    """The settings line of an event with an any-tool row (observe.py on PostToolUse) covers every tool."""
+
+    def _hook(self):
+        spec = importlib.util.spec_from_file_location("kit_hook_table", os.path.join(ROOT, "kit", "hook.py"))
+        h = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(h)
+        return h
+
+    def test_post_tool_use_line_covers_artifact_data(self):
+        h = self._hook()
+        for rt in ("web", "cli"):
+            self.assertIsNone(h.tools(rt, "PostToolUse"))
+
+    def test_stress_pre_tool_use_stays_narrow(self):
+        on = self._hook().tools("cli", "PreToolUse")
+        self.assertIn("ArtifactData", on.split("|"))
+        self.assertNotIn("Read", on.split("|"))
+
+
 if __name__ == "__main__":
     unittest.main()

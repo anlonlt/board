@@ -91,8 +91,13 @@ def rows(runtime, event=None):
 
 
 def tools(runtime, event):
-    """The tools one line of this event must cover (None: an event without tools). Every other tool starts nothing."""
-    got = [t for r in rows(runtime, event) if r[1] for t in r[1].split("|")]
+    """The tools one line of this event must cover (None: every tool, for an event without tools or a row that runs on
+    any tool, as observe.py's PostToolUse does: a narrower line never runs it on ArtifactData replies). Every other
+    tool starts nothing."""
+    rs = rows(runtime, event)
+    if any(r[1] is None for r in rs):
+        return None
+    got = [t for r in rs for t in r[1].split("|")]
     return "|".join(dict.fromkeys(got)) or None
 
 
