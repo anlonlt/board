@@ -157,6 +157,205 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1796971336766762903:42775",
- "updated_at": "2026-12-11T06:53:46Z"
+ "source_sig": "1796971336766762903:42775:D12=24,D18=4,D19=3,D20=2,D9=40,F60=2,R34=1",
+ "stages": {
+  "checks": {
+   "lines": [
+    {
+     "check": "code:kit/kitcore/landing.py#def land_branch",
+     "id": "D9"
+    },
+    {
+     "check": "code:scripts/usage.py#def _turn_breaches",
+     "id": "D12"
+    },
+    {
+     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
+     "id": "D18"
+    },
+    {
+     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_pi…",
+     "id": "D19"
+    },
+    {
+     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_ru…",
+     "id": "D20"
+    },
+    {
+     "check": "test:tests/test_k1_checks_that_check.py::SayItOnceLogged",
+     "id": "F60"
+    },
+    {
+     "check": "test:tests/test_k2_saves_loops_errors.py::HandRepeats",
+     "id": "R34"
+    }
+   ],
+   "more": 66
+  },
+  "failures": {
+   "lines": [
+    {
+     "id": "D9",
+     "n": 40
+    },
+    {
+     "id": "D12",
+     "n": 24
+    },
+    {
+     "id": "D18",
+     "n": 4
+    },
+    {
+     "id": "D19",
+     "n": 3
+    },
+    {
+     "id": "D20",
+     "n": 2
+    },
+    {
+     "id": "F60",
+     "n": 2
+    },
+    {
+     "id": "R34",
+     "n": 1
+    }
+   ],
+   "more": 0
+  },
+  "groups": {
+   "lines": [
+    {
+     "fill": 1,
+     "ids": [
+      "R16"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "a broken guard is fixed, never worked around"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "R18"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "a limit is measured, never guessed; what keeps needing repair is a bug"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "R14"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "a part overwrites its own post and branch; landing only adds its commits: no ve…"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "R20"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "absence unsearched"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "R6"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "always push, never ask"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "F49"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "artifact reply parsing"
+    },
+    {
+     "fill": 1,
+     "ids": [
+      "D12"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "autonomy, parts never stop mid-step"
+    }
+   ],
+   "more": 63
+  },
+  "rules": {
+   "lines": [
+    {
+     "id": "D9",
+     "kind": "decision",
+     "quote": "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff",
+     "source": "the owner in LQ1's chat, 2026-12-10",
+     "theme": "land first",
+     "title": "Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is fou…"
+    },
+    {
+     "id": "D12",
+     "kind": "decision",
+     "quote": "Why did you stop ? You're supposed to be running automatically !",
+     "source": "the owner in chat, 2026-12-10",
+     "theme": "autonomy, parts never stop mid-step",
+     "title": "A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typ…"
+    },
+    {
+     "id": "D18",
+     "kind": "decision",
+     "quote": "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?",
+     "source": "the owner in chat, 2026-12-10",
+     "theme": "tests run only at land",
+     "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
+    },
+    {
+     "id": "D19",
+     "kind": "decision",
+     "quote": "filters should never be used, and outputs should always be shown, no ?",
+     "source": "the owner in chat, 2026-12-10",
+     "theme": "output shown whole",
+     "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
+    },
+    {
+     "id": "D20",
+     "kind": "decision",
+     "quote": "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three…",
+     "source": "the owner in chat, 2026-12-10",
+     "theme": "deterministic tests",
+     "title": "Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that r…"
+    },
+    {
+     "id": "F60",
+     "kind": "fix",
+     "quote": "",
+     "source": "m13-every-hook-reads-the-orchestrator-role-o",
+     "theme": "say it once",
+     "title": "A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary o…"
+    },
+    {
+     "id": "R34",
+     "kind": "rule",
+     "quote": "another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI…",
+     "source": "Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 (…",
+     "theme": "work done by hand again",
+     "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
+    }
+   ],
+   "more": 66
+  },
+  "total": 73,
+  "unchecked": 0
+ },
+ "updated_at": "2026-12-11T07:30:20Z"
 }
