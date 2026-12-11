@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "ct1-carte-and-traces-untraced-suites-picked",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Piece 5, added (the owner, 2026-12-11: \"Or a Google docs, research papers, an excel sheet, emails, etc. basically, anything, for any project\"): one register, not two. PL landed P5.1b today: `kit.py sources` (step0/sources.md, .board/sources/<sid>/: each source outside the repo, its route: connector, CLI or API, browser, owner; its snapshot and gaps). workflow.md (M9/P3.3c) holds the same kind of thing. Merge them: one file per project lists every outside source (docs, sheets, papers, mail, apps, URLs, manual steps) with its route, who can reach it, how to reproduce the step, and its last confirmation; contents stay where they live (D4), only the pointer and route are kept; carte, find and resume read that one file."
+}
