@@ -352,6 +352,31 @@ def main(argv=None):
         txt = _compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots)
         print(txt, end="" if txt.endswith("\n") else "\n")
         return 1 if txt.startswith("portfolio: pass ") else 0  # CA4: nothing to read is a failure (R8)
+    if a.cmd == "status":                                # W1: the owner's view, in his words (no model call, reads only)
+        from kitcore import owner_view as _owner_view
+        if a.agent:
+            print(_resume_cmd.resume_brief(m, a.agent, db_path=a.db), end="")
+            return 0
+        posts = _steps._all_posts(a.db)
+        if not posts:
+            print("status: the board cannot be read here%s" % (": " + "; ".join(_config_sync.BOARD_ERRORS) if _config_sync.BOARD_ERRORS else ""))
+            return 1
+        run = _common.run_dir(K("ROOT"))
+        since = _owner_view.last_seen(run) if a.since_last else None
+        print("\n".join(_owner_view.status_lines(posts, since=since)))
+        if a.since_last:
+            _owner_view.mark_seen(run)
+        return 0
+    if a.cmd == "prefs":                                 # W3: his ways, per platform, asked once
+        from kitcore import owner_view as _owner_view
+        plat = a.platform or _board_git._platform_mod.detect()
+        if a.action == "set":
+            vals = dict(v.split("=", 1) for v in a.values if "=" in v)
+            ok, msg = _owner_view.prefs_set(plat, **vals)
+            print(msg)
+            return 0 if ok else 2
+        print("\n".join(_owner_view.prefs_lines(plat)))
+        return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
         allp = _steps._all_posts(a.db)
         allc = _steps._all_comments(a.db)
@@ -729,7 +754,8 @@ def main(argv=None):
         os.environ["KIT_BOARD_GIT_READ"] = "0"
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
-        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db"))
+        # CA3: ask the board at local_board_url() whether it answers, never whether a board.db file is here
+        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db")) and not _board_store.board_answers(repo_root=K("ROOT"))
         # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
         _fetch_note = _compact.fetch_board_copy(force=_no_db) if a.cmd == "train" and (
             not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""
