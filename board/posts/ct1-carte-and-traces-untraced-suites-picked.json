@@ -3,22 +3,8 @@
   "K1"
  ],
  "artifacts": [
-  "kit/kitcore/blueprint.py",
-  "kit/kitcore/callgraph.py",
-  "kit/kitcore/cli.py",
-  "kit/kitcore/cli_main.py",
-  "kit/kitcore/find_index.py",
-  "kit/kitcore/goal_audit.py",
-  "kit/kitcore/index.py",
-  "kit/kitcore/memory_router.py",
   "kit/kitcore/suite_store.py",
-  "kit/skills/memory/SKILL.md",
-  "scripts/run_all_tests.py",
-  "tests/test_ct1_carte_traces.py",
-  "tests/test_k1_checks_that_check.py",
-  "tests/test_mb_merge_blockers.py",
-  "tests/test_n6_function_level.py",
-  "tests/test_runner_register.py"
+  "tests/test_ct1_carte_traces.py"
  ],
  "audit": {
   "at": "2026-12-11T04:45:25Z",
@@ -98,6 +84,7 @@
   "0 of 65 suites picked by reading on a fresh worktree with a one-function change to kitcore/redo.py (K1's worktree: 54 of 136); 37 picked by their traces, 28 by the call graph, 168 skipped as unchanged",
   "119 of 119 untraced suites reached that function before the shared traces were read (the store was locked); 28 untraced after",
   "1 store file holds passes, traces and the call graph's facts (tables suite_pass, graph_file beside find's own; a find version change keeps them)",
+  "190 suites' passes read from the real store while another session's find held its write lock for 90 min (item 6: land's tree had read 0 and picked 43 as never passed)",
   "9 routes in the memory router, each one a row of the memory skill's table (checked by the test)"
  ],
  "body": "A fresh worktree no longer picks any suite by reading its text: a suite with no trace is picked by the carte's call graph from the functions the change touches, every worktree reads the others' traces from one store (the find index's file), the carte of a module names the suites that ran each of its functions, and one lookup says where anything is saved.\n\n### What changed\n- kitcore/callgraph.py: the static call graph (functions, classes, top-level constants, the `__main__` block, dispatch branches as nodes); each file's facts cached in the store by content hash\n- kitcore/suite_store.py: passes, traces and graph facts in the find index's file; reads take no lock, writes wait 5 s at most; K1's JSON imported once\n- scripts/run_all_tests.py: untraced suites by the graph (\"by the call graph:\"), reading only for non-Python changes (\"by reading:\"); the register in the store; a pass that cannot be written is kept and sent with the next, what is left is said at the end\n- kitcore/blueprint.py: tested-by lines when words are given, and in the audit's carte block\n- kitcore/find_index.py: a version change drops only find's tables; the catch-up yields the lock\n- kitcore/memory_router.py and `kit.py where`; the memory skill's table generated from it\n- tests: test_ct1_carte_traces.py (new); the register path in K1's two test files; N6 and MB's read count and bound (a third: 65 of 233 measured)",
@@ -120,7 +107,7 @@
  },
  "from": "orchestrator",
  "handoff": "Piece 5 is next: merge workflow.md and kit.py sources into one register of outside sources; the router's \"outside\" route already sends things there. Harmonize needs a full fetch before step 0 can run on it.",
- "heartbeat": "2026-12-11T05:32:17Z",
+ "heartbeat": "2026-12-11T06:15:32Z",
  "held": {
   "at": "2026-12-11T03:58:24Z",
   "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
@@ -159,6 +146,13 @@
     "text": "`kit.py where \"<thing>\"` answers where it is saved; the memory skill's table is the router's list; anything outside git goes to the workflow register first (the owner, 2026-12-11)"
    },
    {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "land's temp worktree reads every pass even while the store is locked (test_stress_I3_a_locked_store_still_reads_the_old_register)"
+   },
+   {
     "id": "I5",
     "manual": null,
     "not_covered": "the suite's first trace covers it",
@@ -179,7 +173,7 @@
    "AGENTS.md: D18 no session runs the suite runner (only --list was run, and my own test file)",
    "AGENTS.md: R33 no rule lost by a deletion (the two ledger anchors in my files still exist)"
   ],
-  "updated_at": "2026-12-11T05:32:28Z"
+  "updated_at": "2026-12-11T06:15:51Z"
  },
  "landed": "7b5d917d721829bcb01f7dfa8df3ca5ce4b0f0ac",
  "landed_at": "2026-12-11T06:00:47Z",
@@ -249,15 +243,15 @@
   },
   {
    "n": 6,
-   "status": "open",
+   "status": "done",
    "title": "land's temp tree (/tmp/kit-land-*) reads the shared pass register and traces: today every suite there is 'never passed h"
   }
  ],
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T06:11:55Z",
- "verdict": "Pieces 1 to 4 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
+ "updated_at": "2026-12-11T06:15:54Z",
+ "verdict": "Pieces 1 to 4 and 6 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
  "work_branch": "main",
  "working_by": ""
 }
