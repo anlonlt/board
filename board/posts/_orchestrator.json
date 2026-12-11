@@ -19,7 +19,12 @@
  "device": "penguin",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
- "handover_from": null,
+ "handover_from": {
+  "at": "2026-12-11T06:25:54Z",
+  "device": "penguin",
+  "from": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "name": "board-orchestrator"
+ },
  "handover_taken": {
   "at": "2026-12-10T20:40:12Z",
   "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
@@ -42,5 +47,5 @@
  "session_name": "",
  "started_at": "2026-12-10T20:41:54Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-10T20:41:55Z"
+ "updated_at": "2026-12-11T06:25:54Z"
 }
