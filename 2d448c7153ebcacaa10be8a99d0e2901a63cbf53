@@ -1,1 +1,1 @@
-{"owed": {"tests/test_cu1_one_pass.py": "in part: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy"}}
+{"commit": "2d448c7153ebcacaa10be8a99d0e2901a63cbf53", "failed": [], "owed": {"tests/test_cu1_one_pass.py": "in part: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy"}, "passed": {"tests/test_resume_one_prompt.py": 0, "tests/test_templates_render.py": 0}}
