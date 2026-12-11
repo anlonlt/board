@@ -119,15 +119,14 @@ class Queue(unittest.TestCase):
 class Signals(unittest.TestCase):
     def test_I5_each_signal_fires_on_this_weeks_real_posts(self):
         lines = P.signals(real_week(), pillars(), now=NOW)
-        text = "\n".join(lines)
-        self.assertEqual(len(lines), 3, text)
-        self.assertTrue(lines[0].startswith("- Sprawl:"))
-        self.assertIn("takeover", lines[0])                       # a train no pillar fits
-        self.assertIn("third train this month: checks", lines[0])   # rank 6, outside the top 5
-        self.assertTrue(lines[1].startswith("- Fix takeover:"))
-        self.assertIn("kit/kitcore/landing.py", lines[1])         # the module most repaired, for step 0 to survey again
-        self.assertIn("step0_scan.py", lines[1])
-        self.assertTrue(lines[2].startswith("- Identity drift:"))
+        # each signal this week makes, by its name; another signal's line may sit beside them (D21)
+        got = {ln.split(":")[0]: ln for ln in lines}
+        for name in ("- Sprawl", "- Fix takeover", "- Identity drift"):
+            self.assertIn(name, got, lines)
+        self.assertIn("takeover", got["- Sprawl"])                       # a train no pillar fits
+        self.assertIn("third train this month: checks", got["- Sprawl"])   # rank 6, outside the top 5
+        self.assertIn("kit/kitcore/landing.py", got["- Fix takeover"])  # the module most repaired, for step 0 to survey again
+        self.assertIn("step0_scan.py", got["- Fix takeover"])
 
     def test_stress_I5_a_balanced_week_fires_nothing(self):
         posts = {}
@@ -135,7 +134,8 @@ class Signals(unittest.TestCase):
             posts.update(train(t, t, p))
         for i, (p, k) in enumerate((("owner", "strengthens"), ("web", "strengthens"), ("know", "extends"), ("owner", "repairs"))):
             posts.update(landed("b%d-x" % i, p, p, k, "gain %d" % i, "2026-12-09T0%d:00:00Z" % i, []))
-        self.assertEqual(P.signals(posts, pillars(), now=NOW), [])
+        fired = [ln for ln in P.signals(posts, pillars(), now=NOW) if ln.startswith(("- Sprawl", "- Fix takeover", "- Identity drift"))]
+        self.assertEqual(fired, [])
 
     def test_I5_the_signals_reach_the_orchestrators_brief(self):
         md = tempfile.mkdtemp(prefix="p54-")

@@ -1820,3 +1820,12 @@ quote: a literal application never wastes test reruns for small changes
 source: AGENTS.md 1 (the owner, 2026-12-10)
 replaced_by: D18
 created_at: 2026-12-10T09:30:35Z
+
+## D11 (decision, replaced): No test rests on fixed text: a test checks facts (a suite named, a commit, pushed or not, a file there), never a sentence of output, the ledger or a doc, which any rewording breaks and sends sessions round a loop
+scope: project
+enforced_by: test:tests/test_lq1_lands_queue.py
+theme: no fixed text in tests
+source: the owner in chat, after tests looped on exact ledger text; recorded by LQ1, 2026-12-10
+because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
+replaced_by: D21
+created_at: 2026-12-10T12:57:04Z
