@@ -92,7 +92,10 @@ def rows(runtime, event=None):
 
 def tools(runtime, event):
     """The tools one line of this event must cover (None: an event without tools). Every other tool starts nothing."""
-    got = [t for r in rows(runtime, event) if r[1] for t in r[1].split("|")]
+    mine = rows(runtime, event)
+    if any(not r[1] for r in mine):               # a row on every tool (ANY): the line has no matcher, never a narrower one
+        return None
+    got = [t for r in mine for t in r[1].split("|")]
     return "|".join(dict.fromkeys(got)) or None
 
 

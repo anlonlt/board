@@ -204,7 +204,7 @@ def art_key(coll_or_key, cfg=None, repo_root=None):
 # dead, said once, and nothing the kit prints names it again.
 STORE_FORMS = (
     ("artifactdata", re.compile(r"^ArtifactData$")),                      # built in (Claude Code; a fired task)
-    ("mcp", re.compile(r"^mcp__claude-artifacts__(db_get|db_list|db_query|db_write|db_delete|db_batch)$")),  # the MCP one
+    ("mcp", re.compile(r"^mcp__claude-artifacts__(db_get|db_list|db_query|db_write_files|db_write|db_delete|db_batch)$")),  # the MCP one
 )
 FORM_TOOLS = {"artifactdata": {"read": "ArtifactData", "write": "ArtifactData"},
               "mcp": {"read": "mcp__claude-artifacts__db_query", "write": "mcp__claude-artifacts__db_write"}}
@@ -237,15 +237,20 @@ def _mcp_one(op, ti):
         segs = path.split("/")
         coll, did = ("/".join(segs[:-1]), segs[-1]) if len(segs) % 2 == 0 else (path, did)
     act = {"db_get": "get", "db_list": "list", "db_query": "query", "db_delete": "delete", "db_batch": "batch"}.get(op)
+    many = ti.get("ops") if op == "db_write" else ti.get("files") if op == "db_write_files" else None
+    if isinstance(many, list):                        # B2j: the tools' own shape, {slug, ops|files: [{op, path, ...}]}
+        return {"action": "batch", "url": ti.get("slug") or ti.get("url"), "mcp_call": {"tool_input": ti},
+                "writes": [dict(_mcp_one("db_write", dict(w, ops=None)), op=str(w.get("op") or "set"))
+                           for w in many if isinstance(w, dict)]}
     if op == "db_write":
         act = str(ti.get("op") or ti.get("action") or ("update" if ti.get("merge") else "set"))
     out = {"action": act, "collection": coll, "url": ti.get("slug") or ti.get("url"), "mcp_call": {"tool_input": ti}}
     if did is not None:
         out["doc_id"] = did
-    for k in ("data", "old_str", "new_str", "field"):
+    for k in ("data", "old_str", "new_str", "field", "file_path"):
         if k in ti:
             out[k] = ti[k]
-    v = ti.get("version", ti.get("if_version"))
+    v = ti.get("version", ti.get("if_version", ti.get("ifVersion")))
     if v is not None:
         out["if_version"] = v
     q = {k: ti[k] for k in ("limit", "cursor", "orderBy", "order_by") if k in ti}
@@ -342,11 +347,20 @@ def as_form(call, form=None):
             m[k] = q[k]
     if act in ("get", "list", "query"):
         return "mcp__claude-artifacts__db_" + act, m
-    if act == "batch":
-        return "mcp__claude-artifacts__db_batch", {"slug": call.get("url"), "writes": [as_form(dict(w, action=w.get("op") or "set"), form)[1]
-                                                                                        for w in call.get("writes") or []]}
-    if act == "delete":
-        return "mcp__claude-artifacts__db_delete", m
+    if act in ("batch", "set", "update", "merge", "delete"):
+        # B2j: db_write takes {slug, ops: [{op, path, data, ifVersion}]}; a write whose data is a file goes by
+        # db_write_files {slug, files: [{op, path, file_path, ifVersion}]} (db_write has no file_path)
+        ws = [dict(w, op=w.get("op") or "set") for w in call.get("writes") or []] if act == "batch" else [dict(call, op=act)]
+        files = bool(ws) and all(w.get("file_path") for w in ws)
+        out = []
+        for w in ws:
+            one = {"op": w["op"], "path": "%s/%s" % (w.get("collection"), w.get("doc_id"))}
+            one.update({"file_path": w["file_path"]} if files else {k: w[k] for k in ("data",) if k in w})
+            if w.get("if_version") is not None:
+                one["ifVersion"] = w["if_version"]
+            out.append(one)
+        return (("mcp__claude-artifacts__db_write_files", {"slug": call.get("url"), "files": out}) if files else
+                (FORM_TOOLS["mcp"]["write"], {"slug": call.get("url"), "ops": out}))
     m.update({k: call[k] for k in ("data", "old_str", "new_str", "field") if k in call})
     m["op"] = act
     if call.get("if_version") is not None:
@@ -832,12 +846,24 @@ def _read_docs(resp):
 _BATCH_LINE = _re.compile(r'(?:set|update|delete)\s+"([^"]+)"\s*/\s*"([^"]+)"\s*\(version\s+(\d+)\)')
 
 
-def _batch_outcome(resp, text):
+def _batch_outcome(resp, text, ws=None):
     """CL90: (committed?, {"<collection>/<doc_id>": version}) from a batch reply. Structured: {"db_write": {"op":
     "batch", "committed": bool, "results": [{op, collection, doc_id, version}]}}; text: `- set "<coll>"/"<id>"
     (version N)` lines. committed is None when the reply says neither."""
     wr = resp.get("db_write") if isinstance(resp, dict) and isinstance(resp.get("db_write"), dict) else None
     vers = {}
+    flat = resp if isinstance(resp, dict) and isinstance(resp.get("results"), list) else None
+    if wr is None and flat is None:
+        try:
+            got = json.loads(str(text or "").strip())
+            flat = got if isinstance(got, dict) and isinstance(got.get("results"), list) else None
+        except ValueError:
+            pass
+    if wr is None and flat is not None and ws:        # B2j: the MCP tools' reply, {"results": [{"version": N}]} in order
+        for w, x in zip(ws, flat["results"]):
+            if isinstance(x, dict) and isinstance(x.get("version"), int) and w.get("op") != "delete":
+                vers["%s/%s" % (w.get("collection"), w.get("doc_id"))] = x["version"]
+        return (not flat.get("error")), vers
     if wr is not None:
         for x in wr.get("results") or []:
             if (isinstance(x, dict) and x.get("collection") and x.get("doc_id") and x.get("op") != "delete"
@@ -898,6 +924,14 @@ def seen_record(base, ti, resp, error=False):
             if did not in saved and coll:
                 d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "at": _time.time()}
         if act == "get" and not error and not saved and not docs and ti.get("doc_id"):
+            try:                                      # B2j: an MCP get saved to a file names its version in its summary
+                summ = json.loads(text.strip().splitlines()[0]) if text.strip() else {}
+            except ValueError:
+                summ = {}
+            if isinstance(summ, dict) and summ.get("exists") and isinstance(summ.get("version"), int):
+                docs = [(str(ti["doc_id"]), summ["version"])]
+                d["versions"]["%s/%s" % (coll, ti["doc_id"])] = {"version": summ["version"], "at": _time.time()}
+        if act == "get" and not error and not saved and not docs and ti.get("doc_id"):
             # CL91: "No document": the next write of it is a create (`artifact post` reads before a blind write)
             d.setdefault("absent", {})["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = _time.time()
     elif act == "batch":
@@ -905,7 +939,7 @@ def seen_record(base, ti, resp, error=False):
         key = _real(ws[0].get("file_path")) if ws and ws[0].get("file_path") else "inline"
         # a structured reply only comes back when the batch went in (a refusal is a tool error); its text holds post
         # ids such as "cl81-a-part-is-refused-only-...", so the refusal pattern reads only a plain-text reply
-        committed, vers = _batch_outcome(resp, text)
+        committed, vers = _batch_outcome(resp, text, ws)
         if committed is None:
             ok = not error and (isinstance(resp, dict) or not _REFUSED.search(text))
         else:

@@ -35,7 +35,6 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|TaskCreate|TaskUpdate",
         "hooks": [
           {
             "type": "command",

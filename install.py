@@ -890,7 +890,8 @@ def build_agy_hooks(board=True, unified=False):
     for ev in dict.fromkeys(r[0] for r in table):
         mine = [r for r in table if r[0] == ev]
         if unified:
-            tools = "|".join(dict.fromkeys(t for r in mine if r[1] for t in r[1].split("|")))
+            tools = None if any(not r[1] for r in mine) else "|".join(   # an ANY row: no matcher
+                dict.fromkeys(t for r in mine for t in r[1].split("|")))
             lines = [(tools or None, DISPATCH["agy"] % ("agy", ev))]
         else:
             lines = [(r[1], CMD % r[2]) for r in mine]
