@@ -2,6 +2,24 @@
  "after": [
   "K1"
  ],
+ "artifacts": [
+  "kit/kitcore/blueprint.py",
+  "kit/kitcore/callgraph.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/find_index.py",
+  "kit/kitcore/goal_audit.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/memory_router.py",
+  "kit/kitcore/suite_store.py",
+  "kit/skills/memory/SKILL.md",
+  "scripts/run_all_tests.py",
+  "tests/test_ct1_carte_traces.py",
+  "tests/test_k1_checks_that_check.py",
+  "tests/test_mb_merge_blockers.py",
+  "tests/test_n6_function_level.py",
+  "tests/test_runner_register.py"
+ ],
  "audit": {
   "at": "2026-12-11T04:45:25Z",
   "changes": [
@@ -76,8 +94,16 @@
    "tests/test_runner_register.py"
   ]
  },
- "body": "Survey: the runner's selection, the carte and the find index, before building the call graph",
+ "bars": [
+  "0 of 65 suites picked by reading on a fresh worktree with a one-function change to kitcore/redo.py (K1's worktree: 54 of 136); 37 picked by their traces, 28 by the call graph, 168 skipped as unchanged",
+  "119 of 119 untraced suites reached that function before the shared traces were read (the store was locked); 28 untraced after",
+  "1 store file holds passes, traces and the call graph's facts (tables suite_pass, graph_file beside find's own; a find version change keeps them)",
+  "9 routes in the memory router, each one a row of the memory skill's table (checked by the test)"
+ ],
+ "body": "A fresh worktree no longer picks any suite by reading its text: a suite with no trace is picked by the carte's call graph from the functions the change touches, every worktree reads the others' traces from one store (the find index's file), the carte of a module names the suites that ran each of its functions, and one lookup says where anything is saved.\n\n### What changed\n- kitcore/callgraph.py: the static call graph (functions, classes, top-level constants, the `__main__` block, dispatch branches as nodes); each file's facts cached in the store by content hash\n- kitcore/suite_store.py: passes, traces and graph facts in the find index's file; reads take no lock, writes wait 5 s at most; K1's JSON imported once\n- scripts/run_all_tests.py: untraced suites by the graph (\"by the call graph:\"), reading only for non-Python changes (\"by reading:\"); the register in the store; a pass that cannot be written is kept and sent with the next, what is left is said at the end\n- kitcore/blueprint.py: tested-by lines when words are given, and in the audit's carte block\n- kitcore/find_index.py: a version change drops only find's tables; the catch-up yields the lock\n- kitcore/memory_router.py and `kit.py where`; the memory skill's table generated from it\n- tests: test_ct1_carte_traces.py (new); the register path in K1's two test files; N6 and MB's read count and bound (a third: 65 of 233 measured)",
  "branch": "ct1",
+ "breaks": "revert",
+ "check": "python3 -m unittest discover -s tests -p test_ct1_carte_traces.py -v",
  "checkpoint": {
   "at": "2026-12-11T05:07:43Z",
   "branch": "ct1",
@@ -93,19 +119,78 @@
   "bytes": 2976
  },
  "from": "orchestrator",
- "heartbeat": "2026-12-11T05:07:43Z",
+ "handoff": "Piece 5 is next: merge workflow.md and kit.py sources into one register of outside sources; the router's \"outside\" route already sends things there. Harmonize needs a full fetch before step 0 can run on it.",
+ "heartbeat": "2026-12-11T05:32:17Z",
  "held": {
   "at": "2026-12-11T03:58:24Z",
   "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
   "why": "Waits for RAM: the done checks of K1 and S1j and a land run now (787 MB free, a session needs 450 + 500 spare); launched when they end"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-11T05:32:28Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a suite with no trace is picked by the call graph from the changed function, also through a module that never names the changed file; a dict's get is no edge; kit.py's command branches reach only the commands a suite passes"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py carte <module>` names the suites whose traces ran each function and the functions no trace ran; Survey's audit shows the same block"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "passes and traces live in the find index's file, shared by every worktree; K1's kit-tests.json is imported once; a find holding the lock neither stalls a run nor loses a pass"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py where \"<thing>\"` answers where it is saved; the memory skill's table is the router's list; anything outside git goes to the workflow register first (the owner, 2026-12-11)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": "the suite's first trace covers it",
+    "outside": true,
+    "text": "a function reached only by a name built at run time (`getattr(m, \"cmd_\" + w)`) is not in the graph"
+   }
+  ],
+  "found": [
+   "a fresh worktree had 119 untraced suites only because the store was empty: another session's `kit.py find` held the write lock for 34 min, so the K1 import could not run; with K1's passes imported, 28 are untraced",
+   "kit.py's 90 `a.cmd ==` branches made every suite that runs kit.py reach every command; a branch is now reached only by a suite that passes its word",
+   "find's catch-up starved every other writer of the shared file; it now commits every 2 s and leaves the lock free 0.15 s"
+  ],
+  "goal": "\"And carte couldn't have been able to do this ? Or find index ?\" (the owner, 2026-12-10); train: \"The kit's checks test what they claim, and its saves never lose work\"",
+  "items": [],
+  "real": "none: the live store is locked by another session's find; measured on a fresh worktree of this repo against a copy of K1's register",
+  "rules": [
+   "AGENTS.md: R24 where code goes (new modules in kit/kitcore, the command in cli.py and cli_main.py, install.py --update run)",
+   "AGENTS.md: D18 no session runs the suite runner (only --list was run, and my own test file)",
+   "AGENTS.md: R33 no rule lost by a deletion (the two ledger anchors in my files still exist)"
+  ],
+  "updated_at": "2026-12-11T05:32:28Z"
+ },
  "launched_at": "2026-12-11T04:29:26Z",
  "launched_out_of_order": {
   "at": "2026-12-11T04:29:26Z",
   "was": "SL1 goes first (place 9, CT1 is 10): feature, by date (no fact sets it apart); launch `sl1-script-library-repeated-scripts-become-k`",
   "why": "the owner's own plan after K1; held only for RAM, which is free now"
  },
+ "not_checked": [
+  "the real store's import of K1's register: it waits for the running find to release the lock (the first run after imports it)",
+  "piece 5 (workflow.md and kit.py sources as one register, step 0 for this repo and Harmonize): planned; step 0 timed out here and Harmonize's checkout is a partial clone"
+ ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
@@ -123,13 +208,13 @@
   {
    "from": "task",
    "n": 1,
-   "status": "doing",
+   "status": "done",
    "title": "A suite with no trace yet is picked by the carte's static call graph from the changed functions,..."
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"),..."
   },
   {
@@ -138,12 +223,12 @@
    ],
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in..."
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "Memory router: one lookup answers where a thing is saved: holds for every future session and has a check -> ledger; abou"
   },
   {
@@ -155,7 +240,8 @@
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T05:24:46Z",
+ "updated_at": "2026-12-11T05:32:29Z",
+ "verdict": "Pieces 1 to 4 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
  "work_branch": "main",
  "working_by": "owner"
 }
