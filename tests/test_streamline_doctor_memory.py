@@ -381,7 +381,7 @@ class JitWired(unittest.TestCase):
         """P4.1: kit_memory_jit's job is in stage_gate's PreToolUse; its module is installed, never wired as a hook."""
         import install
         for spec in (install.CLAUDE_SETTINGS, install.CLAUDE_CLI_SETTINGS):
-            self.assertIn(("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash", "stage_gate.py"), spec)
+            self.assertIn(("PreToolUse", "Edit|Write|MultiEdit|NotebookEdit|Bash|AskUserQuestion", "stage_gate.py"), spec)
             self.assertFalse([r for r in spec if "memory_jit" in r[2]], spec)
         agy = install.build_agy_hooks()
         self.assertTrue(any("edit_file" in g["matcher"] and "stage_gate.py" in g["hooks"][0]["command"]

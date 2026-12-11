@@ -144,6 +144,9 @@ def read_form(text):
     """(fields, errors) of a form. The body is everything after its `## body` line."""
     cut = re.search(r"(?m)^## body[ \t]*$", text)
     head, body = (text[:cut.start()], text[cut.end():].strip()) if cut else (text, "")
+    cr = re.search(r"(?ms)^## code_review[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", body)
+    if cr:                                     # N4: a code_review written after `## body` is still the field
+        head, body = head + "## code_review\n" + cr.group(1), (body[:cr.start()] + body[cr.end():]).strip()
     got = {k: v.strip() for k, v in re.findall(r"(?ms)^## (\w+)[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", head)}
     got["body"] = body
     err = ["form: `## %s` is missing" % k for k in FORM_PARTS if not got.get(k)]
@@ -160,6 +163,8 @@ def read_form(text):
         skip = ("docs/prompts/", ".kit/", ".claude/", ".agents/")
         f["artifacts"] = [x for x in f["artifacts"] if x != "auto"] + [
             x for x in _memory._changed_files() if not x.startswith(skip) and x not in f["artifacts"] and os.path.isfile(os.path.join(K("ROOT"), x))]
+    if got.get("code_review") and not _BLANK.search(got["code_review"]):   # N4: /code-review's findings, `- none found`
+        f["code_review"] = items(got["code_review"])
     if got.get("watch") and not _BLANK.search(got["watch"]):     # OW1, optional: the job's outcome watch
         from kitcore import watch as _watch
         w, why = _watch.parse(got["watch"])
@@ -179,6 +184,8 @@ def read_form(text):
         f["intent"] = parse_intent(got["intent"])
     f["verdict"] = re.sub(r"\s+", " ", f["verdict"])
     f["body"] = got["lead"] + "\n\n" + got["body"]
+    if f.get("code_review"):                                   # N4: the findings show on the post, under their heading
+        f["body"] += "\n\n### Code review (Claude Code's /code-review, N4)\n" + "\n".join("- " + x for x in f["code_review"])
     asked = [re.match(r"([\w.-]+):\s*(.+)", x, re.S) for x in items(got["asked"]) if not x.startswith("(nothing")]
     if any(m is None for m in asked):
         return None, ["form: `## asked`: each line is `- <his comment's id>: <his words>`"]

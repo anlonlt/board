@@ -227,6 +227,70 @@ class NoSyncLayer(Session):
         self.read()                                                                  # an empty board: two empty answers
         self.assertEqual(kit._artifact.read_due(), "")
 
+    def test_stress_I1_the_printed_read_that_matched_nothing_counts_and_nothing_else_does(self):
+        """I1 stress (found on a web session, 2026-12-11): resume printed READ FIRST, both queries matched nothing, no
+        file was saved, and resume said "not read in this container" again and again. The reply hook records the printed
+        read, an empty one (even one the tool calls an error) included; a get of one post, a narrower query or one
+        collection alone does not make the copy fresh."""
+        calls = kit._artifact.read_calls(url=self.url, token=TOKEN)
+        art = str(self.art)
+        empty = "No documents matched the query; nothing was saved."
+        kc.seen_record(art, {"action": "get", "url": URL, "collection": PRE + "posts", "doc_id": "p1",
+                             "out_dir": calls[0]["out_dir"]}, {"db_read": {"op": "get", "found": False}})
+        later = json.loads(json.dumps(calls[0]))
+        later["query"]["where"][0][2] = "2999-01-01T00:00:00Z"                       # reads less than the printed read
+        kc.seen_record(art, later, empty)
+        narrow = json.loads(json.dumps(calls[1]))
+        narrow["query"]["where"].append(["post_id", "==", "p1"])
+        kc.seen_record(art, narrow, empty)
+        kc.seen_record(art, calls[0], empty, error=True)                            # posts: matched nothing
+        self.assertIn("not read in this container", kit._artifact.read_due())       # comments not read yet
+        kc.seen_record(art, calls[1], {"db_read": {"op": "query", "collection": calls[1]["collection"], "docs": [],
+                                                   "saved": {"files": []}}})
+        self.assertEqual(kit._artifact.read_due(), "")
+        self.assertEqual(kit._artifact.artifact_ingest(url=self.url, token=TOKEN), {"taken": 0, "merged": 0})
+        self.assertEqual(kit._artifact.read_due(), "")                               # the take-in leaves it read
+        marks = kc.seen_read(art)["read_mark"]
+        self.assertEqual(sorted(marks), ["comments", "posts"])                       # the marks stay
+        # the MCP form of the same read (db_query, wrapped by the harness) counts the same way
+        with open(os.path.join(art, kc.SEEN), "w") as fh:
+            json.dump({"read_mark": marks, "read_asked": time.time()}, fh)
+        for c in calls:
+            m = kit._artifact.mcp_query_of(c)
+            kc.seen_record(art, {"action": "query", "collection": m["collection"],
+                                 "mcp_call": {"tool_name": "db_query", "tool_input": m}}, '{"docs": [], "nextCursor": ""}')
+        self.assertEqual(kit._artifact.read_due(), "")
+
+    def test_stress_I1_a_no_document_get_is_answered_even_as_an_error(self):
+        """I1 stress: `artifact post` asks for one get of a post not known here; the tool says "No document" (here as a
+        tool error): the reply is recorded as absent, so the next `artifact post` sends the create, never the get again."""
+        self.read()
+        self.local("posts", PID, dict(POST, updated_at="2026-11-30T05:00:00Z"))
+        txt, calls = kit._artifact.artifact_post(PID, url=self.url, token=TOKEN)
+        self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("get", PID)], txt)
+        kc.seen_record(str(self.art), calls[0], 'No document "%s" in %s.' % (PID, calls[0]["collection"]), error=True)
+        txt, ok, calls = self.post()
+        self.assertEqual([(c["action"], c["doc_id"]) for c in calls], [("set", PID)], txt)
+        self.assertEqual(ok, [True], txt)
+
+    def test_stress_I1_the_reply_hook_sees_every_board_reply(self):
+        """I1 stress: the settings line of PostToolUse names no matcher narrower than its hooks: observe.py runs on every
+        tool, so the ArtifactData reply reaches the record (a `Bash|TaskCreate|TaskUpdate` matcher kept it out)."""
+        hook = _load("kit_hook_table_cl91", ROOT / "kit" / "hook.py")
+        for rt in hook.RUNTIMES:                 # every row's tools are covered by its event's line (ANY: no matcher)
+            for ev in hook.events(rt):
+                line = hook.tools(rt, ev)
+                for _, on, f, _, _ in hook.rows(rt, ev):
+                    if line is not None:
+                        self.assertIsNotNone(on, "%s %s: %s runs on every call, the line only on %s" % (rt, ev, f, line))
+                        self.assertLessEqual(set(on.split("|")), set(line.split("|")), "%s %s %s" % (rt, ev, f))
+        for rt in ("web", "cli"):
+            self.assertIsNone(hook.tools(rt, "PostToolUse"))
+            self.assertIsNone(hook.tools(rt, "PostToolUseFailure"))
+            self.assertIn("ArtifactData", hook.tools(rt, "PreToolUse"))
+        s = json.loads((ROOT / ".claude" / "settings.json").read_text())
+        self.assertFalse([g for g in s["hooks"]["PostToolUse"] if ".kit/hook.py" in json.dumps(g) and g.get("matcher")])
+
     def test_I2_pinned_write_after_another_sessions_write_rereads_and_lands(self):
         """I2: the orchestrator wrote my post since my read: my pinned write is refused, the kit re-reads that one
         document, and the retry lands with my field and theirs both kept."""

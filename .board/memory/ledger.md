@@ -57,6 +57,7 @@ created_at: 2026-11-27T08:58:54Z
 scope: project
 enforced_by: test:tests/test_stage_gate.py::Audit; test:tests/test_done_checks.py::F24AuditRequired; test:tests/test_p31d_check_can_fail.py::CheckCanFail
 theme: literal task not intent
+trigger: cmd:kit.py done; cmd:kit.py audit
 source: CL76
 design: em5-the-nine-repeated-themes-each-get-a-chec
 design_check: test:tests/test_p31d_check_can_fail.py::CheckCanFail
@@ -119,6 +120,7 @@ created_at: 2026-11-29T22:52:48Z
 scope: project
 enforced_by: test:tests/test_em2_ledger_checks.py::D5ShortTests; test:tests/test_cl85_red_on_main.py::Land.test_I6_a_redirected_step_lands_no_new_suite
 theme: tests stay short
+trigger: cmd:run_all_tests.py
 quote: anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes everything creates a new test that doesn't extend the full test suite and keeps a scoped suite reasonable
 because: 2026-11-29: parts waited 20 min to an hour on suites (CL79 2 h 38 min on tests), CL73's superseded 300-write suite among them; and a full fix is tested by tests of the whole fix, so a partial fix's tests become useless and may test behaviour the full fix changes anyway (owner, 2026-11-29)
 design: k1-checks-that-check
@@ -144,6 +146,7 @@ created_at: 2026-11-30T01:17:30Z
 scope: project
 enforced_by: test:tests/test_asks_push_cases.py; test:tests/test_em2_ledger_checks.py::I3AsksPush
 theme: always push, never ask
+trigger: cmd:git push
 quote: Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed
 source: chat 2026-11-30
 created_at: 2026-11-30T02:44:12Z
@@ -230,6 +233,7 @@ created_at: 2026-12-02T02:50:37Z
 scope: project
 enforced_by: test:tests/test_nl1_no_loops.py::Trunk; test:tests/test_nl1_no_loops.py::LedgerLoop
 theme: no merge loops
+trigger: cmd:kit.py done
 quote: All merge loops must be killed killledd killleeddddd
 source: MAP2 (2026-12-02), the owner
 created_at: 2026-12-02T02:47:48Z
@@ -268,12 +272,13 @@ created_at: 2026-12-04T12:06:55Z
 scope: project
 enforced_by: code:kit/hooks/guard_rules.py#def asks_choice(; test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
 theme: the orchestrator never asks the owner what it can decide: it acts and reports
+trigger: tool:AskUserQuestion; cmd:kit.py ask
 quote: Why the fuck are you asking be the question??? Are you not on fucking auto mode ????
 source: chat 2026-12-04
 design: cu1-one-pass-main-green-again-the-five-live
 design_at: 2026-12-04T18:09:06Z
 design_check: test:tests/test_red_em2_ledger_checks_3.py::I2ChatChoice
-design_breaks: sed -i 's/ if full_auto(data) and asks_choice(t):/ if False:/' kit/hooks/guard_rules.py .kit/hooks/guard_rules.py
+design_breaks: sed -i 's/ if full_auto(data) and asks_choice(t, data):/ if False:/' kit/hooks/guard_rules.py .kit/hooks/guard_rules.py
 design_proved: 5a9393406868 origin/cu1
 created_at: 2026-12-04T12:15:30Z
 
@@ -294,6 +299,7 @@ created_at: 2026-12-04T12:35:39Z
 scope: project
 enforced_by: test:tests/test_ts1_no_full_suite.py
 theme: full-suite
+trigger: cmd:run_all_tests.py
 quote: running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.
 source: ts1-no-full-suite-ever-run-all-tests-refuses
 because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of 168 suites for any unnamed run (measured by TS1), so the rule is a refusal in the runner, not a text
@@ -324,7 +330,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P2 (principle, active): Zero chrome, a gesture before a button: pinch to zoom the content, edge swipes for side panes, shift-click opens a window, long-press selects, swipe in Focus; such an action gets no button
 scope: project
-enforced_by: code:kit/board/board.template.html#touchstart
+enforced_by: code:kit/board/board.template.html#touchstart; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P2_a_gesture_never_gets_a_button
 theme: zero chrome
 quote: there shoudn't be a button to pop out a post - we already have the shift click
 source: docs/DESIGN-PRINCIPLES.md § 2
@@ -340,7 +346,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P4 (principle, active): Progressive disclosure with fade: show what matters now, the rest one gesture away; unused chrome fades to semi-transparent icon outlines; planned items are gray and semi-transparent; long text ends with '... see more', never a fade
 scope: project
-enforced_by: code:kit/board/board.template.html#see more
+enforced_by: code:kit/board/board.template.html#see more; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P4_long_text_ends_with_see_more
 theme: progressive disclosure
 quote: the header literally fades out, and the buttons become transparent
 source: docs/DESIGN-PRINCIPLES.md § 4
@@ -356,7 +362,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P6 (principle, active): Scroll containment: scrolling inside a window, drawer, pane or modal never scrolls the board behind it
 scope: project
-enforced_by: code:kit/board/board.template.html#overscroll-behavior: contain
+enforced_by: code:kit/board/board.template.html#overscroll-behavior: contain; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P6_every_scrolling_window_drawer_pane_or_sheet_contains_its_scroll
 theme: scroll containment
 quote: scrolling when the mouse is on the document browser should never scroll the board open in the background
 source: docs/DESIGN-PRINCIPLES.md § 6
@@ -364,7 +370,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P7 (principle, active): OS-style windows: floating views move by their header, come to front on click, resize from 8 edges and corners with the usual cursors and no buttons; snap only when a header is dragged to a screen edge; windows stay open across views; on the phone a window is a full sheet
 scope: project
-enforced_by: code:kit/board/shim.js#nwse-resize
+enforced_by: code:kit/board/shim.js#nwse-resize; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P7_windows_resize_from_eight_edges_and_corners
 theme: os windows
 quote: basically like any window on computer
 source: docs/DESIGN-PRINCIPLES.md § 7
@@ -396,7 +402,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P11 (principle, active): Editorial Markdown typography: real h1-h4 with anchors, a 72ch measure, 1.65 line-height, real lists and task checkboxes, fenced code, styled blockquotes, tables whose columns fit their content and scroll sideways on the phone
 scope: project
-enforced_by: code:kit/board/board.template.html#72ch
+enforced_by: code:kit/board/board.template.html#72ch; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P11_the_reading_measure_and_leading
 theme: editorial markdown
 quote: why does our markdown viewer look so ugly
 source: docs/DESIGN-PRINCIPLES.md § 11
@@ -404,7 +410,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P12 (principle, active): One 5-state color language in Lanes, Where we are, trains and the task list: you (orange, steady), running (blue, blinking), default (purple, fading), done (green), later/blocked (gray, semi-transparent)
 scope: project
-enforced_by: code:kit/board/board.template.html#--question
+enforced_by: code:kit/board/board.template.html#--question; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P12_five_states_five_hues_in_both_themes
 theme: five states
 quote: the labels you stays stuck, runs blinks, default fades on and off
 source: docs/DESIGN-PRINCIPLES.md § 12
@@ -412,7 +418,7 @@ created_at: 2026-12-10T09:30:35Z
 
 ## P13 (principle, active): Zero dependencies, live updates: stdlib Python and vanilla HTML/CSS/JS only (a test that needs Playwright says SKIP, never pass); server and page changes reach the open page by themselves, keeping its state
 scope: project
-enforced_by: code:kit/board/shim.js#window.location.reload
+enforced_by: code:kit/board/shim.js#window.location.reload; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_P13_stdlib_and_vanilla_only
 theme: zero dependencies
 quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
@@ -422,6 +428,7 @@ created_at: 2026-12-10T09:30:35Z
 scope: project
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override
 theme: cards
+trigger: cmd:kit_cards.py
 source: AGENTS.md 2
 created_at: 2026-12-10T09:30:35Z
 
@@ -441,14 +448,14 @@ created_at: 2026-12-10T09:30:35Z
 
 ## R26 (rule, active): One baton: only one open change may touch scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/ or install.py at a time (the plan's status table says who holds it); a change marked parallel-safe may run beside it
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |
+enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R26_one_baton_at_a_time
 theme: one baton
 source: docs/CLEANUP-PLAN.md § 0.1 rule 1
 created_at: 2026-12-10T09:30:35Z
 
 ## R27 (rule, active): Move changes change no behaviour: a `move:` change only relocates code (bodies byte-identical but imports and module prefixes); behaviour goes in a separate `change:`; a move that needs a behaviour change is split
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#### 0.2 The PR description template
+enforced_by: code:docs/CLEANUP-PLAN.md#### 0.2 The PR description template; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R27_a_move_adds_what_it_deletes
 theme: move only
 source: docs/CLEANUP-PLAN.md § 0.1 rule 2
 created_at: 2026-12-10T09:30:35Z
@@ -457,6 +464,7 @@ created_at: 2026-12-10T09:30:35Z
 scope: project
 enforced_by: code:scripts/cleanup_metrics.py#status_functions
 theme: delete before add
+trigger: cmd:git rm
 source: docs/CLEANUP-PLAN.md § 0.1 rule 3
 created_at: 2026-12-10T09:30:35Z
 
@@ -464,6 +472,7 @@ created_at: 2026-12-10T09:30:35Z
 scope: project
 enforced_by: refusal:kit/hooks/guard_rules.py#a force push
 theme: branches
+trigger: cmd:git merge; cmd:git checkout
 source: docs/CLEANUP-PLAN.md § 0.1 rule 5
 created_at: 2026-12-10T09:30:35Z
 
@@ -471,6 +480,7 @@ created_at: 2026-12-10T09:30:35Z
 scope: project
 enforced_by: test:tests/test_l1_land_only.py
 theme: land only
+trigger: cmd:kit.py land; cmd:git merge
 source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
 created_at: 2026-12-10T09:30:35Z
 
@@ -486,7 +496,7 @@ said: 2
 
 ## R32 (rule, active): Docstrings, commit and PR text are plain English and short; no new prose rules in tests
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#### 5.3 Meta-tests to remove
+enforced_by: code:docs/CLEANUP-PLAN.md#### 5.3 Meta-tests to remove; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R32_docstrings_stay_short
 theme: plain short
 source: docs/CLEANUP-PLAN.md § 0.1 rule 8
 created_at: 2026-12-10T09:30:35Z
@@ -495,6 +505,7 @@ created_at: 2026-12-10T09:30:35Z
 scope: project
 enforced_by: test:tests/test_rules_kept.py
 theme: rules kept
+trigger: cmd:git rm
 source: docs/CLEANUP-PLAN.md § 0.1 rule 9
 created_at: 2026-12-10T09:30:35Z
 
@@ -511,6 +522,7 @@ created_at: 2026-12-10T12:15:26Z
 scope: project
 enforced_by: code:kit/kitcore/landing.py#def land_branch; test:tests/test_landing_order.py
 theme: land first
+trigger: cmd:kit.py land
 quote: Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff
   | So shouldn't the fix land first so that the others don't waste time ?
   | could the queue reorder automatically or does it take an AI intelligence to know what unblocks or speeds up the rest? And isn't this just an extension of the land first rule when other sessions wait on you.
@@ -525,6 +537,7 @@ said: 2
 scope: project
 enforced_by: code:scripts/run_all_tests.py#def why_since
 theme: no known-broken run
+trigger: cmd:run_all_tests.py; cmd:kit.py land
 quote: If we know there is a problem, we shouldn't be running the problem just because
 source: the owner in LQ1's chat, 2026-12-10
 because: LQ1's done and land each started 98 suites picked by name only in a tree with no record
@@ -552,6 +565,7 @@ created_at: 2026-12-10T12:00:00Z
 scope: project
 enforced_by: code:kit/kitcore/queue_order.py#def step_pair
 theme: parallel work, queue
+trigger: cmd:kit.py launch
 quote: Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T15:46:56Z

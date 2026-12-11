@@ -96,15 +96,17 @@ class Lanes(unittest.TestCase):
 
 class Threads(unittest.TestCase):
     def test_asking_in_a_thread(self):
-        for t in ("A \U0001F44D here launches it too.", "Should I merge them?", "Do you want the pilot first?", "I can plan CL13; tell me which.",
-                  "Question: launch one part? Default: yes.", "On your yes I merge the parts.", "A thumbs up is yes", "One \U0001F44D launches it all", "A Like here = go.", "A Like on this comment = go for it", "Like this to go.", "Like this and the next step builds it",
-                  "tap \U0001F44D if it looks good", "Confirm before I merge.", "Give me the green light.", "Pick A or B.", "Do it? Want me to?", "Let me know if you want it."):
+        # NR1: a question is told by its mark, whatever its words or language
+        for t in ("Should I merge them?", "Do you want the pilot first?",
+                  "Do it? Want me to?", "Pick A or B?", "Je relance CL89 ?", "A or B?"):
             self.assertIsNotNone(g.check_comment("c", {"from": "orchestrator", "text": t}), t)
 
     def test_saying_is_not_asking(self):
+        # NR1: no phrase list: words that used to look like asking pass when nothing is asked
         for t in ("Done: 4 of 4. The bar is full width now.", "He asked \"should I merge?\" and the answer is in the post.", "> Should I?\nYes: merged.",
                   "\U0001F44D", "Relayed your Like on the first offer.", "The test catches the ghost \U0001F44D.", "It is now running on your go.", "Your Like is the go: the step launched.",
-                  "Why it failed? The cache.", "The test used to want me to wait.", "He may pick one later.", "`do you want` is the string that broke.", "It waits in your Decisions lane.", "Which is why it broke."):
+                  "The test used to want me to wait.", "He may pick one later.", "`do you want?` is the string that broke.", "It waits in your Decisions lane.", "Which is why it broke.",
+                  "Confirm before I merge.", "Pick A or B.", "Why did it loop? Because the trunk moved."):
             self.assertIsNone(g.check_comment("c", {"from": "orchestrator", "text": t}), t)
 
     def test_where_asking_is_right(self):

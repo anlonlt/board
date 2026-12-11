@@ -51,8 +51,10 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         return res
     why_train = _steps.train_check(posts, train) if not keep_train else ""
     if why_train:
-        return {"error": "step %s: %s. (A step that must go on this train anyway: --keep-train \"<why>\".)" % (part, why_train),
-                "train_refused": True}
+        # CA6: --keep-train only where it applies (a closed train); a train that does not exist is started, never kept
+        closed = bool(_steps.train_record(posts, train)) or bool(_steps.train_steps(posts, train))
+        return {"error": "step %s: %s.%s" % (part, why_train, " (A step that must go on this train anyway: --keep-train "
+                                                                 "\"<why>\".)" if closed else ""), "train_refused": True}
     why_split = _steps.split_check(_guide.task_pieces(task))
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "

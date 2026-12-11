@@ -572,7 +572,8 @@ class ResumeMatrix(unittest.TestCase):
 def quiet_repo_checks(t):
     """P3.1a: done's checks of this repo's own git (history, secrets, suites) are not these tests' (and never run here)."""
     from kitcore import _done, common
-    for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
+    for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", ""),
+                           (_done, "needs_code_review", "")):
         p = mock.patch.object(mod, name, return_value=val)
         p.start()
         t.addCleanup(p.stop)

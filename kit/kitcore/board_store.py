@@ -882,6 +882,38 @@ def seen_read(base):
     return d
 
 
+# CL91: the read `kit.py resume` prints (artifact.read_calls): one filtered query a collection, from its mark in seen.json
+READ_COLLS = {"posts": "updated_at", "comments": "created_at"}
+_READ_COLL = _re.compile(r"^(?:repos/[^/]+/)?(posts|comments)$")
+# a query that matched nothing; the tool may say it as an error, and it is a read all the same
+_EMPTY = _re.compile(r"\bno documents?\s+(?:matched|match|found)\b|\b0 documents?\b|\bno matching documents\b", _re.I)
+
+
+# a get of a document that is not there; the tool may say it as an error
+_ABSENT = _re.compile(r"\bno (?:such )?document\b|\bdocument (?:was )?not found\b|\bdoes not exist\b|\"found\":\s*false", _re.I)
+
+
+def printed_read(seen, ti):
+    """The collection ("posts" or "comments") when this call is the printed board read: a query of it whose `where`
+    holds `<its field> > <since>` with since at or before the copy's read mark (an older since reads more, never less).
+    '' for any other call."""
+    if str(ti.get("action") or "") != "query":
+        return ""
+    mcp = mcp_input(ti)
+    m = _READ_COLL.match(str(ti.get("collection") or (mcp or {}).get("collection") or ""))
+    marks = seen.get("read_mark") if isinstance(seen.get("read_mark"), dict) else {}
+    if not m or not marks.get(m.group(1)):
+        return ""
+    coll = m.group(1)
+    q = mcp if mcp is not None else (ti.get("query") if isinstance(ti.get("query"), dict) else {})
+    ws = [(w.get("field"), w.get("op"), w.get("value")) if isinstance(w, dict) else
+          (tuple(w) if isinstance(w, (list, tuple)) and len(w) == 3 else (None, None, None)) for w in q.get("where") or []]
+    # every clause the stamp's lower bound (another clause would read less than the printed read)
+    ok = ws and all(f == READ_COLLS[coll] and op in (">", ">=") and isinstance(v, str) and v <= str(marks[coll])
+                    for f, op, v in ws)
+    return coll if ok else ""
+
+
 def seen_record(base, ti, resp, error=False):
     """PostToolUse ArtifactData: what the reply said, so the kit never asks the model to copy a number: each saved
     document's version (`get`/`list`/`query` with `out_dir`), each write's new version, and whether a batch went in.
@@ -889,8 +921,18 @@ def seen_record(base, ti, resp, error=False):
     text = _resp_text(resp)
     d = seen_read(base)
     act = str(ti.get("action") or "")
-    if act in ("get", "list", "query") and not error and board_call(ti):
-        d["read_at"] = _time.time()                   # CL91: a board read was made (an empty answer is fresh too)
+    empty = act == "query" and bool(_EMPTY.search(text))
+    rcoll = printed_read(d, ti) if not error or empty else ""
+    if rcoll:
+        # CL91: the board read `kit.py resume` printed was made, and an empty answer ("No documents matched") is a read
+        # too: no file comes of it, so only this reply can say the copy is current. The copy counts as read once each
+        # printed collection was read after the read was printed; any other read (one post's get) is no read of the board
+        now = _time.time()
+        got = d.setdefault("read_got", {})
+        got[rcoll] = now
+        asked = float(d.get("read_asked") or 0)
+        if all(float(got.get(c) or 0) >= asked for c in READ_COLLS):
+            d["read_at"] = now
     if act in ("get", "list", "query"):
         saved = set()
         mcp_saved = save_mcp_docs(base, ti, text) if mcp_input(ti) is not None and not error else []
@@ -908,8 +950,9 @@ def seen_record(base, ti, resp, error=False):
         for did, ver in docs:
             if did not in saved and coll:
                 d["versions"]["%s/%s" % (coll, did)] = {"version": int(ver), "at": _time.time()}
-        if act == "get" and not error and not saved and not docs and ti.get("doc_id"):
-            # CL91: "No document": the next write of it is a create (`artifact post` reads before a blind write)
+        if act == "get" and (not error or _ABSENT.search(text)) and not saved and not docs and ti.get("doc_id"):
+            # CL91: "No document": the next write of it is a create (`artifact post` reads before a blind write); the
+            # tool may say it as an error, and it is an answer all the same (else `artifact post` asks for it forever)
             d.setdefault("absent", {})["%s/%s" % (ti.get("collection"), ti.get("doc_id"))] = _time.time()
     elif act == "batch":
         ws = call_writes(ti)

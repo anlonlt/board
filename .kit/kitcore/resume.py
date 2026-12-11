@@ -62,7 +62,8 @@ def first_clause(text):
 
 RULES_HEAD = "## Start set: %d principles, %d of his rules and decisions (one: `kit.py ledger show <id>`)"
 NOT_SHOWN = "- not shown (the brief's %d bytes): %s: `python3 -I .kit/kit.py ledger show <id>`"
-REST = "- %d more in the ledger come just in time (by file, at your first edit), never here"
+REST = ("- %d more in the ledger come just in time (by theme from the prompt or task, at their action, by file at your "
+        "first edit), never here")
 
 
 def owner_lines(start, budget):
