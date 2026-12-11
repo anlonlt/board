@@ -1829,3 +1829,22 @@ source: the owner in chat, after tests looped on exact ledger text; recorded by 
 because: said in chat, never folded into the ledger; LQ1's first tests asserted whole sentences again
 replaced_by: D21
 created_at: 2026-12-10T12:57:04Z
+
+## D9.1 (decision, replaced): Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is found after is fixed in its own land
+scope: project
+enforced_by: code:kit/kitcore/landing.py#def land_branch
+theme: land first
+quote: Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff
+source: the owner in LQ1's chat, 2026-12-10
+because: LQ1 kept every session waiting while it fixed the guard, the live log and the ledger before landing
+replaced_by: D9
+created_at: 2026-12-10T12:56:57Z
+
+## D23 (decision, replaced): A fix that makes lands or runs cheaper lands first, ahead of the queue it speeds up (a land already running finishes)
+scope: project
+enforced_by: code:kit/kitcore/landing.py#def land_branch
+theme: landing order
+quote: So shouldn't the fix land first so that the others don't waste time ?
+source: the owner in chat, 2026-12-11
+replaced_by: D9
+created_at: 2026-12-11T21:31:21Z

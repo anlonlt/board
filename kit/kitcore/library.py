@@ -7,6 +7,11 @@ import os
 import re
 from datetime import datetime, timezone
 
+from kitcore import board_store as _board_store
+
+# the built-in store tool's name, as scripts/usage.py bash_key keys its calls: board_store holds it (lint B4, R25)
+_STORE = _board_store.FORM_TOOLS["artifactdata"]["read"]
+
 # The library: one row per kit command, what it replaces and the code that holds it (`where`: a part that needs the
 # command changed edits it there, as the carte names a module; a test keeps every `where` real).
 #   seqs:    the usage rows' command keys (scripts/usage.py bash_key) whose runs it replaces: a run made only of them
@@ -21,8 +26,8 @@ LIBRARY = [
      "seqs": [], "scripts": [".kit/run/form/*.audit.md"],
      "where": "kit/kitcore/goal_audit.py#def fill("},
     {"command": "kit.py artifact read | post <id>",
-     "what": "the Artifact board's read and write; the ArtifactData call itself is an MCP tool no script can make",
-     "seqs": [("ArtifactData get", "ArtifactData batch", "kit.py artifact")], "scripts": [],
+     "what": "the Artifact board's read and write; the store call itself is an MCP tool no script can make",
+     "seqs": [(_STORE + " get", _STORE + " batch", "kit.py artifact")], "scripts": [],
      "where": "kit/kitcore/artifact.py#def read_calls(", "retired": "the board moved to git on 2026-12-05: no session since"},
 ]
 LIBRARY_REL = os.path.join(".kit", "run", "library.json")
