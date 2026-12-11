@@ -97,9 +97,10 @@
   "pushed": true,
   "sha": "158823053"
  },
- "column": "info",
+ "column": "done",
  "created_at": "2026-12-11T03:05:43Z",
  "differs": "K1: K1 built the shared pass register; CT1 picks untraced suites by the carte's call graph, shows tested-by in the carte, and adds the memory router",
+ "done_at": "2026-12-11T08:35:56Z",
  "first_resume": {
   "alarms": [],
   "at": "2026-12-11T04:30:30Z",
@@ -180,8 +181,8 @@
   "now": "",
   "total": 6
  },
- "landed": "7b5d917d721829bcb01f7dfa8df3ca5ce4b0f0ac",
- "landed_at": "2026-12-11T06:00:47Z",
+ "landed": "44ce02a3c02f199b9d561f902a9a399908016e5f",
+ "landed_at": "2026-12-11T08:35:56Z",
  "landed_by": "kit: the work is on the trunk (its branch ct1 is on the trunk)",
  "launched_at": "2026-12-11T04:29:26Z",
  "launched_out_of_order": {
@@ -255,7 +256,7 @@
  "task": "The owner (2026-12-10): \"And carte couldn't have been able to do this ? Or find index ?\" Traces stay the truth for land's selection (what ran); carte and the find index complete them:\n1. A suite with no trace yet is picked by the carte's static call graph from the changed functions, not by reading the suite's text (today 54 of 136 suites in K1's worktree were picked by reading).\n2. The carte line of a module names the suites whose traces ran each of its functions (\"tested by\"), so Survey shows a part which suites cover what it will change.\n3. The pass register (K1's kit-tests.json) and the traces live in the find index's SQLite store in git's common dir: one store, not two.\nDone when: a fresh worktree's selection picks 0 suites by reading where the carte reaches them, `kit.py carte <module>` names its suites, and one store holds passes, traces and the find index.\n",
  "title": "Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one store",
  "train": "checks",
- "updated_at": "2026-12-11T06:21:15Z",
+ "updated_at": "2026-12-11T08:35:57Z",
  "verdict": "Pieces 1 to 4 and 6 done: 0 suites picked by reading (was 54 of 136); passes, traces and the call graph live in the find index's file; the carte names each module's suites; one lookup routes what is saved. Piece 5 is planned.",
  "view_state": "done",
  "waits_on": [],
