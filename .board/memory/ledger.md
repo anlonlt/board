@@ -424,15 +424,6 @@ quote: they should only have to use it once, and everything stays up
 source: docs/DESIGN-PRINCIPLES.md § 13
 created_at: 2026-12-10T09:30:35Z
 
-## R22 (rule, active): Before a commit run only the runner's own selection (`run_all_tests.py --keep-going`, what changed since it last passed here), never `--since` per commit; `--since origin/<trunk>` runs once, on the merged tree, by `kit.py land`; confirm 0 failed
-scope: project
-enforced_by: code:kit/kitcore/landing.py#scripts/run_all_tests.py --since
-theme: scoped tests
-trigger: cmd:git commit
-quote: a literal application never wastes test reruns for small changes
-source: AGENTS.md 1 (the owner, 2026-12-10)
-created_at: 2026-12-10T09:30:35Z
-
 ## R23 (rule, active): Never overwrite a non-empty _dashboard with empty or placeholder rows (kit_cards refuses unless --force)
 scope: project
 enforced_by: refusal:kit/board/kit_cards.py#pass --force to override

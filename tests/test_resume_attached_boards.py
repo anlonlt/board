@@ -245,6 +245,9 @@ class ResumeReadsAttachedBoards(unittest.TestCase):
                               "`invoke_subagent(..., Workspace=\"share\")`")
                 # RED-LR1: what every train's lines share is said once, under the trains
                 b = b.replace("\n\n" + self.kit._board_facts.TRAIN_NOTES, "")
+                # CA6 (S1j): with no open step there is no task list to rebuild, so the new resume leaves that paragraph out
+                if "TaskCreate" not in b and "TaskCreate" in a:
+                    a = a[:a.index("Rebuild your task list:")]
                 self.assertEqual(a, b, cli)
 
 

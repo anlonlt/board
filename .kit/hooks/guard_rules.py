@@ -1810,7 +1810,7 @@ def board_posts(root):
     if not os.path.isfile(cli):
         return {}
     try:
-        # measured (IG1, 2026-12-05): a board read takes 0.07 to 0.09 s; 10 s keeps a Stop hook inside its budget
+        # measured: IG1, 2026-12-05, a board read takes 0.07 to 0.09 s; 10 s keeps a Stop hook inside its budget
         r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
         docs = json.loads(r.stdout).get("docs") or [] if r.returncode == 0 and r.stdout.strip() else []
     except (OSError, ValueError, subprocess.SubprocessError):
