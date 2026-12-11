@@ -201,7 +201,7 @@ class O12SuitesOnTheStepsBranch(unittest.TestCase):
         git(self.root, "checkout", "-q", "--detach", "main")
         git(self.root, "branch", "-D", "cl99")                       # the part pushed it; this clone has origin's only
         self.assertEqual(D.step_ref({"branch": "cl99"}, self.root), "origin/cl99")
-        self.assertEqual(D.suites_green({"proof": {"branch": "cl99"}}, PID, self.root), "")
+        self.assertEqual(D.suites_green({"branch": "cl99", "proof": {"branch": "main"}}, PID, self.root), "")
         self.assertEqual(D.step_ref({"branch": "gone"}, self.root), "")
 
     def test_stress_O12_on_the_branch_itself_it_runs_in_place(self):

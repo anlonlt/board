@@ -709,6 +709,7 @@ def main(argv=None):
         if a.post and not sel:                    # CA4: what the post is, so land says "planned", never "no such step"
             p = posts.get(a.post) if isinstance(posts.get(a.post), dict) else None
             res["post_status"] = (_state.parse_status(p).raw or "planned") if p else None
+            res["post_branch"] = _state.post_branch(p) if p else None
         print(json.dumps(res, ensure_ascii=False))
         return 0
     if a.cmd == "guide":
