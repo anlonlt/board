@@ -1,0 +1,4 @@
+{"t": 1796964509.929, "event": "PostToolUse", "tool": "Bash", "key": "329d3743d59aae59", "exit": 0, "err": ""}
+{"t": 1796964588.934, "event": "PostToolUse", "tool": "Bash", "key": "72d7d4913e0724a5", "exit": 0, "err": ""}
+{"t": 1796964721.321, "event": "PostToolUse", "tool": "Bash", "key": "e58132bf90e767b1", "exit": 0, "err": ""}
+{"t": 1796964740.942, "event": "PostToolUse", "tool": "Bash", "key": "e12f779f78702c5e", "exit": 0, "err": ""}
