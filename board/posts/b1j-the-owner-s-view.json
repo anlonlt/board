@@ -26,7 +26,7 @@
  "review_auto": false,
  "runner": "claude-web",
  "session_id": "session_01AE1HGgY532PYWSrWC7FMka",
- "stage": "brief done",
+ "stage": "survey",
  "stage_at": "2026-12-11T23:39:02Z",
  "start_commit": "8efd468f79e9ffc1ac0b49ba35f6898166abf00e",
  "started_at": "2026-12-11T23:38:50Z",
