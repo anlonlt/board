@@ -80,7 +80,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|Agent|Task|ArtifactData|mcp__claude-artifacts__db_.*|Artifact|mcp__claude-artifacts__declare_capabilities|mcp__claude-artifacts__publish.*|mcp__claude-code-remote__send_message|SendMessage|Edit|Write|MultiEdit|NotebookEdit",
+        "matcher": "Bash|Agent|Task|ArtifactData|mcp__claude-artifacts__db_.*|Artifact|mcp__claude-artifacts__declare_capabilities|mcp__claude-artifacts__publish.*|mcp__claude-code-remote__send_message|SendMessage|Edit|Write|MultiEdit|NotebookEdit|AskUserQuestion",
         "hooks": [
           {
             "type": "command",

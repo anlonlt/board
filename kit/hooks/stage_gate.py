@@ -572,11 +572,23 @@ def post_tool(data, root, read=read_post):
 
 
 def memory_note(data, root):
-    """P4.1: kit_memory_jit's job: the memory entries and lessons this file's write needs, once a session ("" when
-    none, or when it fails: it informs, never refuses)."""
+    """P4.1: kit_memory_jit's job: the memory entries and lessons this file's write needs, then (M1) the rules this tool
+    call is the trigger of and NL1's newer entries, once a session ("" when none, or when it fails: it informs, never
+    refuses)."""
     try:
         import memory_jit
-        return memory_jit.note(data, root)
+        return "\n".join(x for x in (memory_jit.note(data, root), memory_jit.tool_note(data, root)) if x)
+    except Exception:
+        return ""
+
+
+def prompt_note(data, root, brief_text=""):
+    """M1: at a prompt, the rules of the themes its words (and the step's task, the brief's `task:` line) name, and
+    NL1's newer entries, once a session ("" when none or when it fails)."""
+    task = "\n".join(ln[len("task: "):] for ln in str(brief_text or "").split("\n") if ln.startswith("task: "))
+    try:
+        import memory_jit
+        return memory_jit.prompt_note(data, root, task=task)
     except Exception:
         return ""
 
@@ -632,6 +644,7 @@ def main():
     if ev in ("UserPromptSubmit", "PreInvocation"):
         mark(data, root, "UserPromptSubmit")
         msg = prompt(data, root)
+        msg = "\n\n".join(x for x in (msg, prompt_note(data, root, msg)) if x)
         if claude:
             if msg:
                 _context(ev, msg)
