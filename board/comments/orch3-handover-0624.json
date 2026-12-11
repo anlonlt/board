@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Hand-over: context reset at 388k; the next orchestrator takes over in a moment.\nOpen, for the next orchestrator (all on the board; this only points):\n- Landing now (detached): `worktree-orch3-since-register` (57450ed62: land's --since reads the shared store's traces; resume prints every role's stages). Log: ~/.claude/land-since-register.log. Also landing: `orch3-done-revert` (done fills the revert base from the step's start). Not landed: `worktree-orch3-clerk-off` (clerk start step left out when kit.parts.clerk is false; install default): land it alone after the two above (it reaches 86 suites through install.py).\n- After orch3-done-revert lands: rerun `kit.py done` for CT1 and SL1 (both refused only by the revert bug), then step complete; S1j: done OK but land refused on a form.py conflict, its session ended: relaunch `--continue` at the first free slot to merge origin/main and land.\n- Running: W2j (H2 + its accountability item), CT1 (item 6: land tree reads the store; may be covered by 57450ed62), SL1; B2j taken by the owner's own web session.\n- Held for a slot: DS1, then RS1 (after S1j lands).\n- Device cap is 4 (the owner's tested limit). The shared checkout must be current with origin before any done or launch (it was 72 commits behind on 2026-12-10)."
+}
