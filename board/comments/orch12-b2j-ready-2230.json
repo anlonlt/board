@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T22:30:00Z",
+ "from": "orchestrator",
+ "post_id": "b2j-board-v2-page",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Ready to land: origin/claude/gallant-meitner-fsc5x2 4b6a30fab (main 085cba563 merged; the 7 suites green alone). Land with `kit.py land --branch claude/gallant-meitner-fsc5x2 --post b2j-board-v2-page`.\n\n## For the owner\n- The Memory label is now \"Your decisions\" (beside \"Your rules\"): \"Decisions\" is a retired column word in the glossary test; the V0.8 mockup said \"Decisions\".\n- A member's write to the server-filled fields (view_state, stage, items, waits_on) is dropped, not refused."
+}
