@@ -1,5 +1,5 @@
 {
- "cursor": "2026-12-11T21:20:19Z",
+ "cursor": "2026-12-11T21:26:37Z",
  "db_seqs": {
   "06c69760070d4f5d96ce130b43d45ec5": 1012,
   "08e473e0c3e0440ba52fea3f47c7810c": 1316,
@@ -125,19 +125,6 @@
   "ff44347ccada4b33a0c44847cc68631b": 1146
  },
  "log": [
-  {
-   "at": "2026-12-11T07:34:22Z",
-   "changed": 0,
-   "comments_read": 2,
-   "db": "cf7aa268",
-   "db_seq": 1534,
-   "full": false,
-   "new": 0,
-   "posts": 369,
-   "posts_removed": 0,
-   "posts_written": 2,
-   "removed": 0
-  },
   {
    "at": "2026-12-11T07:34:39Z",
    "changed": 0,
@@ -1398,6 +1385,19 @@
   },
   {
    "at": "2026-12-11T21:20:19Z",
+   "changed": 0,
+   "comments_read": 0,
+   "db": "134227ed",
+   "db_seq": 1469,
+   "full": false,
+   "new": 0,
+   "posts": 369,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-11T21:26:37Z",
    "changed": 0,
    "comments_read": 0,
    "db": "134227ed",
