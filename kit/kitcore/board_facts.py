@@ -478,11 +478,12 @@ def _alive_sessions():
 LIFE_MIN = 30
 WEB_BUCKETS = {"working": "running", "blocked": "running", "review_ready": "idle", "completed": "idle",
                "failed": "not running"}
-WEB_CHECK = "not checked: call list_sessions and `kit.py sessions record`"
+WEB_CHECK = "not checked: call list_sessions"
 # The owner, 2026-12-11: "can you fix resume so disconnected sessions show as not running". A Claude Code session on his
 # computer (environment_kind bridge) that is disconnected, or one idle, archived, completed or failed, reads nothing sent
 # to it: resume calls it not running and prints its relaunch line.
 DEAD_STATUS = ("idle", "archived", "completed", "failed")
+ENDED_STATUS = ("archived", "completed", "failed")
 
 
 def _enum(v, prefix):
@@ -495,14 +496,26 @@ def web_sessions_path():
     return os.path.join(K("ROOT"), ".kit", "run", "web-sessions.json")
 
 
+def _mcp_text(doc):
+    """An MCP tool's reply as a hook gets it ([{type: text, text}] or {content: [...]}) -> its text; else the reply."""
+    blocks = doc.get("content") if isinstance(doc, dict) and isinstance(doc.get("content"), list) else doc
+    if isinstance(blocks, list) and blocks and all(isinstance(b, dict) and b.get("type") == "text" for b in blocks):
+        return "".join(str(b.get("text") or "") for b in blocks)
+    return doc
+
+
 def sessions_record(text, now=None):
-    """`kit.py sessions record`: list_sessions' JSON as it printed it ({sessions: [...]} or a bare list; each row's id
-    under id or session_id, its status_bucket) -> (rc, message). A paste with no usable row writes nothing."""
+    """The one way list_sessions or get_session reaches resume: the PostToolUse hook passes each reply, `kit.py sessions
+    record` a paste. Its JSON as printed ({ccr: {data: [...]}}, {sessions: [...]}, a bare list, or one session), or the
+    reply itself -> (rc, message). A reply with no usable row writes nothing."""
+    doc = _mcp_text(text)
     try:
-        doc = json.loads(text or "")
+        doc = json.loads(doc or "") if isinstance(doc, str) else doc
     except ValueError as e:
         return 1, "sessions record: not JSON (%s): nothing written; paste list_sessions' result as it printed it" % e
     doc = doc.get("ccr", doc) if isinstance(doc, dict) else doc
+    if isinstance(doc, dict) and (doc.get("id") or doc.get("session_id")) and "status_bucket" in doc:
+        doc = [doc]                                           # get_session: one session
     rows = doc.get("sessions", doc.get("data")) if isinstance(doc, dict) else doc
     if not isinstance(rows, list):
         return 1, "sessions record: no list of sessions in it (a `sessions` list, or a bare list): nothing written"
@@ -573,22 +586,32 @@ def heartbeat_mins(p, now=None):
 def session_life(p, alive, record=False, now=None):
     """(state, label) of the post's session: state running | idle | not running | unknown. `record`: the web record
     (False: read it here). `claude agents` decides for a local id when it answered (a part crashed just after its
-    checkpoint is dead: CL17); where it cannot speak (a session_ id, or no list at all: agy, a cloud VM) a heartbeat
-    under LIFE_MIN is running, on any platform; a session_ id is never 'not running' from `claude agents` alone."""
+    checkpoint is dead: CL17); where it cannot speak (a session_ id, or no list at all: agy, a cloud VM) a recorded end
+    (row_ended) is not running, else a heartbeat under LIFE_MIN is running, on any platform; a session_ id is never
+    'not running' from `claude agents` alone."""
     sess = str(p.get("session_id") or "").strip()
     web = sess.startswith(("session_", "pending"))
     if alive is not None and sess in alive:
         return "running", "running"
     if alive is not None and not web:                     # a local id claude agents answered for: it decides (CL17)
         return "not running", "not running"
+    rec = web_record(now) if record is False else record
+    row = record_row(p, rec)
+    if row and row_ended(row):                            # the owner, 2026-12-11: a recorded end is a fact, over any heartbeat
+        return row_life(row, rec)
     hb = heartbeat_mins(p, now)
     if hb is not None and hb < LIFE_MIN:
         return "running", "wrote %d min ago" % hb
-    rec = web_record(now) if record is False else record
-    row = record_row(p, rec)
     if row:
         return row_life(row, rec)
     return "unknown", WEB_CHECK + ("; it wrote %d min ago" % hb if hb is not None else "")
+
+
+def row_ended(row):
+    """A row that says the session can no longer read anything: disconnected, archived, completed or failed. An idle
+    session still connected is not ended: a heartbeat under LIFE_MIN wins over it."""
+    return (row.get("connection") == "disconnected" or row.get("session_status") in ENDED_STATUS
+            or row.get("bucket") == "failed")
 
 
 def record_row(p, rec):
@@ -886,7 +909,7 @@ def _cap_trains(blocks):
 
 
 TRAIN_NOTES = ("Each train's history: look it up before you act on that train or answer about it, not now. A web step's "
-               "relaunch line: run it once list_sessions says its session failed (`kit.py sessions record` it).")
+               "relaunch line: run it once list_sessions says its session failed (the hook records each list_sessions).")
 
 
 def _same_checkpoint(line, sha):

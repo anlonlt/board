@@ -10,6 +10,7 @@
   - the owner's corrections into the ledger and the waste line, once a turn (M16, ledger O18);
   - the Artifact board's records: the versions its replies name, a refused write's next step, a web launch's second
     half (CL72, BW1, LN1);
+  - each list_sessions / get_session reply recorded for resume (CL64; was `kit.py sessions record` by hand);
   - the board's side effects, kept here until board_store does them (P2.4 "merge first", the owner 2026-12-07): the
     phone notification of a write, the orchestrator's cards reminder, the board server kept up, the typing dots line.
 
@@ -31,10 +32,11 @@ import time
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sessions import board_store, config, is_claude_payload, memory_dir, project_dir  # noqa: E402
+from sessions import board_store, config, is_claude_payload, kitcore, memory_dir, project_dir  # noqa: E402
 
 SEND = "mcp__claude-code-remote__send_message|SendMessage"
 SESSION = "mcp__claude-code-remote__create_session"
+LISTED = "mcp__claude-code-remote__(?:list_sessions|get_session)"
 
 
 # ---------------------------------------------------------------- activity (was kit_activity.py)
@@ -775,6 +777,22 @@ def records_main():
     return 0
 
 
+def sessions_main():
+    """PostToolUse list_sessions / get_session: the reply goes to board_facts.sessions_record, the one record resume
+    reads (the owner, 2026-12-11: the orchestrator never ran `kit.py sessions record` by hand). Silent."""
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    resp = data.get("tool_response")
+    if resp is None or (isinstance(resp, dict) and (resp.get("is_error") or resp.get("isError"))):
+        return 0
+    bf = kitcore(project_dir(data), "board_facts")
+    if bf is not None:
+        bf.sessions_record(resp)
+    return 0
+
+
 NO_SUCH_TOOL = re.compile(r"No such tool available: (ArtifactData|mcp__claude-artifacts__\w+)")
 
 
@@ -1413,6 +1431,7 @@ ROUTES = {
     "PreToolUse": [(activity_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS})],
     "PostToolUse": [
         (records_main, {"web": "Bash|ArtifactData|" + SESSION, "cli": "Bash|ArtifactData"}),
+        (sessions_main, {"web": LISTED, "cli": LISTED}),
         (notify_main, {"web": "ArtifactData"}),
         (cards_main, {"web": "ArtifactData|" + SESSION}),
         (activity_main, {"web": EDITS + "|mcp__claude-code-remote__send_message", "cli": EDITS + "|SendMessage",
