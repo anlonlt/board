@@ -6,11 +6,17 @@
  "column": "info",
  "created_at": "2026-12-11T03:37:59Z",
  "from": "orchestrator",
+ "held": {
+  "at": "2026-12-11T04:30:27Z",
+  "by": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+ },
+ "held_prev_status": "planned",
  "part": "DS1",
  "planned_by": "orchestrator",
  "removed": false,
  "repo": "anlonlt/board",
- "status": "planned",
+ "status": "held: Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends",
  "subtasks": [
   {
    "from": "task",
