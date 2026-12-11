@@ -398,7 +398,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             mine = _config_sync.changed_here(conn, since)
         finally:
             conn.close()
-    writes, n_git, n_add, n_here = [], 0, 0, 0
+    writes, cards, n_git, n_add, n_here = [], [], 0, 0, 0
     for (kind, key), (data, gt) in sorted(remote.items()):
         if kind == "seen":
             coll, doc_id = "data/users/" + key, "board-seen"
@@ -412,7 +412,11 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             if new != local:
                 writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new, "if_version": d["version"]})
             continue
-        if local == data:
+        if kind == "posts" and key in _config_sync.DERIVED_CARDS:   # BD2/V1: rebuilt by each post write, never counted
+            if data != local and _config_sync._card_arrives(data, local):
+                cards.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": data})
+            continue
+        if local == data or (kind == "posts" and _config_sync._bare_post(local) == _config_sync._bare_post(data)):
             continue
         order = _config_sync.newer_doc(data, local) if local is not None else 1
         if local is None:
@@ -428,6 +432,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
     _artifact._mark_elsewhere(writes)
     for w in writes:
         w.pop("new_here", None)
+    writes.extend(cards)                   # BD2: a derived card after the posts, unpinned
     # one document at a time: a write can touch another (a step post updates the trains card), so each is pinned to
     # the version read just before it; one that moved meanwhile is read again once
     for w in writes:

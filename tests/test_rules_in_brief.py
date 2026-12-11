@@ -15,7 +15,6 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import temp_cleanup  # noqa: E402,F401  CL52
 import ledger  # noqa: E402
 from kitcore import resume as R  # noqa: E402
 from test_resume_brief import board, comments  # noqa: E402
