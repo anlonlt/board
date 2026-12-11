@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T08:30:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "Landed on main, in order: fix-main-green (6cba4837e), fix-land-takeover (17ab143bb), d21-no-fixed-counts (ed1627470), done-revert (6bdf78bd0), since-register (e0a4a5823). Main passes again; takeover now works by the owner's word from any session; web parts start with one line; D21 has its lint; resume now shows every role its stages.\n\nNow: clerk-off landing, then done reruns for CT1 and SL1. S1j waits on its own session to merge main (form.py conflict).\n\n## Audit\n- fix-main-green first failed on gc1: its wait-loop test left a sleep process (the runner reads it as a failure); fixed in 248702f52 (group kill).\n- D21 borderline tests left for the owner: test_m14 usage-show 4 lines, len(lines)==1 in test_checkout_fresh:80, test_k2:292, test_p41b_find_chats:159."
+}
