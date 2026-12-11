@@ -124,6 +124,18 @@ class I4BreaksFilled(Temp):
         self.assertEqual(err, [], err)
         self.assertTrue(any(self.start[:12] in n for n in notes), notes)
 
+    def test_I4_a_branch_already_on_the_trunk_with_only_tests_after_reverts_from_its_start(self):
+        r = self.repo()                                    # K1, PL (2026-12-10): end_session put the work on main,
+        git(r, "checkout", "-q", "lg9")                    # then the branch got a commit of tests only
+        os.makedirs(os.path.join(r, "tests"), exist_ok=True)
+        open(os.path.join(r, "tests", "test_fix.py"), "w").write("x = 1\n")
+        git(r, "add", ".")
+        git(r, "commit", "-q", "-m", "tests")
+        git(r, "checkout", "-q", "main")
+        err, notes = kit._posts.prove_check(self.post(start_commit=self.start), root=r)
+        self.assertFalse([e for e in err if "nothing to revert" in e], err)
+        self.assertTrue(any(self.start[:12] in n for n in notes), notes)
+
     def test_stress_I4_a_relaunch_keeps_the_first_start_and_form_never_moves_it(self):
         r = self.repo()
         # relaunched after its first commit: started_at is late, the recorded start still covers fix.txt
