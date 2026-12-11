@@ -1,0 +1,7 @@
+{
+ "author": "agent",
+ "from": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "session_id": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "text": "Already the owner's design: M1 (2026-12-10, and 2026-11-24: principles grouped into themes \"that the ai knows when it's relevant to visit\") and the plan row D8 (distillation automatic end to end; the same engine makes principles and pillars). DS1 builds those rows. What failed: the plan chose word matching with no model call for both grouping and loading, so 71 entries kept 68 themes.\nOrchestrator 3 adds: (1) the model works at write time, the hook at read time: the subagent groups, words each principle and writes each theme its trigger words and sample phrases, so loading stays a cheap deterministic match; (2) a principle keeps links to its rules and their checks, and one with no live rule under it is not loaded; (3) a principle is measured by its rules' breaches in the usage log before and after it loads (FL1): one that changes nothing is reworded at the next pass."
+}
