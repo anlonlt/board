@@ -620,7 +620,7 @@ created_at: 2026-12-11T02:37:05Z
 
 ## D21 (decision, active): No test rests on fixed text or a fixed count: a test checks the facts its own case makes (a suite named, a commit, a file there, its own rows present), never a sentence of output, the ledger or a doc, nor the total or exact set of rows in a shared log, which any new rule or rewording changes
 scope: project
-enforced_by: test:tests/test_lq1_lands_queue.py
+enforced_by: test:tests/test_d21_no_fixed_counts.py
 theme: no fixed text in tests
 quote: So my question is, why are there suits expecting a specific number of rows ? That goes against my no fixed text as a text rule, no ? Shouldn't have to update random tests just because we used the breach rule log like we were supposed to.
 source: the owner in chat, 2026-12-11
