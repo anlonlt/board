@@ -92,8 +92,14 @@ def rows(runtime, event=None):
 
 
 def tools(runtime, event):
-    """The tools one line of this event must cover (None: an event without tools). Every other tool starts nothing."""
-    got = [t for r in rows(runtime, event) if r[1] for t in r[1].split("|")]
+    """The tools one line of this event must cover (None: an event without tools, or a row that runs on every call: the
+    line then has no matcher). Every other tool starts nothing. A row with ANY on a tool event (observe.py's PostToolUse)
+    once left the line's matcher at the other rows' tools, so no PostToolUse hook saw an ArtifactData reply and a read
+    that matched nothing never counted as a read."""
+    rs = rows(runtime, event)
+    if event in ("PreToolUse", "PostToolUse", "PostToolUseFailure") and any(not r[1] for r in rs):
+        return None
+    got = [t for r in rs if r[1] for t in r[1].split("|")]
     return "|".join(dict.fromkeys(got)) or None
 
 
