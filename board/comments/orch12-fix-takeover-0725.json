@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-11T07:25:00Z",
+ "from": "orchestrator",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "text": "fix-land-takeover is built and landing now.\n\n- Takeover (94ca9fb8f): `kit.py land --branch <b> --take-over --said \"<your words>\"` takes a crashed land's claim at once; a takeover never forces a push (a new ref <b>@<n>), so it works from web sessions too.\n- One-line web prompt (f3e5353ff): a web part starts with the same line as the CLI, `kit.py start --role part --post <post>`; the 6 KB paste is deleted.\n\n## Audit\n- Tests, each file alone: test_land_takeover 7 OK, test_cl54 8 OK, test_cl40 6 OK, test_cl77 11 OK, test_post_gate 39 OK.\n- Left: ledger CL40 entry still says the full text goes in create_session (a ledger entry: needs your word to change); the branch/board-mirror prompt read has no test of its own.\n- Still landing: orch3-done-revert-takeover (suites running), then since-register."
+}
