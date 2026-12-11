@@ -33,6 +33,8 @@ def load(name, rel):
 
 led = load("led_em5", "kit/ledger.py")
 sig = load("sig_em5", "kit/hooks/observe_rules.py")
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from test_nr1_class_fix import turns  # noqa: E402  (NR1: his turns are usage rows now)
 K = load("kit_em5", "scripts/kit.py")
 
 
@@ -199,60 +201,22 @@ class I3EnforcedLeaveResume(unittest.TestCase):
                 self.assertNotIn("**%s**" % e["id"], res, "%s has a check and still prints" % e["id"])
 
 
-def answered(root):
-    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
-    tp = os.path.join(root, "transcript.jsonl")
-    with open(tp, "w", encoding="utf-8") as fh:
-        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
-    return tp
+class I4Corrections(unittest.TestCase):
+    """I4: his turn is a usage row (NR1: no longer a ledger entry) with the mistake, swearing out, the quote kept; a bare
+    expletive is his turn too, its `said` only says swearing was left."""
 
-
-class HookRoom(unittest.TestCase):
-    """A throwaway project the correction hook writes to."""
-
-    def setUp(self):
-        self.t = tempfile.TemporaryDirectory()
-        self.addCleanup(self.t.cleanup)
-        self.root = self.t.name
-        os.makedirs(os.path.join(self.root, ".kit"))
-        os.makedirs(os.path.join(self.root, ".board", "memory"))
-        old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
-        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in old.items()])
-        os.environ.pop("HARMONIZE_ROLE", None)
-        os.environ["KIT_SIGNAL_DIR"] = self.root
-        os.environ["KIT_ROLE"] = "part"
-
-    def entries(self):
-        return [e for e in led.load_entries(os.path.join(self.root, ".board", "memory"))
-                if str(e.get("theme") or "").endswith("-error")]
-
-    def say(self, prompt, sid="p1"):
-        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root,
-                              "transcript_path": answered(self.root)})
-
-
-
-class I4Corrections(HookRoom):
-    """I4: his turn is logged with the mistake, swearing out, the quote kept. NR1: a bare expletive is his turn too
-    (no word decides a row); its summary says only swearing was left, never the swearing."""
-
-    def test_I4_a_bare_expletive_leaves_no_swearing_in_the_summary(self):
-        for i, p in enumerate(("fuck", "fucking", "wtf!!!", "You dumb bitch.", "fucking hell", "Are you a fucking idiot or what")):
-            self.say(p, sid="s%d" % i)
-        es = self.entries()
-        self.assertEqual(len(es), 1, es)                                 # EM5: one live row for the role
-        self.assertIn("only swearing", es[0]["summary"])
-        for w in ("fuck", "wtf", "bitch", "idiot"):
-            self.assertNotIn(w, es[0]["summary"].lower())
+    def test_I4_a_bare_expletive_leaves_no_swearing_in_the_row(self):
+        got = turns(["fuck", "fucking", "wtf!!!", "You dumb bitch.", "fucking hell", "Are you a fucking idiot or what"])
+        self.assertEqual(len(got), 6)
+        for t in got:
+            self.assertIn("only swearing", t["said"])
 
     def test_I4_the_mistake_is_kept_without_the_swearing(self):
         q = "How the fuck are you looping when you're the only session running ??????"
-        self.say(q)
-        es = self.entries()
-        self.assertEqual(len(es), 1, es)
-        self.assertIn("How are you looping when you're the only session running?", es[0]["summary"])
-        self.assertNotIn("fuck", es[0]["summary"].lower())
-        self.assertIn("the fuck", es[0]["quote"], "his full words stay in the quote")
+        got = turns([q])
+        self.assertEqual(len(got), 1, got)
+        self.assertEqual(got[0]["said"], "How are you looping when you're the only session running?")
+        self.assertIn("the fuck", got[0]["quote"], "his full words stay in the quote")
 
     def test_stress_I4_the_real_o83_to_o85_messages(self):
         """The three 2026-12-03 messages: the insult sentences are skipped, the sentence that says the mistake is kept."""
@@ -276,38 +240,15 @@ class I4Corrections(HookRoom):
 
 
 
-class I7OneCorrectionEntryPerRole(HookRoom):
-    """I7: a second correction of one role rewrites that role's live correction entry instead of adding another (O86, O87
-    and O88 were three live entries on `part-error` within four minutes); the earlier wording goes to the archive."""
+class I7OneCorrectionEntryPerRole(unittest.TestCase):
+    """I7 (O86..O88: three live `part-error` entries in four minutes): NR1 ends it at the source, the hook writes no
+    `<role>-error` entry at all; his turns are usage rows, each once."""
 
-    def archived(self):
-        return [e for e in led.load_archive(os.path.join(self.root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
-
-    def test_I7_three_corrections_leave_one_live_entry_and_two_archived(self):
-        for i, p in enumerate(("Why did you skip the intent found part?", "Why did you rush?",
-                               "So why did you skip the map too?")):
-            self.say(p, sid="s%d" % i)
-        es = self.entries()
-        self.assertEqual(len(es), 1, [e["id"] for e in es])
-        self.assertIn("skip the map too", es[0]["summary"])
-        old = self.archived()
-        self.assertEqual(sorted(e["id"] for e in old), ["%s.1" % es[0]["id"], "%s.2" % es[0]["id"]])
-        self.assertTrue(all(e["replaced_by"] == es[0]["id"] for e in old))
-        self.assertTrue(any("intent found part" in e["quote"] for e in old), "the first words stay in the archive")
-
-    def test_stress_I7_another_role_or_a_checked_theme_is_not_rewritten(self):
-        self.say("Why did you skip the map?", sid="a")
-        os.environ["KIT_ROLE"] = "orchestrator"
-        self.say("Why did you launch it twice?", sid="b")
-        self.assertEqual(sorted(e["theme"] for e in self.entries()), ["orchestrator-error", "part-error"])
-        m = os.path.join(self.root, ".board", "memory")
-        led.observe(m, "The orchestrator's errors are refusals", theme="orchestrator-error", kind="fix",
-                    enforced_by="test:tests/x.py")
-        self.say("Why did you launch it a third time?", sid="c")
-        orch = [e for e in self.entries() if e["theme"] == "orchestrator-error"]
-        self.assertEqual(sorted(e["kind"] for e in orch), ["fix", "observation"], "a checked theme: nothing added")
-        self.assertIn("launch it twice", next(e for e in orch if e["kind"] == "observation")["summary"])
-        self.assertEqual(self.archived(), [])
+    def test_I7_three_turns_are_three_rows_and_a_repeat_one(self):
+        got = turns(["Why did you skip the intent found part?", "Why did you rush?", "So why did you skip the map too?",
+                     "Why did you rush?"])
+        self.assertEqual([t["quote"] for t in got], ["Why did you skip the intent found part?", "Why did you rush?",
+                                                     "So why did you skip the map too?"])
 
     def test_stress_I7_the_real_ledger_has_one_live_entry_per_role_error_theme(self):
         by = {}
