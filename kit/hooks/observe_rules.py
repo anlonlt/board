@@ -258,12 +258,15 @@ def act_save(path, st):
 # M16: what the owner should never have to point out, said by the kit (Claude Code, web and computer).
 #
 # UserPromptSubmit, on every session (M19: a part, a review, the clerk too, not only the orchestrator; the role from
-#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): an owner message that
-#     corrects the session (a "why did / didn't you", an order it should already have followed, an insult) is written to
-#     the ledger as a `<role>-error` observation (`orchestrator-error`, `part-error`...), the role in its summary and
-#     source, his words as the quote, with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose
-#     to be marked automatically????"). A turn he did not type (a notice, a session's message, the clerk's forward) is
-#     never his correction. Every prompt starts a new turn for the count below.
+#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): every turn the owner
+#     typed that follows a message of the session is written to the ledger as a `<role>-error` observation
+#     (`orchestrator-error`, `part-error`...), "the owner's turn after the <role>'s message", his words as the quote,
+#     with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose to be
+#     marked automatically????"). NR1 (2026-12-10: "nothing should rely on regex to enforce stuff"): which turns are
+#     rows is structural (who typed it, after what, in which role's chat; the CORRECTION and THANKS word lists are
+#     gone); whether one is a correction is the reader's to judge (the session at its next turn, distil), never the
+#     hook's. A turn he did not type (a notice, an agent's or a session's message, the clerk's forward) is never a row.
+#     Every prompt starts a new turn for the count below.
 # PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board calls, the runs of one test suite and
 #     the reads of one document; past WASTE_LIMITS the session is told ONCE per kind and turn, in one line, to say the
 #     cost to the owner and propose the cheaper rule, and the line goes to the ledger (theme `token-waste`) (the owner,
@@ -276,23 +279,6 @@ WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3, "fullrun": 1}  # more than 
 
 
 # 3rd time; a full run of the suites the 1st (TS1)
-# a correction of the orchestrator, in English (his chat language on this board); matched on his words alone
-CORRECTION = re.compile("|".join((
-    r"\bwhy (?:the \w+ )?(?:did|didn't|did not|do|don't|are|aren't|were|weren't|was|wasn't|have|haven't|has|hasn't|is|isn't|would|wouldn't)"
-    r" (?:you|your|i|we|it|there|this|that|nobody|no one)\b",                 # K2: "why didn't your find work"
-    r"\bwhy (?:not|no|on earth|the hell|the fuck)\b",
-    r"\b(?:isn't|aren't|wasn't|shouldn't|weren't|didn't|doesn't|don't|won't|can't)\s+(?:you|it|that|this|everything|anything|the \w+)\s+"
-    r"(?:be |have |already |just |even |literally )?(?:suppose|supposed|meant|aware|marked|done|doing|know|knew|see|saw|check|a fucking|a failure)",
-    r"\b(?:where|what) (?:the (?:hell|fuck) )?(?:is|was|are) (?:the |my |your )?[\w -]{0,40}?(?:part|step|check|rule|test)\b[^?]{0,40}\?",
-    r"\b(?:i|we) (?:already |just )?(?:told|said|asked|showed) (?:you|this|that|it)\b|\bhow many times\b",
-    r"\bshould (?:never|always|already)\b|\bnever (?:again|do that)\b|\bstop (?:doing|asking|making)\b",
-    r"\b(?:fuck\w*|wtf|dumb|stupid|idiot\w*|moron\w*|useless|bullshit|shit\w*|lazy|incompetent)\b",
-)), re.I)
-
-
-THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
-
-
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
            "<child-session-event", "Your prompt is ", "Your prompt follows",   # IA1: a web launch's inline prompt (O89)
            # NR1 (2026-12-11): a subagent's report and another session's message arrive as user prompts, in the
@@ -336,15 +322,32 @@ def full_run(seg):
     return bool(re.search(r"\bunittest\s+discover\b", seg) and not re.search(r"\s-p\s|\s--pattern\b", seg))
 
 
-def correction_of(prompt):
-    """The owner's correction in this prompt (its first matching words), or "": a plain order, a thanks, a question
-    that blames nobody, a turn he did not type all give ""."""
+def follows_message(data, s=None):
+    """NR1: True when this prompt answers a message of the session: its transcript holds an assistant message (Claude
+    Code's `assistant`, agy's PLANNER_RESPONSE), read from the last 256 KB; with no transcript to read, an earlier turn
+    of this session seen by this hook (`s`, its signal state)."""
+    tp = str((data or {}).get("transcript_path") or (data or {}).get("transcriptPath") or "")
+    try:
+        with open(tp, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(tp) - 262144))
+            tail = fh.read().decode("utf-8", "replace")
+    except (OSError, ValueError):
+        return int((s or {}).get("turn") or 0) > 0
+    for line in tail.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(e, dict) and e.get("type") in ("assistant", "PLANNER_RESPONSE"):
+            return True
+    return False
+
+
+def owner_turn(prompt, data=None, s=None):
+    """NR1: True when this prompt is a row: he typed it (no harness wrapper, NOT_HIS) and it follows a message of the
+    session. No word in it decides."""
     p = str(prompt or "")
-    if not p.strip() or any(m in p[:400] for m in NOT_HIS) or THANKS.match(p):
-        return ""
-    body = re.sub(r"```.*?```|^\s*>.*$", " ", p, flags=re.S | re.M)
-    m = CORRECTION.search(body)
-    return m.group(0).strip() if m else ""
+    return bool(p.strip()) and not any(m in p[:400] for m in NOT_HIS) and follows_message(data or {}, s)
 
 
 # EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"; O83..O85 were logged as "fuck", "fucking", "fuck"): the
@@ -529,20 +532,22 @@ def role_of(data):
 
 
 def on_prompt(data):
-    """A new turn; on every session (M19), his correction to the ledger with the role. Returns the entry written, or None."""
+    """A new turn; on every session (M19), his turn after the session's message to the ledger with the role (NR1: a
+    row by its structure; the reader judges whether it corrects). Returns the entry written, or None."""
     p = str(data.get("prompt") or "")
-    s = sig_load(data)
-    s = {"turn": int(s.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": s.get("seen", [])[-50:]}
-    hit = correction_of(p)
-    mistake = mistake_of(p) if hit else ""
+    prev = sig_load(data)
+    s = {"turn": int(prev.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": prev.get("seen", [])[-50:]}
+    hit = owner_turn(p, data, prev)
     entry = None
     h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
-    if hit and mistake and h not in s["seen"]:
+    if hit and h not in s["seen"]:
+        # EM5/EM6: his words without the swearing; nothing left (a bare expletive) is still his turn, said so
+        mistake = mistake_of(p) or "(only swearing; his words are in the quote)"
         role = role_of(data)
         # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the
         # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
         r = None if _theme_checked(data, "%s-error" % role) else _observe(
-            data, "The owner corrected the %s: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
+            data, "The owner's turn after the %s's message: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
             "%s-error" % role, role=role, refines=_live_on_theme(data, "%s-error" % role))
         s["seen"].append(h)
         entry = (r or {}).get("entry") if isinstance(r, dict) else None

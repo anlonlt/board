@@ -129,8 +129,9 @@ class I1BranchWork(Fixture):
         import observe_rules as sig
         p = ("Your prompt follows; first commit it to docs/prompts/em6-the-swear-filter-keeps-the-sentence-whol.md on your "
              "branch. You keep doing the wrong thing, why did you push it")
-        self.assertEqual(sig.correction_of(p), "")
-        self.assertNotEqual(sig.correction_of("You keep doing the wrong thing, why did you push it"), "")
+        s = {"turn": 3}                                                    # NR1: after a message of the session
+        self.assertFalse(sig.owner_turn(p, {}, s))
+        self.assertTrue(sig.owner_turn("You keep doing the wrong thing, why did you push it", {}, s))
 
 
 class I2AlreadyOnMain(Fixture):
