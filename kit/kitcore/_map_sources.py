@@ -26,7 +26,7 @@ ROUTES = [
     ("gdrive", "Google Drive", r"drive\.google\.com/(?:drive/(?:u/\d+/)?folders/|file/d/|open\?id=)([\w-]{10,})", ["google_drive", "drive_fetch", "Google_Drive"], "", "the folder as .zip"),
     ("notion", "Notion page", r"notion\.(?:so|site)/(?:[^\s)\]\"'>]*?-)?([0-9a-f]{32})", ["notion"], "", "Markdown export"),
     ("claude-project", "Claude Project", r"claude\.ai/project/([\w-]{8,})", ["claude_ai_project"], "", "its instructions and files"),
-    ("claude-artifact", "Claude artifact", r"claude\.ai/(?:code/)?artifact/([\w-]{8,})", ["Artifact", "ArtifactData"], "", "the page as HTML"),
+    ("claude-artifact", "Claude artifact", r"claude\.ai/(?:code/)?artifact/([\w-]{8,})", ["Artifact"], "", "the page as HTML"),
     ("claude-chat", "Claude chat", r"claude\.ai/(?:chat|share)/([\w-]{8,})", [], "", "the chat as Markdown"),
     ("sharepoint", "Microsoft 365", r"([\w-]+\.sharepoint\.com/[^\s)\]\"'>]+)", ["sharepoint", "Microsoft_365", "read_resource"], "", "the file itself"),
     ("onedrive", "OneDrive", r"(onedrive\.live\.com/[^\s)\]\"'>]+|1drv\.ms/[^\s)\]\"'>]+)", ["onedrive", "Microsoft_365"], "", "the file itself"),
