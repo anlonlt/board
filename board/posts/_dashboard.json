@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-11T00:05:40Z",
+ "created_at": "2026-12-11T00:14:55Z",
  "rows": [
   {
    "at": 15,
@@ -302,7 +302,7 @@
    "name": "Checks",
    "note": "Next: Checks that check",
    "post": "k1-checks-that-check",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Saves, loops and errors said",
     "Triage: the jobs' files, baton and order; pre-cleanup steps closed",
@@ -563,5 +563,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-11T00:05:40Z"
+ "updated_at": "2026-12-11T00:14:55Z"
 }
