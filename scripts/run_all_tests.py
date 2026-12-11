@@ -188,14 +188,19 @@ def declared_needs(name, root=REPO_ROOT):
 
 def load_probe(root=REPO_ROOT):
     """kitcore.probe from this repo's kit/, or None (a repo without the kit: needs are not judged)."""
+    return kitcore_module("probe", root)
+
+
+def kitcore_module(name, root=REPO_ROOT):
+    """kitcore.<name> from this repo's kit/, or None (a runner copied alone into a scratch repo has no kit)."""
     base = os.path.join(root, "kit")
     if not os.path.isdir(os.path.join(base, "kitcore")):
         return None
     if base not in sys.path:
         sys.path.insert(0, base)
     try:
-        from kitcore import probe
-        return probe
+        import importlib
+        return importlib.import_module("kitcore." + name)
     except Exception:  # noqa: BLE001
         return None
 
@@ -517,9 +522,37 @@ def static_hit(name, changed, root=REPO_ROOT):
     return ""
 
 
+GRAPH_WORDS = "by the call graph: "      # CT1: an untraced suite picked by the carte's call graph
+READ_WORDS = "by reading: "             # one picked by reading its text (a file the graph does not read)
+
+
+def untraced_hit(name, changed, fns=None, root=REPO_ROOT):
+    """CT1 (the owner, 2026-12-10: "And carte couldn't have been able to do this ?"): why a suite with no trace runs
+    ('' : it does not). A Python suite the call graph reads is picked by the functions the change touches that it can
+    reach; a changed file that is not Python (a doc, a page, data) and a suite the graph cannot read are matched by
+    reading the suite's text (static_hit). `fns`: {file: changed function names}, None: each file counts whole."""
+    cg = kitcore_module("callgraph", root)
+    g = None
+    if cg is not None:
+        try:
+            g = cg.graph(root)
+        except Exception:  # noqa: BLE001 - no graph: the suite's text decides, as before
+            g = None
+    if g is None or not g.reads(name):
+        hit = static_hit(name, changed, root)
+        return (READ_WORDS + hit) if hit else ""
+    py = [f for f in changed if f.endswith(".py")]
+    hit = g.hit(name, py, fns)
+    if hit:
+        return GRAPH_WORDS + hit
+    rest = [f for f in changed if not f.endswith(".py")]
+    hit = static_hit(name, rest, root) if rest else ""
+    return (READ_WORDS + hit) if hit else ""
+
+
 def guards(files, root=REPO_ROOT, memo=None):
     """G1: [(suite, why)] the suites that reach these files, as a run would pick them: a suite whose trace (this tree's,
-    else the main checkout's) read one of them, else, with no trace, its static imports (N6: static_hit)."""
+    else the main checkout's) read one of them, else, with no trace, the call graph (CT1: untraced_hit)."""
     files = [f.replace(os.sep, "/") for f in files]
     memo = load_memo() if memo is None else memo
     out = []
@@ -530,7 +563,7 @@ def guards(files, root=REPO_ROOT, memo=None):
             if hit:
                 out.append((name, "traced: reads " + hit))
         else:
-            why = static_hit(name, set(files), root)
+            why = untraced_hit(name, sorted(set(files)), None, root)
             if why:
                 out.append((name, "static: " + why))
     return out
@@ -931,24 +964,25 @@ class Listeners:
 
 
 # The orchestrator, 2026-12-10: a fresh worktree borrowed only what main's suites read, never their passes, and picked 136
-# suites. One register in the clone's git common dir, which every worktree shares: a suite's pass keyed by the hashes
-# of the files its trace read; every worktree writes its passes there and reads them back.
-REGISTER = "kit-tests.json"
+# suites. One register every worktree of the clone shares: a suite's pass keyed by the hashes of the files its trace read.
+# CT1 (the owner: "Or find index ?"): it lives in the find index's SQLite file (kitcore.suite_store), with the traces and
+# the call graph's facts: one store, not two.
 REGISTER_KEEP = 4                  # signal: the last few passes a suite had (a branch and the trunk each keep theirs)
 _REG = {}
 
 
 def register_path(root=REPO_ROOT):
-    r = _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
-    d = r.stdout.strip() if r.returncode == 0 else ""
-    return os.path.join(d, REGISTER) if d and os.path.isdir(d) else ""
+    """The store's file (the main checkout's .kit/run/find.sqlite), '' without the kit or a git clone."""
+    st = kitcore_module("suite_store", root)
+    return st.path(root) if st else ""
 
 
 def register_read(root=REPO_ROOT):
     """{suite: [{deps, stamps, at, tree}]}, read once a run."""
     if root not in _REG:
         p = register_path(root)
-        _REG[root] = _read_json(p) if p else {}
+        st = kitcore_module("suite_store", root)
+        _REG[root] = st.passes(p) if p and st else {}
     return _REG[root]
 
 
@@ -961,26 +995,11 @@ def register_hit(name, files, root=REPO_ROOT):
 
 
 def register_pass(name, deps, st, root=REPO_ROOT):
-    """A pass, written into the shared register (under a lock: two worktrees finish suites at once)."""
+    """A pass, written into the shared store (sqlite: two worktrees finishing suites at once each wait their turn)."""
     p = register_path(root)
-    if not p or not st:
-        return
-    try:
-        import fcntl
-    except ImportError:            # no fcntl (Windows): the write is still atomic, a race may lose one pass
-        fcntl = None
-    try:
-        with open(p + ".lock", "a") as lk:
-            if fcntl:
-                fcntl.flock(lk, fcntl.LOCK_EX)
-            d = _read_json(p)
-            rows = [x for x in d.get(name) or [] if isinstance(x, dict) and x.get("stamps") != st]
-            d[name] = (rows + [{"deps": deps, "stamps": st, "at": int(time.time()), "tree": REPO_ROOT}])[-REGISTER_KEEP:]
-            with open(p + ".tmp", "w", encoding="utf-8") as fh:
-                json.dump(d, fh, sort_keys=True)
-            os.replace(p + ".tmp", p)
-    except OSError:
-        pass                       # the register is a shortcut: without it the suite only runs again
+    store = kitcore_module("suite_store", root)
+    if p and st and store:
+        store.add_pass(p, name, deps, st, REPO_ROOT, keep=REGISTER_KEEP)   # a shortcut: without it the suite only runs again
     _REG.pop(root, None)
 
 
@@ -1011,6 +1030,10 @@ def load_memo():
     for name, m in main_checkout_memo().items():
         if isinstance(m, dict) and m.get("deps") and not (d.get(name) or {}).get("deps"):
             d.setdefault(name, {}).update(deps=m["deps"], borrowed=True)
+    # CT1: a suite neither traced here nor in the main checkout takes its newest trace from the store (any worktree's)
+    for name, rows in register_read().items():
+        if rows and isinstance(rows[-1], dict) and rows[-1].get("deps") and not (d.get(name) or {}).get("deps"):
+            d.setdefault(name, {}).update(deps=rows[-1]["deps"], borrowed=True)
     return d
 
 
@@ -1615,7 +1638,7 @@ def main(argv=None):
         if since_files is not None:
             reason = why_since(memo, s[0], since_files, since_fns, since_listing)
             if reason == "never passed here":
-                hit = static_hit(s[0], since_files)
+                hit = untraced_hit(s[0], since_files, since_fns)
                 reason = ("never passed here; " + hit) if hit else None
         elif a.words:
             # a named suite is skipped like any other when it passed on these very files (2026-11-29: CL79 named its
@@ -1639,7 +1662,9 @@ def main(argv=None):
             if reason == "never passed here":
                 if not here:
                     here.append(changed_here())
-                hit = static_hit(s[0], here[0])
+                if len(here) < 2:
+                    here += [changed_fns(here_base()), added_or_gone(here_base())]
+                hit = untraced_hit(s[0], here[0], here[1])
                 reason = ("never passed here; " + hit) if hit else None
         if reason == "" and (memo.get(s[0]) or {}).get("partly"):
             try:                                       # T1: checked in part last time; its needs met here now: again
@@ -1660,8 +1685,9 @@ def main(argv=None):
     # file the step changed (static_hit included), and land must keep working
     named = [w for w in a.words if sum(w in x[0] for x in all_suites) < len(all_suites)]
     full = not a.since and not named and len(all_suites) > 1 and len(todo) == len(all_suites)
-    # N6: how many were picked by reading their code (no record of a pass here), said in both a list and a run
-    read = sum(1 for _, r in todo if str(r).startswith("never passed here; "))
+    # N6: how many were picked by reading their code (no record of a pass here), said in both a list and a run; CT1:
+    # one the call graph picked is not read
+    read = sum(1 for _, r in todo if str(r).startswith("never passed here; " + READ_WORDS))
     read_line = ("%d of %d picked by reading their code (no record of a pass here)" % (read, len(todo))) if read else ""
     if a.list:
         for s, reason in todo:

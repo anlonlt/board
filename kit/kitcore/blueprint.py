@@ -173,8 +173,50 @@ def format_line(row):
 NOTES_REL = ".board/carte-notes.md"
 
 
-def blocks(root=None):
-    """C1: {module path: [its carte line, then its traps]}, for the lookups at a decision point (the audit)."""
+def tested_map(root):
+    """CT1: {module path: {function ('' : top level, None : read whole): {suites}}}, from each suite's newest trace in
+    the store (kitcore.suite_store); {} when there is none."""
+    from kitcore import callgraph, suite_store
+    known = {row["path"] for row in module_index(root)}
+    try:
+        return suite_store.tested_by(suite_store.path(root), kit_path=lambda f: callgraph.repo_path(f, known))
+    except Exception:  # noqa: BLE001 - no store here: the carte says no suite, never fails
+        return {}
+
+
+def _functions(root, path):
+    try:
+        with open(os.path.join(root, path), encoding="utf-8", errors="replace") as fh:
+            tree = ast.parse(fh.read())
+    except (OSError, SyntaxError, ValueError):
+        return []
+    return sorted({n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))})
+
+
+def tested_lines(root, path, tested):
+    """CT1: the suites whose traces ran each function of a module, grouped (functions with the same suites on one line),
+    then the functions no trace ran: what Survey reads before a change."""
+    t = tested.get(path) or {}
+    if not t:
+        return ["    tested by: no suite's trace runs it yet (`land` traces the suites it runs)"]
+    by = {}
+    for fn in sorted(set(_functions(root, path)) | {n for n in t if n}):
+        by.setdefault(tuple(sorted(t.get(fn) or ())), []).append(fn + "()")
+    out = []
+    for suites, fns in sorted(by.items(), key=lambda kv: (not kv[0], -len(kv[0]), kv[0])):
+        if suites:
+            out.append("    tested by %s: %s" % (", ".join(suites), ", ".join(fns)))
+    top = sorted((t.get("") or set()) | (t.get(None) or set()))
+    if top:
+        out.append("    loaded by (its top level): %s" % ", ".join(top))
+    if by.get(()):
+        out.append("    run by no suite's trace: %s" % ", ".join(by[()]))
+    return out
+
+
+def blocks(root=None, paths=None):
+    """C1: {module path: [its carte line, then its traps]}, for the lookups at a decision point (the audit); CT1: the
+    modules of `paths` also with the suites that test them (tested_lines)."""
     r = os.path.abspath(root or common.root())
     notes = os.path.join(r, NOTES_REL)
     text = ""
@@ -182,7 +224,10 @@ def blocks(root=None):
         with open(notes, encoding="utf-8") as fh:
             text = fh.read()
     by_mod = notes_parts(text)[0]
-    return {row["path"]: [format_line(row)] + ["    " + t for t in by_mod.get(row["path"], [])] for row in module_index(r)}
+    want = set(paths or ())
+    tested = tested_map(r) if want else {}
+    return {row["path"]: [format_line(row)] + ["    " + t for t in by_mod.get(row["path"], [])] +
+            (tested_lines(r, row["path"], tested) if row["path"] in want else []) for row in module_index(r)}
 
 
 TRAP_LINE = re.compile(r"^- \*\*([a-z0-9-]+):\*\* (.*)$")
@@ -224,9 +269,13 @@ def carte(root=None, dirs=None, include_external=False, words=()):
     ws = [w.lower() for w in words if w.strip()]
     hit = (lambda s: any(w in s.lower() for w in ws)) if ws else (lambda s: True)  # noqa: E731
     lines = []
+    tested = None
     for row in rows:
         block = [format_line(row)] + ["    " + t for t in by_mod.get(row["path"], [])]
         if hit("\n".join(block)):
+            if ws and row.get("kind") == "py":       # CT1: `kit.py carte <module>` names the suites that test it
+                tested = tested_map(r) if tested is None else tested
+                block += tested_lines(r, row["path"], tested)
             lines += block
     if include_external and not _is_kit_repo(r):
         from kitcore import map_scan
