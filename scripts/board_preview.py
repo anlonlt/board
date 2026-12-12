@@ -73,16 +73,17 @@ def main():
         project = json.load(fh).get("project") or "board"
     with open(os.path.join(ROOT, "kit", "board", "board.template.html"), encoding="utf-8") as fh:
         page = fh.read().replace("{{PROJECT}}", project)
+    sys.path.insert(0, os.path.join(ROOT, "kit", "claude"))
+    import build_artifact_page                      # the real Artifact board's page: the UI layer and its adapter
+    page = build_artifact_page.build(page, ROOT, "", project)
     data = json.dumps(store, ensure_ascii=False).replace("</", "<\\/")
     page = page.replace("<title>%s board</title>" % project,
                         '<title>Board preview</title>\n<meta name="claude:search" content="A read-only copy of the project board, '
                         'filled with its real posts and comments at the time it was built, to try visual changes. Taps and '
                         'answers stay in the open page and reach no one.">', 1)
+    # the artifact viewer keeps its own window.claude (no board database there): every read goes to the snapshot
+    page = page.replace("window.claude", "window.__KIT_PREVIEW__")
     page = page.replace("<script>", "<script>" + STUB.replace("__DATA__", data) + "</script><script>", 1)
-    hook = "var w = window.claude;"
-    if page.count(hook) != 1:
-        sys.exit("board_preview: the page no longer reads `%s` once: update this script" % hook)
-    page = page.replace(hook, "var w = window.__KIT_PREVIEW__ || window.claude;")
     if not page.lstrip().lower().startswith("<!doctype"):
         page = '<!DOCTYPE html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' + page
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
