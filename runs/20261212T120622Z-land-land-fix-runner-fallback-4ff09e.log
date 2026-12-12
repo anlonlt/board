@@ -1,0 +1,168 @@
+land --branch fix-runner-fallback: claim: claims/land/fix-runner-fallback.json, 3 file(s), 64 suite(s), projected end 2026-12-12T13:01:56Z
+log: /tmp/kit-land-os2oprut/w/.kit/run/test-runs/20261212-120642-14340.log (the whole run, written as it runs; kit 1f20dcea9)
+[WHY] tests/test_artifact_cross_repo.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_boundaries.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches scripts/run_all_tests.py _suite_lines()
+[WHY] tests/test_cl28_brief.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_cl32_roles.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_cl36_post_body.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_cl44_agy_runtime.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_cl85_red_on_main.py: changed: tests/test_cl85_red_on_main.py
+[WHY] tests/test_cn1_canary.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_ct1_carte_traces.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_cu1_one_pass.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_d13_cloud_start.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_dy1_growing_data.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_em2_ledger_checks.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_gc1_gates_claims.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_glossary_p37.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_k1_checks_that_check.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_kit_pieces.py: touches: tests/test_cl85_red_on_main.py
+[WHY] tests/test_ld_land_only.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_ledger_kit_cmds.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_lf1_landed.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_lg4_loop_guard.py: never passed here; by the call graph: reaches scripts/run_all_tests.py _suite_lines()
+[WHY] tests/test_limits_record.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_ln1_launch_two_calls.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_lq1_lands_queue.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_lr1_lean_resume.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_ls2_redo_jit.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_mb_merge_blockers.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_ms1_measured_limits.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_n6_function_level.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_n6_since_static.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_of1_orchestrator_writes.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_p31e_reach.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_p33b_carte_install.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_p33c_carte_entries.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_p33c_carte_notes.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_p33d_carte_flow.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_p34d_followups.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_post_gate.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_r1j_runtime_parity.py: never passed here; by the call graph: reaches scripts/run_all_tests.py _suite_lines()
+[WHY] tests/test_ra1_resume_accuracy.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_red_em2_behind_trunk.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_red_em2_ledger_checks_3.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_red_scope.py: never passed here; by the call graph: reaches scripts/run_all_tests.py _suite_lines()
+[WHY] tests/test_resume_brief.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_resume_delta.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_rm1_red_confirmed.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_rs1_role_substeps.py: never passed here; by the call graph: reaches scripts/run_all_tests.py _suite_lines()
+[WHY] tests/test_rules_in_brief.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_rules_kept.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_run_all_tests.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_run_all_tests_stray.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_runner_register.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_s1j_what_sessions_know.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_start_and_readonly_resume.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_step0_scan_imports.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_sw3_memory_sweep.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_t1_not_checked.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_train_and_task_train.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_ts1_no_full_suite.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_w1j_artifact_board.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_d21c_no_fixed_text.py: touches: scripts/run_all_tests.py, tests/test_cl85_red_on_main.py
+[WHY] tests/test_ds1_grouping.py: touches (a land's selection missed it once, at f85cd95d0): scripts/run_all_tests.py
+[WAIT] tests/test_boundaries.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_checklist_features.py (9 tests, 8.5 s)
+[PASS] tests/test_artifact_cross_repo.py (8 tests, 39.0 s)
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 4.7 s)
+
+======================================================================
+FAIL: test_B1_kitcore_modules_never_shell_out_to_git_directly (test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-os2oprut/w/tests/test_boundaries.py", line 115, in test_B1_kitcore_modules_never_shell_out_to_git_directly
+    self.assertEqual(hits, [], "kitcore modules must call common.git(), not subprocess: %r" % hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : kitcore modules must call common.git(), not subprocess: ['kit/kitcore/landing.py:1261', 'kit/kitcore/landing.py:1263', 'kit/kitcore/loop_guard.py:54']
+
+======================================================================
+FAIL: test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git().
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-os2oprut/w/tests/test_boundaries.py", line 96, in test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        hits, [],
+        ^^^^^^^^^
+        "Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):\n  "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        + "\n  ".join(hits),
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1261
+  kit/kitcore/landing.py:1263
+  kit/kitcore/loop_guard.py:54
+
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-os2oprut/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+
+First list contains 5 additional elements.
+
+  tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 652a9fcdb (prompt(DS1): regenerated, the post changed from post ds1-distillation-subagent-themes-hold-2-3-pr): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to docs/prompts/ds1-distillation-subagent-themes-hold-2-3-pr.md selects it next time
+[STOP] tests/test_boundaries.py is red on main: 61 suite(s) not started (D31: a run stops at its first failure; the same command resumes from here, the suites that passed are not run again)
+============================================================
+SUMMARY: 2 passed, 0 failed, 1 red on main (not this change's; land stops until it is fixed), 196 unchanged since they passed (101 s)
+STOPPED at the first failure (D31): 61 suite(s) not run; once it is fixed, the same command runs them (the 2 that passed are not run again)
+  RED ON MAIN tests/test_boundaries.py
+4 folder(s) left in /tmp by past test runs: `python3 scripts/run_all_tests.py --clean` lists them, --yes removes them
+land --branch fix-runner-fallback: NOT LANDED: the trunk is red already, the runner said: tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on; fix it on main first: `python3 scripts/run_all_tests.py --keep-going test_boundaries`
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 4.7 s)
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1261
+  kit/kitcore/landing.py:1263
+  kit/kitcore/loop_guard.py:54
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-os2oprut/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+First list contains 5 additional elements.
+  tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 652a9fcdb (prompt(DS1): regenerated, the post changed from post ds1-distillation-subagent-themes-hold-2-3-pr): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to docs/prompts/ds1-distillation-subagent-themes-hold-2-3-pr.md selects it next time
