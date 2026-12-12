@@ -695,3 +695,11 @@ theme: phone bottom bar stays
 quote: How the memory and chat buttons (basically the bottom row on mobile) disappears when I press them ? Isn't the point of such a thing to stay there ?, and so the close button in chat and the x in memory shouldn't be there ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T03:36:47Z
+
+## D32 (decision, active): A post shows how long ago it was written (4 h ago), never the raw date; hovering or tapping it shows the date
+scope: project
+enforced_by: test:kit/board/test_page_home.js#test_stress_I10_post_date_says_how_long_ago
+theme: dates as how long ago
+quote: 3, and then session. The date should be replaced by how long ago, and hovering or clicking this should show the date
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T03:50:55Z
