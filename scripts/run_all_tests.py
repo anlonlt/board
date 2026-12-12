@@ -1482,9 +1482,9 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                         name, c[:9], subj) if c else "  %s: the land that turned it red not found (%s)" % (name, subj))
                     if c:                           # its files select the suite from now on, here and on kit-traces
                         st = kitcore_module("suite_store")
-                        files = _git(REPO_ROOT, "diff", "--name-only", c + "^", c).stdout.split()
-                        if st and hasattr(st, "add_gaps") and not st.add_gaps(register_path(), [(f, name, c) for f in files]):
-                            out("  %s: recorded, a change to %s selects it next time" % (name, ", ".join(files[:4]) or "?"))
+                        its = _git(REPO_ROOT, "diff", "--name-only", c + "^", c).stdout.split()
+                        if st and hasattr(st, "add_gaps") and not st.add_gaps(register_path(), [(f, name, c) for f in its]):
+                            out("  %s: recorded, a change to %s selects it next time" % (name, ", ".join(its[:4]) or "?"))
                 if on_red:
                     on_red(name)
         save_memo(memo)
