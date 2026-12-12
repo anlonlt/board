@@ -267,13 +267,18 @@ class I7Inline(unittest.TestCase):
             return s < 7200 or gap < total // 3
     '''
 
-    def test_I7_a_bare_number_in_a_comparison_is_read_its_arithmetic_too(self):
+    def test_I13_a_bare_number_in_a_comparison_is_read_its_arithmetic_too(self):
         found, timeouts, inline = scan(self.SRC)
         self.assertEqual(found, [])
         self.assertEqual(sorted(x["value"] for x in inline), [3, 300, 7200])     # the [:120] cut is no comparison
         self.assertFalse(any(x["ok"] for x in inline))
+        _, _, eq = scan('''
+            def shape(parts, code):
+                return len(parts) == 3 and code != 409
+        ''')
+        self.assertEqual(eq, [])                  # an equality names a shape or a code, not a threshold
 
-    def test_stress_I7_one_more_unsourced_than_the_frozen_count_is_refused_a_sourced_one_passes(self):
+    def test_stress_I13_one_more_unsourced_than_the_frozen_count_is_refused_a_sourced_one_passes(self):
         for base, refused in ((3, False), (2, True)):
             r = Root({"kit/a.py": self.SRC}, inline_baseline={"kit/a.py": base})
             try:

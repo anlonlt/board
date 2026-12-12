@@ -17,8 +17,8 @@ What counts as a limit (each kind has its test in tests/test_ms1_measured_limits
             kit.measured["<dotted path>"] says where it was measured
   timeout   a literal `timeout=N` on a call: the ones already there are a frozen count per file
             (tests/ms1_timeouts_baseline.json); one more without a source is refused
-  inline    a bare number a comparison rests on (`if gap < 300`, `picked < total // 3`: anywhere in its operands, 2 or
-            more): the ones already there are a frozen count per file (tests/ms1_inline_baseline.json); one more
+  inline    a bare number an ordering comparison rests on (`if gap < 300`, `picked < total // 3`: anywhere in its
+            operands, 2 or more; `==`/`!=` name a shape or a code, not a limit): the ones already there are a frozen count per file (tests/ms1_inline_baseline.json); one more
             without a source is refused (the owner, 2026-12-12: a guessed "half" passed the lint)
 Not read (said, not hidden): a number outside a comparison (a `[:120]` cut, an argument).
 
@@ -227,7 +227,8 @@ def scan_source(path, src):
             key = next((_key_of(x) for x in reversed(n.values[:-1]) if _key_of(x)), None)
             if v not in (None, 0) and key and LIMIT_KEY.search(key):
                 add(n, "fallback", key, v)
-        elif isinstance(n, ast.Compare):
+        elif isinstance(n, ast.Compare) and any(isinstance(o, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for o in n.ops):
+            # a threshold orders (`gap < 300`); `len(parts) == 3` or `code != 409` names a shape or a code, not a limit
             for op in [n.left] + n.comparators:
                 for c in ast.walk(op):           # `total // 3` too: a number in an operand's arithmetic
                     if isinstance(c, ast.Constant) and type(c.value) in (int, float) and abs(c.value) >= 2:
