@@ -73,7 +73,12 @@
      "items": "11/13",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
-    },
+    }
+   ],
+   "more": 0
+  },
+  "you": {
+   "lines": [
     {
      "id": "b2j-board-v2-page",
      "items": "11/15",
@@ -82,13 +87,9 @@
     }
    ],
    "more": 0
-  },
-  "you": {
-   "lines": [],
-   "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T05:45:50Z"
+ "updated_at": "2026-12-12T05:45:59Z"
 }
