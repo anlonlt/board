@@ -1258,10 +1258,8 @@ def _owed_branch_write(debt, tries=3):
         # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
         git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
         parent = out("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % OWED_BRANCH)
-        blob = subprocess.run(["git", "-C", ROOT, "hash-object", "-w", "--stdin"], input=body, capture_output=True,
-                              text=True).stdout.strip()
-        tree = subprocess.run(["git", "-C", ROOT, "mktree"], input="100644 blob %s\towed_platform.json\n" % blob,
-                              capture_output=True, text=True).stdout.strip()
+        blob = git("hash-object", "-w", "--stdin", data=body).stdout.strip()
+        tree = git("mktree", data="100644 blob %s\towed_platform.json\n" % blob).stdout.strip()
         if not (blob and tree):
             return "could not write the kit-owed commit"
         c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree,

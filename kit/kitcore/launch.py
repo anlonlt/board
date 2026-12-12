@@ -683,9 +683,9 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     _checkout._local_update(url, token, "posts", pid, fields)
     tr = _checkout._local_update(url, token, "posts", "_trains", lambda t: _checkout._trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
-    out["trains"] = tr is not None
     if lg_head is not None:                    # LG4: counted once the launch is written, never a launch that failed before
         _lg.launch_refusal(K("ROOT"), pid, head=lg_head)
+    out["trains"] = tr is not None
     if _board_git.artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
         if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
             out["git_copy"] = launch_git_copy(wait=False)

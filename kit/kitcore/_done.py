@@ -461,7 +461,7 @@ def continued_done(p, pr, br):
     st = str(L.state.parse_status(p).raw or "")
     if not (p.get("continues") or st.startswith("in progress: landed at")) or not pr.get("sha"):
         return False
-    if any(str(x.get("status") or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
+    if any(str(L.state.row_status(x) or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
         return False
     root, sha = L.K("ROOT"), str(pr["sha"])
     tip = common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=root).stdout.strip()

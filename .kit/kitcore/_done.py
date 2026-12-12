@@ -276,6 +276,21 @@ def land_after_done(pid, root):
     return txt
 
 
+def _done_loop_row(pid, p, root, err):
+    """LG4: done's outcome on the step's heads (its branch as here or as fetched, the trunk): a pass closes the breaker,
+    refusals count toward it. done itself is never refused by it (LG3)."""
+    try:
+        from kitcore import loop_guard as lg
+        if lg.off():
+            return
+        from kitcore import state as _state
+        br = _state.post_branch(p) or common.git("symbolic-ref", "--short", "-q", "HEAD", cwd=root).stdout.strip()
+        if br:
+            L._loop_record(pid, "done", 1 if err else 0, err[0] if err else "OK", heads=lg.heads(root, br, L.trunk()))
+    except Exception:  # noqa: BLE001 - a row not written never changes done's answer
+        pass
+
+
 def done(pid, db_path=None, root=None):
     K = L.K
     kroot = K("ROOT")
@@ -375,6 +390,7 @@ def done(pid, db_path=None, root=None):
                     for x in rd.get("raised") or [])))
     # CA2 (mb-intent-1455, D8): an OK says what it proved, never a bare OK (R8): its intent's cases, each counted only
     # when a test carrying its id ran and passed in this done's runs
+    _done_loop_row(pid, p, root, err)                                     # LG4: never refuses done, only counts it
     lines = (["NOT READY: %s" % pid] if err else ["OK: %s is done; %s" % (pid, _form().cases_line(p, "".join(ran) + str(runs.get("before") or "")))])
     lines += ["  fix: " + e for e in err] + ["  note: " + w for w in warn]
     landed = land_after_done(pid, root or L.ROOT) if not err else None
@@ -445,7 +461,7 @@ def continued_done(p, pr, br):
     st = str(L.state.parse_status(p).raw or "")
     if not (p.get("continues") or st.startswith("in progress: landed at")) or not pr.get("sha"):
         return False
-    if any(str(x.get("status") or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
+    if any(str(L.state.row_status(x) or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
         return False
     root, sha = L.K("ROOT"), str(pr["sha"])
     tip = common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=root).stdout.strip()

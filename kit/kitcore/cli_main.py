@@ -26,7 +26,7 @@ NOT_FOUND = re.compile(r"^no (?:post|session_id) \S+ (?:in the copy|on )")
 def lease_done(pid):
     """FL1: the board says this step is done (done, landed, complete): its file lease is dropped."""
     p = _posts._get_post(str(pid or "")) or {}
-    return str(p.get("status") or "").strip().lower().startswith(("done", "landed", "complete", "closed", "merged"))
+    return str(_state.row_status(p) or "").strip().lower().startswith(("done", "landed", "complete", "closed", "merged"))
 
 
 def lease_beat(post, paths=None):

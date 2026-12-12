@@ -93,7 +93,7 @@ def _items(p):
     subs = [s for s in (p.get("subtasks") or []) if isinstance(s, dict)]
     if not subs:
         return ""
-    done = sum(1 for s in subs if str(s.get("status") or "").lower() in ("done", "drop", "dropped"))
+    done = sum(1 for s in subs if str(_state.row_status(s) or "").lower() in ("done", "drop", "dropped"))
     return "items %d of %d" % (done, len(subs))
 
 
@@ -116,7 +116,7 @@ def status_lines(posts, now=None, since=None, goals=None):
     posts = posts or {}
     if goals is None:
         goals = {str(k)[len("_train-"):]: str(v.get("goal") or "") for k, v in posts.items()
-                 if str(k).startswith("_train-") and isinstance(v, dict) and v.get("status") != "closed"}
+                 if str(k).startswith("_train-") and isinstance(v, dict) and _state.row_status(v) != "closed"}
     wait, run, landed = [], [], []
     by_train = {}
     for pid, p in _steps(posts):

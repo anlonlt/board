@@ -7,6 +7,7 @@ import json
 import os
 import re
 from datetime import datetime, timedelta, timezone
+from kitcore import state as _state
 
 # signal: DESIGN-PRINCIPLES § 12's Default: the owner's tap decides at any time; a day only bounds how long a step
 # waits before the recommended option applies by itself (config kit.questions.default_hours)
@@ -267,7 +268,7 @@ def session_end_targets(posts, sessions):
 
 def _open_timers(posts):
     return [(pid, p) for pid, p in sorted((posts or {}).items()) if isinstance(p, dict) and p.get("kind") == "timer"
-            and not p.get("removed") and str(p.get("status") or "open") == "open"]
+            and not p.get("removed") and str(_state.row_status(p) or "open") == "open"]
 
 
 def due_timer_lines(posts, now=None):

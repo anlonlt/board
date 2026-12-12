@@ -337,7 +337,11 @@ class Install(unittest.TestCase):
         Path(t, ".gitattributes").write_text("*.png binary\n.board/map-added.json merge=kit-append\n")   # an older install
         mod.append_merge_setup(t, ".story", False, log)
         mod.append_merge_setup(t, ".story", False, log)                # twice: the lines once
-        self.assertEqual(Path(t, ".gitattributes").read_text().count("merge=kit-append"), 1)
+        lines = Path(t, ".gitattributes").read_text().splitlines()
+        sys.path.insert(0, str(ROOT / "kit"))
+        import append_merge
+        for want in append_merge.attr_lines(".story"):            # each line once (LF2 added the ledger folder's)
+            self.assertEqual(lines.count(want), 1, want)
         self.assertNotIn("map-added", Path(t, ".gitattributes").read_text())          # MAP6: its line retired
         self.assertIn("*.png binary", Path(t, ".gitattributes").read_text())
         self.assertIn(".story/ledger.md merge=kit-append", Path(t, ".gitattributes").read_text())

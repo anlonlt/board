@@ -402,6 +402,14 @@ def step_complete(pid, db_path=None, cli=None):
     kit.review.auto all, or milestone with review_auto) else it lands, and, every kit.review.train_every completed
     steps of its train, a cross review. Reviews are idempotent (one per step, one per count). P2.5: run by the
     orchestrator itself (`kit.py step complete`), never by a hook: no land hidden in a background process."""
+    br0 = _state.post_branch(_steps._all_posts(db_path).get(pid) or {})
+    if br0:                                                         # LG4: a loop of refusals on one head stops here, at once
+        la = _guide._landing_mod()
+        la._LAST.clear()
+        stop = la._loop_breaker(pid, br0, la.trunk(), "complete", fetch=True)
+        la._LAST.clear()
+        if stop:
+            return {"post": pid, "ok": False, "why": stop, "reviews": [], "breaker": True}
     why = step_gate(pid, db_path=db_path)
     if why:
         return {"post": pid, "ok": False, "why": why, "reviews": []}

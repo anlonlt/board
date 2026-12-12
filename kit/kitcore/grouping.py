@@ -19,6 +19,7 @@ import re
 from datetime import datetime, timezone
 
 from kitcore import common as _common
+from kitcore import state as _state
 from kitcore import memory as _memory
 
 LOG = "grouping.jsonl"
@@ -71,7 +72,7 @@ def _append(md, row):
 def placeable(md, led=None):
     """The ledger's active entries a principle holds: {id: entry}, in the ledger's order."""
     led = led or _led()
-    return {e["id"]: e for e in led.load_entries(md) if e.get("status") == "active" and e.get("kind") in PLACED_KINDS}
+    return {e["id"]: e for e in led.load_entries(md) if _state.row_status(e) == "active" and e.get("kind") in PLACED_KINDS}
 
 
 def principles(themes):

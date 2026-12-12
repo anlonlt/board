@@ -25,7 +25,6 @@ import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 
@@ -51,7 +50,8 @@ POST_RX = re.compile(r"\bpost\s+`?([a-z0-9][a-z0-9-]{2,})`?", re.I)
 def _git(root, *a, timeout=NET_S):
     """One git call; None when git cannot run."""
     try:
-        return subprocess.run(["git", "-C", root or "."] + list(a), capture_output=True, text=True, timeout=timeout)
+        from kitcore import common
+        return common.git(*a, cwd=root or ".", timeout=timeout)
     except Exception:  # noqa: BLE001 - a git that cannot run reads as nothing recorded, never a refusal
         return None
 
