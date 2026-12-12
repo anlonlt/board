@@ -146,7 +146,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGktnaoWfNXFvP48pGQ",
- "stage": "build done",
+ "stage": "check",
  "stage_at": "2026-12-12T06:58:36Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:47:49Z",
