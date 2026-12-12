@@ -87,6 +87,8 @@ SCRIPTS = [
     ("kit/board/test_page_ux.js", [shutil.which("node") or "node", "kit/board/test_page_ux.js"]),
     # CL36: a post body draws a mermaid block, an svg block and an inline picture, as the document viewer does
     ("kit/board/test_page_body.js", [shutil.which("node") or "node", "kit/board/test_page_body.js"]),
+    # B2j: the views framed as the V0.8 mock-up draws them, within P7 (a window on a computer, a full sheet on a phone)
+    ("kit/board/test_page_mockup.js", [shutil.which("node") or "node", "kit/board/test_page_mockup.js"]),
     # P1.1: kit test scripts previously invisible to the runner
     ("kit/hooks/test_hooks.py", [sys.executable, "kit/hooks/test_hooks.py"]),
     ("kit/test_end_session.py", [sys.executable, "kit/test_end_session.py"]),
