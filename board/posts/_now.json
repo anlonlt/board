@@ -40,6 +40,7 @@
    "lines": [
     {
      "id": "st2-sessions-create-each-substep-as-its-own",
+     "items": "0/1",
      "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
      "train": "know",
      "why": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped befor…"
@@ -97,7 +98,7 @@
     },
     {
      "id": "lr2-the-learner-subagent-runs-on-every-flagg",
-     "items": "0/3",
+     "items": "2/3",
      "title": "The learner subagent runs on every flagged miss and turns it into a fix",
      "train": "know"
     },
@@ -130,5 +131,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:53:03Z"
+ "updated_at": "2026-12-12T13:53:07Z"
 }
