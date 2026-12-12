@@ -153,12 +153,14 @@
  "launched_at": "2026-12-12T12:48:23Z",
  "loop": {
   "at": "2026-12-12T12:48:17Z",
-  "decision": "pending",
+  "decided_at": "2026-12-12T12:49:43Z",
+  "decision": "fix-kit",
   "evidence": [
    "2026-12-12T12:47:53Z the part's session ended before done",
    "2026-12-12T12:48:17Z the part's session ended before done"
   ],
   "kind": "relaunch",
+  "note": "launch --continue prints a prompt its own hook refuses (>400 chars); LC1 fixes it, then CM1 is relaunched once",
   "why": "cm1-every-agent-tool-agent-hub-supports-beco launched again 2 times in 24 h"
  },
  "not_checked": [
