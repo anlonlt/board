@@ -306,6 +306,63 @@ class Cases(Tmp):
         self.assertIn("uncategorized: R50", G.status_lines(self.mem))
 
 
+class OneCommand(Tmp):
+    """The owner (2026-12-12): "Will the prompt be turned into a single command at a certain point ? Like resume is for
+    roles ?"; the real run on Harmonize (orch14-ds1-real): the pass never ran on agy, and a project with no pillars was
+    refused."""
+
+    def test_I3_run_is_the_whole_prompt_first_then_later(self):
+        out = os.path.join(self.root, "g")
+        lines, rc = G.run_lines(self.mem, out_dir=out)
+        self.assertEqual(rc, 0)
+        txt = "\n".join(lines)
+        self.assertIn("first pass", txt)
+        self.assertIn("ledger group apply --file %s" % os.path.join(out, "groups.json"), txt)
+        self.assertTrue(os.path.isfile(os.path.join(out, "brief.md")))
+        self.applied()
+        lines, rc = G.run_lines(self.mem, out_dir=out)
+        self.assertEqual((rc, lines[0][:20]), (3, "grouping: not due (0"))
+        for n in range(41, 46):
+            self.add("## R%d (rule, active): Rule %d\nscope: project\n" % (n, n))
+        lines, rc = G.run_lines(self.mem, out_dir=out)
+        self.assertEqual(rc, 0)
+        self.assertIn("ledger group propose --file %s" % os.path.join(out, "changes.json"), "\n".join(lines))
+        with open(os.path.join(out, "brief.md"), encoding="utf-8") as fh:
+            self.assertIn("R45 (rule) NEW", fh.read())
+
+    def test_I3_the_orchestrator_brief_names_the_one_command_on_any_platform(self):
+        """agy has no Agent tool and no .claude/agents: the brief's line is a plain subagent prompt."""
+        from kitcore import distil
+        txt = "\n".join(distil.brief_lines(self.mem, cfg={}))
+        self.assertIn("a pass is due (no pass yet)", txt)
+        self.assertIn("the prompt `python3 -I .kit/kit.py ledger group run`", txt)
+        self.assertNotIn(".claude/", txt)
+        self.applied()
+        self.assertNotIn("Grouping: a pass is due", "\n".join(distil.brief_lines(self.mem, cfg={})))
+
+    def test_stress_I3_waiting_changes_are_in_the_brief(self):
+        from kitcore import distil
+        self.applied()
+        self.add("## R41 (rule, active): Rule 41\nscope: project\n")
+        G.propose(self.mem, [{"change": "fit", "entry": "R41", "principle": "T2"}])
+        self.assertIn("1 change(s) wait on the owner (G1)", "\n".join(distil.brief_lines(self.mem, cfg={})))
+
+    def test_I4_a_project_with_no_pillars_is_grouped_anyway(self):
+        g = self.first()
+        g["pillars"] = {"trains": {}, "moments": {}}
+        r = G.apply(self.mem, g)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["pillars"]["skipped"], "no pillars.md")
+        self.assertTrue(os.path.isfile(os.path.join(self.mem, "themes.md")))
+
+    def test_stress_I4_a_pillar_map_but_no_pillars_file_is_skipped_not_refused(self):
+        g = self.first()
+        g["pillars"] = {"trains": {"x": "know"}, "moments": {"feature": ["know"]}}
+        r = G.apply(self.mem, g)
+        self.assertTrue(r["ok"], r)
+        self.assertFalse(os.path.exists(os.path.join(self.mem, "pillars.md")))
+
+
 class PromptHook(Tmp):
     """[cross-entry] the UserPromptSubmit hook (memory_jit.prompt_note) brings a topic's principle and its rules, once."""
 

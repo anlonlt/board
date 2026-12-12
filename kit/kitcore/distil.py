@@ -225,6 +225,11 @@ def brief_lines(md, cfg=None):
     if prop:
         out.append("- Memory: %d proposed principle(s) wait on the owner (%s): keep `kit.py ledger confirm <id> --by "
                    "<his yes>`, veto `kit.py ledger veto <id>`" % (len(prop), ", ".join(e["id"] for e in prop[:6])))
+    try:                                                 # DS1: the grouping pass, on every platform: one command
+        from kitcore import grouping as _grouping
+        out += _grouping.brief_lines(md, root=os.path.dirname(os.path.dirname(os.path.abspath(md))))
+    except Exception as e:  # noqa: BLE001 - said (R8), never a failure of the brief
+        out.append("- Grouping: could not be read: %s" % e)
     try:                                                 # P5.4: the three signals, one line each, never a refusal
         from kitcore import pillars as _pillars
         if _pillars.load(md) is not None:

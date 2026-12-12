@@ -1126,6 +1126,17 @@ def _group_cmd(_grouping, mdir, a):
         trains = sorted((t, str(p.get("goal") or "")) for t, p in _pillars._trains(posts).items())
         print(_grouping.brief(mdir, trains=trains, root=root), end="")
         return 0
+    if sub == "run":                                     # the distiller's whole prompt, on every platform
+        posts = {}
+        try:
+            posts = _steps._all_posts(a.db) or {}
+        except Exception:  # noqa: BLE001 - no board: the brief goes without its trains
+            posts = {}
+        from kitcore import pillars as _pillars
+        trains = sorted((t, str(p.get("goal") or "")) for t, p in _pillars._trains(posts).items())
+        lines, rc = _grouping.run_lines(mdir, root=root, out_dir=a.group_file or None, trains=trains)
+        print("\n".join(lines))
+        return rc
     if sub == "status":
         print("\n".join(_grouping.status_lines(mdir, root=root)))
         return 0
@@ -1148,5 +1159,5 @@ def _group_cmd(_grouping, mdir, a):
             _grouping.propose(mdir, data, model=a.group_model)
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res.get("ok") else 1
-    print(json.dumps({"ok": False, "error": "group brief|apply|propose|status|due|moment, not %r" % sub}))
+    print(json.dumps({"ok": False, "error": "group run|brief|apply|propose|status|due|moment, not %r" % sub}))
     return 1

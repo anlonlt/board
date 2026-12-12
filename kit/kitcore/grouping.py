@@ -218,7 +218,7 @@ def apply(md, groups, by="", model="", root=None):
     errs = validate(groups, entries)
     if errs:
         return {"ok": False, "errors": errs}
-    if groups.get("pillars"):         # checked before anything is written: a bad pillar map writes nothing
+    if _pillar_spec(md, groups.get("pillars")):   # checked before anything is written: a bad pillar map writes nothing
         perr = apply_pillars(md, groups["pillars"], dry=True).get("errors")
         if perr:
             return {"ok": False, "errors": perr}
@@ -231,9 +231,18 @@ def apply(md, groups, by="", model="", root=None):
     _append(md, {"at": _now(), "kind": "pass", "full": True, "model": str(model or ""), "by": str(by or ""),
                  "entries": sorted(entries)})
     res = {"ok": True, "themes": len(groups["themes"]), "principles": len(pls), "placed": len(entries)}
-    if groups.get("pillars"):
+    if _pillar_spec(md, groups.get("pillars")):
         res["pillars"] = apply_pillars(md, groups["pillars"])
+    else:                             # a project with no pillars yet (or none mapped): the grouping alone, said
+        res["pillars"] = {"ok": True, "skipped": "no pillars.md" if not os.path.isfile(os.path.join(md, "pillars.md"))
+                          else "no trains or moments given"}
     return res
+
+
+def _pillar_spec(md, spec):
+    """A pillar map worth checking: the project has pillars.md and the map names a train or a moment."""
+    return bool(isinstance(spec, dict) and (spec.get("trains") or spec.get("moments"))
+                and os.path.isfile(os.path.join(md, "pillars.md")))
 
 
 # -- the passes that follow ---------------------------------------------------------------------------------------
@@ -501,8 +510,8 @@ def brief(md, trains=(), root=None):
         L.append("One JSON object: {\"themes\": [{\"name\", \"words\": [topic words], \"principles\": [{\"id\": \"T<n>\", "
                  "\"load\": \"start\"|\"start:<role>\"|\"topic\", \"wording\": one sentence, \"entries\": [ids]}]}], \"pillars\": "
                  "{\"trains\": {train: pillar}, \"moments\": {\"feature\"|\"brainstorm\"|\"job-start\"|\"intent-check\": "
-                 "[pillars]}}}. %d-%d themes, %d-%d principles each, every entry above under exactly one principle. "
-                 "`start` only for what every session needs before its first action, `start:orchestrator` (or another role: %s) for what "
+                 "[pillars]}}} (\"pillars\" only when Pillars are listed above). %d-%d themes, %d-%d principles each, every entry above under exactly one principle. "
+                 "A principle is one sentence its rules read as cases of. `start` only for what every session needs before its first action, `start:orchestrator` (or another role: %s) for what "
                  "that role alone needs before it; the rest `topic`."
                  % (THEMES[0], THEMES[1], PER_THEME[0], PER_THEME[1], ", ".join(ROLES)))
     else:
@@ -528,4 +537,49 @@ def status_lines(md, root=None):
                        "ledger veto %s`" % (gid, p["change"], p.get("entry") or p.get("principle") or p.get("theme"), gid, gid))
     d = due(md, root=root)
     out.append("next pass: %s (%s)" % ("due" if d["due"] else "not due", d["why"]))
+    return out
+
+
+# -- the one command (the owner, 2026-12-12: "Will the prompt be turned into a single command ... Like resume is for
+# roles ?") --------------------------------------------------------------------------------------------------------
+
+def run_lines(md, root=None, out_dir=None, trains=()):
+    """`kit.py ledger group run`: whether a pass is due and, when it is, the brief written to a file and the exact
+    command that takes the answer. The distiller's whole prompt is this one command, on every platform."""
+    d = due(md, root=root)
+    if not d["due"]:
+        return ["grouping: not due (%s)" % d["why"]], 3
+    import tempfile
+    out_dir = out_dir or tempfile.mkdtemp(prefix="kit-group-")
+    os.makedirs(out_dir, exist_ok=True)
+    first = not principles(_led().load_themes(md))
+    bp = os.path.join(out_dir, "brief.md")
+    with open(bp, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(brief(md, trains=trains, root=root))
+    ans = os.path.join(out_dir, "groups.json" if first else "changes.json")
+    act = "apply" if first else "propose"
+    return ["grouping: due (%s), %s pass" % (d["why"], "first" if first else "later"),
+            "1. read %s whole" % bp,
+            "2. write what its `## Write` asks to %s" % ans,
+            "3. python3 -I .kit/kit.py ledger group %s --file %s --model <your model>" % (act, ans),
+            "4. errors: fix the JSON and run 3 again, at most twice; never edit themes.md or the ledger by hand, never "
+            "commit",
+            "report one line: `grouping: <N> themes, <M> principles (<S> start), <E> entries` | `grouping: proposed <ids>` "
+            "| `grouping: FAILED <the last error>`"], 0
+
+
+def brief_lines(md, root=None):
+    """The orchestrator's brief (every platform): a pass that is due, and the changes that wait for the owner."""
+    led = _led()
+    if led is None or not os.path.isfile(led.ledger_path(md)):
+        return []
+    out = []
+    d = due(md, root=root)
+    if d["due"]:
+        out.append("- Grouping: a pass is due (%s): a subagent (model: haiku or flash) with the prompt `python3 -I "
+                   ".kit/kit.py ledger group run`, and nothing else" % d["why"])
+    wait = [g for g, p in proposals(md).items() if p["state"] == "proposed"]
+    if wait:
+        out.append("- Grouping: %d change(s) wait on the owner (%s): keep `kit.py ledger confirm <G> --by <his yes>`, "
+                   "veto `kit.py ledger veto <G>`" % (len(wait), ", ".join(wait[:6])))
     return out
