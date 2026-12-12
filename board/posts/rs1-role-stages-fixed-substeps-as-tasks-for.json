@@ -73,6 +73,12 @@
  "branch": "rs1",
  "breaks": "revert",
  "check": "python3 -m unittest tests/test_rs1_role_substeps.py",
+ "checkpoint": {
+  "at": "2026-12-12T04:19:37Z",
+  "branch": "rs1",
+  "pushed": true,
+  "sha": "36f891847"
+ },
  "class_fix": {
   "at": "2026-12-12T03:57:05Z",
   "cause": "another step: branch carries another step",
