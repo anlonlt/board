@@ -66,6 +66,10 @@ def _suite_lines():
         red_line = staticmethod(lambda name, sha, times: "  %s fails on %s too (rerun alone there %d times): red on main, "
                                 "not this change's; the run goes on" % (name, sha, times))
         list_line = staticmethod(lambda kind, name, why="": "  %s %s%s" % (kind, name, (": " + why) if why else ""))
+        failure_why = staticmethod(lambda text, limit=6: "")      # the SUMMARY line names the suite; no lines to quote
+        flaky_words = staticmethod(lambda holder, new: "flaky (%s, taken by %s): not this change's, never a block"
+                                   % ("claimed now" if new else "known", holder))
+
     return Fallback
 
 
