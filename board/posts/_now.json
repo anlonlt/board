@@ -96,7 +96,7 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "11/15",
+     "items": "13/16",
      "title": "Board V2 page",
      "train": "owner"
     }
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:35:42Z"
+ "updated_at": "2026-12-12T06:39:52Z"
 }
