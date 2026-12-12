@@ -7,11 +7,15 @@
   "install.py",
   "kit/hooks/guard_rules.py",
   "kit/kitcore/_done.py",
+  "kit/kitcore/board_facts.py",
   "kit/kitcore/cli_main.py",
+  "kit/kitcore/common.py",
   "kit/kitcore/landing.py",
+  "kit/kitcore/merged_kit.py",
   "kit/kitcore/owner_order.py",
   "kit/kitcore/resume_cmd.py",
   "kit/kitcore/suite_lines.py",
+  "scripts/kit.py",
   "scripts/run_all_tests.py",
   "tests/test_dl1_done_land.py",
   "tests/test_gc1_gates_claims.py",
@@ -88,9 +92,10 @@
   "3 of 8 red-on-main posts on this board copy no longer shown ready: their suite passed on the trunk after they were filed (RED-EM2-LEDGER-CHECKS-2, RED-LR1-LEAN-RESUME, RED-LR1-LEAN-RESUME-3)",
   "1 landing-path step of 157 on this board copy (DL1 itself, for its selecting functions), every red fix ranked above it",
   "2 forms of his order to 1: `--said` on land, claim and every guarded shell command; the 12-character minimum and the owner-asked record now apply to the kit commands too",
-  "28 of 28 tests in my check pass (tests/test_dl1_done_land.py, tests/test_landing_order.py, OwnerAsked)"
+  "1 crash of the merged kit in the test (a module only the branch has, broken) said as NOT LANDED with its SyntaxError, 0 said as a success; the same module, working, runs from the merged kit with the trunk checkout started",
+  "32 of 32 tests in my check pass (tests/test_dl1_done_land.py, tests/test_landing_order.py, OwnerAsked)"
  ],
- "body": "Done now runs the tests your change reaches on the branch merged with the latest main, while the part can still fix them; when it passes it lands by itself, and land runs again only the tests whose files changed since done, naming each one it skipped. The land queue now puts fixes for a red main first, and your order is written one way everywhere: --said \"your words\".\n\n### What changed for each case\n- **Done runs the suites (I1).** `kit.done_runs_suites` is on by default; `suites_green` already merged the branch onto the trunk as it is now, in a throwaway tree, and runs the suites the change reaches there. A red one makes done NOT READY: `suites: red on <step>'s branch (<suite>)`. Install turns D13's old `false` on once and keeps a false set on purpose (`done_runs_suites_set`).\n- **Done lands by itself (I2).** `land_after_done` pushes the branch and calls land in the same call; done's answer carries land's (the session waits). Unchanged, now tested with a refused land too.\n- **Land reruns only what changed (I3).** The runner already skipped a suite that passed on these very files (D22, one store for every worktree of the clone, so done's run counts for land's). It now prints `REUSED <suite>: passed on these very files already ...` in a `--since` run, and land adds `suites reused, not run again (D22, n; m run): <suites>` to its notes.\n- **D18 (I4)** is rewritten to this rule (EM5); its check names this step's tests. The part's resume says \"none to run by hand: done runs ..., then lands by itself\".\n- **LQ2 (I5).** Ranks: red-on-main fix, then landing path, then the rest. Landing path means the change edits a function that selects or runs suites (a named set, `_SELECT`), read from the diff's hunks and the file's functions; a docstring or another command's text no longer counts. A red post whose suite passed on a trunk commit made after it was filed, or whose suite file is gone, is held with `kit.py step drop` named.\n- **D33 (I6).** `kitcore/owner_order.py` holds the one form, the minimum and the record. The guard reads `# --said \"<his words>\"` and refuses the old `# owner said:`, naming the new form; `kit.py land --said` and `claim --said` go through the same minimum and are recorded in owner-asked.jsonl. D17 is rewritten to say it (the ledger tool refused a second rule on the topic).\n\n### Found on the way\n- The WASTE hook called `kit.py form --doing` \"a full run of the suites\": a false alarm.\n- `kit.py ledger decide --refines` re-rendered D34 and D35 and broke D34's design_breaks spacing; I reverted those two files.\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: kit/hooks/guard_rules.py `_owner_order()` stopped at the first copy that failed to load; it now tries the next",
+ "body": "Done now runs the tests your change reaches on the branch merged with the latest main, while the part can still fix them; when it passes it lands by itself, and land runs again only the tests whose files changed since done, naming each one it skipped. The land queue now puts fixes for a red main first, and your order is written one way everywhere: --said \"your words\".\n\n### What changed for each case\n- **Done runs the suites (I1).** `kit.done_runs_suites` is on by default; `suites_green` already merged the branch onto the trunk as it is now, in a throwaway tree, and runs the suites the change reaches there. A red one makes done NOT READY: `suites: red on <step>'s branch (<suite>)`. Install turns D13's old `false` on once and keeps a false set on purpose (`done_runs_suites_set`).\n- **Done lands by itself (I2).** `land_after_done` pushes the branch and calls land in the same call; done's answer carries land's (the session waits). Unchanged, now tested with a refused land too.\n- **Land reruns only what changed (I3).** The runner already skipped a suite that passed on these very files (D22, one store for every worktree of the clone, so done's run counts for land's). It now prints `REUSED <suite>: passed on these very files already ...` in a `--since` run, and land adds `suites reused, not run again (D22, n; m run): <suites>` to its notes.\n- **D18 (I4)** is rewritten to this rule (EM5); its check names this step's tests. The part's resume says \"none to run by hand: done runs ..., then lands by itself\".\n- **LQ2 (I5).** Ranks: red-on-main fix, then landing path, then the rest. Landing path means the change edits a function that selects or runs suites (a named set, `_SELECT`), read from the diff's hunks and the file's functions; a docstring or another command's text no longer counts. A red post whose suite passed on a trunk commit made after it was filed, or whose suite file is gone, is held with `kit.py step drop` named.\n- **D33 (I6).** `kitcore/owner_order.py` holds the one form, the minimum and the record. The guard reads `# --said \"<his words>\"` and refuses the old `# owner said:`, naming the new form; `kit.py land --said` and `claim --said` go through the same minimum and are recorded in owner-asked.jsonl. D17 is rewritten to say it (the ledger tool refused a second rule on the topic).\n\n- **D34 (I8, I9).** `kitcore/merged_kit.py`: the branch merged on the trunk with `git merge-tree` (no worktree), that tree's `.kit` (with the kit repo's `kit/kitcore` and `scripts/kit.py` over it) written to a temp folder, and the same `done`/`land` run again from it with `KIT_REPO_ROOT` set to this repository (common.ROOT, kit.py's ROOT and landing's ROOT read it). A crash there, or of this checkout's kit inside `land` or `done`, is NOT LANDED / NOT READY with the error; `step complete` is no longer ok when its land failed.\n\n### Found on the way\n- The WASTE hook called `kit.py form --doing` \"a full run of the suites\": a false alarm.\n- `kit.py ledger decide --refines` re-rendered D34 and D35 and broke D34's design_breaks spacing; I reverted those two files.\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: kit/hooks/guard_rules.py `_owner_order()` stopped at the first copy that failed to load; it now tries the next",
  "branch": "dl1",
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_dl1_done_land tests.test_landing_order tests.test_gc1_gates_claims.OwnerAsked",
@@ -160,6 +165,20 @@
     "text": "piece 2 (D33): the owner's order has one form: `--said \"<his words>\"` on every kit command and on any guarded shell command (as a trailing `# --said \"...\"`), one minimum length, each pass recorded in owner-asked.jsonl; the old `# owner said:` form is refused with the one form named"
    },
    {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "(D34, orch16-dl1-d34-0905: \"Done and land both run kit from merged tree\") `kit.py done` and `kit.py land <post>` merge the step's branch on the trunk first (git merge-tree) and run again with that merged tree's own kit, on this repository; the same kit, a conflict or no kit in the tree: it runs here"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a done or land whose kit code crashes (an import the trunk's kit lacks, a syntax error) says NOT LANDED / NOT READY with the error, never ok:true; `step complete` no longer says ok when its land did not land"
+   },
+   {
     "id": "I7",
     "manual": null,
     "not_covered": null,
@@ -181,7 +200,7 @@
    "AGENTS.md: where code goes (R24, docs/KIT-SCRIPTS.md) and the boundary lints (R25): the shared owner-order helper goes in kit/hooks/guard_rules.py next to owner_asked (D33's enforced_by), kitcore imports it",
    "ledger D19: a long output is written whole to a log, never piped through a filter"
   ],
-  "updated_at": "2026-12-12T08:43:26Z"
+  "updated_at": "2026-12-12T09:07:17Z"
  },
  "items": {
   "done": 4,
@@ -191,6 +210,7 @@
  "launched_at": "2026-12-12T08:26:41Z",
  "not_checked": [
   "A second live land through the new flow: this step's own done lands it (the real run); the reuse across a moved trunk is proved by tests, not seen on a second live land",
+  "D34 live: from this checkout the merged tree's kit is this one (main has not moved past the branch), so the re-run correctly does not happen; it first shows once this is on the trunk and a later step's land starts from it. Proved by tests in a repo with a tracked kit",
   "The B2j case of LQ2 on the live board: B2j's branch is not in this clone, so whether its run_all_tests.py edit touches a selecting function was not measured",
   "The red notes cover 26 trunk commits; a red post whose suite got no note after it was filed stays ready (RED-CL16-BOARD-IN-GIT-2, RED-INSTALL-PRESENT-RUNT-5, RED-RESUME-ATTACHED-BOAR, -2)"
  ],
@@ -257,7 +277,7 @@
  "task": "The owner, chat 2026-12-12: \"There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two\" (answers q-suites-back-in-done-on-the-branch-merged: Adopt; replaces D18). Cases: (1) `kit.py done <post>` merges origin/main into the branch and runs the suites the change reaches on that merged tree; a red one is NOT READY and names the suite, so the part fixes it with its context (D6). (2) When done says OK, land starts by itself for that step (no orchestrator hand-off), and the part's session waits for its result. (3) Land reruns only suites whose files changed between done's merged tree and the merged tree at land (D22 reuse), and says which it skipped and why. (4) The ledger: D18 rewritten to this rule (EM5: one rule per topic), its check updated. Each proved by a named test that can fail, plus one real step taken from done to landed this way. Code: kit/kitcore/landing.py, the done command, run_all_tests.py selection.",
  "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
  "train": "landing",
- "updated_at": "2026-12-12T09:07:07Z",
+ "updated_at": "2026-12-12T09:07:17Z",
  "verdict": "Done runs the reached suites on the branch merged with main and a red one stops it by name; an OK lands at once, and land reruns only what changed since done and names what it reused.",
  "view_state": "running",
  "waits_on": [],
@@ -270,7 +290,7 @@
   "seen": 3,
   "session": "c3249297-b357-5575-8966-05593affd623",
   "sessions": 3,
-  "since": "2026-12-12T08:43:26Z",
+  "since": "2026-12-12T09:07:17Z",
   "state": "passed"
  },
  "work_branch": "orch16",
