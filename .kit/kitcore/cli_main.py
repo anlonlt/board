@@ -487,7 +487,7 @@ def main(argv=None):
         rc, txt = _lc.fix_claim_text(K("ROOT"), a.key, why=a.why, release_it=a.release)
         print(txt)
         return rc
-    if a.cmd == "lease":                                # FL1: a step claims the files it changes (refs/kit/lease/<post>)
+    if a.cmd == "lease":                                # FL1: a step claims the files it changes (claims/lease/<post>.json on board-mirror)
         from kitcore import land_claims as _lc
         if not a.list and not a.post:
             print("lease: name the step's post (or --list)")

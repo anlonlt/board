@@ -1851,7 +1851,7 @@ def main(argv=None):
     # run goes on; land stops on it, P3.1a); not in a done's breaks copy (a fault planted there is the point)
     sha = None if a.main == "none" or os.environ.get("KIT_BREAKS_COPY") else main_ref(REPO_ROOT, a.main or None)
     check = MainCheck(sha, env, work, fetch=None if a.main else "origin/" + trunk_name(REPO_ROOT)) if sha else None
-    # F1: a flaky suite is known once (refs/kit/flaky/<suite>); not in a done's breaks copy (a planted fault is the point)
+    # F1: a flaky suite is known once (claims/flaky/<suite>.json on board-mirror); not in a done's breaks copy (a planted fault is the point)
     flaky = None if os.environ.get("KIT_BREAKS_COPY") or a.main == "none" else Flaky(REPO_ROOT, env, work, a.max_seconds or 600)
     reds = []
 
@@ -1923,7 +1923,7 @@ def main(argv=None):
     for n in red:
         print(suite_lines.list_line("RED ON MAIN", n))
     for n in flakes:
-        print(suite_lines.list_line("FLAKY", n, "refs/kit/flaky/" + n))
+        print(suite_lines.list_line("FLAKY", n, FLAKY_REF + n + ".json"))
     for n in nc:                                       # T1: land reads these lines into its merge commit
         print(suite_lines.list_line("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()
