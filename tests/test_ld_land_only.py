@@ -323,5 +323,42 @@ class NoPostLand(Repo):
         self.assertIn("kit.py land", g.check("gh pr merge 9 --squash") or "")
 
 
+class FormOwesEveryField(unittest.TestCase):
+    """I6 (D27, class `a report field done asks that the form never showed`): every optional field done can ask is in
+    the form from turn 1, and one asked later (a class fix handed mid-step) is written into the existing form."""
+
+    def setUp(self):
+        from kitcore import form, redo
+        self.form, self.redo = form, redo
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.path = os.path.join(self.t, "s.md")
+        Path(self.path).write_text("## lead\nx\n\n## watch\nnone\n\n## body\nthe body\n")
+
+    def test_I6_code_review_is_owed_from_turn_1(self):
+        with mock.patch.object(self.redo, "class_fix_held", return_value=""):
+            self.assertEqual([k for k, _, _ in self.form.owed_sections({})], ["code_review"])
+            self.assertEqual(self.form.add_owed(self.path, {}), ["code_review"])
+        text = Path(self.path).read_text()
+        self.assertLess(text.index("## code_review"), text.index("## body"))
+        self.assertTrue(text.rstrip().endswith("the body"))
+        f, err = self.form.read_form(text.replace("## lead\nx", "## lead\nx"))
+        self.assertNotIn("code_review", (f or {}))              # its fill line never counts as findings
+
+    def test_I6_a_class_fix_handed_later_is_written_into_the_form(self):
+        with mock.patch.object(self.redo, "class_fix_held", return_value="class fix (D27): its own: report"):
+            self.assertEqual(self.form.add_owed(self.path, {}), ["code_review", "class"])
+        self.assertIn("## class\n<fill:", Path(self.path).read_text())
+
+    def test_stress_I6_a_filled_section_is_never_written_over_or_twice(self):
+        Path(self.path).write_text("## code_review\n- none found\n\n## class\nx: y\n\n## body\nb\n")
+        with mock.patch.object(self.redo, "class_fix_held", return_value="class fix"):
+            self.assertEqual(self.form.add_owed(self.path, {}), [])
+            self.assertEqual(self.form.add_owed(self.path, {}), [])
+        text = Path(self.path).read_text()
+        self.assertEqual((text.count("## code_review"), text.count("## class")), (1, 1))
+        self.assertIn("- none found", text)
+
+
 if __name__ == "__main__":
     unittest.main()
