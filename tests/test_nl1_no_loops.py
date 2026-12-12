@@ -62,7 +62,9 @@ class Posts(c91.Session):
                               ("check_carried", []), ("check_real_project", [])):
                 st.enter_context(mock.patch.object(kithome.home(kit, name), name, return_value=val))   # done's repo checks
             from kitcore import _done, common                # P3.1a: done's other repo checks (history, secrets, suites)
-            for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", "")):
+            from kitcore import cli_main                     # D32: never DL1's re-run with the merged kit, whatever this checkout holds
+            for mod, name, val in ((common, "ensure_full_history", ""), (_done, "secrets_in_diff", []), (_done, "suites_green", ""),
+                                   (cli_main, "_merged_rerun", None)):
                 st.enter_context(mock.patch.object(mod, name, return_value=val))
             rc = kit.main(["done", c91.PID])
         return rc, out.getvalue()
@@ -146,9 +148,13 @@ class Trunk(unittest.TestCase):
         self.origin, self.w = self.tmp / "origin.git", self.tmp / "w"
         git(self.tmp, "init", "-q", "--bare", "-b", "main", str(self.origin))
         git(self.tmp, "init", "-q", "-b", "main", str(self.w))
-        for rel in (".kit/kit.py", ".board/memory/ledger.md"):
-            (self.w / rel).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / rel, self.w / rel)
+        (self.w / ".kit").mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / ".kit/kit.py", self.w / ".kit/kit.py")
+        # LF2: the real ledger is one file per entry; the scratch clone holds it as the one text it merges by appending
+        (self.w / ".board/memory").mkdir(parents=True, exist_ok=True)
+        sys.path.insert(0, str(ROOT / "kit"))
+        import ledger as _led
+        (self.w / ".board/memory/ledger.md").write_text(_led.ledger_text(str(ROOT / ".board" / "memory")), encoding="utf-8")
         git(self.w, "add", "-A")
         git(self.w, "commit", "-qm", "base")
         git(self.w, "remote", "add", "origin", str(self.origin))
@@ -199,7 +205,7 @@ class Trunk(unittest.TestCase):
         self.land("a2")
         err, warn = self.judge("b")
         self.assertEqual(err, [], warn)
-        self.assertTrue(any("judged on your merge" in w for w in warn), warn)
+        self.assertTrue(any(kit._redo.JUDGED in w for w in warn), warn)
 
     def test_stress_I4_never_merged_and_conflicting_is_still_sent_to_merge_once(self):
         self.change("b", "b")
@@ -222,7 +228,7 @@ class Trunk(unittest.TestCase):
         self.land("a2")
         err, warn = self.judge("b", check="test ! -e BREAK")
         self.assertEqual(err, [], warn)
-        self.assertTrue(any("judged on your merge" in w for w in warn), warn)
+        self.assertTrue(any(kit._redo.JUDGED in w for w in warn), warn)
 
     def test_I6_two_branches_same_real_files_both_pass_in_one_pass(self):
         self.change("a", "a")
