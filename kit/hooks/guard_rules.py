@@ -2027,6 +2027,33 @@ PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch
                "do: write it as a comment under your own post, addressed to the orchestrator, with the owner's words.")
 
 
+# D28 (the owner, 2026-12-11: "why were you just sitting there again, doing nothing? Didn't you literally add a rule
+# that stopped you?"): a turn never ends asking leave for, or announcing, the session's own next work.
+_ASK_LEAVE = re.compile(r"\b(?:shall|should|can|may)\s+(?:i|we)\b|\b(?:do you |would you like me to |want me to)\b|"
+                        r"\bwant me to\b|\b(?:je|on)\s+(?:commence|continue|lance|y va|m'y mets)\b|\bvoulez-vous que je\b",
+                        re.I)
+_PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
+_OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
+                         r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)
+STALL_REASON = ("REFUSED (D28): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
+                "turn, and report what you did. A choice only the owner can make (his taste, money, access, a change of "
+                "direction) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
+
+
+def stalls(text):
+    """D28: True when a closing message asks the owner whether to do the session's own work ("Shall I start on the
+    picker?") or ends on a promise of it ("I'll start the survey now."), and the question is not one only he answers."""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"```.*?```", " ", str(text or ""), flags=re.S))
+             if s.strip() and not s.lstrip().startswith(">")]
+    if not sents:
+        return False
+    for s in sents:
+        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s):
+            return True
+    last = sents[-1].lstrip("-* ")
+    return bool(_PROMISE.match(last)) and not last.endswith("?") and not _OWNERS_OWN.search(last)
+
+
 def closing_reason(text, data):
     """A closing message's refusal at Stop (save_on_stop.py), or None: asking whether to push (R6/CL89, every turn),
     or, under full_auto, asking the owner to choose (R17). Was kit_say_it_once.stop_verdict, less the "·" length rule."""
@@ -2037,6 +2064,8 @@ def closing_reason(text, data):
         return ASK_PUSH_REASON
     if full_auto(data) and asks_choice(t, data):
         return ASK_CHOICE_REASON
+    if full_auto(data) and stalls(t):
+        return STALL_REASON
     return None
 
 def send_main(data, claude):

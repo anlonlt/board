@@ -1205,6 +1205,16 @@ class BoardStore:
         now = utc_now()
         extra_notifies = []
         with self.lock:
+            if collection == "comments" and isinstance(data, dict) and not data.get("created_at"):
+                # a comment without its time is never seen by a reader that asks `since` (the web orchestrator saw
+                # nothing after 23:46, 2026-12-11): every comment carries one, its first write's, kept on a rewrite
+                old = self.conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?",
+                                        (collection, doc_id)).fetchone()
+                try:
+                    was = (json.loads(old[0]) or {}).get("created_at") if old else None
+                except (ValueError, TypeError):
+                    was = None
+                data = dict(data, created_at=was or now)
             self._owner_fields_locked(collection, doc_id, data)
             row = self.conn.execute(
                 "SELECT version FROM docs WHERE collection=? AND doc_id=?",

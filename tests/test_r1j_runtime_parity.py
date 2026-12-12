@@ -1154,5 +1154,66 @@ class ReviewFindings2(unittest.TestCase):
         self.assertIn('merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")', src)
 
 
+class TurnEndAndLate(unittest.TestCase):
+    """D28 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
+    comment with its time (the web orchestrator saw nothing after 23:46)."""
+
+    def test_I33_asking_leave_or_announcing_own_work_is_refused_on_full_auto(self):
+        for msg in ("Shall I start on the picker?", "Want me to build the picker next?", "I'll start the survey now.",
+                    "The tests pass. Next I'll run done."):
+            with mock.patch.object(guard_rules, "full_auto", lambda data: True):
+                self.assertEqual(guard_rules.closing_reason(msg, {}), guard_rules.STALL_REASON, msg)
+        with mock.patch.object(guard_rules, "full_auto", lambda data: False):
+            self.assertIsNone(guard_rules.closing_reason("Shall I start on the picker?", {}))
+
+    def test_I34_his_own_questions_and_plain_reports_pass(self):
+        with mock.patch.object(guard_rules, "full_auto", lambda data: True):
+            for msg in ("Which voice do you prefer, A or B?", "Should I buy the licence?", "Done. The branch is pushed.",
+                        "N2 waits for agy; I will not start it here.", "\u00b7"):
+                self.assertIsNone(guard_rules.closing_reason(msg, {}), msg)
+
+    def test_stress_I35_other_words_and_french(self):
+        for msg in ("Should I go on with the claims?", "Do you want me to fix the matcher?", "Je commence ?",
+                    "Done with O5h.\nNext, I'll do O5g."):
+            self.assertTrue(guard_rules.stalls(msg), msg)
+
+    def test_I36_a_shared_run_folder_keeps_each_projects_gate_state_apart(self):
+        shared = tempfile.mkdtemp(prefix="r1j-run-")
+        self.addCleanup(shutil.rmtree, shared, True)
+        data = {"session_id": "same"}
+        with mock.patch.dict(os.environ, {"KIT_RUN_DIR": shared}):
+            a, b = stage_gate.state_path("/tmp/project-a", data), stage_gate.state_path("/tmp/project-b", data)
+        self.assertNotEqual(a, b)
+        self.assertTrue(a.startswith(shared))
+
+    def test_I37_a_late_item_is_held_once_until_the_intent_names_it(self):
+        root = tempfile.mkdtemp(prefix="r1j-late-")
+        self.addCleanup(shutil.rmtree, root, True)
+        import task_sync
+        with mock.patch.dict(os.environ, {"KIT_RUN_DIR": os.path.join(root, "run")}):
+            task_sync.late_write(root, "p", ["O5x: a new thing", "comment orch-9: more"])
+            st = {}
+            msg = stage_gate.late_hold(root, st, "p", read=lambda r, pid: {"intent": {"cases": [{"text": "O5x: covered"}]}})
+            self.assertIn("orch-9", msg)
+            self.assertNotIn("O5x", msg)
+            self.assertEqual(stage_gate.late_hold(root, st, "p", read=lambda r, pid: {}), "")     # said once
+
+    def test_every_comment_carries_its_time_and_keeps_it(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_bs", os.path.join(ROOT, "kit", "board", "board_server.py"))
+        srv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(srv)
+        d = tempfile.mkdtemp(prefix="r1j-board-")
+        self.addCleanup(shutil.rmtree, d, True)
+        store = srv.BoardStore(d)
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"})
+        first = store.get_doc("comments", "c1")
+        at = (first[1] if isinstance(first, tuple) else first.get("data", first)).get("created_at")
+        self.assertRegex(str(at), r"^\d{4}-\d\d-\d\dT")
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"})
+        again = store.get_doc("comments", "c1")
+        self.assertEqual((again[1] if isinstance(again, tuple) else again.get("data", again)).get("created_at"), at)
+
+
 if __name__ == "__main__":
     unittest.main()

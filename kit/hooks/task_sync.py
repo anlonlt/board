@@ -493,6 +493,27 @@ def _orchestrator_items(root, post):
             for cid, c in sorted(rows, key=lambda r: str(r[1].get("created_at") or r[0]))]
 
 
+def late_path(root, post):
+    d = os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run")
+    return os.path.join(d, "late", re.sub(r"[^\w.-]", "_", str(post)) + ".json")
+
+
+def late_write(root, post, items):
+    p = late_path(root, post)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            have = json.load(fh)
+    except (OSError, ValueError):
+        have = []
+    have += [x for x in items if x not in have]
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(have, fh)
+    except OSError:
+        pass
+
+
 def late_items(root, st, post, subtasks=None, comments=None):
     """D28: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
     list, an orchestrator comment), said once, so the part takes it with its own survey and goes on. What was on the
@@ -524,6 +545,8 @@ def late_items(root, st, post, subtasks=None, comments=None):
         (before if (at and since and at < since) else new).append(line)
         seen.add("c:" + cid)
     st["late_seen"] = sorted(seen)
+    if new:                                  # I37: the stage gate holds code for these until the intent names them
+        late_write(root, post, new)
     out = []
     if new:
         out.append("D28: added to your post %s with no task of yours: %s. For each, create its task and a survey task "

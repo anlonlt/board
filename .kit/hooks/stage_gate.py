@@ -57,6 +57,12 @@ def _sid(data):
 
 
 def state_path(root, data):
+    """The gate's state per session, and per project when the run folder is shared (KIT_RUN_DIR: the test runner gives
+    one to every test of a suite file, so a test's state reached the next one: D27's class `check`)."""
+    if os.environ.get("KIT_RUN_DIR"):
+        import hashlib
+        tag = hashlib.sha1(os.path.realpath(root).encode("utf-8")).hexdigest()[:10]
+        return os.path.join(run_dir(root), "s", _sid(data), tag, "stage.json")
     return os.path.join(run_dir(root), "s", _sid(data), "stage.json")
 
 
@@ -330,6 +336,10 @@ def decide(data, root=None, read=read_post):
         return "", "not a part"
     st["sid"], st["post"] = _sid(data), pid
     if st.get("audit_ok") == pid:
+        late = late_hold(root, st, pid, read)
+        if late:
+            _save(path, st)
+            return late, "late item not in the intent"
         held = edit_claim(root, st, pid, name, args, cwd)
         _save(path, st)
         return (held, "held by another session") if held else ("", "audit seen")
@@ -346,6 +356,37 @@ def decide(data, root=None, read=read_post):
     if has_audit(post):
         return intent_refusal(pid, code, root), "no intent"
     return refusal(pid, code), "no audit"
+
+
+def _item_tag(item):
+    """What names an item in the intent: its id (`O5h`, `comment orch-1`), else its first four words."""
+    s = re.sub(r"^comment\s+", "", str(item))
+    m = re.match(r"\s*([A-Za-z]+\d+[a-z]?|[\w.-]+-\d+)\b", s)
+    return (m.group(1) if m else " ".join(re.findall(r"\w+", s)[:4])).lower()
+
+
+def late_hold(root, st, pid, read=None):
+    """I37 (D28): an item added after the survey is held from code once, until the post's intent names it."""
+    p = os.path.join(os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run"), "late",
+                     re.sub(r"[^\w.-]", "_", str(pid)) + ".json")
+    try:
+        with open(p, encoding="utf-8") as fh:
+            items = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    said = st.setdefault("late_said", [])
+    todo = [x for x in items if x not in said]
+    if not todo:
+        return ""
+    post = (read or read_post)(root, pid) or {}
+    text = json.dumps(post.get("intent") or {}, ensure_ascii=False).lower()
+    missing = [x for x in todo if _item_tag(x) not in text]
+    said += todo
+    if not missing:
+        return ""
+    return ("NOT YET (D28): %s came after your survey and the post's intent does not name %s. Write its case in "
+            ".kit/run/form/%s.md under ## intent (the next edit sends it), then edit again." % (
+                "; ".join(missing[:3]), "it" if len(missing) == 1 else "them", pid))
 
 
 def _claims_file(root, st):
