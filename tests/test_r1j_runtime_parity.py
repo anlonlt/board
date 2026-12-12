@@ -507,3 +507,104 @@ class O7Rows(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+import guard_rules  # noqa: E402
+
+
+class _FakeStore:
+    """A board that answers: posts by session, comments written."""
+    def __init__(self, posts=None, up=True):
+        self.posts, self.up, self.written = dict(posts or {}), up, {}
+
+    def server_docs(self, coll, repo_root=None):
+        return dict(self.posts) if self.up else {}
+
+    def write(self, cmd, coll, doc_id, doc, repo_root=None):
+        if not self.up:
+            return False
+        self.written[doc_id] = doc
+        return True
+
+
+class O5hMessages(unittest.TestCase):
+    """O5h: a long message is never refused for a retry: its text is a comment, the send its pointer."""
+
+    def send(self, store, args, claude=True, env=None):
+        import io
+        data = {"tool_name": "SendMessage", "tool_input": args, "session_id": "s-1", "cwd": ROOT}
+        if not claude:
+            data = {"toolCall": {"name": "send_message", "args": args}}
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(guard_rules, "_load_board_store", lambda root: store), \
+                mock.patch.dict(os.environ, dict({"KIT_POST": "r1j-x"}, **(env or {})), clear=False), \
+                mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            rc = guard_rules.send_main(data, claude)
+        return rc, out.getvalue(), err.getvalue()
+
+    def test_I11_long_message_becomes_comment_and_pointer(self):
+        store = _FakeStore({"p-part": {"session_id": "part-7"}})
+        text = "detail " * 60
+        rc, out, _ = self.send(store, {"to": "part-7", "message": text})
+        self.assertEqual(rc, 0)
+        (cid, doc), = store.written.items()
+        self.assertEqual(doc["post_id"], "p-part")                   # the receiver's post
+        self.assertEqual(doc["text"], text)                          # the whole text, once
+        new = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual(new["permissionDecision"], "allow")
+        msg = new["updatedInput"]["message"]
+        self.assertIn(cid, msg)
+        self.assertLessEqual(len(msg), guard_rules.MESSAGE_CEILING)
+        self.assertEqual(new["updatedInput"]["to"], "part-7")       # the rest of the call kept
+
+    def test_stress_I11_unknown_receiver_goes_under_the_senders_step(self):
+        store = _FakeStore({"p-part": {"session_id": "part-7"}})
+        rc, out, _ = self.send(store, {"to": "orch", "message": "é" * 5000})
+        (doc,) = store.written.values()
+        self.assertEqual((rc, doc["post_id"]), (0, "r1j-x"))
+        with mock.patch.dict(os.environ, {"KIT_POST": ""}):
+            store2 = _FakeStore()
+            self.send(store2, {"to": "orch", "message": "y" * 400}, env={"KIT_POST": ""})
+        self.assertEqual(list(store2.written.values())[0]["post_id"], "_orchestrator")
+
+    def test_I12_the_same_message_twice_is_one_comment(self):
+        store = _FakeStore()
+        a = self.send(store, {"to": "o", "message": "z" * 300})[1]
+        b = self.send(store, {"to": "o", "message": "z" * 300})[1]
+        self.assertEqual(len(store.written), 1)
+        self.assertEqual(a, b)
+        self.send(store, {"to": "o", "message": "w" * 300})
+        self.assertEqual(len(store.written), 2)                      # another text, another comment
+
+    def test_I13_agy_is_told_the_comment_already_written(self):
+        store = _FakeStore()
+        rc, out, _ = self.send(store, {"Recipient": '"parent"', "Message": "q" * 300}, claude=False)
+        v = json.loads(out)
+        (cid,) = store.written
+        self.assertEqual((rc, v["decision"]), (0, "deny"))
+        self.assertIn(cid, v["reason"])
+        pointer = v["reason"].split("Send only: ", 1)[1]
+        rc2, out2, _ = self.send(store, {"Recipient": '"parent"', "Message": pointer}, claude=False)
+        self.assertEqual(json.loads(out2)["decision"], "allow")      # the retry is the pointer alone
+
+    def test_I15_shapes_rewritten_push_question_still_refused(self):
+        store = _FakeStore()
+        rc, out, _ = self.send(store, {"to": "o", "message": "a\n| x | y |\n"})
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(store.written), 1)
+        rc, _, err = self.send(store, {"to": "o", "message": "Should I push it?"})
+        self.assertEqual(rc, 2)
+        rc, out, _ = self.send(store, {"to": "o", "message": guard_rules.FORWARD + " x" * 400})
+        self.assertEqual((rc, out), (0, ""))                         # the clerk's forward untouched
+        self.assertEqual(len(store.written), 1)
+
+    def test_I16_board_down_refuses_and_names_the_comment(self):
+        store = _FakeStore(up=False)
+        rc, _, err = self.send(store, {"to": "o", "message": "k" * 300})
+        self.assertEqual(rc, 2)
+        self.assertIn("could not be written", err)
+        self.assertRegex(err, r"comment msg-[0-9a-f]{10} under r1j-x")
+
+    def test_I14_web_without_a_local_board_is_the_refusal(self):
+        """[outside] on web the board is the Artifact: board_store.write reaches only a local server, so I16's path."""
+        self.test_I16_board_down_refuses_and_names_the_comment()

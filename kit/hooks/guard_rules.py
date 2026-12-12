@@ -1904,10 +1904,57 @@ def send_main(data, claude):
         return _deny(claude, ASK_PUSH_REASON)
     shape = message_shape(msg)
     if len(msg) > cap or shape:
-        return _deny(claude, "REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
-                     "pointer (\"Done. Check post <id>.\", \"Gaps under your post.\")." % (
-                         ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)))
+        return long_message(data, claude, msg, shape, cap, args, ti)
     return _allow(claude)
+
+
+def _receiver_post(root, to):
+    """O5h: where a long message's text goes: the post the receiver works on (its session_id), else the sender's own
+    step (KIT_POST), else the orchestrator's post."""
+    to = str(to or "").strip()
+    if to:
+        try:
+            docs = _load_board_store(root).server_docs("posts", repo_root=root) or {}
+        except Exception:  # noqa: BLE001 - board unreadable: the sender's own post
+            docs = {}
+        for pid, p in docs.items():
+            if str((p or {}).get("session_id") or "") == to and not str(pid).startswith("_"):
+                return pid
+    return str(os.environ.get("KIT_POST") or "").strip() or "_orchestrator"
+
+
+def long_message(data, claude, msg, shape, cap, args, ti):
+    """O5h (D8): a message too long or holding a table/quote/code block is never refused for a retry: its text becomes one
+    comment under the receiver's post and the send goes on as the pointer to it. Where the input cannot be rewritten
+    (agy), the refusal names the comment already written. No board to write: refused as before, nothing lost."""
+    import hashlib
+    root = project_dir(data)
+    to = (args.get("to") or args.get("Recipient") or ti.get("to") or args.get("session_id") or ti.get("session_id") or "")
+    to = str(to).strip().strip('"')
+    sender = os.environ.get("KIT_SESSION_ID") or str(data.get("session_id") or "")
+    post = _receiver_post(root, to)
+    cid = "msg-%s" % hashlib.sha256(("%s\n%s\n%s" % (sender, to, msg)).encode("utf-8")).hexdigest()[:10]
+    doc = {"post_id": post, "from": "part" if os.environ.get("KIT_POST") else "orchestrator",
+           "author": os.environ.get("KIT_POST") or sender or "session", "text": msg, "to": str(to), "kind": "message"}
+    ok = False
+    try:
+        ok = bool(_load_board_store(root).write("set", "comments", cid, doc, repo_root=root))
+    except Exception:  # noqa: BLE001
+        ok = False
+    why = ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)
+    pointer = "Check comment %s under %s." % (cid, post)
+    if not ok:
+        return _deny(claude, "REFUSED: this message %s and the board could not be written, so no comment holds it. Say "
+                     "it once: write it as comment %s under %s, then send \"%s\"." % (why, cid, post, pointer))
+    if not claude:
+        return _deny(False, "This message %s: its text is now comment %s under %s. Send only: %s" % (why, cid, post, pointer))
+    out = dict(ti or args)
+    out["Message" if "Message" in out else "message"] = pointer
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "permissionDecisionReason": "O5h: the message %s; its text is comment %s under %s, the send is its pointer" % (why, cid, post),
+        "updatedInput": out}}))
+    return 0
 
 
 def _allow(claude):
