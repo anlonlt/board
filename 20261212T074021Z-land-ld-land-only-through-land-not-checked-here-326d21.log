@@ -1,0 +1,53 @@
+land ld-land-only-through-land-not-checked-here: claim: refs/kit/land/ld@2, 36 file(s), 15 suite(s), projected end 2026-12-12T07:42:10Z
+log: /tmp/kit-land-zsxd3ovq/w/.kit/run/test-runs/20261212-074113-14508.log (the whole run, written as it runs; kit d4259255b)
+[WHY] tests/test_boundaries.py: never passed here; by the call graph: reaches install.py put()
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches install.py put()
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: install.py, kit/end_session.py, kit/kitcore/board_git.py and 11 more
+[WHY] tests/test_k1_checks_that_check.py: touches: install.py, kit/end_session.py, kit/kitcore/posts.py and 9 more
+[WHY] tests/test_kit_pieces.py: touches: kit/end_session.py, kit/kitcore/board_git.py, kit/kitcore/cli.py and 16 more
+[WHY] tests/test_ld_land_only.py: changed: tests/test_ld_land_only.py
+[WHY] tests/test_ledger_kit_cmds.py: touches: .kit/end_session.py, .kit/kitcore/board_git.py, .kit/kitcore/cli.py and 28 more
+[WHY] tests/test_lf1_landed.py: touches: .kit/end_session.py, .kit/kitcore/board_git.py, .kit/kitcore/cli.py and 28 more
+[WHY] tests/test_limits_record.py: touches: install.py, kit/end_session.py, kit/kitcore/board_git.py and 16 more
+[WHY] tests/test_lq1_lands_queue.py: touches: install.py, kit/end_session.py, kit/kitcore/board_git.py and 14 more
+[WHY] tests/test_ms1_measured_limits.py: touches: install.py, kit/end_session.py, kit/kitcore/board_git.py and 16 more
+[WHY] tests/test_p33d_carte_flow.py: touches: install.py, kit/end_session.py, kit/kitcore/board_git.py and 16 more
+[WHY] tests/test_sw3_memory_sweep.py: touches: .kit/end_session.py, .kit/kitcore/board_git.py, .kit/kitcore/cli.py and 28 more
+[WHY] tests/test_t1_not_checked.py: touches: kit/kitcore/board_git.py, kit/kitcore/cli.py, kit/kitcore/cli_main.py and 10 more
+[WHY] tests/test_n6_since_static.py: touches: tests/test_gc1_gates_claims.py, tests/test_land_takeover.py, tests/test_landing.py and 3 more
+[WAIT] tests/test_boundaries.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_checklist_features.py (9 tests, 7.6 s)
+[FLAKY] tests/test_boundaries.py (4.4 s): flaky (known, taken by 2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc): not this change's, never a block
+[FLAKY] tests/test_em5_one_rule_per_topic.py (34.6 s): flaky (known, taken by 2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc): not this change's, never a block
+[PASS] tests/test_kit_pieces.py (14 tests, 17.9 s)
+[PASS] tests/test_ledger_kit_cmds.py (2 tests, 1.9 s)
+[PASS] tests/test_lf1_landed.py (9 tests, 2.3 s)
+[PASS] tests/test_k1_checks_that_check.py (38 tests, 26.3 s)
+[PASS] tests/test_limits_record.py (10 tests, 12.1 s)
+[PASS] tests/test_ld_land_only.py (61 tests, 40.4 s)
+[PASS] tests/test_ms1_measured_limits.py (16 tests, 8.2 s)
+[PASS] tests/test_sw3_memory_sweep.py (16 tests, 7.5 s)
+[PASS] tests/test_lq1_lands_queue.py (39 tests, 24.8 s)
+[PASS] tests/test_n6_since_static.py (2 tests, 0.3 s)
+[PASS] tests/test_t1_not_checked.py (10 tests, 9.0 s)
+[PASS] tests/test_p33d_carte_flow.py (11 tests, 27.1 s)
+============================================================
+SUMMARY: 13 passed, 0 failed, 2 flaky (failed, then passed alone: not this change's, never a block), 224 unchanged since they passed (116 s)
+  FLAKY tests/test_boundaries.py: refs/kit/flaky/tests/test_boundaries.py
+  FLAKY tests/test_em5_one_rule_per_topic.py: refs/kit/flaky/tests/test_em5_one_rule_per_topic.py
+land ld-land-only-through-land-not-checked-here: flaky, not a block (refs/kit/flaky/): tests/test_boundaries.py, tests/test_em5_one_rule_per_topic.py
+land ld-land-only-through-land-not-checked-here: D12 broken 138 times in 17 sessions (a kill that matched its own command, asked instead of doing, his rule not recorded): a fix item for the job that owns its check (code:scripts/usage.py#def _turn_breaches; test:tests/test_lq1_lands_queue.py::Fa)
+land ld-land-only-through-land-not-checked-here: D9 broken 130 times in 18 sessions (said, not done): a fix item for the job that owns its check (code:kit/kitcore/landing.py#def land_branch; test:tests/test_landing_order.py)
+land ld-land-only-through-land-not-checked-here: F60 broken 71 times in 14 sessions (a closing summary where '·' was due): a fix item for the job that owns its check (test:tests/test_k1_checks_that_check.py::SayItOnceLogged)
+land ld-land-only-through-land-not-checked-here: R34 broken 39 times in 18 sessions (a kit command redone by hand, a script written again, work done by hand again): a fix item for the job that owns its check (test:tests/test_k2_saves_loops_errors.py::HandRepeats; code:scripts/usage.py#def)
+land ld-land-only-through-land-not-checked-here: D4 broken 29 times in 2 sessions (hand-over gap): a fix item for the job that owns its check (test:tests/test_cl16_board_in_git.py::Board; test:tests/test_kit_copies_current.)
+land ld-land-only-through-land-not-checked-here: D19 broken 22 times in 22 sessions (output filtered through a pipe): a fix item for the job that owns its check (test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_pip)
+land ld-land-only-through-land-not-checked-here: D18 broken 10 times in 4 sessions (a test-runner run outside land, suite rerun with nothing changed): a fix item for the job that owns its check (test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_)
+land ld-land-only-through-land-not-checked-here: D20 broken 4 times in 4 sessions (same test rerun): a fix item for the job that owns its check (test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run)
+land ld-land-only-through-land-not-checked-here: R22 broken 3 times in 2 sessions (same test rerun, suite rerun with nothing changed): a fix item for the job that owns its check (?)
+land ld-land-only-through-land-not-checked-here: his rules said in chat and not recorded (83): "Base directory for this skill: /root/.claude/skills/synced/45e1e928-9490-4ae6-9056-3fffe6350714_4ab316ff-ffa0-4102-b9bf-ec066e2d0f2f/artifac"; "Stop hook feedback: Before stopping: the stop hook could not push your commits: HEAD is detached (no branch to push): check out a branch, th"; "Why was the rule taken out ?" and 80 more: each a ledger draft with its check
+land ld-land-only-through-land-not-checked-here: on main at f8ddc0fb7
+## The board follows the facts (written now, by the kit)
+- IM1 `im1-every-past-cloud-session-s-chat-is-in-th`: in progress -> stalled: no sign of its session for 129 min (not checked: call list_sessions); its work: branch im1, no commi…
+## Send those posts to the board page (each call as printed)
+- `ArtifactData` {"action": "get", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "im1-every-past-cloud-session-s-chat-is-in-th", "out_dir": "/home/user/board/.kit/run/artifact/in"}
