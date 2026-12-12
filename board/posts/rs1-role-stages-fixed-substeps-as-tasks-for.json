@@ -256,9 +256,20 @@
  },
  "launched_at": "2026-12-12T03:38:27Z",
  "loop": {
+  "at": "2026-12-12T04:19:37Z",
+  "checkpoint": {
+   "branch": "rs1"
+  },
   "decided_at": "2026-12-12T04:20:49Z",
   "decision": "continue",
-  "note": ""
+  "evidence": [
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun",
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun"
+  ],
+  "kind": "same refusal",
+  "note": "",
+  "session": "",
+  "why": "done refused 2 times"
  },
  "not_after": {
   "steps": [
