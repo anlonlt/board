@@ -65,6 +65,12 @@
   "running": {
    "lines": [
     {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "9/11",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
      "id": "b2j-board-v2-page",
      "items": "11/15",
      "title": "Board V2 page",
@@ -75,12 +81,6 @@
      "items": "11/18",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "9/11",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -92,5 +92,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:42:25Z"
+ "updated_at": "2026-12-12T04:54:08Z"
 }

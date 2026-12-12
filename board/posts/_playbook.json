@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 20
+   "more": 17
   },
   "fix": {
    "lines": [
@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797050500632384364:49547:D12=129,D18=10,D19=14,D20=4,D4=13,D8=2,D9=117,F60=45,R22=3,R34=28",
+ "source_sig": "1797042806047964998:48107:D12=129,D18=10,D19=15,D20=4,D4=13,D8=2,D9=119,F60=48,R22=3,R34=28",
  "stages": {
   "checks": {
    "lines": [
@@ -190,7 +190,7 @@
      "id": "D18"
     }
    ],
-   "more": 73
+   "more": 70
   },
   "failures": {
    "lines": [
@@ -200,11 +200,11 @@
     },
     {
      "id": "D9",
-     "n": 117
+     "n": 119
     },
     {
      "id": "F60",
-     "n": 45
+     "n": 48
     },
     {
      "id": "R34",
@@ -212,7 +212,7 @@
     },
     {
      "id": "D19",
-     "n": 14
+     "n": 15
     },
     {
      "id": "D4",
@@ -291,7 +291,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 70
+   "more": 67
   },
   "proposed": [],
   "rules": {
@@ -353,10 +353,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 73
+   "more": 70
   },
-  "total": 80,
+  "total": 77,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T04:42:52Z"
+ "updated_at": "2026-12-12T04:56:39Z"
 }
