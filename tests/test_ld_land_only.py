@@ -828,9 +828,42 @@ class NoWorkerOutlivesATempCheckout(unittest.TestCase):
     def test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker(self):
         from kitcore import board_git
         clean = {k: v for k, v in os.environ.items() if k not in ("KIT_TEST", "KIT_MIRROR_SYNC")}
-        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: str(ROOT)), \
+        outside = "/srv/a-project-outside-the-temp-folder"         # never this repo: done's copy of it is under /tmp
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: outside), \
                 mock.patch.object(board_git._posts, "_kit_config", return_value={}):
             self.assertEqual(board_git._ms_enabled(), "bg")
+
+
+class RedsBySuite(unittest.TestCase):
+    """I17 (the owner, 2026-12-12: "do we have a test failure counter? ... then it's a test failure"): each suite's reds
+    are counted with their cause from the run logs and the red-on-main posts; three not for the change name a test to
+    fix."""
+
+    LOG = ("[PASS] tests/test_a.py (1 tests, 0.1 s)\n[FAIL] tests/test_b.py (2 tests, 0.2 s)\n"
+           "[RED ON MAIN] tests/test_c.py (3 tests, 1 s)\n  FLAKY tests/test_d.py: refs/kit/flaky/tests/test_d.py\n")
+
+    def test_I17_a_run_s_reds_are_read_with_their_cause(self):
+        from kitcore import reds
+        self.assertEqual(reds.from_log("r1", self.LOG), [("tests/test_b.py", "change", "r1"),
+                                                         ("tests/test_c.py", "main", "r1"),
+                                                         ("tests/test_d.py", "test", "r1")])
+
+    def test_I17_three_reds_not_for_the_change_name_a_test_to_fix(self):
+        from kitcore import reds
+        rows = reds.from_log("r1", self.LOG) + reds.from_log("r2", self.LOG) + reds.from_posts(
+            {"red-c": {"title": "Red on main: tests/test_c.py"}, "x": {"title": "something else"}})
+        t = {r["suite"]: r for r in reds.tally(rows)}
+        self.assertEqual((t["tests/test_c.py"]["reds"], t["tests/test_c.py"]["test_fault"]), (3, True))
+        self.assertIn("Tests to fix", reds.text(reds.tally(rows)))
+        self.assertIn("tests/test_c.py (3)", reds.text(reds.tally(rows)))
+
+    def test_stress_I17_reds_the_change_caused_are_no_test_fault(self):
+        from kitcore import reds
+        rows = [("tests/test_b.py", "change", "r%d" % i) for i in range(5)] + [("tests/test_d.py", "test", "r1")] * 2
+        t = {r["suite"]: r for r in reds.tally(rows)}
+        self.assertFalse(t["tests/test_b.py"]["test_fault"])          # the change's faults, five times
+        self.assertFalse(t["tests/test_d.py"]["test_fault"])          # two is not yet three
+        self.assertNotIn("Tests to fix", reds.text(reds.tally(rows)))
 
 
 if __name__ == "__main__":

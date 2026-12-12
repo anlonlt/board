@@ -570,6 +570,11 @@ def main(argv=None):
         rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
+    if a.cmd == "reds":                               # the owner, 2026-12-12: which tests cause red the most
+        from kitcore import reds as _reds
+        rows = _reds.read(K("ROOT"), _steps._all_posts(None))
+        print(json.dumps(rows, ensure_ascii=False) if a.json else _reds.text(rows, a.top))
+        return 0
     if a.cmd == "runlog":                             # RL1: a done or land run's whole output, from any clone
         from kitcore import runlog as _runlog
         if a.post:
