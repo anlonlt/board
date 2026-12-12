@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T05:35:53Z",
+ "created_at": "2026-12-12T05:45:50Z",
  "rows": [
   {
    "also": [],
@@ -118,7 +118,8 @@
     "RS1",
     "prop-due-work-as-stage-tasks",
     "q-a-part-hands-over-to-a-fresh-session-whe",
-    "IM1"
+    "IM1",
+    "LR3"
    ],
    "parent": "",
    "part": "P-know",
@@ -2855,8 +2856,19 @@
    "session": "session_01AE1HGguY7JDSExXSpX7tzJ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "LR3",
+   "post": "lr3-land-ledger-routes-context-and-nr1-class",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T05:35:53Z"
+ "updated_at": "2026-12-12T05:45:50Z"
 }

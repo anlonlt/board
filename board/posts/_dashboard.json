@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T05:34:59Z",
+ "created_at": "2026-12-12T05:45:50Z",
  "rows": [
   {
    "at": 15,
@@ -130,7 +130,8 @@
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
-    "Every past cloud session's chat is in the synced chat logs, back to July"
+    "Every past cloud session's chat is in the synced chat logs, back to July",
+    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router"
    ],
    "train": "P-know"
   },
@@ -572,5 +573,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T05:34:59Z"
+ "updated_at": "2026-12-12T05:45:50Z"
 }
