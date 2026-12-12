@@ -63,9 +63,14 @@
   },
   {
    "gained": {
-    "extends": [],
+    "extends": [
+     "two steps can no longer edit the same file at once; the queue's file wait reads the leases, not the task text"
+    ],
     "repairs": [],
-    "strengthens": []
+    "strengthens": [
+     "the trunk guard reads the real target, discards are saved first, and postless lands reach the board",
+     "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
+    ]
    },
    "id": "landing",
    "means": "The trunk moves only through `land`, and a test says where it was not checked",
@@ -172,5 +177,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T07:36:00Z"
+ "updated_at": "2026-12-12T08:28:06Z"
 }
