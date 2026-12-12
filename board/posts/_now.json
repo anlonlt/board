@@ -14,12 +14,6 @@
   "later": {
    "lines": [
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/8",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know"
-    },
-    {
      "id": "prop-due-work-as-stage-tasks",
      "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
@@ -53,12 +47,24 @@
      "id": "cleanup-up-updates-kit",
      "title": "board updates the kit at launch",
      "train": ""
+    },
+    {
+     "id": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
+     "title": "Red on main: tests/test_cb1_claim_batch.py",
+     "train": "green-main",
+     "why": "Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main aft…"
     }
    ],
-   "more": 2
+   "more": 1
   },
   "running": {
    "lines": [
+    {
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "0/8",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know"
+    },
     {
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
      "items": "0/13",
@@ -81,5 +87,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:38:27Z"
+ "updated_at": "2026-12-12T03:38:33Z"
 }

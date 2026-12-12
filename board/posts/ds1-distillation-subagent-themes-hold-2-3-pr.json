@@ -3,8 +3,10 @@
   "S1j"
  ],
  "body": "The owner's design (2026-12-10, orchestrator chat): themes hold principles, principles hold rules. \"Every theme would have two or three principles ... only some of them would be invoked during session start, and others would come through certain topics ... after a few sessions and an x number of more rules added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle wordings.\" The 68 themes for 71 entries came from the plan-to-rules import, not from the design.\nToday distil.py files entries by word routing (no model call), so its clusters never form; the owner approves or vetoes a proposed principle.\n1. A distillation subagent (Haiku or Sonnet; measure which is enough) reads the ledger and groups it: about 4-5 themes, 2-3 principles each (about 9), every rule and decision under one principle. First pass on today's ledger. Orchestrator 3's first cut of the groups: tests (D5, D7, D10, D11, D18, D20); landing and git (D4, D9, R29, R30, R6); autonomy and asking (R17, D12, D15, D17); guards (D8, R28); memory (R20, R21, R33, R34).\n2. Each principle is marked start (loaded at every session start) or topic (loaded when the conversation's topic is its theme, through S1j's per-theme loading), with the owner's words preloaded under it.\n3. The pass runs again after N sessions or X new ledger entries (measured, named in config): for each new rule, fits a principle / makes a new one / rewords one; the owner keeps or vetoes each change (ledger confirm / veto), and a vetoed change is never proposed again.\n4. The same pass groups trains into PL's pillars (pillars.md) and marks which pillars load at meta moments: adding a feature, brainstorming, starting a job, checking a job's intent.\nDone when: today's ledger is grouped (every active rule under one principle, every principle under one theme), a session start loads only the start principles, a topic loads its theme once, and a second pass after new rules proposes fit / new / reword with the owner's answer recorded.\n",
+ "branch": "ds1",
  "column": "info",
  "created_at": "2026-12-11T03:37:59Z",
+ "differs": "DS1: S1j decides what a session reads and SL1 the script library; DS1 changes how memory is stored and grown: one file per entry, rules placed in themes at write, principles by a learner subagent, unused deliveries found",
  "from": "orchestrator",
  "held": null,
  "held_prev_status": null,
@@ -13,12 +15,18 @@
   "now": "A distillation subagent (Haiku or Sonnet",
   "total": 8
  },
+ "launched_at": "2026-12-12T03:38:33Z",
+ "orchestrator": "session_01AE1HGkXoX2qnzmmSYYpccG",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGkXoX2qnzmmSYYpccG",
  "part": "DS1",
  "planned_by": "orchestrator",
  "removed": false,
  "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-ds1)",
  "stage": null,
- "status": "planned",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -71,8 +79,9 @@
  "task": "The owner's design (2026-12-10, orchestrator chat): themes hold principles, principles hold rules. \"Every theme would have two or three principles ... only some of them would be invoked during session start, and others would come through certain topics ... after a few sessions and an x number of more rules added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle wordings.\" The 68 themes for 71 entries came from the plan-to-rules import, not from the design.\nToday distil.py files entries by word routing (no model call), so its clusters never form; the owner approves or vetoes a proposed principle.\n1. A distillation subagent (Haiku or Sonnet; measure which is enough) reads the ledger and groups it: about 4-5 themes, 2-3 principles each (about 9), every rule and decision under one principle. First pass on today's ledger. Orchestrator 3's first cut of the groups: tests (D5, D7, D10, D11, D18, D20); landing and git (D4, D9, R29, R30, R6); autonomy and asking (R17, D12, D15, D17); guards (D8, R28); memory (R20, R21, R33, R34).\n2. Each principle is marked start (loaded at every session start) or topic (loaded when the conversation's topic is its theme, through S1j's per-theme loading), with the owner's words preloaded under it.\n3. The pass runs again after N sessions or X new ledger entries (measured, named in config): for each new rule, fits a principle / makes a new one / rewords one; the owner keeps or vetoes each change (ledger confirm / veto), and a vetoed change is never proposed again.\n4. The same pass groups trains into PL's pillars (pillars.md) and marks which pillars load at meta moments: adding a feature, brainstorming, starting a job, checking a job's intent.\nDone when: today's ledger is grouped (every active rule under one principle, every principle under one theme), a session start loads only the start principles, a topic loads its theme once, and a second pass after new rules proposes fit / new / reword with the owner's answer recorded.\n",
  "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
  "train": "know",
- "updated_at": "2026-12-12T03:03:28Z",
- "view_state": "later",
+ "updated_at": "2026-12-12T03:38:33Z",
+ "view_state": "running",
  "waits_on": [],
- "work_branch": "main"
+ "work_branch": "main",
+ "working_by": "owner"
 }
