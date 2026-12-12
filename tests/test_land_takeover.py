@@ -88,7 +88,9 @@ class Proxy(ProxyBase):
 
     def test_the_proxy_refuses_a_forced_update(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
-        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:refs/kit/land/b").returncode, 0)
+        # the claim is a file on board-mirror: a forced push that would erase it is refused (not a fast-forward)
+        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:refs/heads/board-mirror").returncode, 0)
+        self.assertEqual(land_claims.holder(self.d, LAND, "b")["who"], "dead")
 
     def test_an_old_holder_cannot_release_a_newer_claim(self):
         _, old = self.claim(self.e, "dead", ends=DEAD)
