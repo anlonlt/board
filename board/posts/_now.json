@@ -14,20 +14,6 @@
   "later": {
    "lines": [
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/8",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know",
-     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
-    },
-    {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/13",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
-     "train": "know",
-     "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
-    },
-    {
      "id": "prop-due-work-as-stage-tasks",
      "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
@@ -56,23 +42,40 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
+    },
+    {
+     "id": "cleanup-up-updates-kit",
+     "title": "board updates the kit at launch",
+     "train": ""
+    },
+    {
+     "id": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
+     "title": "Red on main: tests/test_cb1_claim_batch.py",
+     "train": "green-main",
+     "why": "Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main aft…"
     }
    ],
-   "more": 3
+   "more": 1
   },
   "running": {
    "lines": [
     {
-     "id": "b2j-board-v2-page",
-     "items": "11/11",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "0/8",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know"
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "9/11",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "0/13",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "train": "know"
+    },
+    {
+     "id": "b2j-board-v2-page",
+     "items": "10/10",
+     "title": "Board V2 page",
+     "train": "owner"
     }
    ],
    "more": 0
@@ -84,5 +87,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:38:25Z"
+ "updated_at": "2026-12-12T03:38:33Z"
 }
