@@ -4,20 +4,20 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2253
+    "lines": 2258
    },
    "churn": 31,
    "lines": [
     {
      "churn": 31,
      "id": "install.py",
-     "lines": 2253,
+     "lines": 2258,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2253
+   "size": 2258
   },
   "kit": {
    "biggest": {
@@ -231,9 +231,9 @@
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
-   "modules": 70,
-   "more": 63,
-   "size": 37860
+   "modules": 71,
+   "more": 64,
+   "size": 37976
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064527021638955",
- "updated_at": "2026-12-12T08:35:52Z"
+ "source_sig": "148:1797064578780676223",
+ "updated_at": "2026-12-12T08:37:09Z"
 }
