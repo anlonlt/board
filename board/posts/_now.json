@@ -72,9 +72,15 @@
    "lines": [
     {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/1",
+     "items": "1/2",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
      "train": "green-main"
+    },
+    {
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "items": "0/1",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
     },
     {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
@@ -98,5 +104,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:25:36Z"
+ "updated_at": "2026-12-12T08:25:52Z"
 }
