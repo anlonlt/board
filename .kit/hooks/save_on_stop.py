@@ -406,14 +406,15 @@ def claude_handover(data, root):
         return None
     tokens, first_role = inspect_claude_transcript(str(data.get("transcript_path") or ""))
     k = (config(data).get("kit") or {})
-    # measured: R1j (r1j-part-size, 2026-12-11): ~34K a piece over a ~53K start, so ~10 pieces fit under 390K; a part
-    # hands over at the orchestrator's bar unless kit.part.context_limit_k says otherwise
-    limits = {r: int((k.get(r) or {}).get("context_limit_k", d)) for r, d in (("orchestrator", 380), ("clerk", 80), ("part", 380))}
+    limits = {r: int((k.get(r) or {}).get("context_limit_k", d)) for r, d in (("orchestrator", 380), ("clerk", 80))}
     if tokens < min(limits.values()) * 1000:
         return None                                    # below every limit: the role is not read (one cheap pass)
-    pid = part_post(data, root)                        # HO1: a part is a part, whatever its transcript's words say
-    role = "part" if pid else session_role(data, root, first_role)
-    if role not in ("orchestrator", "clerk", "part"):
+    if part_post(data, root):
+        # HO1: a part is a part whatever its transcript's words say (R1j, a part, was told `handover.py --role
+        # orchestrator`); it is never stopped for a hand-over (D12: a part runs its step to done; M12's test)
+        return None
+    role = session_role(data, root, first_role)
+    if role not in ("orchestrator", "clerk"):
         return None
     limit_k = limits[role]
     if tokens < limit_k * 1000:
@@ -428,17 +429,6 @@ def claude_handover(data, root):
     except OSError:
         pass
     used_k = tokens // 1000
-    if role == "part":                                 # HO1: R1j, a part, was told the orchestrator's hand-over
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): you are part %s and hand over as a part, never as the "
-            "orchestrator (HO1). 1. Mark each finished piece "
-            "(`python3 -I .kit/kit.py sub %s <n> --status done`) and say on your post what is next. 2. "
-            "`python3 -I .kit/kit.py checkpoint %s` (your work, committed and pushed on your branch). 3. Tell the "
-            "orchestrator that owns your step (resume's \"Where you report\"): \"Context full on %s: continue it with "
-            "`kit.py launch %s --continue`.\" (the send fails: `python3 -I .kit/kit.py unreached %s --why \"context full\"`). "
-            "4. End your turn with \"·\"."
-        ) % (used_k, limits["part"], pid, pid, pid, pid, pid, pid)
-        return {"decision": "block", "reason": reason + project_rules(k, "part")}
     if role == "orchestrator":
         rel_mem = k.get("memory_dir") or (".story" if os.path.isdir(os.path.join(root, ".story")) else ".board/memory")
         reason = (
@@ -494,17 +484,6 @@ def agy_handover(data, root):
     except OSError:
         pass
     used_k = tokens // 1000
-    if role == "part":                                 # HO1: R1j, a part, was told the orchestrator's hand-over
-        reason = (
-            "HANDOVER REQUIRED (context at %dk >= %dk): you are part %s and hand over as a part, never as the "
-            "orchestrator (HO1). 1. Mark each finished piece "
-            "(`python3 -I .kit/kit.py sub %s <n> --status done`) and say on your post what is next. 2. "
-            "`python3 -I .kit/kit.py checkpoint %s` (your work, committed and pushed on your branch). 3. Tell the "
-            "orchestrator that owns your step (resume's \"Where you report\"): \"Context full on %s: continue it with "
-            "`kit.py launch %s --continue`.\" (the send fails: `python3 -I .kit/kit.py unreached %s --why \"context full\"`). "
-            "4. End your turn with \"·\"."
-        ) % (used_k, limits["part"], pid, pid, pid, pid, pid, pid)
-        return {"decision": "block", "reason": reason + project_rules(k, "part")}
     if role == "orchestrator":
         rel_mem = k.get("memory_dir") or (".story" if os.path.isdir(os.path.join(root, ".story")) else ".board/memory")
         orch_model = ((k.get("roles") or {}).get("orchestrator") or {}).get("model") or "inherit"
