@@ -19,6 +19,16 @@
   "later": {
    "lines": [
     {
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "train": "landing"
+    },
+    {
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
+    },
+    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
@@ -47,19 +57,9 @@
      "id": "issue-stop-gate-jobs-lost",
      "title": "Stop hook nags during a test run: the device job registry lost the run",
      "train": ""
-    },
-    {
-     "id": "prop-board-first-and-gate-cost",
-     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
-     "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
     }
    ],
-   "more": 2
+   "more": 4
   },
   "running": {
    "lines": [
@@ -101,5 +101,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:43:58Z"
+ "updated_at": "2026-12-12T06:45:12Z"
 }
