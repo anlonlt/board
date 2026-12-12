@@ -1,0 +1,9 @@
+# Chat 9edfccba-d0ab-51fb-8c80-7ffcd6f0edd6 (2026-12-12T06:45:48.949000+00:00)
+
+## Owner
+
+Your prompt is printed by `python3 -I .kit/kit.py start --role part --post d21c-tests-stop-reading-sentences-and-totals`: run it and do it. Never attach a repo: the real-project run on anlonlt/harmonize is the orchestrator's (done says pending until then).
+
+## Assistant
+
+I'm reading the shared board first, then I'll set up the stage tasks for this step.
