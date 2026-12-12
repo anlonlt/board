@@ -1,0 +1,28 @@
+{
+ "body": "D12: a part runs to done without stopping, so RS1 gave parts no hand-over (HO1). R1j hit a context reset at 454k on 12-12 and its successor rebuilt context from comments. A: at a measured context bar (about 390k, PS1) the part writes its state on its post and a fresh session continues the same step and branch. B: keep D12 and size parts to finish under the bar (PS1).\n\nAbout `rs1-role-stages-fixed-substeps-as-tasks-for`.",
+ "column": "question",
+ "created_at": "2026-12-12T04:21:36Z",
+ "deadline": "24h",
+ "default_option": "B: keep D12, size parts",
+ "from": "orchestrator",
+ "items": null,
+ "kind": "question",
+ "needs": "direction",
+ "options": [
+  "A: hand over at the bar",
+  "B: keep D12, size parts"
+ ],
+ "priority": 1,
+ "stage": null,
+ "status": "open",
+ "title": "A part hands over to a fresh session when its context is full (changes D12)",
+ "train": "know",
+ "view_state": "default",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ]
+}
