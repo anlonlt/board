@@ -10,6 +10,7 @@ changes come as proposals he keeps or vetoes (`kit.py ledger confirm|veto G<n>`)
 
 ## Session conduct
 words: absent, absents, bar, breach, breaches, decision, decisions, error, errors, fault, faults, ledger, lesson, lessons, limit, log, logs, measured, memory, missing, principle, principles, push, pushes, redo, redos, refuse, refuses, rule, rules, theme, themes, waste, wastes
+entries: O98
 
 ### T1 (start): A session works alone, pushes everything without asking, and never hides an error or says something is absent without searching for it.
 owner: "Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed"

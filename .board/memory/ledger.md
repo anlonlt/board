@@ -719,3 +719,11 @@ theme: trunk moved without land
 quote: Done. Check post ld-land-only-through-land-not-checked-here (LD is on main (f8ddc0fb7))
 source: orchestrator 16, git log origin/main, 2026-12-12
 created_at: 2026-12-12T07:57:49Z
+
+## O98 (observation, active): Orchestrator 16, first hour (2026-12-12): 11 breaches: 5 lands started at once on 4 CPUs without checking main was green (D9, D30); answered the owner without kit.py find and said no decision existed though resume listed the open question (R20, CL28); filed LQ2 and DL1 as new jobs instead of items (R31); never checked LD's context after orch15's note (D12); ran done twice on a stale board copy (redo); wrote FL1's whole post over a newer version instead of kit.py artifact post (OF1); wrote board comments raw with hand-typed created_at; read B2j's red-on-main land output only when the owner asked, after 25 min of four doomed lands; asked the owner two questions in full_auto (R17); saw LD's push to main without land only after it happened (R30)
+scope: project
+enforced_by: open
+theme: orchestrator breaches
+quote: How many failures have you commited ? You should be going to prison with all your infractions, ignoring this, not paying attention to that.
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T07:58:02Z
