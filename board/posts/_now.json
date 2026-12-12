@@ -2,24 +2,36 @@
  "card": "now",
  "groups": {
   "default": {
-   "lines": [],
+   "lines": [
+    {
+     "id": "q-suites-back-in-done-on-the-branch-merged",
+     "title": "Suites back in done, on the branch merged with main; land reruns only what changed",
+     "train": "landing"
+    }
+   ],
    "more": 0
   },
   "later": {
    "lines": [
     {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
      "items": "0/7",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know",
+     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+    },
+    {
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "0/10",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know",
      "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/4",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "id": "prop-due-work-as-stage-tasks",
+     "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
-     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+     "why": "Folded into RS1 as its items (R31: one job); RS1 launches when S1j lands"
     },
     {
      "id": "w1j-the-artifact-board",
@@ -36,42 +48,37 @@
      "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     },
     {
-     "id": "b1j-the-owner-s-view",
-     "items": "0/4",
-     "title": "The owner's view",
-     "train": "owner",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "issue-stop-gate-jobs-lost",
+     "title": "Stop hook nags during a test run: the device job registry lost the run",
+     "train": ""
     },
     {
-     "id": "r1j-runtime-parity",
-     "items": "0/6",
-     "title": "Runtime parity",
-     "train": "platforms",
-     "why": "The owner stopped launches: land and done still serialize every session; waiting for his go on making them parallel"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "0/4",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "prop-board-first-and-gate-cost",
+     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
+     "train": ""
     }
    ],
-   "more": 5
+   "more": 3
   },
   "running": {
    "lines": [
     {
-     "id": "b2j-board-v2-page",
-     "items": "5/7",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "6/14",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     },
     {
-     "id": "w2j-the-web-clerk-and-hand-overs",
-     "items": "5/7",
-     "title": "The web clerk and hand-overs",
-     "train": "web"
+     "id": "r1j-runtime-parity",
+     "items": "5/8",
+     "title": "Runtime parity",
+     "train": "platforms"
+    },
+    {
+     "id": "b2j-board-v2-page",
+     "items": "0/7",
+     "title": "Board V2 page",
+     "train": "owner"
     }
    ],
    "more": 0
@@ -83,5 +90,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-11T07:34:39Z"
+ "updated_at": "2026-12-12T02:41:21Z"
 }
