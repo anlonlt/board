@@ -99,7 +99,12 @@
       "mcp__claude-code-remote__register_repo_root",
       "Bash(python3 -I .kit/kit.py land:*)",
       "Bash(python3 -I .kit/kit.py step complete:*)",
-      "Bash(python3 -I .kit/end_session.py:*)"
+      "Bash(python3 -I .kit/end_session.py:*)",
+      "Bash(python3 -I .kit/kit.py:*)",
+      "Bash(python3 -I .kit/board_cli.py:*)",
+      "Bash(python3 -I .kit/web_takeover.py:*)",
+      "Bash(git push origin:*)",
+      "Bash(git push -u origin:*)"
     ]
   },
   "deniedMcpServers": [
