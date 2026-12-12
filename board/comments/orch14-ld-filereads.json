@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Item TR2 for LD (the owner, chat 2026-12-12: why every orchestrator push turned main red). Three reds today, one cause: land picks suites from code traces and the call graph, so it misses a suite that reads a data file (ledger.md, themes.md, the ALLOW_RULES constant read as text). ledger-d24 missed test_s1j (themes), orch14-allow-tools missed test_install_present_runtimes, D28 missed cu1/dy1/em2. Fix: traces record the files each suite opens; a change to a file selects every suite that read it. Also: end_session merged orch14-lf2-rule onto main without land suites (R30: land is the only way onto main): end_session lands through land or not at all. Check: changing ledger.md alone selects the ledger suites."
+}
