@@ -1,0 +1,205 @@
+land ld-land-only-through-land-not-checked-here: claim: not pushed (the claim push was refused (refs/kit/land/ld)): this land goes on unclaimed
+land ld-land-only-through-land-not-checked-here: beside: the land of ct1 (a279119e-153f-45d4-a434-39504e007783, projected end 2026-12-11T06:37:37Z); both change .kit/kitcore/suite_store.py, kit/kitcore/suite_store.py
+land ld-land-only-through-land-not-checked-here: beside: the land of orch3-done-revert (3b5e5c57-ae03-496b-aa6d-c53838938454, projected end 2026-12-11T06:37:06Z)
+land ld-land-only-through-land-not-checked-here: beside: the land of worktree-orch3-clerk-off (3b5e5c57-ae03-496b-aa6d-c53838938454, projected end 2026-12-11T07:35:37Z)
+land ld-land-only-through-land-not-checked-here: beside: the land of worktree-orch3-since-register (3b5e5c57-ae03-496b-aa6d-c53838938454, projected end 2026-12-11T08:34:30Z); both change scripts/run_all_tests.py
+log: /tmp/kit-land-c0tbuowl/w/.kit/run/test-runs/20261212-065644-11065.log (the whole run, written as it runs; kit 051430798)
+[WHY] tests/test_artifact_cross_repo.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_boundaries.py: never passed here; by the call graph: reaches kit/end_session.py KEEP()
+[WHY] tests/test_bt2_held_and_own_stamps.py: touches: kit/end_session.py
+[WHY] tests/test_capability_rows.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 2 more
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches kit/end_session.py KEEP()
+[WHY] tests/test_cl28_brief.py: touches: kit/end_session.py, kit/kitcore/suite_store.py, scripts/run_all_tests.py
+[WHY] tests/test_cl32_roles.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_cl36_post_body.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_cl37_usage.py: touches: kit/end_session.py
+[WHY] tests/test_cl51_computer_artifact.py: touches: kit/kitcore/index.py
+[WHY] tests/test_cl77_task_once.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_cl85_red_on_main.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_claims_notify.py: touches: kit/kitcore/index.py
+[WHY] tests/test_cn1_canary.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_cu1_one_pass.py: touches: kit/kitcore/index.py, kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_d13_cloud_start.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_ds1_grouping.py: never passed here; by the call graph: reaches kit/end_session.py KEEP()
+[WHY] tests/test_dy1_growing_data.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_em1_enforced_memory.py: touches: kit/kitcore/index.py
+[WHY] tests/test_em2_ledger_checks.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 2 more
+[WHY] tests/test_gc1_gates_claims.py: touches: kit/end_session.py, kit/kitcore/suite_store.py, scripts/run_all_tests.py
+[WHY] tests/test_glossary_p37.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_guard_hook.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_k1_checks_that_check.py: touches: kit/end_session.py, kit/kitcore/suite_store.py, scripts/run_all_tests.py and 2 more
+[WHY] tests/test_k2_saves_loops_errors.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/suite_store.py
+[WHY] tests/test_kit_copies_current.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, .kit/kitcore/platform.py and 6 more
+[WHY] tests/test_kit_pieces.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 4 more
+[WHY] tests/test_ld_land_only.py: changed: tests/test_ld_land_only.py
+[WHY] tests/test_ledger_kit_cmds.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, .kit/kitcore/platform.py and 9 more
+[WHY] tests/test_lf1_landed.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, .kit/kitcore/platform.py and 9 more
+[WHY] tests/test_limits_record.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 5 more
+[WHY] tests/test_lq1_lands_queue.py: touches: scripts/run_all_tests.py, tests/test_ld_land_only.py, tests/test_rm1_red_confirmed.py
+[WHY] tests/test_lr1_lean_resume.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_ls2_redo_jit.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_mb_merge_blockers.py: touches: kit/kitcore/landing.py, kit/kitcore/runlog.py, kit/kitcore/suite_store.py and 1 more
+[WHY] tests/test_ms1_measured_limits.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 5 more
+[WHY] tests/test_n6_function_level.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_of1_orchestrator_writes.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_p31e_reach.py: touches: kit/kitcore/suite_store.py
+[WHY] tests/test_p31g_long_calls.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_p33b_carte_install.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_p33c_carte_entries.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_p33c_carte_notes.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_p33d_carte_flow.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 5 more
+[WHY] tests/test_p34d_followups.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 2 more
+[WHY] tests/test_platform_matrix.py: touches: kit/kitcore/index.py
+[WHY] tests/test_post_gate.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_red_em2_behind_trunk.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_red_em2_ledger_checks_3.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_resume_brief.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_resume_delta.py: touches: kit/kitcore/landing.py, scripts/run_all_tests.py
+[WHY] tests/test_rm1_red_confirmed.py: changed: tests/test_rm1_red_confirmed.py
+[WHY] tests/test_rule_caps.py: touches: kit/kitcore/index.py, kit/kitcore/landing.py, kit/kitcore/platform.py and 1 more
+[WHY] tests/test_rules_in_brief.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_rules_kept.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_run_all_tests.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_runner_register.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_rv1_milestone_only_reviews.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_s1j_what_sessions_know.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_start_and_readonly_resume.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_step0_scan_imports.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] tests/test_sw1_switches.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, kit/end_session.py and 4 more
+[WHY] tests/test_sw3_memory_sweep.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, .kit/kitcore/platform.py and 9 more
+[WHY] tests/test_t1_not_checked.py: touches: scripts/run_all_tests.py, tests/test_ld_land_only.py, tests/test_rm1_red_confirmed.py
+[WHY] tests/test_templates_render.py: touches: kit/kitcore/index.py
+[WHY] tests/test_train_and_task_train.py: touches: scripts/run_all_tests.py
+[WHY] tests/test_train_review_recorded.py: touches: kit/kitcore/index.py
+[WHY] tests/test_ts1_no_full_suite.py: touches: .kit/end_session.py, .kit/kitcore/landing.py, .kit/kitcore/platform.py and 6 more
+[WHY] tests/test_w1j_artifact_board.py: touches: kit/end_session.py, kit/kitcore/index.py, kit/kitcore/landing.py and 3 more
+[WHY] kit/hooks/test_hooks.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_n6_since_static.py: touches: tests/test_ld_land_only.py, tests/test_rm1_red_confirmed.py
+[WAIT] tests/test_boundaries.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_bt2_held_and_own_stamps.py (19 tests, 7.6 s) partly not checked here: Goal needs board_copy; LandTodayReal needs board_copy
+[PASS] tests/test_artifact_cross_repo.py (8 tests, 41.0 s)
+[FLAKY] tests/test_boundaries.py (4.4 s): flaky (known, taken by 2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc): not this change's, never a block
+[PASS] tests/test_capability_rows.py (5 tests, 0.2 s)
+[PASS] tests/test_cl32_roles.py (24 tests, 4.3 s)
+[PASS] tests/test_cl36_post_body.py (7 tests, 1.2 s)
+[PASS] tests/test_checklist_features.py (9 tests, 6.6 s)
+[PASS] tests/test_cl51_computer_artifact.py (12 tests, 1.1 s)
+[PASS] tests/test_cl28_brief.py (18 tests, 9.8 s)
+[PASS] tests/test_cl77_task_once.py (11 tests, 3.4 s)
+[PASS] tests/test_cl37_usage.py (32 tests, 5.9 s)
+[PASS] tests/test_cn1_canary.py (19 tests, 5.0 s)
+[PASS] tests/test_cu1_one_pass.py (10 tests, 0.9 s) partly not checked here: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy
+[PASS] tests/test_d13_cloud_start.py (5 tests, 1.1 s)
+[PASS] tests/test_ds1_grouping.py (35 tests, 3.8 s)
+[PASS] tests/test_claims_notify.py (40 tests, 13.2 s)
+[PASS] tests/test_dy1_growing_data.py (8 tests, 4.3 s) partly not checked here: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy
+[PASS] tests/test_cl85_red_on_main.py (1 tests, 17.3 s)
+[PASS] tests/test_em2_ledger_checks.py (17 tests, 4.5 s)
+[PASS] tests/test_em1_enforced_memory.py (16 tests, 8.0 s)
+[PASS] tests/test_glossary_p37.py (2 tests, 5.7 s)
+[PASS] tests/test_guard_hook.py (13 tests, 6.9 s)
+[PASS] tests/test_gc1_gates_claims.py (28 tests, 21.8 s)
+[WAIT] tests/test_em5_one_rule_per_topic.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_k1_checks_that_check.py (38 tests, 27.3 s)
+[PASS] tests/test_k2_saves_loops_errors.py (35 tests, 24.4 s)
+[FLAKY] tests/test_em5_one_rule_per_topic.py (35.9 s): flaky (known, taken by 2f466a4c-eba4-4f29-a1d3-d1b86aa7f8fc): not this change's, never a block
+[WAIT] tests/test_kit_copies_current.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_kit_pieces.py (14 tests, 16.7 s)
+[PASS] tests/test_ld_land_only.py (46 tests, 36.5 s)
+[FAIL] tests/test_kit_copies_current.py (4 tests, 1.0 s)
+
+======================================================================
+FAIL: test_every_installed_file_is_current (test_kit_copies_current.KitCopiesCurrent.test_every_installed_file_is_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-c0tbuowl/w/tests/test_kit_copies_current.py", line 88, in test_every_installed_file_is_current
+    self.assertEqual(stale, [], "%d installed file(s) differ from what the kit installs: %s. Run: "
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "python3 -I install.py . --update" % (len(stale), ", ".join(stale)))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['.kit/kitcore/index.py'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'.kit/kitcore/index.py'
+
+- ['.kit/kitcore/index.py']
++ [] : 1 installed file(s) differ from what the kit installs: .kit/kitcore/index.py. Run: python3 -I install.py . --update
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.852s
+
+FAILED (failures=1)
+
+[PASS] tests/test_ledger_kit_cmds.py (2 tests, 1.7 s)
+[PASS] tests/test_lf1_landed.py (9 tests, 2.3 s)
+[PASS] tests/test_lr1_lean_resume.py (34 tests, 6.3 s)
+[PASS] tests/test_limits_record.py (10 tests, 11.5 s)
+[PASS] tests/test_ls2_redo_jit.py (14 tests, 4.4 s)
+[PASS] tests/test_ms1_measured_limits.py (16 tests, 7.3 s)
+[PASS] tests/test_lq1_lands_queue.py (39 tests, 23.6 s)
+[PASS] tests/test_mb_merge_blockers.py (26 tests, 20.5 s)
+[PASS] tests/test_n6_function_level.py (8 tests, 17.2 s)
+[PASS] tests/test_of1_orchestrator_writes.py (11 tests, 13.0 s)
+[PASS] tests/test_p31e_reach.py (18 tests, 7.2 s)
+[PASS] tests/test_p31g_long_calls.py (11 tests, 1.2 s)
+[PASS] tests/test_p33c_carte_notes.py (2 tests, 0.9 s)
+[PASS] tests/test_p33c_carte_entries.py (12 tests, 1.9 s)
+[PASS] tests/test_p33b_carte_install.py (5 tests, 3.4 s)
+[PASS] tests/test_p34d_followups.py (9 tests, 7.9 s)
+[PASS] tests/test_platform_matrix.py (14 tests, 8.2 s)
+[PASS] tests/test_red_em2_behind_trunk.py (6 tests, 0.5 s)
+[PASS] tests/test_red_em2_ledger_checks_3.py (15 tests, 0.9 s)
+[PASS] tests/test_resume_brief.py (8 tests, 1.2 s)
+[PASS] tests/test_resume_delta.py (11 tests, 3.9 s)
+[PASS] tests/test_p33d_carte_flow.py (11 tests, 24.2 s)
+[PASS] tests/test_rule_caps.py (2 tests, 0.2 s)
+[PASS] tests/test_rules_in_brief.py (6 tests, 4.7 s)
+[PASS] tests/test_rules_kept.py (1 tests, 1.7 s)
+[PASS] tests/test_rm1_red_confirmed.py (17 tests, 31.8 s)
+[PASS] tests/test_runner_register.py (7 tests, 0.4 s)
+[PASS] tests/test_rv1_milestone_only_reviews.py (10 tests, 0.3 s)
+[PASS] tests/test_s1j_what_sessions_know.py (37 tests, 6.1 s)
+[PASS] tests/test_run_all_tests.py (21 tests, 29.8 s)
+[PASS] tests/test_step0_scan_imports.py (2 tests, 2.0 s)
+[PASS] tests/test_start_and_readonly_resume.py (12 tests, 9.2 s)
+[PASS] tests/test_post_gate.py (39 tests, 58.6 s)
+[PASS] tests/test_sw1_switches.py (18 tests, 4.7 s)
+[PASS] tests/test_templates_render.py (6 tests, 1.7 s)
+[PASS] tests/test_sw3_memory_sweep.py (16 tests, 6.1 s)
+[PASS] tests/test_train_review_recorded.py (2 tests, 0.3 s)
+[PASS] tests/test_ts1_no_full_suite.py (14 tests, 1.2 s)
+[PASS] tests/test_train_and_task_train.py (16 tests, 4.2 s)
+[PASS] tests/test_t1_not_checked.py (10 tests, 7.2 s)
+[PASS] tests/test_w1j_artifact_board.py (12 tests, 2.3 s)
+[PASS] tests/test_n6_since_static.py (2 tests, 0.4 s)
+[PASS] kit/hooks/test_hooks.py (13.5 s)
+============================================================
+SUMMARY: 69 passed (3 of them in part), 1 failed, 2 flaky (failed, then passed alone: not this change's, never a block), 3 not checked here (needs: board_copy), 167 unchanged since they passed (300 s)
+  FAIL tests/test_kit_copies_current.py
+  FLAKY tests/test_boundaries.py: refs/kit/flaky/tests/test_boundaries.py
+  FLAKY tests/test_em5_one_rule_per_topic.py: refs/kit/flaky/tests/test_em5_one_rule_per_topic.py
+  PARTLY tests/test_bt2_held_and_own_stamps.py: Goal needs board_copy; LandTodayReal needs board_copy
+  PARTLY tests/test_cu1_one_pass.py: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy
+  PARTLY tests/test_dy1_growing_data.py: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy
+land ld-land-only-through-land-not-checked-here: NOT LANDED: suite(s) its changes touch fail on the merged tree (red merged and green on the trunk: tests/test_kit_copies_current.py)
+[FAIL] tests/test_kit_copies_current.py (4 tests, 1.0 s)
+======================================================================
+FAIL: test_every_installed_file_is_current (test_kit_copies_current.KitCopiesCurrent.test_every_installed_file_is_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-c0tbuowl/w/tests/test_kit_copies_current.py", line 88, in test_every_installed_file_is_current
+    self.assertEqual(stale, [], "%d installed file(s) differ from what the kit installs: %s. Run: "
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                     "python3 -I install.py . --update" % (len(stale), ", ".join(stale)))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['.kit/kitcore/index.py'] != []
+First list contains 1 additional elements.
+First extra element 0:
+'.kit/kitcore/index.py'
+- ['.kit/kitcore/index.py']
++ [] : 1 installed file(s) differ from what the kit installs: .kit/kitcore/index.py. Run: python3 -I install.py . --update
+----------------------------------------------------------------------
+Ran 4 tests in 0.852s
+FAILED (failures=1)
