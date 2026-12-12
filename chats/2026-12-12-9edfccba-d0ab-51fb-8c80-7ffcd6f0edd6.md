@@ -123,3 +123,15 @@ The board is saved and the post updated. Telling the orchestrator.
 ## Assistant
 
 ·
+
+## Assistant
+
+Orchestrator 16 now owns my step. Its `done` run says piece 3 is open and the form fields are missing. Checking my post as the board holds it.
+
+## Assistant
+
+The board copy (v4, written 07:12:55) has all 3 pieces done and verdict, bars and not_checked filled. Orchestrator 16 ran `done` at 07:11, before that write. Replying to it.
+
+## Assistant
+
+·
