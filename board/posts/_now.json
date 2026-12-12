@@ -40,6 +40,7 @@
    "lines": [
     {
      "id": "st2-sessions-create-each-substep-as-its-own",
+     "items": "0/1",
      "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
      "train": "know",
      "why": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped befor…"
@@ -91,9 +92,15 @@
    "lines": [
     {
      "id": "lr2-the-learner-subagent-runs-on-every-flagg",
-     "items": "0/3",
+     "items": "2/3",
      "title": "The learner subagent runs on every flagged miss and turns it into a fix",
      "train": "know"
+    },
+    {
+     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
+     "items": "3/3",
+     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
+     "train": "landing"
     },
     {
      "id": "ft1-fixed-text-tests-become-fact-checks-suit",
@@ -106,12 +113,6 @@
      "items": "2/3",
      "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
      "train": "know"
-    },
-    {
-     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "2/2",
-     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -130,5 +131,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:47:46Z"
+ "updated_at": "2026-12-12T13:52:25Z"
 }
