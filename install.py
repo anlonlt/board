@@ -93,7 +93,9 @@ LOCAL_RUNTIMES = ("local", "agy", "both", "arena", "generic")
 
 DEFAULT_KIT = {
     "parts": {p: True for p in PARTS},   # each part on unless install --parts / --no-<part> says otherwise (guide.py leaves a turned-off part's start block out)
-    "done_runs_suites": False,   # D13: done runs no suite (land runs them on the merged tree); true brings them back
+    # DL1 (the owner, 2026-12-12, replacing D13's "done runs no suite"): done runs the suites the change reaches on the
+    # branch merged with the trunk, the part fixes a red one, and land reruns only what changed since (D22)
+    "done_runs_suites": True,
     "runtime": "local",
     "cli": "auto",
     "mode": "local",
@@ -396,6 +398,10 @@ def migrate_config(t, k, out=print):
         out("REMOVED kit.red.auto_step (P4.3: a suite red on main stops `land`, which names it; no step is filed)")
     if isinstance(red, dict) and not red:
         k.pop("red", None)
+    if k.get("done_runs_suites") is False and not k.get("done_runs_suites_set"):    # DL1, D35: D13's old off, turned on once
+        k["done_runs_suites"] = True
+        out("SET kit.done_runs_suites true (DL1, the owner 2026-12-12: done runs the merged-tree suites, land reruns only "
+            "what changed); `\"done_runs_suites_set\": true` keeps a false you set yourself")
     art = k.get("artifact")
     if isinstance(art, dict) and art.get("url") and not art.get("primary"):
         try:

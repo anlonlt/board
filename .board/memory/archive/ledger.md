@@ -1858,3 +1858,13 @@ source: the owner in chat, 2026-12-11
 replaced_by: D25
 created_at: 2026-12-11T22:21:10Z
 
+## D17.1 (decision, replaced): The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded with his quote), instead of being handed back for him to run
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def bash_main
+theme: guard, owner's word
+keywords: everywhere, form, jsonl, minimum, naming, order, record, refused, said, shell, take, trailing
+principle: T7
+quote: Well a kit shouldn't block something I ask explicitly
+source: the owner in chat, 2026-12-10
+replaced_by: D17
+created_at: 2026-12-10T19:32:25Z

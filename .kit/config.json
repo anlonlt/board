@@ -156,7 +156,7 @@
   "memory": {
    "review_days": 90
   },
-  "done_runs_suites": false,
+  "done_runs_suites": true,
   "owner_talks": "chat"
  }
 }

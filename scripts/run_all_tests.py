@@ -77,6 +77,8 @@ def _suite_lines():
         unchecked = staticmethod(lambda text: [])
         unchecked_map = staticmethod(lambda text: {})
 
+        REUSED_WHY = "passed on these very files already (D22), not run again"
+
         def __getattr__(self, name):
             return lambda *a, **k: ""
     return Fallback()
@@ -1944,6 +1946,9 @@ def main(argv=None):
             print("%-44s %s%s" % (s[0], reason, (" (not checked here: needs %s)" % ", ".join(whole)) if whole else
                                   (" (partly not checked here: %s)" % part_text(part)) if part else
                                   (" (FAIL: %s)" % err) if err else ""))
+        if a.since:                                    # DL1: the reused ones by name, as the run says them
+            for n in sorted(same):
+                print(suite_lines.list_line("REUSED", n, suite_lines.REUSED_WHY))
         print("%d to run, %d unchanged since they passed" % (len(todo), len(same)))
         if read_line:
             print(read_line)
@@ -2061,6 +2066,9 @@ def main(argv=None):
         print(suite_lines.list_line("RED ON MAIN", n))
     for n in flakes:
         print(suite_lines.list_line("FLAKY", n, FLAKY_REF + n + ".json"))
+    if a.since:                                        # DL1: each suite the change reaches that is not run again, by name
+        for n in sorted(same):
+            print(suite_lines.list_line("REUSED", n, suite_lines.REUSED_WHY))
     for n in nc:                                       # T1: land reads these lines into its merge commit
         print(suite_lines.list_line("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()

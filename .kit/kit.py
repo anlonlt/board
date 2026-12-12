@@ -98,7 +98,8 @@ def _test_guard():
 _TEST_GUARD = _test_guard()
 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# D34: run from the merged tree's kit (kitcore/merged_kit.py), it works on the repository that started it
+ROOT = os.environ.get("KIT_REPO_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _HERE = os.path.dirname(os.path.realpath(__file__))
 _KITCORE_PARENT = _HERE if os.path.isdir(os.path.join(_HERE, "kitcore")) else os.path.join(os.path.dirname(_HERE), "kit")
 if not os.path.isdir(os.path.join(_KITCORE_PARENT, "kitcore")) and os.environ.get("KIT_TEST_GUARD"):
