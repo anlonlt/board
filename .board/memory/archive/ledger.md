@@ -1871,3 +1871,49 @@ design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' 
 replaces: R22
 replaced_by: D18
 created_at: 2026-12-11T02:37:02Z
+
+## D7.1 (decision, replaced): No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start every suite, and prints the command to use; every suite runs past any failure; a session that types a full run anyway is in breach (the WASTE hook says it at once)
+scope: project
+enforced_by: test:tests/test_ts1_no_full_suite.py
+theme: full-suite
+trigger: cmd:run_all_tests.py
+principle: T6
+quote: running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.
+source: ts1-no-full-suite-ever-run-all-tests-refuses
+because: 2026-12-05, the owner in chat; a fresh container then picked all 168 of 168 suites for any unnamed run (measured by TS1), so the rule is a refusal in the runner, not a text
+replaces: O91
+replaced_by: D7
+created_at: 2026-12-05T06:04:49Z
+
+## D20.1 (decision, replaced): Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that rest on reruns go with it: rerun alone to call a suite red on main, and the flaky register (F1). A failure on main is checked once on main
+scope: project
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
+theme: deterministic tests
+principle: T8
+quote: If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_run_again_and_again_is_logged_as_d20
+design_breaks: sed -i 's/"same test rerun": "D20"/"same test rerun": "R22"/' kit/kitcore/distil.py .kit/kitcore/distil.py
+replaced_by: D20
+created_at: 2026-12-11T02:37:05Z
+
+## D17.1 (decision, replaced): The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded with his quote), instead of being handed back for him to run
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def bash_main
+theme: guard, owner's word
+principle: T7
+quote: Well a kit shouldn't block something I ask explicitly
+source: the owner in chat, 2026-12-10
+replaced_by: D17
+created_at: 2026-12-10T19:32:25Z
+
+## R30.1 (rule, replaced): The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it reruns the runner's selection on the merged tree; a runtime-dependent change lands and owes a check on the other runtimes, named in the merge commit, never a block (the owner, 2026-12-10: rule 6 measures cross-platform behaviour; a verdict's link, when there is one, goes in with `--verified-by`); a pull request is only a mirror; the guard refuses an agent's push or PR merge to the trunk; while Antigravity is not available, the verifier is an independent Claude Code web session started from the branch, and what only agy can test stays open, marked 'on agy when available'
+scope: project
+enforced_by: test:tests/test_l1_land_only.py
+theme: land only
+trigger: cmd:kit.py land; cmd:git merge
+principle: T7
+source: docs/CLEANUP-PLAN.md § 0.1 rule 6 (the owner, 2026-12-09, 2026-12-10)
+replaced_by: R30
+created_at: 2026-12-10T09:30:35Z

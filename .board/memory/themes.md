@@ -40,18 +40,18 @@ owner: "Why did you skip the intent found part ? / Why did you rush ? What would
 words: approve, approves, assert, check, checks, fixture, flaky, green, land, lands, main, mains, merge, merges, pytest, red, run, runner, runs, suite, suites, testing, tests, trunk, trunks, unittest
 
 ### T6 (start:part): A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.
-owner: "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever."
+owner: "The --keep going was so that suites continue from where they stopped when they resume ? That's what the context of that was ? Because the whole suite run was restarting from 0 every time ?"
 owner: "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two ?"
 owner: "filters should never be used, and outputs should always be shown, no ?"
 
 ### T7 (topic): The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait.
 owner: "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff So shouldn't the fix land first so that the others don't waste time ? … (D9)"
 owner: "If we know there is a problem, we shouldn't be running the problem just because"
-owner: "Well a kit shouldn't block something I ask explicitly"
+owner: "And shouldn't every command have a systematic flag ? Why is there a owner said flag on one, and a --said flag on another ?"
 
 ### T8 (topic): Tests are deterministic and measured: each checks the facts of its own case, is never rerun to pass, and a red is shown only where main really fails.
 owner: "anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes … (D5)"
-owner: "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty"
+owner: "So red should never depend on a container ? Isn't that the whole point of platform matrix ?"
 owner: "So my question is, why are there suits expecting a specific number of rows ? That goes against my no fixed text as a text rule, no ? Shouldn't have to update random tests just because we used the … (D21)"
 
 ## The board and its posts
