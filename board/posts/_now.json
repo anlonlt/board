@@ -69,6 +69,11 @@
   "running": {
    "lines": [
     {
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
+    },
+    {
      "id": "b2j-board-v2-page",
      "items": "14/14",
      "title": "Board V2 page",
@@ -78,11 +83,6 @@
      "id": "d21c-tests-stop-reading-sentences-and-totals",
      "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
      "train": "landing"
-    },
-    {
-     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "title": "One file per entry for the ledger, themes, map, usage and redo records",
-     "train": "know"
     },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
@@ -115,5 +115,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:46:35Z"
+ "updated_at": "2026-12-12T06:47:49Z"
 }
