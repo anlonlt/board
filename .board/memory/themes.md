@@ -41,7 +41,7 @@ words: approve, approves, assert, check, checks, fixture, flaky, green, land, la
 
 ### T6 (start:part): A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.
 owner: "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever."
-owner: "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?"
+owner: "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two ?"
 owner: "filters should never be used, and outputs should always be shown, no ?"
 
 ### T7 (topic): The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait.
@@ -92,3 +92,4 @@ owner: "And so the narrow or global fix should be a rule too, no ? What is the a
 owner: "You couldn't add any job to it ? Instead of having a whole job for a single bug fix ?"
 
 ### T15 (topic): Code has one home: a move changes no behaviour, each change deletes what it replaces, one change holds the shared code at a time, and each platform rule is a row of its table.
+owner: "Rewrite or retire r26. Implement the file lease and the circuit loop guard."
