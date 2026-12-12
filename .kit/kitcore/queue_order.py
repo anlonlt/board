@@ -415,18 +415,10 @@ def _pillars_data(pillars):
 
 
 def _leases_now(posts=None):
-    """FL1: {post: [globs]} of the live file leases, on refs and on the board's `_claims` ({} without git or lease
-    code); `posts` given: its `_claims` is read, not the board's again."""
+    """FL1: {post: [globs]} of the live file leases on board-mirror ({} without git or lease code)."""
     from kitcore import land_claims as _lc
     try:
-        if not isinstance((posts or {}).get("_claims"), dict):
-            return _lc.lease_files(K("ROOT"))
-        was = dict(_lc.BOARD)
-        _lc.use_board(lambda: posts["_claims"], was["write"])
-        try:
-            return _lc.lease_files(K("ROOT"))
-        finally:
-            _lc.use_board(was["read"], was["write"])
+        return _lc.lease_files(K("ROOT"))
     except Exception:  # noqa: BLE001 - no leases read is the queue as before
         return {}
 

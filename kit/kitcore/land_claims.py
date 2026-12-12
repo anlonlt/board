@@ -1,13 +1,15 @@
-"""kitcore.land_claims: claims as git refs on origin, the first push wins: a land's, a bug fix's, a step's file lease.
+"""kitcore.land_claims: claims as one file per entry on the board's git branch, the first writer wins: a land's, a
+bug fix's, a flaky suite's, a step's file lease.
 
-A claim is a commit with no parent and an empty tree, its message one JSON object (who, when, what), pushed to
-`refs/kit/land/<branch>` (a land, GC1) or `refs/kit/fix/<key>` (a bug fix, GC1 widening F1's `refs/kit/flaky/`).
-A second push of another commit to the same ref is not a fast-forward: git refuses it, so the first push wins on every
-runtime with no model and no board. A refused claim reads the holder and says it; the caller goes on with its own work.
-A land's claim says when it should end (`ends`, from the suites' measured times): past that, and an hour more, it is
-taken over (its land died), or at once on the owner's order (`said`, D17); a fix claim is never taken over, only released.
-A takeover, and a release origin will not delete, push a new ref `<key>@<n>`: the newest ref of a key is its claim. Only
-plain pushes of new refs, so it works behind a web session's git proxy, which refuses forced updates and deletes.
+A claim is a JSON file (who, when, what) on board-mirror (kitcore.mirror_entries): `claims/land/<branch>.json` (a land,
+GC1), `claims/fix/<key>.json` (a bug fix), `claims/flaky/<suite>.json` (F1), `claims/lease/<post>.json` (FL1). A write
+creates the file only when it is absent, in one commit on origin's tip pushed without force, so the first writer wins
+on every platform: computers and web sessions alike push that branch (the owner, 2026-12-12: "so that computers and
+web session use the same thing"; refs/kit/* got 403 from the web proxy). A refused claim reads the holder and says it;
+the caller goes on with its own work. A land's claim says when it should end (`ends`, from the suites' measured
+times): past that, and an hour more, it is taken over (its land died), or at once on the owner's order (`said`, D17);
+a fix claim is never taken over, only released. A takeover, a renewal and a release write a new file `<key>@<n>`: the
+newest file of a key is its claim (one that says released ends it). Nothing is deleted or rewritten.
 """
 import calendar
 import json
@@ -16,53 +18,19 @@ import re
 import time
 
 from kitcore import common
+from kitcore import mirror_entries as _me
 
-LAND = "refs/kit/land/"
-FIX = "refs/kit/fix/"
-FLAKY = "refs/kit/flaky/"                 # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
-EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-PUSH_ERR = [""]                           # what git said when the last claim push was refused (R8: said, never hidden)
-# The board's half of every claim (FL1, the orchestrator's class fix, 2026-12-12): a web session's git proxy answers 403
-# to a push of any ref but its own branch's (measured on this repo), so a claim git refuses is written on the board's
-# `_claims` doc, one field a ref ({ref: the claim's body}); the board travels in git (board-mirror), and every reader
-# below reads both. `use_board(read, write)` is set by the kit's CLI and by the hook: read() -> {ref: body},
-# write(ref, body) -> bool. Unset (a test, a copy with no board): git alone, as before.
-BOARD = {"read": None, "write": None}
-BOARD_SHA = "board:"                      # the sha of a claim the board holds: "board:<ref>"
-
-
-def use_board(read=None, write=None):
-    """Sets where a claim goes when git refuses its ref, and where readers find those (None, None: git only)."""
-    BOARD["read"], BOARD["write"] = read, write
-
-
-def _board():
-    """{ref: body} of the claims the board holds ({} with no board, or one that cannot be read)."""
-    try:
-        got = BOARD["read"]() if BOARD["read"] else {}
-    except Exception:  # noqa: BLE001 - a board that cannot be read adds no claim; git's still count
-        return {}
-    return {k: v for k, v in (got or {}).items() if str(k).startswith("refs/kit/") and isinstance(v, dict)}
-
-
-def _board_rows(prefix):
-    """[(ref, "board:<ref>")] of the board's claims under `prefix`."""
-    return [(ref, BOARD_SHA + ref) for ref in sorted(_board()) if ref.startswith(prefix)]
+LAND = "claims/land/"
+FIX = "claims/fix/"
+FLAKY = "claims/flaky/"                   # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
+PUSH_ERR = [""]                           # what git said when the last claim write was refused (R8: said, never hidden)
 # signal: a land past its projected end by this much is taken as dead (its process ended without releasing); measured
 # lands on 2026-12-10 ran 2 to 45 minutes, and a projection under-reads a busy computer, so the grace is an hour
 STALE_GRACE_S = 3600
 
 
-# signal: git's own exit decides; the number only stops a git hung on the network (the default of every call below)
-def _git(root, *a, timeout=60):
-    try:
-        return common.git(*a, cwd=root, timeout=timeout)
-    except Exception:  # noqa: BLE001 - a git that cannot run is a claim not made, said by the caller
-        return None
-
-
 def safe_key(key):
-    """A ref-safe key: the suite, the file and function, the branch (`tests/test_x.py`, `kitcore/landing.py:_land`)."""
+    """A path-safe key: the suite, the file and function, the branch (`tests/test_x.py`, `kitcore/landing.py:_land`)."""
     k = re.sub(r"[^A-Za-z0-9._/-]+", "-", str(key or "")).replace("..", ".").strip("/.-")
     return re.sub(r"/+", "/", k) or "unnamed"
 
@@ -84,66 +52,59 @@ def _epoch(z):
         return None
 
 
-def _has_origin(root):
-    r = _git(root, "remote", "get-url", "origin")
-    return bool(r is not None and r.returncode == 0)
+def _path(ns, key, n=0):
+    return "%s%s%s.json" % (ns, safe_key(key), "@%d" % n if n else "")
 
 
-def _read(root, sha):
-    if str(sha).startswith(BOARD_SHA):                    # a claim git refused, held by the board
-        d = dict(_board().get(sha[len(BOARD_SHA):]) or {})
-        d["sha"], d["where"] = sha, "board"
-        return d
-    r = _git(root, "log", "-1", "--format=%B", sha)
-    try:
-        d = json.loads((r.stdout if r is not None else "") or "{}")
-    except ValueError:
-        d = {}
-    if not isinstance(d, dict):
-        d = {}
-    d["sha"] = sha
+def _split(ns, path):
+    """(key, n) of an entry's path under `ns`, or None for a file that is not a claim."""
+    if not (path.startswith(ns) and path.endswith(".json")):
+        return None
+    m = re.fullmatch(r"(.+?)(?:@(\d+))?", path[len(ns):-5])
+    return (m.group(1), int(m.group(2) or 0)) if m else None
+
+
+def _read(root, path, tip=None):
+    d = _me.read_json(root, path, every=None, tip=tip) or {}
+    d["sha"] = path                       # a claim's id: its file (`release(..., sha)` ends only that one)
     return d
 
 
-def _refs(root, ns, key):
-    """Every ref of this key's claims, oldest first: [(n, ref, sha)]; `<key>` is 0, `<key>@<n>` is n (a takeover or a
-    release where origin refuses a forced update or a delete: a web session's git proxy)."""
+def _refs(root, ns, key, tip=None):
+    """Every file of this key's claims, oldest first: [(n, path, path)]; `<key>` is 0, `<key>@<n>` is n."""
     base = ns + safe_key(key)
-    if _has_origin(root):
-        # signal: git's own exit decides; the number only stops a git hung on the network
-        r = _git(root, "ls-remote", "origin", base, base + "@*", timeout=30)
-        if r is None or r.returncode:
-            return []
-        rows = [ln.split("\t", 1)[::-1] for ln in r.stdout.splitlines() if "\t" in ln]
-    else:
-        r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns)
-        rows = [ln.split("\t", 1) for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
-    rows += [x for x in _board_rows(base) if x[0] not in {y[0] for y in rows}]
     out = []
-    for ref, sha in rows:
-        n = 0 if ref == base else (int(ref[len(base) + 1:]) if re.fullmatch(re.escape(base) + r"@\d+", ref) else None)
-        if n is not None:
-            out.append((n, ref, sha))
+    for p in _me.names(root, base) if tip is None else _names_at(root, base, tip):
+        s = _split(ns, p)
+        if s and s[0] == safe_key(key):
+            out.append((s[1], p, p))
     return sorted(out)
 
 
+def _names_at(root, prefix, tip):
+    r = common.git("ls-tree", "-r", "--name-only", tip, "--", prefix.rsplit("/", 1)[0] or ".", cwd=root, timeout=60)
+    return sorted(x for x in (r.stdout.splitlines() if r.returncode == 0 else []) if x.startswith(prefix))
+
+
 def _top(root, ns, key):
-    """(n, ref, claim or None) of the newest ref of the key; the claim is None when it says released. (-1, "", None):
-    no ref at all."""
+    """(n, path, claim or None) of the newest file of the key; the claim is None when it says released. (-1, "",
+    None): no file at all."""
     rows = _refs(root, ns, key)
     if not rows:
         return -1, "", None
     n, ref, sha = rows[-1]
-    if _has_origin(root) and not sha.startswith(BOARD_SHA):
-        # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
     d = _read(root, sha)
     d["ref"] = ref
     return n, ref, (None if d.get("released") else d)
 
 
+def mirror_names(root, ns):
+    """Every claim file under `ns` on origin's board-mirror (fetched now), sorted: what a test or a look reads."""
+    return _me.names(root, ns)
+
+
 def holder(root, ns, key):
-    """The claim on `ns`+`key` now ({who, at, ...}): the newest of its refs, or None (none, or it says released)."""
+    """The claim on `ns`+`key` now ({who, at, ...}): the newest of its files, or None (none, or it says released)."""
     return _top(root, ns, key)[2]
 
 
@@ -153,106 +114,68 @@ def stale(c, now=None):
     return e is not None and (now or time.time()) > e + STALE_GRACE_S
 
 
-def _commit(root, body):
-    r = _git(root, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", EMPTY_TREE,
-             "-m", json.dumps(body, sort_keys=True))
-    return r.stdout.strip() if r is not None and r.returncode == 0 else ""
-
-
-def _create(root, ref, sha):
-    """Creates `ref` only when it is absent: the first push wins (no force, so a web session's proxy lets it through)."""
+def _create(root, path, body):
+    """Writes the claim's file only when it is absent: the first writer wins (kitcore.mirror_entries)."""
     PUSH_ERR[0] = ""
-    if not _has_origin(root):
-        u = _git(root, "update-ref", ref, sha, "")
-        return u is not None and u.returncode == 0
-    # signal: git's own exit decides; the number only stops a git hung on the network
-    p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
-    if p is not None and p.returncode == 0:
-        _git(root, "update-ref", ref, sha)
-        return True
-    PUSH_ERR[0] = " ".join(((p.stderr or p.stdout or "") if p is not None else "git did not run").split())[:300]
-    if BOARD["write"] and ref not in _board():          # git refused the ref: the board holds the claim
-        body = _read(root, sha)
-        body.pop("sha", None)
-        try:
-            return bool(BOARD["write"](ref, body))
-        except Exception as e:  # noqa: BLE001 - said, never silent
-            PUSH_ERR[0] += "; the board did not take it either: %s" % e
-    return False
+    ok, why = _me.write(root, path, json.dumps(body, sort_keys=True, indent=1) + "\n", create=True,
+                        message="kit claim: %s" % path)
+    if not ok:
+        PUSH_ERR[0] = why
+    return ok
 
 
 def claim(root, ns, key, said="", **what):
-    """(taken, holder): pushes the claim; `taken` False when someone else holds it (holder says who). A land claim
+    """(taken, holder): writes the claim; `taken` False when someone else holds it (holder says who). A land claim
     past its end (stale), or any land claim when `said` holds the owner's order to take it over (D17), is taken over:
-    a new ref `<key>@<n+1>` (the newest ref wins), never a forced push. No origin: the claim is a local ref."""
+    a new file `<key>@<n+1>` (the newest wins), never a rewrite."""
     body = dict(what, who=what.get("who") or me(), at=_now(), key=str(key))
     if said:
         body["said"] = said
-    sha = _commit(root, body)
-    if not sha:
-        return False, {"who": "?", "error": "git could not write the claim"}
-    base = ns + safe_key(key)
-    for _ in range(2):                                   # one more read when the ref moved between the two: never a loop
+    for _ in range(2):                                   # one more read when a file came between the two: never a loop
         n, ref, h = _top(root, ns, key)
         took = h if h is not None and ns == LAND and (stale(h) or said) else None
         if h is not None and took is None:
             return False, h
-        new = base if n < 0 else "%s@%d" % (base, n + 1)
-        if _create(root, new, sha):
-            held = BOARD_SHA + new if PUSH_ERR[0] and new in _board() else sha      # the board took it: its sha
-            return True, dict(body, sha=held, ref=new, **({"took_over": took} if took else {}))
-        if took is not None and said and _top(root, ns, key)[0] == n:
-            # the owner's order and origin refuses every claim ref (a web session's proxy): the land goes on unclaimed
-            return False, {"who": "?", "error": "the takeover's claim push was refused (%s); the owner said: %s" % (new, said)}
+        new = _path(ns, key, n + 1 if n >= 0 else 0)
+        if _create(root, new, body):
+            return True, dict(body, sha=new, ref=new, **({"took_over": took} if took else {}))
+        if PUSH_ERR[0] != "exists":
+            return False, {"who": "?", "error": "the claim was not written (%s): %s%s" % (
+                new, PUSH_ERR[0], "; the owner said: %s" % said if said else "")}
     n, ref, h = _top(root, ns, key)
-    return False, h or {"who": "?", "error": "the claim push was refused (%s)" % base}
+    return False, h or {"who": "?", "error": "the claim was not written (%s)" % _path(ns, key)}
 
 
 def release(root, ns, key, sha=None):
-    """Ends the claim (only this one when `sha` is given, so a newer holder's stays): its ref and the older ones are
-    deleted; where origin refuses a delete, a newer ref that says released ends it. True when ended."""
+    """Ends the claim (only this one when `sha` is given, so a newer holder's stays): a newer file that says released.
+    True when ended."""
     rows = _refs(root, ns, key)
     if not rows:
         return True
     if sha and rows[-1][2] != sha:                       # a newer claim holds it (or this one is gone): left as it is
         return False
-    ok = True
-    for n, ref, s in rows:
-        if _has_origin(root):
-            # signal: git's own exit decides; the number only stops a git hung on the network
-            p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, s), "origin", ":" + ref, timeout=60)
-            ok = ok and p is not None and p.returncode == 0
-        _git(root, "update-ref", "-d", ref, s)
-    if ok:
+    if _read(root, rows[-1][2]).get("released"):
         return True
-    end = _commit(root, {"released": True, "who": me(), "at": _now(), "key": str(key)})
-    return bool(end) and _create(root, "%s%s@%d" % (ns, safe_key(key), rows[-1][0] + 1), end)
+    return _create(root, _path(ns, key, rows[-1][0] + 1), {"released": True, "who": me(), "at": _now(), "key": str(key)})
 
 
-def _newest(root, ns):
-    """{key: (n, ref, sha)}: the newest ref of each key under `ns`, from the local refs and the board."""
-    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
-    rows = [ln.partition(" ")[::2] for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
-    rows = [(ref, sha) for sha, ref in rows] + _board_rows(ns)
+def _newest(root, ns, every=0):
+    """{key: (n, path, path)}: the newest file of each key under `ns`."""
     top = {}
-    for ref, sha in rows:
-        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns):])
-        k, n = m.group(1), int(m.group(2) or 0)
-        if k not in top or n > top[k][0]:
-            top[k] = (n, ref, sha)
+    for p in _me.names(root, ns, every):
+        s = _split(ns, p)
+        if s and (s[0] not in top or s[1] > top[s[0]][0]):
+            top[s[0]] = (s[1], p, p)
     return top
 
 
-def claims(root, ns):
-    """Every claim held under `ns` now, one per key (its newest ref): [{key, who, at, ref, ...}], read from origin when
-    there is one."""
-    if _has_origin(root):
-        # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
-    top = _newest(root, ns)
+def claims(root, ns, every=0):
+    """Every claim held under `ns` now, one per key (its newest file): [{key, who, at, ref, ...}], read from origin's
+    branch fetched at most `every` seconds ago (0: now)."""
+    tip = _me.tip(root, every)
     out = []
-    for k, (n, ref, sha) in sorted(top.items()):
-        d = _read(root, sha)
+    for k, (n, ref, sha) in sorted(_newest(root, ns, every=3600).items()):
+        d = _read(root, sha, tip=tip)
         if d.get("released"):
             continue
         d.setdefault("key", k)
@@ -262,7 +185,7 @@ def claims(root, ns):
 
 
 def fix_lines(root):
-    """The orchestrator's view: every open fix claim (refs/kit/fix/ and F1's refs/kit/flaky/), one line each."""
+    """The orchestrator's view: every open fix claim (claims/fix/ and F1's claims/flaky/ on board-mirror), one line each."""
     rows = [("fix", c) for c in claims(root, FIX)] + [("flaky", c) for c in claims(root, FLAKY)]
     return ["- %s %s: taken by %s at %s%s" % (k, c.get("key"), c.get("who") or c.get("session") or "?", c.get("at") or "?",
                                              (": " + str(c.get("why"))[:120]) if c.get("why") else "") for k, c in rows]
@@ -277,7 +200,7 @@ def fix_claim_text(root, key, why="", release_it=False):
         if h.get("who") not in (me(), "unknown") and me() != "unknown":
             return 1, "fix-claim %s: held by %s, not by this session: only its holder releases it" % (key, h.get("who"))
         return (0, "fix-claim %s: released" % key) if release(root, FIX, key, h.get("sha")) else \
-            (1, "fix-claim %s: NOT released: the push was refused (`git push origin :%s%s`)" % (key, FIX, safe_key(key)))
+            (1, "fix-claim %s: NOT released: %s" % (key, PUSH_ERR[0] or "the write was refused"))
     taken, h = claim(root, FIX, key, why=why)
     if taken:
         return 0, "fix-claim %s: yours (%s%s): fix it, then `kit.py fix-claim %s --release`" % (key, FIX, safe_key(key), key)
@@ -290,16 +213,16 @@ def fix_claim_text(root, key, why="", release_it=False):
 # ---------------------------------------------------------------- FL1: file leases (R26 rewritten)
 # The owner, 2026-12-12: "Rewrite or retire r26. Implement the file lease". A step claims the paths it changes (globs),
 # exclusive or shared, owned by its post and ending at `expires`, renewed by the part's heartbeat (`kit.py sub`,
-# `checkpoint`). One ref a step, `refs/kit/lease/<post>`; a renewal or a release is a newer `<post>@<n>` (the newest
-# wins, as above: plain pushes only). A second exclusive lease that overlaps a live one is refused, naming the holder;
+# `checkpoint`). One file a step, `claims/lease/<post>.json` on board-mirror; a renewal or a release is a newer
+# `<post>@<n>` (the newest wins, as above). A second exclusive lease that overlaps a live one is refused, naming the holder;
 # stage_gate.py refuses another step's write to a held path. Expired, released or done steps' leases are dropped.
-LEASE = "refs/kit/lease/"
+LEASE = "claims/lease/"
 # signal: not measured here: agent-hub's claimTarget default (30 minutes) plus a margin, since a part renews only at its
 # pieces and checkpoints (`kit.py sub`, `checkpoint`); a dead part's lease then frees within the hour. To measure: the
 # gaps between a part's heartbeats on the board
 LEASE_TTL_S = 45 * 60
-# signal: the hook reads the leases from local refs and fetches origin's at most this often (a fetch costs about a
-# second; a tool call every few seconds would otherwise pay it each time)
+# signal: the hook reads the leases from board-mirror as last fetched and fetches origin's at most this often (a fetch
+# costs about a second; a tool call every few seconds would otherwise pay it each time)
 LEASE_FETCH_S = 60
 DONE_WORDS = ("done", "landed", "complete", "closed", "merged")
 
@@ -366,17 +289,15 @@ def live(c, now=None, done=None):
 
 
 def _fetch_leases(root, every=LEASE_FETCH_S):
-    """Origin's lease refs into the local ones, at most once in `every` seconds (0: now); the stamp is .kit/run's."""
-    if not _has_origin(root):
-        return
+    """Origin's board branch fetched at most once in `every` seconds (0: now), across processes: the hook is a new
+    process at each tool call, so the stamp is a file under .kit/run."""
     stamp = os.path.join(root, ".kit", "run", "lease_fetch")
     try:
         if every and time.time() - os.path.getmtime(stamp) < every:
             return
     except OSError:
         pass
-    # signal: git's own exit decides; the number only stops a git hung on the network (the hook's row allows 25 s)
-    _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (LEASE, LEASE), timeout=10)
+    _me.fetch(root, 0)
     try:
         os.makedirs(os.path.dirname(stamp), exist_ok=True)
         with open(stamp, "w", encoding="utf-8") as fh:
@@ -386,12 +307,12 @@ def _fetch_leases(root, every=LEASE_FETCH_S):
 
 
 def leases(root, now=None, done=None, fetch=LEASE_FETCH_S):
-    """Every live lease: [{post, paths, mode, expires, who, at, ref, sha}], read from the local refs after a fetch at
-    most `fetch` seconds old (None: no fetch)."""
+    """Every live lease: [{post, paths, mode, expires, who, at, ref, sha}], read from board-mirror as last fetched,
+    after a fetch at most `fetch` seconds old (None: no fetch)."""
     if fetch is not None:
         _fetch_leases(root, fetch)
     out = []
-    for k, (n, ref, sha) in sorted(_newest(root, LEASE).items()):
+    for k, (n, ref, sha) in sorted(_newest(root, LEASE, every=None).items()):
         d = _read(root, sha)
         d.setdefault("post", k)
         d["ref"], d["n"] = ref, n
@@ -401,16 +322,14 @@ def leases(root, now=None, done=None, fetch=LEASE_FETCH_S):
 
 
 def _push_lease(root, post, body):
-    """(taken, ref): writes the post's next lease ref (`<post>` or `<post>@<n+1>`), origin's or, with none, the local."""
-    sha = _commit(root, body)
-    if not sha:
-        return False, ""
-    base = LEASE + safe_key(post)
-    for _ in range(2):                                   # one more read when the ref moved between the two
+    """(taken, path): writes the post's next lease file (`<post>` or `<post>@<n+1>`)."""
+    for _ in range(2):                                   # one more read when a file came between the two
         n = max([x[0] for x in _refs(root, LEASE, post)], default=-1)
-        new = base if n < 0 else "%s@%d" % (base, n + 1)
-        if _create(root, new, sha):
+        new = _path(LEASE, post, n + 1 if n >= 0 else 0)
+        if _create(root, new, body):
             return True, new
+        if PUSH_ERR[0] != "exists":
+            break
     return False, ""
 
 
@@ -435,8 +354,8 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
                 expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
     ok, ref = _push_lease(root, post, body)
     if not ok:
-        return False, "lease %s: NOT taken: the push of %s%s was refused: %s" % (
-            post, LEASE, safe_key(post), PUSH_ERR[0] or "git gave no reason")
+        return False, "lease %s: NOT taken: %s was not written: %s" % (
+            post, _path(LEASE, post), PUSH_ERR[0] or "git gave no reason")
     for c in leases(root, t, done, fetch=0):
         if c.get("post") != post and _clash(mine, c) and (str(c.get("since") or c.get("at")), str(c.get("post"))) < (
                 body["since"], post):
@@ -446,8 +365,7 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
             else:
                 release_lease(root, post)
             return False, refused_text(post, c, _clash(mine, c))
-    return True, "lease %s: yours until %s (%s%s): %s" % (post, body["expires"], mode, ", on the board: git refused the ref"
-                                                          if ref in _board() else "", ", ".join(paths))
+    return True, "lease %s: yours until %s (%s): %s" % (post, body["expires"], mode, ", ".join(paths))
 
 
 def refused_text(post, c, pairs):
@@ -500,8 +418,7 @@ def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=
 
 
 def lease_files(root, now=None):
-    """{post: [globs]} of every live lease, from the local refs (no fetch: the hook and `kit.py lease` fetch) and the
-    board's claims."""
+    """{post: [globs]} of every live lease, from board-mirror as last fetched (the hook and `kit.py lease` fetch)."""
     return {c["post"]: list(c.get("paths") or []) for c in leases(root, now, fetch=None)}
 
 

@@ -2,7 +2,7 @@
 nothing stops a land that should pass, and nothing makes a session redo one by hand.
 
 - I1 (N6): a fresh clone's `--since` picks the suites a kitcore change reaches and says how many it picked by reading.
-- I2 (F1): a suite that fails, then passes alone, is recorded once as refs/kit/flaky/<suite>; later it never blocks.
+- I2 (F1): a suite that fails, then passes alone, is recorded once as claims/flaky/<suite>.json on board-mirror; later it never blocks.
 - I3 (F2): what a land cannot run here is owed in the merge's kit-tests note; the next land that can runs and clears it.
 - I4 (CA2): no land or verdict that checked nothing.
 - I5 (CA5): a checkpoint commits the step's files, never the kit's uncommitted install.
@@ -137,8 +137,8 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(res[0][3], "flaky")
         self.assertEqual(suite_lines.parse(text)["flaky"], [name])
         self.assertEqual(suite_lines.parse(text)["failed"], [])
-        ref = rat.FLAKY_REF + name
-        self.assertTrue(git(w, "ls-remote", "origin", ref).stdout.strip(), "the claim is on origin")
+        lc = rat.kitcore_module("land_claims")
+        self.assertTrue(lc.holder(w, lc.FLAKY, name), "the claim is on origin's board-mirror")
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "S-other"}):
             # a later run, another session: it still runs; failing, it is said known and taken by the first
             Path(self.t, "count").write_text("-5")
@@ -176,7 +176,8 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(res[0][1], False)
         self.assertEqual(res[0][3], "")
         self.assertEqual(suite_lines.parse(text)["failed"], ["tests/test_y.py"])
-        self.assertEqual(git(w, "ls-remote", "origin", rat.FLAKY_REF + "*").stdout.strip(), "")
+        lc = rat.kitcore_module("land_claims")
+        self.assertEqual(lc.claims(w, lc.FLAKY), [])
 
 
 # ---------------------------------------------------------------- I3: F2

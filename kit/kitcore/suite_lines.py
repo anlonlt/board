@@ -28,7 +28,7 @@ def red_line(name, sha, times):
 
 
 def flaky_words(holder, new):
-    """F1: what a flaky suite's line says: who holds its claim (refs/kit/flaky/<suite>)."""
+    """F1: what a flaky suite's line says: who holds its claim (claims/flaky/<suite>.json on board-mirror)."""
     return "flaky (%s, taken by %s): not this change's, never a block" % ("claimed now" if new else "known", holder)
 
 

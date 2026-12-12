@@ -431,7 +431,7 @@ _HELD = []                                # the land claims this process holds, 
 
 
 def take_claim(br, base, tip, w, label, said=""):
-    """GC1: the land's claim, pushed first (refs/kit/land/<branch>): its files, its suites, its projected end. (refusal
+    """GC1: the land's claim, pushed first (claims/land/<branch>.json on board-mirror): its files, its suites, its projected end. (refusal
     text or "", notes). A live claim of another land of the same branch: that land lands it, this one stops, unless
     `said` holds the owner's order to take it over (D17)."""
     files = out("diff", "--name-only", "%s...%s" % (base, tip)).split()
@@ -640,8 +640,8 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
         out.append(text)
     v = suite_lines.parse(text)
     red, failed, slow = v["red"], v["failed"], v["slow"]
-    if v["flaky"]:                                      # F1: known once (refs/kit/flaky/), said, never a block
-        notes.append("flaky, not a block (refs/kit/flaky/): %s" % ", ".join(v["flaky"]))
+    if v["flaky"]:                                      # F1: known once (claims/flaky/ on board-mirror), said, never a block
+        notes.append("flaky, not a block (claims/flaky/ on board-mirror): %s" % ", ".join(v["flaky"]))
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
         said = "; ".join(v["red_lines"].get(x) or ("%s fails on %s too: red on main, not this change's" % (x, trunk())) for x in red)
         return "the trunk is red already, the runner said: %s; fix it on %s first: `python3 scripts/run_all_tests.py --keep-going %s`%s" % (
@@ -950,7 +950,7 @@ def _pass_gate(w, base, s, pid, ran, since, mine):
 def land(pid, said=""):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. D13: lands run side
     by side (no lock): when the trunk moved under one, it merges again and runs only what both changes reach. GC1: its
-    claim first (refs/kit/land/<branch>), released at the end, and one record of how it went (`kit.py gates`)."""
+    claim first (claims/land/<branch>.json on board-mirror), released at the end, and one record of how it went (`kit.py gates`)."""
     t0 = time.time()
     _LAST.clear()
     try:

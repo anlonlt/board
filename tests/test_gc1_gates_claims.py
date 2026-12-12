@@ -1,7 +1,7 @@
 """GC1 (the owner, 2026-12-10): gates measured, a gate that costs more than it catches goes; any bug fix claimed atomically;
 lands claim first, re-merge only what both changes reach, with no cap; land --branch drops its branch.
 
-- I1: a land pushes refs/kit/land/<branch> first (files, suites, projected end); a second land of that branch is refused
+- I1: a land pushes claims/land/<branch>.json on board-mirror first (files, suites, projected end); a second land of that branch is refused
   naming the holder; the claim goes when the land ends; a stale claim (past its end) is taken over, a live one never.
 - I2: a re-merge runs only the suites both changes reach; the trunk may move any number of times; a refused push with
   the trunk where it was is said once, never looped.
@@ -57,7 +57,9 @@ class Lands(Repo):
                                 env=dict(self.env, **env), start_new_session=True)
 
     def claim_on_origin(self, br):
-        return self.g("ls-remote", "origin", land_claims.LAND + br).stdout.split()
+        """The live claim's id on origin's board-mirror (FL1: one file an entry), [] when none holds the branch."""
+        h = land_claims.holder(self.d, land_claims.LAND, br)
+        return [h["sha"]] if h else []
 
     def records(self):
         common = self.g("rev-parse", "--git-common-dir").stdout.strip()
@@ -77,9 +79,8 @@ class Claims(Lands):
                 break
             time.sleep(0.1)
         sha = self.claim_on_origin("b1")
-        self.assertTrue(sha, "the claim refs/kit/land/b1 was never pushed")
-        self.g("fetch", "-q", "origin", "+%sb1:%sb1" % (land_claims.LAND, land_claims.LAND))
-        body = json.loads(self.g("log", "-1", "--format=%B", land_claims.LAND + "b1").stdout)
+        self.assertTrue(sha, "the claim claims/land/b1.json was never pushed")
+        body = land_claims.holder(self.d, land_claims.LAND, "b1")
         self.assertEqual(body["who"], "land-one")
         self.assertIn("one.txt", body["files"])
         self.assertTrue(body["ends"].endswith("Z"))
@@ -255,7 +256,7 @@ class FixClaim(Repo):
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
             rc, txt = land_claims.fix_claim_text(self.d, "tests/test_flaky.py", why="red twice")
         self.assertEqual(rc, 0)
-        self.assertTrue(self.g("ls-remote", "origin", land_claims.FIX + "tests/test_flaky.py").stdout)
+        self.assertTrue(land_claims.holder(e, land_claims.FIX, "tests/test_flaky.py"))      # on origin, read by another clone
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "second"}):
             rc, txt = land_claims.fix_claim_text(e, "tests/test_flaky.py")
         self.assertEqual(rc, 0)                                    # the session goes on
@@ -276,7 +277,8 @@ class FixClaim(Repo):
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
             rc, txt = land_claims.fix_claim_text(self.d, "kitcore/landing.py: _land()", release_it=True)
         self.assertEqual(rc, 0, txt)
-        self.assertEqual(self.g("ls-remote", "origin", "refs/kit/fix/*").stdout, "")
+        self.assertIsNone(land_claims.holder(e, land_claims.FIX, "kitcore/landing.py: _land()"))
+        self.assertEqual(len(land_claims.mirror_names(e, land_claims.FIX)), 2)              # one key, two files
 
 
 def _steps(fix):

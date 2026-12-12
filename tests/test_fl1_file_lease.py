@@ -1,6 +1,6 @@
 """FL1: a step's file lease (R26 rewritten: file lease, not one baton). The owner, chat 2026-12-12: "Rewrite or retire
-r26. Implement the file lease and the circuit loop guard." A step claims the paths it changes (globs) on a git ref
-(kitcore/land_claims.py, refs/kit/lease/<post>); a second exclusive lease overlapping a live one is refused naming the
+r26. Implement the file lease and the circuit loop guard." A step claims the paths it changes (globs) in a file on
+board-mirror (kitcore/land_claims.py on kitcore/mirror_entries.py, claims/lease/<post>.json); a second exclusive lease overlapping a live one is refused naming the
 holder; stage_gate.py's PreToolUse refuses another step's write to a held file (Edit, Write, NotebookEdit, a Bash
 redirect, sed -i, cp/mv/rm, git checkout --); expired, released and done steps' leases hold nothing; the queue's file
 wait reads the leases.
@@ -211,41 +211,29 @@ class Hook(Base):
 
 
 class WebProxy(Base):
-    """A web session's git proxy answers 403 to any push but its own branch's (measured 2026-12-12 on this repo): a
-    claim git refuses, of any kind (lease, land, fix), goes on the board's `_claims` doc; every reader reads both."""
-    REFUSE = "#!/bin/sh\nwhile read old new ref; do case \"$ref\" in refs/kit/*) exit 1 ;; esac; done\n"
+    """A web session's git proxy answers 403 to any push but a branch's (refs/kit/* refused, measured 2026-12-12 on this
+    repo). Every claim (lease, land, fix, flaky) is a file on board-mirror, a branch: the same on every platform (the
+    owner, 2026-12-12: "so that computers and web session use the same thing")."""
+    REFUSE = "#!/bin/sh\nwhile read old new ref; do case \"$ref\" in refs/heads/*) ;; *) exit 1 ;; esac; done\n"
 
     def setUp(self):
         super().setUp()
         hook = Path(self.o, "hooks", "pre-receive")
         hook.write_text(self.REFUSE)
         hook.chmod(0o755)
-        self.claims = {}                                  # the board's `_claims` doc, one field a ref
-        lc.use_board(lambda: dict(self.claims), self.write)
-        self.addCleanup(lc.use_board, None, None)
 
-    def write(self, ref, body):
-        self.claims[ref] = body
-        return True
-
-    def test_I9_web_claim_on_the_board_refuses_the_other_step(self):
+    def test_I9_web_lease_is_a_file_on_board_mirror_and_refuses_the_other_step(self):
+        self.assertNotEqual(self.g("push", "-q", "origin", "main:refs/kit/lease/x").returncode, 0)   # the proxy, as on the web
         ok, txt = lc.lease(self.e, A, ["kit/hook.py"])
         self.assertTrue(ok, txt)
-        self.assertIn("on the board", txt)
-        self.assertEqual(list(self.claims), [lc.LEASE + A])
-        self.assertEqual(self.g("ls-remote", "origin", "refs/kit/*").stdout, "")     # git refused it
+        self.assertIn(lc.LEASE + A + ".json", self.g("ls-tree", "-r", "--name-only", "origin/board-mirror", d=self.e).stdout)
         ok, txt = lc.lease(self.d, B, ["kit/*.py"])
         self.assertFalse(ok, txt)
         self.assertIn(A, txt)
-        data = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ kit/hook.py"},
-                "cwd": self.d}
-        with mock.patch.dict(os.environ, {"KIT_POST": B}):
-            self.assertIn(A, stage_gate.lease_decide(data, self.d, read_done=lambda p: False, board=dict(self.claims))[0])
-        with mock.patch.dict(os.environ, {"KIT_POST": A}):
-            self.assertEqual(stage_gate.lease_decide(data, self.d, read_done=lambda p: False, board=dict(self.claims))[0], "")
+        self.assertIn(A, self.bash(self.d, "sed -i s/a/b/ kit/hook.py", post=B)[0])
+        self.assertEqual(self.bash(self.e, "sed -i s/a/b/ kit/hook.py", post=A)[0], "")
 
-    def test_I9_land_and_fix_claims_go_on_the_board_too(self):
-        # the class fix: the same refusal reaches the land and fix claims, and the same board takes them
+    def test_I9_land_and_fix_claims_use_the_same_files(self):
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "lander-1"}):
             ok, h = lc.claim(self.e, lc.LAND, "fl1", ends="2999-01-01T00:00:00Z")
         self.assertTrue(ok, h)
@@ -254,28 +242,40 @@ class WebProxy(Base):
         self.assertFalse(ok)
         self.assertEqual(h["who"], "lander-1")
         self.assertEqual([c["who"] for c in lc.claims(self.d, lc.LAND)], ["lander-1"])
-        rc, txt = lc.fix_claim_text(self.e, "tests/test_x.py", why="red twice")
-        self.assertIn("yours", txt)
-        rc, txt = lc.fix_claim_text(self.d, "tests/test_x.py")
-        self.assertIn("taken by", txt)
+        self.assertIn("yours", lc.fix_claim_text(self.e, "tests/test_x.py", why="red twice")[1])
+        self.assertIn("taken by", lc.fix_claim_text(self.d, "tests/test_x.py")[1])
         self.assertEqual(len(lc.fix_lines(self.d)), 1)
+        names = lc.mirror_names(self.d, "claims/")
+        self.assertEqual(names, [lc.FIX + "tests/test_x.py.json", lc.LAND + "fl1.json"])
+        # the board's posts on the same branch are left as they were: one claim commit changes only its file
+        log = self.g("log", "--format=%s", "--name-only", "origin/board-mirror", d=self.d).stdout
+        self.assertNotIn("board/", log)
 
-    def test_stress_I9_web_renew_release_and_no_board(self):
-        self.assertTrue(lc.lease(self.e, A, ["kit/hook.py"], ttl=5)[0])
-        self.assertTrue(lc.renew(self.e, A, ttl=3600))
-        live = [c for c in lc.leases(self.d, fetch=0) if c["post"] == A]
-        self.assertGreater(lc._epoch(live[0]["expires"]), time.time() + 3000)
+    def test_stress_I9_two_writers_at_once_and_a_branch_that_moved(self):
+        # another session saved board-mirror in between (a post): the claim lands on top of it, the post kept
+        other = self.clone("o2")
+        self.g("checkout", "-q", "--orphan", "board-mirror", d=other)
+        Path(other, "board", "posts").mkdir(parents=True)
+        Path(other, "board", "posts", "p.json").write_text("{}\n")
+        self.g("add", "-A", d=other)
+        self.g("commit", "-q", "-m", "a post", d=other)
+        lc._me.fetch(self.e)                                   # e read the branch before the post was pushed
+        self.assertEqual(self.g("push", "-q", "origin", "board-mirror", d=other).returncode, 0)
+        ok, txt = lc.lease(self.e, A, ["kit/hook.py"])
+        self.assertTrue(ok, txt)
+        tree = self.g("ls-tree", "-r", "--name-only", "origin/board-mirror", d=self.e).stdout
+        self.assertIn("board/posts/p.json", tree)
+        self.assertIn(lc.LEASE + A + ".json", tree)
+        # two creates of one file: the second meets "exists" and reads the holder
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "s1"}):
+            self.assertTrue(lc.claim(self.e, lc.FIX, "k")[0])
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "s2"}), \
+                mock.patch.object(lc, "_top", side_effect=[(-1, "", None), lc._top(self.d, lc.FIX, "k")]):
+            ok, h = lc.claim(self.d, lc.FIX, "k")
+        self.assertFalse(ok)
+        self.assertEqual(h["who"], "s1")
         self.assertTrue(lc.release_lease(self.e, A))
         self.assertEqual(lc.leases(self.d, fetch=0), [])
-        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "lander-1"}):
-            ok, h = lc.claim(self.e, lc.LAND, "b", ends="2999-01-01T00:00:00Z")
-        self.assertTrue(lc.release(self.e, lc.LAND, "b", h["sha"]))           # a land's release goes there too
-        self.assertIsNone(lc.holder(self.d, lc.LAND, "b"))
-        lc.use_board(None, None)                                               # no board: refused, git's words said
-        ok, txt = lc.lease(self.d, B, ["kit/hook.py"])
-        self.assertFalse(ok)
-        self.assertIn("refused", txt)
-        self.assertNotIn("git gave no reason", txt)
 
 
 class Queue(unittest.TestCase):
@@ -303,16 +303,6 @@ class Queue(unittest.TestCase):
         try:
             rows = self.rank({A: ["kit/hooks/*.py"]})
             self.assertTrue(rows["c1-step-c"]["can_start"], rows["c1-step-c"])    # the text guess is not read
-            self.assertFalse(rows[B]["can_start"], rows[B])
-            # a lease the board holds (git refused it), read from the posts the queue was given
-            posts["_claims"] = {lc.LEASE + A: {"post": A, "paths": ["kit/hooks/*.py"], "mode": "exclusive",
-                                               "expires": "2999-01-01T00:00:00Z"}}
-            try:
-                rows = {r["id"]: r for r in queue_order.queue_rank(posts, areas={}, modules={}, pillars={})}
-            finally:
-                lc.use_board(None, None)
-            posts.pop("_claims")
-            self.assertTrue(rows["c1-step-c"]["can_start"], rows["c1-step-c"])
             self.assertFalse(rows[B]["can_start"], rows[B])
             rows = self.rank({})                                                   # no lease: the guess, as before
             self.assertFalse(rows["c1-step-c"]["can_start"], rows["c1-step-c"])
