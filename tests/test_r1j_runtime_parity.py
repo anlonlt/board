@@ -1304,6 +1304,44 @@ class LeadThenPart(unittest.TestCase):
         self.assertEqual(r.returncode, 2)                                  # no post: nothing to hand over to
 
 
+class DetailOnFailure(unittest.TestCase):
+    """R8, the owner, 2026-12-12: "Why does output give detail ? It's literally a rule that outbur should always give
+    detail, no ?" and "Is this a specific fix or a general one ?": the runner's SUMMARY line of a failed suite names
+    its failing tests and why (every reader of it: done, land), and done keeps the whole output."""
+    OUT = ("test_a (t.C) ... FAIL\n" + "=" * 70 + "\nFAIL: test_a (t.C.test_a)\n" + "-" * 70 +
+           "\nTraceback (most recent call last):\n  File \"t.py\", line 3\nAssertionError: 2 != 3\n\nRan 1 test\nFAILED (failures=1)\n")
+
+    def test_I44_a_failed_suite_names_its_test_and_why(self):
+        from kitcore import suite_lines
+        why = suite_lines.failure_why(self.OUT)
+        self.assertIn("t.C.test_a", why)
+        self.assertIn("AssertionError: 2 != 3", why)
+        line = suite_lines.list_line("FAIL", "tests/test_t.py", why)
+        self.assertEqual(suite_lines.parse(line)["failed"], ["tests/test_t.py"])        # readers still read it
+
+    def test_stress_I44_the_runner_says_it_on_the_summary_and_done_keeps_the_whole(self):
+        src = open(os.path.join(ROOT, "scripts", "run_all_tests.py")).read()
+        self.assertIn('list_line("FAIL", n, FAIL_WHY.get(n, ""))', src)
+        from kitcore import posts
+        d = tempfile.mkdtemp(prefix="r1j-detail-")
+        self.addCleanup(shutil.rmtree, d, True)
+        said = posts.failure_detail(self.OUT, d)
+        self.assertIn("AssertionError: 2 != 3", said)
+        path = os.path.join(d, said.split("whole output: ")[1])
+        self.assertEqual(open(path).read(), self.OUT)
+        self.assertEqual(suite_lines_none(), "")
+
+    def test_I45_compiling_the_runner_is_no_full_run(self):
+        import observe_rules
+        self.assertFalse(observe_rules.full_run("python3 -m py_compile scripts/run_all_tests.py kit/kitcore/posts.py"))
+        self.assertTrue(observe_rules.full_run("python3 scripts/run_all_tests.py test_x"))   # no --keep-going
+
+
+def suite_lines_none():
+    from kitcore import suite_lines
+    return suite_lines.failure_why("all passed\nOK\n")
+
+
 class LeadOrPart(unittest.TestCase):
     """The owner, 2026-12-11: the one board command asks lead or part, then lists the steps, the ones marked for a
     computer (CLI) runner first, on the installer's tile screen, before Claude opens."""

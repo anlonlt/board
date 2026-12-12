@@ -1235,6 +1235,9 @@ def note_push(root, wait=False):
         return False
 
 
+FAIL_WHY = {}            # R8: {suite: its failing tests and why}, filled as each suite ends, said on its SUMMARY line
+
+
 def tail(text, n=60):
     lines = text.rstrip().splitlines()
     i = next((k for k, x in enumerate(lines) if x.startswith(("ERROR: ", "FAIL: ", "FAIL "))), None)
@@ -1334,6 +1337,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
     own_work = work is None
     work = work or tempfile.mkdtemp(prefix="kit-tests-")
     live, results, ears, pending = {}, [], Listeners(out), []
+    fail_why = FAIL_WHY
     cmds = {n: c for n, c, _ in todo}
     queue = list(todo)
 
@@ -1374,6 +1378,8 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 on_done(name, False, dt)
             return
         results.append((name, ok, dt, "red-main" if red else ""))
+        if not ok:
+            fail_why[name] = suite_lines.failure_why(text)  # R8: the SUMMARY line says which test and why
         n = re.search(r"^Ran (\d+) tests?", text, re.M)
         skip = re.findall(r"^SKIP.*$", text, re.M)
         part = parts.pop(name, None) if ok else None
@@ -1940,7 +1946,7 @@ def main(argv=None):
         (", %d not checked here (needs: %s)" % (len(nc), ", ".join(lacking))) if nc else "",
         len(same), time.monotonic() - t0))
     for n in failed:
-        print(suite_lines.list_line("FAIL", n))
+        print(suite_lines.list_line("FAIL", n, FAIL_WHY.get(n, "")))
     for n in red:
         print(suite_lines.list_line("RED ON MAIN", n))
     for n in flakes:

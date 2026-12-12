@@ -312,6 +312,8 @@ def full_run(seg):
     if not re.match(r"^\s*(?:\S*=\S*\s+)*(?:timeout\s+\S+\s+)?python", seg):
         return False                                   # a text that only names a runner (a heredoc, an echo) runs nothing
     if re.search(r"\brun_all_tests(?:\.py)?\b", seg):
+        if re.search(r"\bpython3?\s+(?:-\w+\s+)*-m\s+(?:py_compile|compileall|pyflakes|flake8|ast)\b", seg):
+            return False                               # compiling or linting the runner's file runs no suite
         words = seg.split()
         if "--list" in words or "--clean" in words:
             return False
