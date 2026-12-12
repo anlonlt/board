@@ -64,6 +64,7 @@ ENTRY_HEAD = re.compile(r"^##\s+([A-Za-z0-9][A-Za-z0-9_.-]*)\s*\(([^)]+)\)\s*:\s
 KV_LINE = re.compile(r"^([a-z_]+)\s*:\s*(.*)$")
 ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*$")
 MULTILINE = ("quote", "because", "rejected", "text")     # kept line by line: "  | <line>" under the first
+VERBATIM = ("design_breaks",)    # a shell command: its spaces are what it does (a sed's indentation), never flattened
 CONT = "  |"
 SCOPE_ROLES = ("orchestrator", "part", "review")
 
@@ -307,6 +308,9 @@ def render_ledger(entries, header=True):
         for k in ("quote", "source", "because", "rejected", "text", "opens", "not_for", "broke", "design", "design_at", "design_check",
                   "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
+                continue
+            if k in VERBATIM:
+                out.append("%s: %s" % (k, " ".join(_lines(e[k])).strip()))
                 continue
             if k not in MULTILINE:
                 out.append("%s: %s" % (k, _flat(e[k])))
