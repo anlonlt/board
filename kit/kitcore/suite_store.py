@@ -144,11 +144,11 @@ def add_passes(p, rows, keep=KEEP, wait=WRITE_WAIT):
     migrate(p)
 
     def put(db):
-        for suite, deps, stamps, tree in rows:
+        for suite, deps, stamps, tree, *at in rows:       # TR1: a pulled pass keeps the time it was run
             st = json.dumps(stamps, sort_keys=True)
             db.execute("delete from suite_pass where suite=? and stamps=?", (suite, st))
             db.execute("insert into suite_pass values(?,?,?,?,?)", (suite, st, json.dumps(deps, sort_keys=True),
-                                                                    int(time.time()), tree))
+                                                                    int(at[0] if at and at[0] else time.time()), tree))
             db.execute("delete from suite_pass where suite=? and rowid not in (select rowid from suite_pass where "
                        "suite=? order by at desc, rowid desc limit ?)", (suite, suite, keep))
     return _write(p, put, wait)
@@ -220,13 +220,15 @@ def pack(p):
 
 
 def unpack(p, data):
-    """The packed passes into the store, each kept once (a pass it has already is left as it is); the count added."""
+    """The packed passes into the store, each kept once with the time it was run; the count added, -1 when the store
+    could not be written (tried again next time)."""
     have = {(s, json.dumps(r["stamps"], sort_keys=True)) for s, rows in passes(p).items() for r in rows}
-    rows = [(s, r.get("deps") or {}, r.get("stamps") or {}, r.get("tree") or "") for s, r in (data or {}).items()
+    rows = [(s, r.get("deps") or {}, r.get("stamps") or {}, r.get("tree") or "", int(r.get("at") or 0))
+            for s, r in (data or {}).items()
             if isinstance(r, dict) and r.get("stamps") and (s, json.dumps(r["stamps"], sort_keys=True)) not in have]
-    if not rows or add_passes(p, rows):
+    if not rows:
         return 0
-    return len(rows)
+    return -1 if add_passes(p, rows) else len(rows)
 
 
 def _ref_data(root, ref):
@@ -256,6 +258,8 @@ def pull(root, p, remote="origin"):
     except OSError:
         pass
     n = unpack(p, _ref_data(root, TRACES_REF))
+    if n < 0:
+        return "traces: the store was busy; taken next time"
     try:
         os.makedirs(os.path.dirname(mark), exist_ok=True)
         with open(mark, "w", encoding="utf-8") as fh:

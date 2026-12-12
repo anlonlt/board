@@ -131,8 +131,15 @@ BY_DESIGN = re.compile(r"^(?:\.board/memory/(?:redo|archive|state|lessons|issues
 # TR2 (the owner, 2026-12-12: three reds in a day, ledger.md, themes.md): the records some suites check as data. A
 # change to one counts for a suite whose own text names it (its file name, or its word: "the real ledger"); its trace
 # then decides, as for any file (it opened it). It replaced a hand list of three suites that missed s1j, cu1 and dy1.
-RECORD_WORDS = {"ledger.md": "ledger", "themes.md": "themes"}
+RECORD_WORDS = {"ledger.md": "ledger", "themes.md": "themes", "archive": "archive", "lessons": "lessons",
+                "issues": "issues", "routing.jsonl": "routing"}       # .board/memory/<key>: the redo and state logs never
 _SUITE_TEXT = {}
+
+
+def record_key(path):
+    """The memory record a path is ('ledger.md', 'archive', ...), or ''."""
+    m = re.match(r"^\.board/memory/([^/]+)", path)
+    return m.group(1) if m and m.group(1) in RECORD_WORDS else ""
 
 
 def _names_record(name, base, root=None):
@@ -152,8 +159,8 @@ def counts(path, name="", root=None):
     """D22: True when a change to this path can change what suite `name` saw (TR2: a record it checks as data)."""
     if not BY_DESIGN.search(path):
         return True
-    base = os.path.basename(path)
-    return bool(name) and base in RECORD_WORDS and _names_record(name, base, root)
+    key = record_key(path)
+    return bool(name) and bool(key) and _names_record(name, key, root)
 
 
 def bin_snapshot(path):

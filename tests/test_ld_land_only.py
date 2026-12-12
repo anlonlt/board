@@ -262,8 +262,8 @@ class SaveBeforeDiscard(Scratch):
         self.assertIn("SV1", out["permissionDecisionReason"])
 
 
-class NoPostLand(Repo):
-    """I1 (L1): work with no post lands through `land --branch` and the board shows it in Done."""
+class WithBoard(Repo):
+    """A Repo with a live board server, as `kit.py land` needs one."""
 
     def setUp(self):
         super().setUp()
@@ -273,6 +273,10 @@ class NoPostLand(Repo):
         self.addCleanup(lambda: (self.srv.kill(), self.srv.wait(), self.srv.stdout.close()))
         self.url = "http://127.0.0.1:%s" % self.srv.stdout.readline().strip()
         self.env.update(KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN)
+
+
+class NoPostLand(WithBoard):
+    """I1 (L1): work with no post lands through `land --branch` and the board shows it in Done."""
 
     def branch(self, name, f, text):
         self.g("checkout", "-q", "-b", name)
@@ -458,7 +462,7 @@ class RecordsSelectTheirReaders(unittest.TestCase):
         self.assertNotIn("tests/test_gh_pr.py", got)          # it opened the ledger through the kit, never checks it
 
 
-class EndSessionLandsThroughLand(Repo):
+class EndSessionLandsThroughLand(WithBoard):
     """I8 (TR2, R30): end_session never pushes the trunk itself: a branch with no post, and commits made on the trunk,
     land through `land --branch` (its gate in the merge commit)."""
 

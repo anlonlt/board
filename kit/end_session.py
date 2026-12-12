@@ -240,15 +240,19 @@ def land_through_land(branch, trunk):
         if not push("origin", "HEAD:refs/heads/" + br):
             print("end-session: pushing %s failed; the trunk is not moved" % br)
             return 1
-    lp = os.path.join(ROOT, ".kit", "landing.py")
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    tip = git("rev-parse", "HEAD").stdout.strip()
     print("end-session: %s reaches %s through `kit.py land --branch %s` (R30)" % (branch, trunk, br), flush=True)
-    # signal: land's own exit decides; its output goes to this terminal as it runs (D19), never cut
-    landed = subprocess.run([sys.executable, "-I", lp, "land", "--branch", br, "--title=end-session: " + branch],
-                            cwd=ROOT).returncode == 0
+    # signal: land's own exit decides; its output goes to this terminal as it runs (D19), never cut; RL1 keeps its log
+    rc = subprocess.run([sys.executable, "-I", kit, "land", "--branch", br, "--title=end-session: " + branch],
+                        cwd=ROOT).returncode
+    git("fetch", "-q", "origin", trunk)
+    # a land that said 0 without landing (another land held the claim) is not a land: the trunk must hold the tip
+    landed = rc == 0 and git("merge-base", "--is-ancestor", tip, "origin/" + trunk).returncode == 0
     if not landed:
         print("end-session: %s is NOT on %s: land refused it (above); %s keeps it" % (branch, trunk, br))
         return 1
-    if branch == trunk and git("fetch", "-q", "origin", trunk).returncode == 0:
+    if branch == trunk:
         git("merge", "-q", "--ff-only", "origin/" + trunk)        # this checkout's trunk follows the landed one
     write_facts()                                     # BT2: git writes the board once the land took, never before
     return 0

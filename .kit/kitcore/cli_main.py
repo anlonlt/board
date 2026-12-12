@@ -36,13 +36,15 @@ def _logged_run(a, argv):
         rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv))
     finally:
         os.environ.pop("KIT_RUNLOG_IN", None)
+    text, crash = rec.pop("text", ""), rec.pop("crash", None)
     pid = getattr(a, "post", "") or getattr(a, "job", "")
     if not pid and a.cmd == "land" and getattr(a, "branch", ""):
-        pid = "land-%s-" % _posts._slug(a.branch, 50)     # a land with no post: its Done post, found by its branch
-        got = sorted(k for k in (_steps._all_posts(getattr(a, "db", None)) or {}) if k.startswith(pid))
-        pid = got[-1] if got else ""
+        got = re.search(r"post (land-\S+): landed", text)   # a land with no post: the Done post this run wrote, or none
+        pid = got.group(1) if got else ""
     if pid and not getattr(a, "db", None):
         _runlog_post(pid, rec)
+    if crash is not None:
+        raise crash
     return rc
 
 
@@ -696,7 +698,7 @@ def main(argv=None):
                 return 2
             over = ("--take-over", a.said)
         if getattr(a, "branch", ""):
-            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
+            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title=" + a.title,
                                             *(("--post", a.job) if getattr(a, "job", "") else ()), *over,
                                             *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)

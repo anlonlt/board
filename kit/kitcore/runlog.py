@@ -86,10 +86,17 @@ def capture(root, cmd, run, post=""):
           flush=True)
     with open(p, "w", encoding="utf-8") as fh:
         sys.stdout, sys.stderr = Tee(out, fh), Tee(err, fh)
+        crash = None
         try:
             rc = run()
         except SystemExit as e:
-            rc = e.code if isinstance(e.code, int) else 1
+            rc = 0 if e.code is None else e.code if isinstance(e.code, int) else 1
+            if not isinstance(e.code, (int, type(None))):
+                print(e.code, file=sys.stderr)
+        except BaseException as e:                 # a crash is kept too: its traceback in the log, then raised
+            import traceback
+            traceback.print_exc()
+            rc, crash = 1, e
         finally:
             sys.stdout, sys.stderr = out, err
     with open(p, encoding="utf-8", errors="replace") as fh:
@@ -98,6 +105,9 @@ def capture(root, cmd, run, post=""):
     said = store(root, rid, p)
     if said:
         print(said)
+    rec["text"] = text                             # for the caller only (the post's post, never written)
+    if crash is not None:
+        rec["crash"] = crash
     return rc, rec
 
 
