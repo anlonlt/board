@@ -25,10 +25,15 @@
   {
    "gained": {
     "extends": [
-     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
+     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest",
+     "every role's task list carries its stages' fixed substeps, and a part's Build waits on its intent"
     ],
-    "repairs": [],
-    "strengthens": []
+    "repairs": [
+     "a conflicting decision gets one way forward on the real ledger, and owner turns are rows, not word judgements"
+    ],
+    "strengthens": [
+     "the ledger is one file per entry, numbered at land, so every session writes its rules without clashing"
+    ]
    },
    "id": "know",
    "means": "Each session knows what it needs at the moment it needs it",
@@ -63,9 +68,15 @@
   },
   {
    "gained": {
-    "extends": [],
+    "extends": [
+     "two steps can no longer edit the same file at once; the queue's file wait reads the leases, not the task text"
+    ],
     "repairs": [],
-    "strengthens": []
+    "strengthens": [
+     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts",
+     "the trunk guard reads the real target, discards are saved first, and postless lands reach the board",
+     "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
+    ]
    },
    "id": "landing",
    "means": "The trunk moves only through `land`, and a test says where it was not checked",
@@ -83,7 +94,8 @@
   {
    "gained": {
     "extends": [
-     "a page-free view of the board in his words, and his ways remembered per platform"
+     "a page-free view of the board in his words, and his ways remembered per platform",
+     "the page frames its views as the V0.8 mock-up within P7, with a test that holds it"
     ],
     "repairs": [],
     "strengthens": []
@@ -98,7 +110,9 @@
   },
   {
    "gained": {
-    "extends": [],
+    "extends": [
+     "a runtime's question tool and timers reach the board, the connector deny is installed in every project, and each kit verb is checked on web, cli and agy"
+    ],
     "repairs": [],
     "strengthens": []
    },
@@ -172,5 +186,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T07:36:00Z"
+ "updated_at": "2026-12-12T08:45:11Z"
 }

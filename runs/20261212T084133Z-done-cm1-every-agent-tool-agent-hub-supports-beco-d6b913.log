@@ -1,0 +1,9 @@
+NOT READY: cm1-every-agent-tool-agent-hub-supports-beco
+  fix: capability matrix: PLATFORM_PROFILES changed in kit/kitcore/platform.py (agy, agy_web, arena, cli, cloud, gemini_tasks, generic, web) and tests/test_pl1_capabilities.py, which pins the profiles, did not: update it
+  note: real_project: your change touches hook, install [from: hook: .kit/hooks/guard_rules.py (in /home/user/board); install: install.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+
+# Your post cm1-every-agent-tool-agent-hub-supports-beco to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "cm1-every-agent-tool-agent-hub-supports-beco", "file_path": "/home/user/board/.kit/run/artifact/out/posts/cm1-every-agent-tool-agent-hub-supports-beco.json", "if_version": 7}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post cm1-every-agent-tool-agent-hub-supports-beco` re-reads that one document and retries once.
