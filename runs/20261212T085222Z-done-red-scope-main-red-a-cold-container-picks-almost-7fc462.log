@@ -1,0 +1,1235 @@
+HOOKS: no SessionStart hook ran in this session (no hook event seen; the profile says hooks on).
+CAPABILITY (web): hooks declared true, observed false; the profile stays as declared until the owner settles it (`python3 -I .kit/kit.py probe`).
+Without hooks, their jobs are your steps:
+- at the start: `python3 -I .kit/kit.py start` (your brief; the capability check);
+- before you answer the owner: `python3 -I .kit/kit.py resume` (a reply on a stale read is refused) and `python3 -I .kit/kit.py find <words>` for what he refers to;
+- at the end: `python3 -I .kit/end_session.py` (your session record and chat log from your transcript when your runtime keeps one, then the save).
+
+
+## the check, before breaks (exit 0)
+test_B1_kitcore_modules_never_shell_out_to_git_directly (tests.test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git. ... ok
+test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (tests.test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git(). ... ok
+test_B2_no_new_env_sniffing_outside_platform (tests.test_boundaries.BoundaryLintsTest.test_B2_no_new_env_sniffing_outside_platform)
+Rule B2 (Decision D1 / P1.2): env-sniffing tokens belong only in kitcore/platform.py. ... ok
+test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (tests.test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py; ... ok
+test_B4_board_io_tokens_only_in_board_store_and_allowlist (tests.test_boundaries.BoundaryLintsTest.test_B4_board_io_tokens_only_in_board_store_and_allowlist)
+Rule B4 (P1.4): ArtifactData / kit.artifact.prefix / repos/ / 127.0.0.1:8765 belong in kitcore/board_store.py. ... ok
+test_B5_no_literal_collection_in_kit_cards_agent (tests.test_boundaries.BoundaryLintsTest.test_B5_no_literal_collection_in_kit_cards_agent)
+Rule B5 (P1.4): kit-cards agent prompts must never hardcode literal ArtifactData collection names. ... ok
+test_D1_platform_capabilities_invariants (tests.test_boundaries.BoundaryLintsTest.test_D1_platform_capabilities_invariants)
+Decision D1 (P1.2): every platform defines every capability with an allowed value, and every alias resolves. ... ok
+test_D6_runner_sets_KIT_RUN_DIR_and_common_uses_it (tests.test_boundaries.BoundaryLintsTest.test_D6_runner_sets_KIT_RUN_DIR_and_common_uses_it)
+Decision D6: run_all_tests.py redirects KIT_RUN_DIR so tests never write live .kit/run/. ... ok
+test_install_writes_the_attributes_and_the_driver (tests.test_cl92_append_merge.Install.test_install_writes_the_attributes_and_the_driver) ... /tmp/kit-breaks-be78vvrz/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/install.py:296: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpuq4ap580/.gitattributes' mode='r' encoding='utf-8'>
+  cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/install.py:296: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpuq4ap580/.gitattributes' mode='r' encoding='utf-8'>
+  cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4457: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4153: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4487: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2034: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I4_all_boards_keep_each_repos_cards (tests.test_view_fields.AllBoards.test_I4_all_boards_keep_each_repos_cards)
+[cross-entry] through the HTTP route the page reads in all-boards mode. ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/other/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I4_the_primary_board_alone_has_no_suffixed_cards (tests.test_view_fields.AllBoards.test_stress_I4_the_primary_board_alone_has_no_suffixed_cards) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpqf0hgmsa/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I1_a_room_carries_its_size_churn_and_biggest_module (tests.test_view_fields.Blueprint.test_I1_a_room_carries_its_size_churn_and_biggest_module) ... ok
+test_I2_a_room_past_the_cap_keeps_its_whole_size (tests.test_view_fields.Blueprint.test_I2_a_room_past_the_cap_keeps_its_whole_size) ... ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4457: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4153: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4487: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2034: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I10_no_window_is_not_available_and_the_card_is_capped (tests.test_view_fields.Limits.test_I10_no_window_is_not_available_and_the_card_is_capped) ... ok
+test_I7_limits_card_one_line_per_account_fullest_first (tests.test_view_fields.Limits.test_I7_limits_card_one_line_per_account_fullest_first)
+V7c: the card names each window in words and keeps its highest one for the chip. ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/run/usage/limits/agy-agy.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I7_rebuilt_only_when_a_reading_changes (tests.test_view_fields.Limits.test_stress_I7_rebuilt_only_when_a_reading_changes) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_view_fields.py:220: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='UTF-8'>
+  data = json.load(open(f))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpdkxf7x8o/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I1_a_capped_stage_keeps_its_rest_so_it_opens (tests.test_view_fields.MemoryAndPillars.test_I1_a_capped_stage_keeps_its_rest_so_it_opens) ... ok
+test_I2_themes_and_redo_come_with_the_card (tests.test_view_fields.MemoryAndPillars.test_I2_themes_and_redo_come_with_the_card) ... ok
+test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar (tests.test_view_fields.MemoryAndPillars.test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar) ... ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4457: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4153: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4487: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2034: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I1_every_post_carries_the_owner_fields_equal_to_state_view (tests.test_view_fields.OwnerFields.test_I1_every_post_carries_the_owner_fields_equal_to_state_view) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I2_now_card_shows_each_open_post_in_its_view_group (tests.test_view_fields.OwnerFields.test_I2_now_card_shows_each_open_post_in_its_view_group) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I3_rebuild_is_idempotent (tests.test_view_fields.OwnerFields.test_I3_rebuild_is_idempotent) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_an_update_and_a_dependency_closing_move_the_fields (tests.test_view_fields.OwnerFields.test_stress_I1_an_update_and_a_dependency_closing_move_the_fields) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I2_sizes_are_capped (tests.test_view_fields.OwnerFields.test_stress_I2_sizes_are_capped) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I3_playbook_rebuilds_only_when_the_ledger_changes (tests.test_view_fields.OwnerFields.test_stress_I3_playbook_rebuilds_only_when_the_ledger_changes) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpw9h3_h60/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I11_long_message_becomes_comment_and_pointer (tests.test_r1j_runtime_parity.O5hMessages.test_I11_long_message_becomes_comment_and_pointer) ... ok
+test_I12_the_same_message_twice_is_one_comment (tests.test_r1j_runtime_parity.O5hMessages.test_I12_the_same_message_twice_is_one_comment) ... ok
+test_I13_agy_is_told_the_comment_already_written (tests.test_r1j_runtime_parity.O5hMessages.test_I13_agy_is_told_the_comment_already_written) ... ok
+test_I14_web_without_a_local_board_is_the_refusal (tests.test_r1j_runtime_parity.O5hMessages.test_I14_web_without_a_local_board_is_the_refusal)
+[outside] on web the board is the Artifact: board_store.write reaches only a local server, so I16's path. ... ok
+test_I15_shapes_rewritten_push_question_still_refused (tests.test_r1j_runtime_parity.O5hMessages.test_I15_shapes_rewritten_push_question_still_refused) ... ok
+test_I16_board_down_refuses_and_names_the_comment (tests.test_r1j_runtime_parity.O5hMessages.test_I16_board_down_refuses_and_names_the_comment) ... ok
+test_stress_I11_unknown_receiver_goes_under_the_senders_step (tests.test_r1j_runtime_parity.O5hMessages.test_stress_I11_unknown_receiver_goes_under_the_senders_step) ... ok
+test_I23_a_holder_whose_branch_landed_holds_nothing (tests.test_r1j_runtime_parity.O5gClaims.test_I23_a_holder_whose_branch_landed_holds_nothing)
+Review: claims are never released by hand; a landed or deleted branch is no reason to stop anyone. ... ok
+test_I23_a_post_lands_and_its_fix_claims_end (tests.test_r1j_runtime_parity.O5gClaims.test_I23_a_post_lands_and_its_fix_claims_end) ... ok
+test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once (tests.test_r1j_runtime_parity.O5gClaims.test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once) ... /usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 4021 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_r1j_runtime_parity.py:1099: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/r1j-claims-h7svtulg/a/.kit/run/claims/s-a.json' mode='r' encoding='UTF-8'>
+  if key in json.load(open(f)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 4059 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_r1j_runtime_parity.py:1099: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/r1j-claims-h7svtulg/b/.kit/run/claims/s-b.json' mode='r' encoding='UTF-8'>
+  if key in json.load(open(f)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it (tests.test_r1j_runtime_parity.O5gClaims.test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it)
+FL1 (the owner's redirect, 2026-12-12: "so that computers and web session use the same thing"): a claim is ... ok
+test_I25_a_worktree_edit_claims_the_same_key_as_the_main_checkout (tests.test_r1j_runtime_parity.O5gClaims.test_I25_a_worktree_edit_claims_the_same_key_as_the_main_checkout) ... ok
+test_I25_text_outside_a_function_claims_the_file (tests.test_r1j_runtime_parity.O5gClaims.test_I25_text_outside_a_function_claims_the_file) ... ok
+test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only)
+FL1 (the owner's redirect, 2026-12-12): a claim is one file on board-mirror, a branch every proxy takes. ... ok
+test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref) ... /tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/scripts/run_all_tests.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/append_merge.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/access.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_token.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/gh_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/mcp_stdio.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/post_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_board_local.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/build_artifact_page.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/kit_artifact_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/update_board.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/clerk/clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/clerk/test_clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/forks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/handover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hook.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/guard_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/loop_kinds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/memory_jit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/observe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/observe_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/save_on_stop.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/stage_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/task_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/test_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/import/kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/import/test_kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kit_manifest.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/__init__.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_carried.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_done.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_code.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_readers.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_render.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_sources.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_workflow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_save.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/artifact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/blueprint.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_facts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_git.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/callgraph.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/carte_entries.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/carte_flow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/checkout.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/cli_main.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/common.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/compact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/config_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/distil.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/doctor.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/find.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/find_index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/form.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/gate_cost.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/goal_audit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/grouping.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/guide.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/hollow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/land_claims.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/launch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/library.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/loop_guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/map_scan.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/memory.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/memory_router.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/mirror_entries.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/owner_view.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/pick.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/pillars.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/platform.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/posts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/probe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/queue_order.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/reach.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/reds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume_cmd.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume_delta.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/runlog.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/runtime_posts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/stages.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/stamps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/state.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/step_new.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/steps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/suite_lines.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/suite_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/trunk_gap.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/welcome.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/ledger.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/notify.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/user_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/web_takeover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes (tests.test_red_scope.CallGraph.test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes) ... ok
+test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo (tests.test_red_scope.CallGraph.test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo)
+The real repo, no trace: words of test files the kit names in strings no longer open kit.py's commands: the ... ok
+test_stress_I1_a_docstring_names_no_file_to_run (tests.test_red_scope.CallGraph.test_stress_I1_a_docstring_names_no_file_to_run) ... ok
+test_stress_I1_a_test_file_the_kit_names_is_no_helper (tests.test_red_scope.CallGraph.test_stress_I1_a_test_file_the_kit_names_is_no_helper) ... ok
+test_I2_a_half_warm_store_with_correct_traces_is_never_red (tests.test_red_scope.Cap.test_I2_a_half_warm_store_with_correct_traces_is_never_red)
+Every share of traced suites, 0% to 100%: the graph picks every untraced suite, the traces 15% of theirs. ... ok
+test_stress_I2_a_count_keeps_the_old_reading (tests.test_red_scope.Cap.test_stress_I2_a_count_keeps_the_old_reading) ... ok
+test_stress_I2_traces_that_over_reach_are_still_red (tests.test_red_scope.Cap.test_stress_I2_traces_that_over_reach_are_still_red) ... ok
+test_I7_the_playbook_card_reads_the_ledger_folder (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_I7_the_playbook_card_reads_the_ledger_folder) ... ok
+test_stress_I7_the_one_file_ledger_still_reads (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_stress_I7_the_one_file_ledger_still_reads) ... ok
+test_I6_a_failure_stops_the_run_and_says_what_was_not_started (tests.test_red_scope.StopsAtTheFirstFailure.test_I6_a_failure_stops_the_run_and_says_what_was_not_started) ... ok
+test_stress_I6_red_on_main_stops_too_and_a_flaky_one_does_not (tests.test_red_scope.StopsAtTheFirstFailure.test_stress_I6_red_on_main_stops_too_and_a_flaky_one_does_not) ... ok
+test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch (tests.test_red_scope.TracesFromTheBranch.test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch) ... ok
+test_stress_I3_the_old_ref_is_never_read (tests.test_red_scope.TracesFromTheBranch.test_stress_I3_the_old_ref_is_never_read)
+A remote with only refs/kit/traces (what the web proxy refuses to push): nothing taken from it. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_n6_function_level.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-be78vvrz/work/tests/test_n6_function_level.py:52: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-6mxmxtkz/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_n6_function_level.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_n6_function_level.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_mb_merge_blockers.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-be78vvrz/work/tests/test_mb_merge_blockers.py:65: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-3f54vrwj/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+test_I3_the_first_failure_starts_no_other_suite (tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure.test_I3_the_first_failure_starts_no_other_suite) ... ok
+test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone (tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure.test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone) ... ok
+test_I4_the_test_runner_holds_no_suite_behind_a_canary (tests.test_cn1_canary.TestI4TestRunner.test_I4_the_test_runner_holds_no_suite_behind_a_canary) ... ok
+test_stress_I4_failures_of_every_kind_still_let_every_suite_run (tests.test_cn1_canary.TestI4TestRunner.test_stress_I4_failures_of_every_kind_still_let_every_suite_run) ... ok
+
+----------------------------------------------------------------------
+Ran 63 tests in 35.029s
+
+OK
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfb00e2890>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfb00e3c40>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfafee0b80>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfafee2b60>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfafee3010>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fdfafee32e0>
+
+## the check, after breaks (exit 1)
+test_B1_kitcore_modules_never_shell_out_to_git_directly (tests.test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git. ... FAIL
+test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (tests.test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git(). ... FAIL
+test_B2_no_new_env_sniffing_outside_platform (tests.test_boundaries.BoundaryLintsTest.test_B2_no_new_env_sniffing_outside_platform)
+Rule B2 (Decision D1 / P1.2): env-sniffing tokens belong only in kitcore/platform.py. ... ok
+test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (tests.test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py; ... FAIL
+test_B4_board_io_tokens_only_in_board_store_and_allowlist (tests.test_boundaries.BoundaryLintsTest.test_B4_board_io_tokens_only_in_board_store_and_allowlist)
+Rule B4 (P1.4): ArtifactData / kit.artifact.prefix / repos/ / 127.0.0.1:8765 belong in kitcore/board_store.py. ... ok
+test_B5_no_literal_collection_in_kit_cards_agent (tests.test_boundaries.BoundaryLintsTest.test_B5_no_literal_collection_in_kit_cards_agent)
+Rule B5 (P1.4): kit-cards agent prompts must never hardcode literal ArtifactData collection names. ... ok
+test_D1_platform_capabilities_invariants (tests.test_boundaries.BoundaryLintsTest.test_D1_platform_capabilities_invariants)
+Decision D1 (P1.2): every platform defines every capability with an allowed value, and every alias resolves. ... ok
+test_D6_runner_sets_KIT_RUN_DIR_and_common_uses_it (tests.test_boundaries.BoundaryLintsTest.test_D6_runner_sets_KIT_RUN_DIR_and_common_uses_it)
+Decision D6: run_all_tests.py redirects KIT_RUN_DIR so tests never write live .kit/run/. ... ok
+test_install_writes_the_attributes_and_the_driver (tests.test_cl92_append_merge.Install.test_install_writes_the_attributes_and_the_driver) ... /tmp/kit-breaks-be78vvrz/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/install.py:294: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwv4a06qt/.gitattributes' mode='r' encoding='utf-8'>
+  cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/install.py:294: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpwv4a06qt/.gitattributes' mode='r' encoding='utf-8'>
+  cur = open(ga, encoding="utf-8").read() if os.path.exists(ga) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4444: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4140: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4474: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2021: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I4_all_boards_keep_each_repos_cards (tests.test_view_fields.AllBoards.test_I4_all_boards_keep_each_repos_cards)
+[cross-entry] through the HTTP route the page reads in all-boards mode. ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/other/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I4_the_primary_board_alone_has_no_suffixed_cards (tests.test_view_fields.AllBoards.test_stress_I4_the_primary_board_alone_has_no_suffixed_cards) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpgldkdt1l/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I1_a_room_carries_its_size_churn_and_biggest_module (tests.test_view_fields.Blueprint.test_I1_a_room_carries_its_size_churn_and_biggest_module) ... ok
+test_I2_a_room_past_the_cap_keeps_its_whole_size (tests.test_view_fields.Blueprint.test_I2_a_room_past_the_cap_keeps_its_whole_size) ... ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4444: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4140: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4474: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2021: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I10_no_window_is_not_available_and_the_card_is_capped (tests.test_view_fields.Limits.test_I10_no_window_is_not_available_and_the_card_is_capped) ... ok
+test_I7_limits_card_one_line_per_account_fullest_first (tests.test_view_fields.Limits.test_I7_limits_card_one_line_per_account_fullest_first)
+V7c: the card names each window in words and keeps its highest one for the chip. ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/run/usage/limits/agy-agy.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I7_rebuilt_only_when_a_reading_changes (tests.test_view_fields.Limits.test_stress_I7_rebuilt_only_when_a_reading_changes) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_view_fields.py:220: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='UTF-8'>
+  data = json.load(open(f))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpj5tqe_5z/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I1_a_capped_stage_keeps_its_rest_so_it_opens (tests.test_view_fields.MemoryAndPillars.test_I1_a_capped_stage_keeps_its_rest_so_it_opens) ... ok
+test_I2_themes_and_redo_come_with_the_card (tests.test_view_fields.MemoryAndPillars.test_I2_themes_and_redo_come_with_the_card) ... ok
+test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar (tests.test_view_fields.MemoryAndPillars.test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar) ... ok
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4444: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  cfg_data = json.load(open(cfg_path, encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4140: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/other/.kit/config.json' mode='r' encoding='utf-8'>
+  branch = json.load(open(cfg_path, encoding="utf-8")).get("mirror", {}).get("branch") or "board-mirror"
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:4474: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/other/.kit/config.json' mode='r' encoding='utf-8'>
+  aname = json.load(open(os.path.join(ap_abs, ".kit", "config.json"), encoding="utf-8")).get("project") or aid
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py:2021: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/config.json' mode='r' encoding='utf-8'>
+  _cfg_root = json.load(open(os.path.join(root_dir, ".kit", "config.json"), encoding="utf-8"))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+test_I1_every_post_carries_the_owner_fields_equal_to_state_view (tests.test_view_fields.OwnerFields.test_I1_every_post_carries_the_owner_fields_equal_to_state_view) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I2_now_card_shows_each_open_post_in_its_view_group (tests.test_view_fields.OwnerFields.test_I2_now_card_shows_each_open_post_in_its_view_group) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I3_rebuild_is_idempotent (tests.test_view_fields.OwnerFields.test_I3_rebuild_is_idempotent) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_an_update_and_a_dependency_closing_move_the_fields (tests.test_view_fields.OwnerFields.test_stress_I1_an_update_and_a_dependency_closing_move_the_fields) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I2_sizes_are_capped (tests.test_view_fields.OwnerFields.test_stress_I2_sizes_are_capped) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I3_playbook_rebuilds_only_when_the_ledger_changes (tests.test_view_fields.OwnerFields.test_stress_I3_playbook_rebuilds_only_when_the_ledger_changes) ... /tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py:155: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpev9kfcuo/prim/.kit/run/usage/limits/claude-claude-main.json' mode='r' encoding='utf-8'>
+  take(json.load(open(f, encoding="utf-8")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I11_long_message_becomes_comment_and_pointer (tests.test_r1j_runtime_parity.O5hMessages.test_I11_long_message_becomes_comment_and_pointer) ... ok
+test_I12_the_same_message_twice_is_one_comment (tests.test_r1j_runtime_parity.O5hMessages.test_I12_the_same_message_twice_is_one_comment) ... ok
+test_I13_agy_is_told_the_comment_already_written (tests.test_r1j_runtime_parity.O5hMessages.test_I13_agy_is_told_the_comment_already_written) ... ok
+test_I14_web_without_a_local_board_is_the_refusal (tests.test_r1j_runtime_parity.O5hMessages.test_I14_web_without_a_local_board_is_the_refusal)
+[outside] on web the board is the Artifact: board_store.write reaches only a local server, so I16's path. ... ok
+test_I15_shapes_rewritten_push_question_still_refused (tests.test_r1j_runtime_parity.O5hMessages.test_I15_shapes_rewritten_push_question_still_refused) ... ok
+test_I16_board_down_refuses_and_names_the_comment (tests.test_r1j_runtime_parity.O5hMessages.test_I16_board_down_refuses_and_names_the_comment) ... ok
+test_stress_I11_unknown_receiver_goes_under_the_senders_step (tests.test_r1j_runtime_parity.O5hMessages.test_stress_I11_unknown_receiver_goes_under_the_senders_step) ... ok
+test_I23_a_holder_whose_branch_landed_holds_nothing (tests.test_r1j_runtime_parity.O5gClaims.test_I23_a_holder_whose_branch_landed_holds_nothing)
+Review: claims are never released by hand; a landed or deleted branch is no reason to stop anyone. ... ok
+test_I23_a_post_lands_and_its_fix_claims_end (tests.test_r1j_runtime_parity.O5gClaims.test_I23_a_post_lands_and_its_fix_claims_end) ... ok
+test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once (tests.test_r1j_runtime_parity.O5gClaims.test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once) ... /usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 6794 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_r1j_runtime_parity.py:1099: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/r1j-claims-veog5u47/a/.kit/run/claims/s-a.json' mode='r' encoding='UTF-8'>
+  if key in json.load(open(f)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 6832 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_r1j_runtime_parity.py:1099: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/r1j-claims-veog5u47/b/.kit/run/claims/s-b.json' mode='r' encoding='UTF-8'>
+  if key in json.load(open(f)):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it (tests.test_r1j_runtime_parity.O5gClaims.test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it)
+FL1 (the owner's redirect, 2026-12-12: "so that computers and web session use the same thing"): a claim is ... ok
+test_I25_a_worktree_edit_claims_the_same_key_as_the_main_checkout (tests.test_r1j_runtime_parity.O5gClaims.test_I25_a_worktree_edit_claims_the_same_key_as_the_main_checkout) ... ok
+test_I25_text_outside_a_function_claims_the_file (tests.test_r1j_runtime_parity.O5gClaims.test_I25_text_outside_a_function_claims_the_file) ... ok
+test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only)
+FL1 (the owner's redirect, 2026-12-12): a claim is one file on board-mirror, a branch every proxy takes. ... ok
+test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref) ... /tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/scripts/run_all_tests.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/append_merge.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/access.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_server.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/board_token.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/gh_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/mcp_stdio.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/post_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_board_local.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/board/test_strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/build_artifact_page.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/kit_artifact_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/claude/update_board.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/clerk/clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/clerk/test_clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/forks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/handover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hook.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/guard_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/loop_kinds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/memory_jit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/observe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/observe_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/save_on_stop.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/stage_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/task_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/hooks/test_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/import/kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/import/test_kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kit_manifest.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/__init__.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_carried.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_done.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_code.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_readers.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_render.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_sources.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_map_workflow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/_save.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/artifact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/blueprint.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_facts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_git.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/board_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/callgraph.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/carte_entries.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/carte_flow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/checkout.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/cli_main.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/common.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/compact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/config_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/distil.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/doctor.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/find.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/find_index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/form.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/gate_cost.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/goal_audit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/grouping.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/guide.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/hollow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/land_claims.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/launch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/library.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/limits.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/loop_guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/map_scan.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/memory.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/memory_router.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/mirror_entries.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/owner_view.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/pick.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/pillars.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/platform.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/posts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/probe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/queue_order.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/reach.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/reds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume_cmd.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/resume_delta.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/runlog.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/runtime_posts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/stages.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/stamps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/state.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/step_new.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/steps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/suite_lines.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/suite_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/trunk_gap.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/kitcore/welcome.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/ledger.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/notify.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/test_guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/user_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py:809: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-be78vvrz/work/kit/web_takeover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FAIL
+test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes (tests.test_red_scope.CallGraph.test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes) ... ok
+test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo (tests.test_red_scope.CallGraph.test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo)
+The real repo, no trace: words of test files the kit names in strings no longer open kit.py's commands: the ... ok
+test_stress_I1_a_docstring_names_no_file_to_run (tests.test_red_scope.CallGraph.test_stress_I1_a_docstring_names_no_file_to_run) ... ok
+test_stress_I1_a_test_file_the_kit_names_is_no_helper (tests.test_red_scope.CallGraph.test_stress_I1_a_test_file_the_kit_names_is_no_helper) ... ok
+test_I2_a_half_warm_store_with_correct_traces_is_never_red (tests.test_red_scope.Cap.test_I2_a_half_warm_store_with_correct_traces_is_never_red)
+Every share of traced suites, 0% to 100%: the graph picks every untraced suite, the traces 15% of theirs. ... ok
+test_stress_I2_a_count_keeps_the_old_reading (tests.test_red_scope.Cap.test_stress_I2_a_count_keeps_the_old_reading) ... ok
+test_stress_I2_traces_that_over_reach_are_still_red (tests.test_red_scope.Cap.test_stress_I2_traces_that_over_reach_are_still_red) ... ok
+test_I7_the_playbook_card_reads_the_ledger_folder (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_I7_the_playbook_card_reads_the_ledger_folder) ... ERROR
+test_stress_I7_the_one_file_ledger_still_reads (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_stress_I7_the_one_file_ledger_still_reads) ... ERROR
+test_I6_a_failure_stops_the_run_and_says_what_was_not_started (tests.test_red_scope.StopsAtTheFirstFailure.test_I6_a_failure_stops_the_run_and_says_what_was_not_started) ... ok
+test_stress_I6_red_on_main_stops_too_and_a_flaky_one_does_not (tests.test_red_scope.StopsAtTheFirstFailure.test_stress_I6_red_on_main_stops_too_and_a_flaky_one_does_not) ... ok
+test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch (tests.test_red_scope.TracesFromTheBranch.test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch) ... ok
+test_stress_I3_the_old_ref_is_never_read (tests.test_red_scope.TracesFromTheBranch.test_stress_I3_the_old_ref_is_never_read)
+A remote with only refs/kit/traces (what the web proxy refuses to push): nothing taken from it. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_n6_function_level.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-be78vvrz/work/tests/test_n6_function_level.py:52: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-cvmsqfqr/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_n6_function_level.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_n6_function_level.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_mb_merge_blockers.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-be78vvrz/work/tests/test_mb_merge_blockers.py:65: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-h4vf6jhv/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+test_I3_the_first_failure_starts_no_other_suite (tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure.test_I3_the_first_failure_starts_no_other_suite) ... ok
+test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone (tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure.test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone) ... ok
+test_I4_the_test_runner_holds_no_suite_behind_a_canary (tests.test_cn1_canary.TestI4TestRunner.test_I4_the_test_runner_holds_no_suite_behind_a_canary) ... ok
+test_stress_I4_failures_of_every_kind_still_let_every_suite_run (tests.test_cn1_canary.TestI4TestRunner.test_stress_I4_failures_of_every_kind_still_let_every_suite_run) ... ok
+
+======================================================================
+ERROR: test_I7_the_playbook_card_reads_the_ledger_folder (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_I7_the_playbook_card_reads_the_ledger_folder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_red_scope.py", line 229, in test_I7_the_playbook_card_reads_the_ledger_folder
+    text = bs._ledger_read(d)
+           ^^^^^^^^^^^^^^^
+AttributeError: module 'board_server' has no attribute '_ledger_read'. Did you mean: '_ledger_stat'?
+
+======================================================================
+ERROR: test_stress_I7_the_one_file_ledger_still_reads (tests.test_red_scope.PlaybookFromTheLedgerFolder.test_stress_I7_the_one_file_ledger_still_reads)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_red_scope.py", line 238, in test_stress_I7_the_one_file_ledger_still_reads
+    self.assertEqual(bs._ledger_read(f).split()[:2], ["##", "X9"])
+                     ^^^^^^^^^^^^^^^
+AttributeError: module 'board_server' has no attribute '_ledger_read'. Did you mean: '_ledger_stat'?
+
+======================================================================
+FAIL: test_B1_kitcore_modules_never_shell_out_to_git_directly (tests.test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_boundaries.py", line 115, in test_B1_kitcore_modules_never_shell_out_to_git_directly
+    self.assertEqual(hits, [], "kitcore modules must call common.git(), not subprocess: %r" % hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : kitcore modules must call common.git(), not subprocess: ['kit/kitcore/landing.py:1261', 'kit/kitcore/landing.py:1263', 'kit/kitcore/loop_guard.py:54']
+
+======================================================================
+FAIL: test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (tests.test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git().
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_boundaries.py", line 96, in test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        hits, [],
+        ^^^^^^^^^
+        "Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):\n  "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        + "\n  ".join(hits),
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1261
+  kit/kitcore/landing.py:1263
+  kit/kitcore/loop_guard.py:54
+
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (tests.test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+
+First list contains 5 additional elements.
+First extra element 0:
+'kit/kitcore/_done.py'
+
++ []
+- ['kit/kitcore/_done.py',
+-  'kit/kitcore/cli_main.py',
+-  'kit/kitcore/grouping.py',
+-  'kit/kitcore/owner_view.py',
+-  'kit/kitcore/runtime_posts.py'] : Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: ['kit/kitcore/_done.py', 'kit/kitcore/cli_main.py', 'kit/kitcore/grouping.py', 'kit/kitcore/owner_view.py', 'kit/kitcore/runtime_posts.py']
+
+======================================================================
+FAIL: test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-be78vvrz/work/tests/test_ld_land_only.py", line 813, in test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref
+    self.assertEqual(bad, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1239', 'kit/kitco[46 chars]321'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1239'
+
++ []
+- ['kit/kitcore/landing.py:1239',
+-  'kit/kitcore/landing.py:1285',
+-  'kit/kitcore/landing.py:1321']
+
+----------------------------------------------------------------------
+Ran 63 tests in 33.341s
+
+FAILED (failures=4, errors=2)
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bc62e890>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bc62ff10>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bca7bf10>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bc62d210>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bc3ccc70>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7fa7bc3ccf40>
+OK: red-scope-main-red-a-cold-container-picks-almost-e is done; cases: 6 of 7 proved by a named test that ran and passed; not by a run here: I5
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/red-scope, not on this checkout
+  note: check passes (exit 0) and fails after breaks (exit 1): it can fail
+Next: commit and push, run .kit/end_session.py, then send_message the orchestrator: Done. Check post red-scope-main-red-a-cold-container-picks-almost-e.
+
+# Post red-scope-main-red-a-cold-container-picks-almost-e: its version on the Artifact is not known here yet: read that one document first
+
+- `ArtifactData` {"action": "get", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "out_dir": "/tmp/claude-0/s/399430686920/scratchpad/wt-main2/.kit/run/artifact/in"}
+
+Then: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` again ("No document" is fine: it is then created).
