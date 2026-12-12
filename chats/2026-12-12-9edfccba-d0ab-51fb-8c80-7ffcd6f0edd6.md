@@ -103,3 +103,7 @@ Now the tests for D30, on a throwaway repo, added to the D21C test file.
 ## Assistant
 
 D30 tests pass (12/12). Syncing `.kit/` from `kit/` (R24), then a code review since done's shared code changed.
+
+## Assistant
+
+Review found nothing. Renaming the D30 tests to their case id (I7), re-auditing for the new files, and updating the form.
