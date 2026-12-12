@@ -22,14 +22,14 @@
   "kit": {
    "biggest": {
     "id": "kit/ledger.py",
-    "lines": 3493
+    "lines": 3497
    },
    "churn": 200,
    "lines": [
     {
      "churn": 24,
      "id": "kit/ledger.py",
-     "lines": 3493,
+     "lines": 3497,
      "title": "3-layer Episodic -> Semantic memory ledger for the board kit (CL34 + distillation)."
     },
     {
@@ -71,7 +71,7 @@
    ],
    "modules": 12,
    "more": 5,
-   "size": 6433
+   "size": 6437
   },
   "kit/board": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797082325949282064",
- "updated_at": "2026-12-12T13:32:37Z"
+ "source_sig": "149:1797082731548829241",
+ "updated_at": "2026-12-12T13:39:32Z"
 }
