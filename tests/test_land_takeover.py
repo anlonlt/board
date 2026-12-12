@@ -141,7 +141,8 @@ class NoClaimRefs(Proxy):
     def test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
         Path(self.o, "hooks", "pre-receive").write_text("#!/bin/sh\nwhile read old new ref; do\n"
-                                                         "  case \"$ref\" in refs/heads/*) ;; *) exit 1 ;; esac\ndone\n")
+                                                         "  case \"$ref\" in refs/heads/kit-claims/*) exit 1 ;; refs/heads/*) ;; *) exit 1 ;; esac\ndone\n")
+        # O5g: a claim falls back to refs/heads/kit-claims/ where refs/kit/ is refused; here that is refused too
         ok, h = self.claim(self.d, "next", ends=LIVE, said="they crashed, take over")
         self.assertFalse(ok)
         self.assertEqual(h["who"], "?")                           # take_claim reads this as: the land goes on unclaimed
