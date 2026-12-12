@@ -457,6 +457,31 @@ class AtWrite(Tmp):
         self.assertIn(eid, G.placed(self.themes()))
 
 
+class CommentsUnderThePost(unittest.TestCase):
+    """The owner (2026-12-12): "How come you missed design comments ? Why is the board query faulty ?": the part's prompt
+    listed only the post's `sources`, never the items added under it later (and those had no created_at)."""
+
+    COMMENTS = {
+        "orch14-x-design": {"author": "orchestrator", "post_id": "p1", "text": "Design for X: " + "word " * 60},
+        "his-1": {"from": "owner", "post_id": "p1", "text": "Do it this way", "created_at": "2026-12-12T01:00:00Z"},
+        "mine": {"from": "part", "post_id": "p1", "text": "my own note"},
+        "liked": {"from": "owner", "post_id": "p1", "like": True, "text": "x"},
+        "other": {"author": "orchestrator", "post_id": "p2", "text": "not yours"},
+    }
+
+    def test_I1_every_comment_under_the_post_is_in_the_part_prompt(self):
+        from kitcore import steps
+        with mock.patch.object(steps, "_all_comments", return_value=self.COMMENTS):
+            got = steps._comments_under("p1")
+        self.assertEqual([i for i, _, _ in got], ["his-1", "orch14-x-design"])
+        self.assertLessEqual(len(dict((i, t) for i, _, t in got)["orch14-x-design"]), steps.UNDER_CHARS + 2)
+
+    def test_stress_I1_a_source_already_named_is_not_listed_twice(self):
+        from kitcore import steps
+        with mock.patch.object(steps, "_all_comments", return_value=self.COMMENTS):
+            self.assertEqual([i for i, _, _ in steps._comments_under("p1", {"his-1"})], ["orch14-x-design"])
+
+
 class PromptHook(Tmp):
     """[cross-entry] the UserPromptSubmit hook (memory_jit.prompt_note) brings a topic's principle and its rules, once."""
 
