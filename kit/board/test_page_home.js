@@ -153,10 +153,13 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   t('test_stress_I10_try_another_way_one_line_at_390_and_sent_to_the_helper', nudge && nudge.one && nudge.sent, nudge);
   const meta = await ev(async () => { const d = document.querySelector('#p-meta .kit-ago'); if (!d) return null; const before = d.textContent, title = d.title; d.click(); await new Promise((r) => setTimeout(r, 50));
     const W = document.documentElement.clientWidth;
-    return { before, title, after: d.textContent, session: /session/.test(document.getElementById('p-meta').textContent),
+    const more = document.getElementById('kit-bar-more'); let menuSeen = true;
+    if (more && more.offsetParent) { more.click(); const m = document.getElementById('kit-bar-menu'), r = m.getBoundingClientRect();
+      menuSeen = !m.hidden && r.height > 0 && m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); more.click(); }
+    return { before, title, after: d.textContent, session: /session/.test(document.getElementById('p-meta').textContent), menuSeen,
       off: [...document.querySelectorAll('#sheet .bar button')].filter((b) => b.offsetParent && b.getBoundingClientRect().right > W + 1).map((b) => b.id) }; });
   t('test_stress_I10_post_date_says_how_long_ago', meta && /^\d+ min ago$/.test(meta.before) && meta.title && meta.after === meta.title && !meta.session, meta);
-  t('test_stress_I10_post_toolbar_never_leaves_the_screen_at_390', meta && !meta.off.length, meta);
+  t('test_stress_I10_post_toolbar_never_leaves_the_screen_at_390', meta && !meta.off.length && meta.menuSeen, meta);
   await openTask('a3');
   const verd = await ev(() => { const v = document.querySelector('#p-job .job-verdict'); return v ? v.textContent : ''; });
   t('test_stress_I10_verdict_shows_once_the_task_is_finished', verd === 'Passed', verd);
