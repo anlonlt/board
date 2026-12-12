@@ -967,14 +967,19 @@ def bash_main(data, claude) -> int:
         return 0
     hook_path = os.path.relpath(os.path.abspath(__file__), project_dir(data))
     msg = f"REFUSED: {reason}."
+    oo = _owner_order()
+    old_said = oo.old_form(command) if oo else ""
+    if old_said:                                  # D33: the old form is named, never taken
+        msg += " " + old_said + "."
     if DELETION.search(reason):                   # CA4: the deletion footer only under a deletion's refusal
         msg += (
             f"\n\nThe kit's guard ({hook_path}): work lost to a deletion cannot be recovered. The ways out:\n"
             "  - a tracked file or folder: git rm <path>, in a commit of its own;\n"
             "  - a commit to undo: git revert <commit> (history stays; nothing is forced);\n"
             "  - scratch files: keep them under /tmp, where rm -r is allowed.\n"
-            "If the owner asked for it in so many words (D17), end the command with `# owner said: <his words, as he "
-            "typed them>`: it goes through when those words are in a message he typed in this session."
+            "If the owner asked for it in so many words (D17), end the command with `# --said \"<his words, as he "
+            "typed them>\"` (D33: the one form every kit command takes): it goes through when those words are in a "
+            "message he typed in this session."
         )
     if claude:
         print(msg, file=sys.stderr)
@@ -1008,17 +1013,35 @@ def self_match_fix(command):
 
 
 # D17 (the owner, 2026-12-10: "a kit shouldn't block something I ask explicitly"): a guarded command goes through when it
-# quotes the owner (`# owner said: <his words>`) and those words are in a message he typed in this session: an agent's
-# own text, a tool's output, another session's message or a hook's note never count. Each pass is recorded.
-OWNER_SAID = re.compile(r"#\s*owner said:\s*(.+?)\s*$", re.I | re.S)
-# signal: his quote must name the command he asked for; "yes" or "do it" names none, and 12 characters only refuses those
-OWNER_SAID_MIN = 12
+# quotes the owner and those words are in a message he typed in this session: an agent's own text, a tool's output,
+# another session's message or a hook's note never count. Each pass is recorded. D33 (the owner, 2026-12-12: "Why is
+# there a owner said flag on one, and a --said flag on another ?"): one form for every command, `--said "<his words>"`
+# (here a trailing `# --said "<his words>"`), one minimum and one record, all in kitcore/owner_order.py.
+
+
+def _owner_order():
+    """D33: kitcore/owner_order.py, loaded by its path (stdlib only): this hook's own kit first, then the project's."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(here, "kitcore", "owner_order.py"), os.path.join(here, "..", "kit", "kitcore", "owner_order.py"),
+              os.path.join(here, "..", ".kit", "kitcore", "owner_order.py")):
+        if os.path.isfile(p):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_owner_order", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+            except Exception:  # noqa: BLE001 - no module: no order passes (the command stays refused, said)
+                return None
+    return None
+
+
 NOT_TYPED = ("<cross-session-message", "<system-reminder", "<task-notification", "<command-", "<local-command",
              "[SYSTEM NOTIFICATION", "<artifact-content")
 
 
 def _norm(t):
-    return " ".join(str(t or "").lower().replace("\u2019", "'").strip("\"'` ").split())
+    oo = _owner_order()
+    return oo.norm(t) if oo else " ".join(str(t or "").lower().replace("\u2019", "'").strip("\"'` ").split())
 
 
 def typed_by_owner(transcript):
@@ -1050,28 +1073,23 @@ def typed_by_owner(transcript):
 
 
 def owner_asked(data, command):
-    """D17: his words, quoted at the end of the command, when he typed them in this session; else None."""
-    m = OWNER_SAID.search(str(command or "").splitlines()[-1] if command else "")
-    if not m:
+    """D17, D33: his words, given as `# --said "<words>"` at the end of the command, when he typed them in this session;
+    else None."""
+    oo = _owner_order()
+    said = oo.words(command) if oo else None
+    if not said or oo.refusal(said):
         return None
-    quote = _norm(m.group(1))
-    if len(quote) < OWNER_SAID_MIN:
-        return None
+    quote = oo.norm(said)
     tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
     if not tp or "/subagents/" in tp:
         return None
-    return quote if any(quote in _norm(t) for t in typed_by_owner(tp)) else None
+    return quote if any(quote in oo.norm(t) for t in typed_by_owner(tp)) else None
 
 
 def record_owner_asked(data, command, reason, said):
-    try:
-        d = os.path.join(project_dir(data), ".kit", "run")
-        os.makedirs(d, exist_ok=True)
-        with open(os.path.join(d, "owner-asked.jsonl"), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": data.get("session_id"),
-                                 "guard": reason, "said": said, "command": str(command)[:500]}, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    oo = _owner_order()
+    if oo:
+        oo.record(project_dir(data), reason, said, command, data.get("session_id") or "")
 
 
 # CA4: the refusals that lose work (verdict's deletions); a push to the trunk, a PR merge or a secret's add are not

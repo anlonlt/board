@@ -61,6 +61,18 @@ def _logged_run(a, argv):
     return rc
 
 
+def _said_refused(a, root):
+    """D33 (the owner, 2026-12-12: "shouldn't every command have a systematic flag ?"): a kit command's `--said` is read
+    as the guard reads it (kitcore/owner_order.py): '' when it stands (recorded in owner-asked.jsonl), else the refusal."""
+    from kitcore import owner_order
+    cmd = "kit.py %s" % a.cmd
+    no = owner_order.refusal(a.said, cmd)
+    if no:
+        return "%s: NOT DONE: %s" % (cmd, no)
+    owner_order.record(root, cmd, a.said, " ".join(sys.argv[1:]), os.environ.get("CLAUDE_SESSION_ID", ""))
+    return ""
+
+
 def main(argv=None):
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
@@ -790,6 +802,11 @@ def main(argv=None):
         r = _board_facts.reviewed(a.post, a.verdict, a.review_id, a.commit)
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
+    if a.cmd in ("land", "claim") and str(getattr(a, "said", "") or "").strip():
+        no = _said_refused(a, K("ROOT"))              # D33: his order, one form, one minimum, one record
+        if no:
+            print(no)
+            return 2
     if a.cmd == "land":
         try:                                          # the board this land reads, never another one
             bp, bc = _compact._load_board_docs(m)

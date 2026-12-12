@@ -651,6 +651,7 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
         out.append(text)
     v = suite_lines.parse(text)
     red, failed, slow = v["red"], v["failed"], v["slow"]
+    notes.extend(reused_notes(v))                       # DL1: what land did not run again, by name, and why
     if v["flaky"]:                                      # F1: known once (claims/flaky/ on board-mirror), said, never a block
         notes.append("flaky, not a block (claims/flaky/ on board-mirror): %s" % ", ".join(v["flaky"]))
     if red:                                             # P3.1a: the trunk red stops landing, said with its suites (no RED post)
@@ -677,6 +678,17 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
             why.append("red merged and green on the trunk: %s" % ", ".join(rest))
         return "suite(s) its changes touch fail on the merged tree (%s)%s" % ("; ".join(why), suite_output(text, failed)), notes
     return "", notes
+
+
+def reused_notes(v):
+    """DL1 (the owner, 2026-12-12: "land that tests only what changed between the two"): the suites the change reaches
+    that land did not run again, each named with why (they passed on these very files: done's merged-tree run, D22),
+    and how many it did run. [] when the runner reused none."""
+    if not v.get("reused"):
+        return []
+    return ["suites reused, not run again (D22, %d; %d run): %s: %s" % (
+        len(v["reused"]), len(v.get("passed") or []) + len(v.get("failed") or []), ", ".join(v["reused"]),
+        suite_lines.REUSED_WHY)]
 
 
 def stream(cmd, cwd, limit, env, say=None):
