@@ -107,3 +107,7 @@ D30 tests pass (12/12). Syncing `.kit/` from `kit/` (R24), then a code review si
 ## Assistant
 
 Review found nothing. Renaming the D30 tests to their case id (I7), re-auditing for the new files, and updating the form.
+
+## Assistant
+
+`done` is OK again (6 of 7 cases proved; I6 is the declared not-covered case). Ending the session and sending the post.
