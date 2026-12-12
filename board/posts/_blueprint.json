@@ -24,7 +24,7 @@
     "id": "kit/ledger.py",
     "lines": 3496
    },
-   "churn": 112,
+   "churn": 114,
    "lines": [
     {
      "churn": 38,
@@ -39,7 +39,7 @@
      "title": "The kit's hooks behind one line per event: `python3 -I .kit/hook.py <web|cli|agy> <Event>`."
     },
     {
-     "churn": 7,
+     "churn": 8,
      "id": "kit/handover.py",
      "lines": 470,
      "title": "Hand a Claude Code CLI session over to a fresh one: a context RESET, not a compaction."
@@ -63,7 +63,7 @@
      "title": "CL92: the files every part appends to merge by keeping both sides' entries, never a conflict to redo work for."
     },
     {
-     "churn": 15,
+     "churn": 16,
      "id": "kit/end_session.py",
      "lines": 264,
      "title": "End a session's work ON the trunk (origin: anlonlt/harmonize .claude/skills/story/scripts/end-session.sh)."
@@ -78,10 +78,10 @@
     "id": "kit/board/board_server.py",
     "lines": 4812
    },
-   "churn": 64,
+   "churn": 65,
    "lines": [
     {
-     "churn": 19,
+     "churn": 20,
      "id": "kit/board/board_server.py",
      "lines": 4812,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
@@ -132,7 +132,7 @@
     "id": "kit/hooks/guard_rules.py",
     "lines": 2278
    },
-   "churn": 146,
+   "churn": 148,
    "lines": [
     {
      "churn": 43,
@@ -141,7 +141,7 @@
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
-     "churn": 22,
+     "churn": 23,
      "id": "kit/hooks/observe_rules.py",
      "lines": 1618,
      "title": "P2.4: what observe.py does, one process for every event where the kit only watches (it never refuses a tool)."
@@ -153,7 +153,7 @@
      "title": "A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event."
     },
     {
-     "churn": 19,
+     "churn": 20,
      "id": "kit/hooks/task_sync.py",
      "lines": 750,
      "title": "P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse"
@@ -186,10 +186,10 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1759
    },
-   "churn": 854,
+   "churn": 870,
    "lines": [
     {
-     "churn": 55,
+     "churn": 56,
      "id": "kit/kitcore/landing.py",
      "lines": 1759,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
@@ -213,7 +213,7 @@
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
-     "churn": 17,
+     "churn": 18,
      "id": "kit/kitcore/sessions.py",
      "lines": 1031,
      "title": "kitcore.sessions: sessions, owners, promises, loops and the hand-over (P3.4b piece 13; was kitpy_sessions.py)"
@@ -233,14 +233,14 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38197
+   "size": 38198
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
     "lines": 2846
    },
-   "churn": 295,
+   "churn": 297,
    "lines": [
     {
      "churn": 26,
@@ -249,7 +249,7 @@
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
-     "churn": 67,
+     "churn": 68,
      "id": "scripts/run_all_tests.py",
      "lines": 2082,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
@@ -261,7 +261,7 @@
      "title": "Cross-platform Step 0 scanner & behavioral/aesthetic profiler (Python 3 stdlib only)."
     },
     {
-     "churn": 4,
+     "churn": 5,
      "id": "scripts/carte_ab.py",
      "lines": 792,
      "title": "P5.1c (`map3`): the carte measured blind. The same questions about a real project go to fresh sessions with and"
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797079111409643074",
- "updated_at": "2026-12-12T12:38:53Z"
+ "source_sig": "149:1797079469349739323",
+ "updated_at": "2026-12-12T12:47:35Z"
 }
