@@ -1,0 +1,15 @@
+NOT READY: dl1-done-runs-the-merged-tree-suites-the-par
+  fix: LOOP (same refusal): done refused again with nothing of its last refusal fixed (piece 4 is marked done, but not_checked says "D34 live: from this checkout the merged tree's kit is this one (main has n). Stop here: do not run done again; run `python3 -I .kit/kit.py loop dl1-done-runs-the-merged-tree-suites-the-par` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)
+  fix: piece 4 is marked done, but not_checked says "D34 live: from this checkout the merged tree's kit is this one (main has not moved past th" (both name: land, merged, tree). Do it, or say it is not done: `python3 -I .kit/kit.py sub <post> 4 --status drop --why "..."`
+  fix: stages: Survey's substep "the project's rules" was ticked out of order: at 2026-12-12T08:44:09Z, after Build started (2026-12-12T08:39:23Z)
+  fix: stages: Survey's substep 'audit read' was ticked out of order: at 2026-12-12T08:44:10Z, after Build started (2026-12-12T08:39:23Z)
+  fix: stages: Survey's substep 'restatement scan' was ticked out of order: at 2026-12-12T08:44:10Z, after Build started (2026-12-12T08:39:23Z)
+  fix: stages: Survey's substep 'intent' was ticked out of order: at 2026-12-12T08:44:11Z, after Build started (2026-12-12T08:39:23Z)
+  note: real_project: your change touches hook, install, resume [from: hook: .kit/hooks/guard_rules.py (in /home/user/board); install: install.py (in /home/user/board); resume: .kit/kitcore/resume_cmd.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: sources: .kit/config.json changed, and service:claude-artifact is checked only in a browser: `python3 -I .kit/kit.py carte confirm service:claude-artifact` once it is
+
+# Your post dl1-done-runs-the-merged-tree-suites-the-par to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "dl1-done-runs-the-merged-tree-suites-the-par", "file_path": "/home/user/board/.kit/run/artifact/out/posts/dl1-done-runs-the-merged-tree-suites-the-par.json", "if_version": 7}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post dl1-done-runs-the-merged-tree-suites-the-par` re-reads that one document and retries once.
