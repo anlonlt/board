@@ -130,14 +130,14 @@
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
-    "lines": 2276
+    "lines": 2278
    },
-   "churn": 146,
+   "churn": 145,
    "lines": [
     {
-     "churn": 44,
+     "churn": 43,
      "id": "kit/hooks/guard_rules.py",
-     "lines": 2276,
+     "lines": 2278,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
@@ -179,25 +179,25 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7563
+   "size": 7565
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1759
+    "lines": 1760
    },
-   "churn": 837,
+   "churn": 841,
    "lines": [
     {
-     "churn": 52,
+     "churn": 53,
      "id": "kit/kitcore/landing.py",
-     "lines": 1759,
+     "lines": 1760,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 62,
+     "churn": 63,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1318,
+     "lines": 1325,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -225,15 +225,15 @@
      "title": "kitcore.goal_audit: his goal tested on real data (G1), land held by a real run still owed, the Stage 1 audit, done and"
     },
     {
-     "churn": 17,
+     "churn": 18,
      "id": "kit/kitcore/board_facts.py",
-     "lines": 931,
+     "lines": 936,
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
    "modules": 72,
    "more": 65,
-   "size": 38187
+   "size": 38202
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797080302326654990",
- "updated_at": "2026-12-12T13:03:45Z"
+ "source_sig": "149:1797081148275559083",
+ "updated_at": "2026-12-12T13:13:58Z"
 }
