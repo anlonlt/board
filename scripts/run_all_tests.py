@@ -605,7 +605,10 @@ def traced_into(module, memo):
 def over_reach(picked, total, module, memo):
     """TS1's cap on a one-function change to `module`: why `picked` of `total` suites is too many ('' : it is not, or
     the clone is cold for `module`, where the call graph picks and no cap holds)."""
-    if len(traced_into(module, memo)) < WARM_TRACES or picked < total // 3:
+    # orch15 (2026-12-12, main red: 131 of 250 for redo.py): 5 suites tracing into the module told cold from warm, not
+    # half-warm: a clone where most suites have no trace is cold too, the call graph picks for them and no cap holds
+    traced = sum(1 for m in (memo or {}).values() if isinstance(m, dict) and m.get("deps"))
+    if len(traced_into(module, memo)) < WARM_TRACES or traced < total // 2 or picked < total // 3:
         return ""
     return "%d of %d suites picked for one function of %s: a kitcore change never selects every suite (TS1)" % (
         picked, total, module)
