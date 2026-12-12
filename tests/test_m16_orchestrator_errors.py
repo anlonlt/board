@@ -77,14 +77,6 @@ PLAIN = ["Launch M16.", "Thanks", "ok go", "What is the status of CL80?", "Plan 
 
 
 
-def answered(root):
-    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
-    tp = os.path.join(root, "transcript.jsonl")
-    with open(tp, "w", encoding="utf-8") as fh:
-        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
-    return tp
-
-
 class Board(unittest.TestCase):
     """A fixture board: a temp project with the kit's scripts and a real board server."""
 
@@ -351,67 +343,30 @@ class I6OtherOrchestrator(Board):
         self.assertEqual(g.other_owner("m4-y", {"part": "M4"}, {"split": {"session_web4": ["M4"]}}, "session_web4"), "")
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+from test_nr1_class_fix import turns  # noqa: E402  (NR1: his turns are usage rows now)
+
+
 class I9Corrections(unittest.TestCase):
-    def setUp(self):
-        self.t = tempfile.TemporaryDirectory()
-        self.addCleanup(self.t.cleanup)
-        self.root = self.t.name
-        os.makedirs(os.path.join(self.root, ".kit"))
-        os.makedirs(os.path.join(self.root, ".board", "memory"))
-        old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
-        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v) for k, v in old.items()])
-        os.environ.pop("HARMONIZE_ROLE", None)
-        os.environ["KIT_SIGNAL_DIR"] = self.root
-        self.led = load("led_m16", "kit/ledger.py")
+    """NR1: his corrections are no ledger entries any more (the ledger holds rules only): each turn he typed after the
+    session's message is a usage row, whatever its words; the reader (distil, the next session) judges which correct."""
 
-    def entries(self):
-        return [e for e in self.led.load_entries(os.path.join(self.root, ".board", "memory")) if e.get("theme") == "orchestrator-error"]
-
-    def say(self, prompt, sid="s1"):
-        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root,
-                              "transcript_path": answered(self.root)})
-
-    def test_I9_his_eight_corrections_give_eight_entries(self):
-        """Each of his eight corrections is recorded with his words; EM5: one live entry for the theme (the latest), the
-        seven earlier wordings in the archive, each pointing to it."""
-        os.environ["KIT_ROLE"] = "orchestrator"
-        for p in CORRECTIONS:
-            self.say(p)
-        es = self.entries()
-        old = [e for e in self.led.load_archive(os.path.join(self.root, ".board", "memory")) if e.get("theme") == "orchestrator-error"]
-        self.assertEqual(len(es), 1, [e.get("summary") for e in es])
-        self.assertEqual(len(old), 7)
-        self.assertEqual(sorted(e.get("quote") for e in es + old), sorted(CORRECTIONS))
-        self.assertTrue(all(e.get("replaced_by") == es[0]["id"] for e in old))
-        self.assertTrue(all("session s1" in str(e.get("source")) for e in es + old))
+    def test_I9_his_eight_corrections_give_eight_rows(self):
+        got = turns(CORRECTIONS)
+        self.assertEqual(sorted(t["quote"] for t in got), sorted(CORRECTIONS))
 
     def test_I9_a_plain_order_or_thanks_is_a_row_too(self):
-        """NR1: no word decides; a plain order is his turn after the message, the reader judges it corrects nothing."""
-        os.environ["KIT_ROLE"] = "orchestrator"
-        for p in PLAIN:
-            self.say(p)
-        es = self.entries()
-        self.assertEqual(len(es), 1, es)                     # EM5: one live row, the rest archived
-        self.assertIn("turn after the orchestrator's message", es[0]["summary"])
-        self.assertNotIn("corrected", es[0]["summary"])
+        self.assertEqual(len(turns(PLAIN)), len(PLAIN), "no word decides")
 
     def test_stress_I9_his_first_prompt_follows_no_message(self):
-        os.environ["KIT_ROLE"] = "orchestrator"
-        sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": "Why did you skip it?", "session_id": "new",
-                       "cwd": self.root})
-        self.assertEqual(self.entries(), [])
+        self.assertEqual(turns(["Why did you skip it?"], first_spoke=False), [])
 
-    def test_stress_I9_not_typed_quoted_or_repeated(self):
-        os.environ["KIT_ROLE"] = "orchestrator"
-        self.say("Board comment from the owner on post m16: \"Why did you skip it?\"")
-        self.say("[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop")
-        self.say("<agent-message from=\"a1\">Why did you skip it?</agent-message>")
-        self.assertEqual(self.entries(), [])
-        self.say("Why did I have to tell you again?")
-        self.say("Why did I have to tell you again?")
-        self.assertEqual(len(self.entries()), 1)
-        arch = self.led.load_archive(os.path.join(self.root, ".board", "memory"))
-        self.assertEqual([e for e in arch if e.get("theme") == "orchestrator-error"], [], "said twice: one row")
+    def test_stress_I9_not_typed_or_repeated(self):
+        got = turns(["Board comment from the owner on post m16: \"Why did you skip it?\"",
+                     "[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop",
+                     "<agent-message from=\"a1\">Why did you skip it?</agent-message>",
+                     "Why did I have to tell you again?", "Why did I have to tell you again?"])
+        self.assertEqual([t["quote"] for t in got], ["Why did I have to tell you again?"])
 
 
 class I10Waste(unittest.TestCase):
