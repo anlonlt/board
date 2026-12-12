@@ -1,4 +1,19 @@
 {
+ "artifacts": [
+  ".board/memory/learn/closed.jsonl",
+  ".board/memory/learn/probes.jsonl",
+  ".board/memory/learn/reports/learn-miss-rs1-role-stages-fixed-substeps-as-tasks-for.json",
+  "install.py",
+  "kit/claude/kit-learner.md",
+  "kit/kit_manifest.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/distil.py",
+  "kit/kitcore/learn_cmd.py",
+  "kit/kitcore/learner.py",
+  "kit/kitcore/resume_cmd.py",
+  "tests/test_lr2_learner.py"
+ ],
  "audit": {
   "at": "2026-12-12T13:44:41Z",
   "changes": [
@@ -25,19 +40,115 @@
    "tests/test_lr2_learner.py [cross-entry]"
   ]
  },
- "body": "Reading the learner design (orch14 comments, DS1, RS1) before the intent",
+ "bars": [
+  "3 of 24 steps landed since 12-10 flagged as misses by code alone (RS1, MB, B1j); 0 of the 11 repeated redo causes, all already handed to a step",
+  "1 of 1 learner run on the live board (RS1, haiku) gave a report accepted on the first try and 1 fix item on ST2",
+  "16 of 16 tests in the LR2 test file pass: 8 cases, each with a stress variant, and 1 cross-entry through the learn command",
+  "0 Agent lines and exit 3 from the learn run when nothing is flagged (I5)"
+ ],
+ "body": "The learner now runs by itself: the kit spots a step that landed with no intent or with most of its pieces open, a failure redone twice, or your word after a landing, and only then does your resume print the one call that starts a small learner model. It read RS1, found why it was missed (success judged by words in the brief, not by what a fresh session does) and added the fix as an item on ST2, the open job that owns it. Promised work with no step now shows at the top of resume.\n\n### How it runs\n1. Kit code (`kitcore/learner.py`, no model): flags each landed step since 12-10 with no intent or with more than half of its pieces (2+) open; each redo cause counted 2+ times and not yet handed to a step; each word of the owner under a step after it landed; and any miss filed by hand (`kit.py learn flag <post> --why`).\n2. While a flag is open, the orchestrator's resume (Memory section, beside DS1's grouping line) prints the one Agent call; with none, nothing.\n3. The `kit-learner` agent runs `kit.py learn run`: a brief with the step's task, intent, pieces, comments (and any audit of it elsewhere), its own commits, its stages and substeps, the transcript if one is on the machine, and the open jobs of its train.\n4. `kit.py learn report` checks the answer (R31: the fix is on an open job of that train, a new step only when none is), writes the item and the full report as a comment under that job, keeps a stage or probe change for IT1, sends a principle reword to you as a grouping proposal, and closes the flag.\n\n### Orphans\nResume now opens with promised work that has no step: a question open past its deadline that no step names, a landed post's Not done / To plan / Next line that names no step. Correction to my earlier comment: the 4 old questions I named are closed on the board (removed), so they are not orphans; today the 2 orphans are in DS1's Not done list.\n\n### Breaches\n- The learner subagent also messaged the orchestrator directly with its one line, which it was not asked to do (a duplicate of this post).\n- I piped `kit.py start` through head at turn 1 (D19).\n\n### Code review (Claude Code's /code-review, N4)\n- none found: reviewed by hand (the /code-review skill was not run in this session); fixed on the way: the redo since was an epoch, the fix item title overflowed 120 characters",
  "branch": "lr2",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_lr2_learner",
  "checkpoint": {
   "at": "2026-12-12T13:52:03Z",
   "branch": "lr2",
   "pushed": true,
   "sha": "708c3d8e2"
  },
+ "code_review": [
+  "none found: reviewed by hand (the /code-review skill was not run in this session); fixed on the way: the redo since was an epoch, the fix item title overflowed 120 characters"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "extends",
+  "pillar": "know",
+  "what": "code flags a miss, and only then a learner reads it and opens the fix on the job that owns it"
+ },
  "created_at": "2026-12-12T13:39:39Z",
  "differs": "DS1: DS1 counts breaches per principle and groups rules; LR2 adds the learner that reads a flagged session's transcript and opens the fix",
  "from": "orchestrator",
+ "handoff": "- The orchestrator: resume now says `- Learner: N flag(s) open (...)`: run one kit-learner subagent (haiku) with `python3 -I .kit/kit.py learn run`, one flag a run; MB and B1j are still open\n- `## First: promised work with no step`: 2 of DS1's Not done lines (the planning subagent, veto reasons) need a step or `kit.py learn close <id> --why`\n- ST2: its post has the learner's item and comment learn-miss-rs1-role-stages-fixed-substeps-as-tasks-for\n- IT1: read `kit.py learn probes` (learn/probes.jsonl), never build its own",
  "heartbeat": "2026-12-12T13:52:03Z",
+ "intent": {
+  "at": "2026-12-12T13:53:36Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "RS1 (landed, no intent, items open) is flagged by kit code alone, and the orchestrator's resume prints the one kit-learner Agent call"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a redo cause seen 2+ times is a repeat flag; once its report is written it is not flagged again"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an owner comment under a step after it landed is a correction flag"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an orphan (a landed post's Not done line, a question past its default) is named at the top of the orchestrator's resume until `learn close` or a step names it"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "no open flag: no Agent line in resume, and `learn run` says nothing is flagged and exits 3 (no run)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a learner report is validated, the fix becomes an item on the open job of that train (a new step if none), the flag closes, a probe is kept for IT1, a principle reword waits on the owner"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "only `learn flag <post> --why` files it (the orchestrator's audit)",
+    "outside": true,
+    "text": "a miss that leaves no trace (intent filled, items done, no owner word, yet the work is wrong) is not flagged by code"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on the live board, RS1's flag produces a learner report and a fix item, by the kit-learner subagent, without anyone asking Tests named test_I1_... and test_stress_I1_..., in tests/test_lr2_learner.py, run by the check"
+   }
+  ],
+  "found": [
+   "RS1 is the real case and leaves two mechanical traces: it landed with intent null and with 0 of 7 items done (landed 12-12 12:49 by \"the work is on the trunk\"); of 25 steps landed since 12-10, 3 have no intent (one is a land post, not a step)",
+   "repeated failure is already counted (redo.redo_causes, a cause 2+ times is raised to its step by redo_raise): the learner reads those counts, it does not count again",
+   "the owner's second context comment widens the flags: a promised job with no step (a landed post's Not done / to plan / next lines, a question whose default passed) is an orphan, named at the top of resume",
+   "rewriting ROLE_STAGES or a principle by a haiku model directly is unsafe: a stage change goes out as the fix item's text, a principle reword as a grouping proposal the owner keeps or vetoes, a probe into the learner's probes file that IT1 reads"
+  ],
+  "goal": "\"when will the learner subagent run?\" and \"Why are all these being missed?\" (the owner, chat 2026-12-12)",
+  "items": [],
+  "real": "the live board (RS1's post, its comments and branch rs1): the kit-learner subagent run on its flag",
+  "rules": [
+   "AGENTS.md / ledger R24: code lives in kit/kitcore/ (a new module), parsed in cli.py, dispatched in cli_main.py; `install.py . --update` keeps .kit/ equal",
+   "ledger R25: B3 status read only through state.row_status, B4 board I/O only through steps/board_store helpers",
+   "ledger R28: no new done check, hook or status function: the learner is a resume line and a command, like DS1's grouping",
+   "ledger R31 / D6: the learner's fix is an item of the open job that owns the area (same train), a new step only when none is open",
+   "ledger D7 / D18 / D19: no suite run by hand; my check runs only my own test file; long output to files, never piped through a filter"
+  ],
+  "updated_at": "2026-12-12T13:53:36Z"
+ },
  "items": {
   "done": 2,
   "now": "Tests for LR2 and the real RS1 learner run",
@@ -45,6 +156,12 @@
  },
  "kind": "feature",
  "launched_at": "2026-12-12T13:39:48Z",
+ "not_checked": [
+  "IT1 does not exist yet: `learner.probes()` and `kit.py learn probes` hold what it will read; no IT1 code reads it today",
+  "ST2's own fix (a fresh session's first TaskCreates are the substeps) is not done here: ST2's session is live on it (D6); the learner put RS1's fix item on ST2",
+  "a learner run on a web session's transcript through list_events: RS1 had no session id on its post, so the run judged from the post, comments and commits",
+  "the real-project run (resume is touched): pending, the orchestrator's"
+ ],
  "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGiSPXwXFrazdq7AzoM",
@@ -77,9 +194,18 @@
  "task": "The learner subagent, designed 2026-12-12 and never built (owner, chat 2026-12-12: \"when will the learner subagent run?\"). Design: comment orch14-rs1-fu-audit point (2) and orch14-rs1-learner-split; DS1's post lists it under \"Not done\" (LR2's real case, orch14-ds1-lr2-case). DS1 shipped only breach counts per principle.\n\nBuild: (1) kit code flags a miss: a step whose landed work does not meet its post's intent (e.g. RS1: substeps exist in ROLE_STAGES but the brief still asks for stage tasks), a repeated failure (same refusal or redo cause 2+ times), an owner correction. (2) Only on a flag, a learner subagent (`.claude/agents/kit-learner.md`, model haiku or flash like kit-distiller) reads that session's transcript against its stages, writes why it was missed, rewrites the principle or the part's stage substeps (RS1's ROLE_STAGES), and opens the fix as an item of the open job that owns the area (R31), or a step if none. (3) It runs by itself: the orchestrator's resume prints the one Agent call when a flag is open (like DS1's \"Grouping: a pass is due\"), and IT1 reads its output.\nFirst real case: RS1 (orchestrator 17's audit of its transcript goes on this post). Done when a flagged miss on the real board produces a learner report and a fix item without anyone asking, and a test shows no flag means no run.\n",
  "title": "The learner subagent runs on every flagged miss and turns it into a fix",
  "train": "know",
- "updated_at": "2026-12-12T13:52:03Z",
+ "updated_at": "2026-12-12T13:53:36Z",
+ "verdict": "Built: code flags misses, repeats and your corrections; only then the learner runs, says why, and puts the fix on the job that owns it; on the live board it did so for RS1 unaided.",
  "view_state": "running",
  "waits_on": [],
+ "watch": {
+  "pass": 3,
+  "query": "first Agent 1",
+  "role": "orchestrator",
+  "session": "0c42ecd6-db1d-52f5-9558-de3a07a8a789",
+  "sessions": 3,
+  "since": "2026-12-12T13:53:36Z"
+ },
  "work_branch": "main",
  "working_by": "owner"
 }

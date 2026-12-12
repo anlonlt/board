@@ -1,0 +1,15 @@
+NOT READY: ft1-fixed-text-tests-become-fact-checks-suit
+  fix: stages: Brief's substep 'start' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Brief's substep 'resume' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Brief's substep 'form at turn 1' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep "the project's rules" was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'audit read' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'restatement scan' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'intent' was skipped: never ticked (TaskUpdate its task completed)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post ft1-fixed-text-tests-become-fact-checks-suit to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "ft1-fixed-text-tests-become-fact-checks-suit", "file_path": "/home/user/board/.kit/run/artifact/out/posts/ft1-fixed-text-tests-become-fact-checks-suit.json", "if_version": 2}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post ft1-fixed-text-tests-become-fact-checks-suit` re-reads that one document and retries once.

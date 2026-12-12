@@ -1,0 +1,10 @@
+NOT READY: lr2-the-learner-subagent-runs-on-every-flagg
+  fix: commands: `kit.py learn` is new in kit.py's parser and not in the COMMANDS index: add its row to COMMANDS in kit/kitcore/index.py (`kit.py commands learn` must find it)
+  fix: pieces still open: 3. Tests for LR2 and the real RS1 learner run: finished: `python3 -I .kit/kit.py sub lr2-the-learner-subagent-runs-on-every-flagg 3 --status done`; not needed: `--status drop --why "..."`
+  note: real_project: your change touches install, resume [from: install: install.py (in /home/user/board); resume: .kit/kitcore/resume_cmd.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+
+# Your post lr2-the-learner-subagent-runs-on-every-flagg to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "lr2-the-learner-subagent-runs-on-every-flagg", "file_path": "/home/user/board/.kit/run/artifact/out/posts/lr2-the-learner-subagent-runs-on-every-flagg.json", "if_version": 1}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post lr2-the-learner-subagent-runs-on-every-flagg` re-reads that one document and retries once.
