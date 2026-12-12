@@ -186,7 +186,7 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1759
    },
-   "churn": 839,
+   "churn": 843,
    "lines": [
     {
      "churn": 52,
@@ -195,9 +195,9 @@
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 63,
+     "churn": 64,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1318,
+     "lines": 1319,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -233,7 +233,7 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38185
+   "size": 38222
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797080758298812477",
- "updated_at": "2026-12-12T13:49:32Z"
+ "source_sig": "149:1797083461955856845",
+ "updated_at": "2026-12-12T13:51:20Z"
 }
