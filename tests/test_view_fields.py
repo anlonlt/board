@@ -287,5 +287,37 @@ class Blueprint(unittest.TestCase):
         self.assertEqual(g["size"], sum(r["lines"] for r in rows))
 
 
+class MemoryAndPillars(unittest.TestCase):
+    """B2j: Memory's opening groups, themes and redo summary; V4's pillars card."""
+
+    def test_I1_a_capped_stage_keeps_its_rest_so_it_opens(self):
+        led = "".join("## R%d (rule, active): rule %d\ntheme: t\n\n" % (i, i) for i in range(1, kc.GROUP_CAP + 4))
+        st = kc.playbook_card(led)["stages"]["rules"]
+        self.assertEqual(len(st["lines"]), kc.GROUP_CAP)
+        self.assertEqual(len(st["rest"]), st["more"])
+        self.assertEqual(len(st["lines"]) + len(st["rest"]), kc.GROUP_CAP + 3)
+
+    def test_I2_themes_and_redo_come_with_the_card(self):
+        themes = "# Themes\n\n## working alone\nwords: ask, stop\nentries: D12, R6\n"
+        rows = [{"fault": "its own", "kind": "report", "minutes": 10, "tokens": 5, "step": "a"},
+                {"fault": "its own", "kind": "report", "minutes": 2, "tokens": 1, "step": "b"},
+                {"fault": "another step", "kind": "breaks", "minutes": 1, "tokens": 0, "step": "a"}]
+        c = kc.playbook_card("## R1 (rule, active): r\n", None, themes, rows)
+        self.assertEqual(c["themes"], [{"name": "working alone", "words": ["ask", "stop"], "entries": ["D12", "R6"]}])
+        self.assertEqual(c["redo"]["n"], 3)
+        top = c["redo"]["causes"]["lines"][0]
+        self.assertEqual((top["kind"], top["n"], top["minutes"], top["steps"]), ("report", 2, 12.0, ["a", "b"]))
+
+    def test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar(self):
+        live = [{"id": "web", "name": "Web", "means": "w", "proposal": "seed:web", "modules": ["kit/claude/"]},
+                {"id": "know", "name": "Know", "means": "k", "modules": []}]
+        view = {"know": {"strengthens": ["a"], "repairs": [], "extends": ["b"]}}
+        c = kc.pillars_card(live, view, {"memory": "know", "none": ""})
+        self.assertEqual([(p["n"], p["id"]) for p in c["pillars"]], [(1, "web"), (2, "know")])
+        self.assertEqual(c["pillars"][1]["gained"], {"strengthens": ["a"], "repairs": [], "extends": ["b"]})
+        self.assertEqual(c["pillars"][0]["proposal"], "seed:web")
+        self.assertEqual(c["trains"], {"memory": "know"})
+
+
 if __name__ == "__main__":
     unittest.main()

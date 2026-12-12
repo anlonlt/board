@@ -202,7 +202,7 @@ ACTOR = threading.local()        # who this thread writes for: set per request, 
 
 
 
-VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint", "_limits")   # V1, V7c: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
+VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint", "_limits", "_pillars")   # V1, V7c: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
 
 def _view_cards():
     """kit_cards (beside this file), or None: V1's owner fields and view cards."""
@@ -240,6 +240,61 @@ def _tree_sig(root, dirs):
                         continue
                     n += 1
     return "%d:%d" % (n, newest) if n else ""
+
+def _read_text(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def _mem_sig(mem):
+    """The newest change to the memory's themes and redo log (the Memory card's other inputs)."""
+    newest = 0
+    for p in [os.path.join(mem, "themes.md")] + [os.path.join(mem, "redo", f) for f in _listdir(os.path.join(mem, "redo"))]:
+        try:
+            newest = max(newest, os.stat(p).st_mtime_ns)
+        except OSError:
+            continue
+    return str(newest)
+
+
+def _listdir(d):
+    try:
+        return os.listdir(d)
+    except OSError:
+        return []
+
+
+REDO_DAYS = 30   # the Memory card's redo summary: the last 30 days, as the pillars' window (P5.2)
+
+
+def _redo_rows(root, days=REDO_DAYS):
+    try:
+        from kitcore import redo as _redo
+        return _redo.redo_rows(root, since=time.time() - days * 86400)
+    except Exception:  # noqa: BLE001 - no kitcore beside the board: no redo summary
+        return []
+
+
+def _pillars_card(kc, root, mem, posts_map):
+    """V4's `_pillars` card from pillars.md and the posts, or None when there are no pillars (or no kitcore)."""
+    md = os.path.join(mem, "pillars.md")
+    if not os.path.isfile(md) or not hasattr(kc, "pillars_card"):
+        return None
+    try:
+        from kitcore import pillars as _pl
+        data = _pl.load(mem)
+        if not data:
+            return None
+        live = _pl.active(data)
+        trains = {str(p.get("train")): _pl.train_pillar(posts_map, data, p.get("train"))
+                  for p in posts_map.values() if isinstance(p, dict) and p.get("kind") == "train" and p.get("train")}
+        return kc.pillars_card(live, _pl.pillar_view(posts_map, data), trains)
+    except Exception:  # noqa: BLE001 - a pillars.md the kit cannot read: no card, the page shows goals as before
+        return None
+
 
 CHURN_DAYS = 10   # the mock-up's "edits / 10d": a room's churn counts the commits of the last 10 days
 
@@ -1141,13 +1196,19 @@ class BoardStore:
         if led:
             st = os.stat(led)
             br = _breach_counts(root)
-            sig = "%d:%d:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())))
+            mem = os.path.dirname(led)
+            sig = "%d:%d:%s:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())),
+                                   _mem_sig(mem))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
                 try:
                     with open(led, encoding="utf-8") as fh:
-                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br), source_sig=sig)
+                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br, _read_text(os.path.join(mem, "themes.md")),
+                                                                   _redo_rows(root)), source_sig=sig)
                 except OSError:
                     pass
+            pl = _pillars_card(kc, root, mem, posts_map)
+            if pl is not None:
+                cards["_pillars"] = pl
         sig = _tree_sig(root, ("kit", "scripts"))
         if sig and (posts_map.get("_blueprint") or {}).get("source_sig") != sig:
             try:
