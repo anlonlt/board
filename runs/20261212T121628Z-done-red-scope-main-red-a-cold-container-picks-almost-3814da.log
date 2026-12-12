@@ -1,0 +1,10 @@
+NOT READY: red-scope-main-red-a-cold-container-picks-almost-e
+  fix: REDO, again: its own: pieces still open is counted 12 time(s) this week (46 min, 70,159,344 tokens; r1j-runtime-parity, fl1-file-lease-a-step-claims-the-files-it-ch, lf2-one-file-per-entry-for-the-ledger-themes); handed to step red-scope-main-red-a-cold-container-picks-almost-e. Remedy: mark each piece with `kit.py sub <step> "<piece>" --status done`, then done.
+  fix: piece 10 is marked done, but not_checked says 'every other suite of the merged tree: land runs the ones these changes reach' (both name: land, merged, tree). Do it, or say it is not done: `python3 -I .kit/kit.py sub <post> 10 --status drop --why "..."`
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post red-scope-main-red-a-cold-container-picks-almost-e to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-scope-main-red-a-cold-container-picks-almost-e.json", "if_version": 8}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` re-reads that one document and retries once.
