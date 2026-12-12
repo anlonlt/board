@@ -2,8 +2,10 @@
 
 The owner, 2026-12-12: "why does done not keep a log". Done kept a proof stamp and land only printed; their output lived
 in a terminal or a file the caller chose, and was lost with the container. Now a run's output is written as it is
-printed to .kit/run/logs/<id>.log (its path said first), kept on its own git ref refs/kit/runs/<id> (one entry per
-run, D28; pushed, so another clone reads it), and named on the post with its exit and the lines that refused.
+printed to .kit/run/logs/<id>.log (its path said first) and kept on its own git ref refs/kit/runs/<id> (one entry per
+run, D28; pushed, so another clone reads it). The id names its post, so `kit.py runlog --post <post>` lists a post's runs
+from git; the post itself carries a run's id only inside the writes the run already makes (done's proof, land's stamp):
+a field written after each run would change the post every time, and done would always have a write to send (NL1).
 """
 import datetime
 import io
@@ -17,9 +19,22 @@ KEEP_ON_POST = 10          # signal: the post names its last few runs; every run
 REFUSED = re.compile(r"^\s*(?:NOT READY|NOT LANDED|REFUSED|fix:|.*: NOT LANDED)")
 
 
-def new_id(cmd):
-    """A run's id: when, what, and a few random letters (two runs never share one)."""
-    return "%s-%s-%s" % (datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"), cmd, uuid.uuid4().hex[:6])
+def new_id(cmd, post=""):
+    """A run's id: when, what, its post, and a few random letters (two runs never share one)."""
+    p = re.sub(r"[^a-z0-9-]+", "-", str(post or "").lower()).strip("-")[:48]
+    return "%s-%s-%s%s" % (datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"), cmd,
+                           (p + "-") if p else "", uuid.uuid4().hex[:6])
+
+
+def of_post(root, post, remote="origin"):
+    """The ids of a post's runs, newest last, from the remote's refs (and this clone's)."""
+    from kitcore import common
+    p = re.sub(r"[^a-z0-9-]+", "-", str(post or "").lower()).strip("-")[:48]
+    # signal: one listing of refs on the remote; git's exit decides, the number only stops one that hangs
+    names = common.git("ls-remote", remote, REF + "*", cwd=root, timeout=60).stdout.split()
+    names += common.git("for-each-ref", "--format=%(refname)", REF, cwd=root).stdout.split()
+    ids = {n[len(REF):] for n in names if n.startswith(REF)}
+    return sorted(i for i in ids if re.match(r"^\d{8}T\d{6}Z-\w+-%s-[0-9a-f]{6}$" % re.escape(p), i))
 
 
 def log_path(root, rid):
@@ -78,8 +93,10 @@ def read(root, rid, remote="origin"):
 
 
 def capture(root, cmd, run, post=""):
-    """run() with its whole output kept (RL1): (its exit code, the run's record). The path is said first."""
-    rid = new_id(cmd)
+    """run() with its whole output kept (RL1): (its exit code, the run's record). The path is said first; the run sees
+    its id as $KIT_RUN_ID (done's proof and land's stamp name it)."""
+    rid = new_id(cmd, post)
+    os.environ["KIT_RUN_ID"] = rid
     p = log_path(root, rid)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     out, err = sys.stdout, sys.stderr
@@ -100,6 +117,7 @@ def capture(root, cmd, run, post=""):
             rc, crash = 1, e
         finally:
             sys.stdout, sys.stderr = out, err
+            os.environ.pop("KIT_RUN_ID", None)
     with open(p, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
     rec = {"id": rid, "cmd": cmd, "rc": int(rc or 0), "at": rid[:16], "ref": REF + rid, "refused": refused_lines(text)}
@@ -110,11 +128,3 @@ def capture(root, cmd, run, post=""):
     if crash is not None:
         rec["crash"] = crash
     return rc, rec
-
-
-def on_post(pid, rec, get, write):
-    """The run named on its post (`run_logs`, newest last, the last KEEP_ON_POST): True when written."""
-    if not pid:
-        return False
-    cur = (get(pid) or {}).get("run_logs") or []
-    return bool(write("update", "posts", pid, {"run_logs": ([x for x in cur if isinstance(x, dict)] + [rec])[-KEEP_ON_POST:]}))

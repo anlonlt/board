@@ -255,7 +255,9 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                         order = newer_doc(doc, mdoc) if mdoc is not None else 1
                         if mdoc is not None and mdoc != doc and (
                                 order < 0 or (order == 0 and mine is not None and (coll, doc_id) not in mine)):
-                            doc = mdoc
+                            doc = keep_owned(mdoc, doc)
+                        elif coll == "posts":
+                            doc = keep_owned(doc, mdoc)        # BW1b: never drops a field another role wrote in git
                         write_doc(os.path.join(tmp, coll, doc_id + ".json"), doc)
                     for doc_id, mdoc in old_mirror.items():
                         if doc_id not in db_docs and (coll, doc_id) not in deleted:
@@ -304,7 +306,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                         os.remove(target)
                         pr += 1
                 else:
-                    doc = json.loads(r[0])
+                    doc = keep_owned(json.loads(r[0]), old_p.get(doc_id))   # BW1b: git's fields of other roles stay
                     if old_p.get(doc_id) != doc and not (doc_id in old_p and newer_doc(doc, old_p[doc_id]) < 0):
                         write_doc(target, doc)
                         pw += 1
@@ -664,6 +666,37 @@ def _bare_post(d):
     return {k: v for k, v in d.items() if k not in DERIVED_POST_FIELDS} if isinstance(d, dict) else d
 
 
+# BW1b (the owner's BW1, "each role writes only its own fields", under R14's plain overwrite): the fields of a step's
+# post that a role other than its part writes. The orchestrator: its address (sessions.OWNER_KEYS), the run on a real
+# project, the claim, a hold, a loop decision, land --anyway; a review: its address (sessions.REVIEW_OWNER_KEYS), its
+# verdict and the commit it read. A role drops its own field by writing null (sessions._owner_write), never by leaving
+# it out, so a copy that lacks one never removed it. 2026-12-12: DS1's done over its stale copy dropped real_project
+# (board-mirror cf5c1980c) and land refused "its run on a real project is pending".
+OTHER_ROLE_POST_FIELDS = (
+    "orchestrator", "orchestrator_name", "orchestrator_device", "orchestrator_unreached", "owner_told",
+    "inherited_from", "inherited_at", "handover_taken", "real_project", "real_project_why", "land_anyway", "loop",
+    "held", "held_prev_status", "review_orchestrator", "review_orchestrator_name", "review_orchestrator_device",
+    "review", "review_id", "review_commit", "review_started", "review_session", "review_auto")
+
+
+def keep_owned(doc, *others):
+    """BW1b: `doc`, the copy written whole (the newer, or a part's own post), with every field of
+    OTHER_ROLE_POST_FIELDS that it lacks and an older copy in `others` holds: a whole-copy write (R14's plain
+    overwrite, a sync, a merge, a reconcile) never removes a field another role owns. The first other that holds it
+    gives it. Not a post (a comment, None): doc unchanged."""
+    if not isinstance(doc, dict):
+        return doc
+    out = None
+    for o in others:
+        if not isinstance(o, dict):
+            continue
+        for k in OTHER_ROLE_POST_FIELDS:
+            if k in o and k not in doc and (out is None or k not in out):
+                out = dict(doc) if out is None else out
+                out[k] = o[k]
+    return doc if out is None else out
+
+
 def _card_arrives(new, local):
     """BD2: the git copy of a derived card replaces the board's only when it is newer by its own date and never puts
     empty or placeholder rows over real ones (AGENTS.md rule 2)."""
@@ -763,6 +796,8 @@ def receive(m, url=None, branch=None, token=None):
             raise Conflict("Hard deletion requires reconciliation: " + path)
         if local != old:
             raise Conflict("Divergent record: " + path)
+        if coll == "posts":
+            new = keep_owned(new, d.get("data"))     # BW1b: a field another role wrote here stays
         writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": new, "if_version": d["version"]})
         if local is None:
             new_here.append(writes[-1])

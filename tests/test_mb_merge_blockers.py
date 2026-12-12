@@ -89,6 +89,8 @@ class SinceCount(Temp):
         same count with traces is."""
         self.assertEqual(rat.over_reach(232, 242, "kit/kitcore/redo.py", {}), "")
         warm = {"tests/test_%d.py" % i: {"deps": {"fns": {"kit/kitcore/redo.py": [""]}}} for i in range(rat.WARM_TRACES)}
+        warm.update({"tests/test_o%d.py" % i: {"deps": {"files": ["x"]}} for i in range(121)})   # most suites traced
+        self.assertEqual(rat.over_reach(232, 242, "kit/kitcore/redo.py", dict(list(warm.items())[:60])), "")  # half-warm
         self.assertIn("232 of 242", rat.over_reach(232, 242, "kit/kitcore/redo.py", warm))
         self.assertEqual(rat.over_reach(65, 242, "kit/kitcore/redo.py", warm), "")
 

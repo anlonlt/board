@@ -237,6 +237,8 @@ def landed_fields(post, commit, now, **more):
     and its session goes on (gone: the stall rule makes resume print its relaunch line)."""
     n = len(planned_pieces(post))
     f = dict(more, landed=commit, landed_at=now)
+    if os.environ.get("KIT_RUN_ID"):                     # RL1: the land run that stamped it (`kit.py runlog <id>`)
+        f["landed_run"] = os.environ["KIT_RUN_ID"]
     if n:
         f.update(status=CONTINUES_STATUS % (commit[:9], n, "" if n == 1 else "s"), continues=True)
     else:
