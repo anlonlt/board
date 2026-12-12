@@ -703,3 +703,11 @@ theme: tests stop at the first failure
 quote: The --keep going was so that suites continue from where they stopped when they resume ? That's what the context of that was ? Because the whole suite run was restarting from 0 every time ?
 source: the owner in chat, 2026-12-12; and 2026-11-24: if the suite fails, it should stop immediately where it failed instead of continuing on
 created_at: 2026-12-12T07:48:30Z
+
+## D32 (decision, active): A suite's result never depends on the container it runs in: the same commit is green or red in a fresh container and a warm one (no local trace, cache or pass record changes it); a difference that is real between runtimes is a PLATFORM_RULES row, never a container's state
+scope: project
+enforced_by: test:tests/test_mb_merge_blockers.py::SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading
+theme: red never depends on the container
+quote: So red should never depend on a container ? Isn't that the whole point of platform matrix ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T07:52:28Z
