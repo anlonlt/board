@@ -31,3 +31,11 @@ Lint written; baseline runs show test_ia1 (4) and test_cl16 (1) already red here
 ## Assistant
 
 Lint is in place (1,578 sentence asserts on main by its count). Writing the baseline, then converting the six suites.
+
+## Assistant
+
+Converting test_em2_ledger_checks now: its red cause is reading the real ledger, so each case moves onto a ledger it builds itself.
+
+## Assistant
+
+em2 converted: 0 sentence asserts, no real-ledger read, 17 tests pass. Checkpointing, then test_install_present_runtimes.
