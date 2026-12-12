@@ -4,32 +4,32 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2259
+    "lines": 2261
    },
-   "churn": 60,
+   "churn": 61,
    "lines": [
     {
-     "churn": 60,
+     "churn": 61,
      "id": "install.py",
-     "lines": 2259,
+     "lines": 2261,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2259
+   "size": 2261
   },
   "kit": {
    "biggest": {
     "id": "kit/ledger.py",
-    "lines": 3493
+    "lines": 3496
    },
-   "churn": 111,
+   "churn": 114,
    "lines": [
     {
-     "churn": 37,
+     "churn": 38,
      "id": "kit/ledger.py",
-     "lines": 3493,
+     "lines": 3496,
      "title": "3-layer Episodic -> Semantic memory ledger for the board kit (CL34 + distillation)."
     },
     {
@@ -39,7 +39,7 @@
      "title": "The kit's hooks behind one line per event: `python3 -I .kit/hook.py <web|cli|agy> <Event>`."
     },
     {
-     "churn": 7,
+     "churn": 8,
      "id": "kit/handover.py",
      "lines": 470,
      "title": "Hand a Claude Code CLI session over to a fresh one: a context RESET, not a compaction."
@@ -63,7 +63,7 @@
      "title": "CL92: the files every part appends to merge by keeping both sides' entries, never a conflict to redo work for."
     },
     {
-     "churn": 15,
+     "churn": 16,
      "id": "kit/end_session.py",
      "lines": 264,
      "title": "End a session's work ON the trunk (origin: anlonlt/harmonize .claude/skills/story/scripts/end-session.sh)."
@@ -71,19 +71,19 @@
    ],
    "modules": 12,
    "more": 5,
-   "size": 6433
+   "size": 6436
   },
   "kit/board": {
    "biggest": {
     "id": "kit/board/board_server.py",
-    "lines": 4799
+    "lines": 4813
    },
-   "churn": 63,
+   "churn": 66,
    "lines": [
     {
-     "churn": 18,
+     "churn": 21,
      "id": "kit/board/board_server.py",
-     "lines": 4799,
+     "lines": 4813,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
     },
     {
@@ -125,14 +125,14 @@
    ],
    "modules": 9,
    "more": 2,
-   "size": 8830
+   "size": 8844
   },
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
     "lines": 2278
    },
-   "churn": 145,
+   "churn": 150,
    "lines": [
     {
      "churn": 43,
@@ -141,7 +141,7 @@
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
-     "churn": 22,
+     "churn": 23,
      "id": "kit/hooks/observe_rules.py",
      "lines": 1618,
      "title": "P2.4: what observe.py does, one process for every event where the kit only watches (it never refuses a tool)."
@@ -153,15 +153,15 @@
      "title": "A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event."
     },
     {
-     "churn": 18,
+     "churn": 21,
      "id": "kit/hooks/task_sync.py",
-     "lines": 748,
+     "lines": 750,
      "title": "P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse"
     },
     {
-     "churn": 14,
+     "churn": 15,
      "id": "kit/hooks/save_on_stop.py",
-     "lines": 641,
+     "lines": 642,
      "title": "Stop / PreCompact / SessionEnd (P2.3): the only hook that writes git. One process, in this order on Stop:"
     },
     {
@@ -179,25 +179,25 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7565
+   "size": 7568
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
     "lines": 1760
    },
-   "churn": 841,
+   "churn": 884,
    "lines": [
     {
-     "churn": 53,
+     "churn": 57,
      "id": "kit/kitcore/landing.py",
      "lines": 1760,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 63,
+     "churn": 65,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1325,
+     "lines": 1319,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -209,11 +209,11 @@
     {
      "churn": 39,
      "id": "kit/kitcore/resume_cmd.py",
-     "lines": 1039,
+     "lines": 1041,
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
-     "churn": 17,
+     "churn": 18,
      "id": "kit/kitcore/sessions.py",
      "lines": 1031,
      "title": "kitcore.sessions: sessions, owners, promises, loops and the hand-over (P3.4b piece 13; was kitpy_sessions.py)"
@@ -225,33 +225,33 @@
      "title": "kitcore.goal_audit: his goal tested on real data (G1), land held by a real run still owed, the Stage 1 audit, done and"
     },
     {
-     "churn": 18,
+     "churn": 17,
      "id": "kit/kitcore/board_facts.py",
-     "lines": 936,
+     "lines": 931,
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
    "modules": 72,
    "more": 65,
-   "size": 38202
+   "size": 38267
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
-    "lines": 2846
+    "lines": 2847
    },
-   "churn": 294,
+   "churn": 299,
    "lines": [
     {
-     "churn": 26,
+     "churn": 27,
      "id": "scripts/usage.py",
-     "lines": 2846,
+     "lines": 2847,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
-     "churn": 66,
+     "churn": 69,
      "id": "scripts/run_all_tests.py",
-     "lines": 2068,
+     "lines": 2103,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
     },
     {
@@ -261,7 +261,7 @@
      "title": "Cross-platform Step 0 scanner & behavioral/aesthetic profiler (Python 3 stdlib only)."
     },
     {
-     "churn": 4,
+     "churn": 5,
      "id": "scripts/carte_ab.py",
      "lines": 792,
      "title": "P5.1c (`map3`): the carte measured blind. The same questions about a real project go to fresh sessions with and"
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10411
+   "size": 10447
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797081148275559083",
- "updated_at": "2026-12-12T13:13:58Z"
+ "source_sig": "149:1797081351602879821",
+ "updated_at": "2026-12-12T13:16:51Z"
 }
