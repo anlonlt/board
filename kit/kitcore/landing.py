@@ -947,6 +947,45 @@ def _pass_gate(w, base, s, pid, ran, since, mine):
     return refused, ["re-merge: the suites both changes reach: " + ", ".join(both)] + notes
 
 
+def _loop_guard():
+    from kitcore import loop_guard
+    return loop_guard
+
+
+def _loop_breaker(pid, br, t, cmd, fetch=False):
+    """LG4: the breaker's refusal for this land or step complete, or None (`fetch`: the two heads read as on origin
+    now; land fetched them already). Its heads are kept for the record."""
+    lg = _loop_guard()
+    if lg.off():
+        return None
+    if fetch:
+        _fetch(t, br)
+    bh, th = lg.heads(ROOT, br, t)
+    _LAST["guard"] = (bh, th)
+    why = lg.refusal(ROOT, pid, bh, th, cmd)
+    if why:
+        _LAST["breaker"] = True
+    return why
+
+
+def _loop_record(pid, cmd, rc, txt, heads=None):
+    """LG4: one row of how this land, done or step complete ended on its heads; the breaker's opening said once on the
+    post (R21). A refusal the breaker made itself, or one before the merge (no heads), is not counted."""
+    hs = heads or (None if _LAST.get("breaker") else _LAST.get("guard"))
+    if not hs:
+        return None
+    lg = _loop_guard()
+    first = next((ln for ln in str(txt or "").splitlines() if ln.strip()), "")
+    st = lg.record(ROOT, pid, cmd, rc == 0, hs[0], hs[1], why=first)
+    if st and st.get("opened"):
+        try:
+            from kitcore import steps as _steps
+            _steps._board_write("update", "posts", pid, {"breaker": lg.opened_note(pid, st, cmd)})
+        except Exception:  # noqa: BLE001 - the post not written is said by the refusal itself, every time
+            pass
+    return st
+
+
 def land(pid, said=""):
     """(exit code, text). Merged on the trunk as it is now, never forced, nothing pushed on a conflict. D13: lands run side
     by side (no lock): when the trunk moved under one, it merges again and runs only what both changes reach. GC1: its
@@ -957,6 +996,7 @@ def land(pid, said=""):
         rc, txt = _land(pid, said)
     finally:
         _release_claims()
+    _loop_record(pid, "land", rc, txt)
     write_record(pid, rc, txt, time.time() - t0, post=pid, branch=_LAST.get("branch") or "", done_at=_LAST.get("done_at") or "",
                  passes=_LAST.get("passes") or 0, **({"said": said} if said else {}))
     return rc, txt
@@ -990,6 +1030,9 @@ def _land(pid, said=""):
         return 1, "land %s: NOT LANDED: the owner has not given the permission to push %s (kit.trunk_push)" % (pid, t)
     if not br or br == t:
         return 1, "land %s: NOT LANDED: its post names no branch of its own" % pid
+    stop = _loop_breaker(pid, br, t, "land")            # LG4: the same refusal on the same heads: no merge, no suite
+    if stop:
+        return 1, "land %s: NOT LANDED: %s" % (pid, stop)
     # P3.1a: (1) the whole history, above; (2) the review, in the board's `held`; (3) one merge, no retry loop;
     # (4) git verifies it on the trunk; (5) the post written through the board (kit.py landing --mark, board_store);
     # (6) the merged branch deleted (_record_land)

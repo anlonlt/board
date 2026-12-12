@@ -419,6 +419,11 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out = {"ok": True, "post": pid, "part": part, "branch": branch, "web": web, "prompt": rel}
     if runner:
         out["runner"] = runner
+    if not session_id and not isinstance(given, dict):              # LG4: a cooldown and a hop cap on relaunching a post
+        from kitcore import loop_guard as _lg
+        stop = _lg.launch_refusal(K("ROOT"), pid, head=_lg.heads(K("ROOT"), branch)[0] if not _lg.off() else "")
+        if stop:
+            return dict(out, ok=False, error=stop, loop_guard=True)
     base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
     text = _steps._launch_text(rel)
     me, people = _my_person(url, token)
