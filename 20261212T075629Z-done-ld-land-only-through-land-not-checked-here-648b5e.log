@@ -1,0 +1,8 @@
+NOT READY: ld-land-only-through-land-not-checked-here
+  fix: pieces still open: 1. Class fix (D27): its own: check, back after red-resume-a-red: finished: `python3 -I .kit/kit.py sub ld-land-only-through-land-not-checked-here 1 --status done`; not needed: `--status drop --why "..."`
+
+# Your post ld-land-only-through-land-not-checked-here to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "ld-land-only-through-land-not-checked-here", "file_path": "/home/user/board/.kit/run/artifact/out/posts/ld-land-only-through-land-not-checked-here.json", "if_version": 10}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post ld-land-only-through-land-not-checked-here` re-reads that one document and retries once.
