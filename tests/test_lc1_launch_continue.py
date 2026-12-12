@@ -27,7 +27,7 @@ HARMONIZE = [{"github": "anlonlt/harmonize", "name": "harmonize"}]
 
 def step(next_title, branch="cm1", sha="0123abcd"):
     return {"part": "CM1", "branch": branch, "status": "stalled",
-            "pieces": [{"n": 1, "title": "first piece", "status": "done"}, {"n": 5, "title": next_title, "status": "open"}],
+            "subtasks": [{"n": 1, "title": "first piece", "status": "done"}, {"n": 5, "title": next_title, "status": "open"}],
             "checkpoint": {"sha": sha, "at": "2026-12-12T10:44:00Z"}}
 
 
@@ -79,7 +79,7 @@ class Prompt(unittest.TestCase):
 
     def test_stress_I3_nothing_to_say_says_nothing(self):
         self.assertEqual(kit._launch.continue_line({}), "")
-        fresh = {"pieces": [{"n": 1, "title": "first piece", "status": "open"}]}     # launched, nothing done yet
+        fresh = {"subtasks": [{"n": 1, "title": "first piece", "status": "open"}]}     # launched, nothing done yet
         self.assertEqual(kit._launch.continue_line(fresh), "")
         self.assertNotIn("continue:", kit._resume_core.part(CM1, {}, cont=kit._launch.continue_line({})))
 
