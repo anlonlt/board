@@ -31,7 +31,8 @@
     {
      "id": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
      "title": "The land queue puts red-on-main fixes first and drops stale entries",
-     "train": "landing"
+     "train": "landing",
+     "why": "orchestrator 14 handed over at 04:30; orchestrator 15 (session_01AE1HGgtoTxfeyX1bHYnqCo) leads the queue and launches it"
     },
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
@@ -100,5 +101,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:44:46Z"
+ "updated_at": "2026-12-12T07:45:05Z"
 }
