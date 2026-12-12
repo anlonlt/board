@@ -1,0 +1,5 @@
+/usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 28681 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+kit: running the merged tree's kit (bd0f82145 on origin/main, tree 20f307ebe) (D34)
+redo: no row written: a test board (its artifact dir /tmp/tmp5i4fmxy2/art is a temp dir, this project /home/user/board is not)

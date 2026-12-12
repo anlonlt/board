@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T12:52:38Z",
+ "created_at": "2026-12-12T13:01:57Z",
  "rows": [
   {
    "also": [],
@@ -121,7 +121,8 @@
     "q-a-part-hands-over-to-a-fresh-session-whe",
     "IM1",
     "LR3",
-    "LF2"
+    "LF2",
+    "RZ1"
    ],
    "parent": "",
    "part": "P-know",
@@ -143,11 +144,12 @@
     "LG4",
     "D21C",
     "DL1",
-    "LC1"
+    "LC1",
+    "q-lc1-is-finished-and-tested-but-done-refu"
    ],
    "parent": "",
    "part": "P-landing",
-   "post": "q-suites-back-in-done-on-the-branch-merged",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -2939,7 +2941,7 @@
    "post": "dl1-done-runs-the-merged-tree-suites-the-par",
    "prompt": "",
    "session": "session_01AE1HGkp73p2evHLCH8V6De",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2963,8 +2965,31 @@
    "session": "session_01AE1HGkJ62E2qoYD6gnwLJU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "q-lc1-is-finished-and-tested-but-done-refu",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "RZ1",
+   "post": "rz1-resume-is-short-again-the-trunk-gap-is-c",
+   "prompt": "docs/prompts/rz1-resume-is-short-again-the-trunk-gap-is-c.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGjYVfmHDY2H5iaiUrE",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T12:52:38Z"
+ "updated_at": "2026-12-12T13:01:58Z"
 }

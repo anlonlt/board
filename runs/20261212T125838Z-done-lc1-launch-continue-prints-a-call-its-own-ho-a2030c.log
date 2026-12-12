@@ -1,0 +1,20 @@
+NOT READY: lc1-launch-continue-prints-a-call-its-own-ho
+  fix: the trunk moved since you started and your check fails merged with it (exit 1): times", line)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'next: 5. Redone 2 times' not found in 'continue: last checkpoint 0123abcd, 2026-12-12 10:44'
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.712s
+
+FAILED (failures=1, errors=1). Merge it yourself (`git fetch origin main && git merge --no-edit origin/main`), fix, then done again
+  fix: stages: Survey's substep "the project's rules" was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'audit read' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'restatement scan' was skipped: never ticked (TaskUpdate its task completed)
+  fix: stages: Survey's substep 'intent' was skipped: never ticked (TaskUpdate its task completed)
+  note: real_project: your change touches hook, resume [from: hook: .kit/hooks/guard_rules.py (in /home/user/board); resume: .kit/kitcore/resume.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+
+# Your post lc1-launch-continue-prints-a-call-its-own-ho to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "lc1-launch-continue-prints-a-call-its-own-ho", "file_path": "/home/user/board/.kit/run/artifact/out/posts/lc1-launch-continue-prints-a-call-its-own-ho.json", "if_version": 2}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post lc1-launch-continue-prints-a-call-its-own-ho` re-reads that one document and retries once.

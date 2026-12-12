@@ -1,0 +1,14 @@
+redo: no row written: a test board (its artifact dir /tmp/tmpmezgn8lx/art is a temp dir, this project /home/user/board is not)
+NOT READY: cl91-test-step
+  fix: audit: none on the post: `python3 -I .kit/kit.py audit cl91-test-step --query '<rg pattern>'`, then `--save`
+  fix: report: code_review missing: it changes what every step shares (install.py, kit/hooks/observe_rules.py, kit/hooks/save_on_stop.py, ...): run Claude Code's `/code-review` on your branch's diff (an agy part: from a Claude Code session) and put its findings, or `- none found`, under `## code_review` above `## body` in `python3 -I .kit/kit.py form cl91-test-step`; done sends them to the post
+  fix: report: verdict missing (one plain sentence that answers the task): fill it in `python3 -I .kit/kit.py form cl91-test-step`; done sends it
+  fix: report: bars missing (each measured number with its denominator, or ["none: <why>"]): fill it in `python3 -I .kit/kit.py form cl91-test-step`; done sends it
+  fix: report: not_checked missing (what you did NOT check, or ["nothing left unchecked"]): fill it in `python3 -I .kit/kit.py form cl91-test-step`; done sends it
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post cl91-test-step to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/TESTBOARD", "collection": "repos/board/posts", "doc_id": "cl91-test-step", "file_path": "/tmp/tmpmezgn8lx/art/out/posts/cl91-test-step.json", "if_version": 1}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post cl91-test-step` re-reads that one document and retries once.
