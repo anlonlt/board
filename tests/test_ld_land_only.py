@@ -714,5 +714,66 @@ class CannotFailNamesItsGuards(unittest.TestCase):
         self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x", base), "")
 
 
+class RedTracedToItsLand(unittest.TestCase):
+    """I14 (orch15, the owner 2026-12-12: "it isn't normal that main is red at every single land"): a red is said to be
+    on main only when main's own runner fails it in main's checkout (a failure only on the merged tree is the branch's),
+    and a red on main is bisected to the trunk commit that brought it."""
+
+    def setUp(self):
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        os.makedirs(os.path.join(self.d, "tests"))
+        self.work = os.path.join(self.t, "work")
+        os.makedirs(self.work)
+        self.cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_b.py"]
+
+    def commit(self, rel, text, msg):
+        os.makedirs(os.path.dirname(os.path.join(self.d, rel)), exist_ok=True)
+        Path(self.d, rel).write_text(text)
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", msg)
+        return git(self.d, "rev-parse", "HEAD").stdout.strip()
+
+    def suite(self, ok):
+        return "import unittest\nclass B(unittest.TestCase):\n    def test_b(self):\n        self.assertTrue(%s)\n" % ok
+
+    def check(self, sha):
+        return self.R.MainCheck(sha, dict(ENV), self.work, root=self.d, times=1)
+
+    def test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main(self):
+        self.commit("tests/test_b.py", self.suite(False), "b fails when run directly")
+        sha = self.commit("scripts/run_all_tests.py", "import sys\nsys.exit(0)\n", "main's runner says it passes")
+        mc = self.check(sha)
+        try:
+            self.assertIs(mc.red("tests/test_b.py", self.cmd), False)      # main's runner, not this run's command
+        finally:
+            mc.close()
+
+    def test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it(self):
+        self.commit("tests/test_b.py", self.suite(True), "b added, green")
+        self.commit("docs/a.md", "a\n", "land one: docs")
+        bad = self.commit("tests/test_b.py", self.suite(False), "land two: breaks b")
+        sha = self.commit("docs/c.md", "c\n", "land three: docs")
+        mc = self.check(sha)
+        try:
+            self.assertIs(mc.red("tests/test_b.py", self.cmd), True)
+            c, subj = mc.culprit("tests/test_b.py", self.cmd)
+        finally:
+            mc.close()
+        self.assertEqual((c, subj), (bad, "land two: breaks b"))
+
+    def test_stress_I14_a_green_note_bounds_the_search(self):
+        first = self.commit("tests/test_b.py", self.suite(False), "b added, red from the start")
+        sha = self.commit("docs/c.md", "c\n", "a later land")
+        mc = self.check(sha)
+        try:
+            c, _ = mc.culprit("tests/test_b.py", self.cmd)
+        finally:
+            mc.close()
+        self.assertEqual(c, first)                         # the commit that added it, never one before it
+
+
 if __name__ == "__main__":
     unittest.main()

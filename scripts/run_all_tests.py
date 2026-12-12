@@ -821,6 +821,9 @@ def autoload(e, root=REPO_ROOT):
 
 # RM1: what a main recheck keeps of the run's environment: the test guards the run sets, nothing of the part's session
 MAIN_KEEP = ("KIT_TEST", "KIT_NO_FUNNEL", "KIT_BIN_DIR", "KIT_JOBS_DIR")
+# signal: the bisect stops at the suite's last green note or its first commit; 40 trunk commits back only bounds a
+# search with no note to stop it (6 runs of the suite at most)
+CULPRIT_SCAN = 40
 
 
 def main_env(env, tree):
@@ -884,6 +887,13 @@ class MainCheck:
         tmp = os.path.join(self.work, "main-tmp-" + re.sub(r"\W+", "-", name))
         os.makedirs(tmp, exist_ok=True)
         e = autoload(dict(main_env(self.env, d), TMPDIR=tmp, TMP=tmp, TEMP=tmp), d)
+        own = os.path.join(d, "scripts", "run_all_tests.py")
+        if os.path.isfile(own):
+            # orch15 (the owner, 2026-12-12: "the red itself is a failure or done is a failure"): a red on main is
+            # main's own, run by main's own runner and kit from main's checkout, nothing of this run's (its bin, jobs
+            # and venv); R1j's own runner bug was called red on main when the merged tree's ran main's suite
+            e = {k: v for k, v in e.items() if k not in ("KIT_BIN_DIR", "KIT_JOBS_DIR")}
+            cmd = [sys.executable, own, "--main", "none", "--keep-going", name]
         try:
             res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                  timeout=self.timeout, start_new_session=True).returncode != 0
@@ -912,6 +922,38 @@ class MainCheck:
                 self.green.append(name)
         self.seen[name] = res
         return res
+
+    def culprit(self, name, cmd, scan=CULPRIT_SCAN):
+        """orch15 (a): the trunk commit that turned `name` red: bisected with main's own runner over the first-parent
+        trunk commits since the last one it was noted green on (or since it was added), at most `scan` back. (sha,
+        subject) or ("", why)."""
+        line = _git(self.root, "rev-list", "--first-parent", "-n", str(scan), self.sha).stdout.split()
+        cand = []
+        for c in line:
+            n = note_read(self.root, c, fetch=False)
+            if name in (n.get("passed") or {}):
+                break
+            if _git(self.root, "cat-file", "-e", "%s:%s" % (c, name)).returncode:
+                break                                     # before the suite existed: its first commit is the culprit
+            cand.append(c)
+        if not cand:
+            return "", "no trunk commit since its last green to search"
+        lo, hi = 0, len(cand) - 1                         # cand[0] (newest) is red; find the oldest red one
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            d = os.path.join(self.work, "bisect-%s" % cand[mid][:9])
+            if _git(self.root, "worktree", "add", "-q", "--detach", d, cand[mid]).returncode:
+                return "", "could not check out %s" % cand[mid][:9]
+            try:
+                red = self._once(name, cmd, d)
+            finally:
+                subprocess.run(["git", "-C", self.root, "worktree", "remove", "--force", d], capture_output=True)
+            if red:
+                lo = mid
+            else:
+                hi = mid - 1
+        c = cand[lo]
+        return c, _git(self.root, "log", "-1", "--format=%s", c).stdout.strip()
 
     def close(self):
         if self.tree:
@@ -1413,6 +1455,11 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 out("\n" + tail(text) + "\n")
             if red:                                 # CL85: not this change's: a step on the board, the run goes on
                 out(suite_lines.red_line(name, main.sha[:9], main.times))
+                if hasattr(main, "culprit"):        # orch15 (a): the land that turned it red, named
+                    c, subj = main.culprit(name, [sys.executable, "-m", "unittest", "discover", "-s", "tests",
+                                                  "-p", os.path.basename(name)])
+                    out("  %s turned red at %s (%s): its land's selection missed it; the fix lands first (D9)" % (
+                        name, c[:9], subj) if c else "  %s: the land that turned it red not found (%s)" % (name, subj))
                 if on_red:
                     on_red(name)
         save_memo(memo)
