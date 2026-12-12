@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T01:58:27Z",
+ "created_at": "2026-12-12T02:33:00Z",
  "rows": [
   {
    "at": 15,
@@ -489,7 +489,7 @@
    "name": "Platforms",
    "note": "Next: Runtime parity",
    "post": "r1j-runtime-parity",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
     "Account limits",
@@ -569,5 +569,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T01:58:27Z"
+ "updated_at": "2026-12-12T02:33:00Z"
 }
