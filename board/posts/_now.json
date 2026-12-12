@@ -92,7 +92,7 @@
    "lines": [
     {
      "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "2/3",
+     "items": "2/2",
      "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
      "train": "landing"
     },
@@ -131,5 +131,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:53:07Z"
+ "updated_at": "2026-12-12T13:54:42Z"
 }
