@@ -620,7 +620,7 @@ class IntentBeforeCode(unittest.TestCase):
         os.makedirs(os.path.join(self.root, ".kit", "run", "form"))
         os.makedirs(os.path.join(self.root, "kit"))
         self.data = {"tool_name": "Edit", "tool_input": {"file_path": os.path.join(self.root, "kit", "x.py")},
-                     "cwd": self.root, "session_id": "s-intent"}
+                     "cwd": self.root, "session_id": "s-intent-%s-%d" % (self._testMethodName, os.getpid())}
         self.form = sys.modules.get("kitcore.form") or __import__("kitcore.form", fromlist=["form"])
 
     def gate(self, post, writes=None):
