@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T02:34:25Z",
+ "created_at": "2026-12-12T02:40:57Z",
  "rows": [
   {
    "also": [],
@@ -475,7 +475,7 @@
    "post": "b2j-board-v2-page",
    "prompt": "",
    "session": "",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -504,7 +504,7 @@
    "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2619,7 +2619,7 @@
    "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2651,8 +2651,8 @@
    "part": "B2j",
    "post": "b2j-board-v2-page",
    "prompt": "",
-   "session": "session_01AE1HGgffBt3DzhTXc6wcnE",
-   "state": "done",
+   "session": "session_01AE1HGhLACSRisHYW4BkdtS",
+   "state": "running",
    "store": []
   },
   {
@@ -2822,5 +2822,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T02:34:25Z"
+ "updated_at": "2026-12-12T02:40:57Z"
 }
