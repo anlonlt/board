@@ -328,7 +328,12 @@ def decide(data, root=None, read=read_post):
     if not pid:
         _save(path, st)
         return "", "not a part"
+    held = edit_claim(root, st, pid, name, args, cwd)
+    if held:
+        _save(path, st)
+        return held, "held by another session"
     if st.get("audit_ok") == pid:
+        _save(path, st)
         return "", "audit seen"
     post = read(root, pid)
     if post is None:
@@ -342,6 +347,46 @@ def decide(data, root=None, read=read_post):
     if has_audit(post):
         return intent_refusal(pid, code, root), "no intent"
     return refusal(pid, code), "no audit"
+
+
+def edit_claim(root, st, pid, name, args, cwd):
+    """O5g (the owner, 2026-12-11: three sessions fixed hook.py tools() at once): a part's first edit of a function takes
+    its fix claim itself (GC1, no command to know); held by another session, it is said once, with that session's
+    branch, so this one lands or joins that work instead of a second fix; the same edit again goes on."""
+    if name not in ("Edit", "MultiEdit", "Write", "edit_file", "write_to_file", "replace_file_content"):
+        return ""
+    target = str(args.get("file_path") or args.get("path") or args.get("TargetFile") or "")
+    if not target:
+        return ""
+    edits = args.get("edits") if isinstance(args.get("edits"), list) else [args]
+    from sessions import kitcore
+    lc = kitcore(root, "land_claims")
+    if lc is None:
+        return ""
+    seen = st.setdefault("claims", {})
+    for e in edits:
+        try:
+            key = lc.edit_key(root, os.path.join(cwd, target) if not os.path.isabs(target) else target,
+                              str((e or {}).get("old_string") or ""))
+        except Exception:  # noqa: BLE001
+            continue
+        if key.startswith("..") or key in seen:
+            continue
+        try:
+            branch = subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True,
+                                    text=True, timeout=10).stdout.strip()
+            taken, h = lc.claim(root, lc.FIX, key, why="edit by %s" % pid, post=pid, branch=branch)
+        except Exception:  # noqa: BLE001 - a claim not made never blocks an edit
+            seen[key] = "error"
+            continue
+        if taken or (h or {}).get("who") in ("?", None) or str((h or {}).get("post") or "") == pid:
+            seen[key] = "mine" if taken else "unclaimed"
+            continue
+        seen[key] = "said"
+        return ("HELD (O5g): %s is being fixed by session %s on branch %s (post %s, since %s). Land or join that work "
+                "instead of a second fix; if this edit is something else, make it again and it goes through." % (
+                    key, h.get("who") or "?", h.get("branch") or "?", h.get("post") or "?", h.get("at") or "?"))
+    return ""
 
 
 def _intent_min(root):

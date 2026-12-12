@@ -21,6 +21,14 @@ LAND = "refs/kit/land/"
 FIX = "refs/kit/fix/"
 FLAKY = "refs/kit/flaky/"                 # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+# O5g: where origin refuses refs/kit/* (a web session's git proxy), the same claim is a branch: refs/heads/kit-claims/
+# <land|fix|flaky>/<key>[@n]. Every reader reads both; a key's newest ref wins whichever namespace holds it.
+ALT_BASE = "refs/heads/kit-claims/"
+
+
+def alt(ns):
+    """The branch namespace a claim namespace falls back to: refs/kit/fix/ -> refs/heads/kit-claims/fix/."""
+    return ALT_BASE + ns[len("refs/kit/"):] if ns.startswith("refs/kit/") else ns
 # signal: a land past its projected end by this much is taken as dead (its process ended without releasing); measured
 # lands on 2026-12-10 ran 2 to 45 minutes, and a projection under-reads a busy computer, so the grace is an hour
 STALE_GRACE_S = 3600
@@ -77,21 +85,22 @@ def _read(root, sha):
 def _refs(root, ns, key):
     """Every ref of this key's claims, oldest first: [(n, ref, sha)]; `<key>` is 0, `<key>@<n>` is n (a takeover or a
     release where origin refuses a forced update or a delete: a web session's git proxy)."""
-    base = ns + safe_key(key)
+    bases = (ns + safe_key(key), alt(ns) + safe_key(key))
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
-        r = _git(root, "ls-remote", "origin", base, base + "@*", timeout=30)
+        r = _git(root, "ls-remote", "origin", *[x for b in bases for x in (b, b + "@*")], timeout=30)
         if r is None or r.returncode:
             return []
         rows = [ln.split("\t", 1)[::-1] for ln in r.stdout.splitlines() if "\t" in ln]
     else:
-        r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns)
+        r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns, alt(ns))
         rows = [ln.split("\t", 1) for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
     out = []
     for ref, sha in rows:
-        n = 0 if ref == base else (int(ref[len(base) + 1:]) if re.fullmatch(re.escape(base) + r"@\d+", ref) else None)
-        if n is not None:
-            out.append((n, ref, sha))
+        for base in bases:
+            n = 0 if ref == base else (int(ref[len(base) + 1:]) if re.fullmatch(re.escape(base) + r"@\d+", ref) else None)
+            if n is not None:
+                out.append((n, ref, sha))
     return sorted(out)
 
 
@@ -137,7 +146,22 @@ def _create(root, ref, sha):
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
         return True
+    if not ref.startswith("refs/kit/") or _taken(root, ref):
+        return False                                  # lost the race: the first push won
+    other = ALT_BASE + ref[len("refs/kit/"):]         # O5g: origin refuses refs/kit/* here; the branch form of it
+    p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, other), timeout=60)
+    if p is not None and p.returncode == 0:
+        _git(root, "update-ref", other, sha)
+        return True
     return False
+
+
+def _taken(root, ref):
+    """True when origin already holds this claim's ref, in either namespace (the push failed because it exists)."""
+    other = ALT_BASE + ref[len("refs/kit/"):]
+    # signal: git's own exit decides; the number only stops a git hung on the network
+    r = _git(root, "ls-remote", "origin", ref, other, timeout=30)
+    return bool(r is not None and r.returncode == 0 and r.stdout.strip())
 
 
 def claim(root, ns, key, said="", **what):
@@ -192,12 +216,13 @@ def claims(root, ns):
     there is one."""
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
-    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
+        _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns),
+             "+%s*:%s*" % (alt(ns), alt(ns)), timeout=30)
+    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns, alt(ns))
     top = {}
     for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):
         sha, _, ref = ln.partition(" ")
-        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns):])
+        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns if ref.startswith(ns) else alt(ns)):])
         k, n = m.group(1), int(m.group(2) or 0)
         if k not in top or n > top[k][0]:
             top[k] = (n, ref, sha)
@@ -210,6 +235,29 @@ def claims(root, ns):
         d["ref"] = ref
         out.append(d)
     return out
+
+
+def edit_key(root, path, old=""):
+    """O5g: the fix claim's key for an edit: `<file>:<function>` (the def or class holding `old` in the file now), or
+    the file alone (a new file, text outside any def, a file that is not Python)."""
+    rel = os.path.relpath(os.path.abspath(os.path.join(root, path)), os.path.abspath(root)).replace(os.sep, "/")
+    if not old or not rel.endswith(".py"):
+        return rel
+    try:
+        with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return rel
+    at = text.find(old)
+    if at < 0:
+        return rel
+    from kitcore.library import _enclosing
+    lines = text.splitlines()
+    span = _enclosing(lines, text.count("\n", 0, at) + 1)
+    if not span:
+        return rel
+    m = re.match(r"\s*(?:async\s+def|def|class)\s+(\w+)", lines[span[0] - 1])
+    return "%s:%s" % (rel, m.group(1)) if m else rel
 
 
 def fix_lines(root):

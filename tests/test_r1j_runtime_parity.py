@@ -971,5 +971,83 @@ class O5eRealUse(unittest.TestCase):
         self.assertTrue(missed)
 
 
+def _git(cwd, *a):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "-C", cwd]
+                          + list(a), capture_output=True, text=True)
+
+
+class O5gClaims(unittest.TestCase):
+    """O5g: one claim store on every platform; the edit hook takes the claim itself."""
+
+    def setUp(self):
+        from kitcore import land_claims
+        self.lc = land_claims
+        self.d = tempfile.mkdtemp(prefix="r1j-claims-")
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.origin = os.path.join(self.d, "origin.git")
+        subprocess.run(["git", "init", "-q", "--bare", self.origin], check=True)
+        hook = os.path.join(self.origin, "hooks", "pre-receive")
+        with open(hook, "w") as fh:            # web's proxy: every push to refs/kit/* refused
+            fh.write("#!/bin/sh\nwhile read o n r; do case $r in refs/kit/*) echo refused >&2; exit 1;; esac; done\n")
+        os.chmod(hook, 0o755)
+        self.a, self.b = os.path.join(self.d, "a"), os.path.join(self.d, "b")
+        for w in (self.a, self.b):
+            subprocess.run(["git", "init", "-q", w], check=True)
+            _git(w, "remote", "add", "origin", self.origin)
+        with open(os.path.join(self.a, "m.py"), "w") as fh:
+            fh.write("def tools(x):\n    return x + 1\n\n\ndef other():\n    return 2\n")
+        _git(self.a, "add", "m.py")
+        _git(self.a, "commit", "-qm", "m")
+        _git(self.a, "push", "-q", "origin", "HEAD:refs/heads/main")
+        _git(self.b, "fetch", "-q", "origin")
+        _git(self.b, "checkout", "-q", "-b", "fix-b", "origin/main")
+
+    def as_(self, sid):
+        return mock.patch.dict(os.environ, {"KIT_SESSION_ID": sid})
+
+    def test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it(self):
+        with self.as_("s-a"):
+            taken, h = self.lc.claim(self.a, self.lc.FIX, "m.py:tools", why="fix")
+        self.assertTrue(taken, h)
+        self.assertTrue(h["ref"].startswith("refs/kit/fix/"))                # asked as refs/kit, held as a branch
+        r = _git(self.origin, "for-each-ref", "--format=%(refname)")
+        self.assertIn("refs/heads/kit-claims/fix/", r.stdout)
+        self.assertNotIn("refs/kit/", r.stdout)
+        with self.as_("s-b"):
+            taken2, h2 = self.lc.claim(self.b, self.lc.FIX, "m.py:tools", why="fix too")
+            self.assertFalse(taken2)
+            self.assertEqual(h2["who"], "s-a")
+            self.assertEqual([c["key"] for c in self.lc.claims(self.b, self.lc.FIX)], ["m.py:tools"])
+        with self.as_("s-a"):
+            self.assertTrue(self.lc.release(self.a, self.lc.FIX, "m.py:tools", h["sha"]))
+        with self.as_("s-b"):
+            self.assertIsNone(self.lc.holder(self.b, self.lc.FIX, "m.py:tools"))
+
+    def test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once(self):
+        ti = {"file_path": "m.py", "old_string": "    return x + 1", "new_string": "    return x + 2"}
+
+        def gate(root, sid, pid, st):
+            with self.as_(sid), mock.patch("sessions.kitcore", lambda r, n: self.lc if n == "land_claims" else None):
+                return stage_gate.edit_claim(root, st, pid, "Edit", ti, root)
+        st_a, st_b = {}, {}
+        self.assertEqual(gate(self.a, "s-a", "post-a", st_a), "")
+        self.assertEqual(st_a["claims"], {"m.py:tools": "mine"})
+        msg = gate(self.b, "s-b", "post-b", st_b)
+        self.assertIn("s-a", msg)
+        self.assertIn("post-a", msg)
+        self.assertIn("HELD", msg)
+        self.assertEqual(gate(self.b, "s-b", "post-b", st_b), "")            # said once: the same edit goes on
+        other = dict(ti, old_string="    return 2")
+        with self.as_("s-b"), mock.patch("sessions.kitcore", lambda r, n: self.lc):
+            self.assertEqual(stage_gate.edit_claim(self.b, st_b, "post-b", "Edit", other, self.b), "")   # another function
+
+    def test_I25_text_outside_a_function_claims_the_file(self):
+        with open(os.path.join(self.a, "m.py"), "a") as fh:
+            fh.write("X = 1\n")
+        self.assertEqual(self.lc.edit_key(self.a, "m.py", "X = 1"), "m.py")
+        self.assertEqual(self.lc.edit_key(self.a, "m.py", "return x + 1"), "m.py:tools")
+        self.assertEqual(self.lc.edit_key(self.a, "new.py", ""), "new.py")
+
+
 if __name__ == "__main__":
     unittest.main()
