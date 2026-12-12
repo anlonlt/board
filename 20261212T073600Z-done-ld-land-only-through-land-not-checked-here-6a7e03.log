@@ -1,0 +1,898 @@
+
+## the check, before breaks (exit 0)
+[FLAKY] tests/test_a.py: flaky (known, taken by S1): not this change's, never a block
+[PASS] tests/test_b.py
+SUMMARY: 1 passed, 0 failed
+  FLAKY tests/test_a.py: refs/kit/flaky/tests/test_a.py
+SUMMARY: 1 passed, 0 failed
+SUMMARY: 1 passed, 0 failed
+test_I3_attach_on_cli_says_the_clones_error (tests.test_ld_land_only.AttachOnAComputer.test_I3_attach_on_cli_says_the_clones_error) ... ok
+test_stress_I3_the_web_still_gets_the_add_repo_call (tests.test_ld_land_only.AttachOnAComputer.test_stress_I3_the_web_still_gets_the_add_repo_call) ... ok
+test_I12_the_guard_the_check_misses_is_named (tests.test_ld_land_only.CannotFailNamesItsGuards.test_I12_the_guard_the_check_misses_is_named) ... ok
+test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed (tests.test_ld_land_only.CannotFailNamesItsGuards.test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed) ... ok
+test_I20_a_check_failing_only_in_the_copy_is_named (tests.test_ld_land_only.CheckThatDependsOnWhereItRuns.test_I20_a_check_failing_only_in_the_copy_is_named) ... ok
+test_stress_I20_a_check_failing_everywhere_says_nothing_of_where (tests.test_ld_land_only.CheckThatDependsOnWhereItRuns.test_stress_I20_a_check_failing_everywhere_says_nothing_of_where) ... ok
+test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress (tests.test_ld_land_only.ContinuesAfterItsLand.test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress) ... ok
+test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left (tests.test_ld_land_only.ContinuesAfterItsLand.test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left)
+orch14-ld-lc1-loop: a continuing step whose done passed on its tip lands again; a planned piece never holds it. ... ok
+test_stress_I7_an_open_piece_or_work_after_done_still_holds_it (tests.test_ld_land_only.ContinuesAfterItsLand.test_stress_I7_an_open_piece_or_work_after_done_still_holds_it) ... ok
+test_stress_I7_with_no_planned_piece_it_is_complete_as_before (tests.test_ld_land_only.ContinuesAfterItsLand.test_stress_I7_with_no_planned_piece_it_is_complete_as_before) ... ok
+test_I8_commits_on_the_trunk_land_through_land (tests.test_ld_land_only.EndSessionLandsThroughLand.test_I8_commits_on_the_trunk_land_through_land) ... ok
+test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing (tests.test_ld_land_only.EndSessionLandsThroughLand.test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing) ... ok
+test_I6_a_class_fix_handed_later_is_written_into_the_form (tests.test_ld_land_only.FormOwesEveryField.test_I6_a_class_fix_handed_later_is_written_into_the_form) ... ok
+test_I6_code_review_is_owed_from_turn_1 (tests.test_ld_land_only.FormOwesEveryField.test_I6_code_review_is_owed_from_turn_1) ... ok
+test_stress_I6_a_filled_section_is_never_written_over_or_twice (tests.test_ld_land_only.FormOwesEveryField.test_stress_I6_a_filled_section_is_never_written_over_or_twice) ... ok
+test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit (tests.test_ld_land_only.InstallRefreshesTheKitsOwnCopy.test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/install.py:322: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmph4bom_31/.kit/a.py'>
+  cur = open(p, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I21_another_projects_own_change_is_still_kept (tests.test_ld_land_only.InstallRefreshesTheKitsOwnCopy.test_stress_I21_another_projects_own_change_is_still_kept) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/install.py:322: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpszskp8c5/.kit/a.py'>
+  cur = open(p, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only) ... ok
+test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref) ... /tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/scripts/run_all_tests.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/append_merge.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/access.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/board_cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/board_server.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/board_token.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/gh_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/mcp_stdio.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/post_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/test_board_local.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/test_kit_cards.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/board/test_strings.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/claude/build_artifact_page.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/claude/kit_artifact_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/claude/update_board.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/clerk/clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/clerk/test_clerk_pending.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/forks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/handover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hook.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/guard_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/loop_kinds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/memory_jit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/observe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/observe_rules.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/save_on_stop.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/stage_gate.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/task_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/hooks/test_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/import/kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/import/test_kit_import.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kit_manifest.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/__init__.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_carried.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_done.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_map_code.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_map_readers.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_map_render.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_map_sources.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_map_workflow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/_save.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/artifact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/blueprint.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/board_facts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/board_git.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/board_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/callgraph.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/carte_entries.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/carte_flow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/checkout.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/cli.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/cli_main.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/common.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/compact.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/config_sync.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/distil.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/doctor.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/find.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/find_index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/form.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/gate_cost.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/goal_audit.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/grouping.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/guide.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/hollow.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/index.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/land_claims.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/launch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/library.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/limits.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/map_scan.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/memory.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/memory_router.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/owner_view.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/pillars.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/platform.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/posts.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/probe.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/queue_order.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/reach.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/reds.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/resume.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/resume_cmd.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/resume_delta.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/runlog.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/sessions.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/stamps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/state.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/step_new.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/steps.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/suite_lines.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/suite_store.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/trunk_gap.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/welcome.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/landing.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/ledger.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/notify.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/test_end_session.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/test_git_watch.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/test_guard.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/user_hooks.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:807: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/web_takeover.py' mode='r' encoding='utf-8'>
+  for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I3_a_project_with_the_kit_installed_is_not_refused (tests.test_ld_land_only.MatrixOnlyInTheKit.test_I3_a_project_with_the_kit_installed_is_not_refused) ... ok
+test_stress_I3_the_kits_own_repo_is_still_checked (tests.test_ld_land_only.MatrixOnlyInTheKit.test_stress_I3_the_kits_own_repo_is_still_checked) ... ok
+test_I1_a_land_with_no_post_is_a_post_in_done (tests.test_ld_land_only.NoPostLand.test_I1_a_land_with_no_post_is_a_post_in_done) ... ok
+test_I1_no_pr_merge_by_script (tests.test_ld_land_only.NoPostLand.test_I1_no_pr_merge_by_script) ... ok
+test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other (tests.test_ld_land_only.NoPostLand.test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other) ... ok
+test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title (tests.test_ld_land_only.NoPostLand.test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title) ... ok
+test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does (tests.test_ld_land_only.NoWorkerOutlivesATempCheckout.test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does) ... ok
+test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker (tests.test_ld_land_only.NoWorkerOutlivesATempCheckout.test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker) ... ok
+test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked (tests.test_ld_land_only.PieceDoneSaysStaleNotChecked.test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked) ... ok
+test_stress_I11_the_forms_line_counts_not_the_posts_older_copy (tests.test_ld_land_only.PieceDoneSaysStaleNotChecked.test_stress_I11_the_forms_line_counts_not_the_posts_older_copy) ... ok
+test_I3_a_dry_run_with_no_board_lists_the_rows (tests.test_ld_land_only.PlanDryRun.test_I3_a_dry_run_with_no_board_lists_the_rows) ... ok
+test_stress_I3_the_table_and_apply_still_need_the_board (tests.test_ld_land_only.PlanDryRun.test_stress_I3_the_table_and_apply_still_need_the_board) ... ok
+test_I3_a_push_to_another_repos_main_passes (tests.test_ld_land_only.PushTarget.test_I3_a_push_to_another_repos_main_passes) ... ok
+test_I3_this_projects_own_main_is_still_refused (tests.test_ld_land_only.PushTarget.test_I3_this_projects_own_main_is_still_refused) ... ok
+test_stress_I3_a_cd_the_shell_undoes_is_not_followed (tests.test_ld_land_only.PushTarget.test_stress_I3_a_cd_the_shell_undoes_is_not_followed) ... ok
+test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo (tests.test_ld_land_only.PushTarget.test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo) ... ok
+test_stress_I3_another_clone_or_a_worktree_of_this_project_is_still_this_project (tests.test_ld_land_only.PushTarget.test_stress_I3_another_clone_or_a_worktree_of_this_project_is_still_this_project) ... ok
+test_stress_I3_the_project_is_the_kits_root_not_the_shells_folder (tests.test_ld_land_only.PushTarget.test_stress_I3_the_project_is_the_kits_root_not_the_shells_folder) ... ok
+test_I8_a_ledger_change_alone_selects_the_suites_that_check_it (tests.test_ld_land_only.RecordsSelectTheirReaders.test_I8_a_ledger_change_alone_selects_the_suites_that_check_it) ... ok
+test_I8_a_themes_change_selects_s1j (tests.test_ld_land_only.RecordsSelectTheirReaders.test_I8_a_themes_change_selects_s1j) ... ok
+test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected (tests.test_ld_land_only.RecordsSelectTheirReaders.test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected) ... ok
+test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it (tests.test_ld_land_only.RedTracedToItsLand.test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it) ... ok
+test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main (tests.test_ld_land_only.RedTracedToItsLand.test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main) ... ok
+test_stress_I14_a_green_note_bounds_the_search (tests.test_ld_land_only.RedTracedToItsLand.test_stress_I14_a_green_note_bounds_the_search) ... ok
+test_I17_a_run_s_reds_are_read_with_their_cause (tests.test_ld_land_only.RedsBySuite.test_I17_a_run_s_reds_are_read_with_their_cause) ... ok
+test_I17_three_reds_not_for_the_change_name_a_test_to_fix (tests.test_ld_land_only.RedsBySuite.test_I17_three_reds_not_for_the_change_name_a_test_to_fix) ... ok
+test_stress_I17_reds_the_change_caused_are_no_test_fault (tests.test_ld_land_only.RedsBySuite.test_stress_I17_reds_the_change_caused_are_no_test_fault) ... ok
+test_I18_kept_text_is_in_the_log_and_not_on_the_terminal (tests.test_ld_land_only.RunLogKeepsTheCheck.test_I18_kept_text_is_in_the_log_and_not_on_the_terminal) ... /tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:882: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpphdb6msh/.kit/run/logs/20261212T073641Z-done-962eab.log' mode='r' encoding='UTF-8'>
+  text = open(runlog.log_path(t, rec["id"])).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I18_keep_outside_a_run_writes_nothing (tests.test_ld_land_only.RunLogKeepsTheCheck.test_stress_I18_keep_outside_a_run_writes_nothing) ... ok
+test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post (tests.test_ld_land_only.RunLogs.test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post) ... ok
+test_I10_a_land_run_is_logged_and_its_stamp_names_it (tests.test_ld_land_only.RunLogs.test_I10_a_land_run_is_logged_and_its_stamp_names_it) ... ok
+test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so (tests.test_ld_land_only.RunLogs.test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so) ... ok
+test_I4_checkout_dash_dash_saves_the_edit_first (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_checkout_dash_dash_saves_the_edit_first) ... ok
+test_I4_restore_and_every_reset_are_saved_first (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_restore_and_every_reset_are_saved_first) ... ok
+test_I4_the_real_hook_saves_first_cross_entry (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_the_real_hook_saves_first_cross_entry)
+[cross-entry] Claude Code's PreToolUse through kit/hook.py: the same call comes back with the save first. ... ok
+test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it (tests.test_ld_land_only.SaveBeforeDiscard.test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it) ... ok
+test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed (tests.test_ld_land_only.SaveBeforeDiscard.test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed) ... ok
+test_I19_a_recorded_gap_selects_the_suite_for_that_file (tests.test_ld_land_only.SelectionGapIsKept.test_I19_a_recorded_gap_selects_the_suite_for_that_file) ... ok
+test_stress_I19_the_gap_travels_and_selects_nothing_else (tests.test_ld_land_only.SelectionGapIsKept.test_stress_I19_the_gap_travels_and_selects_nothing_else) ... ok
+test_I9_a_fresh_clone_picks_what_the_warm_one_picks (tests.test_ld_land_only.TracesTravel.test_I9_a_fresh_clone_picks_what_the_warm_one_picks) ... ok
+test_I9_the_platform_row_says_where_the_store_is_fresh (tests.test_ld_land_only.TracesTravel.test_I9_the_platform_row_says_where_the_store_is_fresh) ... ok
+test_stress_I9_two_writers_keep_each_suites_newest (tests.test_ld_land_only.TracesTravel.test_stress_I9_two_writers_keep_each_suites_newest) ... ok
+
+----------------------------------------------------------------------
+Ran 61 tests in 25.753s
+
+OK
+test_a_refusal_is_said_with_githubs_message (tests.test_gh_pr.GhPr.test_a_refusal_is_said_with_githubs_message) ... ok
+test_comment_posts_on_the_pr_and_needs_a_body (tests.test_gh_pr.GhPr.test_comment_posts_on_the_pr_and_needs_a_body) ... ok
+test_edit_needs_something_to_change_and_find_names_the_owner (tests.test_gh_pr.GhPr.test_edit_needs_something_to_change_and_find_names_the_owner) ... ok
+test_list_the_open_prs (tests.test_gh_pr.GhPr.test_list_the_open_prs) ... ok
+test_open_with_a_body_file (tests.test_gh_pr.GhPr.test_open_with_a_body_file) ... ok
+test_repo_of_https_and_ssh (tests.test_gh_pr.GhPr.test_repo_of_https_and_ssh) ... ok
+test_the_token_is_never_printed (tests.test_gh_pr.GhPr.test_the_token_is_never_printed) ... ok
+test_there_is_no_merge (tests.test_gh_pr.GhPr.test_there_is_no_merge)
+L1: the trunk moves only through `kit.py land`; the merge command went with LD (its two tests with it, R28). ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.009s
+
+OK
+test_a_branch_with_no_post_lands_with_its_gate_in_the_merge (tests.test_l1_land_only.LandBranch.test_a_branch_with_no_post_lands_with_its_gate_in_the_merge) ... ok
+test_runtime_dependent_lands_and_owes_its_check (tests.test_l1_land_only.LandBranch.test_runtime_dependent_lands_and_owes_its_check) ... ok
+test_the_trunk_itself_is_refused (tests.test_l1_land_only.LandBranch.test_the_trunk_itself_is_refused) ... ok
+test_bare_push_on_the_trunk (tests.test_l1_land_only.TrunkPushRefused.test_bare_push_on_the_trunk) ... ok
+test_other_branches_pass (tests.test_l1_land_only.TrunkPushRefused.test_other_branches_pass) ... ok
+test_pr_merges (tests.test_l1_land_only.TrunkPushRefused.test_pr_merges) ... ok
+test_pushes_to_the_trunk (tests.test_l1_land_only.TrunkPushRefused.test_pushes_to_the_trunk) ... ok
+test_trunk_name_from_config (tests.test_l1_land_only.TrunkPushRefused.test_trunk_name_from_config) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.666s
+
+OK
+test_done_matches_table_on_every_platform (tests.test_platform_matrix.DoneMatrix.test_done_matches_table_on_every_platform) ... ok
+test_real_project_part_mode_refuses_done (tests.test_platform_matrix.DoneMatrix.test_real_project_part_mode_refuses_done)
+R4: on a computer (cli/agy), done refuses missing or incomplete real_project with how to run it; ... ok
+test_agy_launch_without_agy_on_path_refuses_loudly (tests.test_platform_matrix.LaunchAndStepNewMatrix.test_agy_launch_without_agy_on_path_refuses_loudly) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_launch_matches_table_on_every_platform (tests.test_platform_matrix.LaunchAndStepNewMatrix.test_launch_matches_table_on_every_platform) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_step_new_matches_table_on_every_platform (tests.test_platform_matrix.LaunchAndStepNewMatrix.test_step_new_matches_table_on_every_platform) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_platform_env_and_parent_process_signals (tests.test_platform_matrix.PlatformDetection.test_platform_env_and_parent_process_signals) ... ok
+test_platform_never_reads_config (tests.test_platform_matrix.PlatformDetection.test_platform_never_reads_config) ... ok
+test_resume_stale_and_roles_match_table_on_every_platform (tests.test_platform_matrix.ResumeMatrix.test_resume_stale_and_roles_match_table_on_every_platform) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_auditor_refuses_new_unrowed_rules (tests.test_platform_matrix.TableContract.test_auditor_refuses_new_unrowed_rules) ... ok
+test_every_row_declares_every_platform (tests.test_platform_matrix.TableContract.test_every_row_declares_every_platform) ... ok
+test_hook_table_and_cards_agent_agree_with_platform_rules (tests.test_platform_matrix.TableContract.test_hook_table_and_cards_agent_agree_with_platform_rules) ... ok
+test_no_unrowed_platform_checks_in_kit_py (tests.test_platform_matrix.TableContract.test_no_unrowed_platform_checks_in_kit_py) ... ok
+test_platform_rules_matches_expected_literal_table (tests.test_platform_matrix.TableContract.test_platform_rules_matches_expected_literal_table) ... ok
+test_unknown_rule_is_refused (tests.test_platform_matrix.TableContract.test_unknown_rule_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 9.178s
+
+OK
+test_I1_a_real_code_change_reruns_its_suites (tests.test_runner_register.LandReuse.test_I1_a_real_code_change_reruns_its_suites) ... ok
+test_I1_second_land_after_a_redo_row_and_a_ledger_line_reruns_nothing (tests.test_runner_register.LandReuse.test_I1_second_land_after_a_redo_row_and_a_ledger_line_reruns_nothing) ... ok
+test_stress_I1_a_suite_that_checks_the_real_ledger_still_reruns_on_it (tests.test_runner_register.LandReuse.test_stress_I1_a_suite_that_checks_the_real_ledger_still_reruns_on_it) ... ok
+test_I6_a_pass_in_one_worktree_counts_in_another_on_the_same_files (tests.test_runner_register.SharedPasses.test_I6_a_pass_in_one_worktree_counts_in_another_on_the_same_files) ... ok
+test_I6_cross_entry_two_worktrees_name_one_register (tests.test_runner_register.SharedPasses.test_I6_cross_entry_two_worktrees_name_one_register) ... ok
+test_I6_land_since_reads_the_shared_trace_when_its_tree_has_none (tests.test_runner_register.SharedPasses.test_I6_land_since_reads_the_shared_trace_when_its_tree_has_none) ... ok
+test_stress_I6_changed_contents_and_another_suite_do_not_count (tests.test_runner_register.SharedPasses.test_stress_I6_changed_contents_and_another_suite_do_not_count) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.186s
+
+OK
+test_I4_dones_ok_line_says_how_many_cases_it_proved (tests.test_mb_merge_blockers.CheckedNothing.test_I4_dones_ok_line_says_how_many_cases_it_proved) ... ok
+test_I4_land_with_no_runner_and_no_land_suites_is_refused (tests.test_mb_merge_blockers.CheckedNothing.test_I4_land_with_no_runner_and_no_land_suites_is_refused) ... ok
+test_I4_reviewed_refuses_an_unknown_review_id_and_a_step_not_complete (tests.test_mb_merge_blockers.CheckedNothing.test_I4_reviewed_refuses_an_unknown_review_id_and_a_step_not_complete) ... ok
+test_I4_trains_close_needs_why_and_no_open_step (tests.test_mb_merge_blockers.CheckedNothing.test_I4_trains_close_needs_why_and_no_open_step) ... ok
+test_stress_I4_a_measure_never_records_a_refusals_size (tests.test_mb_merge_blockers.CheckedNothing.test_stress_I4_a_measure_never_records_a_refusals_size) ... ok
+test_stress_I4_the_seeded_intent_is_still_to_fill (tests.test_mb_merge_blockers.CheckedNothing.test_stress_I4_the_seeded_intent_is_still_to_fill)
+mb-intent-1455: the form starts from the post's pieces, and what only the part can say stays a <fill>. ... ok
+test_I5_a_checkpoint_commits_the_steps_files_not_the_uncommitted_kit_install (tests.test_mb_merge_blockers.CheckpointStepFiles.test_I5_a_checkpoint_commits_the_steps_files_not_the_uncommitted_kit_install) ... ok
+test_stress_I5_a_project_that_committed_its_kit_keeps_its_new_kit_files_in_the_checkpoint (tests.test_mb_merge_blockers.CheckpointStepFiles.test_stress_I5_a_project_that_committed_its_kit_keeps_its_new_kit_files_in_the_checkpoint) ... ok
+test_I2_a_suite_that_fails_then_passes_alone_is_claimed_once_and_never_blocks (tests.test_mb_merge_blockers.FlakyKnownOnce.test_I2_a_suite_that_fails_then_passes_alone_is_claimed_once_and_never_blocks) ... ok
+test_I2_land_with_a_known_flaky_suite_is_not_refused (tests.test_mb_merge_blockers.FlakyKnownOnce.test_I2_land_with_a_known_flaky_suite_is_not_refused)
+[cross-entry] land's gate reads the runner's FLAKY line: not a failure, said in its notes. ... ok
+test_I7_two_claims_at_once_the_first_wins (tests.test_mb_merge_blockers.FlakyKnownOnce.test_I7_two_claims_at_once_the_first_wins) ... <sys>:0: ResourceWarning: unclosed file <_io.TextIOWrapper name=3 encoding='UTF-8'>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I7_a_suite_that_fails_alone_again_is_the_changes_failure (tests.test_mb_merge_blockers.FlakyKnownOnce.test_stress_I7_a_suite_that_fails_alone_again_is_the_changes_failure) ... ok
+test_stress_I2_a_known_flaky_suite_is_still_run_and_a_pass_is_a_pass (tests.test_mb_merge_blockers.FlakyStillRuns.test_stress_I2_a_known_flaky_suite_is_still_run_and_a_pass_is_a_pass) ... ok
+test_I1_a_one_function_change_picks_only_the_suites_whose_trace_ran_it (tests.test_mb_merge_blockers.FunctionLevel.test_I1_a_one_function_change_picks_only_the_suites_whose_trace_ran_it) ... ok
+test_stress_I1_a_fresh_worktree_borrows_the_main_checkouts_trace_never_its_pass (tests.test_mb_merge_blockers.FunctionLevel.test_stress_I1_a_fresh_worktree_borrows_the_main_checkouts_trace_never_its_pass) ... ok
+test_stress_I1_blank_lines_and_a_new_constant_are_not_a_module_wide_change (tests.test_mb_merge_blockers.FunctionLevel.test_stress_I1_blank_lines_and_a_new_constant_are_not_a_module_wide_change) ... ok
+test_I9_goal_a_one_function_change_here_is_matched_by_function (tests.test_mb_merge_blockers.GoalOnThisRepo.test_I9_goal_a_one_function_change_here_is_matched_by_function)
+This repo, as it is: a change inside steps.trains_close is that function, not every steps.py reader. ... ok
+test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module (tests.test_mb_merge_blockers.GoalOnThisRepo.test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module) ... ok
+test_I6_land_after_done_on_the_same_tree_does_not_run_the_suites_again (tests.test_mb_merge_blockers.OneGatePerChange.test_I6_land_after_done_on_the_same_tree_does_not_run_the_suites_again) ... ok
+test_stress_I6_another_tree_another_trunk_or_a_red_done_runs_them (tests.test_mb_merge_blockers.OneGatePerChange.test_stress_I6_another_tree_another_trunk_or_a_red_done_runs_them) ... <sys>:0: ResourceWarning: unclosed file <_io.TextIOWrapper name=3 encoding='UTF-8'>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+<sys>:0: ResourceWarning: unclosed file <_io.TextIOWrapper name=3 encoding='UTF-8'>
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I3_the_next_land_that_can_run_it_runs_it_and_green_clears_it (tests.test_mb_merge_blockers.OwedGate.test_I3_the_next_land_that_can_run_it_runs_it_and_green_clears_it) ... ok
+test_stress_I3_red_stays_owed_not_runnable_stays_and_a_deleted_suite_clears (tests.test_mb_merge_blockers.OwedGate.test_stress_I3_red_stays_owed_not_runnable_stays_and_a_deleted_suite_clears) ... ok
+test_I3_a_land_that_cannot_run_a_suite_notes_it_owed_and_lands (tests.test_mb_merge_blockers.OwedOnTheMerge.test_I3_a_land_that_cannot_run_a_suite_notes_it_owed_and_lands) ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_mb_merge_blockers.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-17_e_jb9/work/tests/test_mb_merge_blockers.py:65: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-pr_tbpx_/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 12.003s
+
+OK
+test_I1_a_one_function_change_picks_only_the_suites_whose_trace_ran_it (tests.test_n6_function_level.FunctionLevel.test_I1_a_one_function_change_picks_only_the_suites_whose_trace_ran_it) ... ok
+test_stress_I1_a_fresh_worktree_borrows_the_main_checkouts_trace_never_its_pass (tests.test_n6_function_level.FunctionLevel.test_stress_I1_a_fresh_worktree_borrows_the_main_checkouts_trace_never_its_pass) ... ok
+test_stress_I1_blank_lines_and_a_new_constant_are_not_a_module_wide_change (tests.test_n6_function_level.FunctionLevel.test_stress_I1_blank_lines_and_a_new_constant_are_not_a_module_wide_change) ... ok
+test_I9_goal_a_one_function_change_here_is_matched_by_function (tests.test_n6_function_level.GoalOnThisRepo.test_I9_goal_a_one_function_change_here_is_matched_by_function)
+This repo, as it is: a change inside steps.trains_close is that function, not every steps.py reader. ... ok
+test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module (tests.test_n6_function_level.GoalOnThisRepo.test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module) ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_n6_function_level.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-17_e_jb9/work/tests/test_n6_function_level.py:52: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-4fw66hlr/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_n6_function_level.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_n6_function_level.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.054s
+
+OK
+test_I1_a_named_limit_with_no_source_is_refused_naming_file_line_and_name (tests.test_ms1_measured_limits.I1NamedLimit.test_I1_a_named_limit_with_no_source_is_refused_naming_file_line_and_name) ... ok
+test_I1_a_source_beside_it_or_right_above_it_passes (tests.test_ms1_measured_limits.I1NamedLimit.test_I1_a_source_beside_it_or_right_above_it_passes) ... ok
+test_stress_I1_shapes_of_a_limit_and_sources_that_are_not_beside_it (tests.test_ms1_measured_limits.I1NamedLimit.test_stress_I1_shapes_of_a_limit_and_sources_that_are_not_beside_it) ... ok
+test_I2_a_config_number_equal_to_the_sourced_default_passes_a_changed_one_is_refused (tests.test_ms1_measured_limits.I2Config.test_I2_a_config_number_equal_to_the_sourced_default_passes_a_changed_one_is_refused) ... ok
+test_stress_I2_an_unknown_key_and_a_guessed_measured_entry_are_refused (tests.test_ms1_measured_limits.I2Config.test_stress_I2_an_unknown_key_and_a_guessed_measured_entry_are_refused) ... ok
+test_I3_a_config_fallback_or_a_parameter_default_counts_like_a_constant (tests.test_ms1_measured_limits.I3Fallbacks.test_I3_a_config_fallback_or_a_parameter_default_counts_like_a_constant) ... ok
+test_stress_I3_what_is_not_a_limit_stays_out_and_a_split_line_is_still_read (tests.test_ms1_measured_limits.I3Fallbacks.test_stress_I3_what_is_not_a_limit_stays_out_and_a_split_line_is_still_read) ... ok
+test_I4_a_guess_dressed_as_a_source_is_refused (tests.test_ms1_measured_limits.I4Guesses.test_I4_a_guess_dressed_as_a_source_is_refused) ... ok
+test_stress_I4_a_source_with_no_data_or_no_number_or_too_short_is_refused (tests.test_ms1_measured_limits.I4Guesses.test_stress_I4_a_source_with_no_data_or_no_number_or_too_short_is_refused) ... ok
+test_stress_I5_a_test_that_restates_a_limit_s_number_is_refused (tests.test_ms1_measured_limits.I5ResumeBar.test_stress_I5_a_test_that_restates_a_limit_s_number_is_refused) ... ok
+test_I6_one_more_literal_timeout_than_the_frozen_count_is_refused (tests.test_ms1_measured_limits.I6Timeouts.test_I6_one_more_literal_timeout_than_the_frozen_count_is_refused) ... ok
+test_stress_I6_a_sourced_timeout_passes_a_new_file_starts_at_zero (tests.test_ms1_measured_limits.I6Timeouts.test_stress_I6_a_sourced_timeout_passes_a_new_file_starts_at_zero) ... ok
+test_I13_a_bare_number_in_a_comparison_is_read_its_arithmetic_too (tests.test_ms1_measured_limits.I7Inline.test_I13_a_bare_number_in_a_comparison_is_read_its_arithmetic_too) ... ok
+test_stress_I13_one_more_unsourced_than_the_frozen_count_is_refused_a_sourced_one_passes (tests.test_ms1_measured_limits.I7Inline.test_stress_I13_one_more_unsourced_than_the_frozen_count_is_refused_a_sourced_one_passes) ... ok
+test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source (tests.test_ms1_measured_limits.I8Goal.test_I8_goal_every_named_limit_and_config_number_of_the_kit_has_a_source) ... ok
+test_stress_I8_every_measure_limits_section_a_source_cites_exists (tests.test_ms1_measured_limits.I8Goal.test_stress_I8_every_measure_limits_section_a_source_cites_exists) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 2.347s
+
+OK
+test_I5_resume_closes_the_red_step_whose_suite_passed_on_main (tests.test_rm1_red_confirmed.ClosesItself.test_I5_resume_closes_the_red_step_whose_suite_passed_on_main) ... ok
+test_stress_I5_a_pass_noted_on_an_older_commit_or_a_lookalike_suite_closes_nothing (tests.test_rm1_red_confirmed.ClosesItself.test_stress_I5_a_pass_noted_on_an_older_commit_or_a_lookalike_suite_closes_nothing) ... ok
+test_I1_a_flake_on_main_files_no_red_step (tests.test_rm1_red_confirmed.Confirmed.test_I1_a_flake_on_main_files_no_red_step) ... ok
+test_I2_the_main_recheck_waits_until_no_other_suite_runs (tests.test_rm1_red_confirmed.Confirmed.test_I2_the_main_recheck_waits_until_no_other_suite_runs) ... ok
+test_I3_the_main_recheck_sees_none_of_the_parts_session (tests.test_rm1_red_confirmed.Confirmed.test_I3_the_main_recheck_sees_none_of_the_parts_session) ... ok
+test_I4_red_twice_on_main_is_named_and_files_no_step (tests.test_rm1_red_confirmed.Confirmed.test_I4_red_twice_on_main_is_named_and_files_no_step) ... ok
+test_I5_a_run_on_mains_own_commit_notes_what_passed_and_closes_nothing (tests.test_rm1_red_confirmed.Confirmed.test_I5_a_run_on_mains_own_commit_notes_what_passed_and_closes_nothing) ... ok
+test_stress_I1_a_flake_among_parallel_suites_files_nothing_and_runs_main_twice_only (tests.test_rm1_red_confirmed.Confirmed.test_stress_I1_a_flake_among_parallel_suites_files_nothing_and_runs_main_twice_only) ... ok
+test_stress_I2_three_slow_suites_at_once_and_none_runs_beside_the_recheck (tests.test_rm1_red_confirmed.Confirmed.test_stress_I2_three_slow_suites_at_once_and_none_runs_beside_the_recheck) ... ok
+test_stress_I3_lookalike_guard_names_and_a_token_are_still_dropped (tests.test_rm1_red_confirmed.Confirmed.test_stress_I3_lookalike_guard_names_and_a_token_are_still_dropped) ... ok
+test_stress_I4_a_red_on_main_is_noted_failed_on_mains_commit (tests.test_rm1_red_confirmed.Confirmed.test_stress_I4_a_red_on_main_is_noted_failed_on_mains_commit) ... ok
+test_I6_step_drop_says_it_is_running_the_suite_first (tests.test_rm1_red_confirmed.DropSaysWhatItRuns.test_I6_step_drop_says_it_is_running_the_suite_first) ... ok
+test_stress_I6_a_plain_step_or_a_closed_red_step_says_nothing (tests.test_rm1_red_confirmed.DropSaysWhatItRuns.test_stress_I6_a_plain_step_or_a_closed_red_step_says_nothing) ... ok
+test_stress_I6_the_cli_prints_it_on_stderr (tests.test_rm1_red_confirmed.DropSaysWhatItRuns.test_stress_I6_the_cli_prints_it_on_stderr) ... ok
+test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green (tests.test_rm1_red_confirmed.OnTheRealRepo.test_I8_a_real_suite_is_rechecked_on_the_real_origin_main_and_found_green) ... ok
+test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record (tests.test_rm1_red_confirmed.OnTheRealRepo.test_I8_the_live_boards_open_red_steps_are_checked_against_mains_record) ... ok
+test_stress_I8_a_hostile_part_env_does_not_turn_a_real_green_suite_red_on_main (tests.test_rm1_red_confirmed.OnTheRealRepo.test_stress_I8_a_hostile_part_env_does_not_turn_a_real_green_suite_red_on_main)
+The part's variables that would break the suite (a bogus PYTHONPATH shadowing the stdlib, a board URL, a ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 27.903s
+
+OK
+test_a_failure_never_stops_the_others_and_runs_first_next_time (tests.test_run_all_tests.CleansUp.test_a_failure_never_stops_the_others_and_runs_first_next_time) ... ok
+test_a_file_changed_while_its_suite_ran_counts_as_changed (tests.test_run_all_tests.CleansUp.test_a_file_changed_while_its_suite_ran_counts_as_changed) ... ok
+test_a_full_run_is_refused_in_every_spelling_and_runs_nothing (tests.test_run_all_tests.CleansUp.test_a_full_run_is_refused_in_every_spelling_and_runs_nothing) ... ok
+test_a_run_without_keep_going_is_refused_and_list_and_clean_still_read (tests.test_run_all_tests.CleansUp.test_a_run_without_keep_going_is_refused_and_list_and_clean_still_read) ... ok
+test_a_suite_that_leaves_a_folder_or_a_process_fails_and_the_run_leaves_nothing (tests.test_run_all_tests.CleansUp.test_a_suite_that_leaves_a_folder_or_a_process_fails_and_the_run_leaves_nothing) ... ok
+test_a_suite_that_writes_past_its_temp_folder_fails_the_run (tests.test_run_all_tests.CleansUp.test_a_suite_that_writes_past_its_temp_folder_fails_the_run) ... ok
+test_a_suite_with_no_record_runs_only_when_it_names_a_changed_file (tests.test_run_all_tests.CleansUp.test_a_suite_with_no_record_runs_only_when_it_names_a_changed_file) ... ok
+test_an_unnamed_run_that_would_start_every_suite_is_refused (tests.test_run_all_tests.CleansUp.test_an_unnamed_run_that_would_start_every_suite_is_refused) ... ok
+test_every_suite_gets_temp_cleanup_without_importing_it (tests.test_run_all_tests.CleansUp.test_every_suite_gets_temp_cleanup_without_importing_it)
+The fourth leak in a day (cl16): a suite that never imports temp_cleanup still has its folders removed; the ... ok
+test_keep_going_and_a_failure_is_never_remembered_as_a_pass (tests.test_run_all_tests.CleansUp.test_keep_going_and_a_failure_is_never_remembered_as_a_pass) ... ok
+test_one_command_removes_past_runs_leftovers_after_a_dry_run (tests.test_run_all_tests.CleansUp.test_one_command_removes_past_runs_leftovers_after_a_dry_run) ... ok
+test_only_what_a_change_affects (tests.test_run_all_tests.CleansUp.test_only_what_a_change_affects) ... ok
+test_a_failure_never_stops_the_others_and_runs_first_next_time (tests.test_run_all_tests.Runner.test_a_failure_never_stops_the_others_and_runs_first_next_time) ... ok
+test_a_file_changed_while_its_suite_ran_counts_as_changed (tests.test_run_all_tests.Runner.test_a_file_changed_while_its_suite_ran_counts_as_changed) ... ok
+test_a_full_run_is_refused_in_every_spelling_and_runs_nothing (tests.test_run_all_tests.Runner.test_a_full_run_is_refused_in_every_spelling_and_runs_nothing) ... ok
+test_a_run_without_keep_going_is_refused_and_list_and_clean_still_read (tests.test_run_all_tests.Runner.test_a_run_without_keep_going_is_refused_and_list_and_clean_still_read) ... ok
+test_a_suite_with_no_record_runs_only_when_it_names_a_changed_file (tests.test_run_all_tests.Runner.test_a_suite_with_no_record_runs_only_when_it_names_a_changed_file) ... ok
+test_an_unnamed_run_that_would_start_every_suite_is_refused (tests.test_run_all_tests.Runner.test_an_unnamed_run_that_would_start_every_suite_is_refused) ... ok
+test_keep_going_and_a_failure_is_never_remembered_as_a_pass (tests.test_run_all_tests.Runner.test_keep_going_and_a_failure_is_never_remembered_as_a_pass) ... ok
+test_only_what_a_change_affects (tests.test_run_all_tests.Runner.test_only_what_a_change_affects) ... ok
+test_every_hook_session_mark_is_session_state (tests.test_run_all_tests.SessionMarksAreNotLeftovers.test_every_hook_session_mark_is_session_state) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 26.455s
+
+OK
+test_land_branch_takes_over_on_the_order_only (tests.test_land_takeover.LandBranch.test_land_branch_takes_over_on_the_order_only) ... ok
+test_a_live_claim_without_the_order_is_refused (tests.test_land_takeover.NoClaimRefs.test_a_live_claim_without_the_order_is_refused) ... ok
+test_a_stale_claim_is_taken_and_released_without_a_delete (tests.test_land_takeover.NoClaimRefs.test_a_stale_claim_is_taken_and_released_without_a_delete) ... ok
+test_an_old_holder_cannot_release_a_newer_claim (tests.test_land_takeover.NoClaimRefs.test_an_old_holder_cannot_release_a_newer_claim) ... ok
+test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed (tests.test_land_takeover.NoClaimRefs.test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed) ... ok
+test_the_owners_order_takes_a_live_claim (tests.test_land_takeover.NoClaimRefs.test_the_owners_order_takes_a_live_claim) ... ok
+test_the_proxy_refuses_a_forced_update (tests.test_land_takeover.NoClaimRefs.test_the_proxy_refuses_a_forced_update) ... ok
+test_a_release_deletes_every_ref_of_the_key (tests.test_land_takeover.OpenOrigin.test_a_release_deletes_every_ref_of_the_key) ... ok
+test_a_live_claim_without_the_order_is_refused (tests.test_land_takeover.Proxy.test_a_live_claim_without_the_order_is_refused) ... ok
+test_a_stale_claim_is_taken_and_released_without_a_delete (tests.test_land_takeover.Proxy.test_a_stale_claim_is_taken_and_released_without_a_delete) ... ok
+test_an_old_holder_cannot_release_a_newer_claim (tests.test_land_takeover.Proxy.test_an_old_holder_cannot_release_a_newer_claim) ... ok
+test_the_owners_order_takes_a_live_claim (tests.test_land_takeover.Proxy.test_the_owners_order_takes_a_live_claim) ... ok
+test_the_proxy_refuses_a_forced_update (tests.test_land_takeover.Proxy.test_the_proxy_refuses_a_forced_update) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 4.245s
+
+OK
+
+## the check, after breaks (exit 1)
+test_I3_attach_on_cli_says_the_clones_error (tests.test_ld_land_only.AttachOnAComputer.test_I3_attach_on_cli_says_the_clones_error) ... ok
+test_stress_I3_the_web_still_gets_the_add_repo_call (tests.test_ld_land_only.AttachOnAComputer.test_stress_I3_the_web_still_gets_the_add_repo_call) ... ok
+test_I12_the_guard_the_check_misses_is_named (tests.test_ld_land_only.CannotFailNamesItsGuards.test_I12_the_guard_the_check_misses_is_named) ... ok
+test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed (tests.test_ld_land_only.CannotFailNamesItsGuards.test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed) ... ok
+test_I20_a_check_failing_only_in_the_copy_is_named (tests.test_ld_land_only.CheckThatDependsOnWhereItRuns.test_I20_a_check_failing_only_in_the_copy_is_named) ... FAIL
+test_stress_I20_a_check_failing_everywhere_says_nothing_of_where (tests.test_ld_land_only.CheckThatDependsOnWhereItRuns.test_stress_I20_a_check_failing_everywhere_says_nothing_of_where) ... ok
+test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress (tests.test_ld_land_only.ContinuesAfterItsLand.test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress) ... ok
+test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left (tests.test_ld_land_only.ContinuesAfterItsLand.test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left)
+orch14-ld-lc1-loop: a continuing step whose done passed on its tip lands again; a planned piece never holds it. ... ok
+test_stress_I7_an_open_piece_or_work_after_done_still_holds_it (tests.test_ld_land_only.ContinuesAfterItsLand.test_stress_I7_an_open_piece_or_work_after_done_still_holds_it) ... ok
+test_stress_I7_with_no_planned_piece_it_is_complete_as_before (tests.test_ld_land_only.ContinuesAfterItsLand.test_stress_I7_with_no_planned_piece_it_is_complete_as_before) ... ok
+test_I8_commits_on_the_trunk_land_through_land (tests.test_ld_land_only.EndSessionLandsThroughLand.test_I8_commits_on_the_trunk_land_through_land) ... ok
+test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing (tests.test_ld_land_only.EndSessionLandsThroughLand.test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing) ... ok
+test_I6_a_class_fix_handed_later_is_written_into_the_form (tests.test_ld_land_only.FormOwesEveryField.test_I6_a_class_fix_handed_later_is_written_into_the_form) ... ok
+test_I6_code_review_is_owed_from_turn_1 (tests.test_ld_land_only.FormOwesEveryField.test_I6_code_review_is_owed_from_turn_1) ... ok
+test_stress_I6_a_filled_section_is_never_written_over_or_twice (tests.test_ld_land_only.FormOwesEveryField.test_stress_I6_a_filled_section_is_never_written_over_or_twice) ... ok
+test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit (tests.test_ld_land_only.InstallRefreshesTheKitsOwnCopy.test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/install.py:322: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmpg5bi_neh/.kit/a.py'>
+  cur = open(p, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+FAIL
+test_stress_I21_another_projects_own_change_is_still_kept (tests.test_ld_land_only.InstallRefreshesTheKitsOwnCopy.test_stress_I21_another_projects_own_change_is_still_kept) ... /tmp/kit-breaks-17_e_jb9/work/install.py:85: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/review.py' mode='r' encoding='utf-8'>
+  m = re.search(r'^REVIEW_AUTO_DEFAULT = "(\w+)"', open(os.path.join(KIT, "kit", "kitcore", "review.py"), encoding="utf-8").read(), re.M)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-17_e_jb9/work/install.py:322: ResourceWarning: unclosed file <_io.BufferedReader name='/tmp/tmps6b3bn01/.kit/a.py'>
+  cur = open(p, "rb").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only) ... FAIL
+test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref) ... ERROR
+test_I3_a_project_with_the_kit_installed_is_not_refused (tests.test_ld_land_only.MatrixOnlyInTheKit.test_I3_a_project_with_the_kit_installed_is_not_refused) ... ok
+test_stress_I3_the_kits_own_repo_is_still_checked (tests.test_ld_land_only.MatrixOnlyInTheKit.test_stress_I3_the_kits_own_repo_is_still_checked) ... ok
+test_I1_a_land_with_no_post_is_a_post_in_done (tests.test_ld_land_only.NoPostLand.test_I1_a_land_with_no_post_is_a_post_in_done) ... ok
+test_I1_no_pr_merge_by_script (tests.test_ld_land_only.NoPostLand.test_I1_no_pr_merge_by_script) ... ok
+test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other (tests.test_ld_land_only.NoPostLand.test_stress_I1_a_land_for_a_post_marks_that_post_and_makes_no_other) ... ok
+test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title (tests.test_ld_land_only.NoPostLand.test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title) ... ok
+test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does (tests.test_ld_land_only.NoWorkerOutlivesATempCheckout.test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does) ... FAIL
+test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker (tests.test_ld_land_only.NoWorkerOutlivesATempCheckout.test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker) ... ok
+test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked (tests.test_ld_land_only.PieceDoneSaysStaleNotChecked.test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked) ... ok
+test_stress_I11_the_forms_line_counts_not_the_posts_older_copy (tests.test_ld_land_only.PieceDoneSaysStaleNotChecked.test_stress_I11_the_forms_line_counts_not_the_posts_older_copy) ... ok
+test_I3_a_dry_run_with_no_board_lists_the_rows (tests.test_ld_land_only.PlanDryRun.test_I3_a_dry_run_with_no_board_lists_the_rows) ... ok
+test_stress_I3_the_table_and_apply_still_need_the_board (tests.test_ld_land_only.PlanDryRun.test_stress_I3_the_table_and_apply_still_need_the_board) ... ok
+test_I3_a_push_to_another_repos_main_passes (tests.test_ld_land_only.PushTarget.test_I3_a_push_to_another_repos_main_passes) ... ok
+test_I3_this_projects_own_main_is_still_refused (tests.test_ld_land_only.PushTarget.test_I3_this_projects_own_main_is_still_refused) ... ok
+test_stress_I3_a_cd_the_shell_undoes_is_not_followed (tests.test_ld_land_only.PushTarget.test_stress_I3_a_cd_the_shell_undoes_is_not_followed) ... ok
+test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo (tests.test_ld_land_only.PushTarget.test_stress_I3_a_hosted_url_is_matched_by_owner_and_repo) ... ok
+test_stress_I3_another_clone_or_a_worktree_of_this_project_is_still_this_project (tests.test_ld_land_only.PushTarget.test_stress_I3_another_clone_or_a_worktree_of_this_project_is_still_this_project) ... ok
+test_stress_I3_the_project_is_the_kits_root_not_the_shells_folder (tests.test_ld_land_only.PushTarget.test_stress_I3_the_project_is_the_kits_root_not_the_shells_folder) ... ok
+test_I8_a_ledger_change_alone_selects_the_suites_that_check_it (tests.test_ld_land_only.RecordsSelectTheirReaders.test_I8_a_ledger_change_alone_selects_the_suites_that_check_it) ... ok
+test_I8_a_themes_change_selects_s1j (tests.test_ld_land_only.RecordsSelectTheirReaders.test_I8_a_themes_change_selects_s1j) ... ok
+test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected (tests.test_ld_land_only.RecordsSelectTheirReaders.test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected) ... ok
+test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it (tests.test_ld_land_only.RedTracedToItsLand.test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it) ... ERROR
+test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main (tests.test_ld_land_only.RedTracedToItsLand.test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main) ... FAIL
+test_stress_I14_a_green_note_bounds_the_search (tests.test_ld_land_only.RedTracedToItsLand.test_stress_I14_a_green_note_bounds_the_search) ... ERROR
+test_I17_a_run_s_reds_are_read_with_their_cause (tests.test_ld_land_only.RedsBySuite.test_I17_a_run_s_reds_are_read_with_their_cause) ... ERROR
+test_I17_three_reds_not_for_the_change_name_a_test_to_fix (tests.test_ld_land_only.RedsBySuite.test_I17_three_reds_not_for_the_change_name_a_test_to_fix) ... ERROR
+test_stress_I17_reds_the_change_caused_are_no_test_fault (tests.test_ld_land_only.RedsBySuite.test_stress_I17_reds_the_change_caused_are_no_test_fault) ... ERROR
+test_I18_kept_text_is_in_the_log_and_not_on_the_terminal (tests.test_ld_land_only.RunLogKeepsTheCheck.test_I18_kept_text_is_in_the_log_and_not_on_the_terminal) ... Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/runlog.py", line 109, in capture
+    rc = run()
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 881, in <lambda>
+    runlog.keep("the check", "FAIL: test_I1_x\nwhy it failed\n"))[0] or 1)
+    ^^^^^^^^^^^
+AttributeError: module 'kitcore.runlog' has no attribute 'keep'
+/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py:882: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpfxu1tu_h/.kit/run/logs/20261212T073841Z-done-f9ddff.log' mode='r' encoding='UTF-8'>
+  text = open(runlog.log_path(t, rec["id"])).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I18_keep_outside_a_run_writes_nothing (tests.test_ld_land_only.RunLogKeepsTheCheck.test_stress_I18_keep_outside_a_run_writes_nothing) ... ERROR
+test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post (tests.test_ld_land_only.RunLogs.test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post) ... FAIL
+test_I10_a_land_run_is_logged_and_its_stamp_names_it (tests.test_ld_land_only.RunLogs.test_I10_a_land_run_is_logged_and_its_stamp_names_it) ... ok
+test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so (tests.test_ld_land_only.RunLogs.test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so) ... ok
+test_I4_checkout_dash_dash_saves_the_edit_first (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_checkout_dash_dash_saves_the_edit_first) ... ok
+test_I4_restore_and_every_reset_are_saved_first (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_restore_and_every_reset_are_saved_first) ... ok
+test_I4_the_real_hook_saves_first_cross_entry (tests.test_ld_land_only.SaveBeforeDiscard.test_I4_the_real_hook_saves_first_cross_entry)
+[cross-entry] Claude Code's PreToolUse through kit/hook.py: the same call comes back with the save first. ... ok
+test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it (tests.test_ld_land_only.SaveBeforeDiscard.test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it) ... ok
+test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed (tests.test_ld_land_only.SaveBeforeDiscard.test_stress_I4_what_drops_nothing_or_is_another_repo_is_left_as_typed) ... ok
+test_I19_a_recorded_gap_selects_the_suite_for_that_file (tests.test_ld_land_only.SelectionGapIsKept.test_I19_a_recorded_gap_selects_the_suite_for_that_file) ... ERROR
+test_stress_I19_the_gap_travels_and_selects_nothing_else (tests.test_ld_land_only.SelectionGapIsKept.test_stress_I19_the_gap_travels_and_selects_nothing_else) ... ERROR
+test_I9_a_fresh_clone_picks_what_the_warm_one_picks (tests.test_ld_land_only.TracesTravel.test_I9_a_fresh_clone_picks_what_the_warm_one_picks) ... ok
+test_I9_the_platform_row_says_where_the_store_is_fresh (tests.test_ld_land_only.TracesTravel.test_I9_the_platform_row_says_where_the_store_is_fresh) ... ok
+test_stress_I9_two_writers_keep_each_suites_newest (tests.test_ld_land_only.TracesTravel.test_stress_I9_two_writers_keep_each_suites_newest) ... ok
+
+======================================================================
+ERROR: test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 803, in test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref
+    self.assertEqual(common.remote_ref("refs/notes/kit-tests"), "refs/heads/kit-refs/notes/kit-tests")
+                     ^^^^^^^^^^^^^^^^^
+AttributeError: module 'kitcore.common' has no attribute 'remote_ref'
+
+======================================================================
+ERROR: test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it (tests.test_ld_land_only.RedTracedToItsLand.test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 763, in test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it
+    c, subj = mc.culprit("tests/test_b.py", self.cmd)
+              ^^^^^^^^^^
+AttributeError: 'MainCheck' object has no attribute 'culprit'
+
+======================================================================
+ERROR: test_stress_I14_a_green_note_bounds_the_search (tests.test_ld_land_only.RedTracedToItsLand.test_stress_I14_a_green_note_bounds_the_search)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 773, in test_stress_I14_a_green_note_bounds_the_search
+    c, _ = mc.culprit("tests/test_b.py", self.cmd)
+           ^^^^^^^^^^
+AttributeError: 'MainCheck' object has no attribute 'culprit'
+
+======================================================================
+ERROR: test_I17_a_run_s_reds_are_read_with_their_cause (tests.test_ld_land_only.RedsBySuite.test_I17_a_run_s_reds_are_read_with_their_cause)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 846, in test_I17_a_run_s_reds_are_read_with_their_cause
+    from kitcore import reds
+ImportError: cannot import name 'reds' from 'kitcore' (/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/__init__.py). Did you mean: 'redo'?
+
+======================================================================
+ERROR: test_I17_three_reds_not_for_the_change_name_a_test_to_fix (tests.test_ld_land_only.RedsBySuite.test_I17_three_reds_not_for_the_change_name_a_test_to_fix)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 852, in test_I17_three_reds_not_for_the_change_name_a_test_to_fix
+    from kitcore import reds
+ImportError: cannot import name 'reds' from 'kitcore' (/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/__init__.py). Did you mean: 'redo'?
+
+======================================================================
+ERROR: test_stress_I17_reds_the_change_caused_are_no_test_fault (tests.test_ld_land_only.RedsBySuite.test_stress_I17_reds_the_change_caused_are_no_test_fault)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 861, in test_stress_I17_reds_the_change_caused_are_no_test_fault
+    from kitcore import reds
+ImportError: cannot import name 'reds' from 'kitcore' (/tmp/kit-breaks-17_e_jb9/work/kit/kitcore/__init__.py). Did you mean: 'redo'?
+
+======================================================================
+ERROR: test_stress_I18_keep_outside_a_run_writes_nothing (tests.test_ld_land_only.RunLogKeepsTheCheck.test_stress_I18_keep_outside_a_run_writes_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 889, in test_stress_I18_keep_outside_a_run_writes_nothing
+    self.assertFalse(runlog.keep("the check", "text"))
+                     ^^^^^^^^^^^
+AttributeError: module 'kitcore.runlog' has no attribute 'keep'
+
+======================================================================
+ERROR: test_I19_a_recorded_gap_selects_the_suite_for_that_file (tests.test_ld_land_only.SelectionGapIsKept.test_I19_a_recorded_gap_selects_the_suite_for_that_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 914, in test_I19_a_recorded_gap_selects_the_suite_for_that_file
+    self.assertEqual(self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)]), "")
+                     ^^^^^^^^^^^^^^^^
+AttributeError: module 'kitcore.suite_store' has no attribute 'add_gaps'. Did you mean: 'add_pass'?
+
+======================================================================
+ERROR: test_stress_I19_the_gap_travels_and_selects_nothing_else (tests.test_ld_land_only.SelectionGapIsKept.test_stress_I19_the_gap_travels_and_selects_nothing_else)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 921, in test_stress_I19_the_gap_travels_and_selects_nothing_else
+    self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)])
+    ^^^^^^^^^^^^^^^^
+AttributeError: module 'kitcore.suite_store' has no attribute 'add_gaps'. Did you mean: 'add_pass'?
+
+======================================================================
+FAIL: test_I20_a_check_failing_only_in_the_copy_is_named (tests.test_ld_land_only.CheckThatDependsOnWhereItRuns.test_I20_a_check_failing_only_in_the_copy_is_named)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 951, in test_I20_a_check_failing_only_in_the_copy_is_named
+    self.assertTrue(any("fails before breaks" in e and "depends on where it runs" in e for e in err), err)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : ['check: fails before breaks (exit 1) in a copy of the work: no output']
+
+======================================================================
+FAIL: test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit (tests.test_ld_land_only.InstallRefreshesTheKitsOwnCopy.test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 983, in test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit
+    self.assertEqual((text, kept), ("x = 'kit'\n", []))
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Tuples differ: ("x = 'mid-edit'\n", ["KEPT (not the kit's, or changed since): .kit/a.py"]) != ("x = 'kit'\n", [])
+
+First differing element 0:
+"x = 'mid-edit'\n"
+"x = 'kit'\n"
+
+- ("x = 'mid-edit'\n", ["KEPT (not the kit's, or changed since): .kit/a.py"])
++ ("x = 'kit'\n", [])
+
+======================================================================
+FAIL: test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only (tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote.test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 797, in test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only
+    self.assertTrue(land_claims._create(self.d, "refs/kit/land/x", sha))
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does (tests.test_ld_land_only.NoWorkerOutlivesATempCheckout.test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 824, in test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does
+    self.assertEqual(board_git._ms_enabled(), "")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'bg' != ''
+- bg
+
+
+======================================================================
+FAIL: test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main (tests.test_ld_land_only.RedTracedToItsLand.test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 751, in test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main
+    self.assertIs(mc.red("tests/test_b.py", self.cmd), False)      # main's runner, not this run's command
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: True is not False
+
+======================================================================
+FAIL: test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post (tests.test_ld_land_only.RunLogs.test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-breaks-17_e_jb9/work/tests/test_ld_land_only.py", line 625, in test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post
+    self.assertIn("kit-runlogs %s.log" % rid, r2.stdout)            # read from the branch, as any clone reads it
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'kit-runlogs 20261212T073841Z-done-s1-0740af.log' not found in '# run 20261212T073841Z-done-s1-0740af (refs/kit/runs/20261212T073841Z-done-s1-0740af)\nOK: s1 is done; cases: 0 of 3 proved by a named test that ran and passed; not by a run here: I1, I2, I3\n  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`\n  note: suites: not run by done (D13): land runs them on the merged tree\n  note: check run on origin/s1, not on this checkout\n  note: check passes (exit 0) and fails after breaks (exit 1): it can fail\nland s1: NOT LANDED: it is not complete yet (status in progress)\nNext: commit and push, run .kit/end_session.py, then SendMessage the orchestrator: Done. Check post s1.\n'
+
+----------------------------------------------------------------------
+Ran 61 tests in 23.995s
+
+FAILED (failures=6, errors=9)
+OK: ld-land-only-through-land-not-checked-here is done; cases: 21 of 21 proved by a named test that ran and passed
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/ld, not on this checkout
+  note: check passes (exit 0) and fails after breaks (exit 1): it can fail
+land ld-land-only-through-land-not-checked-here: NOT LANDED: it is not complete yet (status in progress: landed at 46e3a20aa, continues with 2 planned pieces)
+Next: commit and push, run .kit/end_session.py, then send_message the orchestrator: Done. Check post ld-land-only-through-land-not-checked-here.
+
+# Your post ld-land-only-through-land-not-checked-here to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "ld-land-only-through-land-not-checked-here", "file_path": "/home/user/board/.kit/run/artifact/out/posts/ld-land-only-through-land-not-checked-here.json", "if_version": 8}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post ld-land-only-through-land-not-checked-here` re-reads that one document and retries once.
