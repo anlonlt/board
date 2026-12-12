@@ -52,12 +52,12 @@
  "created_at": "2026-12-11T05:04:19Z",
  "differs": "RS1: builds on S1j's stage tasks and start-by-role; adds what S1j left out: stage gates that refuse (intent before build), late items reaching the task list, the follow-up stage, hand-over by role and part sizing by land cost",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T03:47:04Z",
+ "heartbeat": "2026-12-12T03:54:59Z",
  "held": null,
  "held_prev_status": null,
  "items": {
-  "done": 0,
-  "now": "Part",
+  "done": 9,
+  "now": "",
   "total": 14
  },
  "launched_at": "2026-12-12T03:38:27Z",
@@ -86,7 +86,7 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Part"
   },
   {
@@ -95,29 +95,29 @@
    ],
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "Orchestrator"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "Review"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10..."
   },
   {
    "n": 5,
-   "status": "open",
+   "status": "done",
    "title": "done runs a unittest check verbosely itself, so its cases count as proved on the first run (SL1 added -v and reran done;"
   },
   {
    "n": 6,
-   "status": "open",
+   "status": "done",
    "title": "Stage line once: remove it from start's brief now resume prints it (57450ed62 left CLI parts reading it twice)"
   },
   {
@@ -127,12 +127,12 @@
   },
   {
    "n": 8,
-   "status": "open",
+   "status": "done",
    "title": "LI1: late items: task_sync adds a post's new items to the part's tasks, each with a survey task blocking its build (r1j-"
   },
   {
    "n": 9,
-   "status": "open",
+   "status": "done",
    "title": "IG2: kit.py stage build refuses while the survey has no intent cases (IG1's refusal, lost in stage_gate)"
   },
   {
@@ -147,7 +147,7 @@
   },
   {
    "n": 12,
-   "status": "open",
+   "status": "done",
    "title": "HO1: the context hook hands a part over as a part, never as orchestrator (R1j was told handover.py --role orchestrator; "
   },
   {
@@ -157,14 +157,14 @@
   },
   {
    "n": 14,
-   "status": "open",
+   "status": "planned",
    "title": "HD1: a hold names a condition the kit checks (a step landed, a session ended, the owner answered a post); resume and the"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T03:47:45Z",
+ "updated_at": "2026-12-12T03:55:00Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "main",
