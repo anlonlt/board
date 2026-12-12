@@ -671,3 +671,11 @@ theme: fix scope, root cause
 quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
+
+## D28 (decision, active): Anything many sessions write (ledgers, logs, status tables, baselines, metrics) is one file per entry with its own unique id; a script prints the ordered view; only prose and code stay single files
+scope: project
+enforced_by: test:tests/test_lf2_entry_files.py
+theme: git and landing
+quote: Isn't this the best way to organize things, and should be the default for anything that logs or ledgers or has a high chance of being edited by every session ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T02:06:33Z
