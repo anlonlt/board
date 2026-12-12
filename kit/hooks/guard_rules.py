@@ -1923,6 +1923,20 @@ def _receiver_post(root, to):
     return str(os.environ.get("KIT_POST") or "").strip() or "_orchestrator"
 
 
+def _artifact_board_on_web(data):
+    """A web session whose board is the claude.ai Artifact: a local write does not reach the receiver (CL91)."""
+    try:
+        from sessions import kitcore
+        if kitcore(project_dir(data), "platform").detect() != "web":
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    cfg = config(data) or {}
+    k = cfg.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    return any("claude.ai/" in str(u or "") for u in (cfg.get("board_url"), k.get("artifact_url"), a.get("url")))
+
+
 def long_message(data, claude, msg, shape, cap, args, ti):
     """O5h (D8): a message too long or holding a table/quote/code block is never refused for a retry: its text becomes one
     comment under the receiver's post and the send goes on as the pointer to it. Where the input cannot be rewritten
@@ -1943,6 +1957,8 @@ def long_message(data, claude, msg, shape, cap, args, ti):
         ok = False
     why = ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)
     pointer = "Check comment %s under %s." % (cid, post)
+    if ok and _artifact_board_on_web(data):          # the comment sits in this container's copy only: never a pointer
+        ok = False
     if not ok:
         return _deny(claude, "REFUSED: this message %s and the board could not be written, so no comment holds it. Say "
                      "it once: write it as comment %s under %s, then send \"%s\"." % (why, cid, post, pointer))
