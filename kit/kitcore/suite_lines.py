@@ -32,7 +32,7 @@ def flaky_words(holder, new):
     return "flaky (%s, taken by %s): not this change's, never a block" % ("claimed now" if new else "known", holder)
 
 
-_FAILED_TEST = re.compile(r"^(?:FAIL|ERROR): (\S+)")
+_FAILED_TEST = re.compile(r"^(?:FAIL|ERROR): (\S+)(?: \(([^)]+)\))?")
 _WHY_LINE = re.compile(r"^(?:\w+(?:Error|Exception)|AssertionError)\b.*")
 
 
@@ -47,7 +47,8 @@ def failure_why(text, limit=6):
         if not m:
             continue
         why = next((x.strip() for x in lines[i + 1:i + 40] if _WHY_LINE.match(x.strip())), "")
-        item = "%s: %s" % (m.group(1), why[:160]) if why else m.group(1)
+        test = m.group(2) or m.group(1)              # unittest: "test_a (mod.Class.test_a)": the dotted name
+        item = "%s: %s" % (test, why[:160]) if why else test
         if item not in got:
             got.append(item)
     return "; ".join(got[:limit]) + (" (+%d more)" % (len(got) - limit) if len(got) > limit else "")
