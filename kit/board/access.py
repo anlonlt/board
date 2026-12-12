@@ -327,10 +327,12 @@ class View:
             return rid, data
         raise Denied("not yours to write: " + coll)
 
-    def set_doc(self, coll, doc_id, data, if_version=None, stamp=False):
+    def set_doc(self, coll, doc_id, data, if_version=None, stamp=False):  # noqa: ARG002
+        """A person's write (a member, a guest, a co-owner): kept as they wrote it; `stamp` (a session's comment time,
+        R1j) is for the board token's writers only."""
         with self.store.lock:
             rid, data = self._check(coll, doc_id, data, False)
-            return self.store.set_doc(coll, rid, data, if_version=if_version, stamp=stamp)
+            return self.store.set_doc(coll, rid, data, if_version=if_version)
 
     def update_doc(self, coll, doc_id, patch, if_version=None):
         with self.store.lock:
