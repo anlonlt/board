@@ -60,7 +60,7 @@
  "differs": "None of them: LC1 fixes the --continue path, where launch's printed prompt exceeds the hook's 400-char limit and a branch-only test is wrongly read as replaced code",
  "from": "orchestrator",
  "handoff": "The orchestrator can relaunch cm1 and im1 with `kit.py launch <post> --continue`; launch now refuses, naming the length, any start message over PART_PROMPT_MAX instead of printing a call the guard refuses.",
- "heartbeat": "2026-12-12T13:54:39Z",
+ "heartbeat": "2026-12-12T13:54:42Z",
  "intent": {
   "at": "2026-12-12T12:58:38Z",
   "cases": [
@@ -114,9 +114,9 @@
   "updated_at": "2026-12-12T12:58:38Z"
  },
  "items": {
-  "done": 2,
+  "done": 4,
   "now": "",
-  "total": 2
+  "total": 4
  },
  "kind": "bug",
  "launched_at": "2026-12-12T12:49:27Z",
@@ -195,12 +195,22 @@
    "n": 2,
    "status": "done",
    "title": "kit.py launch im1-every-past-cloud-session-s-chat-is-in-th --continue refuses"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "step new --kind bug adds the fix as an item of the open job that owns its area (no refusal)"
+  },
+  {
+   "n": 4,
+   "status": "done",
+   "title": "comment context-lc1-launch-continue-prints-a-c-261212135000: correction, no refusals (D8)"
   }
  ],
  "task": "Two launch bugs found by orchestrator 17 on 2026-12-12; both block relaunching stalled parts (D13: a kit bug is fixed at once).\n\n1. `kit.py launch cm1-every-agent-tool-agent-hub-supports-beco --continue` prints a create_session prompt of about 520 characters (it inlines the checklist's next item). The orchestrator's PreToolUse create_session hook refuses it (\"a part launched with an inline prompt\", at most 400 characters), and a shortened prompt is then refused as \"a part started without the kit's launch\". No call the orchestrator can make passes. Fix: the --continue prompt stays within the hook's limit (the next item belongs in `kit.py start`'s output, not the prompt); launch and the hook share one length constant. Test: launch --continue on a post whose next checklist item is long prints a prompt the hook's own check accepts.\n\n2. `kit.py launch im1-every-past-cloud-session-s-chat-is-in-th --continue` refuses: \"nothing to continue: none of its tests is in origin/main any more (tests/test_im1_ccr_chats.py): its code was replaced\". That test was never on main: it is on origin/im1 (5 unlanded commits). Fix: the \"code was replaced\" refusal fires only for a test that was once on the trunk and is gone, or that is missing from the step's own branch too. Test: a step whose test exists only on its unlanded branch is continued, not refused.\n\nDone when both tests fail without the fix and pass with it, on the merged tree.\n",
  "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
  "train": "landing",
- "updated_at": "2026-12-12T13:54:42Z",
+ "updated_at": "2026-12-12T13:54:48Z",
  "verdict": "Both relaunch bugs are fixed: the continue message is short enough for the guard (cm1 557 to 367 characters, limit 400) and IM1 is continued instead of refused.",
  "view_state": "running",
  "waits_on": [],
