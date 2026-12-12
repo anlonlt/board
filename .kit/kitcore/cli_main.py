@@ -1144,7 +1144,7 @@ def _group_cmd(_grouping, mdir, a):
         except (OSError, ValueError) as e:
             print(json.dumps({"ok": False, "error": "--file %r: %s" % (a.group_file, e)}))
             return 1
-        res = _grouping.apply(mdir, data, by=a.by, model=a.group_model) if sub == "apply" else \
+        res = _grouping.apply(mdir, data, by=a.by, model=a.group_model, root=root) if sub == "apply" else \
             _grouping.propose(mdir, data, model=a.group_model)
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if res.get("ok") else 1

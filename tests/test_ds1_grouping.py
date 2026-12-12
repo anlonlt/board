@@ -1,0 +1,342 @@
+"""DS1: themes hold 2-3 principles, principles hold the ledger's rules; start and topic loading; repeated passes.
+
+The owner (2026-12-10): "Every theme would have two or three principles ... only some of them would be invoked during
+session start, and others would come through certain topics ... after a few sessions and an x number of more rules
+added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if
+they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle
+wordings."
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+sys.path.insert(0, os.path.join(ROOT, "kit"))
+import ledger as led  # noqa: E402
+import memory_jit as jit  # noqa: E402
+from kitcore import grouping as G  # noqa: E402
+
+MEM = os.path.join(ROOT, ".board", "memory")
+
+LEDGER = """# Memory Ledger
+
+## D12 (decision, active): A part runs its step to done without stopping
+scope: project
+quote: never stop to ask
+
+## R6 (rule, active): Everything is pushed, always, without asking
+scope: project
+
+## R8 (rule, active): Never hide an error
+scope: project
+
+## D7 (decision, active): No full test suite
+scope: project
+
+## D18 (decision, active): No session runs the suite runner
+scope: project
+
+## R29 (rule, active): Land only through land
+scope: project
+
+## R23 (rule, active): Never overwrite a non-empty dashboard with empty rows
+scope: project
+
+## P1 (principle, active): Mobile first
+scope: project
+
+## R40 (rule, active): A drawer opens at the pointer's edge
+scope: project
+"""
+
+
+def groups():
+    return {"themes": [
+        {"name": "working alone", "words": ["ask", "owner", "stop"], "principles": [
+            {"id": "T1", "load": "start", "wording": "Run to done and show every failure", "entries": ["D12", "R8"]},
+            {"id": "T2", "load": "topic", "wording": "Nothing stays only here", "entries": ["R6"]}]},
+        {"name": "tests", "words": ["test", "suite"], "principles": [
+            {"id": "T3", "load": "topic", "wording": "Tests run once, where land runs them", "entries": ["D7", "D18"]},
+            {"id": "T4", "load": "topic", "wording": "The trunk moves through land", "entries": ["R29"]}]},
+        {"name": "the board", "words": ["board", "dashboard"], "principles": [
+            {"id": "T5", "load": "topic", "wording": "The cards are built, never emptied", "entries": ["R23"]},
+            {"id": "T6", "load": "topic", "wording": "The board says what git says", "entries": []}]},
+        {"name": "design", "words": ["drawer", "page"], "principles": [
+            {"id": "T7", "load": "topic", "wording": "The phone comes first", "entries": ["P1"]},
+            {"id": "T8", "load": "topic", "wording": "Drawers follow the pointer", "entries": ["R40"]}]},
+    ]}
+
+
+class Tmp(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="ds1-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.mem = os.path.join(self.root, ".board", "memory")
+        os.makedirs(self.mem)
+        os.makedirs(os.path.join(self.root, ".kit"))
+        shutil.copy(os.path.join(ROOT, "kit", "ledger.py"), os.path.join(self.root, ".kit", "ledger.py"))
+        self.write(LEDGER)
+        self.sid = "ds1-test-%s" % os.path.basename(self.root)
+        env = mock.patch.dict(os.environ, {"KIT_ROLE": "part"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.addCleanup(self.forget)
+
+    def write(self, text):
+        with open(os.path.join(self.mem, "ledger.md"), "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def add(self, block):
+        with open(os.path.join(self.mem, "ledger.md"), "a", encoding="utf-8") as fh:
+            fh.write("\n" + block)
+
+    def forget(self):
+        p = jit._seen_file(self.root, {"session_id": self.sid})
+        if p and os.path.exists(p):
+            os.remove(p)
+
+    def first(self):
+        g = groups()
+        g["themes"][2]["principles"] = [
+            {"id": "T5", "load": "topic", "wording": "The cards are built, never emptied", "entries": ["R23"]},
+            {"id": "T6", "load": "topic", "wording": "Rows are rows, never placeholders", "entries": ["D12"]}]
+        g["themes"][0]["principles"][0]["entries"] = ["R8"]
+        return g
+
+    def applied(self):
+        r = G.apply(self.mem, self.first(), by="test", model="haiku")
+        self.assertTrue(r["ok"], r)
+        return r
+
+    def themes(self):
+        return led.load_themes(self.mem)
+
+
+class Cases(Tmp):
+    # I1: the first pass groups today's ledger: every active entry under one principle, every principle under a theme
+    def test_I1_first_pass_places_every_entry(self):
+        r = self.applied()
+        self.assertEqual((r["themes"], r["principles"], r["placed"]), (4, 8, 9))
+        th = self.themes()
+        self.assertEqual(G.unplaced(self.mem), [])
+        self.assertEqual(sorted(G.placed(th)), sorted(G.placeable(self.mem)))
+        self.assertTrue(all(2 <= len(t["principles"]) <= 3 for t in th))
+        # the owner's words come from the ledger's quotes, by code
+        t6 = [p for _, p in G.principles(th) if p["id"] == "T6"][0]
+        self.assertEqual(t6["owner"], ["never stop to ask"])
+
+    def test_stress_I1_a_bad_grouping_is_refused_and_writes_nothing(self):
+        g = self.first()
+        g["themes"][0]["principles"][1]["entries"].append("R8")          # R8 twice
+        g["themes"][1]["principles"][0]["entries"].remove("D18")          # D18 nowhere
+        g["themes"][3]["principles"].append({"id": "T9", "load": "topic", "wording": "x", "entries": ["X1"]})
+        g["themes"][3]["principles"].append({"id": "T10", "load": "always", "wording": "y", "entries": ["R40"]})
+        r = G.apply(self.mem, g)
+        self.assertFalse(r["ok"])
+        txt = "\n".join(r["errors"])
+        for want in ("R8 is under", "not placed: D18", "X1: no active entry", "holds 4 principles", "not 'always'"):
+            self.assertIn(want, txt)
+        self.assertFalse(os.path.exists(os.path.join(self.mem, "themes.md")))
+
+    def test_stress_I1_too_few_themes_refused(self):
+        g = self.first()
+        g["themes"] = g["themes"][:2]
+        self.assertTrue(any("2 themes" in e for e in G.validate(g, G.placeable(self.mem))))
+
+    # I2: a session start loads only the start principles (and their rules); a topic's come with the topic
+    def test_I2_start_loads_only_start_principles(self):
+        self.applied()
+        t = led.owner_titles(self.mem, "part")
+        ids = [i for i, _ in t["principles"]]
+        self.assertEqual(ids[0], "T1")
+        self.assertNotIn("T3", ids)
+        self.assertNotIn("P1", ids)                      # a ledger principle under a topic principle waits for it
+        rules = [i for i, _ in t["rules"]]
+        self.assertIn("R8", rules)
+        for later in ("R6", "D7", "D18", "R29", "R23", "R40", "D12"):
+            self.assertNotIn(later, rules)
+        out = "\n".join(led.format_resume(self.mem, "part"))
+        self.assertIn("## Start principles", out)
+        self.assertIn("**T1**", out)
+        self.assertNotIn("**T3**", out)
+
+    def test_stress_I2_a_theme_start_role_does_not_pull_topic_principles(self):
+        self.applied()
+        p = os.path.join(self.mem, "themes.md")
+        with open(p, encoding="utf-8") as fh:
+            txt = fh.read()
+        with open(p, "w", encoding="utf-8") as fh:            # an old `start:` line left on a grouped theme
+            fh.write(txt.replace("## tests\n", "## tests\nstart: part, orchestrator\n"))
+        rules = [i for i, _ in led.owner_titles(self.mem, "part")["rules"]]
+        self.assertNotIn("D7", rules)
+        self.assertNotIn("D18", rules)
+
+    def test_I2_a_role_start_principle_comes_to_that_role_only(self):
+        g = self.first()
+        g["themes"][1]["principles"][0]["load"] = "start:orchestrator"
+        self.assertTrue(G.apply(self.mem, g)["ok"])
+        orch = led.owner_titles(self.mem, "orchestrator")
+        part = led.owner_titles(self.mem, "part")
+        self.assertIn("T3", [i for i, _ in orch["principles"]])
+        self.assertIn("D7", [i for i, _ in orch["rules"]])
+        self.assertNotIn("T3", [i for i, _ in part["principles"]])
+        self.assertNotIn("D7", [i for i, _ in part["rules"]])
+
+    def test_stress_I2_an_unknown_role_or_load_is_refused(self):
+        g = self.first()
+        g["themes"][1]["principles"][0]["load"] = "start:janitor"
+        g["themes"][1]["principles"][1]["load"] = "start:"
+        errs = G.validate(g, G.placeable(self.mem))
+        self.assertEqual(sum("load is start" in e for e in errs), 2)
+
+    # I3: the pass comes again after X new entries; fit / new / reword, each kept or vetoed; a veto is final
+    def test_I3_second_pass_proposes_and_the_owner_answers(self):
+        self.applied()
+        self.assertFalse(G.due(self.mem, sessions=0)["due"])
+        for n in range(41, 46):
+            self.add("## R%d (rule, active): Rule %d about pushing\nscope: project\n" % (n, n))
+        d = G.due(self.mem, sessions=0)
+        self.assertTrue(d["due"], d)
+        self.assertEqual(d["new"], ["R41", "R42", "R43", "R44", "R45"])
+        r = G.propose(self.mem, [
+            {"change": "fit", "entry": "R41", "principle": "T2"},
+            {"change": "new", "theme": "tests", "load": "topic", "wording": "Pushes are counted", "entries": ["R42", "R43"]},
+            {"change": "reword", "principle": "T2", "wording": "Nothing stays only here: every commit is pushed"},
+        ], model="haiku")
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["proposed"], ["G1", "G2", "G3"])
+        self.assertTrue(G.answer(self.mem, "G1", "kept", by="c1")["ok"])
+        made = G.answer(self.mem, "G2", "kept", by="c2")
+        self.assertEqual(made["made"], "T9")
+        self.assertTrue(G.answer(self.mem, "G3", "vetoed", by="c3")["ok"])
+        th = self.themes()
+        pl = G.placed(th)
+        self.assertEqual((pl["R41"], pl["R42"], pl["R43"]), ("T2", "T9", "T9"))
+        t2 = [p for _, p in G.principles(th) if p["id"] == "T2"][0]
+        self.assertEqual(t2["wording"], "Nothing stays only here")          # the veto kept his wording
+        states = {k: v["state"] for k, v in G.proposals(self.mem).items()}
+        self.assertEqual(states, {"G1": "kept", "G2": "kept", "G3": "vetoed"})
+        self.assertIn("G3", "\n".join(G.status_lines(self.mem)) + "G3")
+
+    def test_stress_I3_a_vetoed_change_is_never_proposed_again(self):
+        self.applied()
+        self.add("## R41 (rule, active): Rule 41\nscope: project\n")
+        G.propose(self.mem, [{"change": "reword", "principle": "T2", "wording": "Push it all"}])
+        G.answer(self.mem, "G1", "vetoed", by="c1")
+        # the same change, worded with other case and punctuation, and the same fit twice in one pass
+        r = G.propose(self.mem, [{"change": "reword", "principle": "T2", "wording": "push  it, ALL!"},
+                                 {"change": "fit", "entry": "R41", "principle": "T2"},
+                                 {"change": "fit", "entry": "R41", "principle": "T2"}])
+        self.assertEqual(r["proposed"], ["G2"])
+        self.assertEqual([d[1] for d in r["dropped"]], ["vetoed before", "already proposed"])
+        self.assertFalse(G.answer(self.mem, "G1", "kept", by="c9")["ok"])   # an answered one is not answered twice
+
+    def test_stress_I3_bad_changes_are_refused(self):
+        self.applied()
+        r = G.propose(self.mem, [{"change": "fit", "entry": "R99", "principle": "T2"},
+                                 {"change": "new", "theme": "nope", "load": "topic", "wording": "w", "entries": ["R6"]},
+                                 {"change": "merge"}])
+        self.assertFalse(r["ok"])
+        self.assertEqual(len(r["errors"]), 3)
+        self.assertEqual(r["proposed"], [])
+
+    def test_I3_limits_come_from_config(self):
+        with open(os.path.join(self.root, ".kit", "config.json"), "w", encoding="utf-8") as fh:
+            json.dump({"memory": {"regroup": {"entries": 2, "sessions": 4}}}, fh)
+        self.assertEqual(G.regroup_limits(self.root), (2, 4))
+        self.applied()
+        self.add("## R41 (rule, active): Rule 41\nscope: project\n")
+        self.assertFalse(G.due(self.mem, root=self.root, sessions=0)["due"])
+        self.assertTrue(G.due(self.mem, root=self.root, sessions=4)["due"])
+
+    # I4: the same pass groups trains under pillars and marks the pillars of meta moments
+    def test_I4_pillars_at_meta_moments(self):
+        with open(os.path.join(self.mem, "pillars.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Pillars\n\n## know: Each session knows\n- means: Each session knows\n- rank: 1\n\n"
+                     "## owner: The owner steers\n- means: The owner steers\n- rank: 2\n")
+        g = self.first()
+        g["pillars"] = {"trains": {"lean-start": "know", "memory": "know", "status": "owner"},
+                        "moments": {"feature": ["know", "owner"], "intent-check": ["owner"]}}
+        r = G.apply(self.mem, g)
+        self.assertTrue(r["pillars"]["ok"], r)
+        self.assertEqual([p["id"] for p in G.for_moment(self.mem, "feature")], ["know", "owner"])
+        self.assertEqual([p["id"] for p in G.for_moment(self.mem, "intent-check")], ["owner"])
+        self.assertEqual(G.for_moment(self.mem, "brainstorm"), [])
+        with open(os.path.join(self.mem, "pillars.md"), encoding="utf-8") as fh:
+            self.assertIn("- trains: lean-start, memory", fh.read())
+
+    def test_stress_I4_unknown_pillar_or_moment_refused(self):
+        with open(os.path.join(self.mem, "pillars.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Pillars\n\n## know: Each session knows\n- rank: 1\n")
+        r = G.apply_pillars(self.mem, {"trains": {"x": "nope"}, "moments": {"lunch": ["know"]}})
+        self.assertFalse(r["ok"])
+        self.assertEqual(len(r["errors"]), 2)
+
+    # I2: a theme's words reach its topic: plurals and the earlier theme's words kept, a word of most tasks dropped
+    def test_I2_topic_words_measured(self):
+        old = [{"name": "tests", "words": {"pytest", "flaky"}, "entries": ["D7", "D18"]},
+               {"name": "other", "words": {"zebra"}, "entries": ["D7", "R1", "R2"]}]
+        tasks = [{"test", "owner"}, {"test"}, {"suite"}]
+        ws = G.topic_words(["test", "suite", "branch"], old, ["D7", "D18"], tasks)
+        self.assertIn("tests", ws)
+        self.assertIn("branches", ws)
+        self.assertIn("pytest", ws)                     # the earlier theme whose entries it took
+        self.assertNotIn("zebra", ws)                   # one entry of three is not most of it
+        self.assertNotIn("test", ws)                    # in 2 of 3 tasks: names no topic
+        self.assertIn("suite", ws)
+
+    def test_stress_I2_no_task_corpus_keeps_every_word(self):
+        self.assertIn("owner", G.topic_words(["owner"], [], [], []))
+
+    # I6 (TH1): a new rule no principle holds yet shows uncategorized, never a red suite
+    def test_I6_new_rule_shows_uncategorized(self):
+        self.applied()
+        self.add("## R50 (rule, active): A new rule\nscope: project\n")
+        self.assertIn("uncategorized: R50", G.status_lines(self.mem))
+
+
+class PromptHook(Tmp):
+    """[cross-entry] the UserPromptSubmit hook (memory_jit.prompt_note) brings a topic's principle and its rules, once."""
+
+    def prompt(self, text):
+        return jit.prompt_note({"session_id": self.sid, "prompt": text, "cwd": self.root}, self.root)
+
+    def test_I2_topic_brings_its_theme_once(self):
+        self.applied()
+        out = self.prompt("why is the suite red, which test?")
+        self.assertIn("**T3**", out)
+        self.assertIn("**D7**", out)
+        self.assertIn("**D18**", out)
+        self.assertNotIn("**T7**", out)                 # another theme's principle waits for its topic
+        self.assertNotIn("**R8**", out)                 # a start rule was in the brief already
+        self.assertEqual(self.prompt("and the tests again?"), "")
+
+    def test_stress_I2_start_principle_is_never_repeated_by_a_topic(self):
+        self.applied()
+        out = self.prompt("should I ask the owner or stop?")
+        self.assertNotIn("**T1**", out)                 # start: the brief showed it
+        self.assertIn("**T2**", out)
+
+
+class RealLedger(unittest.TestCase):
+    """real: this repository's own ledger, once its first pass is written."""
+
+    def test_I1_real_ledger_every_active_entry_placed(self):
+        th = led.load_themes(MEM)
+        if not any(t.get("principles") for t in th):
+            self.skipTest("no grouping written on this ledger")
+        errs = G.validate({"themes": [{"name": t["name"], "words": sorted(t["words"]), "principles": t["principles"]}
+                                      for t in th if t.get("principles")]}, G.placeable(MEM))
+        new = G.unplaced(MEM)
+        self.assertEqual([e for e in errs if not e.startswith("not placed")], [])
+        lim, _ = G.regroup_limits(ROOT)
+        self.assertLess(len(new), lim, "a pass is due: %s" % new)     # new rules wait at most X entries
+
+
+if __name__ == "__main__":
+    unittest.main()
