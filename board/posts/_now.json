@@ -69,8 +69,14 @@
   "running": {
    "lines": [
     {
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "items": "2/3",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "train": "landing"
+    },
+    {
      "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "items": "7/7",
+     "items": "6/7",
      "title": "One file per entry for the ledger, themes, map, usage and redo records",
      "train": "know"
     },
@@ -98,11 +104,6 @@
      "train": "owner"
     },
     {
-     "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
-     "train": "landing"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
@@ -117,5 +118,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:00:59Z"
+ "updated_at": "2026-12-12T07:01:03Z"
 }
