@@ -51,7 +51,7 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGmFgSCwt5W3Zi2cFCx",
- "stage": "survey done",
+ "stage": "build",
  "stage_at": "2026-12-12T06:43:27Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:38:11Z",
