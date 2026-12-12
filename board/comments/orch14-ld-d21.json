@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Item D21C for LD, a class fix (D27; the owner, chat 2026-12-12: no text-based tests, said many times). D21 bans tests resting on fixed text or a fixed count, but its check, test_d21_no_fixed_counts.py, only lints the shared-log-count half; the fixed-text half has no check, so sessions keep writing them (today: test_cl38 and test_install_present_runtimes compared the exact allow list; test_cl54 a launch sentence; ledger tests a wording). Fix: (1) the lint also flags assertEqual/assertIn of a string literal against command output, a doc, the ledger or a config list, and of a whole list or set read from a shared file; (2) commands a test reads print --json facts, so a test asserts fields, not sentences; (3) the existing offenders converted in the same change (R28). Check: the lint fails on a planted text assert and passes on main."
+}
