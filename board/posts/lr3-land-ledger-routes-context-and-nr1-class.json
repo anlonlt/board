@@ -142,6 +142,7 @@
   "fixed: the refusal offered every entry sharing two words (12 on the real ledger) and taught them all the new words; now the nearest one only"
  ],
  "column": "info",
+ "completed_at": "2026-12-12T06:43:57Z",
  "contribution": {
   "kind": "repairs",
   "pillar": "know",
@@ -232,20 +233,28 @@
   "run": "20261212T063953Z-done-lr3-land-ledger-routes-context-and-nr1-class-1cd6d7",
   "sha": "3aec349df983ff7075d56fc1fcdc20fb4f9a1727"
  },
+ "real_project": [
+  {
+   "command": "cp -a /home/user/harmonize rp-lr3/harmonize; git -C /home/user/board worktree add --detach rp-lr3/board origin/lr3; python3 -I rp-lr3/board/install.py rp-lr3/harmonize --update --no-cmd; kit.py ledger decide 'Harmonize audio exports always use 48 kHz sample rate' --topic audio-export-sample-rate --because 'the mixer runs at 48 kHz' --enforced-by test:core/src/test/ExportTest.kt; kit.py ledger decide 'Harmonize audio exports never use 48 kHz; always 44.1 kHz sample rate' --topic audio-export-sample-rate --because 'CD compatibility' --enforced-by test:core/src/test/ExportTest.kt; kit.py ledger decide 'Harmonize audio exports always use 48 kHz sample rate, never 44.1 kHz' --because ... --enforced-by test:core/src/test/ExportTest.kt; kit.py where \"the owner's layout idea for the chord screen\"; kit.py where 'exports never clip' --check test:core/src/test/ExportTest.kt; kit.py where 'exports never clip' --save; kit.py resume --role orchestrator",
+   "output": "install: ok (removed 3 retired kit files; carte drawn; REFUSED (CL61) notice: 4 harmonize project hooks shadow kit hooks, left wired, not fatal). decide #1: rc=0, D1 written (conflicts []). decide #2 (same --topic, opposite): rc=0, NOT refused: EM5 rewrote D1 in place ('rewrote': 'D1', old wording archived as D1.1) - by design, one topic one live rule. decide #3 (opposite, no --topic): rc=1 'REFUSED: nothing written: this conflicts with live D1 (...44.1 kHz...)' then D1's entry and one way forward 'rewrite it: --refines D1' (D26, no menu). where (design): 'saved in: a context comment on that job's post' (context route). where --check: 'saved in: the ledger'. where --save with no flags: rc=1 'NOT saved: nothing says where. Say it with a flag...' + the 6 ordered questions (RG1). resume --role orchestrator: rc=0, lists D1 under Settled Decisions (check flagged FAILS: test file absent, expected here), usage-row breaches (FL1), no open steps. PASSED: D26 refusal with one way forward, RG1 router picks/refuses stores, resume runs; note the same-topic case rewrites (EM5) rather than refusing, so refusal only fires on a word-overlap conflict without a matching topic.",
+   "project": "anlonlt/harmonize"
+  }
+ ],
  "repo": "anlonlt/board",
+ "review_commit": "3aec349df983ff7075d56fc1fcdc20fb4f9a1727",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjxLctHWconpBLnCyJ",
- "stage": "land done",
- "stage_at": "2026-12-12T06:41:46Z",
+ "stage": "land",
+ "stage_at": "2026-12-12T06:40:56Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:34:22Z",
- "status": "in progress",
+ "status": "complete",
  "task": "Orphaned work found 2026-12-12 (orch15-branches-0442), the owner asked for useful branches sitting idle. Branch origin/ledger-routes-context (7 commits: `ledger decide` conflict refusal and one way forward (D26), NR1 class fix, RG1 memory router; 7 suites red per orch14) plus origin/nr1-class-fix tip 445e0fd0c (NR1: hooks don't judge words; owner turns become usage rows), not contained in ledger-routes-context. fix-ledger-conflict-refuse is fully inside ledger-routes-context (drop it).\nWork: cut a branch from origin/main, merge both, resolve against what landed since (BW1b, MS1, the landing step's TR1/TR2), keep what main does not already have (check each piece with `git log origin/main --grep` and kit.py find first; drop what landed another way, say which), fix the reds, done.\nCheck: the suites the change reaches pass on the merged tree; a `ledger decide` that conflicts with an active entry is refused with the one way forward.\n",
  "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
  "train": "know",
- "updated_at": "2026-12-12T06:41:46Z",
+ "updated_at": "2026-12-12T06:43:58Z",
  "verdict": "Both branches merged with no conflict; their suites pass on the merged tree, and a conflicting decide now gives one way forward, R30 for the D24 case on the real ledger.",
- "view_state": "running",
+ "view_state": "done",
  "waits_on": [],
  "watch": {
   "pass": 3,
@@ -256,5 +265,5 @@
   "since": "2026-12-12T06:39:53Z"
  },
  "work_branch": "orch15",
- "working_by": "owner"
+ "working_by": ""
 }

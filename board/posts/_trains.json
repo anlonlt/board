@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:42:56Z",
+ "created_at": "2026-12-12T06:43:58Z",
  "rows": [
   {
    "also": [],
@@ -210,21 +210,6 @@
    "prompt": "",
    "session": "",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "B1j",
-    "B2j",
-    "q-an-opened-task-show-its-date-or-how-long"
-   ],
-   "parent": "",
-   "part": "P-owner",
-   "post": "q-an-opened-task-show-its-date-or-how-long",
-   "prompt": "",
-   "session": "",
-   "state": "you",
    "store": []
   },
   {
@@ -482,6 +467,20 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "B1j",
+    "B2j"
+   ],
+   "parent": "",
+   "part": "P-owner",
+   "post": "b2j-board-v2-page",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   },
   {
@@ -2659,7 +2658,7 @@
    "post": "b2j-board-v2-page",
    "prompt": "",
    "session": "session_01AE1HGkKa54J6XQXsvkR4NA",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2868,7 +2867,7 @@
    "post": "lr3-land-ledger-routes-context-and-nr1-class",
    "prompt": "",
    "session": "session_01AE1HGjxLctHWconpBLnCyJ",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2892,19 +2891,8 @@
    "session": "session_01AE1HGmFgSCwt5W3Zi2cFCx",
    "state": "running",
    "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-owner",
-   "part": "q-an-opened-task-show-its-date-or-how-long",
-   "post": "q-an-opened-task-show-its-date-or-how-long",
-   "prompt": "",
-   "session": "",
-   "state": "you",
-   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:42:56Z"
+ "updated_at": "2026-12-12T06:43:58Z"
 }

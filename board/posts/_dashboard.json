@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:40:16Z",
+ "created_at": "2026-12-12T06:43:58Z",
  "rows": [
   {
    "at": 15,
@@ -117,7 +117,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 4,
+   "at": 5,
    "key": "D",
    "name": "Know",
    "note": "Next: A part hands over to a fresh session when its context is full (changes D12)",
@@ -128,10 +128,10 @@
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
     "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
-    "Every past cloud session's chat is in the synced chat logs, back to July",
-    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router"
+    "Every past cloud session's chat is in the synced chat logs, back to July"
    ],
    "train": "P-know"
   },
@@ -215,22 +215,8 @@
    "train": "P-no-sleeping-work"
   },
   {
-   "at": 1,
-   "key": "I",
-   "name": "Owner",
-   "note": "Next: An opened task: show its date, or how long ago?",
-   "post": "q-an-opened-task-show-its-date-or-how-long",
-   "state": "you",
-   "steps": [
-    "The owner's view",
-    "Board V2 page",
-    "An opened task: show its date, or how long ago?"
-   ],
-   "train": "P-owner"
-  },
-  {
    "at": 3,
-   "key": "J",
+   "key": "I",
    "name": "Release",
    "note": "Next: Review release checklist for v0.1",
    "post": "demo-todo-2",
@@ -245,7 +231,7 @@
   },
   {
    "at": 3,
-   "key": "K",
+   "key": "J",
    "name": "Runners",
    "note": "Next: kit.py launch updates runner on takeover and supports agy launches",
    "post": "r7-kit-py-launch-updates-runner-on-takeover",
@@ -260,7 +246,7 @@
   },
   {
    "at": 11,
-   "key": "L",
+   "key": "K",
    "name": "Takeover",
    "note": "Next: A hand-over moves the outgoing orchestrator's parts to its successor",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -283,7 +269,7 @@
   },
   {
    "at": 0,
-   "key": "M",
+   "key": "L",
    "name": "Orchestrator state (web session T2 -> the next orchestrator, 2026-12-10)",
    "note": "",
    "post": "P-orchestrator",
@@ -295,7 +281,7 @@
   },
   {
    "at": 1,
-   "key": "N",
+   "key": "M",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -308,7 +294,7 @@
   },
   {
    "at": 3,
-   "key": "O",
+   "key": "N",
    "name": "Autonomy",
    "note": "Next: Launching a part is one command, two tool calls at most",
    "post": "ln1-launching-a-part-is-one-command-two-tool",
@@ -323,7 +309,7 @@
   },
   {
    "at": 2,
-   "key": "P",
+   "key": "O",
    "name": "Board writes",
    "note": "Next: The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
@@ -337,7 +323,7 @@
   },
   {
    "at": 0,
-   "key": "Q",
+   "key": "P",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -349,7 +335,7 @@
   },
   {
    "at": 3,
-   "key": "R",
+   "key": "Q",
    "name": "Checks",
    "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one...",
    "post": "ct1-carte-and-traces-untraced-suites-picked",
@@ -364,7 +350,7 @@
   },
   {
    "at": 6,
-   "key": "S",
+   "key": "R",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -382,7 +368,7 @@
   },
   {
    "at": 8,
-   "key": "T",
+   "key": "S",
    "name": "Enforced memory",
    "note": "Next: A part cannot write code before its intent: a hook refuses the first edit, not done at...",
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
@@ -402,7 +388,7 @@
   },
   {
    "at": 1,
-   "key": "U",
+   "key": "T",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -415,7 +401,7 @@
   },
   {
    "at": 0,
-   "key": "V",
+   "key": "U",
    "name": "Lean resume",
    "note": "Next: Resume is a bird's-eye view",
    "post": "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
@@ -427,7 +413,7 @@
   },
   {
    "at": 3,
-   "key": "W",
+   "key": "V",
    "name": "Map",
    "note": "Next: The map is one whole made of domain modules that parts update, anchored by name, render...",
    "post": "map6-the-map-is-one-whole-made-of-domain-modu",
@@ -442,7 +428,7 @@
   },
   {
    "at": 0,
-   "key": "X",
+   "key": "W",
    "name": "Measured",
    "note": "Next: Every number in the kit names its measurement; a guessed one is refused",
    "post": "ms1-every-number-in-the-kit-names-its-measur",
@@ -454,7 +440,7 @@
   },
   {
    "at": 1,
-   "key": "Y",
+   "key": "X",
    "name": "No loops",
    "note": "Next: A part iterating on done is never stopped as a loop, and done fills its own breaks",
    "post": "lg3-a-part-iterating-on-done-is-never-stoppe",
@@ -467,7 +453,7 @@
   },
   {
    "at": 0,
-   "key": "Z",
+   "key": "Y",
    "name": "One pass",
    "note": "Next: One pass: main green again, the five live-data reds and the intent gate",
    "post": "cu1-one-pass-main-green-again-the-five-live",
@@ -476,6 +462,19 @@
     "One pass: main green again, the five live-data reds and the intent gate"
    ],
    "train": "P-one-pass"
+  },
+  {
+   "at": 1,
+   "key": "Z",
+   "name": "Owner",
+   "note": "Next: Board V2 page",
+   "post": "b2j-board-v2-page",
+   "state": "ready",
+   "steps": [
+    "The owner's view",
+    "Board V2 page"
+   ],
+   "train": "P-owner"
   },
   {
    "at": 0,
@@ -576,5 +575,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T06:40:16Z"
+ "updated_at": "2026-12-12T06:43:58Z"
 }
