@@ -473,7 +473,9 @@ def on_piece(root, st, name, ti, tr, post):
 
 
 def _key(title):
-    return re.sub(r"\s+", " ", str(title or "")).strip().lower()[:80]
+    """A title's words, lower case, without punctuation or a closing (...) note: `form` and form are one title."""
+    t = re.sub(r"\s*\([^()]*\)\s*$", "", str(title or ""))
+    return " ".join(re.findall(r"[a-z0-9]+", t.lower()))[:80]
 
 
 def _orchestrator_items(root, post):

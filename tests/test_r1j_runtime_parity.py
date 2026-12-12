@@ -673,6 +673,11 @@ class LateItems(unittest.TestCase):
         self.assertIn("Dropped on the post", msg)
         self.assertNotIn("D28", msg)
 
+    def test_stress_I18_punctuation_and_a_note_are_the_same_title(self):
+        st = {"subs": {"3": "N2: plan files become `form` and the done report (for an agy session)"}}
+        subs = [{"title": "N2: plan files become form and the done report", "status": "open"}]
+        self.assertIsNone(self.ts.late_items(ROOT, st, "r1j", subtasks=subs, comments=[]))
+
     def test_stress_I17_many_items_capped(self):
         subs = [{"title": "item %d" % i, "status": "open"} for i in range(30)]
         msg = self.ts.late_items(ROOT, {"subs": {}}, "r1j", subtasks=subs, comments=[])
