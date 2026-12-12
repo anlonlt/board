@@ -64,13 +64,13 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "0/8",
+     "items": "10/10",
      "title": "Board V2 page",
      "train": "owner"
     },
     {
      "id": "ld-land-only-through-land-not-checked-here",
-     "items": "8/11",
+     "items": "9/11",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
     }
@@ -84,5 +84,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:07:30Z"
+ "updated_at": "2026-12-12T03:18:34Z"
 }

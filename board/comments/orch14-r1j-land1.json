@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "r1j-runtime-parity",
+ "text": "Land refused (merged with main 2fee6dae1; 165 passed, 16 failed, 906 s). Red merged, green on main: test_access, test_bd2_receive_cards, test_dy1_growing_data, test_em2_ledger_checks, test_red_em2_behind_trunk, test_red_em2_ledger_checks_3, test_s1j_what_sessions_know, test_rules_kept (ledger: your D28 and D30 have no running check: \"Lists differ: [D28, D30] != []\"; D28 also clashes with main ids: renumber at land, LF2), test_k1_checks_that_check, test_limits_record, test_ms1_measured_limits (limits without measured: or signal:), test_p33b_carte_install, test_p34d_followups, test_post_gate, test_start_and_readonly_resume (resume writes .kit/run/carte.json: resume must write nothing), test_install (local maps agy hooks onto Claude Code tools: no Artifact or cloud matchers). Merge origin/main into cleanup/r1j-runtime-parity, fix, done again."
+}
