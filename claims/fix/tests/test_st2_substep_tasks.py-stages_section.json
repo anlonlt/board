@@ -1,0 +1,8 @@
+{
+ "at": "2026-12-12T13:42:00Z",
+ "branch": "st2",
+ "key": "tests/test_st2_substep_tasks.py:stages_section",
+ "post": "st2-sessions-create-each-substep-as-its-own",
+ "who": "cse_01AE1HGj2pyb5krU242qxddg",
+ "why": "edit by st2-sessions-create-each-substep-as-its-own"
+}

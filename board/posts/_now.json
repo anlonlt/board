@@ -91,14 +91,20 @@
   "running": {
    "lines": [
     {
-     "id": "st2-sessions-create-each-substep-as-its-own",
-     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
+     "id": "ft1-fixed-text-tests-become-fact-checks-suit",
+     "items": "2/3",
+     "title": "Fixed-text tests become fact checks, suite by suite (D21)",
+     "train": "landing"
+    },
+    {
+     "id": "lr2-the-learner-subagent-runs-on-every-flagg",
+     "title": "The learner subagent runs on every flagged miss and turns it into a fix",
      "train": "know"
     },
     {
-     "id": "ft1-fixed-text-tests-become-fact-checks-suit",
-     "title": "Fixed-text tests become fact checks, suite by suite (D21)",
-     "train": "landing"
+     "id": "st2-sessions-create-each-substep-as-its-own",
+     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
+     "train": "know"
     },
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
@@ -129,5 +135,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:37:29Z"
+ "updated_at": "2026-12-12T13:44:02Z"
 }

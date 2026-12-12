@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:40:56Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lr2-the-learner-subagent-runs-on-every-flagg",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: Owner, 2026-12-12: 'Why are all these being missed?' Add to LR2's flags: a promised job that has no step. Every 'Not done' / 'to plan' / 'next' line in a landed post, every item of a hand-over state comment, and every question post whose default passed, must map to an open step or an explicit close; resume names each orphan at the top (seen today: the backport rule's land lost with orch15's container, LR2 itself in DS1's Not done, O96's question never a step)."
+}
