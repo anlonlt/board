@@ -56,6 +56,8 @@ _REDO_OWN_LABEL = re.compile(r"^\s*(pieces still open|plan|intent|breaks|check|m
 REDO_KIND_FAULT = {"stale board copy": "the orchestrator"}   # + BOARD_WRITE_REFUSED: "another step", at the call (P3.4b: never K() at import)
 
 
+JUDGED = "judged on your merge"   # done's word when the trunk moved after the merge (a test compares it, D21)
+
 def redo_fault(text):
     """CL89: whose fault a refusal is, from its text alone (no model call): one of REDO_FAULTS."""
     t = str(text or "")
@@ -859,8 +861,8 @@ def check_trunk_merged(root=None, check="", warn=None):
             # (its conflict resolved once, there), never another round of merge -> done -> merge
             files = _common.git("diff", "--name-only", "--diff-filter=U", cwd=d, timeout=None).stdout.split()
             if warn is not None:
-                warn.append("the trunk moved again since your merge of it (%s would conflict): judged on your merge; the land "
-                            "merges the rest once" % (" ".join(files[:8]) or "?"))
+                warn.append(("the trunk moved again since your merge of it (%s would conflict): " + JUDGED + "; the land "
+                             "merges the rest once") % (" ".join(files[:8]) or "?"))
             return []
         if m.returncode:
             files = _common.git("diff", "--name-only", "--diff-filter=U", cwd=d, timeout=None).stdout.split()
@@ -879,8 +881,8 @@ def check_trunk_merged(root=None, check="", warn=None):
                 rc, tail = 124, "no answer in %d s" % lim
             if rc and once:
                 if warn is not None:
-                    warn.append("the trunk moved again since your merge of it and your check fails on the newer one (exit %d): "
-                                "judged on your merge; the land runs it on the trunk" % rc)
+                    warn.append(("the trunk moved again since your merge of it and your check fails on the newer one (exit %d): "
+                                 + JUDGED + "; the land runs it on the trunk") % rc)
                 return []
             if rc:
                 return ["the trunk moved since you started and your check fails merged with it (exit %d): %s. Merge it yourself "
