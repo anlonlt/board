@@ -163,7 +163,7 @@
  "differs": "None of them: CT1 and TS1 built the trace store and the over-reach check; this fixes their cold-container gap and the coarse call graph",
  "from": "orchestrator",
  "handoff": "Every other land can run now: on the web a land's clone takes the traces first (traces: N pass(es) from refs/remotes/origin/kit-traces) and reuses them. LD: its 051430798 is cherry-picked here (-x), so LD's branch merges with no conflict on it.",
- "heartbeat": "2026-12-12T09:18:20Z",
+ "heartbeat": "2026-12-12T09:25:47Z",
  "intent": {
   "at": "2026-12-12T08:02:53Z",
   "cases": [
@@ -235,9 +235,9 @@
   "updated_at": "2026-12-12T08:45:40Z"
  },
  "items": {
-  "done": 2,
-  "now": "Land refused: fix test_ds1_grouping and test_d21c_no_fixed_text on the merged t…",
-  "total": 4
+  "done": 3,
+  "now": "",
+  "total": 3
  },
  "kind": "bug",
  "launched_at": "2026-12-12T07:44:44Z",
@@ -295,20 +295,15 @@
    "title": "Get main green after the force-land at 1f20dcea9 (orch16-redscope-green-main-0830)"
   },
   {
-   "n": 4,
-   "status": "open",
-   "title": "Class fix (D27): another step: conflict with the trunk, back after bd1-reconcile-and-save-never-put-back-an-old, lg1-any"
-  },
-  {
    "n": 5,
-   "status": "doing",
+   "status": "done",
    "title": "Land refused: fix test_ds1_grouping and test_d21c_no_fixed_text on the merged tree"
   }
  ],
  "task": "Red on main 9d5f6fd82: tests/test_mb_merge_blockers.py and tests/test_n6_function_level.py SinceCount.test_I1 (\"130 of 253 suites picked for one function of kit/kitcore/redo.py\", TS1). Every land in a fresh cloud container ran 195-235 of 238 suites (27 min) and was refused, so nothing lands. Bisect write-up: `git show origin/orch16:docs/history/scope-regression.md`.\n\nFound: (1) kit/kitcore/callgraph.py:296-320: an attribute on an unknown object matches any def of that name in any module, and a file named by a string path counts as run as __main__ (253-257), so `run_all_tests.main` reaches install.py main -> ALLOW_RULES and scripts/kit.py reaches redo._redo_dir: the call graph is too coarse. (2) scripts/run_all_tests.py:597-621: warm at WARM_SHARE=0.5 traced but the over-reach cap fires at 1/3, so a half-warm store is red (52cd9e592 only moved the edge). (3) Pass records and traces live in .kit/run/find.sqlite and travel only on refs/kit/traces, which the cloud proxy refuses (403): every fresh container is cold. LD's 051430798 (traces on a branch) is not on main; take it from LD (cherry-pick, say so on LD's post) rather than redo it.\n\nCases: (a) on a cold clone, a one-function change to kit/kitcore/redo.py picks under a third of the suites, by a call graph that resolves an attribute only to the module actually imported; (b) the warm/cold threshold and the cap agree: no band where a correct store is red; (c) pass records and traces reach every fresh container from git (a branch or board-mirror file, never refs/kit), so a second container reuses passes (D22); (d) mb and n6 pass cold and warm. Each a named test that can fail, and one real cold-clone land showing the count. It lands first (D9): it unblocks every other land.\n",
  "title": "Main red: a cold container picks almost every suite (mb, n6)",
  "train": "green-main",
- "updated_at": "2026-12-12T09:25:11Z",
+ "updated_at": "2026-12-12T09:25:48Z",
  "verdict": "Main's mb and n6 red is fixed: a fresh container picks 48 of 239 suites with the records from the kit-traces branch (238 of 238 before), and a store with only part of the records is no longer red.",
  "view_state": "done",
  "waits_on": [],
