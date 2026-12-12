@@ -34,6 +34,18 @@
   "pushed": true,
   "sha": "eddbf1ea"
  },
+ "class_fix": {
+  "at": "2026-12-12T01:59:35Z",
+  "cause": "its own: piece is marked done but not checked",
+  "fixes": [
+   {
+    "at": "2026-12-04T11:44:58Z",
+    "commit": "",
+    "post": "sw1-switched-behaviours-reach-every-text-hoo"
+   }
+  ],
+  "text": "class fix (D27): its own: piece is marked done but not checked came back after it was fixed by sw1-switched-behaviours-reach-every-text-hoo (no commit on the post): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "column": "info",
  "completed_at": "2026-12-05T03:26:52Z",
  "created_at": "2026-12-02T01:14:09Z",
@@ -193,34 +205,14 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "done",
-   "title": "Clustering at session end (ledger.cluster, routing log, end_session + Stop hook)"
-  },
-  {
-   "n": 2,
-   "status": "done",
-   "title": "Routing trigger and plan (ledger route --due / --apply, owner choice, never two steps)"
-  },
-  {
-   "n": 3,
-   "status": "done",
-   "title": "kit-route subagent + Done/hand-over reminder + PLATFORM_RULES row"
-  },
-  {
-   "n": 4,
-   "status": "done",
-   "title": "Tests (I1-I8) incl. the real-ledger replay"
-  },
-  {
-   "n": 5,
-   "status": "done",
-   "title": "Map module, copies, full suite, done"
+   "status": "open",
+   "title": "Class fix (D27): its own: piece is marked done but not checked, back after sw1-switched-behaviours-reach-every-text-hoo"
   }
  ],
  "task": "Priority P2, after EM1 (shares kit/ledger.py). Today distil/propose wait for the owner, `ledger design` waits for the orchestrator, and nothing runs in the background.\n\nGoal (extended): the owner never has to ask \"why isn't this enforced\". Three layers, each where it is cheapest and best informed (owner, 2026-12-02):\n1. Clustering, every session end (end_session / Stop hook, every role and platform, PLATFORM_RULES row): a script, no model call. It files each new entry under a theme and counts what is new since the last routing: new entries, new repeats (an entry matching an existing theme), owner rules without a check.\n2. Routing, an orchestrator subagent (like kit-cards; Sonnet, medium effort): runs at each Done and at hand-over, only when the counter says so: any repeat or new owner rule at once; else 5 or more new unrouted entries; else 24 h since the last run with at least one new entry. One or two plain one-offs never trigger it. It reads the ledger and the open steps and routes each theme, per D6, to the open step that owns that code (else proposes one step), with EM1's check required. It never enters the orchestrator's context: its report is one line.\n3. Writing the check: the owning part, which knows that code best.\nMechanical invariants need no owner confirmation; only taste or direction questions go to him (one question post). Never two steps for one theme.\n\n[goal] case: replay tonight's real ledger and transcripts: the stale-board-copy and leaked-port-8765 repeats each end on one owning step with a required check, with no orchestrator command; a session adding one non-repeat entry triggers no subagent run.\n",
  "title": "Distillation runs by itself: clustering at every session end, routing by a subagent when repeats appear",
  "train": "enforced-memory",
- "updated_at": "2026-12-05T06:13:39Z",
+ "updated_at": "2026-12-12T01:59:35Z",
  "verdict": "Done: each session end files new memory by theme with no model call; repeats and your unchecked rules go to one live owning step with a check required; on the real night of 2026-12-02 both repeats land on EM2 alone.",
  "work_branch": "main",
  "working_by": ""
