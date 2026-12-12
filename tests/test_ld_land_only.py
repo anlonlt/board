@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -447,6 +448,9 @@ class RecordsSelectTheirReaders(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.d, True)
         self.R = _runner(uuid.uuid4().hex[:6])
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})    # its runner never pulls the real repo's traces
+        e.start()
+        self.addCleanup(e.stop)
         p = mock.patch.object(self.R, "register_path", lambda root=None: os.path.join(self.d, "store.sqlite"))
         p.start()
         self.addCleanup(p.stop)
@@ -538,6 +542,9 @@ class TracesTravel(unittest.TestCase):
         self.warm = repo(self.t, "warm")
         self.fresh = repo(self.t, "fresh", origin=os.path.join(self.t, "warm.git"))
         self.R = _runner(uuid.uuid4().hex[:6])
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})    # its runner never pulls the real repo's traces
+        e.start()
+        self.addCleanup(e.stop)
         self.tree = os.path.join(self.t, "tree")
         self.write(self.tree, 1)
         self.moved = os.path.join(self.t, "moved")           # the change: one function, f
@@ -706,6 +713,279 @@ class CannotFailNamesItsGuards(unittest.TestCase):
         base = git(self.d, "rev-parse", "HEAD").stdout.strip()
         self.change("docs/n.md")
         self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x", base), "")
+
+
+class RedTracedToItsLand(unittest.TestCase):
+    """I14 (orch15, the owner 2026-12-12: "it isn't normal that main is red at every single land"): a red is said to be
+    on main only when main's own runner fails it in main's checkout (a failure only on the merged tree is the branch's),
+    and a red on main is bisected to the trunk commit that brought it."""
+
+    def setUp(self):
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        os.makedirs(os.path.join(self.d, "tests"))
+        self.work = os.path.join(self.t, "work")
+        os.makedirs(self.work)
+        self.cmd = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_b.py"]
+
+    def commit(self, rel, text, msg):
+        os.makedirs(os.path.dirname(os.path.join(self.d, rel)), exist_ok=True)
+        Path(self.d, rel).write_text(text)
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", msg)
+        return git(self.d, "rev-parse", "HEAD").stdout.strip()
+
+    def suite(self, ok):
+        return "import unittest\nclass B(unittest.TestCase):\n    def test_b(self):\n        self.assertTrue(%s)\n" % ok
+
+    def check(self, sha):
+        return self.R.MainCheck(sha, dict(ENV), self.work, root=self.d, times=1)
+
+    def test_I14_main_s_own_runner_decides_a_branch_only_failure_is_not_red_on_main(self):
+        self.commit("tests/test_b.py", self.suite(False), "b fails when run directly")
+        sha = self.commit("scripts/run_all_tests.py", "import sys\nsys.exit(0)\n", "main's runner says it passes")
+        mc = self.check(sha)
+        try:
+            self.assertIs(mc.red("tests/test_b.py", self.cmd), False)      # main's runner, not this run's command
+        finally:
+            mc.close()
+
+    def test_I14_a_red_on_main_is_traced_to_the_commit_that_brought_it(self):
+        self.commit("tests/test_b.py", self.suite(True), "b added, green")
+        self.commit("docs/a.md", "a\n", "land one: docs")
+        bad = self.commit("tests/test_b.py", self.suite(False), "land two: breaks b")
+        sha = self.commit("docs/c.md", "c\n", "land three: docs")
+        mc = self.check(sha)
+        try:
+            self.assertIs(mc.red("tests/test_b.py", self.cmd), True)
+            c, subj = mc.culprit("tests/test_b.py", self.cmd)
+        finally:
+            mc.close()
+        self.assertEqual((c, subj), (bad, "land two: breaks b"))
+
+    def test_stress_I14_a_green_note_bounds_the_search(self):
+        first = self.commit("tests/test_b.py", self.suite(False), "b added, red from the start")
+        sha = self.commit("docs/c.md", "c\n", "a later land")
+        mc = self.check(sha)
+        try:
+            c, _ = mc.culprit("tests/test_b.py", self.cmd)
+        finally:
+            mc.close()
+        self.assertEqual(c, first)                         # the commit that added it, never one before it
+
+
+class KitRefsAreBranchesOnTheRemote(unittest.TestCase):
+    """I15 (orch15, 2026-12-12: HTTP 403): the web's git proxy takes pushes to refs/heads/ only. Every kit ref (a land or
+    fix claim, a flaky mark, the green notes) lives on the remote as a branch, so a claim works through such a proxy;
+    and no push or fetch of a kit ref bypasses common.remote_ref."""
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        hook = os.path.join(self.t, "r.git", "hooks", "pre-receive")
+        Path(hook).write_text("#!/bin/sh\nwhile read o n r; do case $r in refs/heads/*) ;; *) echo 403 >&2; exit 1;; "
+                              "esac; done\n")                       # what the web's proxy does
+        os.chmod(hook, 0o755)
+
+    def test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only(self):
+        from kitcore import land_claims, common
+        sha = git(self.d, "rev-parse", "HEAD").stdout.strip()
+        self.assertNotEqual(git(self.d, "push", "-q", "origin", "%s:refs/kit/land/x" % sha).returncode, 0)
+        self.assertTrue(land_claims._create(self.d, "refs/kit/land/x", sha))
+        self.assertEqual([r[1] for r in land_claims._refs(self.d, land_claims.LAND, "x")], ["refs/kit/land/x"])
+        self.assertIn(common.remote_ref("refs/kit/land/x"), git(self.d, "ls-remote", "origin").stdout)
+
+    def test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref(self):
+        from kitcore import common
+        self.assertEqual(common.remote_ref("refs/notes/kit-tests"), "refs/heads/kit-refs/notes/kit-tests")
+        self.assertEqual(common.remote_ref("refs/heads/main"), "refs/heads/main")
+        bad = []
+        for f in ["scripts/run_all_tests.py"] + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "kit").rglob("*.py")):
+            for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+                if re.search(r"""["'](?:push|fetch|ls-remote)["']""", ln) and re.search(r"refs/(?:kit|notes)/|FLAKY|NOTES", ln) \
+                        and "remote_ref" not in ln:
+                    bad.append("%s:%d" % (f, i))
+        self.assertEqual(bad, [])
+
+
+class NoWorkerOutlivesATempCheckout(unittest.TestCase):
+    """I16 (CL52's class, 2026-12-12: lq1 and gc1 each left a detached mirror-sync worker behind): a checkout under the
+    temp folder never gets a background mirror worker, unless asked for by name."""
+
+    def test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does(self):
+        from kitcore import board_git
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        clean = {k: v for k, v in os.environ.items() if k not in ("KIT_TEST", "KIT_MIRROR_SYNC")}
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: t):
+            self.assertEqual(board_git._ms_enabled(), "")
+            with mock.patch.dict(os.environ, {"KIT_MIRROR_SYNC": "bg"}):
+                self.assertEqual(board_git._ms_enabled(), "bg")
+
+    def test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker(self):
+        from kitcore import board_git
+        clean = {k: v for k, v in os.environ.items() if k not in ("KIT_TEST", "KIT_MIRROR_SYNC")}
+        outside = "/srv/a-project-outside-the-temp-folder"         # never this repo: done's copy of it is under /tmp
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: outside), \
+                mock.patch.object(board_git._posts, "_kit_config", return_value={}):
+            self.assertEqual(board_git._ms_enabled(), "bg")
+
+
+class RedsBySuite(unittest.TestCase):
+    """I17 (the owner, 2026-12-12: "do we have a test failure counter? ... then it's a test failure"): each suite's reds
+    are counted with their cause from the run logs and the red-on-main posts; three not for the change name a test to
+    fix."""
+
+    LOG = ("[PASS] tests/test_a.py (1 tests, 0.1 s)\n[FAIL] tests/test_b.py (2 tests, 0.2 s)\n"
+           "[RED ON MAIN] tests/test_c.py (3 tests, 1 s)\n  FLAKY tests/test_d.py: refs/kit/flaky/tests/test_d.py\n")
+
+    def test_I17_a_run_s_reds_are_read_with_their_cause(self):
+        from kitcore import reds
+        self.assertEqual(reds.from_log("r1", self.LOG), [("tests/test_b.py", "change", "r1"),
+                                                         ("tests/test_c.py", "main", "r1"),
+                                                         ("tests/test_d.py", "test", "r1")])
+
+    def test_I17_three_reds_not_for_the_change_name_a_test_to_fix(self):
+        from kitcore import reds
+        rows = reds.from_log("r1", self.LOG) + reds.from_log("r2", self.LOG) + reds.from_posts(
+            {"red-c": {"title": "Red on main: tests/test_c.py"}, "x": {"title": "something else"}})
+        t = {r["suite"]: r for r in reds.tally(rows)}
+        self.assertEqual((t["tests/test_c.py"]["reds"], t["tests/test_c.py"]["test_fault"]), (3, True))
+        self.assertIn("Tests to fix", reds.text(reds.tally(rows)))
+        self.assertIn("tests/test_c.py (3)", reds.text(reds.tally(rows)))
+
+    def test_stress_I17_reds_the_change_caused_are_no_test_fault(self):
+        from kitcore import reds
+        rows = [("tests/test_b.py", "change", "r%d" % i) for i in range(5)] + [("tests/test_d.py", "test", "r1")] * 2
+        t = {r["suite"]: r for r in reds.tally(rows)}
+        self.assertFalse(t["tests/test_b.py"]["test_fault"])          # the change's faults, five times
+        self.assertFalse(t["tests/test_d.py"]["test_fault"])          # two is not yet three
+        self.assertNotIn("Tests to fix", reds.text(reds.tally(rows)))
+
+
+class RunLogKeepsTheCheck(unittest.TestCase):
+    """I18 (RL1's gap, found 2026-12-12: done's log said only 'FAILED (failures=1)'): a run's log keeps the check's whole
+    output, which the terminal shows only as the refusal's tail."""
+
+    def test_I18_kept_text_is_in_the_log_and_not_on_the_terminal(self):
+        from kitcore import runlog
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        seen = io.StringIO()
+        with mock.patch.dict(os.environ, {"KIT_TEST": "1"}), contextlib.redirect_stdout(seen), \
+                mock.patch.object(runlog, "store", return_value=""):
+            rc, rec = runlog.capture(t, "done", lambda: (print("NOT READY: x"),
+                                                         runlog.keep("the check", "FAIL: test_I1_x\nwhy it failed\n"))[0] or 1)
+        text = open(runlog.log_path(t, rec["id"])).read()
+        self.assertIn("FAIL: test_I1_x", text)
+        self.assertNotIn("test_I1_x", seen.getvalue())
+        self.assertIn("NOT READY: x", text)
+
+    def test_stress_I18_keep_outside_a_run_writes_nothing(self):
+        from kitcore import runlog
+        self.assertFalse(runlog.keep("the check", "text"))
+
+
+class SelectionGapIsKept(unittest.TestCase):
+    """I19 (orch15 (a)): a land whose selection missed a suite it turned red leaves a gap record; from then on a change
+    to that land's files selects the suite, here and, through kit-traces, in a fresh clone."""
+
+    def setUp(self):
+        from kitcore import suite_store
+        self.st = suite_store
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.p = os.path.join(self.t, "store.sqlite")
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})
+        e.start()
+        self.addCleanup(e.stop)
+        m = mock.patch.object(self.R, "register_path", lambda root=None: self.p)
+        m.start()
+        self.addCleanup(m.stop)
+        deps = {"files": ["tests/test_a.py"], "fns": {"kit/x.py": ["", "f"]}, "lists": []}
+        self.memo = {"tests/test_a.py": {"deps": deps}}
+
+    def test_I19_a_recorded_gap_selects_the_suite_for_that_file(self):
+        self.assertEqual(self.R.why_since(self.memo, "tests/test_a.py", ["kit/data.json"]), "")   # its trace: never read
+        self.assertEqual(self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)]), "")
+        self.R._REG.clear()
+        why = self.R.why_since(self.memo, "tests/test_a.py", ["kit/data.json"])
+        self.assertIn("missed it once", why)
+        self.assertIn("kit/data.json", why)
+
+    def test_stress_I19_the_gap_travels_and_selects_nothing_else(self):
+        self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)])
+        other = os.path.join(self.t, "other.sqlite")
+        self.assertGreaterEqual(self.st.unpack(other, self.st.pack(self.p)), 0)
+        self.assertEqual(self.st.gaps(other), {"kit/data.json": {"tests/test_a.py": "c" * 40}})
+        self.R._REG.clear()
+        self.assertEqual(self.R.why_since(self.memo, "tests/test_a.py", ["kit/other.py"]), "")
+        self.assertEqual(self.R.why_since({"tests/test_b.py": self.memo["tests/test_a.py"]}, "tests/test_b.py",
+                                          ["kit/data.json"]), "")
+
+
+class CheckThatDependsOnWhereItRuns(unittest.TestCase):
+    """I20 (D27, class: a check that passes in the session's checkout and fails in done's copy under the temp folder,
+    three refusals of this step): done's refusal says so, with what to change."""
+
+    def setUp(self):
+        # done's own copy sets KIT_BREAKS_COPY so a check never proves itself again: these tests prove a check of their own
+        env = {k: v for k, v in os.environ.items() if k != "KIT_BREAKS_COPY"}
+        patcher = mock.patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_I20_a_check_failing_only_in_the_copy_is_named(self):
+        from kitcore import posts
+        t = tempfile.mkdtemp()                                   # the test guard keeps every repo under the temp folder
+        self.addCleanup(shutil.rmtree, t, True)
+        d = repo(t, "r")
+        here = os.path.realpath(d)                               # passes only in the checkout, fails in done's copy
+        check = 'python3 -c "import os,sys; sys.exit(os.path.realpath(os.getcwd()) != %r)"' % here
+        p = {"check": check, "breaks": "revert"}
+        err, notes = posts.prove_check(p, root=d, timeout=60)
+        self.assertTrue(any("fails before breaks" in e and "depends on where it runs" in e for e in err), err)
+
+    def test_stress_I20_a_check_failing_everywhere_says_nothing_of_where(self):
+        from kitcore import posts
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        d = repo(t, "r")
+        err, _ = posts.prove_check({"check": "false", "breaks": "revert"}, root=d, timeout=60)
+        self.assertTrue(any("fails before breaks" in e for e in err), err)
+        self.assertFalse(any("depends on where it runs" in e for e in err), err)
+
+
+class InstallRefreshesTheKitsOwnCopy(unittest.TestCase):
+    """I21 (D27, class: install kept a .kit/ copy installed mid-edit, three times on 2026-12-12): in the kit's own repo
+    the installed copy is generated from kit/ and always refreshed; another project's own change is still kept."""
+
+    def put(self, kit_is_target):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("inst_ld_%s" % uuid.uuid4().hex[:6], str(ROOT / "install.py"))
+        inst = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(inst)
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        os.makedirs(os.path.join(t, ".kit"))
+        Path(t, ".kit", "a.py").write_text("x = 'mid-edit'\n")
+        with mock.patch.object(inst, "KIT", t if kit_is_target else str(ROOT)):
+            i = inst.Installer(t, dry=False)
+            i.put(".kit/a.py", "x = 'kit'\n")
+        return Path(t, ".kit", "a.py").read_text(), i.kept
+
+    def test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit(self):
+        text, kept = self.put(kit_is_target=True)
+        self.assertEqual((text, kept), ("x = 'kit'\n", []))
+
+    def test_stress_I21_another_projects_own_change_is_still_kept(self):
+        text, kept = self.put(kit_is_target=False)
+        self.assertEqual(text, "x = 'mid-edit'\n")
+        self.assertTrue(any("KEPT" in k for k in kept), kept)
 
 
 if __name__ == "__main__":

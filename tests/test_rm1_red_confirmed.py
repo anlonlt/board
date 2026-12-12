@@ -140,7 +140,9 @@ class Confirmed(Repo):
                "PYTHONPATH": str(self.aux)}
         r = self._run_env(env, "--main", main)
         d = json.loads(out.read_text())
-        self.assertEqual([k for k in d["env"] if k not in rat.MAIN_KEEP], [], "only the run's own guards: %r" % d)
+        # orch15: main's own runner reruns it there, and sets its own run's guards (log, run dir, its test guard)
+        own = set(rat.MAIN_KEEP) | {"KIT_RUN_DIR", "KIT_TESTS_LOG", "KIT_TEST_GUARD"}
+        self.assertEqual([k for k in d["env"] if k not in own], [], "only the runs' own guards: %r" % d)
         self.assertIn("KIT_TEST", d["env"])
         self.assertFalse(d["dirty"], "main's clean worktree, not the part's checkout")
         self.assertNotEqual(os.path.realpath(d["cwd"]), os.path.realpath(str(self.d)))

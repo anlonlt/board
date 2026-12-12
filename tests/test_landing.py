@@ -35,10 +35,7 @@ class Repo(unittest.TestCase):
         self.t = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.t, True)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
-        # LD: a land writes the board (a land with no post gets its Done post); in a temp repo that write must not leave
-        # a detached mirror-sync worker behind (CL52)
-        self.env.update(KIT_NO_LAUNCH="1", GIT_CONFIG_GLOBAL=os.devnull, KIT_BOARD_URL="http://127.0.0.1:9",
-                        KIT_MIRROR_SYNC="0")
+        self.env.update(KIT_NO_LAUNCH="1", GIT_CONFIG_GLOBAL=os.devnull, KIT_BOARD_URL="http://127.0.0.1:9")
         self.o = os.path.join(self.t, "o.git")
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", self.o], check=True)
         self.d = self.clone("d")

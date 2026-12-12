@@ -209,6 +209,9 @@ def _ms_enabled():
         return "inline" if v == "inline" else "bg"
     if os.environ.get("KIT_TEST"):                 # a test run turns it on by name only (KIT_MIRROR_SYNC=inline)
         return ""
+    import tempfile                                # a checkout under the temp folder (a test's project) never gets a
+    if os.path.realpath(K("ROOT")).startswith(os.path.realpath(tempfile.gettempdir()) + os.sep):   # detached worker
+        return ""                                  # that outlives it (CL52; lq1 and gc1 left one, 2026-12-12)
     if (_posts._kit_config().get("mirror") or {}).get("auto") is False:
         return ""
     return "bg"

@@ -16,7 +16,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "kit"))
 from test_landing import Repo  # noqa: E402
-from kitcore import land_claims  # noqa: E402
+from kitcore import common, land_claims  # noqa: E402
 
 LAND = land_claims.LAND
 LIVE, DEAD = "2999-01-01T00:00:00Z", "2000-01-01T00:00:00Z"
@@ -26,7 +26,8 @@ LIVE, DEAD = "2999-01-01T00:00:00Z", "2000-01-01T00:00:00Z"
 # change to an existing ref outside refs/heads/ (a forced update, a delete); creating a ref passes
 HOOK = """#!/bin/sh
 while read old new ref; do
-  case "$ref" in refs/heads/*) ;; *) [ "$old" = 0000000000000000000000000000000000000000 ] || exit 1 ;; esac
+  case "$ref" in refs/heads/kit-refs/*) [ "$old" = 0000000000000000000000000000000000000000 ] || exit 1 ;;
+    refs/heads/*) ;; *) [ "$old" = 0000000000000000000000000000000000000000 ] || exit 1 ;; esac
 done
 """
 
@@ -51,7 +52,8 @@ class Proxy(ProxyBase):
             return land_claims.claim(d, LAND, "b", **kw)
 
     def refs(self):
-        return sorted(ln.split("\t")[1] for ln in self.g("ls-remote", "origin", LAND + "*").stdout.splitlines())
+        on = common.remote_ref(LAND)                     # the kit's refs live on origin as branches (the web's proxy)
+        return sorted(LAND + ln.split("\t")[1][len(on):] for ln in self.g("ls-remote", "origin", on + "*").stdout.splitlines())
 
     def test_a_live_claim_without_the_order_is_refused(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
@@ -88,7 +90,7 @@ class Proxy(ProxyBase):
 
     def test_the_proxy_refuses_a_forced_update(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
-        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:" + LAND + "b").returncode, 0)
+        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:" + common.remote_ref(LAND + "b")).returncode, 0)
 
     def test_an_old_holder_cannot_release_a_newer_claim(self):
         _, old = self.claim(self.e, "dead", ends=DEAD)
@@ -105,7 +107,7 @@ class OpenOrigin(Repo):
         ok, h = land_claims.claim(self.d, LAND, "b", ends=LIVE, said="take it")
         self.assertTrue(ok, h)
         self.assertTrue(land_claims.release(self.d, LAND, "b", h["sha"]))
-        self.assertEqual(self.g("ls-remote", "origin", LAND + "*").stdout, "")
+        self.assertEqual(self.g("ls-remote", "origin", common.remote_ref(LAND) + "*").stdout, "")
 
 
 class LandBranch(ProxyBase):
@@ -141,7 +143,8 @@ class NoClaimRefs(Proxy):
     def test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
         Path(self.o, "hooks", "pre-receive").write_text("#!/bin/sh\nwhile read old new ref; do\n"
-                                                         "  case \"$ref\" in refs/heads/*) ;; *) exit 1 ;; esac\ndone\n")
+                                                         "  case \"$ref\" in refs/heads/kit-refs/*) exit 1 ;; refs/heads/*) ;; "
+                                                         "*) exit 1 ;; esac\ndone\n")
         ok, h = self.claim(self.d, "next", ends=LIVE, said="they crashed, take over")
         self.assertFalse(ok)
         self.assertEqual(h["who"], "?")                           # take_claim reads this as: the land goes on unclaimed

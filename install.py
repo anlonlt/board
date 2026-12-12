@@ -323,7 +323,10 @@ class Installer:
             if cur == data:
                 self.manifest[rel] = sha(data)
                 return
-            if self.manifest.get(rel) != sha(cur) and not (past and git_blob(cur) in past):
+            # in the kit's own repo the installed copy is generated from kit/ (R24): never kept, whatever it holds (a
+            # copy installed mid-edit matches no committed blob; it was kept three times on 2026-12-12)
+            own = os.path.realpath(self.t) == os.path.realpath(KIT)
+            if not own and self.manifest.get(rel) != sha(cur) and not (past and git_blob(cur) in past):
                 self.kept.append("KEPT (not the kit's, or changed since): " + rel)
                 return
             self.log.append("updated " + rel)

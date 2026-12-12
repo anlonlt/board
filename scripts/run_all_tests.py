@@ -231,6 +231,12 @@ def load_probe(root=REPO_ROOT):
     return kitcore_module("probe", root)
 
 
+def remote_ref(ref):
+    """kitcore.common.remote_ref: where a kit ref lives on the remote (a branch); as it is where the kit is absent."""
+    c = kitcore_module("common")
+    return c.remote_ref(ref) if c is not None and hasattr(c, "remote_ref") else ref
+
+
 def kitcore_module(name, root=REPO_ROOT):
     """kitcore.<name> from the runner's own repo's kit/ (or `root`'s), or None (a runner copied alone into a scratch repo
     has no kit)."""
@@ -792,7 +798,21 @@ def why_since(memo, name, changed, fns=None, listing=None):
     # a folder it listed: its names change only when a file is added or deleted there (None: not known, any change)
     hit += sorted({wide[f] for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/")
                    and (listing is None or wide[f] in listing)} - set(hit))
+    if not hit:                                        # orch15 (a): a land whose selection missed this suite once
+        gap = gaps_read()
+        hit = sorted(f for f in changed if name in gap.get(f, {}))
+        if hit:
+            return "touches (a land's selection missed it once, at %s): %s" % (gap[hit[0]][name][:9], ", ".join(hit[:3]))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
+
+
+def gaps_read(root=REPO_ROOT):
+    """{path: {suite: land}}: the selection gaps a red on main recorded (orch15 (a)), read once a run."""
+    key = ("gaps", root)
+    if key not in _REG:
+        st, p = kitcore_module("suite_store"), register_path(root)
+        _REG[key] = st.gaps(p) if st and p and hasattr(st, "gaps") else {}
+    return _REG[key]
 
 
 def pick_since(memo, name, files, changed, fns=None, listing=None):
@@ -834,6 +854,9 @@ def autoload(e, root=REPO_ROOT):
 
 # RM1: what a main recheck keeps of the run's environment: the test guards the run sets, nothing of the part's session
 MAIN_KEEP = ("KIT_TEST", "KIT_NO_FUNNEL", "KIT_BIN_DIR", "KIT_JOBS_DIR")
+# signal: the bisect stops at the suite's last green note or its first commit; 40 trunk commits back only bounds a
+# search with no note to stop it (6 runs of the suite at most)
+CULPRIT_SCAN = 40
 
 
 def main_env(env, tree):
@@ -897,6 +920,13 @@ class MainCheck:
         tmp = os.path.join(self.work, "main-tmp-" + re.sub(r"\W+", "-", name))
         os.makedirs(tmp, exist_ok=True)
         e = autoload(dict(main_env(self.env, d), TMPDIR=tmp, TMP=tmp, TEMP=tmp), d)
+        own = os.path.join(d, "scripts", "run_all_tests.py")
+        if os.path.isfile(own):
+            # orch15 (the owner, 2026-12-12: "the red itself is a failure or done is a failure"): a red on main is
+            # main's own, run by main's own runner and kit from main's checkout, nothing of this run's (its bin, jobs
+            # and venv); R1j's own runner bug was called red on main when the merged tree's ran main's suite
+            e = {k: v for k, v in e.items() if k not in ("KIT_BIN_DIR", "KIT_JOBS_DIR")}
+            cmd = [sys.executable, own, "--main", "none", "--keep-going", name]
         try:
             res = subprocess.run(cmd, cwd=d, env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
                                  timeout=self.timeout, start_new_session=True).returncode != 0
@@ -925,6 +955,38 @@ class MainCheck:
                 self.green.append(name)
         self.seen[name] = res
         return res
+
+    def culprit(self, name, cmd, scan=CULPRIT_SCAN):
+        """orch15 (a): the trunk commit that turned `name` red: bisected with main's own runner over the first-parent
+        trunk commits since the last one it was noted green on (or since it was added), at most `scan` back. (sha,
+        subject) or ("", why)."""
+        line = _git(self.root, "rev-list", "--first-parent", "-n", str(scan), self.sha).stdout.split()
+        cand = []
+        for c in line:
+            n = note_read(self.root, c, fetch=False)
+            if name in (n.get("passed") or {}):
+                break
+            if _git(self.root, "cat-file", "-e", "%s:%s" % (c, name)).returncode:
+                break                                     # before the suite existed: its first commit is the culprit
+            cand.append(c)
+        if not cand:
+            return "", "no trunk commit since its last green to search"
+        lo, hi = 0, len(cand) - 1                         # cand[0] (newest) is red; find the oldest red one
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            d = os.path.join(self.work, "bisect-%s" % cand[mid][:9])
+            if _git(self.root, "worktree", "add", "-q", "--detach", d, cand[mid]).returncode:
+                return "", "could not check out %s" % cand[mid][:9]
+            try:
+                red = self._once(name, cmd, d)
+            finally:
+                subprocess.run(["git", "-C", self.root, "worktree", "remove", "--force", d], capture_output=True)
+            if red:
+                lo = mid
+            else:
+                hi = mid - 1
+        c = cand[lo]
+        return c, _git(self.root, "log", "-1", "--format=%s", c).stdout.strip()
 
     def close(self):
         if self.tree:
@@ -959,7 +1021,7 @@ class Flaky:
         """The session that holds the claim on this suite, or None when it is not known flaky."""
         if self._known is None:                       # once a run: what origin knows, fetched into the local refs
             # signal: git's own exit decides; the number only stops a git hung on the network
-            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (FLAKY_REF, FLAKY_REF), timeout=20)
+            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (remote_ref(FLAKY_REF), FLAKY_REF), timeout=20)
             self._known = {}
             for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
                 sha, _, ref = ln.partition(" ")
@@ -995,7 +1057,7 @@ class Flaky:
         ref = self._ref(name)
         has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
         # signal: git's own exit decides; the number only stops a git hung on the network
-        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=30).returncode:
+        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, remote_ref(ref)), timeout=30).returncode:
             self._known = None                         # refused: someone was first; read whose it is
             got = self.known(name)
             if got is not None:
@@ -1096,7 +1158,8 @@ def register_read(root=REPO_ROOT):
     if root not in _REG:
         p = register_path(root)
         st = kitcore_module("suite_store")
-        if p and st and hasattr(st, "pull") and traces_fresh():   # TR1: a fresh clone first takes the traces land wrote
+        # TR1: a fresh clone first takes the traces land wrote, into its own store only (a test's store never takes them)
+        if p and st and hasattr(st, "pull") and traces_fresh() and os.path.abspath(p) == os.path.abspath(st.path(root) or "-"):
             said = st.pull(root, p)
             if said:
                 print(said, file=sys.stderr, flush=True)
@@ -1223,7 +1286,7 @@ def note_read(root, commit, fetch=True):
     """What a full run on `commit` already did: {"passed": {suite: seconds}, "failed": [...], ...} ({} for none)."""
     if fetch:
         # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF), timeout=20)
+        _git(root, "fetch", "-q", "origin", "+%s:refs/notes/%s" % (remote_ref("refs/notes/" + NOTES_REF), NOTES_REF), timeout=20)
     r = _git(root, "notes", "--ref", NOTES_REF, "show", commit)
     try:
         d = json.loads(r.stdout) if r.returncode == 0 else {}
@@ -1240,7 +1303,7 @@ def note_write(root, commit, note):
 
 def note_push(root, wait=False):
     """Push the notes so another session or device resumes the run; detached unless `wait`."""
-    cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF)]
+    cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:%s" % (NOTES_REF, remote_ref("refs/notes/" + NOTES_REF))]
     try:
         if wait:
             # signal: git's own exit decides; the number only stops a git hung on the network
@@ -1425,6 +1488,16 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                 out("\n" + tail(text) + "\n")
             if red:                                 # CL85: not this change's: a step on the board, the run goes on
                 out(suite_lines.red_line(name, main.sha[:9], main.times))
+                if hasattr(main, "culprit"):        # orch15 (a): the land that turned it red, named
+                    c, subj = main.culprit(name, [sys.executable, "-m", "unittest", "discover", "-s", "tests",
+                                                  "-p", os.path.basename(name)])
+                    out("  %s turned red at %s (%s): its land's selection missed it; the fix lands first (D9)" % (
+                        name, c[:9], subj) if c else "  %s: the land that turned it red not found (%s)" % (name, subj))
+                    if c:                           # its files select the suite from now on, here and on kit-traces
+                        st = kitcore_module("suite_store")
+                        its = _git(REPO_ROOT, "diff", "--name-only", c + "^", c).stdout.split()
+                        if st and hasattr(st, "add_gaps") and not st.add_gaps(register_path(), [(f, name, c) for f in its]):
+                            out("  %s: recorded, a change to %s selects it next time" % (name, ", ".join(its[:4]) or "?"))
                 if on_red:
                     on_red(name)
         save_memo(memo)

@@ -140,7 +140,7 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(suite_lines.parse(text)["flaky"], [name])
         self.assertEqual(suite_lines.parse(text)["failed"], [])
         ref = rat.FLAKY_REF + name
-        self.assertTrue(git(w, "ls-remote", "origin", ref).stdout.strip(), "the claim is on origin")
+        self.assertTrue(git(w, "ls-remote", "origin", rat.remote_ref(ref)).stdout.strip(), "the claim is on origin")
         with mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "S-other"}):
             # a later run, another session: it still runs; failing, it is said known and taken by the first
             Path(self.t, "count").write_text("-5")
@@ -178,7 +178,7 @@ class FlakyKnownOnce(Temp):
         self.assertEqual(res[0][1], False)
         self.assertEqual(res[0][3], "")
         self.assertEqual(suite_lines.parse(text)["failed"], ["tests/test_y.py"])
-        self.assertEqual(git(w, "ls-remote", "origin", rat.FLAKY_REF + "*").stdout.strip(), "")
+        self.assertEqual(git(w, "ls-remote", "origin", rat.remote_ref(rat.FLAKY_REF) + "*").stdout.strip(), "")
 
 
 # ---------------------------------------------------------------- I3: F2
