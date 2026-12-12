@@ -1,11 +1,154 @@
 {
- "body": "Reading LG1-LG3 and NL1, then surveying the refusal paths of done, land, step complete and send",
+ "artifacts": [
+  "kit/hooks/guard_rules.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/board_facts.py",
+  "kit/kitcore/landing.py",
+  "kit/kitcore/launch.py",
+  "kit/kitcore/loop_guard.py",
+  "tests/test_lg4_loop_guard.py"
+ ],
+ "audit": {
+  "at": "2026-12-12T06:43:24Z",
+  "changes": [
+   ".gitattributes:1",
+   "kit/hooks/guard_rules.py:2042",
+   "kit/kitcore/_done.py:327",
+   "kit/kitcore/board_facts.py:400",
+   "kit/kitcore/landing.py:950",
+   "kit/kitcore/launch.py:349"
+  ],
+  "classes": {
+   "change": 6,
+   "helper": 1,
+   "out": 116
+  },
+  "hits": 123,
+  "queries": [
+   "def step_complete\\(",
+   "def land\\(pid",
+   "redo_refused\\(pid, \"done\"",
+   "def send_main",
+   "def launch\\(pid",
+   "merge=union",
+   "step complete"
+  ],
+  "tests": [
+   "tests/test_lg4_loop_guard.py::I1 test_I1_fourth_step_complete_on_one_head_refuses_at_once",
+   "tests/test_lg4_loop_guard.py::I4 test_I4_guard_refuses_the_seventh_send_through_the_hook [cross-entry]"
+  ]
+ },
+ "bars": [
+  "the fourth step complete after 3 refused lands on one head: refused in under 1 s (test_I1, a real git origin), 0 suites run",
+  "tonight's loops replayed: DS1 and RS1, 3 rounds each: round 4 refused at once in 2 of 2 (test_I8)",
+  "hop cap: messages 1-6 pass, the 7th refused, in the hook process itself (test_stress_I4: 6 of 8 pass, 2 refused)",
+  "done refused 6 times on one head: refused by the breaker 0 times (LG3 kept, test_I6)"
+ ],
+ "body": "A step that keeps bouncing off the same refusal no longer costs a full land each round: after three refusals in a row on the same work, completing or landing it is refused at once until something new arrives (a new commit, a moved trunk, or its check passing). Sessions can no longer ping-pong about one step past six messages without a word from you or a new commit, a repeated message is sent once, and a step cannot be relaunched twice in a few seconds.\n\n### What it does\n- **Breaker** (done, land, step complete): each records how it ended against the step's branch head and the trunk head. Three refusals in a row on the same pair open it: land and step complete then refuse at once, naming the loop and what closes it. A new commit on the branch, the trunk moving, or done passing closes it. Done itself is never refused (LG3). Refusals before the merge (held by its review, no permission) are not counted. The opening is written once on the post (`breaker`).\n- **Hop cap and debounce** (the send guard): one session's messages to another about one post, with no word of the owner (a message he typed in that session, or his comment under the post) and no new commit: the 7th is refused. The same text to the same session inside 60 s is refused as a duplicate.\n- **Cooldown** (launch): the same post launched again within 5 s is refused, and a 7th launch on one unchanged head.\n\n### Where the counts live\nRows in git's common folder (`kit-loops/`, shared by every worktree), and each breaker row also as a new ref on origin, so a refused land in a background session counts for the orchestrator too.\n\n### Numbers and their source\nmax_hops 6, cooldown 5 s and the circuit after 3 come from agent-hub's src/auto-wake.mjs, the model named in the task; the 60 s debounce window is a signal (the text's hash decides).\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a launch was counted when checked, so a launch that failed later blocked a retry for the cooldown; now it is counted once the launch is written (test_stress_I5_a_launch_that_failed_is_never_counted)\n- not fixed: land reusing an earlier land's heads in one process: no change needed, land clears that state at its start (`_LAST.clear()` in land)",
  "branch": "lg4",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_lg4_loop_guard",
+ "checkpoint": {
+  "at": "2026-12-12T06:49:00Z",
+  "branch": "lg4",
+  "pushed": true,
+  "sha": "603d6476a"
+ },
+ "code_review": [
+  "fixed: a launch was counted when checked, so a launch that failed later blocked a retry for the cooldown; now it is counted once the launch is written (test_stress_I5_a_launch_that_failed_is_never_counted)",
+  "not fixed: land reusing an earlier land's heads in one process: no change needed, land clears that state at its start (`_LAST.clear()` in land)"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "strengthens",
+  "pillar": "landing",
+  "what": "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
+ },
  "created_at": "2026-12-12T06:35:17Z",
  "differs": "GC1: GC1 counts what each land gate catches; LG4 opens a breaker after repeated refusals so a loop stops costing full lands.",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T06:38:11Z",
+ "handoff": "The guard lives in kit/kitcore/loop_guard.py: the thresholds (HOP_CAP 6, BREAKER_AT 3, COOLDOWN_S 5, DEBOUNCE_S 60) at its top with their source; its rows in git's common folder (kit-loops/) and each breaker row as a ref refs/kit/loops/<post>/<row> on origin. KIT_LOOP_GUARD=off turns it off; under the test runner it is off unless a test sets KIT_LOOP_GUARD=1. FL1 (the file lease) is separate.",
+ "heartbeat": "2026-12-12T06:49:00Z",
+ "intent": {
+  "at": "2026-12-12T06:51:00Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "three refused step completes or lands on one branch head: the fourth refuses at once (under a second, no suite run), naming the loop and what closes it, and the post says so once"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a new commit on the step's branch closes the breaker; so does a moved trunk or a done that passes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an owner comment under the post, or a message he typed in the session, resets the hop count of every pair on that post"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the seventh automated message between the same two sessions about one post with no owner word and no new commit is refused, naming the loop; a different pair or post is not touched"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a relaunch of the same post inside the cooldown is refused; after it, it passes"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "done refused again and again while the part fixes its form is never stopped by the breaker (LG3)"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the same message to the same session twice within the debounce window is refused as a duplicate, whatever the hop count"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "tonight's loops replayed (DS1 3 rounds, RS1 3 rounds, each a full land): on the fourth round the land would have refused at once"
+   }
+  ],
+  "found": [
+   "the refusals that loop happen in different sessions (done in the part's container, land and step complete in the orchestrator's or a background one): a refused land pushes nothing, so the rows also go on an origin ref (refs/kit/loops/<post>), the way land claims and run logs already reach every clone",
+   "a land refused because the trunk is red or moved is not the branch's fault: the breaker keys on the branch head AND the trunk head, so a fix landing on the trunk closes it too (the task said only \"until the branch moves\")",
+   "a done that passes on the same head closes the breaker (the part fixed its form without a commit); a step complete refused only by its cheap gate counts too, but costs nothing to refuse again",
+   "the owner chose notices only for LG1's loop kinds (2026-12-08); this guard refuses only a command (step complete, land, a send, a launch), never a tool of a part's own work, and each refusal names the loop and what closes it"
+  ],
+  "goal": "\"Implement the file lease and the circuit loop guard.\" (the owner, chat 2026-12-12; this step is the circuit loop guard, FL1 the lease; train goal: \"The trunk moves only through `land`, and a test says where it was not checked\")",
+  "items": [],
+  "real": "none: the live board's land records (kit-lands.jsonl) are not in this web container; I8 replays the rounds the task names through the real land and step complete entry points on a git repo with an origin",
+  "rules": [
+   "AGENTS.md: D18 and D7: no session runs the suite runner; my check runs only my own test file",
+   "AGENTS.md: R24: code goes in the module its group names (a new kitcore module for the guard, its docstring in the carte)",
+   "AGENTS.md: R25: the boundary lints: a hook loads the kitcore module by path, stdlib only, never an import of kit.py",
+   "ledger: R21: the breaker opening is said once on the post; nothing stops a session or needs the owner",
+   "ledger: MS1: every number names its source (agent-hub src/auto-wake.mjs: max_hops 6, 5 s cold-wake cooldown, circuit after 3)",
+   "ledger: LG3: a part iterating on done is never stopped: the breaker never refuses done itself"
+  ],
+  "updated_at": "2026-12-12T06:51:00Z"
+ },
  "items": null,
  "launched_at": "2026-12-12T06:35:42Z",
  "launched_out_of_order": {
@@ -13,23 +156,38 @@
   "was": "LG4 waits: LR3 first (a bug in what LG4 builds (command kit.py find)); IM1 runs (shares command kit.py find); LR3 runs (shares command kit.py find)",
   "why": "D13: waits come only from naming kit.py find in task text, no shared file"
  },
+ "not_checked": [
+  "the live board's land records (kit-lands.jsonl) are not in this web container: the real loops are replayed through the real land and step complete functions on a git repo with an origin, not read from tonight's records",
+  "origin refs through a web session's git proxy: the push is a plain push of a new ref, as land claims do, not tried through the proxy here",
+  "the owner's comment that resets hops is read from this clone's board copies; a comment not yet synced here resets nothing until it is"
+ ],
  "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "part": "LG4",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-12T06:51:48Z",
+  "branch": "lg4",
+  "commit": "4939f613b",
+  "key": "e46ea614b1b73b8a",
+  "needs_real": true,
+  "run": "20261212T065100Z-done-lg4-loop-guard-hop-cap-cooldown-and-circuit-84e5ba",
+  "sha": "4939f613bbee2399ead851d914da3a3f7205578a"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGmFgSCwt5W3Zi2cFCx",
- "stage": "brief",
- "stage_at": "2026-12-12T06:37:18Z",
+ "stage": "check",
+ "stage_at": "2026-12-12T06:50:56Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:38:11Z",
  "status": "in progress",
  "task": "The owner, chat 2026-12-12: \"Implement the file lease and the circuit loop guard.\" Model: agent-hub src/auto-wake.mjs (header and :1742): max_hops 6 reset by a human message, a 5 s cold-wake cooldown per agent, a circuit breaker after 3 consecutive failed or empty wakes, debounce of bursts. Builds on LG1-LG3 (loops caught and measured) and NL1 (merge loops killed): read their posts first (`kit.py train landing --zoom LG1`, `kit.py find loop`); do not rebuild what exists.\n\nOur loops: a Done to the orchestrator, then done or step complete refused, then the part is told, then Done again (tonight: DS1 3 rounds, RS1 3 rounds, each a full land); sessions messaging each other; a part rewriting its post. Build: one counter per post and per (sender, receiver) pair, kept where every session sees it: (1) hop cap: after N automated exchanges with no owner message and no new commit on the step's branch, the next send or launch is refused, naming the loop; (2) breaker: 3 consecutive refusals of done/land/step complete on the same branch head open the breaker for that post, so step complete refuses at once without running suites, until the branch moves; (3) cooldown on relaunch of the same post. Numbers name their source (MS1). The breaker opening is said once on the post, never a stop needing the owner (R21).\nCheck: three refused step completes on one head: the fourth refuses in under a second; a new commit closes the breaker; an owner comment resets the hop count.\n",
  "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
  "train": "landing",
- "updated_at": "2026-12-12T06:38:12Z",
+ "updated_at": "2026-12-12T06:51:48Z",
+ "verdict": "Yes: the fourth refused completion on one unchanged head now refuses at once without a merge or a suite, a new commit closes it, and the seventh message between two sessions about one step waits for your word or a commit.",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",
