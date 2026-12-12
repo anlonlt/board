@@ -69,7 +69,9 @@ class SinceCount(Temp):
         # CT1 (2026-12-11): with every worktree's traces shared, 37 suites trace into _redo_dir by themselves and the
         # call graph adds 28 untraced ones: 65 of 233; a third still says no kitcore change selects every suite. In a
         # cold clone (land's, a fresh web one) the call graph picks nearly all, and no cap holds (I9's threshold)
-        self.assertEqual(rat.over_reach(len(picked), len(rat.suites()), "kit/kitcore/redo.py", rat.load_memo()), "")
+        # RED-SCOPE (2026-12-12): the cap judges the suites picked by their trace (names, not a count): an untraced one
+        # is the call graph's, which over-reaches by design, so a half-warm store was red (127 of 252)
+        self.assertEqual(rat.over_reach(picked, len(rat.suites()), "kit/kitcore/redo.py", rat.load_memo()), "")
 
     def test_stress_I1_a_cold_trace_store_lifts_the_cap(self):
         """No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the
