@@ -39,6 +39,11 @@
   "later": {
    "lines": [
     {
+     "id": "ft1-fixed-text-tests-become-fact-checks-suit",
+     "title": "Fixed-text tests become fact checks, suite by suite (D21)",
+     "train": "landing"
+    },
+    {
      "id": "bc1-delete-the-205-stale-branches-from-a-com",
      "title": "Delete the 205 stale branches from a computer session",
      "train": "landing",
@@ -77,16 +82,9 @@
      "title": "The Artifact board",
      "train": "web",
      "why": "The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now"
-    },
-    {
-     "id": "as1-old-background-sessions-stopped-by-the-k",
-     "items": "0/4",
-     "title": "Old background sessions stopped by the kit",
-     "train": "platforms",
-     "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     }
    ],
-   "more": 5
+   "more": 6
   },
   "running": {
    "lines": [
@@ -119,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:23:19Z"
+ "updated_at": "2026-12-12T13:30:49Z"
 }

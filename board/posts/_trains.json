@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:23:19Z",
+ "created_at": "2026-12-12T13:30:49Z",
  "rows": [
   {
    "also": [],
@@ -146,7 +146,8 @@
     "DL1",
     "LC1",
     "q-lc1-is-finished-and-tested-but-done-refu",
-    "BC1"
+    "BC1",
+    "FT1"
    ],
    "parent": "",
    "part": "P-landing",
@@ -2999,8 +3000,19 @@
    "session": "pending: create_session (board-bc1)",
    "state": "held",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "FT1",
+   "post": "ft1-fixed-text-tests-become-fact-checks-suit",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:23:19Z"
+ "updated_at": "2026-12-12T13:30:49Z"
 }

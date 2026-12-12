@@ -184,20 +184,20 @@
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1760
+    "lines": 1759
    },
-   "churn": 841,
+   "churn": 832,
    "lines": [
     {
-     "churn": 53,
+     "churn": 52,
      "id": "kit/kitcore/landing.py",
-     "lines": 1760,
+     "lines": 1759,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 63,
+     "churn": 62,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1325,
+     "lines": 1318,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -207,9 +207,9 @@
      "title": "kitcore.board_store: single source of truth for board I/O, repo scope (§ 3.4), and ArtifactData plans (P1.4)."
     },
     {
-     "churn": 39,
+     "churn": 38,
      "id": "kit/kitcore/resume_cmd.py",
-     "lines": 1039,
+     "lines": 1038,
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
@@ -225,15 +225,15 @@
      "title": "kitcore.goal_audit: his goal tested on real data (G1), land held by a real run still owed, the Stage 1 audit, done and"
     },
     {
-     "churn": 18,
+     "churn": 17,
      "id": "kit/kitcore/board_facts.py",
-     "lines": 936,
+     "lines": 931,
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
    "modules": 72,
    "more": 65,
-   "size": 38202
+   "size": 38140
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797081148275559083",
- "updated_at": "2026-12-12T13:18:42Z"
+ "source_sig": "149:1797078966814791478",
+ "updated_at": "2026-12-12T13:30:49Z"
 }
