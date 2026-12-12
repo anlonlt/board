@@ -375,7 +375,7 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGjDLzdHGXsoJM5z6Gd",
  "stage": "build done",
- "stage_at": "2026-12-12T05:25:22Z",
+ "stage_at": "2026-12-12T03:27:02Z",
  "start_commit": "1bbb78605a54c5781f66c37a4fec3aa0bf60a4e0",
  "started_at": "2026-12-11T23:40:22Z",
  "status": "in progress: landed at 46e3a20aa, continues with 2 planned pieces",
