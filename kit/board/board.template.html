@@ -1165,6 +1165,32 @@ header.top { position: sticky; }
 .lib-prop { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--question); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: color-mix(in srgb, var(--question) 6%, var(--surface)); }
 .lib-prop-b { display: flex; gap: 8px; }
 .lib-kind { margin-top: 12px; } .lib-kind > summary { cursor: pointer; font-weight: 700; padding: 6px 0; } .lib-kind .lib-it { margin-bottom: 6px; }
+/* B2j: the project map as the V0.8 mock-up's floor plan */
+.lib-map { max-width: 1240px; }
+.fp-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .78rem; color: var(--muted); margin: -6px 0 12px; }
+.fp-lg-churn::before, .fp-lg-job::before { content: ""; display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.fp-lg-churn::before { background: color-mix(in srgb, var(--ember) 30%, var(--surface)); border: 1px solid var(--line); }
+.fp-lg-job::before { border: 2px solid var(--ink); background: var(--surface); }
+.fp-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 14px; align-items: start; }
+.fp-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fp-slab { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--ink); border: 2px solid var(--ember); border-radius: 12px; padding: 12px 14px; background: color-mix(in srgb, var(--ember) 12%, var(--surface)); cursor: pointer; }
+.fp-slab-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .fp-slab-h .lib-code { font-weight: 700; font-size: .9rem; }
+.fp-slab-t { font-size: .82rem; color: var(--muted); }
+.fp-pill { font-size: .72rem; font-weight: 700; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.fp-layer-h { display: flex; justify-content: space-between; gap: 8px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.fp-rooms { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-room { flex: 1 1 140px; min-width: 140px; min-height: 74px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; cursor: pointer; background: color-mix(in srgb, var(--ember) var(--heat, 0%), var(--surface)); }
+.fp-room.has-job { border: 2px solid var(--ink); }
+.fp-room.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--question) 45%, transparent); border-color: var(--question); }
+.fp-room-h { display: flex; gap: 8px; align-items: baseline; width: 100%; } .fp-room-h b { font-size: .9rem; overflow-wrap: anywhere; }
+.fp-k { font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fp-room-t { font-size: .74rem; color: var(--muted); }
+.fp-job { display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 1px 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp-side { position: sticky; top: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.fp-side h2 { font-size: 1rem; margin: 0; font-family: var(--mono); }
+.fp-side-k { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.fp-mod-h { display: flex; gap: 8px; align-items: baseline; width: 100%; }
+@media (max-width: 720px) { .fp-wrap { grid-template-columns: minmax(0, 1fr); } .fp-side { position: static; } .fp-room { min-width: calc(50% - 4px); } }
 .lib-room { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; margin-bottom: 12px; }
 .lib-room-h { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 6px; } .lib-room-h span { color: var(--muted); }
 .lib-mod { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -3833,28 +3859,97 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     });
     return root;
   }
+  /* B2j (the V0.8 mock-up's floor plan): each folder is a room sized by its lines, rooms in layers by their top folder;
+     a room shows its size, how often it changed lately (churn) and the tasks changing it now; the biggest file is named
+     at the top; a tap on a room opens its modules beside the plan (under it on a phone). Pipes between rooms wait on
+     the domains (P5.2): no data, so not drawn. */
+  function kLines(n) { n = Number(n) || 0; return n >= 1000 ? (Math.round(n / 100) / 10) + "k" : String(n); }
   function libMap() {
     var bp = libCard("_blueprint"), root = el("div", "lib lib-map");
-    root.appendChild(el("h1", "", "Project map"));
-    root.appendChild(el("p", "lib-sub", "The code by folder, each module with its first line, and the tasks changing it now."));
+    root.appendChild(el("h1", "", "Project map · Floor plan"));
     if (!bp || !bp.groups) { root.appendChild(el("p", "note", "No map yet: it appears once the board has read the project's code.")); return root; }
     var touch = {};
     (state.posts || []).forEach(function (p) {
       var v = str(p.view_state); if (!v || v === "done") return;
       var ch = p.audit && Array.isArray(p.audit.changes) ? p.audit.changes : [];
-      ch.forEach(function (c) { var f = str(c).split(":")[0]; (touch[f] = touch[f] || []).push(p); });
+      ch.forEach(function (c) { var f = str(c).split(":")[0]; if (f) (touch[f] = touch[f] || []).push(p); });
     });
-    Object.keys(bp.groups).forEach(function (dir) {
-      var g = bp.groups[dir], sec = el("section", "lib-room"), h = el("div", "lib-room-h");
-      h.appendChild(el("b", "", dir)); h.appendChild(el("span", "", ((g.lines || []).length + (g.more || 0)) + " modules")); sec.appendChild(h);
-      (g.lines || []).forEach(function (m) {
-        var c = el("div", "lib-mod"); c.appendChild(el("span", "lib-code", str(m.id).split("/").pop())); c.appendChild(el("span", "lib-t2", m.title));
-        (touch[m.id] || []).slice(0, 3).forEach(function (p) { var j = el("button", "lib-job " + str(p.view_state)); j.type = "button"; j.appendChild(el("span", "hm-dot " + str(p.view_state))); j.appendChild(document.createTextNode(str(p.title).slice(0, 48))); j.addEventListener("click", function () { openPost(p.id); }); c.appendChild(j); });
-        sec.appendChild(c);
+    var dirs = Object.keys(bp.groups), rooms = dirs.map(function (d) {
+      var g = bp.groups[d], mods = (g.lines || []).length + (g.more || 0), jobs = [], seen = {};
+      Object.keys(touch).forEach(function (f) {
+        var fd = f.lastIndexOf("/") >= 0 ? f.slice(0, f.lastIndexOf("/")) : ".";
+        if (fd === d) touch[f].forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; jobs.push(p); } });
       });
-      if (g.more) sec.appendChild(el("p", "note", g.more + " more"));
-      root.appendChild(sec);
+      return { dir: d, g: g, size: Number(g.size) || 0, mods: Number(g.modules) || mods, churn: Number(g.churn) || 0, jobs: jobs };
     });
+    var total = rooms.reduce(function (t, r) { return t + r.size; }, 0), big = null;
+    rooms.forEach(function (r) { if (r.g.biggest && (!big || r.g.biggest.lines > big.lines)) big = r.g.biggest; });
+    var layerOf = function (d) { return d === "." ? "Top level" : d.split("/")[0]; };
+    var layers = [];
+    rooms.forEach(function (r) { var k = layerOf(r.dir), L = layers.filter(function (x) { return x.k === k; })[0]; if (!L) { L = { k: k, rooms: [] }; layers.push(L); } L.rooms.push(r); });
+    layers.forEach(function (L) { L.size = L.rooms.reduce(function (t, r) { return t + r.size; }, 0); L.rooms.sort(function (a, b) { return b.size - a.size; }); });
+    layers.sort(function (a, b) { return b.size - a.size; });
+    var maxChurn = Math.max.apply(null, rooms.map(function (r) { return r.churn; }).concat([1]));
+    root.appendChild(el("p", "lib-sub", rooms.length + " rooms in " + layers.length + " layers · " + kLines(total) + " lines · sized by their lines; tap a room to see its modules"));
+    var legend = el("div", "fp-legend");
+    legend.appendChild(el("span", "fp-lg-churn", "Changed lately"));
+    legend.appendChild(el("span", "fp-lg-job", "A task is changing it"));
+    root.appendChild(legend);
+    var wrapEl = el("div", "fp-wrap"), plan = el("div", "fp-plan"), side = el("aside", "fp-side");
+    if (big) {
+      var bigRoom = big.id.lastIndexOf("/") >= 0 ? big.id.slice(0, big.id.lastIndexOf("/")) : ".";
+      var slab = el("button", "fp-slab"); slab.type = "button";
+      var sh = el("div", "fp-slab-h"); sh.appendChild(el("span", "lib-code", big.id + " · " + kLines(big.lines)));
+      var bj = (touch[big.id] || []).length; if (bj) sh.appendChild(el("span", "fp-pill", bj + (bj === 1 ? " task" : " tasks") + " here"));
+      slab.appendChild(sh);
+      slab.appendChild(el("span", "fp-slab-t", "The biggest file: " + (total ? Math.round(100 * big.lines / total) : 0) + "% of all the lines"));
+      slab.addEventListener("click", function () { pick(bigRoom); });
+      plan.appendChild(slab);
+    }
+    var cards = {};
+    layers.forEach(function (L, li) {
+      var band = el("section", "fp-layer");
+      var lh = el("div", "fp-layer-h"); lh.appendChild(el("span", "", "Layer " + (layers.length - li) + " · " + L.k)); lh.appendChild(el("span", "", kLines(L.size) + " lines"));
+      band.appendChild(lh);
+      var row = el("div", "fp-rooms");
+      L.rooms.forEach(function (r) {
+        var c = el("button", "fp-room" + (r.jobs.length ? " has-job" : "")); c.type = "button"; c.dataset.dir = r.dir;
+        c.style.flexGrow = String(Math.max(1, Math.round(Math.sqrt(r.size))));
+        c.style.setProperty("--heat", String(Math.round(40 * r.churn / maxChurn)) + "%");
+        var h = el("div", "fp-room-h"); h.appendChild(el("b", "", r.dir === "." ? "top level" : r.dir.split("/").pop())); h.appendChild(el("span", "fp-k", kLines(r.size)));
+        c.appendChild(h);
+        c.appendChild(el("span", "fp-room-t", r.mods + (r.mods === 1 ? " module" : " modules") + (r.churn ? " · " + r.churn + " edits / 10 days" : "")));
+        r.jobs.slice(0, 2).forEach(function (p) { var j = el("span", "fp-job " + str(p.view_state)); j.appendChild(el("span", "hm-dot " + str(p.view_state))); j.appendChild(document.createTextNode(str(p.title).slice(0, 40))); c.appendChild(j); });
+        if (r.jobs.length > 2) c.appendChild(el("span", "fp-room-t", (r.jobs.length - 2) + " more tasks"));
+        c.addEventListener("click", function () { pick(r.dir); });
+        cards[r.dir] = c; row.appendChild(c);
+      });
+      band.appendChild(row); plan.appendChild(band);
+    });
+    function pick(dir) {
+      var r = rooms.filter(function (x) { return x.dir === dir; })[0]; if (!r) return;
+      Object.keys(cards).forEach(function (k) { cards[k].classList.toggle("on", k === dir); });
+      side.textContent = "";
+      side.appendChild(el("div", "fp-side-k", "Room"));
+      side.appendChild(el("h2", "", r.dir));
+      side.appendChild(el("p", "lib-t2", kLines(r.size) + " lines · " + r.mods + " modules" + (r.churn ? " · " + r.churn + " edits in 10 days" : "")));
+      if (r.jobs.length) {
+        side.appendChild(el("div", "fp-side-k", "Tasks changing it"));
+        r.jobs.forEach(function (p) { var j = el("button", "lib-job " + str(p.view_state)); j.type = "button"; j.appendChild(el("span", "hm-dot " + str(p.view_state))); j.appendChild(document.createTextNode(str(p.title).slice(0, 60))); j.addEventListener("click", function () { openPost(p.id); }); side.appendChild(j); });
+      }
+      side.appendChild(el("div", "fp-side-k", "Modules, biggest first"));
+      (r.g.lines || []).forEach(function (m) {
+        var mo = el("div", "lib-mod"); var hh = el("div", "fp-mod-h"); hh.appendChild(el("span", "lib-code", str(m.id).split("/").pop())); if (m.lines) hh.appendChild(el("span", "fp-k", kLines(m.lines))); mo.appendChild(hh);
+        mo.appendChild(el("span", "lib-t2", m.title));
+        (touch[m.id] || []).slice(0, 3).forEach(function (p) { var j = el("button", "lib-job " + str(p.view_state)); j.type = "button"; j.appendChild(el("span", "hm-dot " + str(p.view_state))); j.appendChild(document.createTextNode(str(p.title).slice(0, 48))); j.addEventListener("click", function () { openPost(p.id); }); mo.appendChild(j); });
+        side.appendChild(mo);
+      });
+      if (r.g.more) side.appendChild(el("p", "note", r.g.more + " more"));
+      if (!wide.matches && side.scrollIntoView) side.scrollIntoView({ block: "nearest" });
+    }
+    wrapEl.appendChild(plan); wrapEl.appendChild(side); root.appendChild(wrapEl);
+    var first = rooms.filter(function (r) { return r.jobs.length; }).sort(function (a, b) { return b.jobs.length - a.jobs.length; })[0] || rooms.slice().sort(function (a, b) { return b.size - a.size; })[0];
+    if (first) pick(first.dir);
     return root;
   }
   function memNew() {

@@ -241,6 +241,24 @@ def _tree_sig(root, dirs):
                     n += 1
     return "%d:%d" % (n, newest) if n else ""
 
+CHURN_DAYS = 10   # the mock-up's "edits / 10d": a room's churn counts the commits of the last 10 days
+
+
+def _churn(root, days=CHURN_DAYS):
+    """{path: commits that changed it in the last `days` days} (B2j, the floor plan's churn); {} without git."""
+    try:
+        from kitcore import common as _common   # B1: git through kitcore.common
+        out = _common.git("log", "--since=%d.days" % days, "--name-only", "--format=", cwd=root, timeout=20).stdout or ""
+    except Exception:  # noqa: BLE001 - no kitcore or no git beside the board: no churn
+        return {}
+    counts = {}
+    for line in out.splitlines():
+        line = line.strip()
+        if line:
+            counts[line] = counts.get(line, 0) + 1
+    return counts
+
+
 def _limits_sig(root):
     """A cheap signature of the account readings (V7c): the kit-usage ref files and the local readings, by mtime."""
     parts, gd = [], os.path.join(root, ".git")
@@ -1134,7 +1152,7 @@ class BoardStore:
         if sig and (posts_map.get("_blueprint") or {}).get("source_sig") != sig:
             try:
                 from kitcore import blueprint as _bp
-                cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root)), source_sig=sig)
+                cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root), _churn(root)), source_sig=sig)
             except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no blueprint card
                 pass
         sig = _limits_sig(root) if hasattr(kc, "limits_card") else ""

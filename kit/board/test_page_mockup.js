@@ -1,7 +1,7 @@
 // B2j: the board page frames its views as the V0.8 mock-up (docs/design/board-v0.8-mockup.html) draws them, within
 // the owner's principles (docs/DESIGN-PRINCIPLES.md): on a computer a task opens as a window over the page it came from
 // (P7: a window, never the whole page), Chat is the mock-up's small box, Board and Stream open on their posts (no
-// "Where we are" wall above them) and the Stream is one narrow column; on a phone a task and Chat are full sheets (P7).
+// "Where we are" wall above them) and the Stream is one narrow column; the project map is its floor plan; on a phone a task and Chat are full sheets (P7).
 // Sizes are compared with the page's own window, never with fixed text.   node kit/board/test_page_mockup.js  (no browser: SKIP)
 // KIT_PAGE=<html> runs it on another copy of the page (an installed .kit/board.html).
 const { launch } = require('../claude/page_driver');
@@ -14,8 +14,12 @@ const STUB = `(function () {
       "_orchestrator": { title: "Ask the orchestrator", column: "info", created_at: at(300), discussions: { "w1": "Welcome" } },
       "_trains": { column: "info", created_at: at(300), rows: [] },
       "_dashboard": { column: "info", created_at: at(300), rows: [{ key: "A", name: "A goal", train: "P-a", post: "t1", state: "running", at: 1, steps: ["One", "Two"] }] },
-      "t1": { title: "A task being built", part: "T1", train: "a", column: "info", status: "in progress", created_at: at(60), body: "What it does.\\n\\n## Why\\n\\nBecause." },
+      "t1": { title: "A task being built", part: "T1", train: "a", column: "info", status: "in progress", view_state: "running", audit: { changes: ["kit/core/big.py:10"] }, created_at: at(60), body: "What it does.\\n\\n## Why\\n\\nBecause." },
       "t2": { title: "A question for him", part: "T2", train: "a", column: "question", created_at: at(30), body: "Which one?", options: ["Yes", "No"] },
+      "_blueprint": { kind: "view_card", card: "blueprint", groups: {
+        "kit/core": { lines: [{ id: "kit/core/big.py", title: "The big one", lines: 3000, churn: 9 }, { id: "kit/core/small.py", title: "A small one", lines: 400, churn: 0 }], more: 0, size: 3400, modules: 2, churn: 9, biggest: { id: "kit/core/big.py", lines: 3000 } },
+        "kit/ui": { lines: [{ id: "kit/ui/page.py", title: "The page", lines: 300, churn: 1 }], more: 0, size: 300, modules: 1, churn: 1, biggest: { id: "kit/ui/page.py", lines: 300 } },
+        "scripts": { lines: [{ id: "scripts/run.py", title: "Runs it", lines: 900, churn: 2 }], more: 0, size: 900, modules: 1, churn: 2, biggest: { id: "scripts/run.py", lines: 900 } } } },
       "t3": { title: "A finished task", part: "T3", train: "a", column: "done", status: "complete", created_at: at(200), done_at: at(190), body: "done" }
     },
     comments: { w1: { post_id: "_orchestrator", from: "orchestrator", text: "Hello.", created_at: at(120) } },
@@ -86,6 +90,30 @@ const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden
   await ev(() => { const a = document.getElementById('ask'); if (a) a.click(); }); await p.wait(600);
   const sc = await ev(box, '#sheet');
   check('phone, Chat: the full sheet, edge to edge from the top (P7)', !!sc && sc.l <= 0 && sc.t <= 0 && sc.w >= sc.vw, sc);
+
+  // the project map: the mock-up's floor plan, at a computer's and a phone's width
+  for (const [label, w] of [['computer', 1300], ['phone', 390]]) {
+    await p.viewport(w, 900); await p.open(html); await p.wait(900);
+    const fp = await ev(() => {
+      const v = window._kitLibraryView && window._kitLibraryView('map'); if (!v) return null;
+      const box = document.createElement('div'); box.style.width = innerWidth + 'px'; document.body.appendChild(box); box.appendChild(v.node);
+      const rooms = [...v.node.querySelectorAll('.fp-room')].map((r) => ({ dir: r.dataset.dir, w: r.getBoundingClientRect().width, job: r.classList.contains('has-job') }));
+      const before = (v.node.querySelector('.fp-side h2') || {}).textContent || '';
+      const ui = v.node.querySelector('.fp-room[data-dir="kit/ui"]'); if (ui) ui.click();
+      const after = (v.node.querySelector('.fp-side h2') || {}).textContent || '';
+      const slab = (v.node.querySelector('.fp-slab') || {}).textContent || '';
+      const over = [...v.node.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length;
+      box.remove();
+      return { rooms, before, after, slab, over };
+    });
+    check(label + ', map: one room per folder of the card', !!fp && fp.rooms.length === 3, fp && fp.rooms);
+    const core = fp && fp.rooms.find((r) => r.dir === 'kit/core'), ui = fp && fp.rooms.find((r) => r.dir === 'kit/ui');
+    check(label + ', map: a bigger room is never narrower than a smaller one of its layer', !!core && !!ui && core.w >= ui.w, fp && fp.rooms);
+    check(label + ', map: the room a task is changing is marked, and opens first', !!core && core.job && fp.before === 'kit/core', fp);
+    check(label + ', map: a tap on a room shows its modules', !!fp && fp.after === 'kit/ui', fp);
+    check(label + ', map: the biggest file is named on top', !!fp && fp.slab.indexOf('kit/core/big.py') >= 0, fp && fp.slab);
+    check(label + ', map: nothing runs off the screen', !!fp && fp.over === 0, fp && fp.over);
+  }
 
   await p.close();
   console.log(fails ? fails + ' failed' : 'all passed');

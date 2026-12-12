@@ -262,5 +262,30 @@ class AllBoards(Base):
         self.assertFalse([i for i in ids if "@" in i], ids)
 
 
+class Blueprint(unittest.TestCase):
+    """B2j: the floor plan's rooms: each folder's size, module count, churn and biggest module, its modules biggest first."""
+
+    def test_I1_a_room_carries_its_size_churn_and_biggest_module(self):
+        rows = [{"path": "kit/a/one.py", "doc": "One", "lines": 120}, {"path": "kit/a/two.py", "doc": "Two", "lines": 900},
+                {"path": "kit/b/three.py", "doc": "Three", "lines": 40}]
+        churn = {"kit/a/one.py": 3, "kit/a/two.py": 2, "elsewhere.py": 7}
+        g = kc.blueprint_card(rows, churn)["groups"]
+        self.assertEqual(sorted(g), ["kit/a", "kit/b"])
+        self.assertEqual(g["kit/a"]["size"], 120 + 900)
+        self.assertEqual(g["kit/a"]["modules"], 2)
+        self.assertEqual(g["kit/a"]["churn"], 3 + 2)
+        self.assertEqual(g["kit/a"]["biggest"], {"id": "kit/a/two.py", "lines": 900})
+        self.assertEqual([m["id"] for m in g["kit/a"]["lines"]], ["kit/a/two.py", "kit/a/one.py"])
+        self.assertEqual(g["kit/b"]["churn"], 0)
+
+    def test_I2_a_room_past_the_cap_keeps_its_whole_size(self):
+        rows = [{"path": "d/m%d.py" % i, "doc": "m", "lines": i + 1} for i in range(kc.GROUP_CAP + 3)]
+        g = kc.blueprint_card(rows)["groups"]["d"]
+        self.assertEqual(len(g["lines"]), kc.GROUP_CAP)
+        self.assertEqual(g["more"], 3)
+        self.assertEqual(g["modules"], kc.GROUP_CAP + 3)
+        self.assertEqual(g["size"], sum(r["lines"] for r in rows))
+
+
 if __name__ == "__main__":
     unittest.main()

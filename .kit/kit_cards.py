@@ -443,16 +443,27 @@ def playbook_card(ledger_text, breaches=None):
                        "proposed": proposed[:GROUP_CAP]}}
 
 
-def blueprint_card(rows):
-    """`_blueprint`: the module index (blueprint.module_index rows) by directory, each module's first doc line, capped."""
-    groups = {}
+def blueprint_card(rows, churn=None):
+    """`_blueprint`: the module index (blueprint.module_index rows) by directory, each module's first doc line, capped.
+    B2j (the floor plan): each directory (a room) also carries its size in lines, its module count, its edits in the
+    last days (`churn`: {path: commits}) and its biggest module; its lines are the biggest modules first."""
+    groups, churn = {}, churn or {}
     for r in rows or []:
         path = str(r.get("path") or "")
         if not path:
             continue
         doc = r.get("doc")
-        groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path)})
-    return {"kind": "view_card", "card": "blueprint", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+        n = int(r.get("lines") or 0)
+        groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path), "lines": n,
+                                                                    "churn": int(churn.get(path) or 0)})
+    out = {}
+    for k, v in sorted(groups.items()):
+        v.sort(key=lambda m: -m["lines"])
+        g = _capped(v)
+        g.update({"size": sum(m["lines"] for m in v), "modules": len(v), "churn": sum(m["churn"] for m in v),
+                  "biggest": {"id": v[0]["id"], "lines": v[0]["lines"]} if v else None})
+        out[k] = g
+    return {"kind": "view_card", "card": "blueprint", "groups": out}
 
 
 WINDOW_LABELS = {"five_hour": "5-hour", "seven_day": "Weekly", "seven_day_opus": "Weekly Opus",
