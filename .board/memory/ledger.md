@@ -679,3 +679,11 @@ theme: git and landing
 quote: Isn't this the best way to organize things, and should be the default for anything that logs or ledgers or has a high chance of being edited by every session ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T02:06:33Z
+
+## D29 (decision, active): Every land is approved, always: no permission check may block kit land, step complete or end_session; the installer puts their allow rules in .claude/settings.json
+scope: project
+enforced_by: code:install.py#ALLOW_RULES
+theme: permissions
+quote: All lands are approved. Always. No permission check should block this. Never
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T02:09:13Z
