@@ -209,14 +209,17 @@ def orchestrator(posts, open_comments=(), ready=(), rules=(), gap="", clerk=""):
     return "\n".join(out) + "\n"
 
 
-def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
+def part(pid, p, train_goal="", modules=(), principles=(), rules=(), cont=""):
     """A part's brief: its task, its train's goal, the modules it owns (carte), the owner's rules and decisions (R*, D*,
-    every title, first claim on the bytes left), the other principles (what still fits), its audit's status."""
+    every title, first claim on the bytes left), the other principles (what still fits), its audit's status. `cont`
+    (LC1): its checklist and last checkpoint, which a continued part's launch prompt no longer carries."""
     p = p if isinstance(p, dict) else {}
     a = p.get("audit") if isinstance(p.get("audit"), dict) else {}
     out = [_cut("# Brief: part %s, post `%s`, train `%s`, status %s" % (
         p.get("part") or pid, pid, p.get("train") or "-", _state.status(p)), WIDTH + 40)]
     out.append("task: " + _cut(p.get("task") or p.get("title") or "(none: read your post)", 400))
+    if str(cont or "").strip():
+        out.append(_cut(str(cont).strip(), 400))
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
     out.append(REFLEX)

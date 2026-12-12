@@ -14,6 +14,10 @@ _PARENT = os.path.dirname(_PKG_DIR)
 ROOT = os.environ.get("KIT_REPO_ROOT") or os.path.dirname(_PARENT)
 CONFIG = {}
 BRANCH = "board-mirror"
+# measured: 2026-12-04, the launch prompts in the usage ledger run p50 261, max 300 characters (134 sessions): 400
+# lets every real launch line through and refuses a pasted prompt. LC1: the one limit, read by the orchestrator's
+# create_session guard (guard_rules.PROMPT_MAX) and by `kit.py launch`, which never prints a call that guard refuses
+PART_PROMPT_MAX = 400
 STAMPS = ("created_at", "read_at", "delivered_at", "arrived_at", "updated_at")
 OVERLAP = timedelta(hours=1)
 

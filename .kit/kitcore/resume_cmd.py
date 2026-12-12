@@ -323,7 +323,8 @@ def resume_brief(m, role, post=None, db_path=None):
             pr = _memory.principles_for("part", p.get("train"))
         except Exception as e:  # noqa: BLE001 - said, never hidden
             pr = ["the principles could not be read: %s" % e]
-        return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr, rules=rules)
+        return _resume_core.part(pid, p, train_goal=rec.get("goal") or "", modules=mods, principles=pr, rules=rules,
+                                 cont=_launch.continue_line(p))    # LC1: what the --continue prompt left out
     try:
         ready = [x["post"] for x in _launch.landing_steps(posts, git=False) if x.get("ready")]
     except Exception:  # noqa: BLE001 - no landing read: none ready is said, never a crash

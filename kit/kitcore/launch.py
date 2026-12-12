@@ -268,13 +268,35 @@ def checklist_text(p):
 
 
 def continue_text(p, branch):
-    """What a relaunched part is told after its prompt line (CL17)."""
+    """What a relaunched part is told after its prompt line (CL17). LC1: one short fixed sentence; the checklist's
+    next item and the last checkpoint are printed by `kit.py start` (continue_line), never inlined here: a long item
+    pushed the prompt past the create_session guard's PART_PROMPT_MAX and no call could pass."""
+    return " You continue a stopped part: your branch `%s` has your work; start prints your checklist. Do not start again." % branch
+
+
+def continue_line(p):
+    """LC1: what `kit.py start` tells a continued part ('' : no checklist, no checkpoint): the checklist's done count,
+    doing and next item, and its last checkpoint (they left the launch prompt for the length limit)."""
     ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
-    c = checklist(p)
-    return (" You continue a part that stopped (crash or closed session): continue from the checklist in your post "
-            "(`kit.py sub`%s); your branch `%s` has your work%s. Do not start again." % (
-                ("; next: %s" % (c["doing"] or c["next"])) if c and (c["doing"] or c["next"]) else "", branch,
-                (" (last checkpoint %s, %s)" % (ck.get("sha"), str(ck.get("at") or "")[:16].replace("T", " "))) if ck.get("sha") else ""))
+    parts = [x for x in (checklist_text(p), ("last checkpoint %s, %s" % (ck.get("sha"), str(ck.get("at") or "")[:16].replace("T", " ")))
+                                              if ck.get("sha") else "") if x]
+    return ("continue: " + " · ".join(parts)) if parts else ""
+
+
+def never_attach_text(cons):
+    """CL38: the launch note that a web part never attaches the consumer repos (the orchestrator runs them)."""
+    return (" Never attach a repo: the real-project run on %s is the orchestrator's (done says pending until then)."
+            % ", ".join(c["github"] or c["name"] for c in cons))
+
+
+def prompt_problem(text):
+    """LC1: why the create_session guard would refuse this part prompt for its length ('' : it fits), so launch says
+    so instead of printing a call no one can make."""
+    n = len(str(text or "").strip())
+    if n <= _common.PART_PROMPT_MAX:
+        return ""
+    return ("its start message is %d characters, over the create_session guard's limit of %d (PART_PROMPT_MAX): the call "
+            "would be refused; nothing was launched" % (n, _common.PART_PROMPT_MAX))
 
 
 WAIT_RE = re.compile(r"\b(wait(s|ing)? (on|for) (the )?owner|asks? the owner|held for (the )?owner|needs the owner)\b", re.I)
@@ -351,7 +373,19 @@ def nothing_to_continue(post, branch, root=None):
     arts = post.get("artifacts") if isinstance(post.get("artifacts"), list) else []
     tests = [str(a.get("path") if isinstance(a, dict) else a) for a in arts]
     tests = [t for t in tests if t.startswith("tests/") and t.endswith(".py")]
-    if tests and all(_common.git("cat-file", "-e", "%s:%s" % (trunk, t), cwd=root, text=False).returncode != 0 for t in tests):
+    has = lambda ref, t: _common.git("cat-file", "-e", "%s:%s" % (ref, t), cwd=root, text=False).returncode == 0  # noqa: E731
+    own = next((r for r in ("origin/" + branch, branch) if branch and _common.git(
+        "rev-parse", "--verify", "-q", r + "^{commit}", cwd=root, text=False).returncode == 0), "")
+
+    def replaced(t):
+        """LC1: gone from the trunk after being on it, or on neither the trunk nor the step's own branch. A test only
+        on its unlanded branch (IM1's, 5 commits ahead) is work to continue, not replaced code."""
+        if has(trunk, t):
+            return False
+        if _common.git("log", "-1", "--format=%H", trunk, "--", t, cwd=root, text=True).stdout.strip():
+            return True
+        return not (own and has(own, t))
+    if tests and all(replaced(t) for t in tests):
         return "none of its tests is in %s any more (%s): its code was replaced" % (trunk, ", ".join(tests[:3]))
     return ""
 
@@ -505,8 +539,7 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         rp_who = _platform_mod.real_project_mode(pl)
         if rp_who == "orchestrator":
             # CL38: a launched web session's classifier refuses add_repo unless the owner types it; parts never attach.
-            text += (" Never attach a repo: the real-project run on %s is the orchestrator's (done says pending until then)."
-                     % ", ".join(c["github"] or c["name"] for c in cons))
+            text += never_attach_text(cons)
         out["consumers"] = [c["github"] or c["name"] for c in cons]
         out["real_project_run"] = rp_who
     mark = os.path.join(K("ROOT"), ".kit", "run", "launch", pid + ".json")
@@ -564,7 +597,10 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
                 left = prompt_off_trunk(pc, branch, held=True)     # pushed to its branch, or riding in its start message
                 if left:
                     out["prompt_on_trunk"] = left
-            out["create_session"] = {"title": ("%s %s" % (part, str(post.get("title") or "")[:60])).strip(),
+            too_long = prompt_problem(text)              # LC1: never print a call the guard refuses
+            if too_long:
+                return dict(out, ok=False, error="%s %s" % (pid, too_long))
+            out["create_session"] = {"title":("%s %s" % (part, str(post.get("title") or "")[:60])).strip(),
                                      "source_url": _checkout._github_url(), "source_revision": src, "outcome_branch": branch,
                                      "prompt": text}
             sess = "pending: create_session (%s)" % name

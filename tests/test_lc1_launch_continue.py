@@ -1,0 +1,155 @@
+"""LC1: `kit.py launch <post> --continue` prints a create_session call its own guard accepts, and a step whose test
+lives only on its unlanded branch is continued, not refused as replaced code (orchestrator 17, 2026-12-12: cm1's
+continue prompt was 557 characters, the guard's limit 400; im1's test was never on main, only on origin/im1).
+Break (`revert`): continue_text inlines the next checklist item again, and nothing_to_continue reads only the trunk."""
+import importlib.util
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+spec = importlib.util.spec_from_file_location("kit_lc1", os.path.join(ROOT, "scripts", "kit.py"))
+kit = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(kit)
+sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
+import guard_rules  # noqa: E402
+
+CM1 = "cm1-every-agent-tool-agent-hub-supports-beco"
+IM1 = "im1-every-past-cloud-session-s-chat-is-in-th"
+# the live cm1 post's next piece (2026-12-12), and longer ones
+CM1_NEXT = ("Redone 2 times for one cause, its own: capability matrix (11 min, 14033772 tokens): make it impossible here "
+            "(a check before the call that refuses it, named in the ledger)")
+HARMONIZE = [{"github": "anlonlt/harmonize", "name": "harmonize"}]
+
+
+def step(next_title, branch="cm1", sha="0123abcd"):
+    return {"part": "CM1", "branch": branch, "status": "stalled",
+            "pieces": [{"n": 1, "title": "first piece", "status": "done"}, {"n": 5, "title": next_title, "status": "open"}],
+            "checkpoint": {"sha": sha, "at": "2026-12-12T10:44:00Z"}}
+
+
+def continue_prompt(pid, post, cons=HARMONIZE):
+    """The start message launch --continue builds on the web: prompt line, continue sentence, never-attach note."""
+    return kit._steps._launch_text(pid) + kit._launch.continue_text(post, post["branch"]) + (
+        kit._launch.never_attach_text(cons) if cons else "")
+
+
+def guard_accepts(prompt):
+    """The orchestrator's PreToolUse create_session guard on this prompt, with the launch mark and repo taken as made."""
+    with mock.patch.object(guard_rules, "launch_marked", return_value=True), \
+            mock.patch.object(guard_rules, "launch_repo", return_value=None):
+        return guard_rules.launch_verdict({"prompt": prompt, "tags": []}, ROOT)
+
+
+class Prompt(unittest.TestCase):
+    def test_I1_continue_prompt_passes_hook(self):
+        """cm1 with its real long next item: the guard's own launch_verdict lets the printed call out."""
+        prompt = continue_prompt(CM1, step(CM1_NEXT))
+        self.assertIsNone(guard_accepts(prompt), "%d chars: %s" % (len(prompt), prompt))
+        self.assertEqual(kit._launch.prompt_problem(prompt), "")
+
+    def test_stress_I1_any_next_item_and_the_longest_post_id_and_branch_still_fit(self):
+        pid = "x" * 44                                   # posts ids are cut at 44 characters
+        for nxt in ("", CM1_NEXT, CM1_NEXT * 5, "é" * 900):
+            p = step(nxt, branch="b" * 24)                # branches are cut at 24
+            prompt = continue_prompt(pid, p)
+            self.assertLessEqual(len(prompt), kit._common.PART_PROMPT_MAX, prompt)
+            self.assertIsNone(guard_accepts(prompt))
+            self.assertNotIn(nxt[:40] or "\0", prompt, "the next item stays out of the prompt")
+
+    def test_stress_I1_one_limit_shared(self):
+        """Launch and the guard read one constant: changing it moves both."""
+        self.assertEqual(guard_rules.PROMPT_MAX, kit._common.PART_PROMPT_MAX)
+        prompt = continue_prompt(CM1, step(CM1_NEXT))
+        with mock.patch.object(guard_rules, "PROMPT_MAX", len(prompt) - 1), \
+                mock.patch.object(kit._common, "PART_PROMPT_MAX", len(prompt) - 1):
+            self.assertIsNotNone(guard_accepts(prompt))
+            self.assertIn("over the create_session guard's limit", kit._launch.prompt_problem(prompt))
+
+    def test_I3_start_prints_the_checklist_and_checkpoint(self):
+        p = step(CM1_NEXT)
+        line = kit._launch.continue_line(p)
+        self.assertIn("next: 5. Redone 2 times", line)
+        self.assertIn("last checkpoint 0123abcd, 2026-12-12 10:44", line)
+        brief = kit._resume_core.part(CM1, p, cont=line)
+        self.assertIn("continue: checklist 1/2 done", brief)
+
+    def test_stress_I3_nothing_to_say_says_nothing(self):
+        self.assertEqual(kit._launch.continue_line({}), "")
+        self.assertNotIn("continue:", kit._resume_core.part(CM1, {}, cont=kit._launch.continue_line({})))
+
+    def test_I5_a_prompt_over_the_limit_is_refused_by_launch_not_printed(self):
+        many = [{"github": "anlonlt/harmonize-%d" % i, "name": ""} for i in range(6)]
+        prompt = continue_prompt(CM1, step(CM1_NEXT), cons=many)
+        self.assertGreater(len(prompt), kit._common.PART_PROMPT_MAX)
+        self.assertIn("%d characters" % len(prompt), kit._launch.prompt_problem(prompt))
+        self.assertIsNotNone(guard_accepts(prompt), "the guard refuses it too: launch says so first")
+
+
+def git(cwd, *a):
+    return subprocess.run(["git", "-C", cwd, *a], check=True, capture_output=True, text=True).stdout.strip()
+
+
+class BranchTests(unittest.TestCase):
+    """A repo with origin/main and a step branch origin/im1 that holds a test main never had."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        r = self.r = self.t.name
+        git(r, "init", "-q", "-b", "main")
+        git(r, "config", "user.email", "t@t")
+        git(r, "config", "user.name", "t")
+        os.makedirs(os.path.join(r, "tests"))
+        self.write("a.txt", "a")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "base")
+        git(r, "update-ref", "refs/remotes/origin/main", "main")
+        git(r, "checkout", "-q", "-b", "im1")
+        self.write("tests/test_im1_ccr_chats.py", "x")
+        git(r, "add", "-A")
+        git(r, "commit", "-q", "-m", "im1 work")
+        git(r, "update-ref", "refs/remotes/origin/im1", "im1")
+        git(r, "checkout", "-q", "main")
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def write(self, rel, s):
+        with open(os.path.join(self.r, rel), "w") as fh:
+            fh.write(s)
+
+    def post(self, *tests):
+        return {"status": "stalled", "branch": "im1", "artifacts": list(tests)}
+
+    def gone(self, post, branch="im1"):
+        with mock.patch.object(kit._common, "trunk", return_value="main"):
+            return kit._launch.nothing_to_continue(post, branch, root=self.r)
+
+    def test_I2_branch_only_test_is_continued(self):
+        """im1: its test was never on main, only on its unlanded branch: work to continue."""
+        self.assertEqual(self.gone(self.post("tests/test_im1_ccr_chats.py")), "")
+
+    def test_stress_I2_branch_only_test_given_as_a_dict_and_local_branch_only(self):
+        self.assertEqual(self.gone(self.post({"path": "tests/test_im1_ccr_chats.py"})), "")
+        git(self.r, "update-ref", "-d", "refs/remotes/origin/im1")         # the branch exists only locally
+        self.assertEqual(self.gone(self.post("tests/test_im1_ccr_chats.py")), "")
+
+    def test_I4_a_test_gone_from_the_trunk_is_still_replaced(self):
+        self.write("tests/test_old.py", "x")
+        git(self.r, "add", "-A")
+        git(self.r, "commit", "-q", "-m", "old test lands")
+        git(self.r, "rm", "-q", "tests/test_old.py")
+        git(self.r, "commit", "-q", "-m", "replaced")
+        git(self.r, "update-ref", "refs/remotes/origin/main", "main")
+        self.assertIn("its code was replaced", self.gone(self.post("tests/test_old.py")))
+
+    def test_stress_I4_missing_from_its_own_branch_too_and_no_branch_at_all(self):
+        self.assertIn("its code was replaced", self.gone(self.post("tests/test_nowhere.py")))
+        self.assertIn("its code was replaced", self.gone(self.post("tests/test_im1_ccr_chats.py"), branch="no-such"))
+
+
+if __name__ == "__main__":
+    unittest.main()

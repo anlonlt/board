@@ -34,7 +34,7 @@ import contextlib
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sessions import config, in_setup, is_claude_payload, limit, project_dir  # noqa: E402,F401
+from sessions import config, in_setup, is_claude_payload, kitcore, limit, project_dir  # noqa: E402,F401
 
 OPERATORS = {";", "&&", "||", "|", "&", "(", ")", "|&", ";;", "\n"}
 WRAPPERS = {"sudo", "command", "env", "nohup", "time", "exec", "builtin"}
@@ -1125,9 +1125,7 @@ PART_PROMPT = re.compile(r"^Your prompt is (?:docs/prompts/(?P<file>[\w.-]+)\.md
 def part_of(prompt):
     m = PART_PROMPT.match(prompt)
     return (m.group("file") or m.group("post")) if m else None
-# measured: 2026-12-04, the launch prompts in the usage ledger run p50 261, max 300 characters (134 sessions): 400
-# lets every real launch line through and refuses a pasted prompt
-PROMPT_MAX = 400
+PROMPT_MAX = kitcore(None, "common").PART_PROMPT_MAX   # LC1: the one limit, shared with `kit.py launch` (measured there)
 PASS_TAGS = ("orchestrator", "board-clerk", "review")
 # CL30: what each tag's prompt must be (a tag alone used to let any prompt through)
 TAG_PROMPTS = {
