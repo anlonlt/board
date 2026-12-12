@@ -737,7 +737,7 @@ def record_launch(root, pid, sid):
         return False, str(e)[:160]
     line = (r.stdout or "").strip().splitlines()
     if r.returncode != 0 or not line:
-        return False, ((r.stdout or "") + (r.stderr or "")).strip()[-200:] or "exit %d" % r.returncode
+        return False, ((r.stdout or "") + (r.stderr or "")).strip() or "exit %d" % r.returncode
     return True, line[-1][:300]
 
 

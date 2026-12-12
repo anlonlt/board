@@ -37,7 +37,7 @@ def push_why(p):
     lines = [ln.strip() for ln in ((p.stderr or p.stdout) or "").splitlines() if ln.strip()]
     remote = [ln for ln in lines if ln.startswith("remote:")]
     rest = [ln for ln in lines if not ln.startswith("remote:")]
-    return " ".join(" ".join(remote + rest).split())[:300]
+    return " ".join(" ".join(remote + rest).split())
 
 def _git(root, *a, timeout=GIT_S, env=None, input=None):
     try:
@@ -138,7 +138,7 @@ def write(root, path, text, create=False, message=""):
             return False, "exists"
         blob = _git(root, "hash-object", "-w", "--stdin", input=text)
         if not _ok(blob):
-            ERR[0] = "hash-object: " + ((blob.stderr if blob else "") or "").strip()[-200:]
+            ERR[0] = "hash-object: " + ((blob.stderr if blob else "") or "").strip()
             return False, ERR[0]
         fd, idx = tempfile.mkstemp(prefix="kit-entry-idx-")
         os.close(fd)

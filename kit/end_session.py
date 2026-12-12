@@ -57,7 +57,7 @@ def final_board_sync():
     try:
         r = subprocess.run([sys.executable, "-I", kit, "mirror-sync", "--final"], capture_output=True, text=True,
                            timeout=150, cwd=ROOT)
-        return (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:] or "mirror-sync: no output"])[-1]
+        return (r.stdout.strip().splitlines() or [r.stderr.strip() or "mirror-sync: no output"])[-1]
     except (OSError, subprocess.SubprocessError) as e:
         return "mirror-sync: NOT DONE: %s" % e
 
@@ -65,7 +65,7 @@ def final_board_sync():
 def git(*a, check=False):
     r = subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True)
     if check and r.returncode:
-        raise SystemExit("end-session: git %s failed: %s" % (" ".join(a), (r.stderr or r.stdout).strip()[-300:]))
+        raise SystemExit("end-session: git %s failed: %s" % (" ".join(a), (r.stderr or r.stdout).strip()))
     return r
 
 
@@ -76,7 +76,7 @@ def push(*a):
             redo_push(0, "")
             return True
         time.sleep(2 ** i)
-    why = (r.stderr or r.stdout).strip()[-300:]
+    why = (r.stderr or r.stdout).strip()
     print(why)
     redo_push(1, why or "push refused")
     return False
@@ -169,14 +169,14 @@ def main(argv=None):
     head = git("rev-parse", "--abbrev-ref", "HEAD")
     if head.returncode or not head.stdout.strip():    # M15 (R4): git hidden or broken is said, nothing is pushed
         print("end-session: STOP: git does not work in this checkout (%s): %s. Nothing was pushed. On agy: run it again "
-              "with BypassSandbox: true." % (ROOT, (head.stderr or head.stdout).strip()[-300:] or "exit %d" % head.returncode))
+              "with BypassSandbox: true." % (ROOT, (head.stderr or head.stdout).strip() or "exit %d" % head.returncode))
         return 1
     branch = head.stdout.strip()
     if branch == "HEAD":
         raise SystemExit("end-session: detached HEAD: nothing to push")
     st = git("status", "--porcelain")
     if st.returncode:
-        print("end-session: STOP: git status failed: %s. Nothing was pushed." % (st.stderr or st.stdout).strip()[-300:])
+        print("end-session: STOP: git status failed: %s. Nothing was pushed." % (st.stderr or st.stdout).strip())
         return 1
     dirty = st.stdout.strip()
     if dirty:
@@ -190,7 +190,7 @@ def main(argv=None):
                            text=True, timeout=60)
             u = subprocess.run([sys.executable, "-I", usage, "--root", ROOT, "push"], capture_output=True, text=True,
                                timeout=120)
-            print("end-session: usage ledger: " + (u.stdout.strip() or u.stderr.strip()[-200:] or "?"))
+            print("end-session: usage ledger: " + (u.stdout.strip() or u.stderr.strip() or "?"))
         except (OSError, subprocess.SubprocessError):
             pass
     print("end-session: board: " + final_board_sync())

@@ -280,5 +280,27 @@ class PushWhy(unittest.TestCase):
         self.assertEqual(me.push_why(subprocess.CompletedProcess([], 1, "", "")), "")
 
 
+class OutputNeverCut(unittest.TestCase):
+    """R8 (the owner, 2026-12-12: "So three failures ? Output should never be cut ? That's a rule"): a failure's
+    output is said whole. Three reds in one land round hid behind cuts: done quoted the run's last 300 characters, a
+    push kept git's tail and lost the server's reason, the merged kit's crash kept two lines."""
+
+    CUT = __import__("re").compile(r"\.strip\(\)\[-\d+:\]")
+
+    def files(self):
+        out = [str(ROOT / "install.py")] + [str(p) for p in (ROOT / "scripts").glob("*.py")]
+        out += [str(p) for p in (ROOT / "kit").rglob("*.py") if "vendor" not in p.parts]
+        return out
+
+    def test_I12_no_failure_output_is_cut_to_its_tail(self):
+        hits = ["%s:%d" % (os.path.relpath(f, ROOT), i) for f in self.files()
+                for i, ln in enumerate(open(f, encoding="utf-8").read().splitlines(), 1) if self.CUT.search(ln)]
+        self.assertEqual(hits, [])
+
+    def test_stress_I12_the_lint_sees_a_cut(self):
+        self.assertTrue(self.CUT.search('why = (p.stderr or "").strip()[-300:]'))
+        self.assertFalse(self.CUT.search('why = (p.stderr or "").strip()'))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -293,7 +293,7 @@ def workdir_for(arm, src, carte_text=None, commit="HEAD"):
     r = subprocess.run(["cp", "-a" if root else "-al", base + "/.", d], capture_output=True, text=True)
     if r.returncode:
         shutil.rmtree(d, ignore_errors=True)
-        raise Refused("could not link the trial copy: %s" % r.stderr.strip()[-200:])
+        raise Refused("could not link the trial copy: %s" % r.stderr.strip())
     return d
 
 

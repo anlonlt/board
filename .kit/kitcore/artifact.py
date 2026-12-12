@@ -876,7 +876,7 @@ def attach_repo(spec, root=None, clone=True):
         else:
             ok = False
         if not ok and clone and _platform_mod.rule("attach_way") != "add_repo":     # CA1: a computer has no add_repo
-            out += ["attach: the clone of %s into %s failed: %s" % (gh, dest, (r.stderr or r.stdout or "").strip()[-300:]),
+            out += ["attach: the clone of %s into %s failed: %s" % (gh, dest, (r.stderr or r.stdout or "").strip()),
                     "Then run this command again: it records the clone."]
             return "\n".join(out), 1
         if not ok:

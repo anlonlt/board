@@ -1808,7 +1808,7 @@ def unshallow(root):
     again = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"], capture_output=True, text=True)
     if f.returncode == 0 and again.stdout.strip() == "false":
         return ""
-    return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % ((f.stderr or f.stdout).strip()[-200:] or "no reason given")
+    return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % ((f.stderr or f.stdout).strip() or "no reason given")
 
 
 def list_as(platform, listing):

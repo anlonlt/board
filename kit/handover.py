@@ -117,7 +117,7 @@ def _stale_reminders():
     except (OSError, subprocess.SubprocessError) as e:
         return ["`kit.py stale-parts --remind` did not run: %s" % e]
     if r.returncode != 0:
-        return ["`kit.py stale-parts --remind` failed (exit %s): %s" % (r.returncode, (r.stderr or r.stdout).strip()[-200:])]
+        return ["`kit.py stale-parts --remind` failed (exit %s): %s" % (r.returncode, (r.stderr or r.stdout).strip())]
     return [ln for ln in r.stdout.splitlines() if ln.strip()]
 
 
@@ -130,9 +130,9 @@ def successor_gaps(role, run=None, tasks=None, branch=None, stale=None):
     rcb, brief = run(["--brief", "--role", role])
     rcf, full = run(["--role", role])
     if rcb != 0:
-        gaps.append("`resume --brief --role %s` failed (exit %s): %s" % (role, rcb, brief.strip()[-200:]))
+        gaps.append("`resume --brief --role %s` failed (exit %s): %s" % (role, rcb, brief.strip()))
     if rcf != 0:
-        gaps.append("`resume --role %s` failed (exit %s): %s" % (role, rcf, full.strip()[-200:]))
+        gaps.append("`resume --role %s` failed (exit %s): %s" % (role, rcf, full.strip()))
     nb = len(brief.encode("utf-8"))
     if rcb == 0 and nb > BRIEF_BYTES:
         gaps.append("the brief is %d bytes, over its %d" % (nb, BRIEF_BYTES))
@@ -165,7 +165,7 @@ def part_gaps(post, run=None):
     except (OSError, subprocess.SubprocessError) as e:
         return ["`kit.py checkpoint %s` could not run: %s" % (post, e)]
     if r.returncode:
-        return ["`kit.py checkpoint %s` failed (exit %s): %s" % (post, r.returncode, (r.stdout + r.stderr).strip()[-200:])]
+        return ["`kit.py checkpoint %s` failed (exit %s): %s" % (post, r.returncode, (r.stdout + r.stderr).strip())]
     return []
 
 
@@ -281,7 +281,7 @@ def final_board_sync():
     try:
         r = subprocess.run([sys.executable, "-I", kit, "mirror-sync", "--final"], capture_output=True, text=True,
                            timeout=150, cwd=ROOT)
-        return (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:] or "mirror-sync: no output"])[-1]
+        return (r.stdout.strip().splitlines() or [r.stderr.strip() or "mirror-sync: no output"])[-1]
     except (OSError, subprocess.SubprocessError) as e:
         return "mirror-sync: NOT DONE: %s" % e
 
@@ -305,7 +305,7 @@ def board_mark(name):
     try:
         r = subprocess.run([sys.executable, "-I", kit, "handover-mark", "--name", name], capture_output=True, text=True,
                            timeout=120, cwd=ROOT)    # signal: the call's own exit decides; this only stops a hung write
-        return (r.stdout.strip() or r.stderr.strip()[-300:] or "handover-mark: no output")
+        return (r.stdout.strip() or r.stderr.strip() or "handover-mark: no output")
     except (OSError, subprocess.SubprocessError) as e:
         return "handover-mark: NOT DONE: %s" % e
 

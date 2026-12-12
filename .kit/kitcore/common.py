@@ -325,5 +325,5 @@ def ensure_full_history(repo_root=None, timeout=900):
     if f.returncode == 0 and again.stdout.strip() == "false":
         return ""
     return "a shallow clone, and `git fetch --unshallow origin` failed: %s" % (
-        (f.stderr or f.stdout).strip()[-200:] or "no reason given"
+        (f.stderr or f.stdout).strip() or "no reason given"
     )

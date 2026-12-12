@@ -208,7 +208,7 @@ def cloud_start(cs, timeout=CLOUD_START_SECONDS):
         return None, "could not start claude --cloud: %s" % e
     m = re.search(r"session_[A-Za-z0-9]{10,}", said)
     if not m:
-        return None, "claude --cloud printed no session id: %s" % re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", said).strip()[-300:]
+        return None, "claude --cloud printed no session id: %s" % re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", said).strip()
     return m.group(0), None
 
 
@@ -719,7 +719,7 @@ def launch_git_copy(wait=True):
         r = subprocess.run(cmd, cwd=K("ROOT"), capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as e:
         return "not sent (%s)" % str(e)[:160]
-    return "sent" if r.returncode == 0 else "not sent (%s)" % ((r.stderr or r.stdout).strip()[-200:] or "save failed")
+    return "sent" if r.returncode == 0 else "not sent (%s)" % ((r.stderr or r.stdout).strip() or "save failed")
 
 
 def launch_text(r):

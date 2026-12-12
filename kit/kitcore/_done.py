@@ -173,7 +173,7 @@ def suites_green(p, pid, root, timeout=None, out=None):
             if rc:
                 # each FAIL line ends with what failed since R8 (`  FAIL <suite>: <why>`): the suite is its first word
                 # from the whole output: `text` is its last 300 characters, where the REUSED list hides the FAIL lines
-                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", "".join(whole) or text) or [text.strip()[-160:]]
+                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", "".join(whole) or text) or [text.strip()]
                 return ((RED_ON + " (%s): fix them, then %s") % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""
@@ -393,7 +393,7 @@ def done(pid, db_path=None, root=None):
             err.insert(0, "LOOP (%s): done refused %s (%s). Stop here: do not run done again; run `python3 -I .kit/kit.py "
                           "loop %s` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)" % (
                               st.get("loop_kind") or "same refusal", "again with nothing of its last refusal fixed",
-                              re.sub(r"\s+", " ", err[0])[:120], pid))
+                              re.sub(r"\s+", " ", err[0]), pid))
     else:
         rd = _redo().redo_passed(pid, "done", root=rroot, db_path=db_path)
         if rd and not rd.get("error"):

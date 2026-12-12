@@ -355,13 +355,13 @@ def throwaway_copy(root=None, ref=None):
         if use_git:
             r = _common.git("worktree", "add", "--detach", "-q", dst, ref or "HEAD", text=True, cwd=root)
             if r.returncode != 0:
-                raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip()[-300:])
+                raise RuntimeError("git worktree add failed: " + (r.stderr or "").strip())
             diff = b"" if ref else _common.git("diff", "HEAD", "--binary", cwd=root, text=False).stdout
             if diff.strip():
                 r = _common.git("apply", "--whitespace=nowarn", "-", cwd=dst, timeout=None, text=False, input=diff)
                 if r.returncode != 0:
                     raise RuntimeError("could not carry uncommitted edits into the copy: "
-                                       + r.stderr.decode("utf-8", "replace").strip()[-300:])
+                                       + r.stderr.decode("utf-8", "replace").strip())
             new = "" if ref else _common.git("ls-files", "--others", "--exclude-standard", "-z", cwd=root, text=False).stdout.decode("utf-8", "replace")
             for rel in filter(None, new.split("\0")):
                 src, out = os.path.join(root, rel), os.path.join(dst, rel)
@@ -448,7 +448,7 @@ def _revert_merged_in(work, parent, merge):
     diff = _common.git("diff", "--binary", parent, merge, "--", *code, cwd=work, text=False).stdout
     r = _common.git("apply", "-R", "--3way", "--whitespace=nowarn", "-", cwd=work, timeout=None, text=False, input=diff)
     if r.returncode != 0:
-        return False, "breaks: could not revert the merge's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
+        return False, "breaks: could not revert the merge's change: " + r.stderr.decode("utf-8", "replace").strip()
     return True, "reverted the change merge %s brought (its tests kept)" % merge[:12]
 
 
@@ -474,7 +474,7 @@ def _revert_in(work, root, arg=None):
     diff = _common.git("diff", "--cached", "--binary", base, "--", *code, cwd=work, text=False).stdout
     r = _common.git("apply", "-R", "--index", "--whitespace=nowarn", "-", cwd=work, timeout=None, text=False, input=diff)
     if r.returncode != 0:
-        return False, "breaks: could not revert the step's change: " + r.stderr.decode("utf-8", "replace").strip()[-300:]
+        return False, "breaks: could not revert the step's change: " + r.stderr.decode("utf-8", "replace").strip()
     return True, "reverted to %s (its tests kept)" % base[:12]
 
 

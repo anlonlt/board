@@ -340,7 +340,7 @@ def _reach_probe(tree, hook_py, tables=True):
         try:
             return json.loads(r.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
-            return {"error": (r.stderr or "no output").strip()[-200:]}
+            return {"error": (r.stderr or "no output").strip()}
     finally:
         shutil.rmtree(d, True)
 

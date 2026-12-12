@@ -874,7 +874,7 @@ def check_trunk_merged(root=None, check="", warn=None):
             try:
                 r = subprocess.run(cmd, shell=True, cwd=d, capture_output=True, text=True, timeout=lim,
                                    env=dict(os.environ, KIT_BREAKS_COPY="1", PYTHONDONTWRITEBYTECODE="1"))
-                rc, tail = r.returncode, (r.stdout + r.stderr).strip()[-300:]
+                rc, tail = r.returncode, (r.stdout + r.stderr).strip()
             except subprocess.TimeoutExpired:
                 rc, tail = 124, "no answer in %d s" % lim
             if rc and once:

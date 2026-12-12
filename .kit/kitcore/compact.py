@@ -757,7 +757,7 @@ def fetch_board_copy(force=False):
         open(stamp, "a").close()
         os.utime(stamp, None)
         _GIT_COPY_CACHE.clear()
-        return "" if r.returncode == 0 else "fetch of origin/%s failed: %s" % (branch, (r.stderr or r.stdout).strip()[-160:])
+        return "" if r.returncode == 0 else "fetch of origin/%s failed: %s" % (branch, (r.stderr or r.stdout).strip())
     except (OSError, subprocess.SubprocessError) as e:
         return "fetch of origin/%s failed: %s" % (branch, e)
 

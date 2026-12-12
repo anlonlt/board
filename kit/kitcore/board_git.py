@@ -107,13 +107,13 @@ def merge_mirror_per_post(m, branch=None):
     branch = branch or K("BRANCH")
     f = _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch), cwd=m)
     if f.returncode != 0:
-        return False, "fetch failed: " + (f.stdout + f.stderr).strip()[-200:]
+        return False, "fetch failed: " + (f.stdout + f.stderr).strip()
     theirs = "origin/" + branch
     if _common.git("merge-base", "--is-ancestor", theirs, "HEAD", cwd=m).returncode == 0:
         return True, "already contains %s" % theirs
     if _common.git("merge-base", "--is-ancestor", "HEAD", theirs, cwd=m).returncode == 0:
         r = _common.git("merge", "-q", "--ff-only", theirs, cwd=m)
-        return r.returncode == 0, "fast-forwarded to %s" % theirs if r.returncode == 0 else (r.stdout + r.stderr).strip()[-200:]
+        return r.returncode == 0, "fast-forwarded to %s" % theirs if r.returncode == 0 else (r.stdout + r.stderr).strip()
     base = _common.git("merge-base", "HEAD", theirs, cwd=m).stdout.strip()
     ch_o = set(_common.git("diff", "--name-only", base, "HEAD", "--", "board", cwd=m).stdout.split()) if base else set()
     ch_t = set(_common.git("diff", "--name-only", base, theirs, "--", "board", cwd=m).stdout.split()) if base else set()
@@ -138,7 +138,7 @@ def merge_mirror_per_post(m, branch=None):
     r = _common.git("commit", "-q", "--no-edit", "-m", "kit mirror-sync: merged %s post by post (newer wins)" % theirs, cwd=m)
     if r.returncode != 0:
         _common.git("merge", "--abort", cwd=m)
-        return False, "merge commit failed: " + (r.stdout + r.stderr).strip()[-200:]
+        return False, "merge commit failed: " + (r.stdout + r.stderr).strip()
     return True, "merged %s post by post (%d file(s) changed on both sides)" % (theirs, len(both))
 
 
@@ -175,7 +175,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
                 r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
                 if r.returncode != 0:
                     return {"ok": False, "pushed": False, "why": "push refused after the merge (never forced): "
-                                                                 + (r.stdout + r.stderr).strip()[-200:]}
+                                                                 + (r.stdout + r.stderr).strip()}
                 return {"ok": True, "pushed": True, "why": mmsg + ", pushed"}
         return {"ok": True, "pushed": True, "why": "pushed to origin/%s" % branch}
     except (SystemExit, Exception) as e:  # noqa: BLE001 - a sync never breaks the tool that asked for it
@@ -482,7 +482,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
                 _resume_cmd.commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
         r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
-        pushed = "pushed" if r.returncode == 0 else "push refused: " + (r.stdout + r.stderr).strip()[-200:]
+        pushed = "pushed" if r.returncode == 0 else "push refused: " + (r.stdout + r.stderr).strip()
     return {"status": "reconciled with origin/%s" % branch, "from_git": n_git, "added": n_add, "kept_here": n_here,
             "git": pushed or "git copy not updated here"}
 
@@ -639,11 +639,11 @@ def _leader_commit_on_remote(m, doc, message):
     rref = "refs/remotes/origin/" + K("BRANCH")
     f = _common.git("fetch", "-q", "origin", "+refs/heads/%s:%s" % (K("BRANCH"), rref), cwd=m or K("ROOT"), timeout=120)
     if f.returncode != 0:
-        return False, "fetch: " + (f.stderr or f.stdout).strip()[-200:]
+        return False, "fetch: " + (f.stderr or f.stdout).strip()
     blob = _common.git("hash-object", "-w", "--stdin", cwd=m, timeout=None,
                        input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     if blob.returncode != 0:
-        return False, "hash-object: " + blob.stderr.strip()[-200:]
+        return False, "hash-object: " + blob.stderr.strip()
     fd, idx = tempfile.mkstemp(prefix="kit-leader-idx-")
     os.close(fd)
     os.unlink(idx)
@@ -655,15 +655,15 @@ def _leader_commit_on_remote(m, doc, message):
         for step in (("read-tree", rref), ("update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob.stdout.strip(), LEADER_FILE))):
             r = g(*step)
             if r.returncode != 0:
-                return False, "%s: %s" % (step[0], r.stderr.strip()[-200:])
+                return False, "%s: %s" % (step[0], r.stderr.strip())
         tree = g("write-tree")
         if tree.returncode != 0:
-            return False, "write-tree: " + tree.stderr.strip()[-200:]
+            return False, "write-tree: " + tree.stderr.strip()
         c = g("commit-tree", tree.stdout.strip(), "-p", rref, "-m", message)
         if c.returncode != 0:
-            return False, "commit-tree: " + c.stderr.strip()[-200:]
+            return False, "commit-tree: " + c.stderr.strip()
         p = _common.git("push", "-q", "origin", "%s:refs/heads/%s" % (c.stdout.strip(), K("BRANCH")), cwd=m or K("ROOT"), timeout=120)
-        return p.returncode == 0, (p.stderr or p.stdout).strip()[-200:]
+        return p.returncode == 0, (p.stderr or p.stdout).strip()
     finally:
         if os.path.exists(idx):
             os.unlink(idx)
@@ -697,7 +697,7 @@ def _write_leader_doc(m, doc, message, push=True):
         if push:
             r = _common.git("push", "-q", "origin", "HEAD:%s" % K("BRANCH"), cwd=m or K("ROOT"), timeout=120)
             pushed = r.returncode == 0
-            why = (r.stderr or r.stdout).strip()[-200:]
+            why = (r.stderr or r.stdout).strip()
             for _ in range(3):                           # CL82: refused (the remote moved): only leader.json, on top of it
                 if pushed:
                     break

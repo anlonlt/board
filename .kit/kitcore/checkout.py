@@ -452,7 +452,7 @@ def _launch_in_clone(pid, b, post, clone, rel, mine, branch, g, out, restore, se
     try:
         res = json.loads(r.stdout[r.stdout.index("{"):])
     except ValueError:
-        return dict(out, error="the launch in %s answered no result: %s" % (clone, (r.stderr or r.stdout).strip()[-400:]))
+        return dict(out, error="the launch in %s answered no result: %s" % (clone, (r.stderr or r.stdout).strip()))
     res["attached"] = {"id": b["id"], "clone": clone}
     for k in ("batches", "need_pin", "push_error", "board", "dropped", "files"):
         res.pop(k, None)              # the clone's own copy was never loaded: its push text would only mislead

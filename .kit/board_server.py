@@ -4597,7 +4597,7 @@ def _take_funnel(port):
     else:
         if r.returncode == 0:
             return ""
-        why = "tailscale funnel --bg %s exited %d: %s" % (port, r.returncode, (r.stderr or r.stdout or "").strip()[-300:])
+        why = "tailscale funnel --bg %s exited %d: %s" % (port, r.returncode, (r.stderr or r.stdout or "").strip())
     _funnel_say(why)
     return why
 

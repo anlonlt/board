@@ -60,7 +60,7 @@ def kit(root, args, raw=False, timeout=15, env=None):   # P2.5: under the hook's
             return None
     try:
         r = subprocess.run([sys.executable, "-I", path, "step"] + args, capture_output=True, text=True, timeout=timeout, cwd=root)
-        return json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr.strip()[-200:]}
+        return json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr.strip()}
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return {"error": str(e)}
 

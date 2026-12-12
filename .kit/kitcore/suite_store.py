@@ -335,5 +335,5 @@ def push(root, p, remote="origin", tries=3):
         if r.returncode == 0:
             common.git("update-ref", TRACES_REF, c, cwd=root)
             return ""
-        why = (r.stderr or r.stdout).strip()[-200:]
+        why = (r.stderr or r.stdout).strip()
     return "traces: not pushed (%s)" % (why or "the ref kept moving")

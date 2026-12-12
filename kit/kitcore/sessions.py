@@ -68,7 +68,7 @@ def merged_branches(root=None, delete=False):
         return "\n".join(out + ["nothing to delete"]), 0
     r = g("push", "origin", "--delete", *done_)
     if r.returncode:
-        return "\n".join(out + ["delete failed: %s" % (r.stderr or r.stdout).strip()[-300:]]), 1
+        return "\n".join(out + ["delete failed: %s" % (r.stderr or r.stdout).strip()]), 1
     return "\n".join(out + ["deleted %d branch(es) from origin" % len(done_)]), 0
 
 
