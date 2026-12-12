@@ -320,6 +320,66 @@ OWN = os.path.join(ROOT, "tests", "fixtures")
                          {k: [] for k in CONVERTED})
 
 
+def _git(cwd, *a):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
+                          cwd=cwd, capture_output=True, text=True)
+
+
+class D30Backport(unittest.TestCase):
+    """D30 (asked by orchestrator 15 for this step; the owner, 2026-12-12: "shouldn't new rules and job always be
+    backported when possible?"): done refuses a branch that adds a new baseline of old cases and converts none of them,
+    unless its post names the backport step."""
+
+    def repo(self, convert=False, baseline=True):
+        d = tempfile.mkdtemp(prefix="d30-")
+        self.addCleanup(shutil.rmtree, d, True)
+        _git(d, "init", "-q", "-b", "main")
+        os.makedirs(os.path.join(d, "tests"))
+        with open(os.path.join(d, "tests", "test_old.py"), "w") as fh:
+            fh.write("x = 1\n")
+        _git(d, "add", "-A")
+        _git(d, "commit", "-q", "-m", "trunk")
+        _git(d, "checkout", "-q", "-b", "lint9")
+        with open(os.path.join(d, "tests", "test_new_lint.py"), "w") as fh:
+            fh.write("y = 1\n")
+        if baseline:
+            os.makedirs(os.path.join(d, "tests", "new_baseline"))
+            with open(os.path.join(d, "tests", "new_baseline", "test_old.txt"), "w") as fh:
+                fh.write("3\n")
+        if convert:
+            with open(os.path.join(d, "tests", "test_old.py"), "w") as fh:
+                fh.write("x = 2\n")
+        _git(d, "add", "-A")
+        _git(d, "commit", "-q", "-m", "lint")
+        return d
+
+    def missing(self, d, **post):
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        try:
+            from kitcore import landing
+        finally:
+            sys.path.remove(os.path.join(ROOT, "kit"))
+        return landing.backport_missing(dict({"branch": "lint9"}, **post), d, "lint9-post")
+
+    def test_I7_a_new_baseline_that_converts_nothing_is_refused(self):
+        refusal = self.missing(self.repo())
+        self.assertEqual(len(refusal), 1, refusal)
+        self.assertIn("tests/new_baseline", refusal[0])
+        self.assertIn("lint9-post", refusal[0])
+
+    def test_stress_I7_a_conversion_or_a_named_backport_passes_and_no_baseline_is_not_asked(self):
+        self.assertEqual(self.missing(self.repo(convert=True)), [])
+        self.assertEqual(self.missing(self.repo(), backport="lint9-backport"), [])
+        self.assertEqual(self.missing(self.repo(baseline=False)), [])
+        self.assertEqual(len(self.missing(self.repo(), backport="  ")), 1, "a blank name opens nothing")
+
+    def test_I7_this_step_passes_its_own_check(self):
+        """[goal] this branch: it adds tests/fixed_text/ and converts six suites, so done lets it through."""
+        if _git(ROOT, "rev-parse", "-q", "--verify", "d21c").returncode:
+            self.skipTest("the d21c branch is not here")
+        self.assertEqual(self.missing(ROOT, branch="d21c"), [])
+
+
 # I4: rewordings a converted suite must survive, in kit/ and .kit/ of a copy: messages these suites read before D21C
 REWORD = [
     ("FAILED at sync-db", "FAILED during sync-db"),

@@ -1490,6 +1490,7 @@ from kitcore._carried import _first_parents, _step_tip, carried, carried_text  #
 from kitcore._done import (  # noqa: E402
     DONE_CHECKS,
     audit_recorded,
+    backport_missing,
     bg_file,
     bg_lines,
     bg_record,
