@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:39:40Z",
+ "created_at": "2026-12-12T13:39:48Z",
  "rows": [
   {
    "also": [],
@@ -3031,12 +3031,13 @@
    "parent": "P-know",
    "part": "LR2",
    "post": "lr2-the-learner-subagent-runs-on-every-flagg",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/lr2-the-learner-subagent-runs-on-every-flagg.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-lr2)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:39:40Z"
+ "updated_at": "2026-12-12T13:39:48Z"
 }
