@@ -167,7 +167,9 @@ def past_kit_blobs(rel):
     """CL25: git blob ids of every committed version of the kit's file `rel` (empty without the kit's git history).
     A target file equal to one of them is a stale copy of the kit's, not the project's own change."""
     try:
-        r = subprocess.run(["git", "-C", KIT, "log", "--format=", "--raw", "--no-abbrev", "--", rel],
+        # -m: a merge's own version too (a land merge that resolved this file wrote a blob no other commit has; the
+        # force-land of 2026-12-12 left guard_rules.py at such a version, kept as "not the kit's" by every update)
+        r = subprocess.run(["git", "-C", KIT, "log", "-m", "--format=", "--raw", "--no-abbrev", "--", rel],
                            capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.SubprocessError):
         return set()

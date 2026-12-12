@@ -466,8 +466,16 @@ class UnrelatedEdits(unittest.TestCase):
 
     def test_I4_the_edits_reached_the_copy(self):
         self.assertGreater(self.changed, 0, "no message was reworded: REWORD no longer matches the kit")
-        with open(os.path.join(self.tree, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
-            self.assertIn("Reworded: ", fh.read())
+        sys.path.insert(0, os.path.join(self.tree, "kit"))
+        try:
+            import importlib
+            led = importlib.reload(importlib.import_module("ledger"))
+            # LF2: the ledger is one file per entry; its entries, read in the copy, carry the rewording
+            self.assertTrue(any(str(e.get("summary") or "").startswith("Reworded: ")
+                                for e in led.load_entries(os.path.join(self.tree, ".board", "memory"))))
+        finally:
+            sys.path.remove(os.path.join(self.tree, "kit"))
+            sys.modules.pop("ledger", None)
 
     def test_stress_I4_the_old_suites_go_red_on_the_same_copy(self):
         """The copy is not toothless: main's versions from before D21C, which read sentences and the real ledger, fail
