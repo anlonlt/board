@@ -41,7 +41,7 @@ def audit_recorded(p):
     return isinstance(a, dict) and bool(str(a.get("at") or "").strip())
 
 
-# N4 (the owner, 2026-12-09: "Yes"): a change to what every step shares (R26's baton paths), or a milestone step, lands
+# N4 (the owner, 2026-12-09: "Yes"): a change to what every step shares (R26's old baton paths), or a milestone step, lands
 # only with Claude Code's /code-review findings on its post; inside check 8, the report (R28: no new check)
 SHARED = ("scripts/kit.py", "kit/kitcore/", "kit/hook.py", "kit/hooks/", "install.py")
 

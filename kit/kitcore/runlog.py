@@ -2,8 +2,9 @@
 
 The owner, 2026-12-12: "why does done not keep a log". Done kept a proof stamp and land only printed; their output lived
 in a terminal or a file the caller chose, and was lost with the container. Now a run's output is written as it is
-printed to .kit/run/logs/<id>.log (its path said first), kept on refs/kit/runs/<id> here and added as one file to
-the kit-runlogs branch (one entry per run, D28; pushed to a branch, the only refs the web's git proxy takes). The id names its post, so `kit.py runlog --post <post>` lists a post's runs
+printed to .kit/run/logs/<id>.log (its path said first) and kept as one file `runs/<id>.log` on board-mirror (one
+entry per run, D28; kitcore.mirror_entries, the same on every platform: refs/kit/* got 403 from the web proxy, FL1;
+pushed, so another clone reads it). The id names its post, so `kit.py runlog --post <post>` lists a post's runs
 from git; the post itself carries a run's id only inside the writes the run already makes (done's proof, land's stamp):
 a field written after each run would change the post every time, and done would always have a write to send (NL1).
 """
@@ -14,7 +15,7 @@ import re
 import sys
 import uuid
 
-REF = "refs/kit/runs/"
+REF = "runs/"              # FL1: the folder of the run files on board-mirror (was the ref namespace refs/kit/runs/)
 KEEP_ON_POST = 10          # signal: the post names its last few runs; every run stays on its ref
 REFUSED = re.compile(r"^\s*(?:NOT READY|NOT LANDED|REFUSED|fix:|.*: NOT LANDED)")
 
@@ -27,12 +28,12 @@ def new_id(cmd, post=""):
 
 
 def of_post(root, post, remote="origin"):
-    """The ids of a post's runs, newest last, from the kit-runlogs branch (and this clone's own refs)."""
-    from kitcore import common
+    """The ids of a post's runs, newest last, from origin's board-mirror (and this clone's logs)."""
+    from kitcore import mirror_entries as _me
     p = re.sub(r"[^a-z0-9-]+", "-", str(post or "").lower()).strip("-")[:48]
-    _fetch(root, remote)
-    ids = {n[:-4] for n in common.git("ls-tree", "--name-only", REMOTE_REF, cwd=root).stdout.split() if n.endswith(".log")}
-    ids |= {n[len(REF):] for n in common.git("for-each-ref", "--format=%(refname)", REF, cwd=root).stdout.split()}
+    ids = {n[len(REF):-4] for n in _me.names(root, REF) if n.endswith(".log")}
+    d = os.path.join(root, ".kit", "run", "logs")
+    ids |= {f[:-4] for f in (os.listdir(d) if os.path.isdir(d) else []) if f.endswith(".log")}
     return sorted(i for i in ids if re.match(r"^\d{8}T\d{6}Z-\w+-%s-[0-9a-f]{6}$" % re.escape(p), i))
 
 
@@ -61,63 +62,26 @@ def refused_lines(text):
     return [ln.strip()[:300] for ln in text.splitlines() if REFUSED.match(ln)][:12]
 
 
-BRANCH = "kit-runlogs"       # orch15, 2026-12-12: the web's git proxy refuses refs outside refs/heads/ (HTTP 403)
-REMOTE_REF = "refs/remotes/origin/" + BRANCH
-
-
-def _fetch(root, remote):
-    from kitcore import common
-    # signal: a fetch of one branch; git's exit decides, the number only stops one that hangs on the network
-    return common.git("fetch", "-q", remote, "+refs/heads/%s:%s" % (BRANCH, REMOTE_REF), cwd=root, timeout=120)
-
-
-def store(root, rid, path, remote="origin", tries=3):
-    """The run's file kept on refs/kit/runs/<id> here and added to the kit-runlogs branch (one file per run, D28),
-    pushed never forced: a branch that moved meanwhile is read again. '' or what failed (never fatal)."""
-    import tempfile
-    from kitcore import common
-    blob = common.git("hash-object", "-w", path, cwd=root).stdout.strip()
-    tree = common.git("mktree", cwd=root, input="100644 blob %s\t%s.log\n" % (blob, rid)).stdout.strip()
-    c = common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree, "-m",
-                   "run " + rid, cwd=root).stdout.strip() if tree else ""
-    if not c or common.git("update-ref", REF + rid, c, cwd=root).returncode:
-        return "log: not kept on %s%s (git could not write it)" % (REF, rid)
+def store(root, rid, path, remote="origin"):
+    """The run's file `runs/<id>.log` on board-mirror, pushed. '' or what failed (never a reason the run fails)."""
+    from kitcore import mirror_entries as _me
     if os.environ.get("KIT_TEST"):                    # a suite's own run keeps its log in its clone, never pushed
         return ""
-    why = ""
-    for _ in range(tries):
-        _fetch(root, remote)
-        parent = common.git("rev-parse", "-q", "--verify", REMOTE_REF, cwd=root).stdout.strip()
-        with tempfile.TemporaryDirectory(prefix="kit-runlog-") as d:
-            env = dict(os.environ, GIT_INDEX_FILE=os.path.join(d, "index"))
-            if parent:
-                common.git("read-tree", parent, cwd=root, env=env)
-            common.git("update-index", "--add", "--cacheinfo", "100644,%s,%s.log" % (blob, rid), cwd=root, env=env)
-            t = common.git("write-tree", cwd=root, env=env).stdout.strip()
-        cc = common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", t,
-                        *(["-p", parent] if parent else []), "-m", "run " + rid, cwd=root).stdout.strip()
-        # signal: git's exit decides; the number only stops a push that hangs on the network
-        r = common.git("push", "-q", remote, "%s:refs/heads/%s" % (cc, BRANCH), cwd=root, timeout=120)
-        if r.returncode == 0:
-            common.git("update-ref", REMOTE_REF, cc, cwd=root)
-            return ""
-        why = (r.stderr or r.stdout).strip()[-160:]
-    return "log: kept here on %s%s, not pushed to %s (%s)" % (REF, rid, BRANCH, why or "the branch kept moving")
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    ok, why = _me.write(root, "%s%s.log" % (REF, rid), text, create=True, message="run " + rid)
+    return "" if ok else "log: kept here only (.kit/run/logs/%s.log), not on board-mirror: %s" % (rid, why[-160:])
 
 
 def read(root, rid, remote="origin"):
-    """(text, where) of run `rid`: this clone's file, its own ref, else the kit-runlogs branch (fetched first)."""
-    from kitcore import common
+    """(text, where) of run `rid`: this clone's file, else its file on board-mirror (fetched from origin first)."""
+    from kitcore import mirror_entries as _me
     p = log_path(root, rid)
     if os.path.isfile(p):
         with open(p, encoding="utf-8", errors="replace") as fh:
             return fh.read(), p
-    r = common.git("show", "%s%s:%s.log" % (REF, rid, rid), cwd=root)
-    if r.returncode == 0:
-        return r.stdout, REF + rid
-    _fetch(root, remote)
-    r = common.git("show", "%s:%s.log" % (REMOTE_REF, rid), cwd=root)
-    return (r.stdout, "%s %s.log" % (BRANCH, rid)) if r.returncode == 0 else ("", "")
+    t = _me.read(root, "%s%s.log" % (REF, rid))
+    return (t, "board-mirror:%s%s.log" % (REF, rid)) if t is not None else ("", "")
 
 
 _ACTIVE = []           # the open log of the run under way (one at a time in a process)
@@ -163,7 +127,7 @@ def capture(root, cmd, run, post=""):
             _ACTIVE.remove(fh)
     with open(p, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
-    rec = {"id": rid, "cmd": cmd, "rc": int(rc or 0), "at": rid[:16], "ref": REF + rid, "refused": refused_lines(text)}
+    rec = {"id": rid, "cmd": cmd, "rc": int(rc or 0), "at": rid[:16], "ref": "%s%s.log" % (REF, rid), "refused": refused_lines(text)}
     said = store(root, rid, p)
     if said:
         print(said)

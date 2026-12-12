@@ -237,6 +237,10 @@ ROW_FROM_CAPS = {
     # BG1 / P3.1g: the orchestrator's land, done and test runs go to the background where the runtime reads Claude's
     # settings (its Bash tool has run_in_background and the guard refuses the foreground); elsewhere no runtime gives a
     # background call with a notification
+    # FL1: where another step's file lease refuses a write: stage_gate.py's PreToolUse row of hook.py's TABLE, on a
+    # runtime whose hooks are Claude's settings; agy runs the same row (edit_file, write_file, run_command) but no agy
+    # session has shown it refusing yet: owed (R30)
+    "file_lease": lambda c: {"claude_settings": "pretooluse_guard", "agy_hooks": "owed"}.get(c["hook_format"], "none"),
     "long_calls": lambda c: "background" if c["hook_format"] == "claude_settings" else "foreground",
     "hook_runtime": lambda c: {"agy_hooks": "agy", "none": None}.get(
         c["hook_format"], "web" if c["message"] == "session_api" else "cli"),

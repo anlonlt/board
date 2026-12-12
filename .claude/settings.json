@@ -112,7 +112,13 @@
       "mcp__claude-code-remote__send_message",
       "mcp__claude-code-remote__list_sessions",
       "mcp__claude-code-remote__get_session",
-      "mcp__claude-code-remote__list_events"
+      "mcp__claude-code-remote__list_events",
+      "Bash(python3 tests/:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git worktree:*)",
+      "Bash(cp kit/:*)"
     ]
   },
   "deniedMcpServers": [

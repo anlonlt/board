@@ -981,38 +981,28 @@ class MainCheck:
             self.tree = None
 
 
-FLAKY_REF = "refs/kit/flaky/"   # F1: one ref a flaky suite, its commit's message the claim (who, which kit, when)
-EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+FLAKY_REF = "claims/flaky/"   # F1: one file a flaky suite on board-mirror (kitcore.land_claims FLAKY: who, which kit, when)
 
 
 class Flaky:
     """F1 (the owner, 2026-12-10: "a flaky test is known once, not fixed by every session"): a suite that fails in a run
-    and passes when rerun alone (on main, then on this tree) is flaky. The runner records it, no model call, as a git ref
-    `refs/kit/flaky/<suite>` pushed to origin: the push is the claim, and the first wins (a second push of another
-    commit is not a fast-forward: refused, never forced). Its message names the session, which may fix it. A later run
-    still runs the suite; a failure of a known one says "flaky (known, taken by S)" and never fails the run."""
+    and passes when rerun alone (on main, then on this tree) is flaky. The runner records it, no model call, as a claim
+    file `claims/flaky/<suite>.json` on board-mirror (kitcore.land_claims, the same on every platform: FL1): the first
+    writer wins. It names the session, which may fix it. A later run still runs the suite; a failure of a known one
+    says "flaky (known, taken by S)" and never fails the run. A runner copied alone (no kitcore): no claim, said."""
 
     # signal: a suite's own pass or fail decides; 600 s is the one-suite cap (D5: a suite over 10 minutes goes)
     def __init__(self, root=REPO_ROOT, env=None, work=None, timeout=600):
         self.root, self.env, self.work, self.timeout = root, env or {}, work or tempfile.gettempdir(), timeout
         self._known = None
-
-    def _ref(self, name):
-        return FLAKY_REF + name.replace(os.sep, "/")
-
-    def _who(self, sha):
-        m = re.search(r"^session: (.+)$", _git(self.root, "log", "-1", "--format=%B", sha).stdout, re.M)
-        return m.group(1).strip() if m else "?"
+        self._lc = kitcore_module("land_claims", root) or kitcore_module("land_claims")
 
     def known(self, name):
         """The session that holds the claim on this suite, or None when it is not known flaky."""
-        if self._known is None:                       # once a run: what origin knows, fetched into the local refs
-            # signal: git's own exit decides; the number only stops a git hung on the network
-            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (remote_ref(FLAKY_REF), FLAKY_REF), timeout=20)
+        if self._known is None:                       # once a run: what origin's board branch knows
             self._known = {}
-            for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
-                sha, _, ref = ln.partition(" ")
-                self._known[ref[len(FLAKY_REF):]] = self._who(sha)
+            for c in (self._lc.claims(self.root, self._lc.FLAKY) if self._lc else []):
+                self._known[str(c.get("key"))] = c.get("session") or c.get("who") or "?"
         return self._known.get(name.replace(os.sep, "/"))
 
     def passes_alone(self, cmd):
@@ -1029,29 +1019,19 @@ class Flaky:
 
     def claim(self, name, session=None):
         """(holder, new): the claim on this suite, made now by this session when no one holds it ((me, True)), else the
-        one that does ((S, False)). Pushed to origin when there is one; kept here otherwise."""
+        one that does ((S, False))."""
         have = self.known(name)
         if have is not None:
             return have, False
         me = session or os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or \
             os.environ.get("KIT_SESSION_ID") or "unknown"
-        kit = _git(self.root, "rev-parse", "--short", "HEAD").stdout.strip() or "?"
-        msg = "flaky: %s\n\nsession: %s\nkit: %s\nat: %s\n" % (name, me, kit, time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
-        sha = _git(self.root, "-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", EMPTY_TREE,
-                   "-m", msg).stdout.strip()
-        if not sha:
+        if self._lc is None:
             return me, True
-        ref = self._ref(name)
-        has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
-        # signal: git's own exit decides; the number only stops a git hung on the network
-        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, remote_ref(ref)), timeout=30).returncode:
-            self._known = None                         # refused: someone was first; read whose it is
-            got = self.known(name)
-            if got is not None:
-                return got, False
-        _git(self.root, "update-ref", ref, sha, "")    # "" : only when the ref is not there yet
+        kit = _git(self.root, "rev-parse", "--short", "HEAD").stdout.strip() or "?"
+        key = name.replace(os.sep, "/")
+        taken, h = self._lc.claim(self.root, self._lc.FLAKY, key, who=me, session=me, kit=kit, flaky=key)
         self._known = None
-        holder = self.known(name) or me
+        holder = me if taken else (h.get("session") or h.get("who") or "?")
         return holder, holder == me
 
 
@@ -1944,7 +1924,7 @@ def main(argv=None):
     # run goes on; land stops on it, P3.1a); not in a done's breaks copy (a fault planted there is the point)
     sha = None if a.main == "none" or os.environ.get("KIT_BREAKS_COPY") else main_ref(REPO_ROOT, a.main or None)
     check = MainCheck(sha, env, work, fetch=None if a.main else "origin/" + trunk_name(REPO_ROOT)) if sha else None
-    # F1: a flaky suite is known once (refs/kit/flaky/<suite>); not in a done's breaks copy (a planted fault is the point)
+    # F1: a flaky suite is known once (claims/flaky/<suite>.json on board-mirror); not in a done's breaks copy (a planted fault is the point)
     flaky = None if os.environ.get("KIT_BREAKS_COPY") or a.main == "none" else Flaky(REPO_ROOT, env, work, a.max_seconds or 600)
     reds = []
 
@@ -2016,7 +1996,7 @@ def main(argv=None):
     for n in red:
         print(suite_lines.list_line("RED ON MAIN", n))
     for n in flakes:
-        print(suite_lines.list_line("FLAKY", n, "refs/kit/flaky/" + n))
+        print(suite_lines.list_line("FLAKY", n, FLAKY_REF + n + ".json"))
     for n in nc:                                       # T1: land reads these lines into its merge commit
         print(suite_lines.list_line("NOT CHECKED" if unchecked[n][0] == "whole" else "PARTLY", n, unchecked[n][1]))
     old = test_leftovers()

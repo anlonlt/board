@@ -414,6 +414,31 @@ def _pillars_data(pillars):
         return None
 
 
+def _leases_now(posts=None):
+    """FL1: {post: [globs]} of the live file leases on board-mirror ({} without git or lease code)."""
+    from kitcore import land_claims as _lc
+    try:
+        return _lc.lease_files(K("ROOT"))
+    except Exception:  # noqa: BLE001 - no leases read is the queue as before
+        return {}
+
+
+def lease_clash(a, b, f, held):
+    """FL1: why steps a and b cannot run side by side, read from the leases: a held glob the other holds or names
+    ("" when none overlaps). The text's guess is not read for a pair where either holds a lease."""
+    from kitcore import land_claims as _lc
+    out = []
+    for x, y in ((a, b), (b, a)):
+        mine = held.get(x)
+        if not mine:
+            continue
+        if held.get(y):
+            out += ["lease %s" % g for g in mine if any(_lc.overlap(g, h) for h in held[y])]
+        else:
+            out += ["lease %s" % g for g in mine if any(_lc.names_overlap(n, [g]) for n in f[y]["files"])]
+    return ", ".join(dict.fromkeys(out))
+
+
 def queue_rank(posts, areas=None, modules=None, pillars=None):
     """Every open train step, ranked: [{id, part, place, why, running, can_start, waits}] (place 1 is launched first).
     Re-ranked whole at each call: nothing is kept between two rankings. P5.4: the owner's explicit priority
@@ -424,6 +449,7 @@ def queue_rank(posts, areas=None, modules=None, pillars=None):
     pdata = _pillars_data(pillars)
     view = _pillars.pillar_view(posts, pdata) if pdata else {}
     pk = {pid: _pillars.queue_key(open_[pid], posts, pdata, view=view) for pid in open_}
+    held = _leases_now(posts)
     deps = {pid: {} for pid in open_}          # pid -> {id it waits on: why}
     clash = {pid: {} for pid in open_}         # pid -> {id it cannot run beside: files/areas}
     ids = sorted(open_)
@@ -433,7 +459,11 @@ def queue_rank(posts, areas=None, modules=None, pillars=None):
             if p["first"]:
                 later = b if p["first"] == a else a
                 deps[later][p["first"]] = p["why"]
-            if p["shares"] or p["areas"] or p["map"]:
+            if a in held or b in held:         # FL1 (D13): a leased step's file wait reads its lease, not its text
+                why = lease_clash(a, b, f, held)
+                if why:
+                    clash[a][b] = clash[b][a] = why
+            elif p["shares"] or p["areas"] or p["map"]:
                 clash[a][b] = clash[b][a] = ", ".join(p["map"] + p["shares"] + ["area " + x for x in p["areas"]])
     waiters = {pid: set() for pid in open_}    # who waits on pid, directly or not
     for pid in open_:

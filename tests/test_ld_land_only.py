@@ -622,10 +622,7 @@ class RunLogs(Board):
         self.assertIn(rid, self.runs(d=other))
         r2 = self.run_("kit.py", "runlog", rid, d=other)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
-        self.assertIn("kit-runlogs %s.log" % rid, r2.stdout)            # read from the branch, as any clone reads it
-        self.assertIn(rid + ".log", self.g("ls-tree", "--name-only", "origin/kit-runlogs", d=other).stdout or
-                      (self.g("fetch", "-q", "origin", "kit-runlogs", d=other) and
-                       self.g("ls-tree", "--name-only", "FETCH_HEAD", d=other).stdout))
+        self.assertIn("board-mirror:runs/%s.log" % rid, r2.stdout)     # FL1: one file a run on board-mirror
         self.assertIn(r.stdout.splitlines()[1], r2.stdout)       # the run's own lines, as printed
 
     def test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so(self):

@@ -52,15 +52,14 @@ class Proxy(ProxyBase):
             return land_claims.claim(d, LAND, "b", **kw)
 
     def refs(self):
-        on = common.remote_ref(LAND)                     # the kit's refs live on origin as branches (the web's proxy)
-        return sorted(LAND + ln.split("\t")[1][len(on):] for ln in self.g("ls-remote", "origin", on + "*").stdout.splitlines())
+        return land_claims.mirror_names(self.d, LAND)
 
     def test_a_live_claim_without_the_order_is_refused(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
         ok, h = self.claim(self.d, "next", ends=LIVE)
         self.assertFalse(ok)
         self.assertEqual(h["who"], "dead")
-        self.assertEqual(self.refs(), [LAND + "b"])
+        self.assertEqual(self.refs(), [LAND + "b.json"])
 
     def test_the_owners_order_takes_a_live_claim(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
@@ -90,7 +89,9 @@ class Proxy(ProxyBase):
 
     def test_the_proxy_refuses_a_forced_update(self):
         self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
-        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:" + common.remote_ref(LAND + "b")).returncode, 0)
+        # the claim is a file on board-mirror: a forced push that would erase it is refused (not a fast-forward)
+        self.assertNotEqual(self.g("push", "-q", "--force", "origin", "main:refs/heads/board-mirror").returncode, 0)
+        self.assertEqual(land_claims.holder(self.d, LAND, "b")["who"], "dead")
 
     def test_an_old_holder_cannot_release_a_newer_claim(self):
         _, old = self.claim(self.e, "dead", ends=DEAD)
@@ -100,14 +101,15 @@ class Proxy(ProxyBase):
 
 
 class OpenOrigin(Repo):
-    def test_a_release_deletes_every_ref_of_the_key(self):
+    def test_a_release_ends_every_file_of_the_key(self):
         e = self.clone("e")
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "dead"}):
             land_claims.claim(e, LAND, "b", ends=LIVE)
         ok, h = land_claims.claim(self.d, LAND, "b", ends=LIVE, said="take it")
         self.assertTrue(ok, h)
         self.assertTrue(land_claims.release(self.d, LAND, "b", h["sha"]))
-        self.assertEqual(self.g("ls-remote", "origin", common.remote_ref(LAND) + "*").stdout, "")
+        self.assertIsNone(land_claims.holder(e, LAND, "b"))
+        self.assertEqual(land_claims.claims(e, LAND), [])
 
 
 class LandBranch(ProxyBase):
@@ -138,20 +140,28 @@ class LandBranch(ProxyBase):
 
 
 class NoClaimRefs(Proxy):
-    """The real web proxy: origin refuses every ref outside the session's branch, a new claim ref too."""
+    """The real web proxy: origin refuses every ref outside branches (refs/kit/* got 403, FL1). The claims are files on
+    board-mirror, a branch, so the owner's order still takes the claim, and a branch it cannot push says why."""
 
-    def test_the_owners_order_goes_on_unclaimed_where_no_claim_ref_can_be_pushed(self):
-        self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
+    def test_the_owners_order_takes_the_claim_where_only_branches_push(self):
         Path(self.o, "hooks", "pre-receive").write_text("#!/bin/sh\nwhile read old new ref; do\n"
-                                                         "  case \"$ref\" in refs/heads/kit-refs/*) exit 1 ;; refs/heads/*) ;; "
-                                                         "*) exit 1 ;; esac\ndone\n")
+                                                         "  case \"$ref\" in refs/heads/*) ;; *) exit 1 ;; esac\ndone\n")
+        self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
+        ok, h = self.claim(self.d, "next", ends=LIVE, said="they crashed, take over")
+        self.assertTrue(ok, h)
+        self.assertEqual(h["took_over"]["who"], "dead")
+        ok, h = self.claim(self.e, "third", ends=LIVE)               # without the order, the holder still stops it
+        self.assertFalse(ok)
+        self.assertEqual(h["who"], "next")
+
+    def test_stress_a_board_branch_that_cannot_be_pushed_says_why_and_the_order(self):
+        self.assertTrue(self.claim(self.e, "dead", ends=LIVE)[0])
+        Path(self.o, "hooks", "pre-receive").write_text("#!/bin/sh\necho 'no pushes today' >&2\nexit 1\n")
         ok, h = self.claim(self.d, "next", ends=LIVE, said="they crashed, take over")
         self.assertFalse(ok)
         self.assertEqual(h["who"], "?")                           # take_claim reads this as: the land goes on unclaimed
         self.assertIn("they crashed, take over", h["error"])
-        ok, h = self.claim(self.d, "next", ends=LIVE)               # without the order, the holder still stops it
-        self.assertFalse(ok)
-        self.assertEqual(h["who"], "dead")
+        self.assertIn("no pushes today", h["error"])
 
 
 if __name__ == "__main__":

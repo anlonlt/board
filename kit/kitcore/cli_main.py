@@ -23,6 +23,24 @@ from kitcore.landing import K
 NOT_FOUND = re.compile(r"^no (?:post|session_id) \S+ (?:in the copy|on )")
 
 
+def lease_done(pid):
+    """FL1: the board says this step is done (done, landed, complete): its file lease is dropped."""
+    p = _posts._get_post(str(pid or "")) or {}
+    return str(p.get("status") or "").strip().lower().startswith(("done", "landed", "complete", "closed", "merged"))
+
+
+def lease_beat(post, paths=None):
+    """FL1: a piece started (`sub --status doing --paths ...`) claims its files; any piece or checkpoint renews the
+    step's lease (its heartbeat). The line said, "" when the step holds no lease and claims none."""
+    from kitcore import land_claims as _lc
+    try:
+        if paths:
+            return _lc.lease_text(K("ROOT"), post, paths=paths, done=lease_done)[1] + "\n"
+        return ("lease %s: renewed\n" % post) if _lc.renew(K("ROOT"), post) else ""
+    except Exception as e:  # noqa: BLE001 - said, never silent
+        return "lease %s: NOT renewed: %s\n" % (post, e)
+
+
 def heartbeat_said(age_min):
     """CA4: a lease's heartbeat in words: "heartbeat 3m ago", or "no heartbeat yet" (never `None`)."""
     return "heartbeat %sm ago" % age_min if age_min is not None else "no heartbeat yet"
@@ -483,13 +501,22 @@ def main(argv=None):
         from kitcore import gate_cost as _gc
         print(_gc.gates_text(_gc.measure(K("ROOT"), log=_landing_core.lands_log())))
         return 0
-    if a.cmd == "fix-claim":                            # GC1: a bug fix claimed once (refs/kit/fix/<key>)
+    if a.cmd == "fix-claim":                            # GC1: a bug fix claimed once (claims/fix/<key>.json)
         from kitcore import land_claims as _lc
         if a.list or not a.key:
             rows = _lc.fix_lines(K("ROOT"))
             print("\n".join(["fix claims: %d open" % len(rows)] + rows))
             return 0
         rc, txt = _lc.fix_claim_text(K("ROOT"), a.key, why=a.why, release_it=a.release)
+        print(txt)
+        return rc
+    if a.cmd == "lease":                                # FL1: a step claims the files it changes (claims/lease/<post>.json on board-mirror)
+        from kitcore import land_claims as _lc
+        if not a.list and not a.post:
+            print("lease: name the step's post (or --list)")
+            return 1
+        rc, txt = _lc.lease_text(K("ROOT"), a.post, paths=a.paths, mode="shared" if a.shared else "exclusive",
+                                 release_it=a.release, show=a.list, done=lease_done)
         print(txt)
         return rc
     if a.cmd == "search":
@@ -555,6 +582,8 @@ def main(argv=None):
     if a.cmd == "sub":
         res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
+        if not res.get("error") and a.status in ("doing", "done"):
+            print(lease_beat(a.post, getattr(a, "paths", None)), end="")
         if not res.get("error") and a.status == "done":       # D27: what done would refuse, said now, not at done
             for ln in _guide.unchecked_now(a.post, db_path=a.db):
                 print("check: " + ln)
@@ -570,6 +599,8 @@ def main(argv=None):
                          quiet=a.quiet, on_step_branch=a.on_step_branch, stamp=bool(a.post_id))
         if not a.quiet:
             print(json.dumps(res, ensure_ascii=False))
+        if res.get("ok") and a.post_id:
+            print(lease_beat(a.post_id), end="")
         return 0 if res.get("ok") else 1
     if a.cmd == "form":
         rc, msg = _form.form(a.post, doing=a.doing, db_path=a.db)
@@ -622,6 +653,11 @@ def main(argv=None):
         rc, msg = _goal_audit.done(a.post, db_path=a.db)
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
+        if rc == 0 and not a.db:                           # FL1: a done step's files are free at once, not at expiry
+            from kitcore import land_claims as _lc
+            if any(c.get("post") == a.post for c in _lc.leases(K("ROOT"), fetch=None)):
+                print("lease %s: %s" % (a.post, "released" if _lc.release_lease(K("ROOT"), a.post) else
+                                        "NOT released (%s); it ends at its expiry" % (_lc.PUSH_ERR[0] or "refused")))
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
             print("\n".join(_resume_cmd.lease_lines(m)))
         if _board_git.artifact_here() and not a.db:

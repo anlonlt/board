@@ -458,12 +458,6 @@ class CA8Rules(unittest.TestCase):
         for rel in (self.PAGE, self.SHIM):
             self.assertNotRegex(_read(rel), r"<script[^>]+src=\"https?:|<link[^>]+href=\"https?:")
 
-    def test_I6_R26_one_baton_at_a_time(self):
-        rows = [r.split("|") for r in _read("docs/CLEANUP-PLAN.md").split("\n") if r.startswith("| ") and r.count("|") >= 7]
-        held = [r[1].strip() for r in rows if r[5].strip().startswith("yes") and
-                r[6].strip().lower().startswith(("doing", "in progress"))]
-        self.assertLessEqual(len(held), 1, held)
-
     def test_I6_R27_a_move_adds_what_it_deletes(self):
         out = subprocess.run(["git", "-C", ROOT, "log", "--since=2026-12-10", "-E", "--grep=^move:", "--format=%h"],
                              capture_output=True, text=True).stdout.split()

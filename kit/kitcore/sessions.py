@@ -193,7 +193,7 @@ def handed_over(posts, comments):
 def outgoing_acts(posts, comments, holder, since, claims=(), leader=None, now=None):
     """What `holder` did after its hand-over at `since`, newest first: [(time, what)]; `live` True when it is still at
     work now (a land claim of its open, or a last act within STILL_WORKING_MIN). Read from the board (comments and
-    posts naming its session, steps it claimed), its land claims (refs/kit/land/* naming its session) and its leader
+    posts naming its session, steps it claimed), its land claims (claims/land/* on board-mirror naming its session) and its leader
     heartbeat: only acts that carry its id (a `Land ...` commit on the trunk names no session: the successor's own
     lands read as the outgoing one's, 2026-12-11)."""
     t0, now = _utc(since), now or datetime.now(timezone.utc)

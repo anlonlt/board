@@ -13,6 +13,9 @@
       there) and docs/prompts. The board unreadable: the edit goes, and a line says so. A review's CR- post, the
       orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
       files itself (`python3 gen.py`).
+  PreToolUse, FL1: a write to a path another live step holds a file lease on (`kit.py lease`, claims/lease/ on
+      board-mirror) is
+      refused, naming the holder (lease_decide); expired, released and done steps' leases refuse nothing.
   PreToolUse also gives a file write the memory it needs (memory_jit.py, P4.1: kit_memory_jit's job, once a session
       per entry; agy gets it at PostInvocation), and, at any session's first write to kit/, scripts/ or install.py, the
       suites that guard it (G1, read by the runner itself; never a block).
@@ -29,6 +32,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -220,7 +224,27 @@ def bash_targets(cmd):
             out.append(UNKNOWN)
         elif name == "dd":
             out += [x[3:] for x in rest if x.startswith("of=")]
+        elif name == "git" and rest[:1] in (["checkout"], ["restore"]) and (rest[0] == "restore" or "--" in rest):
+            # FL1: `git checkout [<rev>] -- f`, `git restore f`: the files are rewritten
+            tail = rest[rest.index("--") + 1:] if "--" in rest else rest[1:]
+            out += [x for x in tail if not x.startswith("-")]
     return list(dict.fromkeys(t for t in out if t))
+
+
+def moved_sources(cmd):
+    """FL1: the sources of `mv a b` (and `git mv`): a move removes them, a write to a leased file. Not a Stage 1
+    target (bash_targets keeps its own measure)."""
+    out = []
+    for w in _segments(_HEREDOC.sub("\n", str(cmd or ""))):
+        while w and re.match(r"^\w+=", w[0]):
+            w = w[1:]
+        if w and os.path.basename(w[0]) == "git" and w[1:2] == ["mv"]:
+            w = w[1:]
+        if w and os.path.basename(w[0]) == "mv":
+            t = w[w.index("-t") + 1] if "-t" in w[:-1] else None
+            files = [x for x in w[1:] if not x.startswith("-") and x != t]
+            out += files if t else files[:-1]
+    return out
 
 
 # ---------------------------------------------------------------- where a part may write before its audit
@@ -340,6 +364,68 @@ def decide(data, root=None, read=read_post):
         return "", "audit on the post"
     _save(path, st)
     return refusal(pid, code), "no audit"
+
+
+# ---------------------------------------------------------------- FL1: another step's file lease
+
+def _rel(target, root, cwd):
+    t = os.path.expanduser(target)
+    full = os.path.realpath(t if os.path.isabs(t) else os.path.join(cwd or root, t))
+    r = os.path.realpath(root)
+    if full != r and not full.startswith(r + os.sep):
+        return ""
+    return os.path.relpath(full, r).replace(os.sep, "/")
+
+
+def _step_done(root):
+    """done(post): the board says the holder's step is done, landed, complete (read only for a lease that would refuse)."""
+    def done(pid):
+        p = read_post(root, str(pid or "")) or {}
+        return str(p.get("status") or "").strip().lower().startswith(("done", "landed", "complete", "closed", "merged"))
+    return done
+
+
+def lease_decide(data, root=None, read_done=None):
+    """(refusal text or "", why): FL1's verdict on one PreToolUse call: a write (Edit, Write, MultiEdit, NotebookEdit,
+    a Bash command that writes, moves or checks out a file) to a path another live step holds a lease on is refused,
+    naming the holder; the holder's own write goes. A session that is no step (the orchestrator, a plain session) is
+    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused."""
+    if not isinstance(data, dict):
+        return "", "no payload"
+    root = root or project_dir(data)
+    name, args = _tool(data)
+    if name in WRITE_TOOLS:
+        targets = edit_targets(args)
+    elif name in BASH_TOOLS:
+        targets = bash_targets(_cmd(args)) + moved_sources(_cmd(args))
+    else:
+        return "", "not a write"
+    cwd = str(data.get("cwd") or root)
+    rels = [r for r in (_rel(t, root, cwd) for t in targets if t != UNKNOWN) if r and not r.startswith(".kit/run/")]
+    if not rels:
+        return "", "no project file written"
+    from sessions import kitcore
+    lc = kitcore(root, "land_claims")
+    if lc is None or not hasattr(lc, "holder_of"):
+        return "", "no lease code"
+    return _held_by_other(lc, data, root, rels, read_done)
+
+
+def _held_by_other(lc, data, root, rels, read_done):
+    """(refusal or "", why) for the first of `rels` another step's live lease holds."""
+    st = _load(state_path(root, data))
+    pid = part_of(data, st) or str(os.environ.get("KIT_POST") or "")
+    done = read_done or _step_done(root)
+    for rel in rels:
+        try:
+            c = lc.holder_of(root, rel, post=pid, done=done)
+        except Exception:  # noqa: BLE001 - a lease that cannot be read refuses nothing; the land still checks
+            return "", "leases unreadable"
+        if c:
+            return ("REFUSED (file lease, FL1): %s is held by step %s (%s, until %s).\n"
+                    "Work on other files, or wait for it to finish; `python3 -I .kit/kit.py lease --list` shows every "
+                    "lease." % (rel, c.get("post"), ", ".join(c.get("paths") or []), c.get("expires"))), "held"
+    return "", "no lease held by another step"
 
 
 # ---------------------------------------------------------------- the other events
@@ -691,6 +777,11 @@ def main():
         return 0
     if ev == "PreToolUse":
         msg, _ = decide(data, root)
+        if not msg:                                      # FL1: Stage 1 first, then another step's file lease
+            try:
+                msg = lease_decide(data, root)[0]
+            except Exception as e:  # noqa: BLE001 - a lease check that breaks refuses nothing, and says so
+                print("file lease not checked: %s" % e, file=sys.stderr)
         if claude:
             if msg:
                 print(msg, file=sys.stderr)

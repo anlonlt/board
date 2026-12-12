@@ -1,8 +1,8 @@
 """kitcore.reds: each suite's reds counted, with their cause, from what already records them (the owner, 2026-12-12).
 
 "do we have a test failure counter? Do we know which tests cause red the most? Because then it's a test failure." No
-new record is written: a red is already kept where it happened, in each done and land run's log (the kit-runlogs
-branch, RL1) and in each red-on-main post on the board. This reads both, one red per (suite, where), each with its
+new record is written: a red is already kept where it happened, in each done and land run's log (runs/<id>.log
+on board-mirror, RL1, FL1) and in each red-on-main post on the board. This reads both, one red per (suite, where), each with its
 cause: the change (failed on the merged tree), main (failed on a clean main), or the test itself (flaky: failed, then
 passed alone). A suite red TEST_FAULT times or more for causes other than the change is a test to fix (what it reads,
 a data file it pins, a shared temp), never another red step.
@@ -59,21 +59,21 @@ def tally(rows):
 
 
 def read(root, posts):
-    """Every red the kit knows: the run logs on kit-runlogs (fetched) and the board's red-on-main posts."""
-    from kitcore import common, runlog
-    runlog._fetch(root, "origin")
+    """Every red the kit knows: the run logs on board-mirror (runs/<id>.log, FL1; fetched) and the board's red-on-main
+    posts."""
+    from kitcore import mirror_entries as _me, runlog
     rows = []
-    for name in common.git("ls-tree", "--name-only", runlog.REMOTE_REF, cwd=root).stdout.split():
+    tip = _me.tip(root)
+    for name in _me.names(root, runlog.REF):
         if name.endswith(".log"):
-            text = common.git("show", "%s:%s" % (runlog.REMOTE_REF, name), cwd=root).stdout
-            rows += from_log(name[:-4], text)
+            rows += from_log(name[len(runlog.REF):-4], _me.read(root, name, tip=tip) or "")
     return tally(rows + from_posts(posts))
 
 
 def text(rows, top=20):
     """`kit.py reds`: each suite's reds, its causes and where; the tests to fix first."""
     fix = [r for r in rows if r["test_fault"]]
-    out = ["# Reds by suite (%d suites, %d reds; the run logs on kit-runlogs and the red-on-main posts)" % (
+    out = ["# Reds by suite (%d suites, %d reds; the run logs on board-mirror and the red-on-main posts)" % (
         len(rows), sum(r["reds"] for r in rows))]
     if fix:
         out.append("Tests to fix (red %d or more times for causes other than the change): %s" % (
