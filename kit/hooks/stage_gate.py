@@ -340,6 +340,10 @@ def decide(data, root=None, read=read_post):
         if late:
             _save(path, st)
             return late, "late item not in the intent"
+        nt = no_task(root, data)
+        if nt:
+            _save(path, st)
+            return nt, "no task in progress"
         held = edit_claim(root, st, pid, name, args, cwd)
         _save(path, st)
         return (held, "held by another session") if held else ("", "audit seen")
@@ -349,6 +353,10 @@ def decide(data, root=None, read=read_post):
         return "", "board unreadable"
     if has_audit(post) and has_intent(post, root, pid):
         st["audit_ok"] = pid
+        nt = no_task(root, data)
+        if nt:
+            _save(path, st)
+            return nt, "no task in progress"
         held = edit_claim(root, st, pid, name, args, cwd)     # O5g: a claim only for an edit the gate lets through
         _save(path, st)
         return (held, "held by another session") if held else ("", "audit and intent on the post")
@@ -876,6 +884,25 @@ def ask_answered(data, root, write=_write_doc):
     if got:
         write(root, "comments", got[0], got[1])
     return ""
+
+
+NO_TASK = ("REFUSED (TASK): none of your own tasks is in progress, so the owner's board cannot show what this edit is "
+           "for (R1j's 16 fixes went under one stage task). TaskCreate the fix, its whole title as the subject, set it "
+           "in_progress, then edit; mark it completed when it lands. A stage (Build, Check) is not a task.")
+
+
+def no_task(root, data):
+    """The owner, 2026-12-12 ("At the commit, so after it's already gone through its whole list ?"): a part's code
+    edit waits until one of its own tasks (task_sync's record; a stage is none) is in progress. Claude Code only: agy's
+    step list is read by update_steps. '' when it may go on."""
+    if not is_claude_payload(data):
+        return ""
+    sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or data.get("session_id")
+                                              or data.get("conversation_id") or "session"))
+    rec = os.path.join(root, ".kit", "run", "tasks", "%s.json" % sid)
+    if not os.path.isfile(rec):                       # no task list yet: the part's stages come first, then this holds
+        return ""
+    return "" if _load(rec).get("doing") else NO_TASK
 
 
 def post_tool(data, root, read=read_post):

@@ -88,8 +88,22 @@ def _stale_read(role):
     return c.stale_read(ROOT, role) if c else ""
 
 
+def stamp_comment(call, coll, doc_id, data, replace=False):
+    """R1j: a comment a session writes carries its time (a reader asking `since` saw nothing after 23:46, 2026-12-11):
+    its first write's, kept on a rewrite. Here, the session's one write path, so a receive, an import or a person's
+    page write keeps its document as it came."""
+    if not replace or str(coll).split("/")[-1] != "comments" or not isinstance(data, dict) or data.get("created_at"):
+        return data
+    try:
+        was = (call("GET", "/_api/db/%s/%s" % (coll, urllib.parse.quote(str(doc_id)))).get("data") or {}).get("created_at")
+    except (SystemExit, Exception):  # noqa: BLE001 - no board: the time is the write's own
+        was = None
+    return dict(data, created_at=was or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+
+
 def gated(call, coll, doc_id, data, replace=False):
     """The data to write, its lane made right; a refused one ends the command (exit 2), the reason on stderr."""
+    data = stamp_comment(call, coll, doc_id, data, replace)
     if str(coll).split("/")[-1] == "owner":          # A1a: the owner's seals are the page's to write, never a session's
         print("board: REFUSED: %s holds the owner's seals, which only the board page writes (pageOnly)" % coll, file=sys.stderr)
         raise SystemExit(2)

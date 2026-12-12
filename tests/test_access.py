@@ -384,10 +384,9 @@ class Writing(Case):
     def test_a_co_owner_signs_and_the_owners_own_writes_are_as_before(self):
         co = self.user("Co", "owner")
         self.assertEqual(self.put("comments", "x", {"post_id": "p1", "from": "owner", "text": "t"}, co), 200)
-        timeless = lambda d: {k: v for k, v in d.items() if k != "created_at"}   # noqa: E731  R1j: a comment's time
-        self.assertEqual(timeless(self.doc("comments", "x")), {"post_id": "p1", "from": "owner", "text": "t", "by": "co"})
+        self.assertEqual(self.doc("comments", "x"), {"post_id": "p1", "from": "owner", "text": "t", "by": "co"})
         self.put("comments", "y", {"post_id": "p1", "from": "S1", "text": "t", "kind": "review"}, "MASTER")
-        self.assertEqual(timeless(self.doc("comments", "y")), {"post_id": "p1", "from": "S1", "text": "t", "kind": "review"})
+        self.assertEqual(self.doc("comments", "y"), {"post_id": "p1", "from": "S1", "text": "t", "kind": "review"})
 
 
 class Guests(Case):

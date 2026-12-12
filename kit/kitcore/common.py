@@ -223,8 +223,58 @@ def short(s, n):
 
 
 # signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
+# P3.2c, made one refusal (R1j, the owner 2026-12-12: "why an observation instead of action ?"): `resume` writes
+# nothing. Twice a change made it fetch or draw anyway; read_only() makes every git call that would write refuse, here,
+# the one path kitcore's git goes through (B1), whatever new code resume reaches.
+READ_ONLY = {"on": False}
+_READS = {"rev-parse", "log", "show", "diff", "status", "for-each-ref", "ls-tree", "ls-files", "merge-base", "rev-list",
+          "cat-file", "ls-remote", "describe", "blame", "grep", "shortlog", "show-ref", "name-rev", "var", "symbolic-ref",
+          "check-ignore", "diff-tree", "diff-index", "count-objects", "remote", "branch", "config", "notes", "worktree",
+          "stash", "version", "help", "--version"}
+_WRITE_FORMS = {"branch": ("-d", "-D", "-m", "-M", "-c", "-C", "-f", "--force", "--delete", "--move", "--set-upstream-to",
+                           "-u", "--unset-upstream"),
+                "config": ("--add", "--unset", "--unset-all", "--replace-all", "--rename-section", "--remove-section"),
+                "notes": ("add", "append", "copy", "edit", "merge", "remove", "prune"),
+                "worktree": ("add", "remove", "prune", "move", "lock", "unlock", "repair"),
+                "stash": ("push", "pop", "apply", "drop", "clear", "save", "store", "create"),
+                "remote": ("add", "remove", "rm", "rename", "set-url", "set-head", "set-branches", "prune", "update"),
+                "symbolic-ref": ("-d", "--delete")}
+
+
+def read_only():
+    """From now on in this process, a git call that writes refuses (resume)."""
+    READ_ONLY["on"] = True
+
+
+def git_writes(args):
+    """True when this git command line would write: a command outside the read set, or a write form of one in it."""
+    a = [x for x in args if x]
+    while a and a[0] in ("-c",):
+        a = a[2:]
+    if not a:
+        return False
+    cmd, rest = a[0], a[1:]
+    if cmd not in _READS:
+        return True
+    if cmd == "config":
+        return any(x in _WRITE_FORMS["config"] for x in rest) or len([x for x in rest if not x.startswith("-")]) >= 2
+    if cmd == "symbolic-ref":
+        return any(x in _WRITE_FORMS[cmd] for x in rest) or len([x for x in rest if not x.startswith("-")]) >= 2
+    if cmd == "branch":
+        return any(x in _WRITE_FORMS[cmd] for x in rest) or (bool(rest) and not any(x.startswith("-") for x in rest))
+    if cmd in ("notes", "worktree", "stash", "remote"):
+        sub = next((x for x in rest if not x.startswith("-") and x not in ("--ref",)), "")
+        return sub in _WRITE_FORMS[cmd]
+    return False
+
+
 def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
-    """Single git subprocess wrapper for kitcore modules."""
+    """Single git subprocess wrapper for kitcore modules. Under read_only(), a call that writes is refused (exit 1)."""
+    if READ_ONLY["on"] and git_writes(args):
+        err = "refused: resume writes nothing (P3.2c); `kit.py start` makes this call: git %s" % " ".join(args)
+        if check:
+            raise subprocess.CalledProcessError(1, ["git"] + list(args), "", err)
+        return subprocess.CompletedProcess(["git"] + list(args), 1, "" if text else b"", err if text else err.encode())
     target = cwd if cwd is not None else root()
     argv = ["git", "-C", target] + list(args)
     return subprocess.run(argv, capture_output=True, text=text, check=check, timeout=timeout, **kw)

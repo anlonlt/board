@@ -1216,20 +1216,20 @@ class TurnEndAndLate(unittest.TestCase):
             self.assertEqual(stage_gate.late_hold(root, st, "p", read=lambda r, pid: {}), "")     # said once
 
     def test_every_comment_carries_its_time_and_keeps_it(self):
+        """The session's write path (board_cli: every kit and hook write goes through it) stamps a comment's time."""
         import importlib.util
-        spec = importlib.util.spec_from_file_location("r1j_bs", os.path.join(ROOT, "kit", "board", "board_server.py"))
-        srv = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(srv)
-        d = tempfile.mkdtemp(prefix="r1j-board-")
-        self.addCleanup(shutil.rmtree, d, True)
-        store = srv.BoardStore(d)
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"}, stamp=True)     # a session's write (board_cli)
-        first = store.get_doc("comments", "c1")
-        at = (first[1] if isinstance(first, tuple) else first.get("data", first)).get("created_at")
-        self.assertRegex(str(at), r"^\d{4}-\d\d-\d\dT")
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"}, stamp=True)
-        again = store.get_doc("comments", "c1")
-        self.assertEqual((again[1] if isinstance(again, tuple) else again.get("data", again)).get("created_at"), at)
+        spec = importlib.util.spec_from_file_location("r1j_cli", os.path.join(ROOT, "kit", "board", "board_cli.py"))
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        none = lambda m, p, body=None: {}                                                # noqa: E731
+        got = cli.stamp_comment(none, "comments", "c1", {"post_id": "p", "text": "x"}, replace=True)
+        self.assertRegex(str(got.get("created_at")), r"^\d{4}-\d\d-\d\dT")
+        kept = lambda m, p, body=None: {"data": {"created_at": "2026-01-01T00:00:00Z"}}  # noqa: E731
+        again = cli.stamp_comment(kept, "comments", "c1", {"post_id": "p", "text": "y"}, replace=True)
+        self.assertEqual(again["created_at"], "2026-01-01T00:00:00Z")                  # a rewrite keeps its first time
+        self.assertNotIn("created_at", cli.stamp_comment(none, "posts", "p", {"title": "t"}, replace=True))
+        src = open(os.path.join(ROOT, "kit", "board", "board_cli.py")).read()
+        self.assertIn("data = stamp_comment(call, coll, doc_id, data, replace)", src)     # in gated: set and batch
 
     def test_stress_a_received_or_imported_comment_is_kept_as_it_came(self):
         """Land 1's reds: a receive or an import stamped a time into a comment, so a compare saw a changed doc."""
@@ -1240,7 +1240,7 @@ class TurnEndAndLate(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="r1j-board-")
         self.addCleanup(shutil.rmtree, d, True)
         store = srv.BoardStore(d)
-        store.set_doc("comments", "c2", {"post_id": "p", "text": "from git"})
+        store.set_doc("comments", "c2", {"post_id": "p", "text": "from git"})    # a receive, an import, a person's page
         got = store.get_doc("comments", "c2")
         self.assertNotIn("created_at", got[1] if isinstance(got, tuple) else got.get("data", got))
 
