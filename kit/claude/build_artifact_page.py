@@ -20,6 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MARK = "<!-- kit:artifact-adapter -->"
+END = "<!-- kit:artifact-adapter end -->"   # a comment: the old end marker left the word "end" drawn on the page
 UI_START = "/* UX enhancements"
 
 # Adapter id -> (MCP server name, read-only tools) for Artifact publish capabilities.mcp. The names are the owner's
@@ -87,7 +88,7 @@ def shim_ui(kit):
 
 def build(page, kit, board_url, project, mcp_readers=None, talk="", orch_trigger=""):
     if MARK in page:                                   # rebuild from a fresh install.py page, never stack twice
-        page = re.sub(re.escape(MARK) + r".*?" + re.escape(MARK + "end") + r"\n?", "", page, flags=re.S)
+        page = re.sub(re.escape(MARK) + r".*?(?:" + re.escape(END) + "|" + re.escape(MARK + "end") + r")\n?", "", page, flags=re.S)
     adapter = open(os.path.join(HERE, "artifact_adapter.js"), encoding="utf-8").read()
     ui_fix = open(os.path.join(HERE, "artifact_ui.js"), encoding="utf-8").read()
     repos_js = open(os.path.join(HERE, "artifact_repos.js"), encoding="utf-8").read()
@@ -100,12 +101,12 @@ def build(page, kit, board_url, project, mcp_readers=None, talk="", orch_trigger
     head = ("<script>window.__KIT_BOARD_URL__=%s;window.__KIT_PROJECT__=%s;%s%s</script>\n"
             % (json.dumps(board_url), json.dumps(project), talk_js, mcp_js))
     block = (MARK + "\n" + head + "<script>\n" + repos_js + "\n</script>\n<script>\n(function () {\n" + adapter + "\n" + ui + "\n})();\n</script>\n"
-             + MARK + "end\n")
+             + END + "\n")
     pos = page.find("<script>")
     if pos < 0:
         raise SystemExit("no <script> in the page")
     page = page[:pos] + block + page[pos:]
-    page = page.rstrip("\n") + "\n" + MARK + "\n<script>\n" + ui_fix + "\n</script>\n" + MARK + "end\n"
+    page = page.rstrip("\n") + "\n" + MARK + "\n<script>\n" + ui_fix + "\n</script>\n" + END + "\n"
     # file names hard-coded to the kit author's project in the template
     page = page.replace('"harmonize-orchestrator-"', json.dumps(slug + "-orchestrator-"))
     return page.replace('"harmonize-board-"', json.dumps(slug + "-board-")).replace('"harmonize-"', json.dumps(slug + "-"))

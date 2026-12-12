@@ -33,7 +33,13 @@ STUB = r"""(function () {
   function coll(c) { return Object.assign(q(c), { doc: function (id) { return ref(c + '/' + (id || 'new' + (++n))); },
     add: function (o) { var id = 'new' + (++n); write(c + '/' + id, o); return Promise.resolve({ id: id }); } }); }
   var db = { collection: coll, doc: ref };
-  var me = { use: function (k) { return Promise.resolve(k === 'db' ? db : k === 'user' ? { isOwner: function () { return Promise.resolve(true); }, id: function () { return Promise.resolve('owner'); } } : null); } };
+  /* uploads, downloads and sending to Claude stay in the open page: the buttons show as on the real board */
+  var assets = { upload: function (f) { var id = 'preview' + (++n); var r = new String(id); r.id = id; r.contentType = f && f.type; return Promise.resolve(r); } };
+  var downloads = { save: function () { return Promise.resolve(); } };
+  var comments = { canSendToClaude: function () { return Promise.resolve(true); }, sendToClaude: function () { return Promise.resolve(); }, anchorFor: function () { return null; } };
+  var user = { isOwner: function () { return Promise.resolve(true); }, id: function () { return Promise.resolve('owner'); } };
+  var caps = { db: db, user: user, assets: assets, downloads: downloads, comments: comments };
+  var me = { use: function (k) { return Promise.resolve(caps[k] || null); } };
   window.__KIT_PREVIEW__ = me;   /* the artifact viewer keeps its own window.claude (no board database there) */
 })();"""
 
