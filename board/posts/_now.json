@@ -24,11 +24,6 @@
   "later": {
    "lines": [
     {
-     "id": "pm1-every-call-ever-refused-or-prompted-is-a",
-     "title": "Every call ever refused or prompted is allowed by install and the board",
-     "train": "platforms"
-    },
-    {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
      "items": "0/1",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
@@ -63,22 +58,28 @@
      "id": "issue-stop-gate-jobs-lost",
      "title": "Stop hook nags during a test run: the device job registry lost the run",
      "train": ""
+    },
+    {
+     "id": "prop-board-first-and-gate-cost",
+     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
+     "train": ""
     }
    ],
-   "more": 4
+   "more": 3
   },
   "running": {
    "lines": [
+    {
+     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
+     "items": "0/1",
+     "title": "Main red: a cold container picks almost every suite (mb, n6)",
+     "train": "green-main"
+    },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "items": "0/1",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
-    },
-    {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
     },
     {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
@@ -101,5 +102,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:05:13Z"
+ "updated_at": "2026-12-12T08:06:11Z"
 }
