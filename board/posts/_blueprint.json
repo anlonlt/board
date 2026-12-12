@@ -76,14 +76,14 @@
   "kit/board": {
    "biggest": {
     "id": "kit/board/board_server.py",
-    "lines": 4799
+    "lines": 4819
    },
    "churn": 63,
    "lines": [
     {
      "churn": 18,
      "id": "kit/board/board_server.py",
-     "lines": 4799,
+     "lines": 4819,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
     },
     {
@@ -95,7 +95,7 @@
     {
      "churn": 11,
      "id": "kit/board/kit_cards.py",
-     "lines": 846,
+     "lines": 862,
      "title": "kit cards: the board's \"Where we are\" card (posts/_dashboard) and its trains (posts/_trains), built, never hand-written."
     },
     {
@@ -125,7 +125,7 @@
    ],
    "modules": 9,
    "more": 2,
-   "size": 8830
+   "size": 8866
   },
   "kit/hooks": {
    "biggest": {
@@ -186,7 +186,7 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1747
    },
-   "churn": 820,
+   "churn": 819,
    "lines": [
     {
      "churn": 50,
@@ -233,19 +233,19 @@
    ],
    "modules": 70,
    "more": 63,
-   "size": 37755
+   "size": 37754
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
-    "lines": 3208
+    "lines": 2846
    },
-   "churn": 296,
+   "churn": 292,
    "lines": [
     {
-     "churn": 30,
+     "churn": 26,
      "id": "scripts/usage.py",
-     "lines": 3208,
+     "lines": 2846,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10765
+   "size": 10403
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064919573986256",
- "updated_at": "2026-12-12T08:42:12Z"
+ "source_sig": "147:1797064814419705902",
+ "updated_at": "2026-12-12T08:43:52Z"
 }
