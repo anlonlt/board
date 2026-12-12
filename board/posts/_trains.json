@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:36:01Z",
+ "created_at": "2026-12-12T13:40:55Z",
  "rows": [
   {
    "also": [],
@@ -123,7 +123,8 @@
     "LR3",
     "LF2",
     "RZ1",
-    "ST2"
+    "ST2",
+    "LR2"
    ],
    "parent": "",
    "part": "P-know",
@@ -3023,8 +3024,19 @@
    "session": "session_01AE1HGj2pyb5krU242qxddg",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "LR2",
+   "post": "lr2-the-learner-subagent-runs-on-every-flagg",
+   "prompt": "",
+   "session": "session_01AE1HGgV9B5EGpQMi58oeuS",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:36:01Z"
+ "updated_at": "2026-12-12T13:40:55Z"
 }

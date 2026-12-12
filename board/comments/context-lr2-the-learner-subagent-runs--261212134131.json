@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:41:31Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lr2-the-learner-subagent-runs-on-every-flagg",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: RS1 audit (orchestrator 17, 2026-12-12): RS1 edited stage_line() (391c2b265) but only appended the substeps after 'first: one TaskCreate per stage'; task_sync.py:246 says the same. Its intent field was null; its tests (tests/test_rs1_role_substeps.py:72-84, 177-185) only check the substep words appear in the text; no review (force-landed 059c0be32); the harmonize run checked printed text, not a fresh session's TaskCreates. Root cause: success judged by words in the brief, not by what a fresh session does. Intent should have set 'a fresh part's first TaskCreates are the substeps'; the real-project run should have launched one session and read its task list."
+}
