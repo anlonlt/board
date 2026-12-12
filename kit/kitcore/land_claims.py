@@ -21,6 +21,7 @@ LAND = "refs/kit/land/"
 FIX = "refs/kit/fix/"
 FLAKY = "refs/kit/flaky/"                 # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+PUSH_ERR = [""]                           # what git said when the last claim push was refused (R8: said, never hidden)
 # signal: a land past its projected end by this much is taken as dead (its process ended without releasing); measured
 # lands on 2026-12-10 ran 2 to 45 minutes, and a projection under-reads a busy computer, so the grace is an hour
 STALE_GRACE_S = 3600
@@ -137,6 +138,7 @@ def _create(root, ref, sha):
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
         return True
+    PUSH_ERR[0] = " ".join(((p.stderr or p.stdout or "") if p is not None else "git did not run").split())[:300]
     return False
 
 
@@ -394,8 +396,8 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
                 expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
     ok, ref = _push_lease(root, post, body)
     if not ok:
-        return False, "lease %s: NOT taken: the push of %s%s was refused (git said no; nothing holds it)" % (
-            post, LEASE, safe_key(post))
+        return False, "lease %s: NOT taken: the push of %s%s was refused: %s" % (
+            post, LEASE, safe_key(post), PUSH_ERR[0] or "git gave no reason")
     for c in leases(root, t, done, fetch=0):
         if c.get("post") != post and _clash(mine, c) and (str(c.get("since") or c.get("at")), str(c.get("post"))) < (
                 body["since"], post):
