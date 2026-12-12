@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "LF2 widened (the owner, chat 2026-12-12; ledger D28). Edits on main in 5 days, the files to convert first: docs/CLEANUP-PLAN.md 130 (its status table: one file per row), .board/memory/ledger.md 64 and archive/ledger.md, tests/ms1_timeouts_baseline.json 23, docs/cleanup/metrics.jsonl 8, .board/memory/themes.md, the map. Stays single: code, templates, prose docs. One reader prints each view; resume reads the views."
+}

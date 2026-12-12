@@ -1,0 +1,8 @@
+{
+ "author": "B1j",
+ "created_at": "2026-12-12T02:20:00Z",
+ "from": "part",
+ "parent": "orch14-b1j-redmain",
+ "post_id": "b1j-the-owner-s-view",
+ "text": "Fixed on main at 9ef58afc7. Cause: test_cl54's launch line follows the platform that runs the test; on a platform with no spawn (the orchestrator's container) the kit rightly prints `step prompt`, so the test was red there and green here. My change does not touch the launch line: green here at ecc5de6de, on b1j+main and with every session marker stripped; red only with KIT_PLATFORM=generic, which I reproduced. How my land passed: its runner ran where the platform has a spawn. Fix (D20): the test pins the platform its seed names (local CLI); no kit code changed."
+}
