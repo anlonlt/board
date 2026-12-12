@@ -668,5 +668,42 @@ class PieceDoneSaysStaleNotChecked(unittest.TestCase):
         self.assertEqual(self.check("- agy: a discard there is not saved first"), [])
 
 
+class CannotFailNamesItsGuards(unittest.TestCase):
+    """I12 (D27, class: a check that misses the code a later commit changed, found only by `breaks: revert`): the
+    refusal names the suites that guard what changed and that check does not run."""
+
+    def setUp(self):
+        from kitcore import posts
+        self.posts = posts
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        os.makedirs(os.path.join(self.d, "scripts"))
+        Path(self.d, "scripts", "run_all_tests.py").write_text(
+            "def guards(files, root=None):\n"
+            "    return [(s, 'traced') for s in ('tests/test_x.py', 'tests/test_y.py') if 'kit/a.py' in files]\n")
+        self.base = git(self.d, "rev-parse", "HEAD").stdout.strip()
+
+    def change(self, rel):
+        os.makedirs(os.path.dirname(os.path.join(self.d, rel)), exist_ok=True)
+        Path(self.d, rel).write_text("x = 1\n")
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", rel)
+
+    def test_I12_the_guard_the_check_misses_is_named(self):
+        self.change("kit/a.py")
+        said = self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x -v", self.base)
+        self.assertIn("tests/test_y.py", said)
+        self.assertNotIn("tests/test_x.py", said)
+        self.assertIn("kit/a.py", said)
+
+    def test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed(self):
+        self.change("kit/a.py")
+        self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x tests.test_y", self.base), "")
+        base = git(self.d, "rev-parse", "HEAD").stdout.strip()
+        self.change("docs/n.md")
+        self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x", base), "")
+
+
 if __name__ == "__main__":
     unittest.main()
