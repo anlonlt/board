@@ -125,7 +125,7 @@ class TestI4TestRunner(unittest.TestCase):
         return results, lines
 
     def test_I4_the_test_runner_holds_no_suite_behind_a_canary(self):
-        # TS1 (the owner, 2026-12-05): every test run goes past a failure in one pass; the canary stays for batches
+        # TS1 (the owner, 2026-12-05): no suite waits behind a canary (D31: a failure stops the run); the canary stays for batches
         # (kit.py batch run, map_ab), never for the suites
         self.assertFalse(hasattr(run_all_tests, "canary_order"))
         results, lines = self.run_suites(self.suites(fail={"tests/test_a.py"}))
@@ -137,8 +137,9 @@ class TestI4TestRunner(unittest.TestCase):
         self.assertEqual(len(results), 5)
         bad = {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js"}
         results, _ = self.run_suites(self.suites(fail=bad))
-        self.assertEqual(len(results), 5)
-        self.assertEqual({r[0] for r in results if not r[1]}, bad)
+        self.assertEqual(len(results), 5)                     # D31: each has a result; the first failure stops the run
+        self.assertTrue({r[0] for r in results if r[1] is False} <= bad)
+        self.assertTrue(all(r[3] == "not-run" for r in results if r[1] is None))
 
 
 class TestI5Guard(unittest.TestCase):

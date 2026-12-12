@@ -4,7 +4,7 @@ The owner, 2026-12-05 (chat): "running a full test suite is punishable by death.
 going is not added to it. Ever."
 
 scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an unnamed run that would start
-every suite, and prints the command to use; land's own call keeps working; every suite runs past any failure; the
+every suite, and prints the command to use; land's own call keeps working; a run stops at its first failure and resumes there (D31); the
 texts a session reads say --keep-going and never --all; the WASTE hook counts a full run as a breach the first time; the
 rule is in the ledger with this file as its check.
 """
@@ -113,18 +113,29 @@ def drive(todo, memo=None):
     return results, lines, memo
 
 
-class I3PastEveryFailure(unittest.TestCase):
-    def test_I3_every_suite_runs_whatever_failed_before_it(self):
+class I3StopsAtTheFirstFailure(unittest.TestCase):
+    """D31 (the owner, 2026-12-12: "The --keep going was so that suites continue from where they stopped when they
+    resume ?"; 2026-11-24: "if the suite fails, it should stop immediately where it failed"): TS1 read --keep-going as
+    "run past every failure"; a run stops at its first failure, and the same command resumes there."""
+
+    def test_I3_the_first_failure_starts_no_other_suite(self):
         results, lines, memo = drive(suites(fail={"tests/test_a.py"}))
-        self.assertEqual({r[0] for r in results}, {n for n, _, _ in suites()})
-        self.assertFalse(any("stopped" in l or l.startswith("canary") for l in lines), lines)
+        self.assertEqual({r[0] for r in results}, {n for n, _, _ in suites()})     # each has a result
+        ran = {r[0] for r in results if r[3] != "not-run"}
+        self.assertEqual(ran, {"tests/test_a.py", "tests/test_b.py"})            # the two started at once (-j 2)
+        self.assertTrue(any(l.startswith("[STOP] tests/test_a.py failed: 3 suite(s) not started") for l in lines), lines)
         self.assertTrue(memo["tests/test_a.py"]["failed"], "a failure is never remembered as a pass")
+        self.assertNotIn("tests/test_c.py", memo)                                  # never started
 
     def test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone(self):
         bad = {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js", "tests/test_c.py"}
         results, _, _ = drive(suites(fail=bad))
         self.assertEqual(len(results), 5)
-        self.assertEqual({r[0] for r in results if not r[1]}, bad)
+        self.assertEqual({r[0] for r in results if r[1] is False}, {"tests/test_a.py"})
+        self.assertEqual({r[0] for r in results if r[3] == "not-run"}, {"tests/test_c.py", "kit/board/test_x.py",
+                                                                        "kit/board/test_p.js"})
+        results, _, _ = drive(suites())                                            # all green: nothing stops
+        self.assertEqual({r[0] for r in results if r[1]}, {n for n, _, _ in suites()})
         with mock.patch.dict(os.environ, {"KIT_TESTS_VERBOSE": ""}):
             for name, cmd, _ in rat.suites():
                 if name.startswith("tests/"):

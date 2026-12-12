@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""The board kit's tests, in one command: what the changes affect, in parallel, every suite run past any failure.
+"""The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31).
 
 TS1, the owner, 2026-12-05: "running a full test suite is punishable by death. The suite command doesn't work if keep
 going is not added to it. Ever." So --all and a bare --fresh are refused, and so is any run without --keep-going; the
-refusal prints the command to use. --list and --clean run no suite and need neither.
+refusal prints the command to use. --list and --clean run no suite and need neither. D31 (the owner, 2026-12-12: "The
+--keep going was so that suites continue from where they stopped when they resume"): a run stops at its first
+failure, and running it again resumes there (the suites that passed are not run again); it never goes past a failure.
 
     python3 scripts/run_all_tests.py --keep-going              the suites whose files changed since they last passed here
     python3 scripts/run_all_tests.py --list                    what would run, and why; runs nothing
     python3 scripts/run_all_tests.py --keep-going access notify   the suites whose name has one of these words
     python3 scripts/run_all_tests.py --clean     the folders past test runs left in the temp folder (--yes removes them)
-    --keep-going: required for every run (each suite runs, whatever failed)    -j N: how many at once (default: the cores but one)
+    --keep-going: required for every run (D31: it resumes where the last run stopped; a failure stops the run)    -j N: how many at once (default: the cores but one)
     --fresh WORDS: run the named suites even if they passed on these files (never alone: that would be a full run)
     --since REV: the suites the files changed since REV touch (what `land` runs on a merged tree, CL85)
     --main REV: where a failed suite is rerun alone (default origin/<trunk>); red there too, it is "red on main": the
@@ -1388,9 +1390,10 @@ def suite_limit(given=0):
 
 
 def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
-        on_red=None, needs=None, unchecked=None, flaky=None):
-    """The results: every suite run, at most `jobs` at once, each whatever failed before it (TS1: never stopped at a
-    failure, never held behind a canary). `on_done(name, ok, seconds)` after each suite. CL52: each suite has its own temp
+        on_red=None, needs=None, unchecked=None, flaky=None, stop=True):
+    """The results: the suites run, at most `jobs` at once, never held behind a canary; D31 (`stop`): after the first
+    failure (a suite red here, or red on main) no other suite starts, each left is a result "not-run" (ok None), and a
+    flaky or not-checked suite is no failure. `on_done(name, ok, seconds)` after each suite. CL52: each suite has its own temp
     folder (TMPDIR) under the run's folder `work`; what it leaves there fails it, named in its result line, and the
     run's folder is removed at the end, whatever happened. CL85: `main` (a MainCheck): a failed suite is rerun there
     alone; red there too, it is "red on main" (its result's third field is "red-main"): `on_red(name)` and the run goes
@@ -1497,8 +1500,21 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         if on_done:
             on_done(name, ok, dt)
 
+    stopped = []
     try:
         while queue or live or pending:
+            # D31 (the owner, 2026-12-12: "The --keep going was so that suites continue from where they stopped when
+            # they resume"): the first failure starts no other suite; the ones running end, the rest are "not-run", and
+            # the passes kept so far make the same command resume from here
+            first = next((r for r in results if r[1] is False and r[3] in ("", "red-main")), None) if stop else None
+            if first and not stopped:
+                stopped.append(first[0])
+                if queue:
+                    out("[STOP] %s %s: %d suite(s) not started (D31: a run stops at its first failure; the same command "
+                        "resumes from here, the suites that passed are not run again)" % (
+                            first[0], "is red on main" if first[3] == "red-main" else "failed", len(queue)))
+                results.extend((n, None, 0.0, "not-run") for n, _, _ in queue)
+                queue = []
             while queue and len(live) < jobs and not pending:   # RM1: a main recheck waits alone
                 name, cmd, folders = queue.pop(0)
                 whole, part, err = needs(name, cmd) if needs else (
@@ -1744,11 +1760,11 @@ def refusal(a, argv):
     words = [w for w in argv if w not in ("--all", "--fresh") and not w.startswith("--al")]
     if a.all or (a.fresh and not a.words):
         keep = [w for w in words if w != "--keep-going"]
-        return ("REFUSED: a full run never runs (%s).\nRun the suites your change touches, past any failure:\n"
+        return ("REFUSED: a full run never runs (%s).\nRun the suites your change touches (it stops at the first failure, D31):\n"
                 "    python3 scripts/run_all_tests.py --keep-going%s\n(--list: what that would run)"
                 % (FULL_RUN_RULE, "".join(" " + w for w in keep)))
     if not a.keep_going and not a.list:
-        return ("REFUSED: every run goes past a failure: --keep-going is required (%s).\nRun:\n"
+        return ("REFUSED: every run resumes where the last one stopped (D31): --keep-going is required (%s).\nRun:\n"
                 "    python3 scripts/run_all_tests.py --keep-going%s" % (FULL_RUN_RULE, "".join(" " + w for w in words)))
     return ""
 
@@ -1814,7 +1830,7 @@ def main(argv=None):
     ap.add_argument("words", nargs="*")
     ap.add_argument("--all", action="store_true", help="REFUSED (TS1): a full run never runs")
     ap.add_argument("--list", action="store_true")
-    ap.add_argument("--keep-going", action="store_true", help="required for every run (TS1)")
+    ap.add_argument("--keep-going", action="store_true", help="required for every run (TS1); it resumes where the last run stopped (D31)")
     ap.add_argument("--fresh", action="store_true", help="with names: run them even if they passed on these files (alone: refused, a full run)")
     ap.add_argument("-j", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--since", default="", help="CL85: the suites the files changed since this commit touch (land, on a merged tree)")
@@ -2005,12 +2021,13 @@ def main(argv=None):
     if strayed:
         print("[FAIL] left in %s past the suites' own temp folders: %s" % (temp_root, ", ".join(strayed[:8])))
         changed = changed + strayed
-    failed = [r[0] for r in results if not r[1] and r[3] not in ("red-main", "not-checked", "flaky")]
+    failed = [r[0] for r in results if not r[1] and r[3] not in ("red-main", "not-checked", "flaky", "not-run")]
+    not_run = [r[0] for r in results if r[3] == "not-run"]
     flakes = [r[0] for r in results if r[3] == "flaky"]
     red = [r[0] for r in results if r[3] == "red-main"]
     passed = [r[0] for r in results if r[1]]
     in_part = [n for n in passed if (unchecked.get(n) or ("",))[0] == "part"]
-    nc = sorted(n for n in unchecked if n not in failed and n not in red)
+    nc = sorted(n for n in unchecked if n not in failed and n not in red and n not in not_run)
     lacking = sorted({w for n in nc for w in re.findall(r"needs ([^;]+)", unchecked[n][1]) for w in w.split(", ")})
     kept = register_flush()
     if kept:
@@ -2022,6 +2039,9 @@ def main(argv=None):
         (", %d flaky (failed, then passed alone: not this change's, never a block)" % len(flakes)) if flakes else "",
         (", %d not checked here (needs: %s)" % (len(nc), ", ".join(lacking))) if nc else "",
         len(same), time.monotonic() - t0))
+    if not_run:                                        # D31: stopped at the first failure; the same command resumes
+        print("STOPPED at the first failure (D31): %d suite(s) not run; once it is fixed, the same command runs them "
+              "(the %d that passed are not run again)" % (len(not_run), len(passed)))
     for n in failed:
         print(suite_lines.list_line("FAIL", n, FAIL_WHY.get(n, "")))
     for n in red:
@@ -2034,7 +2054,7 @@ def main(argv=None):
     if old:
         print("%d folder(s) left in %s by past test runs: `python3 scripts/run_all_tests.py --clean` lists them, --yes removes them"
               % (len(old), tempfile.gettempdir()))
-    return 1 if failed or changed else 0
+    return 1 if failed or changed or not_run else 0
 
 
 if __name__ == "__main__":

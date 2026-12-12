@@ -1,4 +1,4 @@
-"""The test runner: only what a change affects, every suite past any failure, a failure first the next time; never a
+"""The test runner: only what a change affects, stopped at the first failure (D31), a failure first the next time; never a
 full run (TS1: --all, a bare --fresh, a run without --keep-going, an unnamed run that would start every suite).
 
 Run via: python3 -m unittest tests.test_run_all_tests -v
