@@ -127,10 +127,10 @@
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_boundaries tests.test_cl92_append_merge.Install tests.test_view_fields tests.test_r1j_runtime_parity.O5hMessages tests.test_r1j_runtime_parity.O5gClaims tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote tests.test_red_scope tests.test_n6_function_level.SinceCount tests.test_mb_merge_blockers.SinceCount tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure tests.test_cn1_canary.TestI4TestRunner",
  "checkpoint": {
-  "at": "2026-12-12T08:00:13Z",
+  "at": "2026-12-12T12:31:00Z",
   "branch": "red-scope",
   "pushed": true,
-  "sha": "442b9c884"
+  "sha": "73f3fe239"
  },
  "class": "a branch conflicting with a trunk that moved under it: no shared path fixed here (my cherry-pick of LD's commit met LD's own land of the same files; settled by keeping main's side; the piece is dropped and left to the orchestrator, this red lands first, D9)",
  "class_fix": {
@@ -197,7 +197,7 @@
  "differs": "None of them: CT1 and TS1 built the trace store and the over-reach check; this fixes their cold-container gap and the coarse call graph",
  "from": "orchestrator",
  "handoff": "Every other land can run now: on the web a land's clone takes the traces first (traces: N pass(es) from refs/remotes/origin/kit-traces) and reuses them. LD: its 051430798 is cherry-picked here (-x), so LD's branch merges with no conflict on it.",
- "heartbeat": "2026-12-12T12:16:27Z",
+ "heartbeat": "2026-12-12T12:31:00Z",
  "intent": {
   "at": "2026-12-12T08:02:53Z",
   "cases": [
@@ -294,6 +294,24 @@
   "was": "RED-SCOPE waits: LD runs (shares install.py)",
   "why": "D9/D30: main is red and every land is refused; this fix unblocks them all, LD's file overlap is only install.py and callgraph is not LD's"
  },
+ "loop": {
+  "at": "2026-12-12T12:30:58Z",
+  "checkpoint": {
+   "branch": "red-scope",
+   "pushed": true,
+   "sha": "73f3fe239"
+  },
+  "decision": "pending",
+  "evidence": [
+   "pieces still open: 9. Class fix (D27): its own: pieces still open, back after em1-; 10. Run land's selection once on the merged tree and fix every r: finished: ",
+   "piece 10 is marked done, but not_checked says 'every other suite of the merged tree: land runs the ones these changes reach' (both name: land, merged, tree). Do",
+   "suites: red on red-scope-main-red-a-cold-container-picks-almost-e's branch (d tree, or an earlier land), not run again 1 folder(s) left in /tmp by past test run",
+   "suites: red on red-scope-main-red-a-cold-container-picks-almost-e's branch (d tree, or an earlier land), not run again 1 folder(s) left in /tmp by past test run"
+  ],
+  "kind": "same refusal",
+  "session": "",
+  "why": "done refused 4 times"
+ },
  "not_after": {
   "steps": [
    "LD"
@@ -367,7 +385,7 @@
  "task": "Red on main 9d5f6fd82: tests/test_mb_merge_blockers.py and tests/test_n6_function_level.py SinceCount.test_I1 (\"130 of 253 suites picked for one function of kit/kitcore/redo.py\", TS1). Every land in a fresh cloud container ran 195-235 of 238 suites (27 min) and was refused, so nothing lands. Bisect write-up: `git show origin/orch16:docs/history/scope-regression.md`.\n\nFound: (1) kit/kitcore/callgraph.py:296-320: an attribute on an unknown object matches any def of that name in any module, and a file named by a string path counts as run as __main__ (253-257), so `run_all_tests.main` reaches install.py main -> ALLOW_RULES and scripts/kit.py reaches redo._redo_dir: the call graph is too coarse. (2) scripts/run_all_tests.py:597-621: warm at WARM_SHARE=0.5 traced but the over-reach cap fires at 1/3, so a half-warm store is red (52cd9e592 only moved the edge). (3) Pass records and traces live in .kit/run/find.sqlite and travel only on refs/kit/traces, which the cloud proxy refuses (403): every fresh container is cold. LD's 051430798 (traces on a branch) is not on main; take it from LD (cherry-pick, say so on LD's post) rather than redo it.\n\nCases: (a) on a cold clone, a one-function change to kit/kitcore/redo.py picks under a third of the suites, by a call graph that resolves an attribute only to the module actually imported; (b) the warm/cold threshold and the cap agree: no band where a correct store is red; (c) pass records and traces reach every fresh container from git (a branch or board-mirror file, never refs/kit), so a second container reuses passes (D22); (d) mb and n6 pass cold and warm. Each a named test that can fail, and one real cold-clone land showing the count. It lands first (D9): it unblocks every other land.\n",
  "title": "Main red: a cold container picks almost every suite (mb, n6)",
  "train": "green-main",
- "updated_at": "2026-12-12T12:19:49Z",
+ "updated_at": "2026-12-12T12:31:00Z",
  "verdict": "Main's mb and n6 red is fixed: a fresh container picks 48 of 239 suites with the records from the kit-traces branch (238 of 238 before), and a store with only part of the records is no longer red.",
  "view_state": "done",
  "waits_on": [],
