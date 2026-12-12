@@ -1809,10 +1809,11 @@ def message_shape(msg):
 def unpushed(root):
     """The number of HEAD's commits that no remote branch holds (git's own count); 0 with no remote or no git."""
     try:
+        # signal: git's answer decides; the timeout only stops a git that hangs (a hook must end)
         if not subprocess.run(["git", "-C", root, "remote"], capture_output=True, text=True, timeout=5).stdout.strip():
             return 0                                   # nowhere to push: nothing is unpushed
-        # signal: git's count decides; the timeout only stops a git that hangs (a hook must end)
         r = subprocess.run(["git", "-C", root, "rev-list", "--count", "HEAD", "--not", "--remotes"],
+                           # signal: git's count decides; the timeout only stops a git that hangs (a hook must end)
                            capture_output=True, text=True, timeout=5)
         return int(r.stdout.strip() or 0) if r.returncode == 0 else 0
     except (OSError, subprocess.SubprocessError, ValueError):

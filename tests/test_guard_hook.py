@@ -205,7 +205,19 @@ class AddedInP21(Project):
         self.assertIn("characters", err)
         self.assertEqual(self.run_hook(send, {"message": "a\n| x | y |\n"})[0], 2)
         self.assertEqual(self.run_hook(send, {"message": "Board comment from the owner " + "x" * 900})[0], 0)
-        self.assertEqual(self.run_hook(send, {"message": "Should I push it?"})[0], 2)
+        # NR1 (2026-12-10: "nothing should rely on regex to enforce stuff"): no word decides; a question is refused
+        # only while HEAD holds commits a remote lacks (R6, CL89)
+        self.assertEqual(self.run_hook(send, {"message": "Should I push it?"})[0], 0)
+        g = lambda *a: subprocess.run(["git", "-C", self.proj] + list(a), capture_output=True, check=True)
+        bare = self.proj + "-remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", bare], capture_output=True, check=True)
+        g("init", "-q")
+        g("remote", "add", "origin", bare)
+        g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "unpushed")
+        rc, err = self.run_hook(send, {"message": "Should I push it?"})
+        self.assertEqual(rc, 2, err)
+        self.assertIn("R6", err)
+        self.assertEqual(self.run_hook(send, {"message": "Done. Check post cl22."})[0], 0)
 
     def test_a_planned_write_passes_and_a_hand_completion_does_not(self):
         """§ 3.4 rule 3b: a completion of a step post passes only as a write the kit planned."""

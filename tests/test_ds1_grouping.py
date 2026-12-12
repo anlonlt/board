@@ -448,7 +448,10 @@ class AtWrite(Tmp):
         res = memory.observe_rule(led, self.mem, "Zebras graze quietly", "decision", self.args())
         self.assertEqual(res["theme"], "uncategorized")
         self.assertIn("uncategorized: %s" % res["entry"]["id"], G.status_lines(self.mem))
-        r2 = memory.observe_rule(led, self.mem, "A drawer slides from the page edge", "decision", self.args())
+        # LR3: a decision sharing two words with the fixture's R40 ("drawer", "edge") is refused as a conflict (D26's
+        # design); this one is in the design theme and conflicts with nothing
+        r2 = memory.observe_rule(led, self.mem, "A drawer of buttons folds on narrow screens", "decision", self.args())
+        self.assertTrue(r2.get("ok"), r2)
         eid = r2["entry"]["id"]
         G.propose(self.mem, [{"change": "fit", "entry": eid, "principle": "T8"}])
         G.answer(self.mem, "G1", "kept", by="c")
