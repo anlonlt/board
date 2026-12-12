@@ -1,0 +1,7 @@
+{
+ "author": "part",
+ "created_at": "2026-12-12T03:00:00Z",
+ "from": "ld",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "D21C, measured before any code (for the orchestrator): converting the existing fixed-text asserts in the same change means 1,444 asserts of a sentence (string literal over 12 characters, assertIn/assertEqual/assertNotIn) in 187 of 236 test files, plus --json facts on every command they read. That is a job of its own, not an item of LD: it stays planned on this post (piece 17), and LD goes to done with LC1, TR1, TR2 and RL1. A smaller first cut that fits one session: the lint flags a NEW fixed-text assert (the 1,444 kept in a baseline, one file per entry, D28, shrinking as each suite is converted), so none is added from now on."
+}
