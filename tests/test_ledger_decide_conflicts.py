@@ -52,7 +52,7 @@ class DecideRefusesConflicts(unittest.TestCase):
         self.assertTrue(first.startswith("REFUSED"), out)
         self.assertIn("%s (%s)" % (self.rid, RULE), first)
         self.assertIn("enforced_by: test:tests/test_ledger_decide_conflicts.py", out)
-        self.assertIn("rewrite it: --refines %s" % self.rid, out)
+        self.assertIn("%s %s" % (led.REFINES, self.rid), out)
         for menu in ("--replaces", "--keeps"):
             self.assertNotIn(menu, out)
         self.assertEqual(self.ids(), [self.rid], "a refused decision wrote an entry")

@@ -57,6 +57,11 @@ ROUTES = (
 )
 
 
+# the parts of a saved context comment and its answer (a test compares against these, D21)
+CONTEXT_HEAD = "Context from the owner (chat, "
+CONTEXT_WHAT = "for this job's intent, not a rule"
+SAVED_ON = "saved as context on post"
+
 def _words(text):
     return set(re.findall(r"[a-z]+", (text or "").lower()))
 
@@ -154,7 +159,7 @@ def save_context(post, words, db_path=None):
     """The owner's words as a context comment on his job's post. Returns (ok, comment id)."""
     now = _now()
     cid = "context-%s-%s" % (_slug(post, 30), re.sub(r"[^0-9]", "", now)[2:])
-    text = "Context from the owner (chat, %s), for this job's intent, not a rule: %s" % (now[:10], words)
+    text = (CONTEXT_HEAD + "%s), " + CONTEXT_WHAT + ": %s") % (now[:10], words)
     ok = _steps()._board_write("set", "comments", cid, {"post_id": post, "from": "orchestrator", "kind": "context",
                                                         "text": text, "created_at": now})
     return bool(ok), cid
@@ -165,7 +170,7 @@ RULE_TAIL = "a rule for every session, with its check: --rule \"<why>\" --enforc
 
 def context_line(post, cid, tail=RULE_TAIL):
     """The one line a save diverted to a job's post prints: where it went, and how to force the other store."""
-    return "saved as context on post %s (comment %s), the owner's design for that job, not the ledger; %s" % (post, cid, tail)
+    return (SAVED_ON + " %s (comment %s), the owner's design for that job, not the ledger; %s") % (post, cid, tail)
 
 
 def save(store, text, a, post="", mdir=None):

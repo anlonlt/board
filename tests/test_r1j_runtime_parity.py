@@ -121,7 +121,7 @@ class N1Questions(unittest.TestCase):
         got = sorted(b.of("posts").values(), key=lambda d: d["title"])
         self.assertEqual([d["title"] for d in got], ["Late default", "Pick one"])
         self.assertEqual(got[0]["default_option"], "R")
-        self.assertIn("Several may apply", got[0]["body"])
+        self.assertIn(rp.SEVERAL, got[0]["body"])
         self.assertEqual(got[1]["default_option"], "A")
         bad = Board()
         bad.write = lambda *a: False                                      # the board is down
@@ -152,20 +152,21 @@ class N1Questions(unittest.TestCase):
         qid, q = rp.question_posts(ASK, STEP, session="s-dead", now=NOW)[0]
         posts = {STEP: {"title": "step"}, qid: q}
         open_lines = rp.step_question_lines(posts, {}, STEP, now=NOW)
-        self.assertIn("open, default **SQLite**", open_lines[0])
+        self.assertIn(rp.OPEN_DEFAULT, open_lines[0])
+        self.assertIn("SQLite", open_lines[0])
         comments = {"c1": {"post_id": qid, "answer": "Files", "created_at": "2026-12-11T13:00:00Z", "from": "owner"}}
         lines = rp.step_question_lines(posts, comments, STEP, now=NOW)
-        self.assertIn("answered **Files**", lines[0])
+        self.assertIn(rp.ANSWERED % "Files", lines[0])
 
     def test_stress_I1_successor_sees_default_applied_after_the_deadline_and_latest_answer(self):
         need(self)
         qid, q = rp.question_posts(ASK, STEP, now=NOW, hours=1)[0]
         later = NOW + timedelta(hours=2)
-        self.assertIn("the default applies", rp.step_question_lines({qid: q}, {}, STEP, now=later)[0])
+        self.assertIn(rp.DEFAULT_APPLIES, rp.step_question_lines({qid: q}, {}, STEP, now=later)[0])
         comments = {"a": {"post_id": qid, "answer": "Memory", "created_at": "2026-12-11T13:00:00Z"},
                     "b": {"post_id": qid, "answer": "Files", "created_at": "2026-12-11T14:00:00Z"},
                     "c": {"post_id": "other", "answer": "Nope", "created_at": "2026-12-11T15:00:00Z"}}
-        self.assertIn("answered **Files**", rp.step_question_lines({qid: q}, comments, STEP, now=later)[0])
+        self.assertIn(rp.ANSWERED % "Files", rp.step_question_lines({qid: q}, comments, STEP, now=later)[0])
         self.assertEqual(rp.step_question_lines({qid: dict(q, parent="another")}, comments, STEP), [])
 
     def test_I7_interactive_session_shows_its_dialog_and_records_the_answer_once(self):
@@ -686,7 +687,7 @@ class LateItems(unittest.TestCase):
         st = {"subs": {"1": "N1:  Question post"}}
         subs = [{"title": "n1: question post", "status": "drop"}]
         msg = self.ts.late_items(ROOT, st, "r1j", subtasks=subs, comments=[])
-        self.assertIn("Dropped on the post", msg)
+        self.assertIn(self.ts.DROPPED, msg)
         self.assertNotIn("D34", msg)
 
     def test_stress_I18_punctuation_and_a_note_are_the_same_title(self):
@@ -1389,7 +1390,7 @@ class GeneralNotSpecific(unittest.TestCase):
         common.read_only()
         r = common.git("fetch", "-q", "origin", cwd=ROOT)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("resume writes nothing", r.stderr)
+        self.assertIn(common.RESUME_WRITES_NOTHING, r.stderr)
         self.assertEqual(common.git("rev-parse", "HEAD", cwd=ROOT).returncode, 0)      # reads go on
 
     def test_stress_I47_resume_turns_it_on(self):
@@ -1458,13 +1459,13 @@ class LeadOrPart(unittest.TestCase):
                 return dict(initial, **self.choice)
         t = Tiles({"role": "part", "post": "b-cli", "confirmed": True})
         rc, said = pick.pick(d, self.POSTS, out=out, tiles=t, rank=self.RANK)
-        self.assertEqual((rc, said), (0, "pick: part b-cli"))
+        self.assertEqual((rc, said.split()), (0, ["pick:", "part", "b-cli"]))
         self.assertEqual([k for k, _, _ in t.seen], ["role", "post"])
         r = subprocess.run(["bash", "-c", ". %s; echo $KIT_PICK_ROLE:$KIT_PICK_POST" % shlex_quote(out)],
                            capture_output=True, text=True)
         self.assertEqual(r.stdout.strip(), "part:b-cli")
         rc, said = pick.pick(d, self.POSTS, out=out, tiles=Tiles({"confirmed": False}), rank=self.RANK)
-        self.assertEqual((rc, said), (1, "pick: cancelled"))
+        self.assertEqual((rc, said.split()), (1, ["pick:", "cancelled"]))
         rc, said = pick.pick(d, self.POSTS, out=out, tiles=Tiles({"role": "lead", "confirmed": True}), rank=self.RANK)
         self.assertEqual(open(out).read(), "KIT_PICK_ROLE=lead\nKIT_PICK_POST=''\n")
 
@@ -1480,7 +1481,7 @@ class LeadOrPart(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="r1j-pick2-")
         self.addCleanup(shutil.rmtree, d, True)
         with mock.patch.object(pick, "_tiles", lambda root: None):
-            self.assertEqual(pick.pick(d, {}, rank=[])[1], "pick: the tile screen is not installed here: lead")
+            self.assertEqual(pick.pick(d, {}, rank=[])[1], pick.NO_TILES)
         self.assertEqual(pick.sections({}, [])[1][2][0][0], "")
 
     def test_up_starts_the_picked_part_with_the_part_prompt(self):

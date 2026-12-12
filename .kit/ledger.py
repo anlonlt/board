@@ -962,6 +962,10 @@ def nearest_conflict(conflicts, by_id):
     return min(enumerate(conflicts), key=key)[1]
 
 
+REFINES = "rewrite it: --refines"   # the one way forward a conflict refusal names (tests compare against it, D21)
+OTHERS = "(%d more live entr%s share%s fewer of its words: %s is the nearest)"
+
+
 def conflict_refusal(conflicts, others=0):
     """The refusal of a decision that conflicts with a live entry: its id and summary on the first line, in full, and
     the one way forward (EM5: one topic, one live rule): rewrite it. `others`: how many more share words with it (a
@@ -971,10 +975,9 @@ def conflict_refusal(conflicts, others=0):
     for c in conflicts:
         out += ["", "%s (%s): %s" % (c["id"], c["kind"], c["summary"])]
         out += ["quote: %s" % x for x in _lines(c.get("quote"))[:1]] + ["  %s" % x for x in _lines(c.get("quote"))[1:]]
-        out += ["enforced_by: %s" % (c.get("enforced_by") or OPEN), "rewrite it: --refines %s" % c["id"]]
+        out += ["enforced_by: %s" % (c.get("enforced_by") or OPEN), "%s %s" % (REFINES, c["id"])]
     if others:
-        out += ["(%d more live entr%s share%s fewer of its words: %s is the nearest)"
-                % (others, "y" if others == 1 else "ies", "s" if others == 1 else "", conflicts[0]["id"])]
+        out += [OTHERS % (others, "y" if others == 1 else "ies", "s" if others == 1 else "", conflicts[0]["id"])]
     return "\n".join(out)
 
 

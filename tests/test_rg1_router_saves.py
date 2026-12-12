@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import temp_cleanup  # noqa: E402,F401  CL52
 import ledger as led  # noqa: E402
+from kitcore import memory_router as mr  # noqa: E402
 
 
 def load_kit():
@@ -65,10 +66,10 @@ class Saves(unittest.TestCase):
         self.assertEqual(self.ledger_ids(), [])
         [(cid, c)] = self.comments()
         self.assertEqual(c["post_id"], "bp")
-        self.assertTrue(c["text"].startswith("Context from the owner (chat, "), c)
-        self.assertIn("for this job's intent, not a rule: make the header blue", c["text"])
+        self.assertTrue(c["text"].startswith(mr.CONTEXT_HEAD), c)
+        self.assertIn(mr.CONTEXT_WHAT + ": make the header blue", c["text"])
         self.assertEqual(len(out.strip().splitlines()), 1, out)
-        self.assertIn("saved as context on post bp", out)
+        self.assertIn(mr.SAVED_ON + " bp", out)
         self.assertIn("--rule", out)
 
     def test_an_unchecked_decision_whose_topic_one_open_job_holds_goes_to_that_job(self):

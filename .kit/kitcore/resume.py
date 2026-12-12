@@ -106,6 +106,9 @@ STAGES = ROLE_STAGES["part"]
 # RS1 (the owner, 2026-12-10/11: "how come in a tasklist, the survey substeps (intent, etc.) isn't shown?" and "what
 # about for an orchestrator, a clerk, and the reviewer?"): each stage's fixed substeps, by role. A stage left out has
 # none (a part's Build holds its post's items; the clerk has none beyond its three stages).
+# named parts of the stage lines, what a test compares (D21: its own facts, never a copy of the sentence)
+CHECKOUT_SUBSTEP = "checkout current with origin"
+STAGE_TASKS = "one TaskCreate per stage"
 ROLE_SUBSTEPS = {
     "part": {
         "Brief": ("start", "resume", "form at turn 1"),
@@ -115,7 +118,7 @@ ROLE_SUBSTEPS = {
     },
     "orchestrator": {
         # the shared checkout was 72 commits behind on 2026-12-10 and cost an hour (orch3-handover-0624)
-        "Takeover": ("claim", "address", "checkout current with origin", "clerk", "stage and step tasks"),
+        "Takeover": ("claim", "address", CHECKOUT_SUBSTEP, "clerk", "stage and step tasks"),
         "Handover": ("gap check",),                   # H2's gap check (W2j: handover.successor_gaps)
     },
     "review": {
@@ -166,8 +169,8 @@ def stage_line(role, clerk=True):
     sub = ("; after each stage, its substeps, one TaskCreate each, metadata {\"stage\": \"<stage>\", \"substep\": "
            "\"<name>\"}, each done before the next stage starts: %s" % "; ".join(
                "%s: %s" % (s, ", ".join(x)) for s, x in subs.items())) if subs else ""
-    return ("first: one TaskCreate per stage, in order, %s, each with metadata {\"stage\": \"<name>\"} (a stage is never a "
-            "piece)%s%s" % (" → ".join(st), tail, sub))
+    return ("first: " + STAGE_TASKS + ", in order, %s, each with metadata {\"stage\": \"<name>\"} (a stage is never a "
+            "piece)%s%s") % (" → ".join(st), tail, sub)
 
 
 STAGE_LINE = stage_line("part")

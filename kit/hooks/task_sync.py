@@ -43,6 +43,8 @@ from sessions import inspect_claude_transcript, role_marks, role_stale, session_
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs
+DROPPED = "Dropped on the post"   # late_items' line for a piece dropped on the post (a test compares it, D21)
+
 def kit(root, args, raw=False, timeout=15, env=None):   # P2.5: under the hook's 20 s
     """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None. `env`: extra
     variables for the call (RS1: KIT_STAGE_BY=task, the one caller that may tick the audit read)."""
@@ -639,7 +641,7 @@ def late_items(root, st, post, subtasks=None, comments=None):
         out.append("On your post since before you started: %s. Check your survey covers each; a task for any it does "
                    "not." % ("; ".join(before[:8]) + (" (+%d more)" % (len(before) - 8) if len(before) > 8 else "")))
     if dropped:
-        out.append("Dropped on the post but open in your list: %s. Say in your post whether you drop them." % "; ".join(dropped[:8]))
+        out.append((DROPPED + " but open in your list: %s. Say in your post whether you drop them.") % "; ".join(dropped[:8]))
     return " ".join(out) or None
 
 

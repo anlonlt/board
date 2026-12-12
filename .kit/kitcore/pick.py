@@ -10,6 +10,9 @@ import shlex
 CLI_RUNNERS = ("cli", "computer", "local", "claude-cli", "claude_cli")
 
 
+# what pick says (a test compares against these, D21)
+NO_TILES = "pick: the tile screen is not installed here: lead"
+
 def runner_of(pid, p, trains=None):
     """A step's runner: its post's `runner`, else its row in _trains."""
     r = str((p or {}).get("runner") or "").strip()
@@ -83,7 +86,7 @@ def pick(root, posts, out=None, tiles=None, rank=None):
     tiles = tiles or _tiles(root)
     if tiles is None:
         choice = {"role": "lead", "confirmed": True}
-        said = "pick: the tile screen is not installed here: lead"
+        said = NO_TILES
     else:
         choice = tiles.run_tiles(" BOARD: LEAD OR PART ", " %d open step(s) to take " % len(secs[1][2]), secs,
                                  {"role": "lead", "post": first}, "▶ START",
