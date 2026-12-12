@@ -70,7 +70,7 @@
    "lines": [
     {
      "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "items": "3/3",
+     "items": "3/4",
      "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
      "train": "landing"
     },
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:23:10Z"
+ "updated_at": "2026-12-12T07:23:16Z"
 }
