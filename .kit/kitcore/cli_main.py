@@ -350,6 +350,14 @@ def main(argv=None):
                                         keeps=[x.strip() for x in a.keeps.split(",") if x.strip()], not_for=a.not_for, refines=a.refines)
         elif a.action == "broke":
             res = led.broke(mdir, a.target or "", a.source)
+        elif a.action == "group":                        # DS1: themes hold principles, principles hold rules
+            from kitcore import grouping as _grouping
+            return _group_cmd(_grouping, mdir, a)
+        elif a.action in ("veto", "confirm") and re.match(r"^G\d+$", str(a.target or "")):   # DS1: a grouping change
+            from kitcore import grouping as _grouping
+            why = _memory._not_his_yes(m, a.by, db_path=a.db) if a.action == "confirm" else ""
+            res = {"ok": False, "error": why} if why else _grouping.answer(
+                mdir, a.target, "kept" if a.action == "confirm" else "vetoed", by=a.by, why=a.because)
         elif a.action == "veto":                         # P4.1: the owner's no to a proposed principle, final
             from kitcore import distil as _distil
             res = _distil.veto(mdir, a.target or "", by=a.by)
@@ -1095,3 +1103,55 @@ def main(argv=None):
            "session": lambda: _config_sync.session(m, a.post), "reads": lambda: "\n".join(_config_sync.reads(m, a.at))}[a.cmd]()
     print(txt)
     return 1 if NOT_FOUND.match(str(txt or "")) else 0       # CA4: a post not found exits 1 (R8)
+
+
+def _group_cmd(_grouping, mdir, a):
+    """`kit.py ledger group brief|apply|propose|status|due|moment` (DS1): the distiller's brief, its file written or
+    its later changes proposed, where things stand, whether a pass is due, the pillars of a meta moment."""
+    sub = a.target or "status"
+    root = K("ROOT")
+    if sub == "brief":
+        posts = {}
+        try:
+            posts = _steps._all_posts(a.db) or {}
+        except Exception:  # noqa: BLE001 - no board: the brief goes without its trains
+            posts = {}
+        from kitcore import pillars as _pillars
+        trains = sorted((t, str(p.get("goal") or "")) for t, p in _pillars._trains(posts).items())
+        print(_grouping.brief(mdir, trains=trains, root=root), end="")
+        return 0
+    if sub == "run":                                     # the distiller's whole prompt, on every platform
+        posts = {}
+        try:
+            posts = _steps._all_posts(a.db) or {}
+        except Exception:  # noqa: BLE001 - no board: the brief goes without its trains
+            posts = {}
+        from kitcore import pillars as _pillars
+        trains = sorted((t, str(p.get("goal") or "")) for t, p in _pillars._trains(posts).items())
+        lines, rc = _grouping.run_lines(mdir, root=root, out_dir=a.group_file or None, trains=trains)
+        print("\n".join(lines))
+        return rc
+    if sub == "status":
+        print("\n".join(_grouping.status_lines(mdir, root=root)))
+        return 0
+    if sub == "due":
+        d = _grouping.due(mdir, root=root)
+        print(json.dumps(d, indent=2, ensure_ascii=False))
+        return 0 if d["due"] else 3
+    if sub == "moment":
+        ps = _grouping.for_moment(mdir, a.moment)
+        print("\n".join("- %s: %s" % (p["id"], p.get("means") or p["name"]) for p in ps) or "no pillar at %s" % a.moment)
+        return 0
+    if sub in ("apply", "propose"):
+        try:
+            with open(a.group_file, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except (OSError, ValueError) as e:
+            print(json.dumps({"ok": False, "error": "--file %r: %s" % (a.group_file, e)}))
+            return 1
+        res = _grouping.apply(mdir, data, by=a.by, model=a.group_model, root=root) if sub == "apply" else \
+            _grouping.propose(mdir, data, model=a.group_model)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if res.get("ok") else 1
+    print(json.dumps({"ok": False, "error": "group run|brief|apply|propose|status|due|moment, not %r" % sub}))
+    return 1

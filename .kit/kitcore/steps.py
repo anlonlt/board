@@ -233,6 +233,25 @@ def _part_template(cli=None):
 HOW_HEAD = "## How you work"
 
 
+UNDER_CHARS = 160   # signal: the brief keeps a line to 100-200 characters (R18); the whole is one `board_cli.py get` away
+
+
+def _comments_under(pid, skip=()):
+    """[(id, author, first words)] of the comments under post `pid` that are not the part's own: the orchestrator's
+    items and designs, a review's findings, his words. Every comment the board holds there, whatever fields it has
+    (orch14-ds1-design had no created_at, so no time-filtered read could find it)."""
+    out = []
+    for i, c in sorted((_all_comments() or {}).items()):
+        if not isinstance(c, dict) or str(c.get("post_id") or "") != pid or i in skip or c.get("removed") or c.get("like"):
+            continue
+        who = str(c.get("from") or c.get("author") or "")
+        if who in ("part", "self") or not str(c.get("text") or "").strip():
+            continue
+        t = " ".join(str(c["text"]).split())
+        out.append((i, who or "unknown", t if len(t) <= UNDER_CHARS else t[:UNDER_CHARS].rsplit(" ", 1)[0] + " …"))
+    return out
+
+
 def _fill_part(tpl, pid, doc):
     c = _posts._kit_config()
     orch_doc = _posts._get_post("_orchestrator") or {}
@@ -240,6 +259,10 @@ def _fill_part(tpl, pid, doc):
     src = ("\n".join("- comment `%s`: read it with `python3 -I .kit/board_cli.py get comments %s --out-dir /tmp/src`" % (x, x)
                       for x in sources) if sources else
            "(none named: the task is the orchestrator's; ask under your post if it is unclear)")
+    under = _comments_under(pid, set(sources))
+    if under:      # DS1 (the owner, 2026-12-12: "How come you missed design comments ?"): items and designs added under
+        src += "\n\nUnder your post (each is part of your task; read every one whole before your intent):\n" + "\n".join(
+            "- `%s` (%s): %s" % (i, who, text) for i, who, text in under)
     # a source is the owner's comment or a review's (a redirect becomes a step that answers it)
     vals = {"<PART>": str(doc.get("part") or pid), "<TITLE>": str(doc.get("title") or pid), "<TRAIN>": str(doc.get("train") or ""), "<POST_ID>": pid,
             "<AFTER>": (", after `%s`" % doc["parent"]) if doc.get("parent") else "",

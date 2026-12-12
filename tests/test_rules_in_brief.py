@@ -171,7 +171,10 @@ class OnThisRepo(unittest.TestCase):
         themes = ledger.load_themes(mdir)
         if themes:      # M1 (S1j): a rule or decision a theme holds comes at start only when a start theme of the role holds it
             keep, themed = set(ledger.start_ids(themes, "orchestrator")), ledger.themed_ids(themes)
-            ids = {e["id"] for e in live if e["id"] in ids and (e["kind"] == "principle" or e["id"] in keep or e["id"] not in themed)}
+            grouped = any(t.get("principles") for t in themes)   # DS1: a principle too, then the start principles
+            ids = {e["id"] for e in live if e["id"] in ids and (e["kind"] == "principle" and not grouped or e["id"] in keep
+                                                                 or e["id"] not in themed)}
+            ids |= {i for i, _ in ledger.start_principles(themes, "orchestrator")}
         his = [e for e in ledger.load_entries(mdir) if e["status"] == "active"]     # the rest counts his ledger, not the kit's
         self.assertTrue(ids, mdir)
         out = brief("orchestrator", None, board(120))

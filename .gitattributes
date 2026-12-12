@@ -3,3 +3,4 @@
 .kit/**/*.py merge=kit-copy
 .claude/hooks/kit/*.py merge=kit-copy
 .agents/hooks/kit/*.py merge=kit-copy
+.board/memory/grouping.jsonl merge=union

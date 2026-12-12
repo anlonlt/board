@@ -1738,6 +1738,8 @@ def main(argv=None):
             # Claude Code on the web opens any repo on GitHub, computer installs included, and has no board server
             # to build the cards: its orchestrator's guide uses this agent. On a computer nothing calls it.
             ins.put(".claude/agents/kit-cards.md", rd("kit", "claude", "kit-cards.md"))
+            # DS1: the distiller groups the ledger under themes and principles (`kit.py ledger group`)
+            ins.put(".claude/agents/kit-distiller.md", rd("kit", "claude", "kit-distiller.md"))
             ins.put(".claude/skills/board/SKILL.md", rd("kit", "claude", "SKILL.board.md") if claude_only else rd("kit", "skills", "board", "SKILL.md"))
     if parts["clerk"]:
         ins.put(".kit/clerk_pending.py", rd("kit", "clerk", "clerk_pending.py"))
