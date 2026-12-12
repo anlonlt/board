@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/home/user/board/.kit/kitcore/runlog.py", line 115, in capture
+    rc = run()
+  File "/home/user/board/.kit/kitcore/cli_main.py", line 56, in <lambda>
+    rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv), post=pid)
+                                                        ~~~~^^^^^^
+  File "/home/user/board/.kit/kitcore/cli_main.py", line 877, in main
+    again = None if over else _merged_rerun("land", a.post, a.db, "NOT LANDED")   # D34
+                                                            ^^^^
+AttributeError: 'Namespace' object has no attribute 'db'
