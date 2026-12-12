@@ -75,3 +75,7 @@ Waiting for main's old six suites to finish on the edited copy, to check they go
 ## Assistant
 
 Meanwhile, updating the form's bars and not_checked so they say what the copy really shows.
+
+## Assistant
+
+17 of 17 pass. Committing and running `done`.
