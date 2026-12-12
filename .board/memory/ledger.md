@@ -674,7 +674,7 @@ created_at: 2026-12-11T22:39:08Z
 
 ## D28 (decision, active): Anything many sessions write (ledgers, logs, status tables, baselines, metrics) is one file per entry with its own unique id; a script prints the ordered view; only prose and code stay single files
 scope: project
-enforced_by: test:tests/test_lf2_entry_files.py
+enforced_by: review: item LF2 on post ds1-distillation-subagent-themes-hold-2-3-pr writes the test (two branches add entries, both land with no conflict)
 theme: git and landing
 quote: Isn't this the best way to organize things, and should be the default for anything that logs or ledgers or has a high chance of being edited by every session ?
 source: the owner in chat, 2026-12-12
