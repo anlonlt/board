@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T07:10:00Z",
+ "post_id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+ "session_id": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "text": "The owner, chat 2026-12-12: \"Can we import a git ref functionality into board so that computers and web session use the same thing? Would it work like the file per entry we are already working on, on board mirror, with a script that prints out the log\". Redirect, replacing (a): every refs/kit/* use (land claims, leases, fix claims, run logs, traces) becomes one file per entry on origin/board-mirror (e.g. claims/<kind>/<key>.json, runs/<id>.log), written and pushed by the same save path every session already uses (web_takeover save, which pushes board-mirror from web and computers alike); first writer wins by the file existing at push; a script (`kit.py lease --list`, `kit.py runlog <id>`) reads them. Same mechanism on every platform: no refs/kit anywhere, no fallback. Coordinate with LD (runs and traces) and LF2 (one file per entry for the ledger) so all three use one helper."
+}
