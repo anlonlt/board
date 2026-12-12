@@ -64,14 +64,14 @@
   "running": {
    "lines": [
     {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "12/14",
+     "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "11/13",
-     "title": "Land only through `land`; not checked here",
+     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
     },
     {
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:37:18Z"
+ "updated_at": "2026-12-12T06:39:34Z"
 }
