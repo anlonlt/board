@@ -224,7 +224,10 @@ def seed_hint(root, st, pid, read=None):
             and x.get("status") not in ("done", "dropped")]
     seen = set(st.get("pieces_seen") or []) | set((st.get("subs") or {}).values())
     late = [x for x in rows if x["title"] not in seen]
+    baseline = not first and "pieces_seen" not in st     # seeded before LI1 kept a baseline: this read is the baseline
     st["pieces_seen"] = sorted(seen | {x["title"] for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")})
+    if baseline:
+        return None
     if not first:
         if not late:
             return None

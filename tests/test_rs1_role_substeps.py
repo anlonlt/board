@@ -10,7 +10,7 @@ about for an orchestrator, a clerk, and the reviewer?"): every role's stages car
 - I6: the stage line is resume's alone, not in start's brief.
 - I8: a piece added to the post after the seed is named at the next prompt, with its survey task.
 - I9: Build refuses while the form's intent has no filled case; the hook says it back.
-- I12: a part at its context limit is handed over as a part.
+- I12: a part is never given the orchestrator's hand-over (and, D12, never stopped for one).
 
 Run via: python3 -m unittest tests/test_rs1_role_substeps.py -v
 """
@@ -198,6 +198,13 @@ class LateItems(unittest.TestCase):
         self.assertIn("addBlockedBy", late)
         self.assertNotIn("a (open)", late)
 
+    def test_stress_I8_a_session_seeded_before_the_baseline_is_not_told_every_piece_is_late(self):
+        st = {"tasks": {}, "seeded": True}                        # RS1's own session, 2026-12-12: 14 pieces called late
+        self.assertIsNone(task_sync.seed_hint("/x", st, "p1", read=lambda: self.post("a", "b")))
+        late = task_sync.seed_hint("/x", st, "p1", read=lambda: self.post("a", "b", "c"))
+        self.assertIn("c (open)", late)
+        self.assertNotIn("a (open)", late)
+
     def test_stress_I8_a_piece_already_a_task_is_not_named_again(self):
         st = {"tasks": {}, "seeded": True, "subs": {"3": "c"}, "pieces_seen": ["a"]}
         self.assertIsNone(task_sync.seed_hint("/x", st, "p1", read=lambda: self.post("a", "c")))
@@ -242,10 +249,10 @@ class Handover(unittest.TestCase):
         with open(self.tp, "w") as fh:
             fh.write("")
 
-    def run_hook(self, briefed, tokens):
+    def run_hook(self, briefed, tokens, sid="s1"):
         import save_on_stop
         import stage_gate
-        data = {"session_id": "s1", "transcript_path": self.tp}
+        data = {"session_id": sid, "transcript_path": self.tp}
         with mock.patch.object(save_on_stop, "inspect_claude_transcript", return_value=(tokens, "orchestrator")), \
                 mock.patch.object(save_on_stop, "session_role", return_value="orchestrator"), \
                 mock.patch.object(save_on_stop, "config", return_value={"kit": {}}), \
@@ -257,16 +264,16 @@ class Handover(unittest.TestCase):
                 json.dump({"briefed": briefed} if briefed else {}, fh)
             return save_on_stop.claude_handover(data, self.root)
 
-    def test_I12_a_part_at_its_limit_hands_over_as_a_part(self):
-        out = self.run_hook("p-step", 390000)
-        self.assertEqual(out["decision"], "block")
-        self.assertIn("you are part p-step", out["reason"])
-        self.assertIn("launch p-step --continue", out["reason"])
-        self.assertNotIn("handover.py --role orchestrator", out["reason"])
+    def test_I12_a_part_whose_transcript_reads_orchestrator_is_never_given_its_hand_over(self):
+        self.assertIsNone(self.run_hook("p-step", 390000))         # D12: a part runs to done, never stopped
 
-    def test_stress_I12_a_part_whose_transcript_reads_orchestrator_below_the_limit_and_a_review(self):
-        self.assertIsNone(self.run_hook("p-step", 100000))
+    def test_stress_I12_a_review_or_a_plain_orchestrator_at_the_limit_is_still_handed_over(self):
         out = self.run_hook("CR-p-step", 390000)                 # a review's post is no part: read as before
+        self.assertIn("handover.py --role orchestrator", out["reason"])
+        env = {k: v for k, v in os.environ.items() if k != "KIT_POST"}
+        env["KIT_ROLE"] = "orchestrator"                         # a plain orchestrator: no part record, its role
+        with mock.patch.dict(os.environ, env, clear=True):
+            out = self.run_hook("", 390000, sid="s2")
         self.assertIn("handover.py --role orchestrator", out["reason"])
 
 
