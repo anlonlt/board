@@ -1,12 +1,52 @@
 {
+ "audit": {
+  "at": "2026-12-12T06:49:31Z",
+  "changes": [
+   "tests/test_cl16_board_in_git.py:8",
+   "tests/test_cl54_prompt_from_post.py:9",
+   "tests/test_em2_ledger_checks.py:10",
+   "tests/test_em2_ledger_checks.py:185",
+   "tests/test_em2_ledger_checks.py:292",
+   "tests/test_install_present_runtimes.py:9"
+  ],
+  "classes": {
+   "change": 6,
+   "helper": 0,
+   "out": 118
+  },
+  "hits": 124,
+  "queries": [
+   "test_em2_ledger_checks",
+   "test_install_present_runtimes",
+   "test_cl16_board_in_git",
+   "test_lg3_done_iterations",
+   "test_ia1_integrated",
+   "test_cl54_prompt_from_post",
+   "fixed_text"
+  ],
+  "tests": [
+   "tests/test_d21c_no_fixed_text.py::Lint",
+   "tests/test_d21c_no_fixed_text.py::UnrelatedEdits (runs the converted suites as subprocesses on an edited copy) [cross-entry]"
+  ]
+ },
  "body": "Measuring the fixed-text asserts per suite; the new-assert lint and its baseline are on no branch yet, so I build them first",
  "branch": "d21c",
+ "checkpoint": {
+  "at": "2026-12-12T06:54:34Z",
+  "branch": "d21c",
+  "pushed": true,
+  "sha": "4416093e1"
+ },
  "column": "info",
  "created_at": "2026-12-12T06:45:12Z",
  "differs": "MB: MB unblocked merges at land; D21C removes the fixed-text asserts that make suites go red after unrelated edits.",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T06:48:04Z",
- "items": null,
+ "heartbeat": "2026-12-12T07:00:59Z",
+ "items": {
+  "done": 2,
+  "now": "Unrelated-edit test: ledger, doc, wording edits then rerun converted suites",
+  "total": 3
+ },
  "launched_at": "2026-12-12T06:45:31Z",
  "not_after": {
   "steps": [
@@ -22,15 +62,32 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiqc31okLupeAPMTfn",
- "stage": "brief",
- "stage_at": "2026-12-12T06:47:47Z",
+ "stage": "build",
+ "stage_at": "2026-12-12T06:49:33Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:48:04Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Lint: per-suite baseline of sentence asserts, refuses growth"
+  },
+  {
+   "n": 2,
+   "status": "done",
+   "title": "Convert the 6 most-red suites to facts"
+  },
+  {
+   "n": 3,
+   "status": "doing",
+   "title": "Unrelated-edit test: ledger, doc, wording edits then rerun converted suites"
+  }
+ ],
  "task": "The owner, chat 2026-12-12: \"Didn't we establish that tests don't rely on text or row numbers?\" D21 says so and its lint only stops NEW fixed-text asserts; LD measured the backlog (comment ld-d21c-size): 1,444 asserts of a sentence in 187 of 236 test files, plus fixed counts. The suites red most often (test_em2_ledger_checks 11 times, test_install_present_runtimes 5, test_cl16_board_in_git 5, test_lg3, test_ia1, test_cl54 4 each) read data files or sentences.\nBuild, worst first: convert the suites in that red list first, then by count of fixed-text asserts: each asserts the facts its own case makes (a --json field, a file present, its own row present), never a sentence of output, a doc, the ledger, or a total. Commands the tests read get --json where missing. The baseline of remaining fixed-text asserts (one file per suite) shrinks with each converted suite and the lint refuses any growth.\nCheck: the lint's baseline count drops; each converted suite passes after an unrelated edit to the ledger, a doc, and a message wording (a test edits each and reruns that suite).\n",
  "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
  "train": "landing",
- "updated_at": "2026-12-12T06:48:04Z",
+ "updated_at": "2026-12-12T07:00:59Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",
