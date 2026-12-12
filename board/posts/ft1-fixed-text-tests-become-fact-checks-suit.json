@@ -2,14 +2,83 @@
  "after": [
   "RED-SCOPE"
  ],
+ "audit": {
+  "at": "2026-12-12T13:38:46Z",
+  "changes": [
+   ".board/memory/ledger/D-20261212065748-cse01ae1.md:3",
+   ".board/memory/ledger/D17.md:3",
+   ".board/memory/ledger/D18.md:3",
+   ".board/memory/ledger/D18.md:9",
+   ".board/memory/ledger/D25.md:3",
+   ".board/memory/ledger/D34.md:3",
+   ".board/memory/ledger/D34.md:5",
+   ".board/memory/ledger/D35.md:3",
+   ".board/memory/ledger/D35.md:5",
+   ".board/memory/ledger/D7.md:3",
+   ".board/memory/ledger/R-20261212133813-cse01ae1.md:3",
+   ".board/memory/ledger/R26.md:3",
+   ".kit/ledger.py:308",
+   "kit/ledger.py:308",
+   "tests/test_d21c_no_fixed_text.py:18",
+   "tests/test_d21c_no_fixed_text.py:21",
+   "tests/test_d21c_no_fixed_text.py:22",
+   "tests/test_d21c_no_fixed_text.py:34",
+   "tests/test_d21c_no_fixed_text.py:192",
+   "tests/test_d21c_no_fixed_text.py:193",
+   "tests/test_d21c_no_fixed_text.py:203",
+   "tests/test_d21c_no_fixed_text.py:377",
+   "tests/test_d21c_no_fixed_text.py:510",
+   "tests/test_em5_one_rule_per_topic.py:8",
+   "tests/test_em5_one_rule_per_topic.py:37",
+   "tests/test_fl1_file_lease.py:8",
+   "tests/test_ld_land_only.py:7",
+   "tests/test_ledger_decide_conflicts.py:35",
+   "tests/test_ledger_decide_conflicts.py:54",
+   "tests/test_lr3_landed.py:10",
+   "tests/test_lr3_landed.py:56",
+   "tests/test_lr3_landed.py:111",
+   "tests/test_m19_found_work.py:65",
+   "tests/test_nr1_class_fix.py:6",
+   "tests/test_red_scope.py:9",
+   "tests/test_rg1_router_saves.py:91",
+   "tests/test_rg1_router_saves.py:105",
+   "tests/test_rg1_router_saves.py:146",
+   "tests/test_rs1_role_substeps.py:15",
+   "tests/test_ts1_no_full_suite.py:211",
+   "tests/test_ts1_no_full_suite.py:252"
+  ],
+  "classes": {
+   "change": 41,
+   "helper": 2,
+   "out": 20
+  },
+  "hits": 63,
+  "queries": [
+   "fixed_text",
+   "test_lg4_loop_guard|test_red_scope|test_lr3_landed|test_ts1_no_full_suite|test_r1j_runtime_parity|test_fl1_file_lease|test_m19_found_work|test_ld_land_only|test_dl1_done_land|test_rs1_role_substeps|test_rg1_router_saves|test_nr1_class_fix|test_lf2_entry_files|test_em5_one_rule_per_topic|test_ledger_decide_conflicts",
+   "def backport_missing",
+   "\"design_breaks\", \"design_proved\""
+  ],
+  "tests": [
+   "tests/test_d21c_no_fixed_text.py::Baseline [cross-entry]",
+   "tests/test_r1j_runtime_parity.py",
+   "tests/test_dl1_done_land.py",
+   "tests/test_d21c_no_fixed_text.py::Lint [cross-entry]",
+   "tests/test_lf2_entry_files.py"
+  ]
+ },
  "body": "Measuring the fixed-text baselines per suite and picking the first batch",
  "branch": "ft1",
  "column": "info",
  "created_at": "2026-12-12T13:30:49Z",
  "differs": "D21C: D21C only stopped new fixed-text asserts (a ratchet); FT1 converts the remaining ones to fact checks and deletes the baselines",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T13:34:05Z",
- "items": null,
+ "heartbeat": "2026-12-12T13:41:34Z",
+ "items": {
+  "done": 2,
+  "now": "Convert the fixed-text asserts that leaked in since D21C so the ratchet is green",
+  "total": 3
+ },
  "kind": "bug",
  "launched_at": "2026-12-12T13:31:28Z",
  "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
@@ -20,24 +89,45 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGhEQBLuV4hvTEFjD2J",
- "stage": "survey",
- "stage_at": "2026-12-12T13:35:56Z",
+ "stage": "build",
+ "stage_at": "2026-12-12T13:37:25Z",
  "stage_log": {
   "brief": {
    "done": "2026-12-12T13:35:56Z",
    "start": "2026-12-12T13:34:38Z"
   },
+  "build": {
+   "start": "2026-12-12T13:37:25Z"
+  },
   "survey": {
+   "done": "2026-12-12T13:37:22Z",
    "start": "2026-12-12T13:35:56Z"
   }
  },
  "start_commit": "91992d97e1ae82a720a3c4bb4a4a057614dafb34",
  "started_at": "2026-12-12T13:34:05Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "done",
+   "title": "Enter the owner's backport rule in the ledger"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "Convert the fixed-text asserts that leaked in since D21C so the ratchet is green"
+  },
+  {
+   "n": 3,
+   "status": "done",
+   "title": "Keep a ledger entry's design_breaks command verbatim on every write"
+  }
+ ],
  "task": "The owner asked (2026-12-12, via RED-SCOPE's session) why fixed-text tests remain. D21 says no test rests on fixed text or a fixed count; D21C only ratchets them (tests/fixed_text/*.txt baselines, about 1433 asserts left, no new ones allowed). No step removes the rest.\n\nConvert them, suite by suite, to checks of the facts their own case makes (a file present, a commit, a suite named, its own rows), never a sentence of output or a total (D21). Order: the suites red on main most often first (`kit.py usage` / the redo log), then by count of fixed-text asserts. Each converted suite shrinks its baseline in tests/fixed_text/ in the same commit; a suite whose baseline reaches zero has its file deleted. A converted test must still fail when the behaviour it guards breaks (break it once, see it fail, D21/T14).\nDone when the baselines total 0, or, if that does not fit one part, at a checkpoint where each converted suite is landed and the post says how many remain, with the next batch as its next item.\n",
  "title": "Fixed-text tests become fact checks, suite by suite (D21)",
  "train": "landing",
- "updated_at": "2026-12-12T13:35:56Z",
+ "updated_at": "2026-12-12T13:41:34Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "main",
