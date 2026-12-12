@@ -289,6 +289,13 @@
   "run": "20261212T092548Z-done-red-scope-main-red-a-cold-container-picks-almost-42bbae",
   "sha": "ce5e0d3d516320ff974dfb2b483ced35811edcc4"
  },
+ "real_project": {
+  "at": "2026-12-12T11:58:00Z",
+  "by": "orchestrator 16",
+  "command": "python3 install.py <harmonize-copy> --update (from red-scope merged with main), then python3 -I .kit/kit.py resume --brief there",
+  "output": "install updated every kit file; .kit/kitcore/loop_guard.py present; 4 project hooks reported unfoldable (CL61, pre-existing); resume --brief exit 0. PASSED",
+  "project": "anlonlt/harmonize (a copy, 0d020ef)"
+ },
  "repo": "anlonlt/board",
  "review_commit": "b30da236a05364e568683373012e97c8337e2eba",
  "runner": "claude-web",
