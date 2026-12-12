@@ -75,21 +75,31 @@
  "check": "python3 tests/test_fl1_file_lease.py -v",
  "class": "claims git could not push from the web (refs/kit/* refused with HTTP 403): kitcore/mirror_entries.write, the one path every claim and run log now goes through, replacing the ref writes in land_claims, run_all_tests' Flaky and runlog. (The redo log's \"pieces still open\" piece was dropped, not fixed: the redo log reopens done with its own piece, a loop for the orchestrator.)",
  "class_fix": {
-  "at": "2026-12-12T07:03:04Z",
+  "at": "2026-12-12T07:46:26Z",
   "cause": "its own: pieces still open",
   "fixes": [
    {
-    "at": "2026-12-02T01:52:18Z",
-    "commit": "c162f9394",
+    "at": "2026-12-04T01:50:17Z",
+    "commit": "",
     "post": "em1-a-memory-entry-is-closed-only-by-a-check"
    },
    {
-    "at": "2026-12-08T13:16:33Z",
-    "commit": "df791eca1",
+    "at": "2026-12-11T23:54:56Z",
+    "commit": "",
     "post": "em6-the-swear-filter-keeps-the-sentence-whol"
+   },
+   {
+    "at": "2026-12-12T07:13:29Z",
+    "commit": "",
+    "post": "lf2-one-file-per-entry-for-the-ledger-themes"
+   },
+   {
+    "at": "2026-12-12T07:23:16Z",
+    "commit": "",
+    "post": "d21c-tests-stop-reading-sentences-and-totals"
    }
   ],
-  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (no commit on the post), em6-the-swear-filter-keeps-the-sentence-whol (no commit on the post), lf2-one-file-per-entry-for-the-ledger-themes (no commit on the post), d21c-tests-stop-reading-sentences-and-totals (no commit on the post): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "code_review": [
   "fixed: a step that added paths and lost a race released its whole lease; it now goes back to what it held before (test added)",
@@ -189,8 +199,8 @@
   "updated_at": "2026-12-12T06:52:10Z"
  },
  "items": {
-  "done": 1,
-  "now": "",
+  "done": 0,
+  "now": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-c…",
   "total": 1
  },
  "launched_at": "2026-12-12T06:35:37Z",
@@ -247,14 +257,14 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "done",
-   "title": "Redone 2 times for one cause, its own: history (2 min, 5013930 tokens): make it impossible here (a check before the work"
+   "status": "open",
+   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" Model: agent-hub src/db.mjs claimTarget (glob overlap, exclusive or shared, TTL, owner) and its PreToolUse check (auto-wake.mjs:2232); read it at docs/research/2026-12-12-agent-hub-and-ops-console.md (on branch orch15 until landed) or clone the repo read-only.\n\nBuild: a part claims the paths its step changes (globs) when it starts a piece; the claim lives where every session sees it (git ref or the board, the kit's existing claim code first: kit/kitcore/land_claims.py; `kit.py commands claim`), with an owner (post id) and an expiry renewed by the part's heartbeat. A second exclusive claim overlapping a live one is refused, naming the holder. The guard hook (kit/hooks, wired only through kit/hook.py TABLE) refuses an Edit, Write, NotebookEdit, and a Bash command that writes (redirect, sed -i, mv/cp/rm, git checkout --) to a path another live step holds. Expired or done steps' claims are dropped. queue_order's file wait (D13) reads the same claims instead of guessing from the task text.\n\nR26 (one baton) is rewritten in this same change, the owner having agreed: a step waits only on a file another running step holds a lease on (D13); the lease hook enforces it. Re-point R26's enforced_by (R33, `kit.py ledger check`) to the lease test; delete the baton column logic it replaces (R28).\nCheck: two steps claiming overlapping globs: the second is refused; a Bash `sed -i` on a held file is refused; a claim on a disjoint file in the same folder is allowed; an expired claim does not block.\nPlatforms: the hook row per runtime in PLATFORM_RULES; on agy, owed (R30).\n",
  "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
  "train": "landing",
- "updated_at": "2026-12-12T07:24:54Z",
+ "updated_at": "2026-12-12T07:46:26Z",
  "verdict": "Done: file leases refuse a second overlapping claim and another step's edit of a held file. Every claim and run log is one file on the board branch, the first writer winning, on every platform.",
  "view_state": "running",
  "waits_on": [],

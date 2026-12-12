@@ -31,8 +31,7 @@
     {
      "id": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
      "title": "The land queue puts red-on-main fixes first and drops stale entries",
-     "train": "landing",
-     "why": "orchestrator 14 handed over at 04:30; orchestrator 15 (session_01AE1HGgtoTxfeyX1bHYnqCo) leads the queue and launches it"
+     "train": "landing"
     },
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
@@ -70,15 +69,15 @@
   "running": {
    "lines": [
     {
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "items": "0/1",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
+    },
+    {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
      "train": "green-main"
-    },
-    {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "items": "1/1",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
     },
     {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
@@ -101,5 +100,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:45:56Z"
+ "updated_at": "2026-12-12T07:46:26Z"
 }
