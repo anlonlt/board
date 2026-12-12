@@ -255,6 +255,26 @@ class TestIM1(Fixture):
         self.assertEqual(len(r["written"]), 1)
         self.assertIn("Board is a kit", open(r["written"][0]).read())
 
+    def test_stress_I2_computer_session_filed_under_its_cli_id(self):
+        """A session on the owner's computer: events say cse_..., its own save used the CLI's id, which a usage row
+        on kit-usage maps to the cloud id: never filed a second time under the cse_ name."""
+        cli = "11111111-2222-3333-4444-555555555555"
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
+                   GIT_COMMITTER_EMAIL="t@t")
+        run = lambda *a, inp=None: subprocess.run(["git", "-C", self.root] + list(a), input=inp, text=True,  # noqa
+                                                  capture_output=True, env=env).stdout.strip()
+        chat = run("hash-object", "-w", "--stdin", inp="old\n")
+        row = run("hash-object", "-w", "--stdin", inp=json.dumps({"session_id": cli, "ccr_session_id": CLOUD}) + "\n")
+        chats = run("mktree", inp="100644 blob %s\t2026-12-11-%s.md\n" % (chat, cli))
+        rows = run("mktree", inp="100644 blob %s\t2026-12-11.jsonl\n" % row)
+        top = run("mktree", inp="040000 tree %s\tchats\n040000 tree %s\tusage\n" % (chats, rows))
+        run("update-ref", "refs/remotes/origin/kit-usage", run("commit-tree", top, "-m", "u"))
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100},
+                  page(session_events(local="cse_01x", cwd="/home/anon/board"), "u0001", False))
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(r["written"], [])
+        self.assertEqual(r["counts"].get("filed"), 1)
+
     def test_stress_I3_computer_session_of_another_repo(self):
         """A session run on the owner's computer (cwd /home/anon/harmonize) is kept for Harmonize's log too."""
         self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100},

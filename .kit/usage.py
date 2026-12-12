@@ -2436,8 +2436,14 @@ def ccr_file(root, st, sid, here=None):
         except (OSError, ValueError):                     # never a chat cut short: that page is read again
             st["pages"][sid].pop(key, None)
             return []
-    filed, _ = _filed(root, st)
+    filed, local = _filed(root, st)
     here = here or os.path.basename(os.path.abspath(root))
+    if local.get(sid) and local[sid] & filed and all(l.startswith("cse_") for l in ccr_transcripts(events)):
+        # a session on the owner's computer: its events say cse_..., its own save there used the CLI's local id,
+        # which its usage row names: filed already, under that name
+        st["done"][sid] = {"status": "filed", "local": sorted(local[sid])}
+        st["pages"].pop(sid, None)
+        return []
     rec = {"status": "empty", "local": []}
     wrote = []
     for lid, lines in ccr_transcripts(events).items():
