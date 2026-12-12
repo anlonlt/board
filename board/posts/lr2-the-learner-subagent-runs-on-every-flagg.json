@@ -69,7 +69,7 @@
  "differs": "DS1: DS1 counts breaches per principle and groups rules; LR2 adds the learner that reads a flagged session's transcript and opens the fix",
  "from": "orchestrator",
  "handoff": "- The orchestrator: resume now says `- Learner: N flag(s) open (...)`: run one kit-learner subagent (haiku) with `python3 -I .kit/kit.py learn run`, one flag a run; MB and B1j are still open\n- `## First: promised work with no step`: 2 of DS1's Not done lines (the planning subagent, veto reasons) need a step or `kit.py learn close <id> --why`\n- ST2: its post has the learner's item and comment learn-miss-rs1-role-stages-fixed-substeps-as-tasks-for\n- IT1: read `kit.py learn probes` (learn/probes.jsonl), never build its own",
- "heartbeat": "2026-12-12T13:52:03Z",
+ "heartbeat": "2026-12-12T13:54:32Z",
  "intent": {
   "at": "2026-12-12T13:53:36Z",
   "cases": [
@@ -152,7 +152,7 @@
  "items": {
   "done": 2,
   "now": "Tests for LR2 and the real RS1 learner run",
-  "total": 4
+  "total": 5
  },
  "kind": "feature",
  "launched_at": "2026-12-12T13:39:48Z",
@@ -192,14 +192,19 @@
   },
   {
    "n": 4,
-   "status": "open",
+   "status": "doing",
    "title": "Learner skips held or folded jobs and files on the job that took them"
+  },
+  {
+   "n": 5,
+   "status": "open",
+   "title": "ST2 item: sessions create each substep as its own task at turn 1"
   }
  ],
  "task": "The learner subagent, designed 2026-12-12 and never built (owner, chat 2026-12-12: \"when will the learner subagent run?\"). Design: comment orch14-rs1-fu-audit point (2) and orch14-rs1-learner-split; DS1's post lists it under \"Not done\" (LR2's real case, orch14-ds1-lr2-case). DS1 shipped only breach counts per principle.\n\nBuild: (1) kit code flags a miss: a step whose landed work does not meet its post's intent (e.g. RS1: substeps exist in ROLE_STAGES but the brief still asks for stage tasks), a repeated failure (same refusal or redo cause 2+ times), an owner correction. (2) Only on a flag, a learner subagent (`.claude/agents/kit-learner.md`, model haiku or flash like kit-distiller) reads that session's transcript against its stages, writes why it was missed, rewrites the principle or the part's stage substeps (RS1's ROLE_STAGES), and opens the fix as an item of the open job that owns the area (R31), or a step if none. (3) It runs by itself: the orchestrator's resume prints the one Agent call when a flag is open (like DS1's \"Grouping: a pass is due\"), and IT1 reads its output.\nFirst real case: RS1 (orchestrator 17's audit of its transcript goes on this post). Done when a flagged miss on the real board produces a learner report and a fix item without anyone asking, and a test shows no flag means no run.\n",
  "title": "The learner subagent runs on every flagged miss and turns it into a fix",
  "train": "know",
- "updated_at": "2026-12-12T13:54:29Z",
+ "updated_at": "2026-12-12T13:54:32Z",
  "verdict": "Built: code flags misses, repeats and your corrections; only then the learner runs, says why, and puts the fix on the job that owns it; on the live board it did so for RS1 unaided.",
  "view_state": "running",
  "waits_on": [],
