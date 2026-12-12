@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:43:12Z",
+ "created_at": "2026-12-12T07:44:36Z",
  "rows": [
   {
    "at": 15,
@@ -112,7 +112,8 @@
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_install_present_runtimes.py",
     "Red on main: tests/test_cl28_brief.py",
-    "Red on main: tests/test_cb1_claim_batch.py"
+    "Red on main: tests/test_cb1_claim_batch.py",
+    "Main red: a cold container picks almost every suite (mb, n6)"
    ],
    "train": "P-green-main"
   },
@@ -137,18 +138,18 @@
    "train": "P-know"
   },
   {
-   "at": 5,
+   "at": 4,
    "key": "E",
    "name": "Landing",
    "note": "Next: Suites back in done, on the branch merged with main; land reruns only what changed",
    "post": "q-suites-back-in-done-on-the-branch-merged",
    "state": "you",
    "steps": [
-    "Land only through `land`; not checked here",
     "Merge blockers and loops: nothing stops a land that should pass",
     "Lands never refuse each other and say their real cause",
     "Gates measured: a gate that costs more than it catches goes",
     "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe...",
+    "Land only through `land`; not checked here",
     "Suites back in done, on the branch merged with main; land reruns only what changed",
     "File lease: a step claims the files it changes",
     "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
@@ -580,5 +581,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T07:43:12Z"
+ "updated_at": "2026-12-12T07:44:36Z"
 }
