@@ -902,20 +902,10 @@
    "bt": "2026-12-11T20:39:14Z",
    "sig": "yi7mf9.4"
   },
-  "_claims": {
-   "at": "2026-12-12T07:04:16Z",
-   "bt": "2026-12-12T07:04:16Z",
-   "sig": "yi7mf9.4"
-  },
   "_files": {
    "at": "2026-12-01T20:39:18Z",
    "bt": "2026-12-01T20:39:18Z",
    "sig": "1jve4lt.30"
-  },
-  "_limits": {
-   "at": "2026-12-12T05:34:32Z",
-   "bt": "2026-12-12T05:34:32Z",
-   "sig": "yi7mf9.4"
   },
   "_now": {
    "at": "2026-12-11T20:39:14Z",
@@ -927,11 +917,6 @@
    "bt": "2026-11-20T12:49:02.861Z",
    "sig": "cpkg0y.52",
    "v": []
-  },
-  "_pillars": {
-   "at": "2026-12-12T07:45:26Z",
-   "bt": "2026-12-12T07:45:26Z",
-   "sig": "yi7mf9.4"
   },
   "_playbook": {
    "at": "2026-12-11T20:39:14Z",
@@ -1710,11 +1695,6 @@
    "bt": "2026-12-10T11:42:43Z",
    "sig": "198uxuc.48"
   },
-  "cm1-every-agent-tool-agent-hub-supports-beco": {
-   "at": "2026-12-12T05:34:32Z",
-   "bt": "2026-12-12T05:34:32Z",
-   "sig": "1ur1svd.uu"
-  },
   "cn1-every-batch-starts-with-a-canary-and-sto": {
    "at": "2026-12-02T01:19:58Z",
    "bt": "2026-12-02T01:19:58Z",
@@ -1732,11 +1712,6 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "db8cno.1d0"
-  },
-  "d21c-tests-stop-reading-sentences-and-totals": {
-   "at": "2026-12-12T06:46:10Z",
-   "bt": "2026-12-12T06:46:10Z",
-   "sig": "v0cy54.x3"
   },
   "demo-done": {
    "at": "2026-11-22T01:03:07.622Z",
@@ -1826,11 +1801,6 @@
    "at": "2026-11-22T12:00:40.661Z",
    "sig": "1nr3vj3.3v"
   },
-  "dl1-done-runs-the-merged-tree-suites-the-par": {
-   "at": "2026-12-12T07:45:26Z",
-   "bt": "2026-12-12T07:45:26Z",
-   "sig": "14oxfm0.vz"
-  },
   "ds1-distillation-subagent-themes-hold-2-3-pr": {
    "at": "2026-12-11T05:23:30.359Z",
    "bt": "2026-12-11T05:23:30.359Z",
@@ -1887,11 +1857,6 @@
    "bt": "2026-12-05T03:08:55Z",
    "sig": "2rn3di.1c6"
   },
-  "fl1-file-lease-a-step-claims-the-files-it-ch": {
-   "at": "2026-12-12T06:36:25Z",
-   "bt": "2026-12-12T06:36:25Z",
-   "sig": "tibvww.1du"
-  },
   "g1-the-owner-s-goal-is-tested-on-real-data": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -1947,11 +1912,6 @@
    "bt": "2026-12-04T13:23:41Z",
    "sig": "1pbt5g5.p4"
   },
-  "im1-every-past-cloud-session-s-chat-is-in-th": {
-   "at": "2026-12-12T05:34:32Z",
-   "bt": "2026-12-12T05:34:32Z",
-   "sig": "n3h4zu.zz"
-  },
   "issue-stop-gate-jobs-lost": {
    "at": "2026-12-10T11:42:43Z",
    "bt": "2026-12-10T11:42:43Z",
@@ -1967,11 +1927,6 @@
    "bt": "2026-12-10T11:08:38Z",
    "sig": "1x2i0cw.32"
   },
-  "land-cleanup-bw1-role-fields-ffbf523": {
-   "at": "2026-12-12T05:34:32Z",
-   "bt": "2026-12-12T05:34:32Z",
-   "sig": "1c455jm.5h"
-  },
   "ld-land-only-through-land-not-checked-here": {
    "at": "2026-12-10T11:08:38Z",
    "bt": "2026-12-10T11:08:38Z",
@@ -1981,11 +1936,6 @@
    "at": "2026-12-04T18:56:36Z",
    "bt": "2026-12-04T18:56:36Z",
    "sig": "e6pw5d.ky"
-  },
-  "lf2-one-file-per-entry-for-the-ledger-themes": {
-   "at": "2026-12-12T06:46:10Z",
-   "bt": "2026-12-12T06:46:10Z",
-   "sig": "uaxo4c.13k"
   },
   "lg1-any-loop-is-caught-measured-on-the-real": {
    "at": "2026-12-04T11:13:54Z",
@@ -2002,11 +1952,6 @@
    "bt": "2026-12-04T13:34:53Z",
    "sig": "fmxzf8.10v"
   },
-  "lg4-loop-guard-hop-cap-cooldown-and-circuit": {
-   "at": "2026-12-12T06:36:25Z",
-   "bt": "2026-12-12T06:36:25Z",
-   "sig": "qkixq7.17c"
-  },
   "ln1-launching-a-part-is-one-command-two-tool": {
    "at": "2026-12-05T05:57:03Z",
    "bt": "2026-12-05T05:57:03Z",
@@ -2018,20 +1963,10 @@
    "sig": "29jeev.1y2",
    "v": []
   },
-  "lq2-the-land-queue-puts-red-on-main-fixes-fi": {
-   "at": "2026-12-12T07:45:26Z",
-   "bt": "2026-12-12T07:45:26Z",
-   "sig": "1wyte9e.tk"
-  },
   "lr1-resume-is-a-bird-s-eye-view-the-rest-is": {
    "at": "2026-12-04T07:13:03Z",
    "bt": "2026-12-04T07:13:03Z",
    "sig": "k8d4dp.1eh"
-  },
-  "lr3-land-ledger-routes-context-and-nr1-class": {
-   "at": "2026-12-12T06:33:12Z",
-   "bt": "2026-12-12T06:33:12Z",
-   "sig": "6jhrw4.sq"
   },
   "ls1-resume-role-orchestrator-opens-with-the": {
    "at": "2026-12-04T11:05:52Z",
@@ -2233,11 +2168,6 @@
    "bt": "2026-12-02T02:19:40Z",
    "sig": "iv5yej.lz"
   },
-  "pm1-every-call-ever-refused-or-prompted-is-a": {
-   "at": "2026-12-12T08:27:55Z",
-   "bt": "2026-12-12T08:27:55Z",
-   "sig": "3jigbz.178"
-  },
   "prop-board-first-and-gate-cost": {
    "at": "2026-12-10T16:06:25Z",
    "bt": "2026-12-10T16:06:25Z",
@@ -2247,16 +2177,6 @@
    "at": "2026-12-11T21:57:48Z",
    "bt": "2026-12-11T21:57:48Z",
    "sig": "80p7ip.2yc"
-  },
-  "q-a-part-hands-over-to-a-fresh-session-whe": {
-   "at": "2026-12-12T04:30:54Z",
-   "bt": "2026-12-12T04:30:54Z",
-   "sig": "1bacyza.e6"
-  },
-  "q-an-opened-task-show-its-date-or-how-long": {
-   "at": "2026-12-12T06:46:10Z",
-   "bt": "2026-12-12T06:46:10Z",
-   "sig": "1c0c8cs.8n"
   },
   "q-bl1-stopped-itself-on-a-false-alarm-only": {
    "at": "2026-12-05T07:14:41Z",
@@ -2347,7 +2267,10 @@
   "r1j-runtime-parity": {
    "at": "2026-12-10T11:08:38Z",
    "bt": "2026-12-10T11:08:38Z",
-   "sig": "1a24zhe.404"
+   "sig": "1a24zhe.404",
+   "v": [
+    "orch13-r1j-o5-2221"
+   ]
   },
   "r2-gemini-tasks-how-far-it-runs-the-board-k": {
    "at": "2026-11-27T00:00:53.755Z",
@@ -2790,11 +2713,6 @@
    "bt": "2026-12-04T11:48:17Z",
    "sig": "1b7th70.bh"
   },
-  "red-scope-main-red-a-cold-container-picks-almost-e": {
-   "at": "2026-12-12T07:45:26Z",
-   "bt": "2026-12-12T07:45:26Z",
-   "sig": "1bpx9gq.1eh"
-  },
   "red-train-an-red-on-main-tests-test-train-and-task-tr": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -2864,11 +2782,6 @@
    "at": "2026-12-04T11:05:52Z",
    "bt": "2026-12-04T11:05:52Z",
    "sig": "mps3lp.p1"
-  },
-  "t-dd755c5f": {
-   "at": "2026-12-12T03:03:46Z",
-   "bt": "2026-12-12T03:03:46Z",
-   "sig": "jft9cs.96"
   },
   "test-image": {
    "at": "2026-11-20T03:08:38Z",
