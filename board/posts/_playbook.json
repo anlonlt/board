@@ -404,7 +404,7 @@
    "id": "T2",
    "load": "topic",
    "owner": [
-    "Isn't that literally a fucking failure if a sessions needs to redo stuff and waste tokens because of some stupid shit",
+    "Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done",
     "Anything that goes against the rule ledger is a breach, unless it follows the know problem rule"
    ],
    "theme": "Session conduct",
@@ -424,8 +424,8 @@
    "id": "T3",
    "load": "start:orchestrator",
    "owner": [
-    "You're still not backgrounding stuff. If you're got a message queue like you do right now, is a failure",
-    "So why are you skipping over the broken loop guard instead of fixing it ? Isn't it supposed to be a rule ? Why are you not listening to rules ?"
+    "Isn't kit supposed to allow parallel work ? The limits you just named are bugs or failures",
+    "You're still not backgrounding stuff. If you're got a message queue like you do right now, is a failure"
    ],
    "theme": "Orchestration and parts",
    "wording": "The orchestrator never works in the foreground: every fix, run or land goes to a background session that runs in parallel, and a Done, verdict or redirect is relayed at once."
@@ -459,8 +459,8 @@
    "id": "T5",
    "load": "topic",
    "owner": [
-    "Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So ……",
-    "And would you have known to edit the matrix without me telling you ? Isn't carte supposed to help you know that ?"
+    "And would you have known to edit the matrix without me telling you ? Isn't carte supposed to help you know that ?",
+    "Why did you skip the intent found part ? / Why did you rush ? What would make you not rush ? And what about the code ? Is there a part of the prompt that asks to evaluate what already exists ? / So ……"
    ],
    "theme": "Orchestration and parts",
    "wording": "A step is proved on the owner's intent: read what already exists, cases before code, each proved by a test that can fail, and by a review where a test cannot."
@@ -475,8 +475,8 @@
    "id": "T6",
    "load": "start:part",
    "owner": [
-    "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two ?",
-    "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever."
+    "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.",
+    "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?"
    ],
    "theme": "Tests and landing",
    "wording": "A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite."
@@ -496,8 +496,8 @@
    "id": "T7",
    "load": "topic",
    "owner": [
-    "Wasn't there already a fix so lands reuse suites that already passed ? And not based on a new main or not, but based on if a file actually internally changed ? (And by change, not any type of ledger…",
-    "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff So shouldn't the fix land first so that the others don't waste time ? … (…"
+    "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff So shouldn't the fix land first so that the others don't waste time ? … (…",
+    "If we know there is a problem, we shouldn't be running the problem just because"
    ],
    "theme": "Tests and landing",
    "wording": "The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait."
@@ -515,8 +515,8 @@
    "id": "T8",
    "load": "topic",
    "owner": [
-    "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty",
-    "So my question is, why are there suits expecting a specific number of rows ? That goes against my no fixed text as a text rule, no ? Shouldn't have to update random tests just because we used the … (…"
+    "anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes … (D5)",
+    "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three repeats relying on uncertainty"
    ],
    "theme": "Tests and landing",
    "wording": "Tests are deterministic and measured: each checks the facts of its own case, is never rerun to pass, and a red is shown only where main really fails."
@@ -533,8 +533,8 @@
    "id": "T9",
    "load": "topic",
    "owner": [
-    "No sprawl, no double copies: git is the one store",
-    "post-scoped artifact drop-box"
+    "post-scoped artifact drop-box",
+    "No sprawl, no double copies: git is the one store"
    ],
    "theme": "The board and its posts",
    "wording": "Git is the one source: the board, its mirror and the Artifact are copies that follow it, and each AI's link reaches its post's drop box."
@@ -550,8 +550,8 @@
    "id": "T10",
    "load": "topic",
    "owner": [
-    "All merge loops must be killed killledd killleeddddd",
-    "likes should be the equivalent token cost of me saying yes in chat"
+    "likes should be the equivalent token cost of me saying yes in chat",
+    "All merge loops must be killed killledd killleeddddd"
    ],
    "theme": "The board and its posts",
    "wording": "A board write never loops: a part's post is a plain overwrite, each merge or sync finishes in one pass, and every cost is said once, on the board."
@@ -620,8 +620,8 @@
    "id": "T14",
    "load": "topic",
    "owner": [
-    "And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been…",
-    "You couldn't add any job to it ? Instead of having a whole job for a single bug fix ?"
+    "A problem doesn't add a new part, you get the part with the most info to fix it ? Why the fuck am I repeating myself???? why are you logging a kit bug without automatically fixing it ? Wasn't this ……",
+    "And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been…"
    ],
    "theme": "Ledger, code and fixes",
    "wording": "Every rule and repeated problem ends as a check that fails when it returns, and each fix repairs its whole class at the shared code path."
@@ -643,107 +643,6 @@
    "owner": [],
    "theme": "Ledger, code and fixes",
    "wording": "Code has one home: a move changes no behaviour, each change deletes what it replaces, one change holds the shared code at a time, and each platform rule is a row of its table."
-  }
- ],
- "proposals": [
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "O96",
-   "entry_title": "Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after…",
-   "id": "G1",
-   "principle": "T3",
-   "principle_was": "The orchestrator never works in the foreground: every fix, run or land goes to a background session that runs in parallel, and a Done, verdict or redirect is relayed at once.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "O98",
-   "entry_title": "",
-   "id": "G2",
-   "principle": "T2",
-   "principle_was": "Every breach, redo and waste is logged with its own fault, read from the transcript, and nothing stops or refuses the session to log it.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "O99",
-   "entry_title": "",
-   "id": "G3",
-   "principle": "T3",
-   "principle_was": "The orchestrator never works in the foreground: every fix, run or land goes to a background session that runs in parallel, and a Done, verdict or redirect is relayed at once.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "D30",
-   "entry_title": "A preview of the board for visual work loads the real board's posts and comments, never sample data",
-   "id": "G4",
-   "principle": "T7",
-   "principle_was": "The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "D31",
-   "entry_title": "On a phone the bottom bar (Home, Memory, Chat) stays on screen whatever is open; Memory and Chat have no close button o…",
-   "id": "G5",
-   "principle": "T6",
-   "principle_was": "A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "D32",
-   "entry_title": "A post shows how long ago it was written (4 h ago), never the raw date; hovering or tapping it shows the date",
-   "id": "G6",
-   "principle": "T8",
-   "principle_was": "Tests are deterministic and measured: each checks the facts of its own case, is never rerun to pass, and a red is shown only where main really fails.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "fit",
-   "entry": "O97",
-   "entry_title": "",
-   "id": "G7",
-   "principle": "T7",
-   "principle_was": "The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait.",
-   "theme": "",
-   "wording": ""
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "reword",
-   "entry": "",
-   "entry_title": "",
-   "id": "G8",
-   "principle": "T14",
-   "principle_was": "Every rule and repeated problem ends as a check that fails when it returns, and each fix repairs its whole class at the shared code path.",
-   "theme": "",
-   "wording": "Every rule and repeated problem ends as a check that fails when it returns, every task done again becomes one script or kit command, and each fix repairs its whole class at the shared code path."
-  },
-  {
-   "at": "2026-12-12T08:13:43Z",
-   "change": "reword",
-   "entry": "",
-   "entry_title": "",
-   "id": "G9",
-   "principle": "T4",
-   "principle_was": "A part runs its step to done in one turn, says each message once, and takes only its own branch and post.",
-   "theme": "",
-   "wording": "A part runs its step to done in one turn with no stop between pieces, says each message once, and takes only its own branch and post."
   }
  ],
  "redo": {
@@ -1712,7 +1611,7 @@
   },
   "tokens": 901839367
  },
- "source_sig": "1797064410717354940:54738:D12=157,D18=10,D19=26,D20=5,D4=29,D8=2,D9=135,F60=81,R22=3,R34=48:1797065019834377470",
+ "source_sig": "1797064410717354940:54738:D12=157,D18=10,D19=26,D20=5,D4=29,D8=2,D9=135,F60=81,R22=3,R34=48:1797065038122378557",
  "stages": {
   "checks": {
    "lines": [
@@ -3525,14 +3424,7 @@
  },
  "themes": [
   {
-   "entries": [
-    "R7",
-    "R21",
-    "D16",
-    "O18",
-    "F40",
-    "D8"
-   ],
+   "entries": [],
    "name": "Session conduct",
    "words": [
     "absent",
@@ -3572,12 +3464,7 @@
    ]
   },
   {
-   "entries": [
-    "F24",
-    "O86",
-    "D14",
-    "F35"
-   ],
+   "entries": [],
    "name": "Orchestration and parts",
    "words": [
     "background",
@@ -3613,14 +3500,7 @@
    ]
   },
   {
-   "entries": [
-    "D20",
-    "D21",
-    "D5",
-    "O12",
-    "F99",
-    "R18"
-   ],
+   "entries": [],
    "name": "Tests and landing",
    "words": [
     "approve",
@@ -3652,12 +3532,7 @@
    ]
   },
   {
-   "entries": [
-    "R15",
-    "F49",
-    "F51",
-    "P10"
-   ],
+   "entries": [],
    "name": "The board and its posts",
    "words": [
     "artifact",
@@ -3687,13 +3562,7 @@
    ]
   },
   {
-   "entries": [
-    "P5",
-    "P7",
-    "P8",
-    "P9",
-    "P13"
-   ],
+   "entries": [],
    "name": "Interface",
    "words": [
     "button",
@@ -3736,16 +3605,7 @@
    ]
   },
   {
-   "entries": [
-    "R24",
-    "R25",
-    "R26",
-    "R27",
-    "R28",
-    "R29",
-    "R32",
-    "F1"
-   ],
+   "entries": [],
    "name": "Ledger, code and fixes",
    "words": [
     "boundary",
@@ -3818,5 +3678,5 @@
    "title": "Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after…"
   }
  ],
- "updated_at": "2026-12-12T08:43:45Z"
+ "updated_at": "2026-12-12T08:45:04Z"
 }
