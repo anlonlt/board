@@ -1214,6 +1214,9 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
     gone = drop_branch(br)
     if gone:
         notes.append(gone)
+    tp = traces_push()                                  # TR1: the next fresh clone starts warm
+    if tp and "nothing to push" not in tp:
+        notes.append(tp)
     if post:
         rc, so, se = _kit("landing", "--post", post, "--mark", head)
         notes.append("job %s: landed, in Done" % post if rc == 0 else
@@ -1281,6 +1284,18 @@ def land_all(said):
     return rc, "\n".join(lines)
 
 
+def traces_push():
+    """TR1: after a land, the newest trace of each suite onto refs/kit/traces, for the next fresh clone; '' or what
+    failed (never a reason the land fails). KIT_TRACES=off skips it."""
+    if os.environ.get("KIT_TRACES") == "off":
+        return ""
+    try:
+        from kitcore import suite_store
+        return suite_store.push(ROOT, suite_store.path(ROOT))
+    except Exception as e:  # noqa: BLE001 - the land is done; a trace not shared is said, never fatal
+        return "traces: not pushed (%s)" % e
+
+
 def _record_land(pid, br, t, sha):
     _, mo, _ = _kit("landing", "--post", pid, "--mark", sha)
     try:
@@ -1295,7 +1310,9 @@ def _record_land(pid, br, t, sha):
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t))
     _, fo, _ = _kit("facts")                             # BT2: git writes the board at the land, every step it carried
     facts = "\n".join(ln for ln in (fo or "").splitlines() if ln.strip() and not ln.startswith("facts: the board already"))
-    go = ("\nland %s: continues: %d planned piece%s, so the step stays in progress: its session goes on with the next "
+    tp = traces_push()
+    go = ("\nland %s: %s" % (pid, tp)) if tp and "nothing to push" not in tp else ""
+    go += ("\nland %s: continues: %d planned piece%s, so the step stays in progress: its session goes on with the next "
           "one; if it is gone: `python3 -I .kit/kit.py launch %s --continue` (LC1)" % (
               pid, goes_on, "" if goes_on == 1 else "s", pid)) if goes_on else ""
     return 0, "land %s: on %s at %s%s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",

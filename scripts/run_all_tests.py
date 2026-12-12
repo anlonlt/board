@@ -1067,8 +1067,25 @@ def register_read(root=REPO_ROOT):
     if root not in _REG:
         p = register_path(root)
         st = kitcore_module("suite_store")
+        if p and st and hasattr(st, "pull") and traces_fresh():   # TR1: a fresh clone first takes the traces land wrote
+            said = st.pull(root, p)
+            if said:
+                print(said, file=sys.stderr, flush=True)
         _REG[root] = st.passes(p) if p and st else {}
     return _REG[root]
+
+
+def traces_fresh():
+    """TR1: True where the trace store lives one session (platform row `trace_store`; KIT_TRACES=pull forces it)."""
+    if os.environ.get("KIT_TRACES") in ("pull", "off"):
+        return os.environ["KIT_TRACES"] == "pull"
+    if os.environ.get("KIT_TEST"):                     # a suite's own runner never fetches (its store is its fixture)
+        return False
+    pl = kitcore_module("platform")
+    try:
+        return bool(pl) and pl.rule("trace_store") == "fresh"
+    except Exception:  # noqa: BLE001 - no answer: the store as it is
+        return False
 
 
 def register_hit(name, files, root=REPO_ROOT):

@@ -492,5 +492,77 @@ class EndSessionLandsThroughLand(Repo):
         self.assertEqual(self.remote(), before)
 
 
+class TracesTravel(unittest.TestCase):
+    """I9 (TR1, the owner 2026-12-12: every fresh web clone started cold): land pushes the newest trace of each suite to
+    refs/kit/traces; a fresh clone takes them and picks the same suites as the warm one for a one-function change."""
+
+    DEPS = {"tests/test_a.py": {"files": ["tests/test_a.py"], "fns": {"kit/x.py": ["", "f"]}, "lists": []},
+            "tests/test_b.py": {"files": ["tests/test_b.py"], "fns": {"kit/x.py": ["", "g"]}, "lists": []}}
+
+    def setUp(self):
+        from kitcore import suite_store
+        self.st = suite_store
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.warm = repo(self.t, "warm")
+        self.fresh = repo(self.t, "fresh", origin=os.path.join(self.t, "warm.git"))
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.tree = os.path.join(self.t, "tree")
+        self.write(self.tree, 1)
+        self.moved = os.path.join(self.t, "moved")           # the change: one function, f
+        self.write(self.moved, 9)
+        self.p_warm, self.p_fresh = (os.path.join(d, ".kit", "run", "find.sqlite") for d in (self.warm, self.fresh))
+
+    @staticmethod
+    def write(w, n):
+        for rel, text in {"kit/x.py": "def f():\n    return %d\n\n\ndef g():\n    return 2\n" % n,
+                          "tests/test_a.py": "import x\n", "tests/test_b.py": "import x\n"}.items():
+            os.makedirs(os.path.dirname(os.path.join(w, rel)), exist_ok=True)
+            Path(w, rel).write_text(text)
+
+    def store(self, d):
+        return os.path.join(d, ".kit", "run", "find.sqlite")
+
+    def picks(self, p):
+        with mock.patch.object(self.R, "register_path", lambda root=None: p):
+            self.R._REG.clear()
+            files = self.R.Files(self.moved)
+            return {n for n in self.DEPS if self.R.pick_since({}, n, files, ["kit/x.py"], {"kit/x.py": {"f"}})}
+
+    def warm_up(self):
+        files = self.R.Files(self.tree)
+        with mock.patch.object(self.R, "register_path", lambda root=None: self.p_warm):
+            for n, deps in self.DEPS.items():
+                self.R.register_pass(n, deps, self.R.stamps(deps, files, n))
+        return self.picks(self.p_warm)
+
+    def test_I9_a_fresh_clone_picks_what_the_warm_one_picks(self):
+        warm = self.warm_up()
+        self.assertEqual(warm, {"tests/test_a.py"})                   # only the suite that ran f
+        self.assertEqual(self.st.push(self.warm, self.p_warm), "")
+        self.assertNotEqual(self.picks(self.p_fresh), warm)          # cold: it cannot tell
+        self.assertIn("2 pass(es)", self.st.pull(self.fresh, self.p_fresh))
+        self.assertEqual(self.picks(self.p_fresh), warm)
+        self.assertEqual(self.st.pull(self.fresh, self.p_fresh), "")      # the same ref is taken once
+
+    def test_stress_I9_two_writers_keep_each_suites_newest(self):
+        self.warm_up()
+        self.assertEqual(self.st.push(self.warm, self.p_warm), "")
+        self.st.add_passes(self.p_fresh, [("tests/test_c.py", {"files": ["tests/test_c.py"]}, {"tests/test_c.py": "h"}, "")])
+        self.assertEqual(self.st.push(self.fresh, self.p_fresh), "")      # its ref moved: merged, never forced
+        third = repo(self.t, "third", origin=os.path.join(self.t, "warm.git"))
+        p3 = self.store(third)
+        self.st.pull(third, p3)
+        self.assertEqual(set(self.st.pack(p3)), {"tests/test_a.py", "tests/test_b.py", "tests/test_c.py"})
+
+    def test_I9_the_platform_row_says_where_the_store_is_fresh(self):
+        from kitcore import platform as P
+        self.assertEqual((P.rule("trace_store", "web"), P.rule("trace_store", "cli")), ("fresh", "kept"))
+        with mock.patch.dict(os.environ, {"KIT_TRACES": "pull"}):
+            self.assertTrue(self.R.traces_fresh())
+        with mock.patch.dict(os.environ, {"KIT_TRACES": "", "KIT_TEST": "1"}):
+            self.assertFalse(self.R.traces_fresh())
+
+
 if __name__ == "__main__":
     unittest.main()
