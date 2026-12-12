@@ -1,0 +1,62 @@
+
+## the check, before breaks (exit 0)
+test_I2_codex_only_fixture_writes_codex_entry_and_nothing_else (test_cm1_clients.Install.test_I2_codex_only_fixture_writes_codex_entry_and_nothing_else) ... ok
+test_I3_user_scoped_and_manual_clients_are_named_with_why (test_cm1_clients.Install.test_I3_user_scoped_and_manual_clients_are_named_with_why) ... ok
+test_stress_I2_every_format_merges_once_and_a_rerun_changes_nothing (test_cm1_clients.Install.test_stress_I2_every_format_merges_once_and_a_rerun_changes_nothing) ... ok
+test_stress_I2_its_own_servers_are_kept_and_a_temp_target_reads_no_home (test_cm1_clients.Install.test_stress_I2_its_own_servers_are_kept_and_a_temp_target_reads_no_home) ... ok
+test_stress_I3_a_file_it_cannot_read_safely_is_refused_never_rewritten (test_cm1_clients.Install.test_stress_I3_a_file_it_cannot_read_safely_is_refused_never_rewritten) ... /tmp/kit-breaks-9ujwpf3c/work/kit/kitcore/mcp_entry.py:103: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpena_7x41/t/kilo.jsonc' mode='r' encoding='utf-8'>
+  cur = open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/kit-breaks-9ujwpf3c/work/kit/kitcore/mcp_entry.py:103: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpena_7x41/bare/.trae/mcp.json' mode='r' encoding='utf-8'>
+  cur = open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_I5_a_done_to_parent_is_refused_and_resume_says_why (test_cm1_clients.Parent.test_I5_a_done_to_parent_is_refused_and_resume_says_why) ... ok
+test_stress_I5_a_done_to_the_owner_or_another_message_to_parent_passes (test_cm1_clients.Parent.test_stress_I5_a_done_to_the_owner_or_another_message_to_parent_passes) ... ok
+test_I4_every_recorded_call_runs_with_no_prompt_after_install (test_cm1_clients.Permissions.test_I4_every_recorded_call_runs_with_no_prompt_after_install) ... ok
+test_stress_I4_the_matcher_still_prompts_for_what_no_rule_names (test_cm1_clients.Permissions.test_stress_I4_the_matcher_still_prompts_for_what_no_rule_names) ... ok
+test_I1_every_client_states_its_format_and_the_rest_is_unknown (test_cm1_clients.Profiles.test_I1_every_client_states_its_format_and_the_rest_is_unknown) ... ok
+test_stress_I1_a_client_marker_never_detects_another (test_cm1_clients.Profiles.test_stress_I1_a_client_marker_never_detects_another) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 4.297s
+
+OK
+
+## the check, after breaks (exit 1)
+test_cm1_clients (unittest.loader._FailedTest.test_cm1_clients) ... ERROR
+
+======================================================================
+ERROR: test_cm1_clients (unittest.loader._FailedTest.test_cm1_clients)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_cm1_clients
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/unittest/loader.py", line 403, in _find_test_path
+    module = self._get_module_from_name(name)
+  File "/usr/local/lib/python3.13/unittest/loader.py", line 346, in _get_module_from_name
+    __import__(name)
+    ~~~~~~~~~~^^^^^^
+  File "/tmp/kit-breaks-9ujwpf3c/work/tests/test_cm1_clients.py", line 16, in <module>
+    from kitcore import mcp_entry as M  # noqa: E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ImportError: cannot import name 'mcp_entry' from 'kitcore' (/tmp/kit-breaks-9ujwpf3c/work/kit/kitcore/__init__.py)
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+OK: cm1-every-agent-tool-agent-hub-supports-beco is done; cases: 5 of 6 proved by a named test that ran and passed; not by a run here: I6
+  note: real_project: your change touches hook, install [from: hook: .kit/hooks/guard_rules.py (in /home/user/board); install: install.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on cm1, not on this checkout
+  note: check passes (exit 0) and fails after breaks (exit 1): it can fail
+  note: redo logged: done again after 1 refusal(s), its own: capability matrix (2 min, 2677042 tokens); handed to ts1-no-full-suite-ever-run-all-tests-refuses, the step that hit it (D6: never a new step); class fix (D27): its own: intent came back after it was fixed by cl81-a-part-is-refused-only-for-work-it-took (670e21867), ts1-no-full-suite-ever-run-all-tests-refuses (911af1e88): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post ts1-no-full-suite-ever-run-all-tests-refuses` (that step's session or the orchestrator: a part sends only its own post); handed to cu1-one-pass-main-green-again-the-five-live, the step that hit it (D6: never a new step); class fix (D27): its own: breaks came back after it was fixed by map6-the-map-is-one-whole-made-of-domain-modu (01e5ffdd9), cu1-one-pass-main-green-again-the-five-live (0218aeacc): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post cu1-one-pass-main-green-again-the-five-live` (that step's session or the orchestrator: a part sends only its own post); handed to bt2-bt1-s-gaps-held-steps-follow-the-facts-o, the step that hit it (D6: never a new step); class fix (D27): its own: found work not planned came back after it was fixed by ls2-redo-counts-come-just-in-time-not-at-the (6853a784d), bt2-bt1-s-gaps-held-steps-follow-the-facts-o (17dcad7a0): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post bt2-bt1-s-gaps-held-steps-follow-the-facts-o` (that step's session or the orchestrator: a part sends only its own post); handed to cm1-every-agent-tool-agent-hub-supports-beco, the step that hit it (D6: never a new step); on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post cm1-every-agent-tool-agent-hub-supports-beco` (that step's session or the orchestrator: a part sends only its own post); handed to nl1-every-merge-and-sync-loop-killed-at-its, the step that hit it (D6: never a new step); class fix (D27): its own: map came back after it was fixed by nl1-every-merge-and-sync-loop-killed-at-its (True): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post nl1-every-merge-and-sync-loop-killed-at-its` (that step's session or the orchestrator: a part sends only its own post); handed to m15-an-error-a-session-starts-from-is-said-a, the step that hit it (D6: never a new step); class fix (D27): another step: board write refused (a batch or pinned update met another writer) came back after it was fixed by cl89-every-redo-is-logged-with-its-cause-and (3b8485099), m15-an-error-a-session-starts-from-is-said-a (True): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post m15-an-error-a-session-starts-from-is-said-a` (that step's session or the orchestrator: a part sends only its own post); handed to cl85-a-suite-red-on-main-becomes-a-step-at-on, the step that hit it (D6: never a new step); class fix (D27): another step: breaks came back after it was fixed by cl85-a-suite-red-on-main-becomes-a-step-at-on (True): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; on the board copy only until its post is sent: `python3 -I .kit/kit.py artifact post cl85-a-suite-red-on-main-becomes-a-step-at-on` (that step's session or the orchestrator: a part sends only its own post)
+land: not now: this tree has changes not committed: commit them, then `python3 -I .kit/kit.py land cm1-every-agent-tool-agent-hub-supports-beco`
+Next: commit and push, run .kit/end_session.py, then send_message the orchestrator: Done. Check post cm1-every-agent-tool-agent-hub-supports-beco.
+
+# Your post cm1-every-agent-tool-agent-hub-supports-beco to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "cm1-every-agent-tool-agent-hub-supports-beco", "file_path": "/home/user/board/.kit/run/artifact/out/posts/cm1-every-agent-tool-agent-hub-supports-beco.json", "if_version": 7}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post cm1-every-agent-tool-agent-hub-supports-beco` re-reads that one document and retries once.
