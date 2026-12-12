@@ -73,6 +73,12 @@
  "branch": "rs1",
  "breaks": "revert",
  "check": "python3 -m unittest tests/test_rs1_role_substeps.py",
+ "checkpoint": {
+  "at": "2026-12-12T04:19:37Z",
+  "branch": "rs1",
+  "pushed": true,
+  "sha": "36f891847"
+ },
  "class_fix": {
   "at": "2026-12-12T03:57:05Z",
   "cause": "another step: branch carries another step",
@@ -89,7 +95,7 @@
   "not fixed: /code-review was not run in this web part (no slash command reaches it from here); the step's review reads the diff"
  ],
  "column": "info",
- "completed_at": "2026-12-12T04:11:28Z",
+ "completed_at": "2026-12-12T04:22:34Z",
  "contribution": {
   "kind": "extends",
   "pillar": "know",
@@ -226,9 +232,14 @@
  "items": {
   "done": 10,
   "now": "LW1: launch starts every session from origin/main, never from the orchestrator…",
-  "total": 17
+  "total": 18
  },
  "launched_at": "2026-12-12T03:38:27Z",
+ "loop": {
+  "decided_at": "2026-12-12T04:20:49Z",
+  "decision": "continue",
+  "note": ""
+ },
  "not_after": {
   "steps": [
    "CT1",
@@ -264,7 +275,7 @@
   }
  ],
  "repo": "anlonlt/board",
- "review_commit": "b986f3dc126b3d4291168c18bb4a0bee86aacd65",
+ "review_commit": "e0a9a2b1a6c8d563a36c32aae400040fd757dd14",
  "run_logs": [
   {
    "at": "20261212T035523Z",
@@ -323,7 +334,7 @@
  },
  "start_commit": "c5bbce703c31b7cf13f53ae6328bdf786d54b2cd",
  "started_at": "2026-12-12T03:47:04Z",
- "status": "complete",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -416,22 +427,31 @@
    "n": 17,
    "status": "open",
    "title": "AC1: done refuses a finding left as an observation: each Found/noticed line in the report or a comment is either fixed i"
+  },
+  {
+   "n": 18,
+   "status": "open",
+   "title": "OW1 watch: first TaskCreate 5"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T04:20:00Z",
+ "updated_at": "2026-12-12T04:28:39Z",
  "verdict": "Yes for 9 of 14 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, the stage line once, late items, no orchestrator hand-over for a part; 5 planned.",
- "view_state": "done",
+ "view_state": "running",
  "waits_on": [],
  "watch": {
+  "closed": "2026-12-12T04:28:15Z",
   "pass": 3,
+  "passes": 0,
   "query": "first TaskCreate 5",
   "role": "part",
+  "seen": 2,
   "session": "521281b4-152c-5e3e-9ff8-170028116bfe",
   "sessions": 3,
-  "since": "2026-12-12T04:16:07Z"
+  "since": "2026-12-12T04:16:07Z",
+  "state": "failed"
  },
  "work_branch": "main",
  "working_by": ""
