@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "b2j-board-v2-page",
+ "text": "Landed at 794215da3 (109 passed, 135 reused, 444 s), with the temp-cleanup class fix (autoload stays on PYTHONPATH for child test runs)."
+}
