@@ -111,3 +111,15 @@ Review found nothing. Renaming the D30 tests to their case id (I7), re-auditing 
 ## Assistant
 
 `done` is OK again (6 of 7 cases proved; I6 is the declared not-covered case). Ending the session and sending the post.
+
+## Assistant
+
+The branch is pushed, but the board's git-copy push was rejected, probably a race with another session. Retrying it once.
+
+## Assistant
+
+The board is saved and the post updated. Telling the orchestrator.
+
+## Assistant
+
+·
