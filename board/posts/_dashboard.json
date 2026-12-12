@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T04:09:08Z",
+ "created_at": "2026-12-12T04:14:53Z",
  "rows": [
   {
    "at": 15,
@@ -379,17 +379,17 @@
    "train": "P-integrate"
   },
   {
-   "at": 4,
+   "at": 3,
    "key": "T",
    "name": "Know",
-   "note": "Next: Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
-   "post": "prop-due-work-as-stage-tasks",
-   "state": "ready",
+   "note": "Next: Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+   "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
+   "state": "running",
    "steps": [
     "What sessions know",
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
-    "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+    "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically"
    ],
    "train": "P-know"
@@ -569,5 +569,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T04:09:08Z"
+ "updated_at": "2026-12-12T04:14:53Z"
 }
