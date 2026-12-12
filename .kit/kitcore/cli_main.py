@@ -357,9 +357,11 @@ def main(argv=None):
         if a.agent:
             print(_resume_cmd.resume_brief(m, a.agent, db_path=a.db), end="")
             return 0
-        posts = _steps._all_posts(a.db)
-        if not posts:
-            print("status: the board cannot be read here%s" % (": " + "; ".join(_config_sync.BOARD_ERRORS) if _config_sync.BOARD_ERRORS else ""))
+        posts = _steps._all_posts(a.db) or (_compact._load_board_docs(m, db_path=a.db)[0] if not a.db else {})
+        if not posts:                                   # no board server and no git copy: say how to get one
+            print("status: no board here: no board server answers at %s and no git copy of the board was found; start "
+                  "it with `python3 -I .kit/web_takeover.py` (a web session) or `./.kit/up` (a computer), or fetch its "
+                  "copy with `python3 -I .kit/kit.py start`" % _board_store.local_board_url(repo_root=K("ROOT")))
             return 1
         run = _common.run_dir(K("ROOT"))
         since = _owner_view.last_seen(run) if a.since_last else None

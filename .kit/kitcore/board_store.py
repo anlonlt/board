@@ -462,6 +462,7 @@ def local_board_url(cfg=None, repo_root=None):
     return "http://127.0.0.1:%d" % port
 
 
+# signal: a local health call answers in milliseconds; the timeout only stops a board that hangs (no answer is the answer)
 def board_answers(url=None, repo_root=None, timeout=2):
     """CA3: whether the board at `url` (default `local_board_url()`) answers: the one question every reader asks
     before reading it, never whether a board.db file is here (a worktree, or a server rooted elsewhere, has none)."""
@@ -478,6 +479,7 @@ def board_answers(url=None, repo_root=None, timeout=2):
         return False
 
 
+# signal: the same limit `_all_posts` asks the board server for (the live board holds 371 posts on 2026-12-11)
 def server_docs(collection, repo_root=None, limit=5000):
     """CA3: {doc_id: data} of one collection, read from the board at `local_board_url()` (a worktree's, or a server
     rooted elsewhere); {} when it does not answer."""

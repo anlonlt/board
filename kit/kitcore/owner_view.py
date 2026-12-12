@@ -142,8 +142,8 @@ def status_lines(posts, now=None, since=None, goals=None):
         rows = sorted(by_train[t])
         ahead = [r for r in rows if r[3] == "later"]
         busy = sum(1 for r in rows if r[3] == "running")
-        if not ahead and since is not None:
-            continue
+        if since is not None and not any(_changed(r[2], since) for r in rows):
+            continue                                     # --since-last: a goal none of whose steps changed is not said
         goal = _cut(goals.get(t) or t, 50)
         what = ("next: %s" % _cut(_name(ahead[0][1], ahead[0][2]), 50)) if ahead else "nothing planned next"
         nxt.append(_cut("- [later] %s: %s%s" % (goal, what, (" (%d running)" % busy) if busy else "")))

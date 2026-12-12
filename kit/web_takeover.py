@@ -232,6 +232,9 @@ def start_board():
             return "Board: DID NOT START (%s)." % e.code
     if healthy(p):
         return "Board: already running on port %d." % p
+    if os.environ.get("KIT_BOARD_URL"):              # CA3: a board named by URL is someone else's: never started here
+        return "Board: DID NOT START: the board KIT_BOARD_URL names (%s) does not answer; start it where it lives." % (
+            os.environ["KIT_BOARD_URL"])
     os.makedirs(os.path.join(KIT, "board_data"), exist_ok=True)
     os.makedirs(RUN, exist_ok=True)
     tok_path = os.path.join(KIT, "board_data", "token")

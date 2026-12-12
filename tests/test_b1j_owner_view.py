@@ -92,6 +92,13 @@ class Status(unittest.TestCase):
         self.assertNotIn("Merge the two lanes?", out)            # asked 10:00, unchanged since
         self.assertNotIn("A0 The plan", out)
 
+    def test_stress_I2_nothing_changed_twice_says_no_goal(self):
+        # the orchestrator's real run on harmonize: since-last run twice still listed 6 next lines
+        out = lines(since=datetime(2026, 12, 11, 11, 30, tzinfo=timezone.utc))
+        nxt = out[out.index("## Next, per goal (0)"):] if "## Next, per goal (0)" in out else None
+        self.assertIsNotNone(nxt, out)
+        self.assertNotIn("The board works on the web", "\n".join(out))
+
     def test_stress_I2_seen_mark_round_trips(self):
         with tempfile.TemporaryDirectory() as d:
             self.assertIsNone(OV.last_seen(d))
@@ -204,6 +211,13 @@ class OneBoard(unittest.TestCase):
         with mock.patch.dict(os.environ, {"KIT_BOARD_URL": self.url}):
             self.assertEqual(wt.port(), self.srv.server_address[1])
             self.assertTrue(wt.healthy(wt.port()))               # start_board answers "already running": none started
+
+    def test_stress_I5_a_named_board_that_does_not_answer_is_never_started_here(self):
+        spec = importlib.util.spec_from_file_location("wt_b1j2", os.path.join(ROOT, "kit", "web_takeover.py"))
+        wt = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(wt)
+        with mock.patch.dict(os.environ, {"KIT_BOARD_URL": "http://127.0.0.1:9"}):
+            self.assertIn("DID NOT START", wt.start_board())
 
 
 if __name__ == "__main__":
