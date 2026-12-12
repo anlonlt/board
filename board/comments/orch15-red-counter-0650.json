@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T06:50:00Z",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "session_id": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "text": "Item for LD (the owner, chat 2026-12-12: \"do we have a test failure counter? Do we know which tests cause red the most? Because then it's a test failure\"). There is no counter today: kit.py gates counts refusals by gate, not by suite. A hand count of the 77 red-on-main posts on the board: test_em2_ledger_checks 11 (with its red-em2 variants), test_install_present_runtimes 5, test_cl16_board_in_git 5, test_lg3_done_iteration 4, test_ia1_integrated 4, test_cl54_prompt_from 4, then ten suites at 2-3. Build: one record per red (suite, test, land or done run, cause: the change, main, or the test itself), and `kit.py reds` printing each suite's count, newest cause, and the lands it held. A suite red 3 times for causes other than a real fault in the change is a test failure: it becomes a fix of the test (what it reads, a data file it pins, a shared temp), never another red step. Check: three recorded reds of one suite make `kit.py reds` name it as a test to fix."
+}
