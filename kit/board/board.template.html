@@ -1092,7 +1092,7 @@ header.top { position: sticky; }
 .kit-ago:hover, .kit-ago:focus-visible { text-decoration-color: currentColor; outline: none; }
 /* the post toolbar on a phone: what does not fit goes behind "more" (P1: nothing pushed off the screen) */
 .kit-bar-more-wrap { position: relative; flex: none; }
-.kit-bar-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: flex; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg); }
+.kit-bar-menu { position: fixed; z-index: 60; display: flex; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg); }
 .kit-bar-menu[hidden] { display: none; }
 /* V3 the task card's first layer */
 .job { margin: 6px 0 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -2886,7 +2886,11 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
       wrapM = el("span", "kit-bar-more-wrap"); wrapM.id = "kit-bar-more-wrap";
       var mb = el("button", "btn small kit-icon-btn"); mb.id = "kit-bar-more"; mb.type = "button"; mb.innerHTML = ICON.more; mb.title = "More"; mb.setAttribute("aria-label", "More"); mb.setAttribute("aria-expanded", "false");
       var mm = el("div", "kit-bar-menu"); mm.id = "kit-bar-menu"; mm.hidden = true;
-      mb.addEventListener("click", function (e) { e.stopPropagation(); mm.hidden = !mm.hidden; mb.setAttribute("aria-expanded", String(!mm.hidden)); });
+      mb.addEventListener("click", function (e) {
+        e.stopPropagation(); mm.hidden = !mm.hidden; mb.setAttribute("aria-expanded", String(!mm.hidden));
+        /* the toolbar clips what hangs below it: the menu is placed on the screen, under the button */
+        if (!mm.hidden) { var r = mb.getBoundingClientRect(); mm.style.top = Math.round(r.bottom + 6) + "px"; mm.style.right = Math.max(8, Math.round(document.documentElement.clientWidth - r.right)) + "px"; }
+      });
       document.addEventListener("click", function (e) { if (!mm.hidden && !wrapM.contains(e.target)) { mm.hidden = true; mb.setAttribute("aria-expanded", "false"); } });
       mm.addEventListener("click", function () { setTimeout(function () { mm.hidden = true; mb.setAttribute("aria-expanded", "false"); }, 0); });
       wrapM.appendChild(mb); wrapM.appendChild(mm);
