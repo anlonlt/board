@@ -95,6 +95,28 @@
   "pushed": true,
   "sha": "442b9c884"
  },
+ "class_fix": {
+  "at": "2026-12-12T08:04:46Z",
+  "cause": "another step: conflict with the trunk",
+  "fixes": [
+   {
+    "at": "2026-12-04T21:22:04Z",
+    "commit": "5112fa576",
+    "post": "bd1-reconcile-and-save-never-put-back-an-old"
+   },
+   {
+    "at": "2026-12-05T06:13:40Z",
+    "commit": "bb3c8084f",
+    "post": "lg1-any-loop-is-caught-measured-on-the-real"
+   },
+   {
+    "at": "2026-12-05T07:14:11Z",
+    "commit": "206b30cfd",
+    "post": "ln1-launching-a-part-is-one-command-two-tool"
+   }
+  ],
+  "text": "class fix (D27): another step: conflict with the trunk came back after it was fixed by bd1-reconcile-and-save-never-put-back-an-old (5112fa576), lg1-any-loop-is-caught-measured-on-the-real (bb3c8084f), ln1-launching-a-part-is-one-command-two-tool (206b30cfd): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "fixed: over_reach judged a tiny store (6 traces) as warm in the names path: it now needs the warm share in both paths (test_I2 found it)",
   "not fixed: the graph still over-reaches through callbacks (the resume branch): a static graph cannot tell; the traces decide where they exist"
