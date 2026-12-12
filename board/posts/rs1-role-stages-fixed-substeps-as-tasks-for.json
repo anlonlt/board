@@ -2,6 +2,50 @@
  "after": [
   "S1j"
  ],
+ "audit": {
+  "at": "2026-12-12T03:45:57Z",
+  "changes": [
+   "kit/hooks/save_on_stop.py:391",
+   "kit/hooks/task_sync.py:143",
+   "kit/hooks/task_sync.py:146",
+   "kit/hooks/task_sync.py:155",
+   "kit/hooks/task_sync.py:177",
+   "kit/hooks/task_sync.py:444",
+   "kit/hooks/task_sync.py:447",
+   "kit/hooks/task_sync.py:450",
+   "kit/hooks/task_sync.py:544",
+   "kit/hooks/task_sync.py:549",
+   "kit/kitcore/cli.py:90",
+   "kit/kitcore/cli_main.py:459",
+   "kit/kitcore/posts.py:493",
+   "kit/kitcore/resume.py:98",
+   "kit/kitcore/resume.py:108",
+   "kit/kitcore/resume.py:110",
+   "kit/kitcore/resume.py:119",
+   "kit/kitcore/resume.py:146",
+   "kit/kitcore/resume.py:169",
+   "kit/kitcore/resume_cmd.py:626"
+  ],
+  "classes": {
+   "change": 20,
+   "helper": 35,
+   "out": 10
+  },
+  "hits": 65,
+  "queries": [
+   "ROLE_STAGES|STAGE_LINE|stage_line\\(",
+   "def stage_of|stage_of\\(|seed_hint\\(|def on_piece|on_piece\\(",
+   "cmd == \"stage\"|add_parser\\(\"stage\"",
+   "def _as_command|_as_command\\(",
+   "def claude_handover|claude_handover\\("
+  ],
+  "tests": [
+   "tests/test_rs1_role_substeps.py (I1-I12 and their stress variants)",
+   "tests/test_rs1_role_substeps.py::CrossEntry::test_I1_task_sync_main_records_a_substep_through_the_hook_payload [cross-entry]",
+   "tests/test_gc1_gates_claims.py (the stage tests, kept green)",
+   "tests/test_lq1_lands_queue.py (seed_hint, kept green)"
+  ]
+ },
  "body": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "branch": "rs1",
  "column": "info",
@@ -116,7 +160,7 @@
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T03:42:07Z",
+ "updated_at": "2026-12-12T03:45:57Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "main",
