@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T05:46:11Z",
+ "created_at": "2026-12-12T05:46:14Z",
  "rows": [
   {
    "at": 15,
@@ -129,7 +129,9 @@
     "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
-    "A part hands over to a fresh session when its context is full (changes D12)"
+    "A part hands over to a fresh session when its context is full (changes D12)",
+    "Every past cloud session's chat is in the synced chat logs, back to July",
+    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router"
    ],
    "train": "P-know"
   },
@@ -571,5 +573,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T05:46:11Z"
+ "updated_at": "2026-12-12T05:46:14Z"
 }
