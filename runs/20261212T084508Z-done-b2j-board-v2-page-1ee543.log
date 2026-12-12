@@ -1,0 +1,145 @@
+
+## the check, before breaks (exit 0)
+ok   computer, lanes: it opens on its posts, no Where we are wall above them
+ok   computer, feed: it opens on its posts, no Where we are wall above them
+ok   computer, Stream: one column, at most half the window wide (the mock-up: 640 of 1280)
+ok   computer, Home: the Stream column is not drawn there
+ok   computer, a task: a window over the page, at most half the window wide, with the page around it
+ok   computer, Chat: the small box at the bottom right (at most a third of the window wide, under two thirds high)
+ok   computer, a task after Chat: the window again, centred
+ok   phone, a task: the full sheet, edge to edge from the top (P7)
+ok   phone, Chat: the full sheet, edge to edge from the top (P7)
+ok   computer, map: one room per folder of the card
+ok   computer, map: a bigger room is never narrower than a smaller one of its layer
+ok   computer, map: the room a task is changing is marked, and opens first
+ok   computer, map: a tap on a room shows its modules
+ok   computer, map: the biggest file is named on top
+ok   computer, map: nothing runs off the screen
+ok   phone, map: one room per folder of the card
+ok   phone, map: a bigger room is never narrower than a smaller one of its layer
+ok   phone, map: the room a task is changing is marked, and opens first
+ok   phone, map: a tap on a room shows its modules
+ok   phone, map: the biggest file is named on top
+ok   phone, map: nothing runs off the screen
+ok   computer, Home: All, then one pill per pillar in its order
+ok   computer, Home: the pills stay inside the screen (they scroll in their own row)
+ok   computer, Home: the memory's proposals wait for him with the other calls
+ok   computer, Home: a pillar with no goal running shows none of the others
+ok   computer, Home: its pillar shows its goal and what it gained (strengthens, repairs)
+ok   phone, Home: All, then one pill per pillar in its order
+ok   phone, Home: the pills stay inside the screen (they scroll in their own row)
+ok   phone, Home: the memory's proposals wait for him with the other calls
+ok   phone, Home: a pillar with no goal running shows none of the others
+ok   phone, Home: its pillar shows its goal and what it gained (strengthens, repairs)
+ok   computer, Memory: each proposal of the distiller waits for his keep or undo
+ok   computer, Memory: the rules no principle holds yet are named
+ok   computer, Memory: stage 2 is the principles
+ok   computer, Memory: "N more" opens the rest
+ok   computer, Memory: a rule lights its failures, principle and check
+ok   computer, Memory: the chain runs failure, principle, rule, check, pillar
+ok   computer, Memory: lines join them across the columns
+ok   computer, Memory: themes and the work redone are shown
+ok   computer, Memory: nothing runs off the screen
+ok   phone, Memory: each proposal of the distiller waits for his keep or undo
+ok   phone, Memory: the rules no principle holds yet are named
+ok   phone, Memory: stage 2 is the principles
+ok   phone, Memory: "N more" opens the rest
+ok   phone, Memory: a rule lights its failures, principle and check
+ok   phone, Memory: the chain runs failure, principle, rule, check, pillar
+ok   phone, Memory: on a phone its principle comes first in its stage, no line crosses the tiles
+ok   phone, Memory: themes and the work redone are shown
+ok   phone, Memory: nothing runs off the screen
+all passed
+test_I1_a_room_carries_its_size_churn_and_biggest_module (tests.test_view_fields.Blueprint.test_I1_a_room_carries_its_size_churn_and_biggest_module) ... ok
+test_I2_a_room_past_the_cap_keeps_its_whole_size (tests.test_view_fields.Blueprint.test_I2_a_room_past_the_cap_keeps_its_whole_size) ... ok
+test_I1_a_capped_stage_keeps_its_rest_so_it_opens (tests.test_view_fields.MemoryAndPillars.test_I1_a_capped_stage_keeps_its_rest_so_it_opens) ... ok
+test_I2_themes_and_redo_come_with_the_card (tests.test_view_fields.MemoryAndPillars.test_I2_themes_and_redo_come_with_the_card) ... ok
+test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar (tests.test_view_fields.MemoryAndPillars.test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar) ... ok
+test_I1_principles_say_how_many_of_their_entries_are_checked (tests.test_view_fields.MemoryGrouping.test_I1_principles_say_how_many_of_their_entries_are_checked) ... ok
+test_I2_a_proposal_carries_the_words_he_judges (tests.test_view_fields.MemoryGrouping.test_I2_a_proposal_carries_the_words_he_judges) ... ok
+test_I3_a_ledger_folder_reads_as_one_ledger (tests.test_view_fields.MemoryGrouping.test_I3_a_ledger_folder_reads_as_one_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.003s
+
+OK
+
+## the check, after breaks (exit 1)
+ok   computer, lanes: it opens on its posts, no Where we are wall above them
+ok   computer, feed: it opens on its posts, no Where we are wall above them
+ok   computer, Stream: one column, at most half the window wide (the mock-up: 640 of 1280)
+ok   computer, Home: the Stream column is not drawn there
+ok   computer, a task: a window over the page, at most half the window wide, with the page around it
+ok   computer, Chat: the small box at the bottom right (at most a third of the window wide, under two thirds high)
+ok   computer, a task after Chat: the window again, centred
+ok   phone, a task: the full sheet, edge to edge from the top (P7)
+ok   phone, Chat: the full sheet, edge to edge from the top (P7)
+ok   computer, map: one room per folder of the card
+ok   computer, map: a bigger room is never narrower than a smaller one of its layer
+ok   computer, map: the room a task is changing is marked, and opens first
+ok   computer, map: a tap on a room shows its modules
+ok   computer, map: the biggest file is named on top
+ok   computer, map: nothing runs off the screen
+ok   phone, map: one room per folder of the card
+ok   phone, map: a bigger room is never narrower than a smaller one of its layer
+ok   phone, map: the room a task is changing is marked, and opens first
+ok   phone, map: a tap on a room shows its modules
+ok   phone, map: the biggest file is named on top
+ok   phone, map: nothing runs off the screen
+FAIL computer, Home: All, then one pill per pillar in its order  {"pills":[],"goals":1,"over":false,"waits":0}
+ok   computer, Home: the pills stay inside the screen (they scroll in their own row)
+FAIL computer, Home: the memory's proposals wait for him with the other calls  {"pills":[],"goals":1,"over":false,"waits":0}
+FAIL computer, Home: a pillar with no goal running shows none of the others  {"goals":1,"info":""}
+FAIL computer, Home: its pillar shows its goal and what it gained (strengthens, repairs)  {"goals":1,"info":""}
+FAIL phone, Home: All, then one pill per pillar in its order  {"pills":[],"goals":1,"over":false,"waits":0}
+ok   phone, Home: the pills stay inside the screen (they scroll in their own row)
+FAIL phone, Home: the memory's proposals wait for him with the other calls  {"pills":[],"goals":1,"over":false,"waits":0}
+FAIL phone, Home: a pillar with no goal running shows none of the others  {"goals":1,"info":""}
+FAIL phone, Home: its pillar shows its goal and what it gained (strengthens, repairs)  {"goals":1,"info":""}
+FAIL computer, Memory: each proposal of the distiller waits for his keep or undo  []
+FAIL computer, Memory: the rules no principle holds yet are named  0
+FAIL computer, Memory: stage 2 is the principles  ["R1"]
+ok   computer, Memory: "N more" opens the rest
+ok   computer, Memory: a rule lights its failures, principle and check
+FAIL computer, Memory: the chain runs failure, principle, rule, check, pillar  [[],"R1 · trailRule oneCame from4 failures in the last 7 daysGroupTheme oneGuarded bytest:kit/core/big.py::TProtectsThe pillar 2: Pillar B second"]
+ok   computer, Memory: lines join them across the columns
+ok   computer, Memory: themes and the work redone are shown
+ok   computer, Memory: nothing runs off the screen
+FAIL phone, Memory: each proposal of the distiller waits for his keep or undo  []
+FAIL phone, Memory: the rules no principle holds yet are named  0
+FAIL phone, Memory: stage 2 is the principles  ["R1"]
+ok   phone, Memory: "N more" opens the rest
+ok   phone, Memory: a rule lights its failures, principle and check
+FAIL phone, Memory: the chain runs failure, principle, rule, check, pillar  [[],"R1 · trailRule oneCame from4 failures in the last 7 daysGroupTheme oneGuarded bytest:kit/core/big.py::TProtectsThe pillar 2: Pillar B second"]
+FAIL phone, Memory: on a phone its principle comes first in its stage, no line crosses the tiles  [null,0]
+ok   phone, Memory: themes and the work redone are shown
+ok   phone, Memory: nothing runs off the screen
+17 failed
+Traceback (most recent call last):
+  File "/home/user/board/.kit/kitcore/runlog.py", line 115, in capture
+    rc = run()
+  File "/home/user/board/.kit/kitcore/cli_main.py", line 56, in <lambda>
+    rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv), post=pid)
+                                                        ~~~~^^^^^^
+  File "/home/user/board/.kit/kitcore/cli_main.py", line 685, in main
+    rc, msg = _goal_audit.done(a.post, db_path=a.db)
+              ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/board/.kit/kitcore/goal_audit.py", line 764, in done
+    return _guide._landing_mod().done(pid, db_path=db_path, root=root)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/board/.kit/kitcore/_done.py", line 380, in done
+    landed = land_after_done(pid, root or L.ROOT) if not err else None
+             ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/board/.kit/kitcore/_done.py", line 275, in land_after_done
+    rc, txt = L.land(pid)
+              ~~~~~~^^^^^
+  File "/home/user/board/.kit/kitcore/landing.py", line 1025, in land
+    rc, txt = _land(pid, said)
+              ~~~~~^^^^^^^^^^^
+  File "/home/user/board/.kit/kitcore/landing.py", line 1062, in _land
+    stop = _loop_breaker(pid, br, t, "land")            # LG4: the same refusal on the same heads: no merge, no suite
+  File "/home/user/board/.kit/kitcore/landing.py", line 987, in _loop_breaker
+    lg = _loop_guard()
+  File "/home/user/board/.kit/kitcore/landing.py", line 980, in _loop_guard
+    from kitcore import loop_guard
+ImportError: cannot import name 'loop_guard' from 'kitcore' (/home/user/board/.kit/kitcore/__init__.py)
