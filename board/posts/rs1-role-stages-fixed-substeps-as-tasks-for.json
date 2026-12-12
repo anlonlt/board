@@ -99,7 +99,7 @@
  "differs": "RS1: builds on S1j's stage tasks and start-by-role; adds what S1j left out: stage gates that refuse (intent before build), late items reaching the task list, the follow-up stage, hand-over by role and part sizing by land cost",
  "from": "orchestrator",
  "handoff": "- `kitcore/stages.py` is where a stage or substep tick goes (`kit.py stage <post> <stage> [--substep S] [--done]`, any role's stage); `resume.ROLE_SUBSTEPS` is the one list of substeps; `stages.order_errors` is done's reading\n- planned for the orchestrator: 7 (its text was cut at 120 characters on the post, the rest is not on the board), 10 (IT1: reads DS1's learner output), 11 (LI2: an item comment writes the piece; FU1 and CF1 on this post are two such items that never became pieces), 13 (PS1: part sizing from kit-lands.jsonl), 14 (HD1, added during this step)\n- found, not reproduced: this session's first stage ticks reached the post and were later wiped (stage None) by a write I could not identify; stage_call now says a failed tick back instead of hiding it",
- "heartbeat": "2026-12-12T03:54:59Z",
+ "heartbeat": "2026-12-12T04:18:03Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -224,7 +224,7 @@
   "updated_at": "2026-12-12T03:55:23Z"
  },
  "items": {
-  "done": 9,
+  "done": 10,
   "now": "",
   "total": 15
  },
@@ -404,14 +404,14 @@
   },
   {
    "n": 15,
-   "status": "planned",
+   "status": "done",
    "title": "Class fix (D27): another step: branch carries another step, back after lw1-one-board-write-per-launch-and-per-new-s"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T04:16:27Z",
+ "updated_at": "2026-12-12T04:18:03Z",
  "verdict": "Yes for 9 of 14 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, the stage line once, late items, no orchestrator hand-over for a part; 5 planned.",
  "view_state": "done",
  "waits_on": [],
