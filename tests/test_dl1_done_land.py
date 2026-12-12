@@ -318,5 +318,95 @@ class GuardOneForm(unittest.TestCase):
             self.assertEqual((row["guard"], row["said"]), ("kit.py land", "merge everything that is ready"))
 
 
+KITPY = ("import os, sys\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\nfrom kitcore import landing\n"
+         "open(os.path.join(os.environ['KIT_REPO_ROOT'], 'out.txt'), 'w').write(' '.join(sys.argv[1:]) + ' ' + landing.go())\n")
+LANDING = "def go():\n    from kitcore import newmod\n    return newmod.X\n"
+
+
+class MergedKit(unittest.TestCase):
+    """I8, I9 (D34, the owner 2026-12-12: "Done and land both run kit from merged tree"): land and done re-run with the
+    merged tree's kit; a crash of that kit is NOT LANDED / NOT READY, never a success."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, self.d, True)
+        self.g("init", "-q", "-b", "main")
+        self.put(".kit/kit.py", KITPY)
+        self.put(".kit/kitcore/__init__.py", "")
+        self.put(".kit/kitcore/landing.py", LANDING)            # the trunk's kit lacks kitcore/newmod.py
+        self.g("add", "-A")
+        self.g("commit", "-qm", "trunk")
+
+    def g(self, *a):
+        return subprocess.run(["git", "-C", self.d, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a),
+                              capture_output=True, text=True)
+
+    def put(self, rel, text):
+        os.makedirs(os.path.dirname(os.path.join(self.d, rel)), exist_ok=True)
+        Path(self.d, rel).write_text(text)
+
+    def branch(self, name, newmod):
+        self.g("checkout", "-q", "-b", name, "main")
+        self.put(".kit/kitcore/newmod.py", newmod)
+        self.g("add", "-A")
+        self.g("commit", "-qm", name)
+        tip = self.g("rev-parse", "HEAD").stdout.strip()
+        self.g("checkout", "-q", "main")                        # land is started from the trunk checkout
+        return tip
+
+    def run_it(self, tip, word="NOT LANDED"):
+        from kitcore import merged_kit
+        said = []
+        env = {k: v for k, v in os.environ.items() if k not in (merged_kit.ENV, merged_kit.ROOT_ENV)}
+        with mock.patch.dict(os.environ, env, clear=True):
+            got = merged_kit.run(["land", "s1"], self.d, "main", tip, word=word, say=said.append)
+        return got, said
+
+    def test_I8_a_module_only_the_branch_has_runs_from_the_merged_kit(self):
+        tip = self.branch("s1", "X = 'landed from the merged kit'\n")
+        got, said = self.run_it(tip)
+        self.assertEqual(got, (0, "merged"), said)
+        self.assertEqual(Path(self.d, "out.txt").read_text(), "land s1 landed from the merged kit")   # on this repo
+        self.assertTrue(any("merged tree's kit" in x for x in said))
+
+    def test_stress_I8_the_same_kit_or_a_conflict_runs_here(self):
+        from kitcore import merged_kit
+        here = self.g("rev-parse", "HEAD").stdout.strip()
+        self.assertIsNone(self.run_it(here)[0])                 # the kit running is the merged one: no re-run
+        self.put(".kit/kitcore/landing.py", "def go():\n    return 'trunk'\n")
+        self.g("commit", "-qam", "trunk moves")
+        self.g("checkout", "-q", "-b", "s2", "HEAD~1")
+        self.put(".kit/kitcore/landing.py", "def go():\n    return 'branch'\n")
+        self.g("commit", "-qam", "conflict")
+        tip = self.g("rev-parse", "HEAD").stdout.strip()
+        self.g("checkout", "-q", "main")
+        self.assertEqual(merged_kit.merged_tree(self.d, "main", tip), "")
+        self.assertIsNone(self.run_it(tip)[0])                  # land says the conflict itself
+        with mock.patch.dict(os.environ, {merged_kit.ENV: "x"}):
+            self.assertIsNone(merged_kit.run(["land", "s1"], self.d, "main", tip))   # never re-run twice
+
+    def test_I9_a_broken_import_in_the_merged_kit_is_not_landed(self):
+        tip = self.branch("s1", "X = (\n")
+        got, said = self.run_it(tip)
+        self.assertEqual(got, (1, "crashed"))
+        self.assertTrue(any("land: NOT LANDED: the merged tree's kit crashed" in x and "SyntaxError" in x for x in said), said)
+        self.assertEqual(Path(self.d, "out.txt").read_text() if Path(self.d, "out.txt").exists() else "", "")   # it wrote nothing
+
+    def test_stress_I9_a_crash_of_this_checkouts_kit_is_not_landed_either(self):
+        from kitcore import board_facts, guide
+        class Broken:
+            @staticmethod
+            def main(args):
+                raise ImportError("No module named 'kitcore.loop_guard'")
+        with mock.patch.object(guide, "_landing_mod", lambda need=None: Broken):
+            rc, txt = board_facts._landing("land", "s1")
+        self.assertEqual(rc, 1)
+        self.assertIn("NOT LANDED", txt)
+        self.assertIn("loop_guard", txt)
+        from kitcore import merged_kit
+        self.assertTrue(merged_kit.crashed(1, "Traceback (most recent call last):\n  ImportError"))
+        self.assertFalse(merged_kit.crashed(1, "land s1: NOT LANDED: a suite"))
+
+
 if __name__ == "__main__":
     unittest.main()

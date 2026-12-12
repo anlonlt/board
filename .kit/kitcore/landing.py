@@ -44,7 +44,7 @@ from kitcore import common, state, suite_lines
 from kitcore import land_claims
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))      # .kit/ (or kit/): kitcore's parent
-ROOT = os.environ.get("KIT_LANDING_ROOT") or os.path.dirname(KIT)
+ROOT = os.environ.get("KIT_LANDING_ROOT") or os.environ.get("KIT_REPO_ROOT") or os.path.dirname(KIT)
 MARK = "# board kit: pre-push"
 SECRETS = (".env", ".env.*", "*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "keystore.properties", "id_rsa*", "id_ed25519*",
            "*credentials*.json", "*secret*", ".netrc", ".npmrc", ".pypirc")

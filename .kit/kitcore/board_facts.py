@@ -345,8 +345,8 @@ def _landing(*args):
     try:
         with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
             rc = la.main(list(args))
-    except Exception as ex:                              # said, as the subprocess's crash was
-        return 1, "landing: %s" % ex
+    except Exception as ex:                              # said, as the subprocess's crash was; D34: never a success
+        return 1, "land: NOT LANDED: the kit's code crashed: %s: %s" % (type(ex).__name__, ex)
     return rc, (o.getvalue() + e.getvalue()).strip()
 
 
@@ -423,7 +423,9 @@ def step_complete(pid, db_path=None, cli=None):
             fields["review_commit"] = tip
     out = {"post": pid, "ok": _steps._board_write("update", "posts", pid, fields), "reviews": []}
     if out["ok"] and _launch.lands_after_review() and not _launch._step_needs_review(before):
-        out["landed"] = _landing("land", pid)[1]
+        lrc, out["landed"] = _landing("land", pid)
+        if lrc:                                                      # D34: a land that did not land is no ok
+            out["ok"], out["why"] = False, "the step is complete; its land did not land: %s" % out["landed"][:300]
     rv = (_posts._kit_config().get("kit") or {}).get("review") or {}
     if _launch.review_mode() == "off":
         return out

@@ -61,6 +61,31 @@ def _logged_run(a, argv):
     return rc
 
 
+def _merged_rerun(cmd, post, db, word):
+    """D34 (the owner, 2026-12-12: "Done and land both run kit from merged tree"): the exit code of `cmd post` run
+    again with the kit of the step's branch merged on the trunk (kitcore/merged_kit.py), or None to go on here."""
+    if db or (os.environ.get("KIT_TEST") and not os.environ.get("KIT_MERGED_KIT_TEST")):
+        return None
+    from kitcore import merged_kit, state as _st
+    root, t = K("ROOT"), _common.trunk()
+    p = _posts._get_post(post) or {}
+    br = _st.post_branch(p) or ""
+    g = lambda *x: _common.git(*x, cwd=root, timeout=120)  # noqa: E731
+    g("fetch", "-q", "origin", t, *([br] if br and cmd == "land" else []))
+    trunk_ref = "origin/" + t if g("rev-parse", "-q", "--verify", "origin/" + t).returncode == 0 else t
+    if cmd == "done":
+        tip = g("rev-parse", "HEAD").stdout.strip()
+    else:
+        ref = next((r for r in ("origin/" + br, br) if br and g("rev-parse", "-q", "--verify", r).returncode == 0), "")
+        tip = g("rev-parse", ref).stdout.strip() if ref else ""
+    try:
+        got = merged_kit.run([cmd, post], root, trunk_ref, tip, word=word)
+    except Exception as e:  # noqa: BLE001 - the re-run could not be set up: said, and this checkout's kit goes on
+        print("kit: the merged tree's kit could not be set up (%s: %s): this checkout's kit runs it" % (type(e).__name__, e))
+        return None
+    return None if got is None else got[0]
+
+
 def _said_refused(a, root):
     """D33 (the owner, 2026-12-12: "shouldn't every command have a systematic flag ?"): a kit command's `--said` is read
     as the guard reads it (kitcore/owner_order.py): '' when it stands (recorded in owner-asked.jsonl), else the refusal."""
@@ -694,7 +719,13 @@ def main(argv=None):
             return rc
         if a.bg:
             return _board_facts._bg_start("done", a.post)
-        rc, msg = _goal_audit.done(a.post, db_path=a.db)
+        again = _merged_rerun("done", a.post, a.db, "NOT READY")      # D34: the merged tree's kit runs it
+        if again is not None:
+            return again
+        try:
+            rc, msg = _goal_audit.done(a.post, db_path=a.db)
+        except Exception as e:  # noqa: BLE001 - D34: the kit's own crash is NOT READY, said, never a pass
+            rc, msg = 1, "NOT READY: %s\n  fix: the kit's code crashed: %s: %s" % (a.post, type(e).__name__, e)
         _landing_core.bg_record("done", a.post, rc, msg)   # BG1: only in a detached run
         print(msg)
         if rc == 0 and not a.db:                           # FL1: a done step's files are free at once, not at expiry
@@ -843,6 +874,9 @@ def main(argv=None):
             return 2
         if a.bg:
             return _board_facts._bg_start("land", a.post)
+        again = None if over else _merged_rerun("land", a.post, a.db, "NOT LANDED")   # D34
+        if again is not None:
+            return again
         rc, txt = _board_facts._landing("land", a.post, *over)
         _landing_core.bg_record("land", a.post, rc, txt)  # BG1: only in a detached run
         if rc and "NOT LANDED" in txt:
