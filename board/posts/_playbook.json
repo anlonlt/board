@@ -84,6 +84,10 @@
     {
      "id": "O86",
      "title": "The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading…"
+    },
+    {
+     "id": "O96",
+     "title": "Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after…"
     }
    ],
    "more": 0
@@ -157,7 +161,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797042806047964998:48107:D12=137,D18=10,D19=22,D20=4,D4=29,D8=2,D9=129,F60=68,R22=3,R34=39",
+ "source_sig": "1797060128810099457:48739:D12=138,D18=10,D19=22,D20=4,D4=29,D8=2,D9=129,F60=69,R22=3,R34=39",
  "stages": {
   "checks": {
    "lines": [
@@ -190,13 +194,13 @@
      "id": "D18"
     }
    ],
-   "more": 70
+   "more": 71
   },
   "failures": {
    "lines": [
     {
      "id": "D12",
-     "n": 137
+     "n": 138
     },
     {
      "id": "D9",
@@ -204,7 +208,7 @@
     },
     {
      "id": "F60",
-     "n": 68
+     "n": 69
     },
     {
      "id": "R34",
@@ -291,7 +295,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 67
+   "more": 68
   },
   "proposed": [],
   "rules": {
@@ -353,10 +357,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 70
+   "more": 71
   },
-  "total": 77,
+  "total": 78,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T07:22:16Z"
+ "updated_at": "2026-12-12T07:23:10Z"
 }
