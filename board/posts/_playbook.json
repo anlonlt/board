@@ -98,7 +98,7 @@
      "title": "Orchestrator 16, first hour (2026-12-12): 11 breaches: 5 lands started at once on 4 CPUs without checking main was gree…"
     }
    ],
-   "more": 2
+   "more": 3
   },
   "principle": {
    "lines": [
@@ -169,7 +169,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797063957518151532:53889:D12=152,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=81,R22=3,R34=42",
+ "source_sig": "1797064201004191366:54902:D12=152,D18=10,D19=26,D20=5,D4=29,D8=2,D9=134,F60=81,R22=3,R34=41",
  "stages": {
   "checks": {
    "lines": [
@@ -202,7 +202,7 @@
      "id": "D18"
     }
    ],
-   "more": 79
+   "more": 80
   },
   "failures": {
    "lines": [
@@ -212,7 +212,7 @@
     },
     {
      "id": "D9",
-     "n": 133
+     "n": 134
     },
     {
      "id": "F60",
@@ -220,7 +220,7 @@
     },
     {
      "id": "R34",
-     "n": 42
+     "n": 41
     },
     {
      "id": "D4",
@@ -228,7 +228,7 @@
     },
     {
      "id": "D19",
-     "n": 23
+     "n": 26
     },
     {
      "id": "D18",
@@ -303,7 +303,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 76
+   "more": 77
   },
   "proposed": [],
   "rules": {
@@ -359,16 +359,16 @@
     {
      "id": "D18",
      "kind": "decision",
-     "quote": "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?",
-     "source": "the owner in chat, 2026-12-10",
+     "quote": "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what change…",
+     "source": "the owner in chat, 2026-12-12 (answers q-suites-back-in-don…",
      "theme": "tests run only at land",
-     "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
+     "title": "Done runs the suites the change reaches on the branch merged with main, and the part fixes what fails while it has the…"
     }
    ],
-   "more": 79
+   "more": 80
   },
-  "total": 86,
+  "total": 87,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T08:26:59Z"
+ "updated_at": "2026-12-12T08:31:31Z"
 }
