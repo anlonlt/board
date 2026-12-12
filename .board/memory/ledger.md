@@ -743,3 +743,11 @@ theme: stated without checking
 quote: So why are you giving me false information
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T08:21:58Z
+
+## D33 (decision, active): The owner's order has one form everywhere: every guarded command and every kit command takes his words the same way (one flag, one minimum, one record in owner-asked), never '# owner said:' on one and --said on another
+scope: project
+enforced_by: code:kit/hooks/guard_rules.py#def owner_asked
+theme: one form for his order
+quote: And shouldn't every command have a systematic flag ? Why is there a owner said flag on one, and a --said flag on another ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T08:25:57Z
