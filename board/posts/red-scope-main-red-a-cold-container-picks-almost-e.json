@@ -251,8 +251,8 @@
  },
  "items": {
   "done": 4,
-  "now": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-c…",
-  "total": 5
+  "now": "",
+  "total": 4
  },
  "kind": "bug",
  "launched_at": "2026-12-12T07:44:44Z",
@@ -320,11 +320,6 @@
    "n": 5,
    "status": "done",
    "title": "Land refused: fix test_ds1_grouping and test_d21c_no_fixed_text on the merged tree"
-  },
-  {
-   "n": 7,
-   "status": "open",
-   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
   },
   {
    "n": 8,
