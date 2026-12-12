@@ -255,6 +255,11 @@ def check_can_fail(p, pid, root, timeout=None, suites_text="", runs=None):
     return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
                                 green=green, runs=runs)
 
+def runs_suites(cfg):
+    """DL1: True unless the project set kit.done_runs_suites false: done runs the merged-tree suites by default."""
+    return ((cfg or {}).get("kit") or {}).get("done_runs_suites", True) is not False
+
+
 def land_after_done(pid, root):
     """D8/D9 (the owner, 2026-12-10: "Aren't you supposed to land it immediately"): a done that says OK pushes the step's
     branch and lands it in the same call, so nothing waits between green and landed. Not when the tree has work not
@@ -341,7 +346,7 @@ def done(pid, db_path=None, root=None):
     if not err:                                                          # 5, last: the slow one
         lim = int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None
         sg = None
-        if (_posts()._kit_config().get("kit") or {}).get("done_runs_suites", True):
+        if runs_suites(_posts()._kit_config()):
             # DL1 (the owner, 2026-12-12: "done running relevant tests, part applying general fixing, and then
             # automatically running land that tests only what changed between the two"): the suites the change reaches,
             # on the branch merged with the trunk, while the part still holds it; land reuses each pass (D22)
