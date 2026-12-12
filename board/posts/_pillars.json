@@ -144,9 +144,7 @@
   {
    "gained": {
     "extends": [],
-    "repairs": [
-     "the cold-container over-selection that kept main red on mb and n6, and the traces now reach a fresh container from a branch"
-    ],
+    "repairs": [],
     "strengthens": []
    },
    "id": "true-reds",
@@ -186,5 +184,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:32:34Z"
+ "updated_at": "2026-12-12T08:42:06Z"
 }
