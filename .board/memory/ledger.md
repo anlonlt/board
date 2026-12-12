@@ -672,14 +672,6 @@ quote: And so the narrow or global fix should be a rule too, no ? What is the am
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
 
-## D28 (decision, active): Anything many sessions write (ledgers, logs, status tables, baselines, metrics) is one file per entry with its own unique id; a script prints the ordered view; only prose and code stay single files
-scope: project
-enforced_by: test:tests/test_lf2_entry_files.py
-theme: git and landing
-quote: Isn't this the best way to organize things, and should be the default for anything that logs or ledgers or has a high chance of being edited by every session ?
-source: the owner in chat, 2026-12-12
-created_at: 2026-12-12T02:06:33Z
-
 ## D29 (decision, active): Every land is approved, always: no permission check may block kit land, step complete or end_session; the installer puts their allow rules in .claude/settings.json
 scope: project
 enforced_by: code:install.py#ALLOW_RULES
