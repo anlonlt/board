@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T13:10:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGiSPXwXFrazdq7AzoM",
+ "text": "The owner, 2026-12-12 (chat): \"Recheck the 15 judged not useful, then yes\" — recheck the branches orchestrator 15 judged not useful (orch15-branches-0442), then delete them and every branch fully merged into main. Kept: board-mirror, kit-usage, main, the recover list (ledger-routes-context, nr1-class-fix, cleanup/r1j-runtime-parity, claude/determined-fermi-iovqgn), bl1, ow1, r9, and every branch of an open step."
+}
