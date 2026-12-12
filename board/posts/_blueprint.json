@@ -4,32 +4,32 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2261
+    "lines": 2259
    },
-   "churn": 61,
+   "churn": 60,
    "lines": [
     {
-     "churn": 61,
+     "churn": 60,
      "id": "install.py",
-     "lines": 2261,
+     "lines": 2259,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2261
+   "size": 2259
   },
   "kit": {
    "biggest": {
     "id": "kit/ledger.py",
-    "lines": 3496
+    "lines": 3493
    },
-   "churn": 114,
+   "churn": 111,
    "lines": [
     {
-     "churn": 38,
+     "churn": 37,
      "id": "kit/ledger.py",
-     "lines": 3496,
+     "lines": 3493,
      "title": "3-layer Episodic -> Semantic memory ledger for the board kit (CL34 + distillation)."
     },
     {
@@ -39,7 +39,7 @@
      "title": "The kit's hooks behind one line per event: `python3 -I .kit/hook.py <web|cli|agy> <Event>`."
     },
     {
-     "churn": 8,
+     "churn": 7,
      "id": "kit/handover.py",
      "lines": 470,
      "title": "Hand a Claude Code CLI session over to a fresh one: a context RESET, not a compaction."
@@ -63,7 +63,7 @@
      "title": "CL92: the files every part appends to merge by keeping both sides' entries, never a conflict to redo work for."
     },
     {
-     "churn": 16,
+     "churn": 15,
      "id": "kit/end_session.py",
      "lines": 264,
      "title": "End a session's work ON the trunk (origin: anlonlt/harmonize .claude/skills/story/scripts/end-session.sh)."
@@ -71,19 +71,19 @@
    ],
    "modules": 12,
    "more": 5,
-   "size": 6436
+   "size": 6433
   },
   "kit/board": {
    "biggest": {
     "id": "kit/board/board_server.py",
-    "lines": 4813
+    "lines": 4799
    },
-   "churn": 66,
+   "churn": 63,
    "lines": [
     {
-     "churn": 21,
+     "churn": 18,
      "id": "kit/board/board_server.py",
-     "lines": 4813,
+     "lines": 4799,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
     },
     {
@@ -125,23 +125,23 @@
    ],
    "modules": 9,
    "more": 2,
-   "size": 8844
+   "size": 8830
   },
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
-    "lines": 2278
+    "lines": 2276
    },
-   "churn": 150,
+   "churn": 146,
    "lines": [
     {
-     "churn": 43,
+     "churn": 44,
      "id": "kit/hooks/guard_rules.py",
-     "lines": 2278,
+     "lines": 2276,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
-     "churn": 23,
+     "churn": 22,
      "id": "kit/hooks/observe_rules.py",
      "lines": 1618,
      "title": "P2.4: what observe.py does, one process for every event where the kit only watches (it never refuses a tool)."
@@ -153,15 +153,15 @@
      "title": "A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event."
     },
     {
-     "churn": 21,
+     "churn": 18,
      "id": "kit/hooks/task_sync.py",
-     "lines": 750,
+     "lines": 748,
      "title": "P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse"
     },
     {
-     "churn": 15,
+     "churn": 14,
      "id": "kit/hooks/save_on_stop.py",
-     "lines": 642,
+     "lines": 641,
      "title": "Stop / PreCompact / SessionEnd (P2.3): the only hook that writes git. One process, in this order on Stop:"
     },
     {
@@ -179,25 +179,25 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7568
+   "size": 7563
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1760
+    "lines": 1759
    },
-   "churn": 881,
+   "churn": 836,
    "lines": [
     {
-     "churn": 57,
+     "churn": 52,
      "id": "kit/kitcore/landing.py",
-     "lines": 1760,
+     "lines": 1759,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 65,
+     "churn": 62,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1319,
+     "lines": 1318,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -209,11 +209,11 @@
     {
      "churn": 39,
      "id": "kit/kitcore/resume_cmd.py",
-     "lines": 1041,
+     "lines": 1039,
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
-     "churn": 18,
+     "churn": 17,
      "id": "kit/kitcore/sessions.py",
      "lines": 1031,
      "title": "kitcore.sessions: sessions, owners, promises, loops and the hand-over (P3.4b piece 13; was kitpy_sessions.py)"
@@ -233,25 +233,25 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38257
+   "size": 38184
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
-    "lines": 2847
+    "lines": 2846
    },
-   "churn": 298,
+   "churn": 294,
    "lines": [
     {
-     "churn": 27,
+     "churn": 26,
      "id": "scripts/usage.py",
-     "lines": 2847,
+     "lines": 2846,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
-     "churn": 68,
+     "churn": 66,
      "id": "scripts/run_all_tests.py",
-     "lines": 2082,
+     "lines": 2068,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
     },
     {
@@ -261,7 +261,7 @@
      "title": "Cross-platform Step 0 scanner & behavioral/aesthetic profiler (Python 3 stdlib only)."
     },
     {
-     "churn": 5,
+     "churn": 4,
      "id": "scripts/carte_ab.py",
      "lines": 792,
      "title": "P5.1c (`map3`): the carte measured blind. The same questions about a real project go to fresh sessions with and"
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10426
+   "size": 10411
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797079853384791068",
- "updated_at": "2026-12-12T12:52:16Z"
+ "source_sig": "149:1797080206586651566",
+ "updated_at": "2026-12-12T12:57:19Z"
 }
