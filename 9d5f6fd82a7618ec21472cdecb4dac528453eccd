@@ -1,1 +1,1 @@
-{"commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd", "failed": [], "passed": {"tests/test_kit_copies_current.py": 0}}
+{"commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd", "failed": [], "passed": {"tests/test_kit_copies_current.py": 0, "tests/test_ld_land_only.py": 0}}
