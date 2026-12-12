@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:47:06Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lc1-launch-continue-prints-a-call-its-own-ho",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: ITEM (owner, 2026-12-12: 'there's clearly nothing forcing it, since every new orchestrator does the same'): R31 is enforced only by tests/test_plan_to_board.py, never at the action. Orchestrator 17 ran 'kit.py step new --kind bug' six times today (LC1, RZ1, BC1, FT1, ST2, LR2) and each was accepted. Fix: step new (and TaskCreate's hook) refuses a new bug step when an open job on the same train or touching the same files exists, naming it and printing the one command that adds the fix as an item of that job; --own-job \"<why>\" passes. Test: the refusal fires on a bug step with an open job on its train and names it."
+}
