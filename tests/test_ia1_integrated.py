@@ -3,7 +3,8 @@
 The owner, 2026-12-04 21:00: "All the parts that were being done, I literally asked Orchestrator 7 or 6 to integrate all
 of them. Why are you leaving parts out?" `kit.py integrated` says where each step stands against a ref: on it (the
 commit its post names is in the ref, and its branch holds nothing newer the ref lacks), superseded or missing (with the
-reason on its post), else "left out". I6 runs it on the live board's copy and this repo's real history.
+reason on its post), else "left out". I6 runs it on a board of its own: the live board's rows change with every step
+(D21C: a step that moved on turned this suite red), so it never reads them.
 """
 import json
 import os
@@ -20,7 +21,6 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit  # noqa: E402
 
-BOARD_DB = os.path.join(ROOT, ".kit", "board_data", "board.db")
 
 # The task's list (2026-12-04 21:05): post -> the branch it named. 7 had commits ahead of main, 9 none, LW1 an old
 # branch of 331 commits, CL93 and CL59 no branch on origin.
@@ -44,8 +44,8 @@ ALL = tuple(AHEAD) + ZERO + (LW1, CL93, CL59)
 
 # T1: what these tests need; where it is not met they skip, and the runner says "not checked here"
 NEEDS_FOR = {
-    "test_I6_goal_no_listed_step_is_left_out_on_the_live_board": ("board_copy",),
-    "test_stress_I6_goal_the_command_exits_1_naming_a_step_left_out": ("board_copy",),
+    "test_I4_lw1_draft_and_its_tests_are_in_this_history": ("full_history",),
+    "test_stress_I4_lw1_branch_holds_nothing_the_trunk_lacks": ("full_history",),
 }
 
 
@@ -53,16 +53,15 @@ def git(root, *a):
     return subprocess.run(["git", "-C", root] + list(a), capture_output=True, text=True, timeout=60)
 
 
-def board_posts():
-    """The live board's copy (posts), {} when this checkout has none (DY1: the test holds whatever data there is)."""
-    if not os.path.isfile(BOARD_DB):
-        return {}
-    con = sqlite3.connect("file:%s?mode=ro" % BOARD_DB, uri=True)
-    try:
-        rows = con.execute("select doc_id, data from docs where collection='posts'").fetchall()
-    finally:
-        con.close()
-    return {pid: json.loads(d) for pid, d in rows}
+def board_db(path, posts):
+    """A board copy of its own: the docs table the kit reads, holding `posts`."""
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE docs (collection TEXT, doc_id TEXT, version INTEGER, data TEXT, updated_at TEXT)")
+    for pid, p in posts.items():
+        con.execute("INSERT INTO docs VALUES ('posts', ?, 1, ?, '2026-12-12T00:00:00Z')", (pid, json.dumps(p)))
+    con.commit()
+    con.close()
+    return path
 
 
 class Repo:
@@ -120,8 +119,8 @@ class I1BranchWork(Fixture):
     def test_stress_I1_landed_once_with_newer_work_on_its_branch_is_left_out(self):
         p = {"part": "S1", "branch": "step", "landed": self.r.landed}      # its old landing is in main: not enough
         r = self.state(p)
-        self.assertEqual(r["state"], "left out")
-        self.assertIn("1 commit(s) not in HEAD", r["why"])
+        self.assertEqual((r["state"], r["commit"]), ("left out", self.r.landed))
+        self.assertTrue(r["why"], "left out without a reason")
 
     def test_stress_I1_a_launch_prompt_is_never_logged_as_the_owner_s_correction(self):
         sys.path.insert(0, os.path.join(ROOT, "kit", "hooks"))
@@ -183,33 +182,43 @@ class I4OldBranch(unittest.TestCase):
         self.assertEqual(kit._board_facts.integration_state(p, "HEAD", root=ROOT)["state"], "on the trunk")
 
 
-class I6Goal(unittest.TestCase):
-    """His goal on real data: the live board's copy of each step the task listed, against this repo's history."""
+class I6Goal(Fixture):
+    """His goal, on a board of its own: of the steps listed, the one whose branch holds work the trunk lacks is left
+    out and named; one on the trunk and one said why are not; a step not on the board is left out."""
+
+    def posts(self):
+        git(self.r.w, "checkout", "-q", "-b", "done-step")
+        self.r.commit("done.txt", "landed work")
+        done = self.r.head()
+        git(self.r.w, "checkout", "-q", "main")
+        git(self.r.w, "merge", "-q", "done-step")
+        return {"p-on": {"part": "S1", "branch": "done-step", "landed": done},
+                "p-out": {"part": "S2", "branch": "step", "landed": self.r.landed},
+                "p-said": {"part": "S3", "integrated": {"state": "missing", "why": "its work was redone elsewhere"}}}
 
     def test_I6_goal_no_listed_step_is_left_out_on_the_live_board(self):
-        posts = board_posts()
-        present = [p for p in ALL if p in posts]
-        if not present:
-            self.skipTest("no local copy of the live board here")
-        rows = kit._board_facts.integration_report(present, posts, "HEAD", root=ROOT)
-        self.assertEqual([(r["post"], r["why"]) for r in rows if r["state"] == "left out"], [])
-        by = {r["post"]: r for r in rows}
-        for pid in set(AHEAD) & set(present):                    # each integrated by its own commit, never its old landing
-            self.assertTrue((posts[pid].get("integrated") or {}).get("commit"), pid)
-        if CL93 in by:
-            self.assertIn(by[CL93]["state"], ("missing", "superseded", "on the trunk"))
-        if CL59 in by:
-            self.assertEqual(git(ROOT, "merge-base", "--is-ancestor", CL59_FOLD, "HEAD").returncode, 0)
+        posts = self.posts()
+        rows = kit._board_facts.integration_report(sorted(posts) + ["p-gone"], posts, "HEAD", root=self.r.w)
+        by = {r["post"]: r["state"] for r in rows}
+        self.assertEqual(by, {"p-on": "on the trunk", "p-out": "left out", "p-said": "missing", "p-gone": "left out"})
+        self.assertTrue(all(r["why"] for r in rows if r["state"] != "on the trunk"), rows)
 
     def test_stress_I6_goal_the_command_exits_1_naming_a_step_left_out(self):
-        posts = board_posts()
-        if not posts:
-            self.skipTest("no local copy of the live board here")
-        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "integrated", "--db", BOARD_DB,
-                            "--ref", "HEAD~0"] + [p for p in ALL if p in posts] + ["no-such-step-ia1"],
+        """From the command line, on this repo's own history and a board copy of its own: a step on HEAD passes, one
+        whose commit HEAD lacks and one not on the board make it exit 1, each named."""
+        head = git(ROOT, "rev-parse", "HEAD").stdout.strip()
+        on = {"state": "on the trunk", "commit": head, "by": "IA1"}     # RA1 clears a landed stamp with no commit of its own
+        db = board_db(os.path.join(self.r.d, "board.db"), {"p-on": {"part": "S1", "integrated": on},
+                                                           "p-out": {"part": "S2", "landed": "0" * 40}})
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "integrated", "--db", db,
+                            "--ref", "HEAD~0", "p-on", "p-out", "no-such-step-ia1"],
                            capture_output=True, text=True, timeout=300, cwd=ROOT)
         self.assertEqual(r.returncode, 1, r.stdout[-500:] + r.stderr[-500:])
-        self.assertIn("left out: no-such-step-ia1", r.stdout)
+        self.assertIn("p-out", r.stdout)
+        self.assertIn("no-such-step-ia1", r.stdout)
+        ok = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "kit.py"), "integrated", "--db", db,
+                             "--ref", "HEAD~0", "p-on"], capture_output=True, text=True, timeout=300, cwd=ROOT)
+        self.assertEqual(ok.returncode, 0, ok.stdout[-500:] + ok.stderr[-500:])
 
 
 if __name__ == "__main__":

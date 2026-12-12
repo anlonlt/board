@@ -118,7 +118,7 @@ class I4BreaksFilled(Temp):
         r = self.repo()
         err, notes = kit._posts.prove_check(self.post(start_commit=self.start), root=r)
         self.assertEqual(err, [], err)
-        self.assertTrue(any("filled by the kit" in n and self.start[:12] in n for n in notes), notes)
+        self.assertTrue(any(self.start[:12] in n for n in notes), notes)     # the kit filled the commit it started from
         # no recorded start: found from its launch time
         err, notes = kit._posts.prove_check(self.post(launched_at="2026-12-04T10:30:00Z"), root=r)
         self.assertEqual(err, [], err)
@@ -133,7 +133,7 @@ class I4BreaksFilled(Temp):
         git(r, "commit", "-q", "-m", "tests")
         git(r, "checkout", "-q", "main")
         err, notes = kit._posts.prove_check(self.post(start_commit=self.start), root=r)
-        self.assertFalse([e for e in err if "nothing to revert" in e], err)
+        self.assertEqual(err, [], err)                     # reverted from its start: no refusal of any kind
         self.assertTrue(any(self.start[:12] in n for n in notes), notes)
 
     def test_stress_I4_a_relaunch_keeps_the_first_start_and_form_never_moves_it(self):

@@ -6,7 +6,9 @@ done's checks, in order; each refusal names one command (Appendix B gives the fa
   2. its audit is recorded (`kit.py audit`) 6. no secret in the branch's diff; it reaches index, texts, matrix, defaults
   3. this clone has the trunk's whole history 7. every piece is done or dropped
   4. the branch contains the trunk, and only its own work   8. the report (the form: verdict, bars, not_checked) is filled, answers his words and leads in plain words (P3.1c)
-Two more where the platform says so: the real-project run (`real_project_run: part`) and the git copy of the post
+6b (D30, the owner 2026-12-12: "shouldn't new rules and job always be backported when possible?"): a branch that
+adds a new baseline under tests/ (a lint that keeps the old cases it refuses) also converts some of them in the same
+change, or its post names the step that will (`backport`). Two more where the platform says so: the real-project run (`real_project_run: part`) and the git copy of the post
 (`board_io=git_mirror`). A refusal is counted by its kind (F40) and remembered by the redo log (R7).
 
 The kit's own helpers (the board, the redo log, the pieces) are kit.py's, read through landing's `K()`: kit.py registers
@@ -183,6 +185,31 @@ def suites_green(p, pid, root, timeout=None, out=None):
         return run(w)
 
 
+def backport_missing(p, root, pid=""):
+    """D30: [refusal] when the branch adds a new baseline directory under tests/ (count files of the old cases a new
+    lint lets through) and neither changes an existing test (a conversion) nor names a `backport` step on its post."""
+    ref = step_ref(p, root)
+    if not ref:
+        return []
+    trunk = L.state._trunk_ref(root)
+    r = common.git("diff", "--name-status", "%s...%s" % (trunk, ref), cwd=root)
+    if r.returncode != 0:
+        return []
+    rows = [l.split("\t") for l in r.stdout.splitlines() if "\t" in l]
+    added = [f[-1] for f in rows if f[0] == "A"]
+    new_dirs = sorted({os.path.dirname(f) for f in added if f.startswith("tests/") and f.count("/") == 2
+                       and f.endswith(".txt")})
+    new_dirs = [d for d in new_dirs if common.git("cat-file", "-e", "%s:%s" % (trunk, d), cwd=root).returncode != 0]
+    if not new_dirs:
+        return []
+    converted = [f[-1] for f in rows if f[0] == "M" and re.match(r"tests/test_[^/]+\.py$", f[-1])]
+    if converted or str(p.get("backport") or "").strip():
+        return []
+    return ["backport (D30): %s is a new baseline of the old cases a new rule lets through: convert some in this "
+            "change, or open the backport step and name it on the post: %s" % (", ".join(new_dirs), _say(
+                "python3 -I .kit/board_cli.py update posts %s --data '{\"backport\": \"<its post>\"}'" % (pid or "<post>")))]
+
+
 def secrets_in_diff(p, root, warn=None):
     """Check 6: a secret-looking value in a line the branch adds over the trunk; (P3.3c) the added sources whose
     anchors the branch touched without confirming or updating their entry in workflow.md (notes go to `warn`); and
@@ -279,6 +306,7 @@ def done(pid, db_path=None, root=None):
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
         err += _form().git_copy_has(pid, p, strip)
     err += secrets_in_diff(p, root, warn)                                # 6 (and the added sources, P3.3c)
+    err += backport_missing(p, root, pid)                                # 6b, D30: a new rule converts the old cases
     left = _guide().pieces_holding(p)                                        # 7 (D8: a planned piece is next, not open)
     pieces = _guide().pieces_unchecked(p)
     if left:

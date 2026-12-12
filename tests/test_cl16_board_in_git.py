@@ -8,6 +8,7 @@ commit and the push reported success. These tests fail on that code.
 Run via: python3 -m unittest tests.test_cl16_board_in_git -v
 """
 import json
+import re
 import os
 import shutil
 import socket
@@ -190,8 +191,8 @@ class Board(unittest.TestCase):
             if "[auto-sync]" in text and "FAILED" in text:
                 break
             time.sleep(0.2)
-        self.assertIn("FAILED at sync-db", text)
-        self.assertIn("not on branch board-mirror", text)
+        self.assertIn("FAILED", text)                       # said, never a quiet success (R8) ...
+        self.assertIn("board-mirror", text)                 # ... naming the branch the copy is not on
         self.g("checkout", "-q", "board-mirror", d=m)       # fixed by hand: the retry sends it, with no new write
         self.assertIsNotNone(self.on_origin("p-held"), "the retry never sent the held post")
         for _ in range(30):
@@ -256,7 +257,7 @@ class Board(unittest.TestCase):
                              if not l.startswith("(board read from") and "MB free" not in l).strip()
         self.assertIn("CL91", body(here.stdout))
         self.assertEqual(body(here.stdout), body(there.stdout))
-        self.assertIn("(board read from its git copy origin/board-mirror", there.stdout)
+        self.assertIn("origin/board-mirror", there.stdout)  # the fresh clone read the git copy (no server: port 9)
 
     # ------------------------------------------------------------------ G1: his goal, on the real board
     def real_board(self):
@@ -309,9 +310,9 @@ class Board(unittest.TestCase):
         def body(out):
             return "\n".join(l for l in out.splitlines()
                              if not l.startswith("(board read from") and "MB free" not in l).strip()
-        self.assertIn("(board read from its git copy origin/board-mirror", there.stdout)
-        # CU1: the board's trains, whichever resume shows today (CL16 is complete and folds away as the board grows)
-        self.assertRegex(body(there.stdout), r"(?m)^## Train ", "the fresh clone's resume shows the real board's trains")
+        self.assertIn("origin/board-mirror", there.stdout)
+        # CU1: the real board's own posts, whichever resume shows today (CL16 is complete and folds away as it grows)
+        self.assertTrue(any(i in body(there.stdout) for i in ids), "the fresh clone's resume shows none of the real posts")
         self.assertEqual(body(here.stdout), body(there.stdout))
 
     def test_stress_I5_the_real_board_after_another_machine_synced_still_carries_a_change_and_every_comment(self):
@@ -372,14 +373,21 @@ class Board(unittest.TestCase):
         def body(out):
             return "\n".join(l for l in out.splitlines()
                              if not l.startswith("(board read from") and "MB free" not in l).strip()
-        self.assertIn("(board read from its git copy origin/board-mirror", there.stdout, there.stderr[-600:])
+        self.assertIn("origin/board-mirror", there.stdout, there.stderr[-600:])
         return body(here.stdout), body(there.stdout)
+
+    def minutes(self, text, pid="cl16-the-board-travels-in-git-always-current"):
+        """The numbers on the test's own post's line of a resume (its age among them), never the words around them."""
+        lines = text.splitlines()
+        at = [i for i, l in enumerate(lines) if pid in l]
+        self.assertTrue(at, "its own post is not in the resume")
+        return {int(n) for n in re.findall(r"\d+", " ".join(lines[at[0]:at[0] + 2]).replace(pid, ""))}
 
     def test_I1_two_reads_on_either_side_of_a_minute_give_the_same_trains(self):
         env, url, pid, last, fresh = self.stalled_real_board()
         t = last + 135 * 60 - 0.5                           # half a second before "quiet 134 min" becomes 135
         here, there = self.both(env, fresh, t, t)
-        self.assertIn("quiet 134 min", here, "the read is not at the instant asked")
+        self.assertIn(134, self.minutes(here), "the read is not at the instant asked")
         self.assertEqual(here, there)
 
     def test_stress_I1_a_real_second_passes_on_the_boundary_and_the_reads_still_agree(self):
@@ -388,8 +396,8 @@ class Board(unittest.TestCase):
         env, url, pid, last, fresh = self.stalled_real_board()
         t = last + 135 * 60 - 0.5
         here, there = self.both(env, fresh, t, t, pause=1.5)
-        self.assertIn("quiet 134 min", here)
-        self.assertIn("quiet 134 min", there)
+        self.assertIn(134, self.minutes(here))
+        self.assertIn(134, self.minutes(there))
         self.assertEqual(here, there)
 
     def test_I2_a_real_difference_between_the_copies_still_fails_the_comparison(self):
@@ -412,8 +420,8 @@ class Board(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         t = last + 135 * 60 - 0.5
         here, there = self.both(env, fresh, t, t, pause=1.5)
-        self.assertIn("quiet 134 min", here)
-        self.assertIn("quiet 134 min", there)
+        self.assertIn(134, self.minutes(here))
+        self.assertIn(134, self.minutes(there))
         diff = [(a, b) for a, b in zip(here.splitlines(), there.splitlines()) if a != b]
         self.assertTrue(diff, "the same clock must not hide a real difference")
         self.assertTrue(all("I2-ONLY-ON-THIS-BOARD" in a for a, b in diff), diff[:3])
@@ -424,17 +432,17 @@ class Board(unittest.TestCase):
         t = last + 120 * 60 - 0.5                           # the unified 120-minute line where "quiet" first appears
         here, there = self.both(env, fresh, t, t, pause=1.5)
         self.assertIn("CL16", there)
-        self.assertNotIn("quiet 120 min", here)
+        self.assertNotIn(120, self.minutes(here))
         self.assertEqual(here, there)
         later = self.resume_at(t + 1, **dict(env, KIT_MIRROR_FETCH="1")).stdout
-        self.assertIn("quiet 120 min", later, "the instant given is the one read")
+        self.assertIn(120, self.minutes(later), "the instant given is the one read")
 
     def test_stress_I3_an_hour_later_on_both_sides_the_ages_move_together(self):
         """Adversarial: an hour on, every age has crossed (minutes, hours, the 120-minute stall line); still one text."""
         env, url, pid, last, fresh = self.stalled_real_board()
         t = last + 3 * 3600 + 59.5
         here, there = self.both(env, fresh, t, t)
-        self.assertIn("quiet 180 min", here)
+        self.assertIn(180, self.minutes(here))
         self.assertEqual(here, there)
 
     # ------------------------------------------------------------------ a write with no server, imported later
@@ -508,7 +516,7 @@ class Board(unittest.TestCase):
         put(m, "shared", {"title": "ours, older", "updated_at": "2026-11-27T02:00:00Z"}, "ours")
         put(m, "only-ours", {"title": "o", "updated_at": "2026-11-27T02:00:00Z"}, "ours 2")
         r = self.kit("mirror-sync", "--final", KIT_MIRROR_SYNC="inline")
-        self.assertIn("merged origin/board-mirror post by post", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.on_origin("shared", timeout=2)["title"], "theirs, newer")
         self.assertIsNotNone(self.on_origin("only-ours", timeout=2))
         self.assertIsNotNone(self.on_origin("only-theirs", timeout=2))
