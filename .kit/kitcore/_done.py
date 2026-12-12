@@ -285,9 +285,8 @@ def done(pid, db_path=None, root=None):
         pieces.append("pieces still open: %s: finished: %s; not needed: `--status drop --why \"...\"`" % (
             "; ".join("%d. %s" % (x["n"], x["title"][:60]) for x in left)[:300],
             _say("python3 -I .kit/kit.py sub %s %s --status done" % (pid, " ".join(str(x["n"]) for x in left)))))
-    err += pieces + _form().plan_errors(p)                              # 7, V1a: each plan Item ticked, its cases named
     from kitcore import stages as _stages                               # 7, RS1: Brief's and Survey's substeps ticked, in order
-    err += _stages.order_errors(p)
+    err += pieces + _form().plan_errors(p) + _stages.order_errors(p)    # 7, V1a: each plan Item ticked, its cases named
     err += ["report: the form does not read: %s: fix it in %s" % (e, _say("python3 -I .kit/kit.py form %s" % pid)) for e in form_err]
     if not (p.get("watch") or {}).get("query"):                          # OW1: asked, never refused (D8)
         warn.append("watch: none named: what should the next sessions show once this lands? `## watch` in the form "
