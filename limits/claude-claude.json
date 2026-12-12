@@ -1,0 +1,19 @@
+{
+ "account": "claude",
+ "available": true,
+ "platform": "claude",
+ "seen_at": "2026-12-12T03:22:04Z",
+ "source": "rate_limit_event",
+ "windows": [
+  {
+   "name": "five_hour",
+   "resets_at": "2026-12-12T06:20:00Z",
+   "used": 0.42
+  },
+  {
+   "name": "seven_day",
+   "resets_at": "2026-12-13T17:00:00Z",
+   "used": 0.71
+  }
+ ]
+}
