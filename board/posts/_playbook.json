@@ -483,8 +483,8 @@
     {
      "fault": "its own",
      "kind": "pieces still open",
-     "minutes": 112.1,
-     "n": 20,
+     "minutes": 113.8,
+     "n": 21,
      "steps": [
       "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
       "em1-a-memory-entry-is-closed-only-by-a-check",
@@ -494,7 +494,7 @@
       "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
       "sw2-a-part-s-change-reaches-the-commands-ind"
      ],
-     "tokens": 119332617
+     "tokens": 120895275
     },
     {
      "fault": "the orchestrator",
@@ -859,8 +859,8 @@
     }
    ]
   },
-  "minutes": 30945.3,
-  "n": 196,
+  "minutes": 30947.0,
+  "n": 197,
   "steps": {
    "lines": [
     {
@@ -1087,6 +1087,11 @@
      "step": "lf2-one-file-per-entry-for-the-ledger-themes"
     },
     {
+     "minutes": 7.4,
+     "n": 4,
+     "step": "red-scope-main-red-a-cold-container-picks-almost-e"
+    },
+    {
      "minutes": 6.7,
      "n": 2,
      "step": "nl1-every-merge-and-sync-loop-killed-at-its"
@@ -1110,11 +1115,6 @@
      "minutes": 6.2,
      "n": 1,
      "step": "cb1-claim-takes-several-posts-and-prints-one"
-    },
-    {
-     "minutes": 5.7,
-     "n": 3,
-     "step": "red-scope-main-red-a-cold-container-picks-almost-e"
     },
     {
      "minutes": 5.5,
@@ -1338,9 +1338,9 @@
     }
    ]
   },
-  "tokens": 903322123
+  "tokens": 904884781
  },
- "source_sig": "1797064112881825772:54867:D12=157,D18=10,D19=26,D20=5,D4=33,D8=2,D9=135,F60=88,R22=3,R34=47:1797067634746244365",
+ "source_sig": "1797064112881825772:54867:D12=157,D18=12,D19=26,D20=5,D4=33,D8=4,D9=135,F60=93,R22=3,R34=47:1797077072815919102",
  "stages": {
   "checks": {
    "lines": [
@@ -1697,7 +1697,7 @@
     },
     {
      "id": "F60",
-     "n": 88
+     "n": 93
     },
     {
      "id": "R34",
@@ -1713,7 +1713,7 @@
     },
     {
      "id": "D18",
-     "n": 10
+     "n": 12
     }
    ],
    "more": 3,
@@ -1723,12 +1723,12 @@
      "n": 5
     },
     {
-     "id": "R22",
-     "n": 3
+     "id": "D8",
+     "n": 4
     },
     {
-     "id": "D8",
-     "n": 2
+     "id": "R22",
+     "n": 3
     }
    ]
   },
@@ -3373,5 +3373,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T11:59:53Z"
+ "updated_at": "2026-12-12T12:04:33Z"
 }

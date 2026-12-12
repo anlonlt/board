@@ -240,7 +240,7 @@
     "id": "scripts/usage.py",
     "lines": 2846
    },
-   "churn": 292,
+   "churn": 293,
    "lines": [
     {
      "churn": 26,
@@ -249,9 +249,9 @@
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
-     "churn": 65,
+     "churn": 66,
      "id": "scripts/run_all_tests.py",
-     "lines": 2061,
+     "lines": 2074,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10403
+   "size": 10416
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797067369372532045",
- "updated_at": "2026-12-12T11:59:53Z"
+ "source_sig": "147:1797076839688861728",
+ "updated_at": "2026-12-12T12:03:05Z"
 }
