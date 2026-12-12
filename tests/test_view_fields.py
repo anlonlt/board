@@ -1,4 +1,4 @@
-"""V1: the owner-facing fields on each post and the three view cards (`_now`, `_playbook`, `_blueprint`).
+"""V1: the owner-facing fields on each post and the view cards (`_now`, `_playbook`, `_blueprint`; V7c's `_limits`).
 
 Every shown state is `state.view`'s; each card group holds at most 7 lines plus "N more"; a rebuild with nothing new
 writes nothing; in all-boards mode each attached board keeps its own cards.
@@ -23,7 +23,9 @@ for p in (ROOT / "kit", ROOT / "kit" / "board"):
 os.environ["KIT_NO_FUNNEL"] = "1"
 
 import kit_cards as kc  # noqa: E402
-from kitcore import state  # noqa: E402
+from kitcore import limits, state  # noqa: E402
+
+FIX = ROOT / "tests" / "fixtures" / "v7a_limits"
 
 
 def _load(name, rel):
@@ -51,6 +53,8 @@ def _root(d, name, ledger=LEDGER):
         fh.write(ledger)
     with open(os.path.join(r, "kit", "kitcore", "mod_a.py"), "w") as fh:
         fh.write('"""Module A of %s."""\n' % name)
+    limits.record(r, "claude", json.loads((FIX / "claude_web_list_events.json").read_text()), account="claude-main",
+                  now="2026-12-10T12:00:00Z")
     return r
 
 
@@ -185,6 +189,55 @@ class OwnerFields(Base):
         finally:
             with open(led, "w") as fh:
                 fh.write(LEDGER)
+
+
+class Limits(Base):
+    def test_I7_limits_card_one_line_per_account_fullest_first(self):
+        """V7c: the card names each window in words and keeps its highest one for the chip."""
+        r = self.roots["prim"]
+        limits.record(r, "agy", json.loads((FIX / "agy_usage.json").read_text()), account="agy", now="2026-12-10T12:00:00Z")
+        try:
+            self.store.set_doc("posts", "q1", {"title": "x", "column": "question"})
+            card = self.doc("_limits")
+            self.assertEqual(card["card"], "limits")
+            self.assertEqual([a["account"] for a in card["accounts"]], ["agy", "claude-main"])
+            cl = card["accounts"][1]
+            self.assertEqual([(w["label"], w["pct"]) for w in cl["windows"]], [("5-hour", 6), ("Weekly", 21)])
+            self.assertEqual((cl["top"]["label"], cl["top"]["pct"], cl["top"]["resets_at"]), ("Weekly", 21, "2026-12-13T17:00:00Z"))
+            self.assertEqual(card["accounts"][0]["top"]["pct"], 100)
+        finally:
+            os.remove(os.path.join(limits.local_dir(r), "agy-agy.json"))
+
+    def test_stress_I7_rebuilt_only_when_a_reading_changes(self):
+        self.store.set_doc("posts", "q1", {"title": "x", "column": "question"})
+        v = self.ver("_limits")
+        self.assertTrue(v)
+        self.store.update_doc("posts", "q1", {"title": "y"})
+        self.assertEqual(self.ver("_limits"), v)
+        f = os.path.join(limits.local_dir(self.roots["prim"]), "claude-claude-main.json")
+        data = json.load(open(f))
+        data["windows"][1]["used"] = 0.5
+        with open(f, "w") as fh:
+            json.dump(data, fh)
+        st = os.stat(f)
+        os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        try:
+            self.store.update_doc("posts", "q1", {"title": "z"})
+            self.assertEqual(self.ver("_limits"), v + 1)
+            self.assertEqual(self.doc("_limits")["accounts"][0]["top"]["pct"], 50)
+        finally:
+            limits.record(self.roots["prim"], "claude", json.loads((FIX / "claude_web_list_events.json").read_text()),
+                          account="claude-main", now="2026-12-10T12:00:00Z")
+
+    def test_I10_no_window_is_not_available_and_the_card_is_capped(self):
+        card = kc.limits_card({"agy_web-x": {"platform": "agy_web", "account": "x", "windows": []}})
+        self.assertEqual((card["accounts"][0]["available"], card["accounts"][0]["top"]), (False, None))
+        many = {"c-%d" % i: {"platform": "claude", "account": "c%d" % i, "windows": [{"name": "five_hour", "used": i / 10}]}
+                for i in range(10)}
+        card = kc.limits_card(many)
+        self.assertEqual((len(card["accounts"]), card["more"]), (kc.GROUP_CAP, 3))
+        self.assertEqual(card["accounts"][0]["account"], "c9")
+        self.assertEqual(kc.limits_card({})["accounts"], [])
 
 
 class AllBoards(Base):

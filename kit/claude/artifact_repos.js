@@ -16,7 +16,7 @@
   "use strict";
   if (typeof window === "undefined" || window.__KIT_WRAP_DB__) return;
   var COLLS = { posts: 1, comments: 1, typing: 1, activity: 1, kit_docs: 1, kit_git: 1, kit_artifacts: 1 };
-  var VIEW_CARDS = { _now: 1, _playbook: 1, _blueprint: 1 };   /* V1: kit_cards.VIEW_CARDS */
+  var VIEW_CARDS = { _now: 1, _playbook: 1, _blueprint: 1, _limits: 1 };   /* V1: kit_cards.VIEW_CARDS */
   var raw = null, wrapped = null, repos = [], primaryName = "", live = [], owners = {}, listeners = [];
   var active = "";
   try { active = new URLSearchParams(location.search).get("repo") || localStorage.getItem("kit_active_repo") || ""; } catch (e) {}

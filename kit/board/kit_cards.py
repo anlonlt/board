@@ -286,7 +286,7 @@ _state = _kitcore_state()
 # its pieces and what it waits on; and three small cards across posts (P4: what matters now, the rest one gesture
 # away). The board server writes them; nothing here writes.
 OWNER_KEYS = ("view_state", "stage", "items", "waits_on")
-VIEW_CARDS = ("_now", "_playbook", "_blueprint")
+VIEW_CARDS = ("_now", "_playbook", "_blueprint", "_limits")
 GROUP_CAP = 7          # signal: P4 / DESIGN-PRINCIPLES § 12, the owner's rule: at most 7 lines a group, then "N more"
 LINE_CAP = 120         # signal: one lead line, cut with an ellipsis (as _step_summary); the post holds the whole of it
 NOW_GROUPS = ("you", "default", "running", "later")
@@ -453,6 +453,34 @@ def blueprint_card(rows):
         doc = r.get("doc")
         groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path)})
     return {"kind": "view_card", "card": "blueprint", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+
+
+WINDOW_LABELS = {"five_hour": "5-hour", "seven_day": "Weekly", "seven_day_opus": "Weekly Opus",
+                 "seven_day_sonnet": "Weekly Sonnet"}
+
+
+def _window(w):
+    name = str(w.get("name") or "")
+    used = max(0.0, min(1.0, float(w.get("used") or 0)))
+    label = WINDOW_LABELS.get(name) or _cut(name.replace("_", " "), 40)
+    return {"name": name, "label": label[:1].upper() + label[1:], "used": round(used, 4), "pct": int(round(100 * used)),
+            "resets_at": str(w.get("resets_at") or "")}
+
+
+def limits_card(readings):
+    """`_limits` (V7c): one line per account from limits.readings, with its windows in words and its highest one
+    (`top`, the chip's fill); an account with no window is `available` False. Capped like every card."""
+    accounts = []
+    for key in sorted(readings or {}):
+        r = readings[key] if isinstance(readings[key], dict) else {}
+        ws = [_window(w) for w in (r.get("windows") or []) if isinstance(w, dict)]
+        top = max(ws, key=lambda w: w["used"]) if ws else None
+        accounts.append({"key": str(key), "platform": str(r.get("platform") or ""), "account": str(r.get("account") or ""),
+                         "available": bool(ws), "seen_at": str(r.get("seen_at") or ""), "source": str(r.get("source") or ""),
+                         "top": top, "windows": ws[:GROUP_CAP]})
+    accounts.sort(key=lambda a: (not a["available"], -(a["top"] or {}).get("used", 0)))   # the fullest first: a phone shows it
+    return {"kind": "view_card", "card": "limits", "accounts": accounts[:GROUP_CAP],
+            "more": max(0, len(accounts) - GROUP_CAP)}
 
 
 def repo_card_id(card_id, repo_id):

@@ -1060,6 +1060,28 @@ header.top { position: sticky; }
   body { padding-bottom: 64px; }
   [data-view="focus"] ~ .kit-bottom, body:has(#sheet:not([hidden])) .kit-bottom { display: none; }
 }
+/* V7c the account limit chips: neutral ink (no state colour: which number warns is his to choose) */
+.kit-lim { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.kit-lim-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 8px; cursor: pointer; white-space: nowrap; }
+.kit-lim-mark { display: inline-flex; } .kit-lim-mark svg { width: 13px; height: 13px; }
+.kit-lim-segs { display: inline-flex; gap: 2px; }
+.kit-lim-segs .seg { width: 5px; height: 9px; border-radius: 2px; border: 1px solid currentColor; opacity: .7; }
+.kit-lim-segs .seg.on { background: currentColor; opacity: 1; }
+.kit-lim-chip.stale { color: var(--muted); border-style: dashed; }
+.kit-lim-more { display: none; font-size: .72rem; color: var(--muted); }
+.kit-lim-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 31; min-width: 250px; max-width: min(320px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; font-size: .82rem; }
+.kit-lim-pop[hidden] { display: none; }
+.kit-lim-acc-h { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.kit-lim-seen { margin-left: auto; color: var(--muted); font-size: .75rem; }
+.kit-lim-w { padding-left: 19px; font-variant-numeric: tabular-nums; }
+.kit-lim-w.stale { color: var(--muted); }
+@media (max-width: 640px) {
+  header.top.kit-one-row .kit-lim { order: 4; }
+  header.top.kit-one-row .kit-lim-chip:not(:first-child) { display: none; }
+  header.top.kit-one-row .kit-lim-more { display: inline; }
+  header.top.kit-one-row .kit-lim-chip .kit-lim-segs { display: none; }
+  header.top.kit-one-row:has(.kit-search-wrap.open) .kit-lim { display: none; }
+}
 /* V3 the task card's first layer */
 .job { margin: 6px 0 14px; display: flex; flex-direction: column; gap: 10px; }
 .job-h { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
@@ -1528,7 +1550,11 @@ header.top { position: sticky; }
     reply: svgIcon('<polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>'),
     eye: svgIcon('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),
     eyeOff: svgIcon('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'),
-    open: svgIcon('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>')
+    open: svgIcon('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
+    /* V7c: the platforms' marks, drawn (monochrome, no bitmap, no emoji) */
+    pfClaude: svgIcon('<line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="5.6" y2="18.4"/>'),
+    pfAgy: svgIcon('<path d="M3 20L12 4l9 16"/><line x1="7.5" y1="14" x2="16.5" y2="14"/>'),
+    pfOther: svgIcon('<circle cx="12" cy="12" r="8"/>')
   };
   window._kitIcon = ICON;
   /* An element holding one icon and, after it, plain text (the text is what a translation replaces). */
@@ -1902,7 +1928,7 @@ header.top { position: sticky; }
   function renderBoard() {
     soon.board = false;
     renderRunnerFilter();
-    renderWaiting(); renderDash(); renderAsk();
+    renderWaiting(); renderDash(); renderAsk(); renderLimits();
     var tabs = $("tabs"), lanes = $("lanes");
     var ae = document.activeElement, fc = ae && ae.closest ? ae.closest(".card") : null, focusId = fc ? fc.dataset.id : "";
     tabs.textContent = ""; lanes.textContent = ""; hidePeek();
@@ -2202,6 +2228,66 @@ header.top { position: sticky; }
     var t = el("span", "wtext", str(it.text)); t.title = str(it.text); row.appendChild(t);
     if (has) { row.type = "button"; row.appendChild(el("span", "go", "\u203a")); row.addEventListener("click", function (e) { e.stopPropagation(); openPost(pid); }); }
     return row;
+  }
+  /* V7c: one chip per account in the header (posts/_limits, built by the board server from the kit-usage branch): its
+     platform's mark, its highest window as a 3-segment fill and its percentage; a reading whose window has reset since
+     it was taken is greyed and says its age. A tap lists every window with its reset time. On a phone they fold into one. */
+  function limitsCard() {
+    var c = state.special._limits; if (c) return c;
+    var k = Object.keys(state.special).filter(function (x) { return x.indexOf("_limits@") === 0; })[0];
+    return k ? state.special[k] : null;
+  }
+  function limStale(w) { var t = w && w.resets_at ? Date.parse(w.resets_at) : NaN; return !isNaN(t) && t < Date.now(); }
+  function limAge(iso) {
+    var t = Date.parse(str(iso)); if (isNaN(t)) return "";
+    var m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    return m < 60 ? m + " min ago" : m < 2880 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago";
+  }
+  function limReset(iso) {
+    var d = new Date(str(iso)); if (isNaN(d)) return "";
+    return d.toLocaleDateString(undefined, { weekday: "short" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  }
+  function limMark(pf) { return ICON[{ claude: "pfClaude", agy: "pfAgy", agy_web: "pfAgy" }[pf] || "pfOther"]; }
+  function renderLimits() {
+    var hdr = document.querySelector("header.top"); if (!hdr) return;
+    var box = $("kit-limits"), c = limitsCard(), accs = c && Array.isArray(c.accounts) ? c.accounts : [];
+    if (!accs.length) { if (box) box.remove(); return; }
+    if (!box) {
+      box = el("span", "kit-lim"); box.id = "kit-limits";
+      var tools = hdr.querySelector(".tools"), st = $("status");
+      if (tools && st && st.parentNode === tools) tools.insertBefore(box, st); else hdr.appendChild(box);
+      document.addEventListener("click", function (e) { var pop = $("kit-lim-pop"); if (pop && !pop.hidden && !pop.contains(e.target) && !box.contains(e.target)) pop.hidden = true; });
+    }
+    var wasOpen = !!($("kit-lim-pop") && !$("kit-lim-pop").hidden);
+    box.innerHTML = "";
+    accs.forEach(function (a, i) {
+      var top = a.top, stale = !a.available || limStale(top);
+      var b = el("button", "kit-lim-chip" + (stale ? " stale" : "")); b.type = "button"; b.dataset.key = a.key;
+      var mk = el("span", "kit-lim-mark"); mk.innerHTML = limMark(a.platform); b.appendChild(mk);
+      var segs = el("span", "kit-lim-segs"), u = top ? top.used : 0, fill = u <= 0 ? 0 : u < 1 / 3 ? 1 : u < 2 / 3 ? 2 : 3;
+      for (var k = 0; k < 3; k++) segs.appendChild(el("span", "seg" + (k < fill ? " on" : "")));
+      if (a.available) b.appendChild(segs);
+      b.appendChild(el("span", "kit-lim-n", !a.available ? "" : stale ? limAge(a.seen_at) : top.pct + "%"));
+      var say = a.account + ": " + (!a.available ? "not available" : top.label + " " + top.pct + "%" + (stale ? ", seen " + limAge(a.seen_at) : ""));
+      b.title = say; b.setAttribute("aria-label", say); b.setAttribute("aria-haspopup", "true");
+      b.addEventListener("click", function (e) { e.stopPropagation(); var pop = $("kit-lim-pop"); if (pop) pop.hidden = !pop.hidden; });
+      box.appendChild(b);
+      if (i === 0 && accs.length > 1) box.appendChild(el("span", "kit-lim-more", "+" + (accs.length - 1)));
+    });
+    var pop = el("div", "kit-lim-pop"); pop.id = "kit-lim-pop"; pop.hidden = !wasOpen; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Account limits");
+    accs.forEach(function (a) {
+      var row = el("div", "kit-lim-acc"), h = el("div", "kit-lim-acc-h"), mk = el("span", "kit-lim-mark");
+      mk.innerHTML = limMark(a.platform); h.appendChild(mk); h.appendChild(el("b", "", a.account));
+      if (a.seen_at) h.appendChild(el("span", "kit-lim-seen", "seen " + limAge(a.seen_at)));
+      row.appendChild(h);
+      if (!a.available) row.appendChild(el("div", "kit-lim-w stale", "not available"));
+      (a.windows || []).forEach(function (w) {
+        var old = limStale(w);
+        row.appendChild(el("div", "kit-lim-w" + (old ? " stale" : ""), w.label + " " + w.pct + "%" + (w.resets_at ? (old ? " \u00b7 reset " : " \u00b7 resets ") + limReset(w.resets_at) : "")));
+      });
+      pop.appendChild(row);
+    });
+    box.appendChild(pop);
   }
   /* P4.1d (BD8): the card as before BD7, every item, one sentence each: an item no dashboard row claims shows here too. */
   function renderWaiting() {

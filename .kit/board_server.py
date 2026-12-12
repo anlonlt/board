@@ -202,7 +202,7 @@ ACTOR = threading.local()        # who this thread writes for: set per request, 
 
 
 
-VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint")   # V1: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
+VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint", "_limits")   # V1, V7c: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
 
 def _view_cards():
     """kit_cards (beside this file), or None: V1's owner fields and view cards."""
@@ -240,6 +240,28 @@ def _tree_sig(root, dirs):
                         continue
                     n += 1
     return "%d:%d" % (n, newest) if n else ""
+
+def _limits_sig(root):
+    """A cheap signature of the account readings (V7c): the kit-usage ref files and the local readings, by mtime."""
+    parts, gd = [], os.path.join(root, ".git")
+    if os.path.isfile(gd):
+        try:
+            with open(gd, encoding="utf-8") as fh:
+                gd = os.path.join(root, fh.read().split("gitdir:", 1)[-1].strip())
+            with open(os.path.join(gd, "commondir"), encoding="utf-8") as fh:
+                gd = os.path.join(gd, fh.read().strip())
+        except OSError:
+            pass
+    loc = os.path.join(root, ".kit", "run", "usage", "limits")
+    names = [os.path.join(gd, "refs", "remotes", "origin", "kit-usage"), os.path.join(gd, "packed-refs")]
+    names += sorted(os.path.join(loc, f) for f in (os.listdir(loc) if os.path.isdir(loc) else []) if f.endswith(".json"))
+    for f in names:
+        try:
+            parts.append("%s=%d" % (os.path.basename(f), os.stat(f).st_mtime_ns))
+        except OSError:
+            continue
+    return ",".join(parts)
+
 
 class BoardStore:
     # measured: 2026-12-04, this container's board logged 1133 changes in one part session (board.db changes table):
@@ -1093,7 +1115,7 @@ class BoardStore:
         return touched
 
     def _view_cards_locked(self, kc, posts_map, root, now):
-        """V1: `_now` from the posts; `_playbook` (the ledger) and `_blueprint` (the module index) only when their
+        """V1: `_now` from the posts; `_playbook` (the ledger), `_blueprint` (the module index), `_limits` (V7c) only when their
         inputs changed (a signature kept on the card). A card equal to the stored one is not written again."""
         cards = {"_now": kc.now_card(posts_map)}
         led = next((p for p in (os.path.join(root, ".board", "memory", "ledger.md"), os.path.join(root, ".story", "ledger.md"))
@@ -1114,6 +1136,13 @@ class BoardStore:
                 from kitcore import blueprint as _bp
                 cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root)), source_sig=sig)
             except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no blueprint card
+                pass
+        sig = _limits_sig(root) if hasattr(kc, "limits_card") else ""
+        if sig and (posts_map.get("_limits") or {}).get("source_sig") != sig:
+            try:
+                from kitcore import limits as _limits
+                cards["_limits"] = dict(kc.limits_card(_limits.readings(root)), source_sig=sig)
+            except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no limits card
                 pass
         touched = self._refresh_waits_locked(kc, posts_map, now)
         for cid, doc in cards.items():
