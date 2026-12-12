@@ -191,7 +191,7 @@ def stage_call(root, post, stage, substep="", done=False):
     if res is None:
         return "Stage %s%s did not reach post %s: `kit.py stage` could not run." % (stage, (" / " + substep) if substep else "", post)
     rc, out = res
-    if rc == 0:
+    if not rc:
         return None
     try:
         why = json.loads(out.strip().splitlines()[-1]).get("error") or out
@@ -235,7 +235,7 @@ def seed_hint(root, st, pid, read=None):
                 "\"Survey: <its title>\" with metadata {\"survey_of\": \"<its title>\"} (read its source, add its intent "
                 "case, its audit query), then one TaskCreate with its whole title as the subject, TaskUpdate addBlockedBy the "
                 "survey task: its build waits on its survey (RS1, LI1)." % (
-                    pid, len(late), "" if len(late) == 1 else "s",
+                    pid, len(late), "s"[len(late) == 1:],
                     "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in late[:12])
                     + (" and %d more" % (len(late) - 12) if len(late) > 12 else "")))
     stages = ("First, one TaskCreate per stage, in order: Brief, Survey, Build, Check, Land, each with metadata "
