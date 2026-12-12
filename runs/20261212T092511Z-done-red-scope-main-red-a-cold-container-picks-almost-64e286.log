@@ -1,0 +1,10 @@
+NOT READY: red-scope-main-red-a-cold-container-picks-almost-e
+  fix: pieces still open: 4. Class fix (D27): another step: conflict with the trunk, back; 5. Land refused: fix test_ds1_grouping and test_d21c_no_fixed_t: finished: `python3 -I .kit/kit.py sub red-scope-main-red-a-cold-container-picks-almost-e 4 5 --status done`; not needed: `--status drop --why "..."`
+  note: real_project: your change touches hook, install, resume [from: hook: .kit/hooks/task_sync.py (in /home/user/board); install: install.py (in /home/user/board); resume: .kit/kitcore/resume.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post red-scope-main-red-a-cold-container-picks-almost-e to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-scope-main-red-a-cold-container-picks-almost-e.json", "if_version": 5}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` re-reads that one document and retries once.
