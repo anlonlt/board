@@ -4,6 +4,7 @@ import glob
 import importlib
 import json
 import os
+from datetime import datetime, timezone
 import re
 import shutil
 import subprocess
@@ -385,6 +386,24 @@ def _run_in(cmd, cwd, timeout, extra_env=None, keep=None):
 
 
 REVERT = re.compile(r"^revert(?:\s+(\S+))?\s*$", re.I)
+def failure_detail(out, root=None):
+    """R8: a failed check says more than its last lines: the runner's SUMMARY lines that name a suite (each with its
+    failing tests and why, suite_lines.failure_why), else the tests the output names, and the whole output saved
+    under .kit/run/logs (the throwaway copy it ran in is gone), its path named."""
+    from kitcore import suite_lines
+    named = [ln.strip() for ln in (out or "").splitlines() if re.match(r"^  (?:FAIL|RED ON MAIN) \S+: ", ln)]
+    said = " / ".join(named)[:1500] or suite_lines.failure_why(out)
+    path = ""
+    if root and out:
+        try:
+            d = os.path.join(root, ".kit", "run", "logs")
+            os.makedirs(d, exist_ok=True)
+            path = os.path.join(d, "%s-check.log" % datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(out)
+        except OSError:
+            path = ""
+    return " | ".join(x for x in (said, ("whole output: " + os.path.relpath(path, root)) if path else "") if x)
 
 
 def _revert_base(root, arg=None):
@@ -533,7 +552,9 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
                 rc, tail = _run_in(check, work, timeout, verbose, keep=out)
                 runs["before"] = "".join(out)
             if rc != 0:
-                err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
+                more = failure_detail(runs["before"], root)
+                err.append("check: fails before breaks (exit %d) in a copy of the work: %s%s" % (
+                    rc, tail or "no output", (" | " + more) if more else ""))
                 return err, notes
             if inspect is not None:                  # P3.1d: done reads the tests the check printed, in this copy
                 found = inspect(work, runs["before"])

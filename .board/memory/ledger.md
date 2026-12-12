@@ -181,7 +181,7 @@ created_at: 2026-11-30T03:43:49Z
 
 ## R8 (rule, active): Never hide an error: what failed is said, with why, never a quiet success
 scope: project
-enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors
+enforced_by: test:tests/test_m15_startup_errors.py::StartupErrors; test:tests/test_r1j_runtime_parity.py::DetailOnFailure
 theme: never hide an error
 quote: never hide an error
 source: the M10 task: said several times by 2026-11-26 (the orchestrator's count, chat); enforced by M15
