@@ -334,8 +334,9 @@ def done(pid, db_path=None, root=None):
     if platform.has("board_io", "git_mirror"):          # Appendix B #18: the post's git copy, where git carries the board
         strip = lambda d: {k: v for k, v in (d or {}).items() if k not in ("proof", "updated_at")}  # noqa: E731
         err += _form().git_copy_has(pid, p, strip)
-    err += secrets_in_diff(p, root, warn)                                # 6 (and the added sources, P3.3c)
-    err += backport_missing(p, root, pid)                                # 6b, D30: a new rule converts the old cases
+    # 6: what the diff carries: no secret (and the added sources, P3.3c), and a new baseline converts the old cases or
+    # names their backport step (D30); one check (R28: D21C's 6b folded into 6, the count stays 11)
+    err += secrets_in_diff(p, root, warn) + backport_missing(p, root, pid)
     left = _guide().pieces_holding(p)                                        # 7 (D8: a planned piece is next, not open)
     pieces = _guide().pieces_unchecked(p)
     if left:
