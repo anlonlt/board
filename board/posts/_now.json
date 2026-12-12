@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-an-opened-task-show-its-date-or-how-long",
+     "title": "An opened task: show its date, or how long ago?",
+     "train": "owner"
+    },
+    {
      "id": "q-a-part-hands-over-to-a-fresh-session-whe",
      "title": "A part hands over to a fresh session when its context is full (changes D12)",
      "train": "know"
@@ -64,6 +69,17 @@
   "running": {
    "lines": [
     {
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
+    },
+    {
+     "id": "b2j-board-v2-page",
+     "items": "14/14",
+     "title": "Board V2 page",
+     "train": "owner"
+    },
+    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "12/14",
      "title": "Land only through `land`; not checked here",
@@ -75,11 +91,6 @@
      "train": "landing"
     },
     {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
@@ -88,18 +99,11 @@
    "more": 0
   },
   "you": {
-   "lines": [
-    {
-     "id": "b2j-board-v2-page",
-     "items": "11/15",
-     "title": "Board V2 page",
-     "train": "owner"
-    }
-   ],
+   "lines": [],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:43:58Z"
+ "updated_at": "2026-12-12T06:48:17Z"
 }
