@@ -26,6 +26,38 @@ WATCH_FILL = ("<fill: what later sessions must show once this lands, one line: `
               "pass 3` or `no-breach <breach kind words> | role part | sessions 3`; or `none: <why>`>")
 
 
+CODE_REVIEW_FILL = ("<fill: Claude Code's `/code-review` findings on your branch's diff, each `- fixed: ...` or `- not fixed: "
+                    "...`, or `- none found`; needed when the step changes what every step shares (scripts/kit.py, "
+                    "kit/kitcore/, kit/hook.py, kit/hooks/, install.py) or is a milestone>")
+CLASS_FILL = "<fill: `<the failure's class>: <the shared code path fixed>`, which replaces the narrow fixes>"
+
+
+def owed_sections(p):
+    """D27 (class: a report field `done` asks for that the form never showed): every optional section `done` can ask of
+    this step, as [(name, fill, after)], so the form shows it from the start, and again when it is asked later."""
+    from kitcore import redo as _redo
+    out = [("code_review", CODE_REVIEW_FILL, "body")]
+    if _redo.class_fix_held(p):                          # D27: a class fix names its class and the shared path it fixed
+        out.append(("class", CLASS_FILL, "watch"))
+    return out
+
+
+def add_owed(path, p):
+    """The owed sections an existing form lacks, written in before `## body` (never over what is there): their names."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    have = set(re.findall(r"(?m)^## (\w+)[ \t]*$", text))
+    new = [(k, fill) for k, fill, _ in owed_sections(p) if k not in have]
+    if not new:
+        return []
+    add = "".join("## %s\n%s\n\n" % kv for kv in new)
+    cut = re.search(r"(?m)^## body[ \t]*$", text)
+    text = text[:cut.start()] + add + text[cut.start():] if cut else text.rstrip("\n") + "\n\n" + add
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return [k for k, _ in new]
+
+
 def form_path(pid):
     return os.path.join(K("ROOT"), ".kit", "run", "form", pid + ".md")
 
@@ -47,7 +79,10 @@ def form(pid, doing="", db_path=None):
     _guide.pieces_file(pid, p)
     path, rel = form_path(pid), os.path.relpath(form_path(pid), K("ROOT"))
     if os.path.isfile(path):
-        return 0, "\n".join(out + ["%s exists: fill it, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
+        added = add_owed(path, p)                        # D27: a field asked since the form was made shows in it
+        return 0, "\n".join(out + (["%s: added %s (now asked of this step): fill %s" % (
+            rel, ", ".join("`## %s`" % k for k in added), "them" if len(added) > 1 else "it")] if added else []) +
+            ["%s exists: fill it, then `python3 -I .kit/kit.py done %s`" % (rel, pid)])
     asked = []
     for s in [str(x) for x in _posts._as_list(p.get("sources"))]:
         c = _posts._get_comment(s, db_path=db_path)
@@ -73,12 +108,11 @@ def form(pid, doing="", db_path=None):
     if ask:                                              # P5.2: what the step adds to a pillar, asked once pillars exist
         say["contribution"] = ask
         parts.insert(parts.index("handoff") + 1, "contribution")
-    from kitcore import redo as _redo
-    if _redo.class_fix_held(p):                          # D27: a class fix names its class and the shared path it fixed
-        say["class"] = "<fill: `<the failure's class>: <the shared code path fixed>`, which replaces the narrow fixes>"
-        parts.insert(parts.index("handoff") + 1, "class")
     say["watch"] = WATCH_FILL                           # OW1: optional, before the body
     parts.insert(parts.index("body"), "watch")
+    for k, fill, before in owed_sections(p):             # D27: every field done can ask, shown from turn 1
+        say[k] = fill
+        parts.insert(parts.index(before), k)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("Replace each <fill...>, keep the ## lines (artifacts `auto`: the files your branch changes). Then: python3 -I .kit/kit.py done %s (it sends this and checks it).\n\n%s" % (

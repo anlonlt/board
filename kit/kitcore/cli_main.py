@@ -721,6 +721,17 @@ def main(argv=None):
             got = [s for s in _launch.landing_steps(_steps._all_posts(a.db)) if s.get("held_real_only")]
             print(json.dumps({"noted": _goal_audit.merge_all_note(a.all_anyway, [s["post"] for s in got], db_path=a.db)}, ensure_ascii=False))
             return 0
+        if a.mark and a.branch and not a.post:          # L1: a land with no post gets one, in Done, so the board shows it
+            now = _steps._now_z()
+            pid = "land-%s-%s" % (_posts._slug(a.branch, 50), a.mark[:7])       # one per land: a reused name keeps both
+            doc = {"title": (a.title or "").strip() or "Landed %s" % a.branch, "column": "done",
+                   "status": "complete: landed at %s" % a.mark[:9], "branch": a.branch, "landed": a.mark,
+                   "landed_at": now, "done_at": now, "from": "kit land --branch", "created_at": now, "updated_at": now,
+                   "body": "Landed with no post by `kit.py land --branch %s` at %s. Its merge commit holds the gate, "
+                           "what was not checked here and the verdict." % (a.branch, a.mark[:9])}
+            ok = _steps._board_write("set", "posts", pid, doc)
+            print(json.dumps({"ok": ok, "post": pid, "steps": []}))
+            return 0 if ok else 1
         if a.mark and a.post:
             fields = {"landed": a.mark, "landed_at": _steps._now_z()}
             cur = _posts._get_post(a.post, db_path=a.db) or {}
