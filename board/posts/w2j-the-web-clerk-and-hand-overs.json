@@ -1,5 +1,29 @@
 {
  "after": [],
+ "artifacts": [
+  "install.py",
+  "kit/handover.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/board_store.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/common.py",
+  "kit/kitcore/distil.py",
+  "kit/kitcore/platform.py",
+  "kit/kitcore/resume.py",
+  "kit/kitcore/resume_cmd.py",
+  "kit/kitcore/sessions.py",
+  "kit/kitcore/steps.py",
+  "kit/kitcore/trunk_gap.py",
+  "kit/templates/clerk.md",
+  "kit/templates/orchestrator.md",
+  "kit/up",
+  "scripts/usage.py",
+  "tests/test_cl39_web_multi.py",
+  "tests/test_device_and_takeover.py",
+  "tests/test_launch_runtime.py",
+  "tests/test_w2j_handover.py"
+ ],
  "audit": {
   "at": "2026-12-11T02:59:32Z",
   "changes": [
@@ -28,8 +52,15 @@
    "tests/test_a1f_web_clerk.py (runs again: web_call unchanged)"
   ]
  },
+ "bars": [
+  "34 of 34 tests in the step's suite pass; 10 of 10 suites the runner picked for handover and resume pass",
+  "the brief on the real project (Harmonize scratch clone): 2,944 bytes of its 3,000 bar",
+  "a stale part is reminded 1 time across 2 hand-overs (the second sends nothing until its post changes)"
+ ],
  "body": "H1: resume lists unlanded branches and the plan's open rows",
  "branch": "w2j",
+ "breaks": "revert",
+ "check": "python3 -m unittest tests.test_w2j_handover -v",
  "checkpoint": {
   "at": "2026-12-11T03:06:06Z",
   "branch": "w2j",
@@ -61,6 +92,7 @@
   "bytes": 2949
  },
  "from": "orchestrator",
+ "handoff": "The orchestrator runs piece 6 (ten real Phase 5 steps with the lead in chat, no clerk, no page) and the real-project check on Harmonize; handover.py now prints each stale part's reminder line, which the outgoing orchestrator sends with its message tool.",
  "heartbeat": "2026-12-11T03:15:10Z",
  "held": {
   "at": "2026-12-10T17:06:14Z",
@@ -68,14 +100,90 @@
   "why": "Owner stopped launches until land and done run in parallel"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-11T20:42:10Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the web clerk at its limit hands itself over, its successor on Haiku at low effort, and a gap starts nothing"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "resume lists the branches not yet on the trunk and the plan's open rows, from git alone, capped and counted"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a hand-over stops on any gap (an open task, a long brief, an unpushed branch, a stale part) and each gap is a breach in the usage rows; a stale part is reminded once"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "owner_talks chat needs no clerk, board does; up --headless starts the server with no page and no CLI"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the part's clone line is origin as it is (any host), and done names the runtime's message tool"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": "ten real steps cannot run inside one step; planned for the orchestrator (piece 6)",
+    "outside": true,
+    "text": "the ten real Phase 5 steps in his way of working (chat with the lead, no clerk, no page)"
+   }
+  ],
+  "found": [
+   "62 unlanded branches and 61 open plan rows in full would add about 11 KB to resume, so 15 of each are listed and the rest counted",
+   "A1f's model and effort had already landed (ccdd91333); this step built the web hand-over call and the no-clerk line",
+   "resume --role part crashed on a saved audit whose hits is a count (goal_audit saves an int); fixed in resume.part with a test"
+  ],
+  "goal": "\"The board works on the web: the Artifact store, the clerk and hand-overs\"; his words for W2: \"use a cli as a runner, and claude code web as lead, or the opposite ... never opening board, but everything syncing anyways\"; for H2: \"should any handoff automatically run resume to check what the session that succeeds it gets the right information?\"",
+  "items": [],
+  "real": "the real project's run (anlonlt/harmonize) is the orchestrator's on the web; a scratch-clone run gave exit 0, brief 2,944 bytes",
+  "rules": [
+   "AGENTS.md: D7/R22: no full test run; only the runner's selection before a commit",
+   "AGENTS.md: R24: kit/ is the source, install.py . --update keeps .kit/ equal to it",
+   "AGENTS.md: R25: no git subprocess outside common.py and the allowlist; no platform sniffing outside platform.py"
+  ],
+  "updated_at": "2026-12-11T20:42:10Z"
+ },
+ "items": {
+  "done": 0,
+  "now": "Class fix (D27): the orchestrator: stale board copy, back after rd-stale-boa-re…",
+  "total": 1
+ },
  "kept_on_train": "the plan's own track",
  "landed": "6976c5e0a7ac6303be3755d5462054ce54b84143",
  "landed_at": "2026-12-12T01:39:02Z",
  "landed_by": "kit: the work is on the trunk (landed)",
  "launched_at": "2026-12-11T02:51:25Z",
+ "not_checked": [
+  "the ten real Phase 5 steps (piece 6, planned for the orchestrator)",
+  "the matrix rows on agy (Antigravity not available here)"
+ ],
  "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
  "orchestrator_device": "penguin",
  "orchestrator_name": "board-orchestrator",
+ "orchestrator_unreached": {
+  "at": "2026-12-11T20:52:33Z",
+  "device": "web",
+  "to": "session_01AE1HGijbNxm6H1SKCEtKju",
+  "why": "send_message refused: the orchestrator's session needs a trusted device (elevated_session_untrusted_device)"
+ },
  "part": "W2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -86,15 +194,30 @@
   "CA7"
  ],
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-11T20:43:27Z",
+  "branch": "w2j",
+  "commit": "d718d5c22",
+  "key": "6ea03b892afd36eb",
+  "needs_real": false,
+  "sha": "d718d5c22099e514cfe38411cef95f8438b8a862"
+ },
  "real_project": {
   "command": "install.py <scratch clone> --update (push disabled), then python3 -I .kit/kit.py resume --brief --role orchestrator",
   "output": "exit 0 in 15.0 s; brief 2,944 bytes (bar 3,000); first line under the heading: FIRST: no clerk is confirmed and the owner talks on the board (no board server in the scratch clone); last line: not on the trunk: 10 branches, 0 open plan rows",
   "project": "anlonlt/harmonize"
  },
+ "relaunched": {
+  "at": "2026-12-11T20:38:36Z",
+  "from": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
+  "n": 1
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
  "runner": "claude-cli",
  "session_id": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
+ "stage": null,
+ "stalled_at": "2026-12-11T08:36:02Z",
  "start_commit": "38486aeb8d96ce51d8120d0bac1cb074287ca819",
  "started_at": "2026-12-11T02:55:20Z",
  "status": "complete: landed at 6976c5e0a",
@@ -109,6 +232,9 @@
  "title": "The web clerk and hand-overs",
  "train": "web",
  "updated_at": "2026-12-12T02:00:16Z",
+ "verdict": "Done: resume shows unlanded branches and open plan rows, hand-overs stop on gaps and log each as a breach, the clerk follows where you talk, and the board server runs headless.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "main",
  "working_by": ""
 }
