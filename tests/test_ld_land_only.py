@@ -390,6 +390,33 @@ class ContinuesAfterItsLand(Board):
         self.assertFalse(self.get()["status"].startswith("complete"), self.get()["status"])
         self.assertEqual(self.get()["landed"], self.remote())
 
+    def test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left(self):
+        """orch14-ld-lc1-loop: a continuing step whose done passed on its tip lands again; a planned piece never holds it."""
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        self.assertEqual(self.land().returncode, 0)
+        self.patch(subtasks=self.PLANNED + [{"n": 3, "status": "done", "title": "the next piece"}])
+        self.g("checkout", "-q", "s1")
+        self.put("next.txt", "more\n")
+        self.g("push", "-q", "origin", "s1")
+        d = self.run_("kit.py", "done", "s1")
+        self.assertIn("OK: s1", d.stdout, d.stdout + d.stderr)
+        out = d.stdout + self.land().stdout                     # done lands it itself; a land after says so
+        self.assertTrue(self.has("next.txt"), out)
+        self.assertIn("--continue", out)                      # piece 2 is still planned: it goes on again
+        self.assertNotIn("not complete yet", out)
+
+    def test_stress_I7_an_open_piece_or_work_after_done_still_holds_it(self):
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        self.assertEqual(self.land().returncode, 0)
+        self.patch(subtasks=self.PLANNED + [{"n": 3, "status": "open", "title": "the next piece"}])
+        self.g("checkout", "-q", "s1")
+        self.put("next.txt", "more\n")
+        self.g("push", "-q", "origin", "s1")
+        self.land()                                           # no done on this work, and a piece open
+        self.assertFalse(self.has("next.txt"))
+
     def test_stress_I7_with_no_planned_piece_it_is_complete_as_before(self):
         self.patch(subtasks=[{"n": 1, "status": "done", "title": "the work"}, {"n": 2, "status": "dropped", "title": "x"}])
         self.complete("continue")
@@ -605,6 +632,35 @@ class RunLogs(Board):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue(r.stdout.startswith("log: .kit/run/logs/"), r.stdout[:200])
         self.assertIn("land", [x["cmd"] for x in self.get()["run_logs"]])
+
+
+class PieceDoneSaysStaleNotChecked(unittest.TestCase):
+    """I11 (D27, class: a piece marked done while not_checked still names it, found only at done): `kit.py sub N
+    --status done` runs done's check on the form as it is now."""
+
+    def setUp(self):
+        from kitcore import guide, form, posts
+        self.guide, self.form, self.posts = guide, form, posts
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.path = os.path.join(self.t, "s.md")
+        self.post = {"subtasks": [{"n": 1, "status": "done", "title": "end_session lands through land, never pushes the trunk"}],
+                     "not_checked": ["nothing"]}
+
+    def check(self, not_checked):
+        Path(self.path).write_text("## lead\nx\n\n## not_checked\n%s\n\n## body\nb\n" % not_checked)
+        with mock.patch.object(self.posts, "_get_post", return_value=dict(self.post)), \
+                mock.patch.object(self.form, "form_path", return_value=self.path):
+            return self.guide.unchecked_now("s")
+
+    def test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked(self):
+        got = self.check("- end_session still pushes the trunk itself, never through land")
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("piece 1 is marked done", got[0])
+
+    def test_stress_I11_the_forms_line_counts_not_the_posts_older_copy(self):
+        self.post["not_checked"] = ["end_session still pushes the trunk itself, never through land"]
+        self.assertEqual(self.check("- agy: a discard there is not saved first"), [])
 
 
 if __name__ == "__main__":

@@ -537,6 +537,9 @@ def main(argv=None):
     if a.cmd == "sub":
         res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
+        if not res.get("error") and a.status == "done":       # D27: what done would refuse, said now, not at done
+            for ln in _guide.unchecked_now(a.post, db_path=a.db):
+                print("check: " + ln)
         if not res.get("error") and a.status == "done" and _board_git.artifact_here() and not a.db:
             # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
             try:

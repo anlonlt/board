@@ -309,8 +309,10 @@ def done(pid, db_path=None, root=None):
         warn += n_c
         err += [sg] if sg else e_c
     g = _posts()._post_gate()
-    if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
-        gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded
+    gr = lambda *a: common.git(*a, cwd=K("ROOT"))                       # P3.4b: kit.py's _git_run, folded
+    # LC1: a proof names the commit it proved: work after it (a step that goes on past its land) is proved again
+    same = str((p.get("proof") or {}).get("sha") or "") == gr("rev-parse", "HEAD").stdout.strip()
+    if not err and g and not (g.proved(p) and same and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         head = gr("rev-parse", "--short", "HEAD").stdout.strip()
         if not _steps()._board_write("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": _steps()._now_z(), "commit": head,
                                                                    "sha": gr("rev-parse", "HEAD").stdout.strip(),
@@ -440,12 +442,11 @@ def landing_steps(posts, git=True):
             if not (br and p.get("landed")):
                 continue
         why = ""
-        if hold and not p.get("landed"):
+        cont = bool(hold and br and continued_done(p, pr, br))   # LC1: landed once, its new work done proved: it lands
+        if hold and not p.get("landed") and not cont:
             if not _state.is_complete_status(_state.parse_status(p).raw):
                 # a step from before the proofs is nobody's to hold: only one under way, or one `done` proved
                 why = "it is not complete yet (status %s)" % (_state.parse_status(p).raw or "?") if pr or "progress" in st else ""
-                if why and continued_done(p, pr, br):
-                    why = ""                             # LC1: landed once, its next pieces done: only planned ones left
             elif not pr:
                 why = ""                                     # complete before this rule: its work landed the old way
             elif not _launch()._step_needs_review(p):
@@ -473,7 +474,10 @@ def landing_steps(posts, git=True):
                 undone, landed = undone or landed, ""
                 if not _state.is_complete_status(_state.parse_status(p).raw) and _board_facts().history_full():
                     _board_facts().unstamp_landed(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
-        if not landed and git:
+        if cont and git and common.git("merge-base", "--is-ancestor", str(pr["sha"]), _state._trunk_ref(),
+                                       cwd=K("ROOT")).returncode:
+            undone, landed, seen = undone or landed, "", str(pr["sha"])   # LC1: the old stamp is not this work's
+        elif not landed and git:
             seen = _launch().reviewed_commit(pid, p, seen)
             now_fact = _state.landed(p, pid, seen=seen)
             landed, newer = now_fact.commit, now_fact.newer
