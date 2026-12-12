@@ -1,10 +1,41 @@
 {
- "body": "The owner, 2026-12-12: \"Why is resume so long now?\" / \"with the memory flow and principles and themes, resume should have gotten even shorter\". A regression since LR1 (lean resume):\n\n1. W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trunk yet\" with up to 15 unmerged branches and 15 open plan rows, and board_facts lists every complete-but-unlanded step at full length. Measured on the live board today: that one section was 111 of 318 lines. LR1's size test (tests/test_lr1_lean_resume.py, RESUME_MAX_BYTES 22008) covers only the trains and queue, not the whole orchestrator resume.\n2. In a shallow clone (every fresh web container), the landed-stamp check (RA1) cannot see the merge commits and reports 85 steps' stamps as false and lists each of them; after a full fetch it is 26. Resume went 46 KB -> 30.5 KB from the fetch alone.\n\nFix (class fix, D27):\n- resume deepens a shallow clone before the stamp check, or skips that check with one line saying so, never a false list;\n- \"Work not on the trunk yet\" becomes counts plus the steps ready to land now (one line each); branches and plan rows are behind a command (`kit.py trunk-gap` or similar), named in one line;\n- the whole `resume --role orchestrator` on the live board falls under RESUME_MAX_BYTES in LR1's test.\nTests that fail without the fix: a shallow clone fixture prints no false-stamp list; the full orchestrator resume on the real board stays under the cap.\n",
+ "audit": {
+  "at": "2026-12-12T13:07:38Z",
+  "changes": [
+   "kit/kitcore/_done.py:604",
+   "kit/kitcore/_done.py:649",
+   "kit/kitcore/_done.py:689",
+   "kit/kitcore/resume_cmd.py:474",
+   "kit/kitcore/resume_cmd.py:476",
+   "kit/kitcore/resume_delta.py:95"
+  ],
+  "classes": {
+   "change": 6,
+   "helper": 15,
+   "out": 53
+  },
+  "hits": 74,
+  "queries": [
+   "land_lines\\(",
+   "_trunk_gap\\.",
+   "def landing_steps|\\.off\\b",
+   "RESUME_MAX_BYTES",
+   "trunk-gap"
+  ],
+  "tests": [
+   "tests/test_rz1_resume_short.py::test_I2_shallow_clone_lists_no_false_stamp [cross-entry]",
+   "tests/test_rz1_resume_short.py::test_I3_whole_orchestrator_resume_on_live_board_under_cap",
+   "tests/test_lr1_lean_resume.py",
+   "tests/test_ra1_resume_accuracy.py"
+  ]
+ },
+ "body": "measuring resume's size and the trunk-gap section on the live board",
  "branch": "rz1",
  "column": "info",
  "created_at": "2026-12-12T13:01:36Z",
  "differs": "None of them: RZ1 shrinks resume's trunk-gap section to counts and stops the shallow-clone false-stamp list; LR1's cap then covers the whole orchestrator resume",
  "from": "orchestrator",
+ "heartbeat": "2026-12-12T13:03:10Z",
  "items": {
   "done": 0,
   "now": "W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trun…",
@@ -21,6 +52,8 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGjYVfmHDY2H5iaiUrE",
  "stage": null,
+ "start_commit": "271ac3fa7d6f0d5d856d29c182e3dd828820ba8b",
+ "started_at": "2026-12-12T13:03:10Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -43,8 +76,8 @@
  "task": "The owner, 2026-12-12: \"Why is resume so long now?\" / \"with the memory flow and principles and themes, resume should have gotten even shorter\". A regression since LR1 (lean resume):\n\n1. W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trunk yet\" with up to 15 unmerged branches and 15 open plan rows, and board_facts lists every complete-but-unlanded step at full length. Measured on the live board today: that one section was 111 of 318 lines. LR1's size test (tests/test_lr1_lean_resume.py, RESUME_MAX_BYTES 22008) covers only the trains and queue, not the whole orchestrator resume.\n2. In a shallow clone (every fresh web container), the landed-stamp check (RA1) cannot see the merge commits and reports 85 steps' stamps as false and lists each of them; after a full fetch it is 26. Resume went 46 KB -> 30.5 KB from the fetch alone.\n\nFix (class fix, D27):\n- resume deepens a shallow clone before the stamp check, or skips that check with one line saying so, never a false list;\n- \"Work not on the trunk yet\" becomes counts plus the steps ready to land now (one line each); branches and plan rows are behind a command (`kit.py trunk-gap` or similar), named in one line;\n- the whole `resume --role orchestrator` on the live board falls under RESUME_MAX_BYTES in LR1's test.\nTests that fail without the fix: a shallow clone fixture prints no false-stamp list; the full orchestrator resume on the real board stays under the cap.\n",
  "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
  "train": "know",
- "updated_at": "2026-12-12T13:01:57Z",
- "view_state": "later",
+ "updated_at": "2026-12-12T13:07:38Z",
+ "view_state": "running",
  "waits_on": [],
  "work_branch": "main",
  "working_by": "owner"
