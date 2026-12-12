@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-an-opened-task-show-its-date-or-how-long",
+     "title": "An opened task: show its date, or how long ago?",
+     "train": "owner"
+    },
+    {
      "id": "q-a-part-hands-over-to-a-fresh-session-whe",
      "title": "A part hands over to a fresh session when its context is full (changes D12)",
      "train": "know"
@@ -70,9 +75,20 @@
      "train": "landing"
     },
     {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
+     "id": "b2j-board-v2-page",
+     "items": "14/14",
+     "title": "Board V2 page",
+     "train": "owner"
+    },
+    {
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
      "train": "landing"
+    },
+    {
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
     },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
@@ -80,9 +96,9 @@
      "train": "landing"
     },
     {
-     "id": "lr3-land-ledger-routes-context-and-nr1-class",
-     "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
-     "train": "know"
+     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
+     "train": "landing"
     },
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
@@ -93,18 +109,11 @@
    "more": 0
   },
   "you": {
-   "lines": [
-    {
-     "id": "b2j-board-v2-page",
-     "items": "11/15",
-     "title": "Board V2 page",
-     "train": "owner"
-    }
-   ],
+   "lines": [],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:48:22Z"
+ "updated_at": "2026-12-12T06:48:35Z"
 }
