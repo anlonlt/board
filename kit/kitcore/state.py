@@ -221,7 +221,29 @@ def trunk_merge_regex(branch):
 # that answered it each their own way (Appendix D): the board said landed in one place and open in another.
 LANDED_STATUS = "complete: landed at "       # the kit's word; post_gate allows it only with the `landed` commit
 STALLED_STATUS = "stalled: "
+CONTINUES_STATUS = "in progress: landed at %s, continues with %d planned piece%s"   # LC1
 PROMPT_COMMIT = re.compile(r"^prompt\(")
+
+
+def planned_pieces(post):
+    """LC1: the pieces a step keeps for after its land (`kit.py sub <post> <n> --status planned`)."""
+    subs = post.get("subtasks") if isinstance(post, dict) else None
+    return [s for s in subs or [] if isinstance(s, dict) and str(s.get("status") or "").strip().lower() == "planned"]
+
+
+def landed_fields(post, commit, now, **more):
+    """LC1 (the owner, 2026-12-12: a part with planned pieces never ends at its land): the fields that stamp a step
+    landed at `commit`. With no planned piece it is complete, in Done; with one it stays in progress, `continues` set,
+    and its session goes on (gone: the stall rule makes resume print its relaunch line)."""
+    n = len(planned_pieces(post))
+    f = dict(more, landed=commit, landed_at=now)
+    if os.environ.get("KIT_RUN_ID"):                     # RL1: the land run that stamped it (`kit.py runlog <id>`)
+        f["landed_run"] = os.environ["KIT_RUN_ID"]
+    if n:
+        f.update(status=CONTINUES_STATUS % (commit[:9], n, "" if n == 1 else "s"), continues=True)
+    else:
+        f.update(status=LANDED_STATUS + commit[:9], continues=False)
+    return f
 GENERATED = (".kit/manifest.json", ".kit/artifact-files/")      # CL71: out of git; never a reason to review again
 # measured: 2026-12-05, the live board: 8 of the 14 open steps stamped landed had no commit of their own (RA1)
 OWN_COMMITS_SCAN = 200       # RA1: a branch's first-parent commits read to find the step's own (a part makes tens)

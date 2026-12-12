@@ -377,8 +377,8 @@ class GitWritesTheBoard(unittest.TestCase):
         self.assertIn("facts", kit_calls)
         self.assertIn("complete: landed at abc", txt)
         src = open(os.path.join(ROOT, "kit", "end_session.py")).read()
-        push_ok = src.index("if tp.returncode == 0:")
-        self.assertLess(push_ok, src.index("write_facts()", push_ok))          # written after the push took, never before
+        push_ok = src.index("if not landed:")                                 # TR2: end_session lands through land
+        self.assertLess(push_ok, src.index("write_facts()", push_ok))          # written after the land took, never before
         self.assertLess(src.index("write_facts()", push_ok), src.index("return 0", push_ok))
 
 

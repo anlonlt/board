@@ -203,14 +203,17 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
     fact = _state.landed(p, root=root)
     commit, how = fact.commit, fact.how or fact.why_not
     fields = {}
-    if commit:
+    going_on = bool(commit and _state.planned_pieces(p) and str(p.get("landed") or "") == commit)
+    if going_on:
+        commit = ""                                      # LC1: landed and stamped, it goes on: its life decides below
+    elif commit:
         if not (st.lower().startswith("complete") and str(p.get("landed") or "") == commit):
-            fields = {"status": LANDED_STATUS + commit[:9], "landed": commit, "landed_at": _steps._now_z(),
-                      "landed_by": "kit: the work is on the trunk (%s)" % how}
+            fields = _state.landed_fields(p, commit, _steps._now_z(),
+                                          landed_by="kit: the work is on the trunk (%s)" % how)
         return {"state": "landed", "commit": commit, "why": how, "fields": fields}
     if _state.post_state(p) == "held":                   # BT2: a held step lands on its own work, else it stays held
         return {"state": "held", "commit": "", "why": how, "fields": {}}
-    if p.get("landed"):                                  # BT2: git says its work is not on the trunk, so no stamp holds
+    if p.get("landed") and not going_on:                 # BT2: git says its work is not on the trunk, so no stamp holds
         lc = str(p.get("landed"))                        # (BL1 stamped at 06:51 with 18 commits off main)
         if history_full(root) or _state.PROMPT_COMMIT.match(_common.git("show", "-s", "--format=%s", lc, cwd=root or K("ROOT")).stdout.strip()):
             fields["landed"] = ""

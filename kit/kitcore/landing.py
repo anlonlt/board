@@ -1214,10 +1214,14 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
     gone = drop_branch(br)
     if gone:
         notes.append(gone)
+    tp = traces_push()                                  # TR1: the next fresh clone starts warm
+    if tp and "nothing to push" not in tp:
+        notes.append(tp)
     if post:
-        rc, so, se = _kit("landing", "--post", post, "--mark", head)
-        notes.append("job %s: landed, in Done" % post if rc == 0 else
-                     "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, (so + se).strip()[-160:] or
+        rc, said, goes_on = mark_landed(post, head)
+        notes.append(continues_line(post, goes_on)[len("land %s: " % post):] if rc == 0 and goes_on else
+                     "job %s: landed, in Done" % post if rc == 0 else
+                     "job %s: not marked (%s): `kit.py landing --post %s --mark %s`" % (post, said.strip()[-160:] or
                                                                                       "the board did not answer", post, head[:9]))
     else:                                               # L1: work with no post gets one in Done, so the board shows it
         rc, so, se = _kit("landing", "--branch", br, "--mark", head, "--title=" + (title or ""))
@@ -1281,8 +1285,45 @@ def land_all(said):
     return rc, "\n".join(lines)
 
 
+def traces_push():
+    """TR1: after a land, the newest trace of each suite onto refs/kit/traces, for the next fresh clone; '' or what
+    failed (never a reason the land fails). KIT_TRACES=off skips it."""
+    if os.environ.get("KIT_TRACES") == "off":
+        return ""
+    try:
+        from kitcore import suite_store
+        return suite_store.push(ROOT, suite_store.path(ROOT))
+    except Exception as e:  # noqa: BLE001 - the land is done; a trace not shared is said, never fatal
+        return "traces: not pushed (%s)" % e
+
+
+def mark_landed(pid, sha):
+    """`kit.py landing --post <pid> --mark <sha>`: (exit code, its output, planned pieces it continues with). LC1: the
+    reply's last JSON line is read (lines printed before it, an Artifact write's, are skipped)."""
+    rc, so, se = _kit("landing", "--post", pid, "--mark", sha)
+    goes_on = 0
+    for ln in reversed((so or "").splitlines()):
+        try:
+            d = json.loads(ln)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            try:
+                goes_on = int(d.get("continues") or 0)
+            except (TypeError, ValueError):
+                goes_on = 0
+            break
+    return rc, (so or "") + (se or ""), goes_on
+
+
+def continues_line(pid, n):
+    """LC1: the land's line for a step that stays in progress, with its relaunch line."""
+    return ("land %s: continues: %d planned piece%s, so the step stays in progress: its session goes on with the next "
+            "one; if it is gone: `python3 -I .kit/kit.py launch %s --continue` (LC1)" % (pid, n, "" if n == 1 else "s", pid))
+
+
 def _record_land(pid, br, t, sha):
-    _kit("landing", "--post", pid, "--mark", sha)
+    _, _, goes_on = mark_landed(pid, sha)
     gone = []
     if not kit_cfg().get("keep_branches"):
         for b in (br, "wip/" + br, "review-" + re.sub(r"[^A-Za-z0-9_.-]+", "-", pid)[:60]):
@@ -1291,8 +1332,11 @@ def _record_land(pid, br, t, sha):
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t))
     _, fo, _ = _kit("facts")                             # BT2: git writes the board at the land, every step it carried
     facts = "\n".join(ln for ln in (fo or "").splitlines() if ln.strip() and not ln.startswith("facts: the board already"))
-    return 0, "land %s: on %s at %s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",
-                                           ("\n" + facts) if facts else "")
+    tp = traces_push()
+    go = ("\nland %s: %s" % (pid, tp)) if tp and "nothing to push" not in tp else ""
+    go += ("\n" + continues_line(pid, goes_on)) if goes_on else ""
+    return 0, "land %s: on %s at %s%s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",
+                                             go, ("\n" + facts) if facts else "")
 
 
 # ---------------------------------------------------------------- CL78: a part's branch holds only its own work and main
@@ -1377,7 +1421,8 @@ def main(argv=None):
         said = a[a.index("--said") + 1] if "--said" in a[:-1] else ""
         rc, txt = land_all(said)
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
-        opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
+        opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else next(   # noqa: E731
+            (x[len(k) + 1:] for x in a if x.startswith(k + "=")), "")    # `--title=-x`: a value that starts with '-'
         rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
                               suites=opt("--suites"), said=opt("--take-over"))
     elif cmd == "land" and len(a) > 1:
