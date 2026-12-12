@@ -75,16 +75,16 @@
   "running": {
    "lines": [
     {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/2",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "items": "4/4",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
+    },
+    {
+     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
+     "items": "1/2",
+     "title": "Main red: a cold container picks almost every suite (mb, n6)",
+     "train": "green-main"
     },
     {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
@@ -108,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:41:35Z"
+ "updated_at": "2026-12-12T08:42:12Z"
 }
