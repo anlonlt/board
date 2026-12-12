@@ -2209,7 +2209,7 @@ def save_chat(root, tp, row):
 CCR = "ccr"                                               # .kit/run/usage/ccr/: state.json and the pages in progress
 OWNER_ORIGINS = ("android", "web_claude_ai", "claude_code_cli")
 LIST_EVENTS, LIST_SESSIONS = "mcp__claude-code-remote__list_events", "mcp__claude-code-remote__list_sessions"
-_SAVED_TO = re.compile(r"saved to (/\S+?\.(?:txt|json))")
+_SAVED_TO = re.compile(r"saved to:? (/\S+?\.(?:txt|json))")   # "Output has been saved to X." / "Full output saved to: X"
 
 
 def ccr_reply(text):
@@ -2276,8 +2276,10 @@ def ccr_transcripts(events):
 
 
 def repo_of(lines):
-    """The repository a session worked in, from its events' cwd (/home/user/<repo>/...), or None."""
-    got = Counter(m.group(1) for m in (re.match(r"^/home/user/([^/]+)", str(ln.get("cwd") or "")) for ln in lines) if m)
+    """The repository a session worked in, from its events' cwd (a cloud /home/user/<repo>, a computer's
+    /home/<name>/<repo> or /Users/<name>/<repo>), or None."""
+    rx = r"^(?:/home/[^/]+|/Users/[^/]+|/root)/([^/.][^/]*)"
+    got = Counter(m.group(1) for m in (re.match(rx, str(ln.get("cwd") or "")) for ln in lines) if m)
     return got.most_common(1)[0][0] if got else None
 
 
@@ -2502,6 +2504,7 @@ def ccr_chats(root, tp=None, batch=5, only=None, own=None):
     _ccr_save(root, st)
     counts = Counter(d.get("status") for d in st["done"].values())
     counts["listed"] = len(st["sessions"])
+    counts["list complete"] = bool(st["list"]["complete"])
     counts["to read"] = len([s for s in ccr_order(st)])
     return {"written": written, "calls": calls, "counts": dict(counts), "elsewhere": sorted(
         {d.get("repo") for d in st["done"].values() if d.get("status") == "elsewhere"})}
@@ -2510,8 +2513,8 @@ def ccr_chats(root, tp=None, batch=5, only=None, own=None):
 def render_ccr(res, pushed=None):
     c = res["counts"]
     L = ["ccr-chats: %d written this round; sessions listed %d (list %s), filed %d, written %d, empty %d, other repo %d%s, "
-         "not served %d, to read %d" % (len(res["written"]), c.get("listed", 0), "complete" if not any(
-             t == LIST_SESSIONS for t, _ in res["calls"]) else "in progress", c.get("filed", 0), c.get("written", 0),
+         "not served %d, to read %d" % (len(res["written"]), c.get("listed", 0), "complete" if c.get(
+             "list complete") else "not read to its end", c.get("filed", 0), c.get("written", 0),
              c.get("empty", 0), c.get("elsewhere", 0), (" (%s: kept for that repo's own log)" % ", ".join(
                  res["elsewhere"])) if res["elsewhere"] else "", c.get("unserved", 0), c.get("to read", 0))]
     L += ["  wrote %s" % p for p in res["written"]]

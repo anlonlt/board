@@ -2,7 +2,7 @@
 
 It looks in: the board's posts and comments (the mirror branch now, and its history: a comment gone or filed under
 another id still matches by its text), every branch's commit messages and the unmerged branches' files, the plan and
-docs/, the code, the chat logs (the kit-usage branch and this machine's .kit/run/chats/), and the runtimes' own
+docs/, the code, the chat logs (the kit-usage branch and this machine's .kit/run/usage/chats/ and .kit/run/chats/), and the runtimes' own
 transcript folders when this machine has them (Claude Code's ~/.claude/projects/, Antigravity's brain folder).
 It prints each matching line with where it came from, then the places it searched. The words match as one phrase,
 case-insensitive. GC1: it answers from an index (kitcore.find_index, SQLite FTS5) that first reads only what is new.
@@ -72,7 +72,8 @@ def catch_up(root, home=None, ix=None):
     ix._files("checkout", [os.path.join(root, f) for f in changed if not f.startswith((".kit/", ".board/"))])
     if usage:
         ix._tree("usage", usage, "chats/")
-    ix._files("chats", sorted(glob.glob(os.path.join(root, ".kit", "run", "chats", "*.md"))))
+    ix._files("chats", sorted(glob.glob(os.path.join(root, ".kit", "run", "chats", "*.md")) +   # IM1: save_chat writes
+                              glob.glob(os.path.join(root, ".kit", "run", "usage", "chats", "*.md"))))  # here
     ix.transcripts = _fi.transcript_files(home, TRANSCRIPTS)
     for d, files in ix.transcripts:
         ix._files("transcripts:" + d, files)
@@ -107,7 +108,7 @@ def find(words, root=None, home=None):
     commits = "every branch's commit messages"
     unm = "the unmerged branches' files (%d branches)" % len(branches)
     docs, code = "the plan and docs/", "the code (this checkout)"
-    chats = "the chat logs (%s; .kit/run/chats/)" % (usage.rsplit("/", 1)[-1] if usage else "no %s branch here" % USAGE)
+    chats = "the chat logs (%s; .kit/run/usage/chats/)" % (usage.rsplit("/", 1)[-1] if usage else "no %s branch here" % USAGE)
     changed_set = set(changed)
     blobs, seen = {}, set()
 

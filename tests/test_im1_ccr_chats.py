@@ -242,6 +242,27 @@ class TestIM1(Fixture):
         self.assertEqual(len(r["written"]), 1)
         self.assertIn("Board is a kit", open(r["written"][0]).read())
 
+    def test_stress_I4_persisted_output_form(self):
+        """The harness's other wording for a saved reply ("<persisted-output> ... Full output saved to: X")."""
+        f = os.path.join(self.saved, "toolu_01x.txt")
+        with open(f, "w") as fh:
+            fh.write(page(session_events(), "u0001", False))
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100},
+                  "<persisted-output>\nOutput too large (78.7KB). Full output saved to: %s\n\nPreview (first 2KB):\n"
+                  "<other-session nonce=\"n\" untrusted=\"true\">\n    {\"ccr\":{\"data\":[{\"created_at\"\n...\n"
+                  "</persisted-output>" % f)
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(len(r["written"]), 1)
+        self.assertIn("Board is a kit", open(r["written"][0]).read())
+
+    def test_stress_I3_computer_session_of_another_repo(self):
+        """A session run on the owner's computer (cwd /home/anon/harmonize) is kept for Harmonize's log too."""
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100},
+                  page(session_events(local="cse_01x", cwd="/home/anon/harmonize"), "u0001", False))
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(r["written"], [])
+        self.assertEqual(r["elsewhere"], ["harmonize"])
+
     def test_stress_I4_saved_reply_gone(self):
         """The harness's saved file is gone: the session is said not served, never filed empty."""
         self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(session_events(), "u0001", False),
@@ -257,6 +278,20 @@ class TestIM1(Fixture):
         self.assertEqual(r["written"], [])
         self.assertEqual(r["counts"].get("unserved"), 1)
         self.assertIn("not served 1", usage.render_ccr(r))
+
+    def test_real_find_reads_unpushed_chat(self):
+        """The real case: a filed chat is found by `kit.py find 1yg8uwc` before any push (save_chat writes it under
+        .kit/run/usage/chats/, where find did not look)."""
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import find
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(session_events(), "u0001", False))
+        self.run_round(only=[CLOUD])
+        home = os.path.join(os.path.dirname(self.root), "home")
+        os.makedirs(home)
+        res = find.find(["1yg8uwc"], root=self.root, home=home)
+        hits = [h for h in res["hits"] if "chat logs" in h[0]]
+        self.assertTrue(hits, res)
+        self.assertIn(LOCAL, json.dumps(hits))
 
     def test_cross_entry_kit_usage_ccr_chats_cli(self):
         """Through kit.py, as a session runs it: the file is written and the second run writes nothing."""
