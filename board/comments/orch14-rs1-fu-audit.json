@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "text": "FU1 design, both follow-ups (the owner, chat 2026-12-12: the follow-ups of principles and of parts, each a planned extraction from transcripts, then audited). One follow-up auditor subagent runs both, because they share input and trigger: new session transcripts. Each plan names what a later session must show: a part what its change does (FU1), a principle the behaviour it asks for. On each batch of new transcripts it checks every pending plan; met three times on the named platforms and devices closes it; a miss becomes a job failure (part) or a breach row (principle), and its audit goes to the part stages (RS1) or back to the memory subagent to rewrite the principle. Separate from the memory subagent (writes principles, after repeated failures) and the planning subagent (tracks and pillars, at each Done)."
+}
