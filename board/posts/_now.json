@@ -24,16 +24,16 @@
   "later": {
    "lines": [
     {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "0/2",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
+    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "items": "0/2",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
-    },
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "0/1",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
-     "train": "landing"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -69,25 +69,7 @@
    "more": 3
   },
   "running": {
-   "lines": [
-    {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/2",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
-    },
-    {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "items": "0/1",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-     "train": "landing"
-    }
-   ],
+   "lines": [],
    "more": 0
   },
   "you": {
@@ -104,5 +86,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:25:52Z"
+ "updated_at": "2026-12-12T08:25:57Z"
 }
