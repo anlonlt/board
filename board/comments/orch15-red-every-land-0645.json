@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T06:45:00Z",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "session_id": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "text": "Item for LD (the owner, chat 2026-12-12: \"it isn't normal that main is red at every single land. At this point, either the red itself is a failure or done is a failure\"). Tonight both happened (ledger T7, T8). (1) Real reds that land let through: LD land 2 (b23b3aec0) left mb and n6 red; earlier ledger-d24, orch14-allow-tools and D28 each left a suite red (TR2). The selection missed suites the change broke. (2) False reds: R1j land 2 called test_run_all_tests red on main, but it passes alone on main; the failure was R1j's own (failure_why missing from the copied runner). DS1 and RS1 were held by the same kind of attribution. Class fix, not one case (D27): (a) a red found on main is traced to the land that brought it (bisect over the lands since it last passed), that land's selection gap is recorded so its trace selects the suite next time, and the fix lands first (D9); (b) a red is said to be on main only after a clean checkout of main fails it with main's own runner and kit; a failure only on the merged tree is the branch's, said so by name. Check: a change that breaks a suite its selection missed is named at the next land with the land that caused it; a branch-only failure is never reported as red on main."
+}

@@ -64,13 +64,8 @@
   "running": {
    "lines": [
     {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
      "id": "ld-land-only-through-land-not-checked-here",
-     "items": "11/13",
+     "items": "12/14",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
@@ -80,9 +75,9 @@
      "train": "landing"
     },
     {
-     "id": "lr3-land-ledger-routes-context-and-nr1-class",
-     "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
-     "train": "know"
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
     },
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
@@ -106,5 +101,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:37:51Z"
+ "updated_at": "2026-12-12T06:43:58Z"
 }

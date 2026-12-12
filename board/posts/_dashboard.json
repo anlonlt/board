@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:36:53Z",
+ "created_at": "2026-12-12T06:43:58Z",
  "rows": [
   {
    "at": 15,
@@ -117,7 +117,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 4,
+   "at": 5,
    "key": "D",
    "name": "Know",
    "note": "Next: A part hands over to a fresh session when its context is full (changes D12)",
@@ -128,10 +128,10 @@
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
     "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
-    "Every past cloud session's chat is in the synced chat logs, back to July",
-    "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router"
+    "Every past cloud session's chat is in the synced chat logs, back to July"
    ],
    "train": "P-know"
   },
@@ -575,5 +575,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T06:36:53Z"
+ "updated_at": "2026-12-12T06:43:58Z"
 }
