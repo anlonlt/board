@@ -1260,20 +1260,20 @@ class LeadThenPart(unittest.TestCase):
         with mock.patch.dict(os.environ, env, clear=True):
             return u.session_role(tp, d, "s-lead-part")
 
-    def test_I38_a_lead_that_took_a_step_is_that_part(self):
+    def test_I41_a_lead_that_took_a_step_is_that_part(self):
         self.assertEqual(self.role(self.LEAD + self.PART), "part")
 
-    def test_stress_I38_launched_as_the_lead_by_up_and_more_lead_commands_than_part_ones(self):
+    def test_stress_I41_launched_as_the_lead_by_up_and_more_lead_commands_than_part_ones(self):
         self.assertEqual(self.role(self.LEAD * 3 + self.PART, kit_role="orchestrator"), "part")
 
-    def test_stress_I38_a_lead_reading_a_parts_brief_stays_the_lead(self):
+    def test_stress_I41_a_lead_reading_a_parts_brief_stays_the_lead(self):
         """`resume --role part --post X` is how an orchestrator reads a part: it takes no role."""
         self.assertEqual(self.role(self.LEAD + ["python3 -I .kit/kit.py resume --role part --post r1j"]), "orchestrator")
 
-    def test_stress_I38_a_part_that_takes_over_as_the_lead_is_the_lead(self):
+    def test_stress_I41_a_part_that_takes_over_as_the_lead_is_the_lead(self):
         self.assertEqual(self.role(self.PART + self.LEAD), "orchestrator")
 
-    def test_I39_handover_has_a_part_role_that_starts_the_same_post(self):
+    def test_I42_handover_has_a_part_role_that_starts_the_same_post(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("r1j_handover", os.path.join(ROOT, "kit", "handover.py"))
         h = importlib.util.module_from_spec(spec)
@@ -1285,7 +1285,7 @@ class LeadThenPart(unittest.TestCase):
         ok = h.part_gaps("r1j", run=lambda args: calls.append(args) or subprocess.CompletedProcess(args, 0, "", ""))
         self.assertEqual((ok, calls), ([], [["checkpoint", "r1j"]]))      # its work saved before anything stops
 
-    def test_stress_I39_a_part_handover_that_cannot_save_stops(self):
+    def test_stress_I42_a_part_handover_that_cannot_save_stops(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("r1j_handover2", os.path.join(ROOT, "kit", "handover.py"))
         h = importlib.util.module_from_spec(spec)
