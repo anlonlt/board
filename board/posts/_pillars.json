@@ -1,0 +1,176 @@
+{
+ "card": "pillars",
+ "id": "_pillars",
+ "kind": "view_card",
+ "pillars": [
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "web",
+   "means": "The board works on the web: the Artifact store, the clerk and hand-overs",
+   "modules": [
+    "kit/claude/build_artifact_page.py",
+    "kit/claude/artifact_ui.js",
+    "kit/claude/artifact_repos.js",
+    "kit/kitcore/board_store.py"
+   ],
+   "n": 1,
+   "name": "The board works on the web: the Artifact store, the clerk and hand-overs",
+   "owner_rank": null,
+   "proposal": "seed:web"
+  },
+  {
+   "gained": {
+    "extends": [
+     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
+    ],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "know",
+   "means": "Each session knows what it needs at the moment it needs it",
+   "modules": [
+    "kit/hooks/stage_gate.py",
+    "kit/kitcore/cli_main.py",
+    "kit/kitcore/index.py",
+    "docs/KIT-SCRIPTS.md"
+   ],
+   "n": 2,
+   "name": "Each session knows what it needs at the moment it needs it",
+   "owner_rank": null,
+   "proposal": "seed:know"
+  },
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "board-truth",
+   "means": "The board says what git says: every post's status follows the step's own commits on the trunk, held or not",
+   "modules": [
+    "kit/end_session.py",
+    "kit/landing.py",
+    "scripts/kit.py"
+   ],
+   "n": 3,
+   "name": "The board says what git says: every post's status follows the step's own commits",
+   "owner_rank": null,
+   "proposal": "seed:board-truth"
+  },
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "landing",
+   "means": "The trunk moves only through `land`, and a test says where it was not checked",
+   "modules": [
+    "install.py",
+    "kit/hooks/guard_rules.py",
+    "kit/hooks/task_sync.py",
+    "kit/kitcore/_done.py"
+   ],
+   "n": 4,
+   "name": "The trunk moves only through `land`, and a test says where it was not checked",
+   "owner_rank": null,
+   "proposal": "seed:landing"
+  },
+  {
+   "gained": {
+    "extends": [
+     "a page-free view of the board in his words, and his ways remembered per platform"
+    ],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "owner",
+   "means": "The owner sees and steers the work without effort, with or without the page",
+   "modules": [],
+   "n": 5,
+   "name": "The owner sees and steers the work without effort, with or without the page",
+   "owner_rank": null,
+   "proposal": "seed:owner"
+  },
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "platforms",
+   "means": "A session on any platform (local, cloud VM, hosted chat) resumes the board on main and writes back, its behavior chosen by probed capabilities, not product names",
+   "modules": [
+    "kit/web_takeover.py",
+    "scripts/kit.py",
+    "kit/kitcore/limits.py",
+    "scripts/limits_audit.py"
+   ],
+   "n": 6,
+   "name": "A session on any platform (local, cloud VM, hosted chat) resumes the board on ma",
+   "owner_rank": null,
+   "proposal": "seed:platforms"
+  },
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "review-gate",
+   "means": "A part's work reaches main only after its review says continue",
+   "modules": [],
+   "n": 7,
+   "name": "A part's work reaches main only after its review says continue",
+   "owner_rank": null,
+   "proposal": "seed:review-gate"
+  },
+  {
+   "gained": {
+    "extends": [],
+    "repairs": [],
+    "strengthens": []
+   },
+   "id": "true-reds",
+   "means": "A red on main is filed only when main really fails, and every false red is traced to its cause",
+   "modules": [],
+   "n": 8,
+   "name": "A red on main is filed only when main really fails, and every false red is trace",
+   "owner_rank": null,
+   "proposal": "seed:true-reds"
+  }
+ ],
+ "trains": {
+  "autonomy": "platforms",
+  "board-truth": "board-truth",
+  "board-writes": "board-truth",
+  "canary": "landing",
+  "checks": "landing",
+  "enforced-memory": "platforms",
+  "green-main": "platforms",
+  "integrate": "board-truth",
+  "know": "know",
+  "landing": "landing",
+  "lean-start": "know",
+  "map": "landing",
+  "measured": "landing",
+  "memory": "know",
+  "no-loops": "platforms",
+  "no-sleeping-work": "platforms",
+  "one-pass": "platforms",
+  "owner": "owner",
+  "platforms": "platforms",
+  "review-gate": "review-gate",
+  "reviews": "landing",
+  "runners": "landing",
+  "takeover": "know",
+  "tests-cheap": "know",
+  "true-reds": "true-reds",
+  "web": "web"
+ },
+ "updated_at": "2026-12-12T07:36:00Z"
+}
