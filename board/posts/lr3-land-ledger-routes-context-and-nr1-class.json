@@ -214,7 +214,7 @@
  },
  "items": null,
  "landed": "3aec349df983ff7075d56fc1fcdc20fb4f9a1727",
- "landed_at": "2026-12-12T08:29:36Z",
+ "landed_at": "2026-12-12T08:32:34Z",
  "launched_at": "2026-12-12T05:46:14Z",
  "launched_out_of_order": {
   "at": "2026-12-12T05:46:14Z",
@@ -258,7 +258,7 @@
  "task": "Orphaned work found 2026-12-12 (orch15-branches-0442), the owner asked for useful branches sitting idle. Branch origin/ledger-routes-context (7 commits: `ledger decide` conflict refusal and one way forward (D26), NR1 class fix, RG1 memory router; 7 suites red per orch14) plus origin/nr1-class-fix tip 445e0fd0c (NR1: hooks don't judge words; owner turns become usage rows), not contained in ledger-routes-context. fix-ledger-conflict-refuse is fully inside ledger-routes-context (drop it).\nWork: cut a branch from origin/main, merge both, resolve against what landed since (BW1b, MS1, the landing step's TR1/TR2), keep what main does not already have (check each piece with `git log origin/main --grep` and kit.py find first; drop what landed another way, say which), fix the reds, done.\nCheck: the suites the change reaches pass on the merged tree; a `ledger decide` that conflicts with an active entry is refused with the one way forward.\n",
  "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
  "train": "know",
- "updated_at": "2026-12-12T08:29:37Z",
+ "updated_at": "2026-12-12T08:32:34Z",
  "verdict": "Both branches merged with no conflict; their suites pass on the merged tree, and a conflicting decide now gives one way forward, R30 for the D24 case on the real ledger.",
  "view_state": "done",
  "waits_on": [],

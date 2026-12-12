@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-ledger-grouping-keep-the-7-placements-an",
+     "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
+     "train": ""
+    },
+    {
      "id": "q-an-opened-task-show-its-date-or-how-long",
      "title": "An opened task: show its date, or how long ago?",
      "train": "owner"
@@ -70,18 +75,6 @@
   "running": {
    "lines": [
     {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "0/4",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
-    },
-    {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "0/2",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
-    },
-    {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
      "items": "0/2",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
@@ -92,6 +85,18 @@
      "items": "1/2",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
      "train": "green-main"
+    },
+    {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "items": "0/2",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "0/2",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
     }
    ],
    "more": 0
@@ -103,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:32:14Z"
+ "updated_at": "2026-12-12T08:33:49Z"
 }
