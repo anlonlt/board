@@ -1,0 +1,7 @@
+{
+ "author": "R1j",
+ "created_at": "2026-12-11T23:32:06Z",
+ "from": "part",
+ "post_id": "r1j-runtime-parity",
+ "text": "Found before code: O7 asks for \"send long tests to web\" (C291), but ledger D5 says \"the web is for when this computer is busy, never for a run that is too long\". The row follows D5: a test run goes to web only when this computer is busy (device gate), never because it is long."
+}

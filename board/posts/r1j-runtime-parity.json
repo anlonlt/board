@@ -1,17 +1,281 @@
 {
  "after": [],
- "body": "Reading the sources of N1-N3, O2, O5, O7 and measuring each before the intent",
+ "artifacts": [
+  ".board/memory/redo/cl35-why-the-owner-doesn-t-see-agents-board-w.jsonl",
+  ".board/memory/redo/s1j-what-sessions-know.jsonl",
+  "install.py",
+  "kit/hook.py",
+  "kit/hooks/observe_rules.py",
+  "kit/hooks/save_on_stop.py",
+  "kit/hooks/stage_gate.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/platform.py",
+  "kit/kitcore/resume_cmd.py",
+  "kit/kitcore/runtime_posts.py",
+  "kit/kitcore/state.py",
+  "scripts/step0_scan.py",
+  "tests/test_platform_matrix.py",
+  "tests/test_r1j_runtime_parity.py"
+ ],
+ "audit": {
+  "at": "2026-12-11T23:45:51Z",
+  "changes": [
+   ".kit/hook.py:61",
+   ".kit/hook.py:63",
+   ".kit/hook.py:64",
+   ".kit/hook.py:66",
+   ".kit/hook.py:67",
+   ".kit/hook.py:108",
+   ".kit/hooks/observe_rules.py:64",
+   ".kit/hooks/observe_rules.py:666",
+   ".kit/hooks/observe_rules.py:1088",
+   ".kit/hooks/observe_rules.py:1431",
+   ".kit/hooks/observe_rules.py:1463",
+   ".kit/hooks/stage_gate.py:552",
+   ".kit/kitcore/cli.py:87",
+   ".kit/kitcore/cli_main.py:567",
+   ".kit/kitcore/cli_main.py:612",
+   ".kit/kitcore/index.py:278",
+   ".kit/kitcore/platform.py:1",
+   ".kit/kitcore/platform.py:116",
+   ".kit/kitcore/platform.py:121",
+   ".kit/kitcore/platform.py:123",
+   ".kit/kitcore/platform.py:125",
+   ".kit/kitcore/platform.py:126",
+   ".kit/kitcore/platform.py:127",
+   ".kit/kitcore/platform.py:128",
+   ".kit/kitcore/platform.py:129",
+   ".kit/kitcore/platform.py:133",
+   ".kit/kitcore/platform.py:142",
+   ".kit/kitcore/platform.py:200",
+   ".kit/kitcore/platform.py:279",
+   ".kit/kitcore/platform.py:455",
+   ".kit/kitcore/platform.py:456",
+   ".kit/kitcore/state.py:155",
+   ".kit/step0_scan.py:742",
+   "install.py:1143",
+   "install.py:1144",
+   "install.py:1146",
+   "install.py:1150",
+   "install.py:1153",
+   "install.py:1155",
+   "install.py:1161",
+   "install.py:1165",
+   "install.py:1176",
+   "install.py:1402",
+   "install.py:1589",
+   "install.py:2107",
+   "kit/hook.py:61",
+   "kit/hook.py:63",
+   "kit/hook.py:64",
+   "kit/hook.py:66",
+   "kit/hook.py:67",
+   "kit/hook.py:108",
+   "kit/hooks/observe_rules.py:64",
+   "kit/hooks/observe_rules.py:666",
+   "kit/hooks/observe_rules.py:1088",
+   "kit/hooks/observe_rules.py:1431",
+   "kit/hooks/observe_rules.py:1463",
+   "kit/hooks/stage_gate.py:552",
+   "kit/kitcore/cli.py:87",
+   "kit/kitcore/cli_main.py:567",
+   "kit/kitcore/cli_main.py:612",
+   "kit/kitcore/index.py:278",
+   "kit/kitcore/platform.py:1",
+   "kit/kitcore/platform.py:116",
+   "kit/kitcore/platform.py:121",
+   "kit/kitcore/platform.py:123",
+   "kit/kitcore/platform.py:125",
+   "kit/kitcore/platform.py:126",
+   "kit/kitcore/platform.py:127",
+   "kit/kitcore/platform.py:128",
+   "kit/kitcore/platform.py:129",
+   "kit/kitcore/platform.py:133",
+   "kit/kitcore/platform.py:142",
+   "kit/kitcore/platform.py:200",
+   "kit/kitcore/platform.py:279",
+   "kit/kitcore/platform.py:455",
+   "kit/kitcore/platform.py:456",
+   "kit/kitcore/state.py:155",
+   "scripts/step0_scan.py:742"
+  ],
+  "classes": {
+   "change": 78,
+   "helper": 96,
+   "out": 217
+  },
+  "hits": 391,
+  "queries": [
+   "AskUserQuestion|\"ask\":",
+   "ScheduleWakeup|CronCreate|CronDelete|\"scheduled\"",
+   "deniedMcpServers|deny_connectors",
+   "def tool_pattern|TOOLS = \\{|_CLAUDE_TOOLS",
+   "PLATFORM_RULES|ROW_FROM_CAPS",
+   "suggest.*where|runs_where|busy.*web",
+   "def view\\(post\\)",
+   "kit.py stage <post>",
+   "events\\(runtime\\)"
+  ],
+  "tests": [
+   "tests/test_r1j_runtime_parity.py",
+   "tests/test_r1j_runtime_parity.py::CrossEntry [cross-entry]"
+  ]
+ },
+ "bars": [
+  "27 of 27 case tests pass (I1 and I3-I10, each with its stress variant, one through the hook dispatch; 5 added for the review's 10 findings)",
+  "parity: 18 features on 3 runtimes, 0 gaps on this repo; 8 features, 0 gaps on a Harmonize clone",
+  "live board: 1 of 1 wakeup became 1 timer post and its cancel closed it; 1 of 1 question on full auto was turned into a decision, 0 posts filed (the board's own rule)",
+  "Harmonize clone: 1 of 1 named connector denied by install, its settings kept; its own check exits 0",
+  "where a step runs: with this computer busy, 4 cloud platforms are ranked before the 3 local ones (ledger D5)"
+ ],
+ "body": "A part that asks you something with its question tool no longer loses the question: on a board that asks you, it becomes a question post under its step with a default and a deadline; on full auto (this board) the part is told to take the recommended option and say so in its post. A wakeup or a scheduled task is now a post with its time, so a crash or a hand-over no longer loses it, and a new install denies the connectors a project never uses.\n\n### N1: the question tool\nA part the kit launched (or a part in a cloud session) cannot show a dialog. When it calls its question tool, the hook makes one question post per question under its step: the options as the post's choices, the one marked recommended as the default, a deadline a day later (`kit.questions.default_hours`). The step waits on it as on any question of his. The call is refused with the post's id, so the part goes on with the default and does not ask again. On a full auto board the board takes no question that needs nothing only he can give, so nothing is filed: the part is told to take the recommended option and say in its post what it chose. An interactive session he drives still shows its dialog, and his answer is written once under the step. A successor's brief lists each question under its step with its answer, or its default and when it applies.\n\n### N3: timers\nA wakeup, a scheduled task or a cloud trigger is one post (kind timer, in the info lane, shown as a Default): what it does, when, and the session that set it. Setting the same wakeup again moves its time on the same post; a cancel closes it. The orchestrator's and a part's brief list the timers that are due and those a gone session set, to re-arm.\n\n### O2: the connector deny\nStep 0 lists the connector servers in the session's recorded tools that the project never uses: a source the project links to (its connector words), an MCP reader it needs, an mcp tool its settings allow, a browser and the kit's own servers are kept. Install takes the list from `--deny-connectors auto|none|<names>` or from the config (`kit.deny_connectors`) and writes it into the project's Claude Code settings, keeping what is there. With no tools recorded it denies nothing; it never guesses. This repo's three denied servers are unchanged.\n\n### O5: parity\n`kit.py parity` prints each kit verb of the platform matrix, each hook event of the hook table and the MCP Link Reader, on web, cli and agy: the tool or event, or the recorded equivalent or reason. It exits 1 on a gap, and the test does the same for a verb added on one runtime only.\n\n### O7: Appendix F's rows\n`test_overflow`: where a test run goes when this computer's device gate refuses it: web where this session can start a cloud session, else it waits for room (ledger D5: never sent away for its length). `runner_options` and `kit.py parity --suggest <needs> [--busy]`: the platforms that meet a step's needs, local first, cloud first when this computer is busy; an unknown need suggests nothing.\n\n### The owner's questions in this session\n- Should this have been done by an Antigravity agent? Only N2 is Antigravity's to write; it is left for an agy session (comment under the post).\n- Was R1j marked for a CLI runner? No: no runner field on its post, and `kit.py queue --runner cli` listed 0 cards. His idea (the one board command asks lead or part, then lists the jobs with the CLI runners' first) is noted for after this step.\n\n### Code review (Claude Code's /code-review, N4)\n- /code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:\n- fixed: timers of another live session were listed as gone: liveness now comes from the live sessions list; with none, a timer is named with its session, to re-arm only once that session is gone\n- fixed: a web session's own timer read as orphaned: the session id is whoami's form, the hook's id kept beside it\n- fixed: a fired wakeup's post stayed open: a clean session end closes its wakeups, and a wakeup is never listed due\n- fixed: a cron cancel could miss its post: it is found by its job id; the job id is read from the reply strictly\n- fixed: turning the deny off left the old lines: install records what it wrote and takes out what it no longer names\n- fixed: any board refusal was read as full auto: only that refusal makes the part decide; the other questions are filed\n- fixed: asking again reset an answered post: an existing post is kept as it is\n- fixed: a web session the owner chats in had its dialog refused: a remote session is unattended only when the kit launched it\n- fixed: a bare `mcp__server` permission did not count as used\n- fixed: the survey stopped at 400 files and was case sensitive: it reads every file until each route is found, case-insensitively\n- open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name",
+ "branch": "cleanup/r1j-runtime-parity",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py --keep-going test_r1j_runtime_parity",
+ "checkpoint": {
+  "at": "2026-12-11T23:45:34Z",
+  "branch": "cleanup/r1j-runtime-parity",
+  "pushed": true,
+  "sha": "00c3adcaa"
+ },
+ "code_review": [
+  "/code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:",
+  "fixed: timers of another live session were listed as gone: liveness now comes from the live sessions list; with none, a timer is named with its session, to re-arm only once that session is gone",
+  "fixed: a web session's own timer read as orphaned: the session id is whoami's form, the hook's id kept beside it",
+  "fixed: a fired wakeup's post stayed open: a clean session end closes its wakeups, and a wakeup is never listed due",
+  "fixed: a cron cancel could miss its post: it is found by its job id; the job id is read from the reply strictly",
+  "fixed: turning the deny off left the old lines: install records what it wrote and takes out what it no longer names",
+  "fixed: any board refusal was read as full auto: only that refusal makes the part decide; the other questions are filed",
+  "fixed: asking again reset an answered post: an existing post is kept as it is",
+  "fixed: a web session the owner chats in had its dialog refused: a remote session is unattended only when the kit launched it",
+  "fixed: a bare `mcp__server` permission did not count as used",
+  "fixed: the survey stopped at 400 files and was case sensitive: it reads every file until each route is found, case-insensitively",
+  "open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "extends",
+  "pillar": "platforms",
+  "what": "a runtime's question tool and timers reach the board, the connector deny is installed in every project, and each kit verb is checked on web, cli and agy"
+ },
  "created_at": "2026-12-10T09:53:26Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-11T23:25:33Z",
+  "bytes": 2586
+ },
  "from": "orchestrator",
- "heartbeat": "2026-12-11T23:21:16Z",
+ "handoff": "N2 (Antigravity's plan and walkthrough into form and the done report) is open for an agy session: piece 2 is planned. `kit.py parity` names each runtime's way to do each kit verb; a new tool verb in platform.TOOLS needs a tool or an EQUIVALENTS line in kitcore/runtime_posts.py on every runtime, or its test fails. Timers are posts of kind timer under their step or _orchestrator; resume lists the due and the orphaned ones.",
+ "heartbeat": "2026-12-11T23:46:45Z",
  "held": {
   "at": "2026-12-10T17:01:44Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "why": "The owner stopped launches: land and done still serialize every session; waiting for his go on making them parallel"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-11T23:46:57Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "N1: a background part that calls AskUserQuestion with 3 options gets one question post under its step: 3 choices, the \"(Recommended)\" one as the default with a deadline, the step waiting on it; the tool is refused with the post's id so the part carries on with the default"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": "N2 is Antigravity's to write (CLEANUP-PLAN § 0.3; the owner agreed in chat 2026-12-11), piece 2 planned for an agy step",
+    "outside": false,
+    "text": "N2: Antigravity's plan and walkthrough files become form and the done report"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "N3: a ScheduleWakeup or CronCreate in a part or the orchestrator becomes one Default post with its due time and owning session; its cancel (CronDelete, a stop) closes it; resume lists the due ones"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O2: install writes the project's connector deny (from its config) into .claude/settings.json, keeping what is there, and step 0 proposes it: the connectors the session has minus those a source route or MCP reader of the project uses"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5: `kit.py parity` prints the kit's verbs by runtime (web, cli, agy) built from the platform matrix and the hook table, and a test refuses a verb present on one runtime with neither a tool nor a recorded reason on another"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O7: \"suggest where a step runs\" and \"a test run sent to web\" are rows of the platform matrix with a test each; the second sends a run to web only when this computer is busy (ledger D5), never because it is long"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "N1 in an interactive session the owner drives: no post is filed, the dialog shows, and his answer is recorded once on the step"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "N3 an orphaned timer: a session that takes over sees the dead session's due timers in its brief"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "agy has no question tool nor timers the kit can hook (platform.TOOLS agy ask/scheduled None): N1 and N3 there are covered only by a recorded reason in the parity table, not by a hook"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "N1 on a full auto board (this one): the board takes no question without `needs`, so the hook files nothing and tells the part to go on with the recommended option and say so in its post"
+   }
+  ],
+  "found": [
+   "platform.TOOLS already names \"ask\" and \"scheduled\" per runtime; agy has None for both: the parity table's first two reasons",
+   "stage_gate already runs at PreToolUse on AskUserQuestion (M1) and never refuses it; N1 adds its filing there",
+   "O7's C291 \"send long tests to web\" contradicts ledger D5 (\"the web is for when this computer is busy, never for a run that is too long\"): the row follows D5 (comment under the post)",
+   "only this repo's .claude/settings.json has deniedMcpServers (3 entries, CL42: ~11,800 tokens a web session saved); install.py has no deny code",
+   "R1j's post had no runner mark; `kit.py queue --runner cli` lists 0 cards (the owner asked, 2026-12-11)",
+   "the session was not started with `kit.py start --role part`, so the hook did not see a part and the stage tasks came late; corrected",
+   "on the live board post_gate refused the question post: full auto takes no question without `needs` (R17), so N1 follows it (I10); a lane outside todo/question/info/done is refused too, so a timer sits in info and shows as a Default by its kind"
+  ],
+  "goal": "\"Runtime parity\": \"i can't have something that works somewhere with no equivalent somewhere else\" (2026-11-21/22); \"shouldn't the connector deny be part of the install process, surveyed in step 0?\" (2026-11-26); train goal: a session on any platform resumes the board and writes back, its behavior chosen by probed capabilities, not product names",
+  "items": [],
+  "real": "the live board: the real hooks through .kit/hook.py with a launched part's environment: a question (full auto: decided, nothing filed) and a wakeup (one timer post, closed by its cancel, then removed); install --update on a scratch clone of Harmonize",
+  "rules": [
+   "AGENTS.md: ledger D18: no session runs the suite runner; land runs the suites the change reaches",
+   "AGENTS.md: ledger R24: commands parsed in kitcore/cli.py, dispatched in cli_main.py, live in kit/kitcore/; hooks wired only through kit/hook.py's TABLE; after a change under kit/, install.py . --update",
+   "AGENTS.md: ledger R25: B2 no platform sniffing outside kitcore/platform.py: ask for a capability",
+   "AGENTS.md: ledger D21: no test rests on fixed text or a fixed count"
+  ],
+  "updated_at": "2026-12-11T23:46:57Z"
+ },
  "kept_on_train": "the plan's own track",
+ "not_checked": [
+  "a real `claude --bg` part calling AskUserQuestion end to end (the hook was run with that part's environment and payload, not from a launched session)",
+  "the CronCreate response shape: the job id is read from its reply when present, else from the schedule and prompt",
+  "the server-name mapping of the connector deny against every real server name (see code_review)",
+  "agy: no question tool nor timer tool to hook (recorded in the parity table); N2 is left for an agy session"
+ ],
  "part": "R1j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -23,11 +287,26 @@
   "O7"
  ],
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-11T23:57:41Z",
+  "branch": "cleanup/r1j-runtime-parity",
+  "commit": "8c69f3184",
+  "key": "54848530a43653e3",
+  "needs_real": false,
+  "sha": "8c69f3184ae583638856ab615002896be64287b0"
+ },
+ "real_project": [
+  {
+   "command": "install.py <scratch clone> --update --deny-connectors \"claude.ai Vercel\"; kit.py resume --role orchestrator; kit.py parity",
+   "output": "install exit 0: .claude/settings.json: 1 connector(s) denied (deniedMcpServers, kit.deny_connectors); deniedMcpServers [claude.ai Vercel]; resume --role orchestrator exit 0 (178 lines); parity exit 0: 8 features, 0 gaps",
+   "project": "harmonize"
+  }
+ ],
  "repo": "anlonlt/board",
  "review_auto": false,
  "session_id": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
- "stage": "survey",
- "stage_at": "2026-12-11T23:23:50Z",
+ "stage": "land",
+ "stage_at": "2026-12-11T23:58:45Z",
  "start_commit": "588741d5d5026b888d43c89a8334742a2d4b5b21",
  "started_at": "2026-12-11T23:21:16Z",
  "status": "in progress",
@@ -35,7 +314,7 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "N1: A runtime's question tool becomes a question post (AskUserQuestion"
   },
   {
@@ -47,31 +326,40 @@
   {
    "from": "task",
    "n": 3,
-   "status": "open",
+   "status": "done",
    "title": "N3: A wakeup or a scheduled task becomes a Default post with its due time"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "open",
+   "status": "done",
    "title": "O2: The connector deny is part of install and surveyed by step 0, in every project"
   },
   {
    "from": "task",
    "n": 5,
-   "status": "open",
+   "status": "done",
    "title": "O5: Parity"
   },
   {
    "from": "task",
    "n": 6,
-   "status": "open",
+   "status": "done",
    "title": "O7: Appendix F's two features get rows"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. N1: A runtime's question tool becomes a question post (AskUserQuestion; agy's ask)\n2. N2: Antigravity's plan and walkthrough files become `form` and the done report\n3. N3: A wakeup or a scheduled task becomes a Default post with its due time\n4. O2: The connector deny is part of install and surveyed by step 0, in every project\n5. O5: Parity: a feature on one platform has its equivalent on the others, checked\n6. O7: Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web`\n\n> **N1** (author Claude Code, verifier Antigravity, todo)\n> - **N1 A question asked with a runtime's question tool becomes a question post.** A background part cannot show\n>   a dialog: today its question is written by hand or dies with the session. On `AskUserQuestion` (Claude Code), the\n>   hook files a `question` post under the step: the question, its options as the post's choices, the first\n>   \"(Recommended)\" one as the Default with its due time (DESIGN-PRINCIPLES § 12), and the step `waits_on` it. The owner's\n>   tap answers it on any device; the answer reaches the session if it lives, else the step's next session through its\n>   brief. Tests: a question with 3 options is one post with 3 choices and a Default; an answer reaches a dead session's\n>   successor; no post for a question an interactive session answered in its own dialog (the answer is recorded once).\n>\n> **N2** (author Antigravity, verifier Claude Code, todo)\n> - **N2 Antigravity's plan and walkthrough become the step's `form` and done report.** Antigravity keeps its own\n>   `implementation_plan.md`, task list and `walkthrough.md` under `~/.gemini/antigravity-cli/brain/<conversation>/`,\n>   out of every other session's reach. When an `agy` part writes them, the plan's goal, steps and checks are written\n>   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;\n>   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its\n>   walkthrough fills the report; nothing is copied twice when both the file and `form` change.\n>   - **Claude Code's plan mode: never for a part** (seen 2026-12-10, PR #12's session; the owner: \"the whole point is\n>     running things automatically\"). Plan mode writes its plan to `~/.claude/plans/<name>.md`, and `ExitPlanMode`\n>     stops for the owner's approval, showing him the whole document; it proposes no task-list change. A part never\n>     waits on him: `create_session` itself warns that `permission_mode: \"plan\"` \"BLOCKS waiting for human approval\"\n>     and is not for unattended sessions. So a part never enters plan mode; it writes its ordered plan straight into its\n>     post's `form` (V1a). Only when the owner drives a session himself and puts it in plan mode may its approved plan\n>     fill that step's `form` (a case of `task_sync`'s PostToolUse on `ExitPlanMode`, no new hook). The guard refuses\n>     `permission_mode: \"plan\"` on a part's or clerk's `create_session`. Tests: that refusal; an approved plan file\n>     becomes `form` Items only in an owner-driven session.\n>\n> **N3** (author Claude Code, verifier Antigravity, todo)\n> - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`\n>   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The\n>   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:\n>   what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms\n>   the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned\n>   one; a cancelled one closes its post.\n>\n> **O2** (author Claude Code, verifier Antigravity on `cli`, `agy`, todo)\n> - **O2 The connector deny in install and step 0** (\"shouldn't the connector deny be part of the install process,\n>     surveyed in step 0?\", 2026-11-26): only this repo's `.claude/settings.json` has `deniedMcpServers` (`302a97da7`).\n>     Step 0 surveys the connectors a project must not use (P5.1b's routes list them); install writes the deny into the\n>     project's settings for every runtime that reads one; Harmonize gets it at its next `--update`.\n>\n> **O5** (author Claude Code, verifier Antigravity, todo)\n> - **O5 Parity across platforms** (\"i can't have something that works somewhere with no equivalent somewhere else\",\n>     2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of\n>     the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform\n>     with neither an equivalent nor a recorded reason elsewhere.\n>\n> **O7** (author Claude Code, verifier Antigravity, todo)\n> - **O7 Appendix F's two features get rows:** \"suggest where a step runs\" (C200) and \"send long tests to web\" (C291)\n>     wait \"for P4.4\" in Appendix F; P4.4 is done and neither has a row or a test.\n",
  "title": "Runtime parity",
  "train": "platforms",
- "updated_at": "2026-12-11T23:38:34Z",
+ "updated_at": "2026-12-11T23:58:45Z",
+ "verdict": "Questions and timers now reach the board on every runtime, connectors a project never uses are denied at install, and a test refuses any kit feature that one runtime lacks without a named equivalent.",
+ "watch": {
+  "pass": 3,
+  "query": "first ScheduleWakeup 1",
+  "role": "orchestrator",
+  "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
+  "sessions": 3,
+  "since": "2026-12-11T23:56:44Z"
+ },
  "work_branch": "main"
 }

@@ -1,29 +1,5 @@
 {
  "after": [],
- "artifacts": [
-  "install.py",
-  "kit/handover.py",
-  "kit/kitcore/_done.py",
-  "kit/kitcore/board_store.py",
-  "kit/kitcore/cli.py",
-  "kit/kitcore/cli_main.py",
-  "kit/kitcore/common.py",
-  "kit/kitcore/distil.py",
-  "kit/kitcore/platform.py",
-  "kit/kitcore/resume.py",
-  "kit/kitcore/resume_cmd.py",
-  "kit/kitcore/sessions.py",
-  "kit/kitcore/steps.py",
-  "kit/kitcore/trunk_gap.py",
-  "kit/templates/clerk.md",
-  "kit/templates/orchestrator.md",
-  "kit/up",
-  "scripts/usage.py",
-  "tests/test_cl39_web_multi.py",
-  "tests/test_device_and_takeover.py",
-  "tests/test_launch_runtime.py",
-  "tests/test_w2j_handover.py"
- ],
  "audit": {
   "at": "2026-12-11T02:59:32Z",
   "changes": [
@@ -52,129 +28,36 @@
    "tests/test_a1f_web_clerk.py (runs again: web_call unchanged)"
   ]
  },
- "bars": [
-  "34 of 34 tests in the step's suite pass; 10 of 10 suites the runner picked for handover and resume pass",
-  "the brief on the real project (Harmonize scratch clone): 2,944 bytes of its 3,000 bar",
-  "a stale part is reminded 1 time across 2 hand-overs (the second sends nothing until its post changes)"
- ],
- "body": "A session that hands over now checks what its successor will read and stops on any gap, each gap counted against the session that left it. You can talk to the lead in chat with no clerk and no board page open, and the web clerk hands itself over on Haiku.\n\n### What changed\n- `kitcore/trunk_gap.py`: branches on origin not on the trunk and the plan's open rows, for resume (H1).\n- `handover.py`: `successor_gaps` runs `resume --brief` and `resume` for the role and stops on any gap (H2); the web call carries the clerk's Haiku and low effort (A1f); for the orchestrator, `kit.py stale-parts --remind` records one reminder per stale part.\n- `scripts/usage.py` and `distil.py`: each gap a stopped hand-over prints is a breach row (\"hand-over gap\", \"post behind its branch\", both D4).\n- `kit.owner_talks` (chat | board) decides the clerk; `./.kit/up --headless` starts the board server alone (W2).\n- the part's clone line from origin as it is; done names the runtime's message tool from platform.py (CA7).\n- `resume.part`: a saved audit whose hits is a count no longer crashes `kit.py start --role part`.",
+ "body": "H1: resume lists unlanded branches and the plan's open rows",
  "branch": "w2j",
- "breaks": "revert",
- "check": "python3 -m unittest tests.test_w2j_handover -v",
  "checkpoint": {
   "at": "2026-12-11T03:06:06Z",
   "branch": "w2j",
   "pushed": true,
   "sha": "5d043a4ac"
  },
- "class_fix": {
-  "at": "2026-12-11T23:54:55Z",
-  "cause": "the orchestrator: stale board copy",
-  "fixes": [
-   {
-    "at": "2026-12-04T06:36:01Z",
-    "commit": "a3afa36de",
-    "post": "cl16-the-board-travels-in-git-always-current"
-   }
-  ],
-  "text": "class fix (D27): the orchestrator: stale board copy came back after it was fixed by cl16-the-board-travels-in-git-always-current (a3afa36de): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
- },
- "column": "done",
- "completed_at": "2026-12-11T21:02:27Z",
+ "column": "info",
  "created_at": "2026-12-10T09:53:23Z",
- "done_at": "2026-12-11T23:12:54Z",
  "first_resume": {
   "alarms": [],
   "at": "2026-12-11T02:51:52Z",
   "bytes": 2949
  },
  "from": "orchestrator",
- "handoff": "The orchestrator runs piece 6 (ten real Phase 5 steps with the lead in chat, no clerk, no page) and the real-project check on Harmonize; handover.py now prints each stale part's reminder line, which the outgoing orchestrator sends with its message tool.",
- "heartbeat": "2026-12-11T20:41:48Z",
+ "heartbeat": "2026-12-11T03:15:10Z",
  "held": {
   "at": "2026-12-10T17:06:14Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "why": "Owner stopped launches until land and done run in parallel"
  },
  "held_prev_status": "planned",
- "intent": {
-  "at": "2026-12-11T20:42:10Z",
-  "cases": [
-   {
-    "id": "I1",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "the web clerk at its limit hands itself over, its successor on Haiku at low effort, and a gap starts nothing"
-   },
-   {
-    "id": "I2",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "resume lists the branches not yet on the trunk and the plan's open rows, from git alone, capped and counted"
-   },
-   {
-    "id": "I3",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "a hand-over stops on any gap (an open task, a long brief, an unpushed branch, a stale part) and each gap is a breach in the usage rows; a stale part is reminded once"
-   },
-   {
-    "id": "I4",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "owner_talks chat needs no clerk, board does; up --headless starts the server with no page and no CLI"
-   },
-   {
-    "id": "I5",
-    "manual": null,
-    "not_covered": null,
-    "outside": false,
-    "text": "the part's clone line is origin as it is (any host), and done names the runtime's message tool"
-   },
-   {
-    "id": "I6",
-    "manual": null,
-    "not_covered": "ten real steps cannot run inside one step; planned for the orchestrator (piece 6)",
-    "outside": true,
-    "text": "the ten real Phase 5 steps in his way of working (chat with the lead, no clerk, no page)"
-   }
-  ],
-  "found": [
-   "62 unlanded branches and 61 open plan rows in full would add about 11 KB to resume, so 15 of each are listed and the rest counted",
-   "A1f's model and effort had already landed (ccdd91333); this step built the web hand-over call and the no-clerk line",
-   "resume --role part crashed on a saved audit whose hits is a count (goal_audit saves an int); fixed in resume.part with a test"
-  ],
-  "goal": "\"The board works on the web: the Artifact store, the clerk and hand-overs\"; his words for W2: \"use a cli as a runner, and claude code web as lead, or the opposite ... never opening board, but everything syncing anyways\"; for H2: \"should any handoff automatically run resume to check what the session that succeeds it gets the right information?\"",
-  "items": [],
-  "real": "the real project's run (anlonlt/harmonize) is the orchestrator's on the web; a scratch-clone run gave exit 0, brief 2,944 bytes",
-  "rules": [
-   "AGENTS.md: D7/R22: no full test run; only the runner's selection before a commit",
-   "AGENTS.md: R24: kit/ is the source, install.py . --update keeps .kit/ equal to it",
-   "AGENTS.md: R25: no git subprocess outside common.py and the allowlist; no platform sniffing outside platform.py"
-  ],
-  "updated_at": "2026-12-11T20:42:10Z"
- },
  "kept_on_train": "the plan's own track",
- "landed": "be1db1bf97b5c6ec12d6b764252760d106e7c983",
- "landed_at": "2026-12-11T23:12:54Z",
- "launched_at": "2026-12-11T20:38:36Z",
- "not_checked": [
-  "the ten real Phase 5 steps (piece 6, planned for the orchestrator)",
-  "the matrix rows on agy (Antigravity not available here)"
- ],
- "orchestrator": "session_01AE1HGijbNxm6H1SKCEtKju",
- "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGijbNxm6H1SKCEtKju",
- "orchestrator_unreached": {
-  "at": "2026-12-11T20:52:33Z",
-  "device": "web",
-  "to": "session_01AE1HGijbNxm6H1SKCEtKju",
-  "why": "send_message refused: the orchestrator's session needs a trusted device (elevated_session_untrusted_device)"
- },
+ "landed": "6976c5e0a7ac6303be3755d5462054ce54b84143",
+ "landed_at": "2026-12-11T23:58:07Z",
+ "launched_at": "2026-12-11T02:51:25Z",
+ "orchestrator": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+ "orchestrator_device": "penguin",
+ "orchestrator_name": "board-orchestrator",
  "part": "W2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -185,33 +68,18 @@
   "CA7"
  ],
  "planned_by": "orchestrator",
- "proof": {
-  "at": "2026-12-11T20:43:27Z",
-  "branch": "w2j",
-  "commit": "d718d5c22",
-  "key": "6ea03b892afd36eb",
-  "needs_real": false,
-  "sha": "d718d5c22099e514cfe38411cef95f8438b8a862"
- },
  "real_project": {
   "command": "install.py <scratch clone> --update (push disabled), then python3 -I .kit/kit.py resume --brief --role orchestrator",
   "output": "exit 0 in 15.0 s; brief 2,944 bytes (bar 3,000); first line under the heading: FIRST: no clerk is confirmed and the owner talks on the board (no board server in the scratch clone); last line: not on the trunk: 10 branches, 0 open plan rows",
   "project": "anlonlt/harmonize"
  },
- "relaunched": {
-  "at": "2026-12-11T20:38:36Z",
-  "from": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
-  "n": 1
- },
  "repo": "anlonlt/board",
  "review_auto": false,
- "review_commit": "4e009556fa04768ecf3993178716357000d343ea",
- "runner": "claude-web",
- "session_id": "pending: create_session (board-w2j)",
- "stalled_at": "2026-12-11T08:36:02Z",
+ "runner": "claude-cli",
+ "session_id": "1ae5ae5d-6b03-4389-8030-ad0e0a3d5cbe",
  "start_commit": "38486aeb8d96ce51d8120d0bac1cb074287ca819",
  "started_at": "2026-12-11T02:55:20Z",
- "status": "complete",
+ "status": "in progress",
  "subtasks": [
   {
    "files": [
@@ -258,20 +126,14 @@
   },
   {
    "n": 7,
-   "status": "done",
-   "title": "H2 accountability: each gap the hand-over finds (a task, branch or question the board lacks) is logged as a breach of th"
-  },
-  {
-   "n": 8,
    "status": "open",
-   "title": "Class fix (D27): the orchestrator: stale board copy, back after cl16-the-board-travels-in-git-always-current"
+   "title": "H2 accountability: each gap the hand-over finds (a task, branch or question the board lacks) is logged as a breach of th"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. A1f: The web clerk in the kit: started on Haiku at low effort by the kit (`handover.py`'s web call passes no model; only Harmonize's `next-clerk.py` sets it), wake by `ArtifactComments` `watch`, automatic hand-over at 80k\n2. H1: `resume` shows the branches not yet landed (git) and the plan's open rows: no hand-over document is ever needed, no GitHub read\n3. H2: A hand-over reads what its successor will read (`resume`), and stops on a gap\n4. W2: Headless and mixed: the clerk follows where the owner talks; lead and runner by platform, tested; the board server runs without its page\n5. CA7: No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7)\n\n> **A1f** (author Claude Code (`web`), verifier Antigravity, todo)\n> The web clerk in the kit: started on Haiku at low effort by the kit (`handover.py`'s web call passes no model; only Harmonize's `next-clerk.py` sets it), wake by `ArtifactComments` `watch`, automatic hand-over at 80k\n>\n> **H1** (author Claude Code, verifier a `web` session, todo)\n> - **H1 `resume` shows the cleanup's own state** (2026-12-10): cleanup PRs have no board post (rule 7), so `resume` never\n>   showed them, and a session wrote its hand-over as a document, stale the moment a PR moved. `resume` reads, in git\n>   only (L1: no second record to check, `kit.py find` stays whole), the branches on origin not yet on the trunk (each\n>   with its last commit's title and date) and the status table's rows not `done`, one line each, in its \"Work not on\n>   the trunk yet\" section; `--brief` counts them. Tests: a fixture with two unlanded branches and three open rows prints\n>   five lines; a landed branch is not listed.\n>\n> **H2** (author Claude Code, verifier a `web` session, todo)\n> - **H2 A hand-over reads what its successor will read** (owner, 2026-12-10: \"should any handoff automatically run\n>   resume to check what the session that succeeds it gets the right information?\"). `handover.py`, before it stops the\n>   session, runs `resume --brief` and `resume` for the role and checks: both exit 0; the brief is under BRIEF_BYTES and\n>   the full read under what a session gets inline (TOOL_OUTPUT_FITS_CHARS); the owner's rules a role needs are in the\n>   brief (M1); everything the session holds open appears in it: its tasks not completed, its branches not on the\n>   trunk, its open PRs, its unanswered questions to the owner. A gap is said and the hand-over stops until it is fixed\n>   (D6) or put on the board, where `resume` shows it. On 2026-12-10 this would have caught at once that the brief held\n>   none of his rules and the full read printed them past the cut. Also: `handover.py`'s docstring drops\n>   `state/orchestrator.md` (CL28: memory holds only what no post holds). Tests: a fixture session with an open task\n>   the board lacks is stopped and names it; one whose brief is over 3,000 bytes is stopped; a clean one hands over.\n>\n> **W2** (author Claude Code, verifier a `web` session; `agy` when available, todo)\n> - **W2 Headless and mixed setups** (owner, 2026-12-10: \"use a cli as a runner, and claude code web as lead, or the\n>   opposite, or use the antigravity app as a lead, or as a runner, without always being able or wanting to open up the\n>   board's page ... never opening board, but everything syncing anyways\"). What exists: the roles (lead, part, runner,\n>   consultant, clerk); the leader lease (a CLI or `agy` lead holds it, a web lead is subordinate while it does, `agy_web`\n>   is worker only); the board's data in git (`board-mirror`), reads and post/comment writes falling back to the git\n>   copy when no server answers (CL16), except `done`'s proof gate, which needs the board server. What is missing:\n>   (1) the clerk is one project-wide switch (`kit.parts.clerk`), but its need is not a platform's: it is where the\n>   owner talks: board comments need a clerk to carry them to the lead; talking to the lead in chat needs none. The\n>   setting becomes `kit.owner_talks: chat | board`, and `up`, `install` and the lead's template follow it (PR #12's A1f\n>   part 2, \"the orchestrator refuses to run without a confirmed clerk\", holds only under `board`); (2) the\n>   board server starts without its page or a CLI (`./.kit/up --headless`), so `done`'s gate is there for a lead that\n>   never opens the page; (3) a matrix test of the combinations he named (lead web + runner CLI, lead CLI + runner web,\n>   lead `agy` app, runner `agy`), each landing one fixture step through git with no page opened (P3.4e's matrix, made\n>   real); (4) the 10 real steps of Phase 5's gate run in his own way of working: chat with the lead, no clerk, no page.\n>\n> **CA7** (author Claude Code, verifier a `web` session, todo)\n> No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7)\n",
  "title": "The web clerk and hand-overs",
  "train": "web",
- "updated_at": "2026-12-11T23:54:55Z",
- "verdict": "Done: resume shows unlanded branches and open plan rows, hand-overs stop on gaps and log each as a breach, the clerk follows where you talk, and the board server runs headless.",
+ "updated_at": "2026-12-11T23:58:07Z",
  "work_branch": "main",
- "working_by": ""
+ "working_by": "owner"
 }
