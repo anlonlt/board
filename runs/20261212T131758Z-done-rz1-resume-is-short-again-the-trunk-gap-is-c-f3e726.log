@@ -1,0 +1,12 @@
+NOT READY: rz1-resume-is-short-again-the-trunk-gap-is-c
+  fix: LOOP (same refusal): done refused again with nothing of its last refusal fixed (suites: red on rz1-resume-is-short-again-the-trunk-gap-is-c's branch ( run again REUSED tests/test_step0_architecture.py). Stop here: do not run done again; run `python3 -I .kit/kit.py loop rz1-resume-is-short-again-the-trunk-gap-is-c` (the kind and the evidence go in your post, your branch is pushed, the orchestrator decides)
+  fix: suites: red on rz1-resume-is-short-again-the-trunk-gap-is-c's branch ( run again
+  REUSED tests/test_step0_architecture.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again): fix them, then `python3 scripts/run_all_tests.py --since fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --main fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --keep-going --max-seconds 600`
+  note: real_project: your change touches resume [from: resume: .kit/kitcore/resume_cmd.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post rz1-resume-is-short-again-the-trunk-gap-is-c to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "rz1-resume-is-short-again-the-trunk-gap-is-c", "file_path": "/home/user/board/.kit/run/artifact/out/posts/rz1-resume-is-short-again-the-trunk-gap-is-c.json", "if_version": 2}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post rz1-resume-is-short-again-the-trunk-gap-is-c` re-reads that one document and retries once.
