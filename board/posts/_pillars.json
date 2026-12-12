@@ -25,8 +25,7 @@
   {
    "gained": {
     "extends": [
-     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest",
-     "every role's task list carries its stages' fixed substeps, and a part's Build waits on its intent"
+     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
     ],
     "repairs": [
      "a conflicting decision gets one way forward on the real ledger, and owner turns are rows, not word judgements"
@@ -110,9 +109,7 @@
   },
   {
    "gained": {
-    "extends": [
-     "a runtime's question tool and timers reach the board, the connector deny is installed in every project, and each kit verb is checked on web, cli and agy"
-    ],
+    "extends": [],
     "repairs": [],
     "strengthens": []
    },
@@ -186,5 +183,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T09:01:24Z"
+ "updated_at": "2026-12-12T12:31:07Z"
 }

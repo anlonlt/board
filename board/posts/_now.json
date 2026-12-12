@@ -4,6 +4,21 @@
   "default": {
    "lines": [
     {
+     "id": "q-ledger-grouping-keep-the-7-placements-an",
+     "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
+     "train": ""
+    },
+    {
+     "id": "q-an-opened-task-show-its-date-or-how-long",
+     "title": "An opened task: show its date, or how long ago?",
+     "train": "owner"
+    },
+    {
+     "id": "q-a-part-hands-over-to-a-fresh-session-whe",
+     "title": "A part hands over to a fresh session when its context is full (changes D12)",
+     "train": "know"
+    },
+    {
      "id": "q-suites-back-in-done-on-the-branch-merged",
      "title": "Suites back in done, on the branch merged with main; land reruns only what changed",
      "train": "landing"
@@ -27,13 +42,6 @@
      "why": "Folded into RS1 as its items (R31: one job); RS1 launches when S1j lands"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/4",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know",
-     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
-    },
-    {
      "id": "w1j-the-artifact-board",
      "items": "0/5",
      "title": "The Artifact board",
@@ -48,21 +56,22 @@
      "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     },
     {
-     "id": "b1j-the-owner-s-view",
-     "items": "0/4",
-     "title": "The owner's view",
-     "train": "owner",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "issue-stop-gate-jobs-lost",
+     "title": "Stop hook nags during a test run: the device job registry lost the run",
+     "train": ""
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "0/4",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "prop-board-first-and-gate-cost",
+     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
+     "train": ""
+    },
+    {
+     "id": "cleanup-up-updates-kit",
+     "title": "board updates the kit at launch",
+     "train": ""
     }
    ],
-   "more": 5
+   "more": 2
   },
   "running": {
    "lines": [
@@ -73,16 +82,22 @@
      "train": "platforms"
     },
     {
-     "id": "b2j-board-v2-page",
-     "items": "0/8",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/5",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
     },
     {
-     "id": "w2j-the-web-clerk-and-hand-overs",
-     "items": "5/7",
-     "title": "The web clerk and hand-overs",
-     "train": "web"
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "4/6",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
+    {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "items": "4/4",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
     }
    ],
    "more": 0
@@ -94,5 +109,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:24:24Z"
+ "updated_at": "2026-12-12T12:31:07Z"
 }

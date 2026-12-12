@@ -12,12 +12,30 @@
   "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
  },
  "held_prev_status": "planned",
+ "inherited_at": "2026-12-12T04:31:40Z",
+ "inherited_from": "session_01AE1HGkXoX2qnzmmSYYpccG",
  "items": {
   "done": 0,
   "now": "Part",
   "total": 7
  },
  "landed": "",
+ "loop": {
+  "at": "2026-12-12T04:19:37Z",
+  "checkpoint": {
+   "branch": "rs1"
+  },
+  "decided_at": "2026-12-12T04:20:49Z",
+  "decision": "continue",
+  "evidence": [
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun",
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun"
+  ],
+  "kind": "same refusal",
+  "note": "",
+  "session": "",
+  "why": "done refused 2 times"
+ },
  "not_after": {
   "steps": [
    "CT1",
@@ -26,9 +44,22 @@
   ],
   "why": "W2j: H2 is used as is"
  },
+ "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator_unreached": null,
+ "owner_told": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "part": "RS1",
  "planned_by": "orchestrator",
+ "real_project": [
+  {
+   "command": "python3 -I .kit/kit.py start --role part --post B18-advisor-in-write; kit.py resume --role part|orchestrator|review; kit.py stage B18-advisor-in-write build; kit.py stage ... Survey --substep ...",
+   "output": "anlonlt/harmonize@0d020efb, a fresh full clone in scratch (push url disabled, never pushed); kit installed from board branch rs1 b986f3dc1 (install.py --update --no-cmd, exit 0); board served headless on :8777 seeded from origin/board-mirror. Post B18-advisor-in-write (todo), session session_rs1rp_test.\nstart --role part --post B18-advisor-in-write: brief printed, no stage line in it (item 6), exit 0.\nresume --role part: ## Your stages - Brief: start, resume, form at turn 1 / Survey: the project's rules, audit read, restatement scan, intent / Check: done, outcome watch, code review on a shared module / Land: commit, push, end_session, Done message.\nresume --role orchestrator: Takeover: claim, address, checkout current with origin, clerk, stage and step tasks / Handover: gap check.\nresume --role review --post B17-advisor: its seven stages (Read .. Report) with their substeps.\nstage B18-advisor-in-write build: {\"error\": \"Build refused (IG2): the survey has no intent yet: ... 0 filled case(s) of the 3 needed ...\", \"refused\": \"build\"} exit=1.\nstage ... Survey --substep \"audit read\" --done: refused: 'audit read' is ticked only by your own task ... exit=1.\nstage ... Survey --substep \"the project's rules\" --done: {\"done\": true} exit=0.",
+   "project": "anlonlt/harmonize"
+  }
+ ],
  "repo": "anlonlt/board",
+ "review_commit": "e0a9a2b1a6c8d563a36c32aae400040fd757dd14",
  "stage": null,
  "status": "held: Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot",
  "subtasks": [

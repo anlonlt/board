@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T09:17:58Z",
+ "created_at": "2026-12-12T12:31:07Z",
  "rows": [
   {
    "also": [],
@@ -513,7 +513,7 @@
    ],
    "parent": "",
    "part": "P-platforms",
-   "post": "as1-old-background-sessions-stopped-by-the-k",
+   "post": "r1j-runtime-parity",
    "prompt": "",
    "session": "",
    "state": "running",
@@ -2630,8 +2630,8 @@
    "part": "R1j",
    "post": "r1j-runtime-parity",
    "prompt": "",
-   "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
-   "state": "done",
+   "session": "41ec0adf-6c91-4c10-9ff6-cd0a5ddb1a9a",
+   "state": "running",
    "store": []
   },
   {
@@ -2806,8 +2806,8 @@
    "part": "RS1",
    "post": "rs1-role-stages-fixed-substeps-as-tasks-for",
    "prompt": "",
-   "session": "session_01AE1HGip2nA9aGzU4irZaHq",
-   "state": "done",
+   "session": "",
+   "state": "held",
    "store": []
   },
   {
@@ -2966,5 +2966,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T09:17:58Z"
+ "updated_at": "2026-12-12T12:31:07Z"
 }
