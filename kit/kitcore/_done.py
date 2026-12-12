@@ -31,6 +31,13 @@ REPORT_FIELDS = (("verdict", "one plain sentence that answers the task"),
                  ("not_checked", "what you did NOT check, or [\"nothing left unchecked\"]"))
 
 
+# what done and land say, by part (a test compares against these, D21)
+RED_ON = "suites: red on %s's branch"
+AFTER_FILED = "after this post was filed"
+PASSES_ON_MAIN = "passes on main now"
+GONE = "is no longer on the trunk"
+NOT_COMMITTED = "changes not committed"
+
 def _say(cmd):
     return "`%s`" % cmd
 
@@ -164,8 +171,9 @@ def suites_green(p, pid, root, timeout=None, out=None):
             if not rc and c is cmds[0]:
                 L.gate_record(w, base, "".join(whole))   # DG1: land merging to this very tree runs them no second time
             if rc:
-                failed = re.findall(r"(?m)^  FAIL (\S+)$", text) or [text.strip()[-160:]]
-                return ("suites: red on %s's branch (%s): fix them, then %s" % (
+                # each FAIL line ends with what failed since R8 (`  FAIL <suite>: <why>`): the suite is its first word
+                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", text) or [text.strip()[-160:]]
+                return ((RED_ON + " (%s): fix them, then %s") % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""
     trunk_tip = common.git("rev-parse", base_ref, cwd=root).stdout.strip()
@@ -273,7 +281,7 @@ def land_after_done(pid, root):
     if not br or br == trunk:
         return ""
     if g("status", "--porcelain", "--untracked-files=no").stdout.strip():
-        return "land: not now: this tree has changes not committed: commit them, then `python3 -I .kit/kit.py land %s`" % pid
+        return ("land: not now: this tree has " + NOT_COMMITTED + ": commit them, then `python3 -I .kit/kit.py land %s`") % pid
     # signal: git's own exit decides; the timeout only stops a push that hangs
     if g("push", "-q", "origin", "HEAD:refs/heads/%s" % br, timeout=180).returncode:
         return "land: not now: the push of %s was refused: push it, then `python3 -I .kit/kit.py land %s`" % (br, pid)
@@ -567,12 +575,12 @@ def stale_red(p, green, root=None, git=True):
         when = max((v for k, v in green.items() if _suite_name(k) == name), key=_iso, default="")
         filed = str(p.get("created_at") or "")
         if when and filed and _iso(when) > _iso(filed):
-            return ("its suite %s passed on the trunk at %s, after this post was filed (%s): nothing left to fix; drop it "
-                    "(`kit.py step drop`)" % (name, _iso(when), _iso(filed)))
+            return (("its suite %s passed on the trunk at %s, " + AFTER_FILED + " (%s): nothing left to fix; drop it "
+                    "(`kit.py step drop`)") % (name, _iso(when), _iso(filed)))
     elif name in {_suite_name(x) for x in green or ()}:
-        return "its suite %s passes on main now (RM1's note on the trunk): nothing left to fix; drop it (`kit.py step drop`)" % name
+        return ("its suite %s " + PASSES_ON_MAIN + " (RM1's note on the trunk): nothing left to fix; drop it (`kit.py step drop`)") % name
     if git and "/" in suite and common.git("cat-file", "-e", "%s:%s" % (L.state._trunk_ref(root), suite), cwd=root).returncode:
-        return "its suite %s is no longer on the trunk: nothing left to fix; drop it (`kit.py step drop`)" % suite
+        return ("its suite %s " + GONE + ": nothing left to fix; drop it (`kit.py step drop`)") % suite
     return ""
 
 

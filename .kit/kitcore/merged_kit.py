@@ -25,6 +25,8 @@ KIT_PATHS = (".kit", "kit/kitcore", "scripts/kit.py")
 CRASH = 70                       # the exit of a run whose kit code raised (said, never a success)
 
 
+MERGED = "the merged tree's kit"   # how its lines name it (a test compares it, D21)
+
 def merged_tree(root, trunk_ref, tip):
     """The tree of `tip` merged on `trunk_ref` (a git tree id), or '' on a conflict or when git cannot say."""
     r = common.git("merge-tree", "--write-tree", trunk_ref, tip, cwd=root)
@@ -80,7 +82,7 @@ def run(argv, root, trunk_ref, tip, word="NOT LANDED", say=print):
     try:
         if not write_kit(root, tree, tmp):
             return None
-        say("kit: running the merged tree's kit (%s on %s, tree %s) (D34)" % (tip[:9], trunk_ref, tree[:9]))
+        say(("kit: running " + MERGED + " (%s on %s, tree %s) (D34)") % (tip[:9], trunk_ref, tree[:9]))
         env = dict(os.environ, **{ENV: tree, ROOT_ENV: root, "KIT_LANDING_ROOT": root})
         p = subprocess.run([sys.executable, "-I", os.path.join(tmp, ".kit", "kit.py")] + list(argv), cwd=root, env=env,
                            stdout=None, stderr=subprocess.PIPE, text=True)
@@ -88,7 +90,7 @@ def run(argv, root, trunk_ref, tip, word="NOT LANDED", say=print):
             sys.stderr.write(p.stderr)
         if crashed(p.returncode, p.stderr):
             tail = " ".join((p.stderr or "").strip().splitlines()[-2:])[:300]
-            say("%s: %s: the merged tree's kit crashed (exit %d): %s" % (argv[0], word, p.returncode, tail or "no output"))
+            say(("%s: %s: " + MERGED + " crashed (exit %d): %s") % (argv[0], word, p.returncode, tail or "no output"))
             return 1, "crashed"
         return p.returncode, "merged"
     finally:

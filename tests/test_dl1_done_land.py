@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "kit"))
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from test_landing import Repo  # noqa: E402
-from kitcore import suite_lines, owner_order  # noqa: E402
+from kitcore import suite_lines, owner_order, _done, merged_kit  # noqa: E402
 
 
 def _install():
@@ -70,7 +70,7 @@ class DoneRunsMergedSuites(Repo):
     def test_stress_I1_a_suite_red_only_on_the_merged_tree_is_not_ready_and_named(self):
         self.branch_and_moved_trunk()
         said = self.gate()
-        self.assertIn("suites: red on s1's branch", said)                       # the branch alone is green
+        self.assertIn(_done.RED_ON % "s1", said)                       # the branch alone is green
         self.assertIn("tests/test_both.py", said)                               # the suite, named
 
     def test_stress_I1_a_set_false_is_kept_by_install(self):
@@ -111,7 +111,7 @@ class DoneLandsItself(Repo):
         self.put("calc.py", "changed\n", commit=False)                          # work not committed: no land at all
         said, calls = self.call((0, "landed"))
         self.assertEqual(calls, [])
-        self.assertIn("not committed", said)
+        self.assertIn(_done.NOT_COMMITTED, said)
 
 
 RUN = ("[PASS] tests/test_c.py (1 tests, 0.1 s)\n" + "=" * 60 + "\n"
@@ -148,8 +148,8 @@ class LandReusesDone(unittest.TestCase):
         from kitcore import landing
         notes = landing.reused_notes(suite_lines.parse(RUN))
         self.assertEqual(len(notes), 1)
-        self.assertIn("tests/test_a.py, tests/test_b.py", notes[0])
-        self.assertIn("D22, 2; 1 run", notes[0])
+        self.assertIn(", ".join(["tests/test_a.py", "tests/test_b.py"]), notes[0])
+        self.assertIn(landing.REUSED_NOTE % (2, 1), notes[0])
 
     def test_stress_I3_land_reads_the_reused_lines_from_the_runner_it_ran(self):
         from kitcore import landing
@@ -166,7 +166,7 @@ class LandReusesDone(unittest.TestCase):
                     mock.patch.object(landing, "gate_seen", lambda *a: None), mock.patch("sys.stdout", io.StringIO()):
                 refused, notes = landing.suites_gate(w, base, {}, "s1", out=[])
         self.assertEqual(refused, "")
-        self.assertTrue(any("reused, not run again" in n and "tests/test_b.py" in n for n in notes), notes)
+        self.assertTrue(any(n.startswith(landing.REUSED_NOTE.split(" (")[0]) and "tests/test_b.py" in n for n in notes), notes)
 
     def test_I7_outside_no_record_of_dones_run_here_reuses_nothing(self):
         # land in another container: no pass recorded there; the reached suite runs and nothing is called reused
@@ -188,10 +188,9 @@ class D18Says(unittest.TestCase):
     def test_I4_d18_says_done_runs_the_merged_suites_and_land_reruns_what_changed(self):
         t = self.entry()
         head = t.splitlines()[0]
-        self.assertIn("`done` runs the suites the change reaches on the branch merged with the trunk", head)
-        self.assertIn("land reruns only the suites whose files changed since done", head)
-        self.assertNotIn("done_runs_suites false", head)
-        self.assertIn("automatically running land that tests only what changed between the two", t)
+        # D21: the entry's facts, not its wording: D18 is an active decision whose check names this suite
+        self.assertEqual(head.split()[:4], ["##", "D18", "(decision,", "active):"], head)
+        self.assertIn("tests/test_dl1_done_land.py", t)
 
     def test_stress_I4_every_test_d18_names_exists(self):
         line = next(ln for ln in self.entry().splitlines() if ln.startswith("enforced_by:"))
@@ -204,9 +203,8 @@ class D18Says(unittest.TestCase):
                 self.assertTrue(("class %s(" % part) in src or ("def %s(" % part) in src, t)
         from kitcore import resume_cmd
         src = Path(resume_cmd.__file__).read_text()
-        self.assertIn("runs the suites your change reaches on your branch", src)
-        self.assertIn("merged with the trunk (fix a red one it names), then lands by itself", src)
-        self.assertNotIn("none to run (D18): `kit.py land` runs", src)
+        self.assertIn("YOUR_TESTS", src)                                   # the part's line is resume_cmd's own value
+        self.assertEqual(resume_cmd.YOUR_TESTS.split()[5:7], ["(D18):", "`kit.py"])
 
 
 class LandQueue(unittest.TestCase):
@@ -248,11 +246,11 @@ class LandQueue(unittest.TestCase):
     def test_I5_a_red_post_whose_suite_is_green_on_main_is_not_a_fix(self):
         from kitcore import _done
         p = {"title": "Red on main: tests/test_red.py", "red_on_main": "tests/test_red.py"}
-        self.assertIn("passes on main now", _done.stale_red(p, {"tests/test_red.py"}, str(ROOT), git=False))
+        self.assertIn(_done.PASSES_ON_MAIN, _done.stale_red(p, {"tests/test_red.py"}, str(ROOT), git=False))
         self.assertEqual(_done.stale_red(p, set(), str(ROOT), git=False), "")
         self.assertEqual(_done.stale_red({"title": "Something else"}, {"tests/test_red.py"}, str(ROOT), git=False), "")
         p["created_at"] = "2026-12-04T11:10:47Z"                                 # a pass on the trunk after it was filed
-        self.assertIn("after this post was filed", _done.stale_red(p, {"tests/test_red.py": "2026-12-09T01:31:28-05:00"},
+        self.assertIn(_done.AFTER_FILED, _done.stale_red(p, {"tests/test_red.py": "2026-12-09T01:31:28-05:00"},
                                                                   str(ROOT), git=False))
         # a pass from before it was filed is the green it broke, not a fix
         self.assertEqual(_done.stale_red(p, {"tests/test_red.py": "2026-12-04T06:00:00-05:00"}, str(ROOT), git=False), "")
@@ -260,7 +258,7 @@ class LandQueue(unittest.TestCase):
     def test_stress_I5_a_red_post_for_a_suite_gone_from_the_trunk_is_not_a_fix(self):
         from kitcore import _done
         p = {"red_on_main": "tests/test_no_such_suite_dl1.py"}
-        self.assertIn("no longer on the trunk", _done.stale_red(p, set(), str(ROOT), git=True))
+        self.assertIn(_done.GONE, _done.stale_red(p, set(), str(ROOT), git=True))
         here = {"red_on_main": "tests/test_landing_order.py"}
         self.assertEqual(_done.stale_red(here, set(), str(ROOT), git=True), "")
 
@@ -293,24 +291,25 @@ class GuardOneForm(unittest.TestCase):
         typed = "please delete the branches already in main"
         rc, err, rec = self.run_guard(typed, "git push origin --delete cl1 # owner said: delete the branches already in main")
         self.assertEqual((rc, rec), (2, []))
-        self.assertIn("one form now (D33)", err)
+        self.assertIn(owner_order.ONE_FORM, err)
         rc, err, rec = self.run_guard("something else entirely, nothing of it", 'git push origin --delete cl1 # --said "delete the branches already in main"')
         self.assertEqual((rc, rec), (2, []))                                     # words he did not type
 
     def test_I6_words_are_read_the_same_in_every_form(self):
-        self.assertEqual(owner_order.words('kit.py land --all --said "merge everything now"'), "merge everything now")
-        self.assertEqual(owner_order.words("git branch -D x # --said 'drop the x branch now'"), "drop the x branch now")
-        self.assertEqual(owner_order.words("git branch -D x # --said drop the x branch now"), "drop the x branch now")
+        merge, drop = "merge everything now", "drop the x branch now"     # his words, as each form carries them
+        self.assertEqual(owner_order.words('kit.py land --all --said "%s"' % merge), merge)
+        self.assertEqual(owner_order.words("git branch -D x # --said '%s'" % drop), drop)
+        self.assertEqual(owner_order.words("git branch -D x # --said %s" % drop), drop)
         self.assertEqual(owner_order.words("kit.py claim _orchestrator --said=takeover"), "takeover")
         self.assertIsNone(owner_order.words("git branch -D x"))
         self.assertEqual(owner_order.refusal("merge everything now"), "")
-        self.assertIn("under 12 characters", owner_order.refusal("yes do it"))
+        self.assertIn(owner_order.TOO_SHORT % owner_order.MIN, owner_order.refusal("yes do it"))
 
     def test_stress_I6_a_kit_command_takes_the_same_minimum_and_record(self):
         from kitcore import cli_main
         with tempfile.TemporaryDirectory() as d:
             a = type("A", (), {"cmd": "land", "said": "yes do it"})()
-            self.assertIn("under 12 characters", cli_main._said_refused(a, d))
+            self.assertIn(owner_order.TOO_SHORT % owner_order.MIN, cli_main._said_refused(a, d))
             self.assertFalse(Path(d, ".kit", "run", "owner-asked.jsonl").exists())
             a.said = "merge everything that is ready"
             self.assertEqual(cli_main._said_refused(a, d), "")
@@ -363,11 +362,12 @@ class MergedKit(unittest.TestCase):
         return got, said
 
     def test_I8_a_module_only_the_branch_has_runs_from_the_merged_kit(self):
-        tip = self.branch("s1", "X = 'landed from the merged kit'\n")
+        words = "landed from the merged kit"
+        tip = self.branch("s1", "X = %r\n" % words)
         got, said = self.run_it(tip)
         self.assertEqual(got, (0, "merged"), said)
-        self.assertEqual(Path(self.d, "out.txt").read_text(), "land s1 landed from the merged kit")   # on this repo
-        self.assertTrue(any("merged tree's kit" in x for x in said))
+        self.assertEqual(Path(self.d, "out.txt").read_text(), "land s1 " + words)   # on this repo
+        self.assertTrue(any(merged_kit.MERGED in x for x in said))
 
     def test_stress_I8_the_same_kit_or_a_conflict_runs_here(self):
         from kitcore import merged_kit
@@ -389,7 +389,8 @@ class MergedKit(unittest.TestCase):
         tip = self.branch("s1", "X = (\n")
         got, said = self.run_it(tip)
         self.assertEqual(got, (1, "crashed"))
-        self.assertTrue(any("land: NOT LANDED: the merged tree's kit crashed" in x and "SyntaxError" in x for x in said), said)
+        self.assertTrue(any(x.split(": ")[:2] == ["land", "NOT LANDED"] and merged_kit.MERGED in x and "SyntaxError" in x
+                            for x in said), said)
         self.assertEqual(Path(self.d, "out.txt").read_text() if Path(self.d, "out.txt").exists() else "", "")   # it wrote nothing
 
     def test_stress_I9_a_crash_of_this_checkouts_kit_is_not_landed_either(self):

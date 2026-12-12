@@ -23,6 +23,10 @@ OLD = re.compile(r"#\s*owner said:", re.I)
 _FLAG = re.compile(r"(?:^|\s)--said(?:=|\s+)(.+)$")
 
 
+# what the guard says, by part (a test compares against these, D21)
+TOO_SHORT = "under %d characters"
+ONE_FORM = "the owner's order has one form now (D33)"
+
 def form(cmd="<the command>"):
     """How his order is written, the one way, for a refusal's text."""
     return '%s %s "<his words, as he typed them>"' % (cmd, FLAG)
@@ -55,14 +59,14 @@ def refusal(said, cmd="<the command>"):
     if not q:
         return "his words are missing: %s" % form(cmd)
     if len(q) < MIN:
-        return "his words (%r) are under %d characters: quote what he asked for, not a yes: %s" % (said, MIN, form(cmd))
+        return ("his words (%r) are " + TOO_SHORT + ": quote what he asked for, not a yes: %s") % (said, MIN, form(cmd))
     return ""
 
 
 def old_form(command):
     """D33: the guard's old `# owner said:` form, named so it is rewritten, never taken: '' when not used."""
     if OLD.search(str(command or "")):
-        return "the owner's order has one form now (D33): end the command with `# %s \"<his words>\"`, not `# owner said:`" % FLAG
+        return (ONE_FORM + ": end the command with `# %s \"<his words>\"`, not `# owner said:`") % FLAG
     return ""
 
 

@@ -19,6 +19,10 @@ from kitcore.landing import K
 from kitcore import runtime_posts as _runtime_posts
 
 
+# a part's "Your tests" line (a test compares it, D21)
+YOUR_TESTS = ("none to run by hand (D18): `kit.py done` runs the suites your change reaches on your branch merged with the "
+              "trunk (fix a red one it names), then lands by itself; land reruns only what changed since")
+
 def my_session_ids(p=None, session=None):
     """CL77: every id this session goes by on a post: whoami (a web `session_<id>`), the CLI's own id, KIT_SESSION_ID,
     the remote `cse_<id>`, and the name `kit.py launch` wrote for a CLI part (`<project>-<part>`), which a session
@@ -583,8 +587,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += ["", "## Not on the trunk yet (if you build on one: `git fetch origin <branch> && git merge --no-edit origin/<branch>`)"] + nl
         if p.get("differs") and _index.CIRCLE_HEAD not in "\n".join(prompt):     # CL77: once (the prompt may hold it)
             out += ["", _index.CIRCLE_HEAD, str(p["differs"])]
-        out += ["", "## Your tests", "- none to run by hand (D18): `kit.py done` runs the suites your change reaches on your branch "
-                "merged with the trunk (fix a red one it names), then lands by itself; land reruns only what changed since"]
+        out += ["", "## Your tests", "- " + YOUR_TESTS]
         areas = _memory.real_project_areas()
         cons = _memory.consumers(p.get("consumers"))
         if areas or cons:

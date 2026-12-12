@@ -78,6 +78,8 @@ printf '%%s\\n' "$input" | python3 -I "$root/.kit/landing.py" pre-push "$@"
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs on the network
+REUSED_NOTE = "suites reused, not run again (D22, %d; %d run)"   # land's note (a test compares it, D21)
+
 def git(*a, cwd=None, timeout=120, env=None, data=None):
     return common.git(*a, cwd=cwd or ROOT, timeout=timeout, input=data, env=dict(os.environ, **(env or {})))
 
@@ -686,7 +688,7 @@ def reused_notes(v):
     and how many it did run. [] when the runner reused none."""
     if not v.get("reused"):
         return []
-    return ["suites reused, not run again (D22, %d; %d run): %s: %s" % (
+    return [(REUSED_NOTE + ": %s: %s") % (
         len(v["reused"]), len(v.get("passed") or []) + len(v.get("failed") or []), ", ".join(v["reused"]),
         suite_lines.REUSED_WHY)]
 
