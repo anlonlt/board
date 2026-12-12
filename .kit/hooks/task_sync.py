@@ -125,6 +125,10 @@ def on_create(root, st, ti, tr):
         tid, train, part, res["post"], sent, res["prompt"], tid, res["launch"])
 
 
+# signal: a hint names at most this many steps or pieces, then counts the rest: the hint is read whole in one turn
+NAMED = 12
+
+
 def on_prompt(root, st):
     if st.get("asked", 0) >= 2:
         return None
@@ -138,8 +142,8 @@ def on_prompt(root, st):
             "{train, part%s}: the existing post is adopted. Without it, its completion, review and status never reach the board." % (
                 len(miss), "" if len(miss) == 1 else "s", "has" if len(miss) == 1 else "have",
                 "; ".join("%s (%s%s%s)" % (x["part"], x["train"], (", board " + x["board"]) if x["board"] else "",
-                                           ", review due" if x["state"] == "review due" else "") for x in miss[:12])
-                + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
+                                           ", review due" if x["state"] == "review due" else "") for x in miss[:NAMED])
+                + (" and %d more" % (len(miss) - NAMED) if len(miss) > NAMED else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
 def _role_stages():
@@ -236,8 +240,8 @@ def seed_hint(root, st, pid, read=None):
                 "case, its audit query), then one TaskCreate with its whole title as the subject, TaskUpdate addBlockedBy the "
                 "survey task: its build waits on its survey (RS1, LI1)." % (
                     pid, len(late), "s"[len(late) == 1:],
-                    "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in late[:12])
-                    + (" and %d more" % (len(late) - 12) if len(late) > 12 else "")))
+                    "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in late[:NAMED])
+                    + (" and %d more" % (len(late) - NAMED) if len(late) > NAMED else "")))
     stages = ("First, one TaskCreate per stage, in order: Brief, Survey, Build, Check, Land, each with metadata "
               "{\"stage\": \"<name>\"}, each followed by its substeps (resume's \"Your stages\"): a stage sets your post's "
               "stage and is never a piece (V1a, RS1). ")
@@ -245,8 +249,8 @@ def seed_hint(root, st, pid, read=None):
         return None                                  # resume's "Your stages" says the stages; nothing to add here
     return stages + ("Then your pieces: your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
             "its whole title as the subject (a planned one stays pending): each then reaches the post as you work." % (
-                pid, len(rows), "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in rows[:12])
-                + (" and %d more" % (len(rows) - 12) if len(rows) > 12 else "")))
+                pid, len(rows), "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in rows[:NAMED])
+                + (" and %d more" % (len(rows) - NAMED) if len(rows) > NAMED else "")))
 
 
 def on_update(root, st, ti):
