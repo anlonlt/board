@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "b1j-the-owner-s-view",
+ "text": "Land refused: 3 suites red on the merged tree, green on main (log in the orchestrator's container). Fix on branch b1j, then done again:\n1. test_limits_record, test_ms1_measured_limits: board_store.py:465 board_answers(timeout=2) and :481 server_docs(limit=5000) need a measured: or signal: source.\n2. test_m15_startup_errors I4: the artifact post exits 0 where the test expects a failure exit.\n3. Real run on harmonize (written in real_project): `kit.py status --since-last` run twice still lists 6 next lines though nothing changed; since-last should drop them.\n4. Without a board server, `kit.py status` exits 1 (board cannot be read here): say what it can from git instead, or name how to start the board."
+}
