@@ -24,6 +24,11 @@
   "later": {
    "lines": [
     {
+     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
+     "title": "Main red: a cold container picks almost every suite (mb, n6)",
+     "train": "green-main"
+    },
+    {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
      "train": "landing"
@@ -32,7 +37,7 @@
      "id": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
      "title": "The land queue puts red-on-main fixes first and drops stale entries",
      "train": "landing",
-     "why": "orchestrator 14 handed over at 04:30; orchestrator 15 (session_01AE1HGgtoTxfeyX1bHYnqCo) leads the queue and launches it"
+     "why": "orchestrators 14 and 15 handed over; orchestrator 16 (session_01AE1HGh4gnjrFxTxj8UU6cz) leads the queue and launches it"
     },
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
@@ -58,22 +63,12 @@
      "title": "Old background sessions stopped by the kit",
      "train": "platforms",
      "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
-    },
-    {
-     "id": "issue-stop-gate-jobs-lost",
-     "title": "Stop hook nags during a test run: the device job registry lost the run",
-     "train": ""
     }
    ],
-   "more": 4
+   "more": 5
   },
   "running": {
    "lines": [
-    {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
-    },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "items": "1/1",
@@ -101,5 +96,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:45:05Z"
+ "updated_at": "2026-12-12T07:45:57Z"
 }

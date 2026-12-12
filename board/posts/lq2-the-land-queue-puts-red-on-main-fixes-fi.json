@@ -5,9 +5,9 @@
  "differs": "LQ1: LQ1 made concurrent lands and the red-on-main cause line work; LQ2 changes landing_steps' ranking (red fixes above landing-path changes, a narrower landing-path test) and drops stale red posts from ready",
  "from": "orchestrator",
  "held": {
-  "at": "2026-12-12T07:45:05Z",
-  "by": "session_01AE1HGkXoX2qnzmmSYYpccG",
-  "why": "orchestrator 14 handed over at 04:30; orchestrator 15 (session_01AE1HGgtoTxfeyX1bHYnqCo) leads the queue and launches it"
+  "at": "2026-12-12T07:45:57Z",
+  "by": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+  "why": "orchestrators 14 and 15 handed over; orchestrator 16 (session_01AE1HGh4gnjrFxTxj8UU6cz) leads the queue and launches it"
  },
  "held_prev_status": "planned",
  "items": null,
@@ -15,7 +15,7 @@
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
  "stage": null,
- "status": "held: orchestrator 14 handed over at 04:30; orchestrator 15 (session_01AE1HGgtoTxfeyX1bHYnqCo) leads the queue and launches it",
+ "status": "held: orchestrators 14 and 15 handed over; orchestrator 16 (session_01AE1HGh4gnjrFxTxj8UU6cz) leads the queue and launches it",
  "task": "The owner asked (chat 2026-12-12): \"What is the current land queue? Is it ordered so that things that stop main from being constantly red are first?\" Found: `kit.py landing` ranks \"changes the landing path\" (B2j, CL44, CL80, R1j) above \"fixes a suite red on main\" (LR3, RED-*); B2j counts as landing-path only because it touches scripts/run_all_tests.py; RED-CL16-2, RED-EM2-2, RED-RESUME-ATTACHED(-2) show ready though resume lists only RED-CB1-3 open on main. Cases: (1) a step that fixes a suite red on main ranks above every other ready step, landing-path changes included, unless that landing-path change is itself what keeps main red; (2) a step counts as landing-path only when it changes how land selects or runs suites, not any edit to a file there; (3) a red-on-main post already landed, dropped or green on main is not listed as ready. Each proved by a named test that can fail, plus one run of `kit.py landing` on this board. Code: landing_steps in kit/kitcore/landing.py (D9).",
  "title": "The land queue puts red-on-main fixes first and drops stale entries",
  "train": "landing",

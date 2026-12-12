@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:45:06Z",
+ "created_at": "2026-12-12T07:45:57Z",
  "rows": [
   {
    "also": [],
@@ -107,7 +107,7 @@
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2939,7 +2939,7 @@
    "post": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2959,13 +2959,12 @@
    "parent": "P-green-main",
    "part": "RED-SCOPE",
    "post": "red-scope-main-red-a-cold-container-picks-almost-e",
-   "prompt": "docs/prompts/red-scope-main-red-a-cold-container-picks-almost-e.md",
-   "runner": "claude-web",
-   "session": "session_01AE1HGiBa3gBR9nZGLzKZcd",
-   "state": "running",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T07:45:07Z"
+ "updated_at": "2026-12-12T07:45:57Z"
 }
