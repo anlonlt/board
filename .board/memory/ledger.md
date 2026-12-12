@@ -680,7 +680,7 @@ quote: so the hook should add then continue with the task ? isn't there another 
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-12T01:54:17Z
 
-## D29 (decision, active): Install turns every kit feature on; nothing stays switched off by an old setting: a switch that is off is named in the brief with where it is set, and the chat log push is on on every computer
+## D30 (decision, active): Install turns every kit feature on; nothing stays switched off by an old setting: a switch that is off is named in the brief with where it is set, and the chat log push is on on every computer
 scope: project
 enforced_by: test:tests/test_r1j_runtime_parity.py::O5fChats
 theme: everything on at install
@@ -688,7 +688,7 @@ quote: Why is the chat log push switch off ? Why are things switched off ? Shoul
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-12T02:23:54Z
 
-## D30 (decision, active): Every land is approved, always: no permission check may block kit land, step complete or end_session; the installer puts their allow rules in .claude/settings.json
+## D29 (decision, active): Every land is approved, always: no permission check may block kit land, step complete or end_session; the installer puts their allow rules in .claude/settings.json
 scope: project
 enforced_by: code:install.py#ALLOW_RULES
 theme: permissions
