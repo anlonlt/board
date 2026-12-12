@@ -76,15 +76,15 @@
   "running": {
    "lines": [
     {
-     "id": "r1j-runtime-parity",
-     "items": "8/10",
-     "title": "Runtime parity",
-     "train": "platforms"
-    },
-    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "items": "4/5",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
+    },
+    {
+     "id": "r1j-runtime-parity",
+     "items": "8/10",
+     "title": "Runtime parity",
      "train": "platforms"
     },
     {
@@ -109,5 +109,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:37:00Z"
+ "updated_at": "2026-12-12T12:40:22Z"
 }
