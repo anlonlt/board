@@ -34,6 +34,8 @@ REGROUP_ENTRIES, REGROUP_SESSIONS = 5, 15
 # signal: measured 2026-12-12 on the 196 step tasks in docs/prompts: owner 59%, test 57%, board 55%, post 52% of them;
 # a word in over half the tasks names no topic, and would bring its theme to almost every session
 COMMON_SHARE = 0.5
+DATE = len("YYYY-MM-DD")   # a usage file is named by its day
+MOST = 0.5                 # signal: "most of" an earlier theme's entries: more than half, the plain meaning
 QUOTE_CHARS = 200          # signal: the brief keeps a principle to 100-140 characters (R18); a quote is twice that
 MOMENTS = ("feature", "brainstorm", "job-start", "intent-check")
 CHANGES = ("fit", "new", "reword")
@@ -176,7 +178,7 @@ def topic_words(words, old_themes, entry_ids, tasks):
            if w.isalpha() and not w.endswith(("s", "ed", "ing", "y"))}
     mine = set(entry_ids)
     for t in old_themes:
-        if t.get("entries") and len(mine & set(t["entries"])) * 2 > len(t["entries"]):
+        if t.get("entries") and len(mine & set(t["entries"])) > MOST * len(t["entries"]):
             ws |= set(t["words"])
     if tasks:
         ws = {w for w in ws if sum(1 for d in tasks if w in d) <= COMMON_SHARE * len(tasks)}
@@ -296,13 +298,13 @@ BREACH_SESSIONS = 3
 
 def usage_rows(root, since):
     """The usage ledger's rows (branch kit-usage) recorded since `since`, or None when it cannot be read."""
-    day = str(since or "")[:10]
+    day = str(since or "")[:DATE]
     r = _common.git("ls-tree", "--name-only", "origin/kit-usage", "usage/", cwd=root)
-    if r.returncode != 0:
+    if r.returncode:
         return None
     rows = []
     for f in r.stdout.split():
-        if os.path.basename(f)[:10] < day:
+        if os.path.basename(f)[:DATE] < day:
             continue
         for ln in _common.git("show", "origin/kit-usage:%s" % f, cwd=root).stdout.splitlines():
             try:
