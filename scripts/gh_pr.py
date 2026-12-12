@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pull requests on GitHub without `gh`: open, edit, find, show, merge (N5: work done by hand again is a script).
+"""Pull requests on GitHub without `gh`: open, edit, find, show, comment (N5: work done by hand again is a script).
 
 On 2026-12-09 one session built a PR's JSON and sent it with curl by hand seven times, for want of `gh` on the
 computer. This is that, once:
@@ -9,14 +9,13 @@ computer. This is that, once:
     python3 -I scripts/gh_pr.py find  --head BRANCH [--state open|closed|all]
     python3 -I scripts/gh_pr.py list  [--state open|closed|all]               # the cleanup's open PRs (H1)
     python3 -I scripts/gh_pr.py show  N
-    python3 -I scripts/gh_pr.py merge N [--method merge|squash|rebase] [--sha HEAD_SHA] [--title T]
     python3 -I scripts/gh_pr.py comment N (--body TEXT | --body-file F)      # e.g. a verifier's verdict (rule 6)
 
 The repository is origin's (`git remote get-url origin`, a github.com URL), or `--repo owner/name`. The token is
 `$GITHUB_TOKEN` / `$GH_TOKEN`, else git's own credential helper (`git credential fill` for github.com), the one `git
-push` uses; it is sent in a header and never printed. A merge is pinned to the PR's head as read just before (or
-`--sha`): a commit pushed in between is never merged unseen. Each command prints one JSON line: number, url, state,
-title, head, base, mergeable state; a refusal is said with GitHub's message, exit 1.
+push` uses; it is sent in a header and never printed. Each command prints one JSON line: number, url, state, title,
+head, base, mergeable state; a refusal is said with GitHub's message, exit 1. No merge: the trunk moves only through
+`kit.py land` (L1); a pull request is only a mirror.
 """
 import argparse
 import json
@@ -117,24 +116,6 @@ def run(a, tok, repo):
             return 1, {"message": "comment: --body or --body-file"}
         st, d = call("POST", "/repos/%s/issues/%d/comments" % (repo, a.number), {"body": text}, tok)
         return (0, {"number": a.number, "comment": d.get("html_url")}) if st == 201 else (1, d)
-    if a.cmd == "merge":
-        sha = a.sha
-        if sha and not re.fullmatch(r"[0-9a-f]{40}", sha):      # GitHub wants all 40 characters: resolve a short one here
-            r = common.git("rev-parse", "--verify", "-q", sha + "^{commit}", cwd=os.getcwd(), timeout=20)
-            if r.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}", r.stdout.strip()):
-                return 1, {"message": "merge: %s is not a commit here (fetch first, or give all 40 characters)" % sha}
-            sha = r.stdout.strip()
-        if not sha:
-            st, d = call("GET", "%s/%d" % (base, a.number), None, tok)
-            if st != 200:
-                return 1, d
-            sha = (d.get("head") or {}).get("sha")
-        body = {"merge_method": a.method, "sha": sha}
-        if a.title:
-            body["commit_title"] = a.title
-        st, d = call("PUT", "%s/%d/merge" % (base, a.number), body, tok)
-        return (0, {"number": a.number, "merged": d.get("merged"), "sha": d.get("sha"), "pinned_head": sha,
-                    "message": d.get("message")}) if st == 200 else (1, d)
     return 1, {"message": "unknown command"}
 
 
@@ -165,11 +146,6 @@ def parser():
     c.add_argument("number", type=int)
     c.add_argument("--body")
     c.add_argument("--body-file")
-    m = sub.add_parser("merge")
-    m.add_argument("number", type=int)
-    m.add_argument("--method", default="merge", choices=("merge", "squash", "rebase"))
-    m.add_argument("--sha")
-    m.add_argument("--title")
     return ap
 
 
@@ -180,7 +156,7 @@ def main(argv=None):
         print(json.dumps({"message": "no github.com origin here: pass --repo owner/name"}))
         return 1
     tok = token()
-    if not tok and a.cmd in ("open", "edit", "merge", "comment"):
+    if not tok and a.cmd in ("open", "edit", "comment"):
         print(json.dumps({"message": "no token: set GITHUB_TOKEN, or let git's credential helper hold one for github.com"}))
         return 1
     rc, out = run(a, tok, repo)

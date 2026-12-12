@@ -144,11 +144,11 @@ def add_passes(p, rows, keep=KEEP, wait=WRITE_WAIT):
     migrate(p)
 
     def put(db):
-        for suite, deps, stamps, tree in rows:
+        for suite, deps, stamps, tree, *at in rows:       # TR1: a pulled pass keeps the time it was run
             st = json.dumps(stamps, sort_keys=True)
             db.execute("delete from suite_pass where suite=? and stamps=?", (suite, st))
             db.execute("insert into suite_pass values(?,?,?,?,?)", (suite, st, json.dumps(deps, sort_keys=True),
-                                                                    int(time.time()), tree))
+                                                                    int(at[0] if at and at[0] else time.time()), tree))
             db.execute("delete from suite_pass where suite=? and rowid not in (select rowid from suite_pass where "
                        "suite=? order by at desc, rowid desc limit ?)", (suite, suite, keep))
     return _write(p, put, wait)
@@ -203,3 +203,102 @@ def put_graph_facts(p, rows):
         db.executemany("delete from graph_file where path=? and rowid not in (select rowid from graph_file where path=? "
                        "order by rowid desc limit ?)", [(f, f, GRAPH_KEEP) for f, _, _ in rows])
     return _write(p, put)
+
+
+# ---------------------------------------------------------------- TR1: the traces travel in git
+# The owner, 2026-12-12: "the test trace store assumes one long-lived clone": a fresh web clone started cold and land
+# ran nearly every suite (B1j: 233 of 242, 411 s). The newest pass of each suite travels on one git ref, written by
+# land, read by a fresh clone before it picks suites (platform row `trace_store`: "fresh" where a clone lives one
+# session). One file, traces.json: {suite: {deps, stamps, at, tree}}; two writers merge by keeping each suite's newest.
+TRACES_REF = "refs/kit/traces"
+TRACES_FILE = "traces.json"
+
+
+def pack(p):
+    """{suite: its newest pass}: what travels."""
+    return {s: rows[-1] for s, rows in passes(p).items() if rows}
+
+
+def unpack(p, data):
+    """The packed passes into the store, each kept once with the time it was run; the count added, -1 when the store
+    could not be written (tried again next time)."""
+    have = {(s, json.dumps(r["stamps"], sort_keys=True)) for s, rows in passes(p).items() for r in rows}
+    rows = [(s, r.get("deps") or {}, r.get("stamps") or {}, r.get("tree") or "", int(r.get("at") or 0))
+            for s, r in (data or {}).items()
+            if isinstance(r, dict) and r.get("stamps") and (s, json.dumps(r["stamps"], sort_keys=True)) not in have]
+    if not rows:
+        return 0
+    return -1 if add_passes(p, rows) else len(rows)
+
+
+def _ref_data(root, ref):
+    from kitcore import common
+    # signal: a local read of one blob; git's exit decides, the number only stops a hung git
+    r = common.git("show", "%s:%s" % (ref, TRACES_FILE), cwd=root, timeout=60)
+    try:
+        return json.loads(r.stdout) if r.returncode == 0 else {}
+    except ValueError:
+        return {}
+
+
+def pull(root, p, remote="origin"):
+    """A fresh clone's store takes the traces on the remote's ref (once for each version of it). '' or what it did."""
+    from kitcore import common
+    if not p:
+        return ""
+    # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
+    f = common.git("fetch", "-q", remote, "+%s:%s" % (TRACES_REF, TRACES_REF), cwd=root, timeout=120)
+    if f.returncode:
+        return ""
+    sha = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
+    mark = os.path.join(os.path.dirname(p), "traces.pulled")
+    try:
+        with open(mark, encoding="utf-8") as fh:
+            if fh.read().strip() == sha:
+                return ""
+    except OSError:
+        pass
+    n = unpack(p, _ref_data(root, TRACES_REF))
+    if n < 0:
+        return "traces: the store was busy; taken next time"
+    try:
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        with open(mark, "w", encoding="utf-8") as fh:
+            fh.write(sha)
+    except OSError:
+        pass
+    return "traces: %d pass(es) from %s" % (n, TRACES_REF) if n else ""
+
+
+def push(root, p, remote="origin", tries=3):
+    """The store's newest passes onto the remote's ref, merged with what is there (each suite's newest kept), never
+    forced: a ref that moved meanwhile is read again. '' when pushed, else what failed."""
+    from kitcore import common
+    mine = pack(p)
+    if not mine:
+        return "traces: nothing to push (the store is empty)"
+    why = ""
+    for _ in range(tries):
+        # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
+        common.git("fetch", "-q", remote, "+%s:%s" % (TRACES_REF, TRACES_REF), cwd=root, timeout=120)
+        parent = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
+        theirs = _ref_data(root, TRACES_REF) if parent else {}
+        both = dict(theirs)
+        for s, r in mine.items():
+            if int(r.get("at") or 0) >= int((both.get(s) or {}).get("at") or 0):
+                both[s] = r
+        if parent and both == theirs:
+            return ""
+        blob = common.git("hash-object", "-w", "--stdin", cwd=root, input=json.dumps(both, sort_keys=True)).stdout.strip()
+        tree = common.git("mktree", cwd=root, input="100644 blob %s\t%s\n" % (blob, TRACES_FILE)).stdout.strip()
+        c = common.git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree,
+                       *(["-p", parent] if parent else []), "-m", "traces: %d suites" % len(both), cwd=root).stdout.strip()
+        if not c:
+            return "traces: could not write the commit"
+        # signal: git's exit decides; the number only stops a push that hangs on the network
+        r = common.git("push", "-q", remote, "%s:%s" % (c, TRACES_REF), cwd=root, timeout=120)
+        if r.returncode == 0:
+            common.git("update-ref", TRACES_REF, c, cwd=root)
+            return ""
+        why = (r.stderr or r.stdout).strip()[-200:]
+    return "traces: not pushed (%s)" % (why or "the ref kept moving")

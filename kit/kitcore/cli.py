@@ -127,9 +127,12 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--why", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
+    s.add_argument("--title", default="", help="L1: with --branch and --mark and no --post, the Done post of a land with no post")
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
                    "each step held only by its pending real run is named on the board and may land")
     sp.add_parser("save", aliases=["backup"], help="the work in progress to wip/<branch> now")
+    s = sp.add_parser("runlog", help="RL1: a done or land run's whole output, by its id (the post's run_logs), from any clone")
+    s.add_argument("id")
     s = sp.add_parser("checkpoint", help="commit in-progress work on the step's branch (never on trunk); with the post: "
                       "pushed, and the post stamped with branch, commit and time (CL17)")
     s.add_argument("post_id", nargs="?", default=None, help="the step's post: push and stamp it (CL17)")

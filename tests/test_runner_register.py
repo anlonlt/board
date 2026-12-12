@@ -148,7 +148,7 @@ class LandReuse(unittest.TestCase):
         self.assertEqual(self.R.why({}, "tests/test_b.py", third), "")
 
     def test_stress_I1_a_suite_that_checks_the_real_ledger_still_reruns_on_it(self):
-        n = self.R.READS_RECORDS[0]
+        n = "tests/test_em2_ledger_checks.py"          # TR2: its own text names the ledger (READS_RECORDS is gone)
         self.deps = {n: {"files": [n, ".board/memory/ledger.md"], "fns": {}, "lists": []}}
         self.passed(self.tree("w1", {n: "x\n"}))
         moved = self.tree("w2", {n: "x\n", ".board/memory/ledger.md": "## D2 (decision, active): two\n"})

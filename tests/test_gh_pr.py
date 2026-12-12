@@ -1,5 +1,7 @@
-"""scripts/gh_pr.py (N5's first debt, 2026-12-09): a PR opened, edited, found, shown and merged by one script, never
-by hand-built JSON and curl. No network: the API is a fake that records each call."""
+"""scripts/gh_pr.py (N5's first debt, 2026-12-09): a PR opened, edited, found, shown and commented on by one script,
+never by hand-built JSON and curl. No network: the API is a fake that records each call."""
+import contextlib
+import io
 import json
 import os
 import sys
@@ -51,21 +53,10 @@ class GhPr(unittest.TestCase):
         self.assertEqual(calls[0][2], {"title": "t", "head": "feat", "base": "main", "body": "the body"})
         self.assertEqual(calls[0][3], "TOKEN-SECRET-123")
 
-    def test_merge_is_pinned_to_the_head_it_read(self):
-        rc, out, calls = run(["merge", "9"], [(200, PR), (200, {"merged": True, "sha": "m1"})])
-        self.assertEqual(rc, 0)
-        self.assertEqual(calls[1][:2], ("PUT", "/repos/o/r/pulls/9/merge"))
-        self.assertEqual(calls[1][2]["sha"], "abc123")
-        self.assertEqual(out["pinned_head"], "abc123")
-
-    def test_a_short_sha_is_resolved_before_the_merge(self):
-        full = "d" * 40
-        with mock.patch.object(gh_pr.common, "git", return_value=mock.Mock(returncode=0, stdout=full + "\n")):
-            rc, out, calls = run(["merge", "9", "--sha", "ddddddd"], [(200, {"merged": True, "sha": "m1"})])
-        self.assertEqual(calls[0][2]["sha"], full)
-        with mock.patch.object(gh_pr.common, "git", return_value=mock.Mock(returncode=1, stdout="")):
-            rc, out, calls = run(["merge", "9", "--sha", "nothere"], [])
-        self.assertEqual((rc, calls), (1, []))
+    def test_there_is_no_merge(self):
+        """L1: the trunk moves only through `kit.py land`; the merge command went with LD (its two tests with it, R28)."""
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            gh_pr.parser().parse_args(["merge", "9"])
 
     def test_a_refusal_is_said_with_githubs_message(self):
         rc, out, _ = run(["open", "--head", "feat", "--title", "t"],

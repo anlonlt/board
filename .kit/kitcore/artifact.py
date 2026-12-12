@@ -872,8 +872,12 @@ def attach_repo(spec, root=None, clone=True):
             ok = r.returncode == 0
         else:
             ok = False
+        if not ok and clone and _platform_mod.rule("attach_way") != "add_repo":     # CA1: a computer has no add_repo
+            out += ["attach: the clone of %s into %s failed: %s" % (gh, dest, (r.stderr or r.stdout or "").strip()[-300:]),
+                    "Then run this command again: it records the clone."]
+            return "\n".join(out), 1
         if not ok:
-            out += ["1. Make this call (Claude Code on the web; on a computer, clone it yourself):",
+            out += ["1. Make this call (Claude Code on the web):",
                     "   `mcp__claude-code-remote__add_repo` {\"owner\": \"%s\", \"repo\": \"%s\", \"access\": \"read\"}"
                     % (owner, repo),
                     "   (\"push\" only if this session must push to it).",

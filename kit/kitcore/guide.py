@@ -292,6 +292,21 @@ def pieces_unchecked(p):
     return out
 
 
+def unchecked_now(pid, db_path=None):
+    """D27 (class: a piece marked done while the form's not_checked still names it, found only at `done`): the same
+    check as done's, on the form as it is now (its not_checked, not the post's older copy), said when a piece is marked."""
+    p = dict(_posts._get_post(pid, db_path=db_path) or {}, id=pid)
+    try:
+        from kitcore import form as _form
+        with open(_form.form_path(pid), encoding="utf-8") as fh:
+            m = re.search(r"(?ms)^## not_checked[ \t]*\n(.*?)(?=^## \w+[ \t]*$|\Z)", fh.read())
+        if m:
+            p["not_checked"] = [re.sub(r"^[-*]\s+", "", x).strip() for x in m.group(1).splitlines() if x.strip()]
+    except OSError:
+        pass
+    return pieces_unchecked(p)
+
+
 def subtask(pid, title, status="open", was="", db_path=None, why="", known=False):
     """`kit.py sub <post> "<piece>" | <number>... [--status open|doing|done|drop]`: the pieces of a step, lines on its post (no post,
     prompt, review or proof of their own). A piece is its number or its title: the same title again is the same line, whichever session
