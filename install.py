@@ -295,8 +295,14 @@ def append_merge_setup(t, mdir, dry, log):
     add = [x for x in append_merge.attr_lines(mdir) if x not in cur.splitlines()]
     if add:
         log.append(".gitattributes: + " + ", ".join(add))
+    md = os.path.join(t, mdir)
+    if os.path.isfile(os.path.join(md, "ledger.md")):
+        log.append("%s/ledger.md: one file per entry (LF2, `kit.py ledger migrate`)" % mdir)
     if dry:
         return
+    if os.path.isfile(os.path.join(md, "ledger.md")):    # LF2: every project's ledger, one file per entry
+        import ledger as _ledger                         # kit/ledger.py, next to append_merge (sys.path above)
+        _ledger.migrate(md)
     if os.path.isdir(os.path.join(t, ".git")) or os.path.isfile(os.path.join(t, ".git")):
         append_merge.setup(t, mdir, attributes=True)
     elif add:

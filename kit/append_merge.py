@@ -4,7 +4,9 @@
     append_merge.py BASE OURS THEIRS [PATH]     git's merge driver (`merge=kit-append` in .gitattributes): the merged
                                                 file is written over OURS; exit 0 merged, 1 left with conflict markers
 
-The append file: the memory ledger (`<memory_dir>/ledger.md`, one entry per id). MAP6 removed the map's added things
+The append file: the memory ledger (`<memory_dir>/ledger.md`, one entry per id; LF2: one file per entry,
+`<memory_dir>/ledger/<id>.md`, so two parts that add two entries add two files and git merges them alone; two parts that
+change one entry merge in its file field by field, below). MAP6 removed the map's added things
 (`.board/map-added.json`): the map is domain modules, one file each, so two parts editing two modules never conflict;
 `setup` drops the old map-added line from .gitattributes. Merged three ways, entry by entry:
 - an entry one side added is kept; an entry both added under the same id is one entry when its text is the same (the
@@ -29,6 +31,7 @@ if HERE not in sys.path:
 DRIVER = "kit-append"
 RETIRED_ATTR = ".board/map-added.json merge=%s"   # MAP6: the line setup removes
 LEDGER = "ledger.md"
+LEDGER_DIR = "ledger"                                    # LF2: one file per entry
 # git runs the driver from the top of the work tree; a checkout without this file falls back to git's own text merge
 DRIVER_CMD = ('f=.kit/append_merge.py; if [ -f "$f" ]; then python3 -I "$f" %O %A %B %P; '
               'else git merge-file -L ours -L base -L theirs %A %O %B; fi')
@@ -69,12 +72,15 @@ def kind_of(path, memory_rel=None):
     dirs = [memory_rel] if memory_rel else [".board/memory", ".story"]
     if any(p == "%s/%s" % (str(d).strip("/"), LEDGER) for d in dirs if d):
         return "ledger"
+    if any(re.match(r"^%s/%s/[^/]+\.md$" % (re.escape(str(d).strip("/")), re.escape(LEDGER_DIR)), p) for d in dirs if d):
+        return "ledger"                                  # LF2: an entry's own file
     return None
 
 
 def attr_lines(memory_rel=None):
     """The .gitattributes lines that route the append files to the driver."""
-    return ["%s/%s merge=%s" % (str(memory_rel or ".board/memory").strip("/"), LEDGER, DRIVER)]
+    m = str(memory_rel or ".board/memory").strip("/")
+    return ["%s/%s merge=%s" % (m, LEDGER, DRIVER), "%s/%s/*.md merge=%s" % (m, LEDGER_DIR, DRIVER)]
 
 
 # ---------------------------------------------------------------- three-way, entry by entry
@@ -180,7 +186,8 @@ def merge_ledger(base, ours, theirs):
     body = lambda e: {k: v for k, v in e.items() if k != "id"}         # noqa: E731
     merged = _entries(b, o, t, lambda e: e["id"], lambda x, y: x.get("summary") == y.get("summary"), newest, fresh,
                       lambda x, y: body(x) == body(y))
-    return ledger.render_ledger(merged)
+    one_file = any(str(x or "").startswith("# Memory Ledger") for x in (ours, theirs))   # LF2: an entry's file has no title
+    return ledger.render_ledger(merged, header=one_file)
 
 
 def merge_text(kind, base, ours, theirs):

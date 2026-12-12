@@ -185,8 +185,9 @@ def topic_words(words, old_themes, entry_ids, tasks):
     return sorted(ws)
 
 
-def render(themes, entries):
-    """themes.md from a validated grouping (the owner's words come from the ledger, by code)."""
+def render(themes, entries, members=True):
+    """themes.md from a validated grouping (the owner's words come from the ledger, by code). LF2: `members` False (a
+    memory that keeps one file per entry) writes no `entries:` lines: each member names its place on itself."""
     L = ["# Themes", "",
          "The subjects the ledger revolves around (DS1; the owner, 2026-12-10: \"Every theme would have two or three",
          "principles ... only some of them would be invoked during session start, and others would come through certain",
@@ -199,14 +200,15 @@ def render(themes, entries):
         L.append("## %s" % " ".join(str(t["name"]).split()))
         L.append("words: %s" % ", ".join(sorted({str(w).strip().lower() for w in t.get("words") or [] if str(w).strip()})))
         loose = [i for i in t.get("loose") or [] if i in entries and not any(i in p["entries"] for p in t["principles"])]
-        if loose:                     # TH1: placed in the theme at write, under no principle until the next pass
+        if loose and members:         # TH1: placed in the theme at write, under no principle until the next pass
             L.append("entries: %s" % ", ".join(loose))
         L.append("")
         for p in t["principles"]:
             L.append("### %s (%s): %s" % (p["id"], p["load"], " ".join(str(p["wording"]).split())))
             for q in owner_words(entries, p["entries"]):
                 L.append("owner: \"%s\"" % q.replace('"', "'"))
-            L.append("entries: %s" % ", ".join(p["entries"]))
+            if members:
+                L.append("entries: %s" % ", ".join(p["entries"]))
             L.append("")
     return "\n".join(L).rstrip() + "\n"
 
@@ -230,8 +232,7 @@ def apply(md, groups, by="", model="", root=None):
     old, tasks = led.load_themes(md), task_words(root)
     themes = [dict(t, words=topic_words(t.get("words") or [], old, [i for p in t["principles"] for i in p["entries"]], tasks))
               for t in groups["themes"]]
-    with open(_themes_path(md, led), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(render(themes, entries))
+    _write_themes(md, led, themes, entries)
     pls = [p for t in groups["themes"] for p in t["principles"]]
     _append(md, {"at": _now(), "kind": "pass", "full": True, "model": str(model or ""), "by": str(by or ""),
                  "entries": sorted(entries)})
@@ -476,10 +477,26 @@ def _edit_themes(md, fn):
     err = fn(groups["themes"])
     if err:
         return err
-    entries = placeable(md, led)
-    with open(_themes_path(md, led), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(render(groups["themes"], entries))
+    _write_themes(md, led, groups["themes"], placeable(md, led))
     return ""
+
+
+def _write_themes(md, led, themes, entries):
+    """themes.md, and LF2: where the memory keeps one file per entry, the members on the entries (only an entry whose
+    place changes is rewritten) and themes.md only when its own text changes (a placed entry leaves it as it was)."""
+    split = hasattr(led, "uses_dir") and led.uses_dir(md)
+    if split:
+        led.set_members(md, themes)
+    text = render(themes, entries, members=not split)
+    p = _themes_path(md, led)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            if fh.read() == text:
+                return
+    except OSError:
+        pass
+    with open(p, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
 
 
 def _apply_change(md, p):
@@ -667,7 +684,7 @@ def run_lines(md, root=None, out_dir=None, trains=()):
 def brief_lines(md, root=None):
     """The orchestrator's brief (every platform): a pass that is due, and the changes that wait for the owner."""
     led = _led()
-    if led is None or not os.path.isfile(led.ledger_path(md)):
+    if led is None or not (led.has_ledger(md) if hasattr(led, "has_ledger") else os.path.isfile(led.ledger_path(md))):
         return []
     out = []
     d = due(md, root=root)
