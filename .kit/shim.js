@@ -4048,7 +4048,8 @@
       _kitDocsState.open = true;
       syncUrlWorkspaceState();
       loadDocsIndex();
-      if (!primaryInst.getActivePath()) primaryInst.setLeft(true);
+      /* B2j (V0.8 mock-up): the book opens on Memory, as the phone's Memory button does; the Library stays one tap away */
+      if (!primaryInst.getActivePath()) primaryInst.openRepoDoc("kit:memory", "");
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
