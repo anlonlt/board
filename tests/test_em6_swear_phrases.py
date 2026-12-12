@@ -31,6 +31,8 @@ def load(name, rel):
 
 sig = load("sig_em6", "kit/hooks/observe_rules.py")   # P2.4: kit_owner_signal is observe.py's owner-signal part
 led = load("led_em6", "kit/ledger.py")
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from test_nr1_class_fix import turns  # noqa: E402  (NR1: his turns are usage rows now)
 K = load("kit_em6", "scripts/kit.py")
 
 SWEARS = ("fuck", "f***", "shit", "damn", "dammit", "god", "christ", "screw", "putain", "merde", "bordel")
@@ -203,25 +205,13 @@ class I7VentingIsNeverARule(unittest.TestCase):
         self.assertEqual(sig.mistake_of("Why is the board empty?"), "Why is the board empty?", "a fact question stays")
 
 
-class I7Hook(unittest.TestCase):
-    """I7 through the real hook: a vent-only prompt writes no ledger entry."""
 
-    def test_I7_the_hook_logs_nothing_for_a_vent(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as root:
-            os.makedirs(os.path.join(root, ".kit")); os.makedirs(os.path.join(root, ".board", "memory"))
-            old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
-            try:
-                os.environ.pop("HARMONIZE_ROLE", None)
-                os.environ["KIT_SIGNAL_DIR"] = root
-                os.environ["KIT_ROLE"] = "part"
-                for i, p in enumerate(I7VentingIsNeverARule.VENTS):
-                    sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": p, "session_id": "v%d" % i, "cwd": root})
-                es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
-                self.assertEqual(es, [])
-            finally:
-                for k, v in old.items():
-                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+class I7Hook(unittest.TestCase):
+    """I7 through the usage row (NR1: his turns are no ledger entries): a vent-only turn keeps no vent in `said`."""
+
+    def test_I7_the_row_keeps_no_vent(self):
+        for t in turns(I7VentingIsNeverARule.VENTS):
+            self.assertTrue("only swearing" in t["said"] or not sig._vents(t["said"]), t)
 
 
 class I7EntryIsTheRule(unittest.TestCase):
@@ -239,25 +229,10 @@ class I7EntryIsTheRule(unittest.TestCase):
                 for w in ("fuck", "shit", "cunt", "bitch", "'s sake"):
                     self.assertNotIn(w, got.lower(), q[:80])
 
-    def test_stress_I7_the_ledger_entry_is_the_rule_not_the_vent(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as root:
-            os.makedirs(os.path.join(root, ".kit")); os.makedirs(os.path.join(root, ".board", "memory"))
-            old = {k: os.environ.get(k) for k in ("KIT_ROLE", "KIT_SIGNAL_DIR", "HARMONIZE_ROLE")}
-            try:
-                os.environ.pop("HARMONIZE_ROLE", None)
-                os.environ["KIT_SIGNAL_DIR"] = root
-                os.environ["KIT_ROLE"] = "part"
-                sig.on_prompt({"hook_event_name": "UserPromptSubmit", "session_id": "r1", "cwd": root,
-                               "prompt": "Why the fuck are you so slow? For fuck's sake, push after every piece, damn it."})
-                es = [e for e in led.load_entries(os.path.join(root, ".board", "memory")) if str(e.get("theme") or "").endswith("-error")]
-                self.assertEqual(len(es), 1, es)
-                self.assertIn('"Push after every piece."', es[0]["summary"])
-                for w in ("slow", "fuck", "sake", "damn", ", it"):
-                    self.assertNotIn(w, es[0]["summary"].lower())
-            finally:
-                for k, v in old.items():
-                    os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    def test_stress_I7_the_row_is_the_rule_not_the_vent(self):
+        got = turns(["Why the fuck are you so slow? For fuck's sake, push after every piece, damn it."])
+        self.assertEqual(len(got), 1, got)
+        self.assertEqual(got[0]["said"], "Push after every piece.")
 
 
 class I6RealData(unittest.TestCase):

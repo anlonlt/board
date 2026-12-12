@@ -258,12 +258,13 @@ def act_save(path, st):
 # M16: what the owner should never have to point out, said by the kit (Claude Code, web and computer).
 #
 # UserPromptSubmit, on every session (M19: a part, a review, the clerk too, not only the orchestrator; the role from
-#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): an owner message that
-#     corrects the session (a "why did / didn't you", an order it should already have followed, an insult) is written to
-#     the ledger as a `<role>-error` observation (`orchestrator-error`, `part-error`...), the role in its summary and
-#     source, his words as the quote, with no model call (the owner, 2026-11-30: "Why did I have to fucking tell you ? Isn't everything suppose
-#     to be marked automatically????"). A turn he did not type (a notice, a session's message, the clerk's forward) is
-#     never his correction. Every prompt starts a new turn for the count below.
+#     kit_orchestrator_guard.is_orchestrator, then kit_pre_compact.session_role, then KIT_ROLE): NR1 (2026-12-10:
+#     "nothing should rely on regex to enforce stuff"): the CORRECTION and THANKS word lists are gone, and so is the
+#     `<role>-error` ledger entry they wrote (the ledger holds rules only). Each turn he typed after a message of the
+#     session is a row of the usage log (scripts/usage.py owner_turns: who typed, after what, in which role's chat),
+#     which distil reads; whether a turn corrects is the reader's to judge, never a word's. owner_turn and mistake_of
+#     stay here as the one definition of a turn he typed and of his words without the swearing.
+#     Every prompt starts a new turn for the count below.
 # PostToolUse (ArtifactData, Bash, Read): counts, per session and turn, the board calls, the runs of one test suite and
 #     the reads of one document; past WASTE_LIMITS the session is told ONCE per kind and turn, in one line, to say the
 #     cost to the owner and propose the cheaper rule, and the line goes to the ledger (theme `token-waste`) (the owner,
@@ -276,25 +277,22 @@ WASTE_LIMITS = {"board": 6, "suite": 3, "reread": 3, "fullrun": 1}  # more than 
 
 
 # 3rd time; a full run of the suites the 1st (TS1)
-# a correction of the orchestrator, in English (his chat language on this board); matched on his words alone
-CORRECTION = re.compile("|".join((
-    r"\bwhy (?:the \w+ )?(?:did|didn't|did not|do|don't|are|aren't|were|weren't|was|wasn't|have|haven't|has|hasn't|is|isn't|would|wouldn't)"
-    r" (?:you|your|i|we|it|there|this|that|nobody|no one)\b",                 # K2: "why didn't your find work"
-    r"\bwhy (?:not|no|on earth|the hell|the fuck)\b",
-    r"\b(?:isn't|aren't|wasn't|shouldn't|weren't|didn't|doesn't|don't|won't|can't)\s+(?:you|it|that|this|everything|anything|the \w+)\s+"
-    r"(?:be |have |already |just |even |literally )?(?:suppose|supposed|meant|aware|marked|done|doing|know|knew|see|saw|check|a fucking|a failure)",
-    r"\b(?:where|what) (?:the (?:hell|fuck) )?(?:is|was|are) (?:the |my |your )?[\w -]{0,40}?(?:part|step|check|rule|test)\b[^?]{0,40}\?",
-    r"\b(?:i|we) (?:already |just )?(?:told|said|asked|showed) (?:you|this|that|it)\b|\bhow many times\b",
-    r"\bshould (?:never|always|already)\b|\bnever (?:again|do that)\b|\bstop (?:doing|asking|making)\b",
-    r"\b(?:fuck\w*|wtf|dumb|stupid|idiot\w*|moron\w*|useless|bullshit|shit\w*|lazy|incompetent)\b",
-)), re.I)
-
-
-THANKS = re.compile(r"^\s*(?:thanks?|thank you|ok(?:ay)?|great|perfect|nice|good|go|yes|no|launch\b|do it)\b[\s.!]*$", re.I)
-
-
 NOT_HIS = ("Board comment from the owner", "[SYSTEM NOTIFICATION", "<task-notification>", "<cross-session", "<webhook-payload",
-           "<child-session-event", "Your prompt is ", "Your prompt follows")   # IA1: a web launch's inline prompt (O89)
+           "<child-session-event", "Your prompt is ", "Your prompt follows",   # IA1: a web launch's inline prompt (O89)
+           # NR1 (2026-12-11): a subagent's report and another session's message arrive as user prompts, in the
+           # harness's wrapper: the wrapper is the signal, never the words inside it
+           "<agent-message", "Another Claude session sent a message")
+# the roles whose chat the owner types in (guard_rules.FOREGROUND_ROLES): a background session's prompts are the kit's
+FOREGROUND = ("", "orchestrator")
+
+
+def typed_by_owner(prompt, role=None):
+    """NR1: True when this prompt is the owner's own typing, read from its structure alone: a session the kit launched
+    in the background (KIT_ROLE), a harness wrapper (NOT_HIS: an agent's or another session's message, a notification,
+    a relayed board comment, a launch line) or an empty prompt is not his."""
+    p = str(prompt or "")
+    role = str((os.environ.get("KIT_ROLE") or "") if role is None else role).strip().lower()
+    return bool(p.strip()) and role in FOREGROUND and not any(m in p[:400] for m in NOT_HIS)
 
 
 # a test run: a segment of the command that starts a runner (python, pytest, node, after env and timeout) on tests;
@@ -322,15 +320,32 @@ def full_run(seg):
     return bool(re.search(r"\bunittest\s+discover\b", seg) and not re.search(r"\s-p\s|\s--pattern\b", seg))
 
 
-def correction_of(prompt):
-    """The owner's correction in this prompt (its first matching words), or "": a plain order, a thanks, a question
-    that blames nobody, a turn he did not type all give ""."""
+def follows_message(data, s=None):
+    """NR1: True when this prompt answers a message of the session: its transcript holds an assistant message (Claude
+    Code's `assistant`, agy's PLANNER_RESPONSE), read from the last 256 KB; with no transcript to read, an earlier turn
+    of this session seen by this hook (`s`, its signal state)."""
+    tp = str((data or {}).get("transcript_path") or (data or {}).get("transcriptPath") or "")
+    try:
+        with open(tp, "rb") as fh:
+            fh.seek(max(0, os.path.getsize(tp) - 262144))
+            tail = fh.read().decode("utf-8", "replace")
+    except (OSError, ValueError):
+        return int((s or {}).get("turn") or 0) > 0
+    for line in tail.splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(e, dict) and e.get("type") in ("assistant", "PLANNER_RESPONSE"):
+            return True
+    return False
+
+
+def owner_turn(prompt, data=None, s=None):
+    """NR1: True when this prompt is a row: he typed it (no harness wrapper, NOT_HIS) and it follows a message of the
+    session. No word in it decides."""
     p = str(prompt or "")
-    if not p.strip() or any(m in p[:400] for m in NOT_HIS) or THANKS.match(p):
-        return ""
-    body = re.sub(r"```.*?```|^\s*>.*$", " ", p, flags=re.S | re.M)
-    m = CORRECTION.search(body)
-    return m.group(0).strip() if m else ""
+    return bool(p.strip()) and not any(m in p[:400] for m in NOT_HIS) and follows_message(data or {}, s)
 
 
 # EM5 (the owner, 2026-12-04: "go ahead with the Gemini fixes"; O83..O85 were logged as "fuck", "fucking", "fuck"): the
@@ -515,25 +530,12 @@ def role_of(data):
 
 
 def on_prompt(data):
-    """A new turn; on every session (M19), his correction to the ledger with the role. Returns the entry written, or None."""
-    p = str(data.get("prompt") or "")
-    s = sig_load(data)
-    s = {"turn": int(s.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": s.get("seen", [])[-50:]}
-    hit = correction_of(p)
-    mistake = mistake_of(p) if hit else ""
-    entry = None
-    h = hashlib.sha256(p.encode("utf-8")).hexdigest()[:16]
-    if hit and mistake and h not in s["seen"]:
-        role = role_of(data)
-        # EM2: a theme whose live entry already names a check (F27, orchestrator error) gets no second entry: the
-        # 2026-12-03 corrections O83, O84, O85 each turned test_em2_ledger_checks red
-        r = None if _theme_checked(data, "%s-error" % role) else _observe(
-            data, "The owner corrected the %s: \"%s\"" % (role, mistake[:160]), re.sub(r"\s+", " ", p).strip()[:600],
-            "%s-error" % role, role=role, refines=_live_on_theme(data, "%s-error" % role))
-        s["seen"].append(h)
-        entry = (r or {}).get("entry") if isinstance(r, dict) else None
-    sig_save(data, s)
-    return entry
+    """A new turn: the per-turn counts start again. NR1: his turns are no longer judged or written here; the usage row
+    (scripts/usage.py owner_turns, on the kit-usage branch) holds each turn he typed after a message of the session,
+    and distil reads them (the ledger holds rules only). Returns None (it writes no entry)."""
+    prev = sig_load(data)
+    sig_save(data, {"turn": int(prev.get("turn") or 0) + 1, "counts": {}, "told": [], "seen": prev.get("seen", [])[-50:]})
+    return None
 
 
 def _keys(data):
@@ -594,23 +596,22 @@ def on_tool(data):
     return " ".join(said)
 
 
-# LQ1 (D8): his words that state a rule; the ledger takes an entry only with the check that holds it (EM2), so the hook
-# hands the session the command, his quote in it, at the turn he said it (2026-12-10: four of his rules said in LQ1's
-# chat reached no ledger until he asked twice)
-RULE_SHAPED = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule|isn't .{0,30}(?:rule|supposed))\b", re.I)
+# LQ1 (D8), NR1 (the owner, 2026-12-10: "nothing should rely on regex to enforce stuff"): RULE_SHAPED matched "should,
+# must, never..." in any prompt and told the session "The owner states a rule", agents' reports and other sessions'
+# messages included. Now the hook never judges his words: on a turn he typed (typed_by_owner, its structure), it
+# reminds the session once to route what should outlive the turn; the session judges whether there is any. And it
+# never names the ledger (the owner, 2026-12-11: "You've put in rule ledger what belongs in post context... not the
+# first time"): the router (`kit.py where`, CT1) says ledger, the job's post or his preferences.
+# RG1: it hands the router's save, never an end store: the router writes where its questions say.
+RULE_HINT = ("If the owner's message holds something that must outlive this turn (his design or context for a job, a "
+             "rule, a preference), save it through the router: python3 -I .kit/kit.py where \"<the thing>\" --save "
+             "[--post <the job's post>] [--check <its check>] [--owner] (a job's design goes on that job's post as "
+             "context, not in the ledger). Nothing to keep: nothing to do.")
 
 
-def rule_hint(prompt, today=None):
-    """The context line for a prompt of his that states a rule, or ""."""
-    p = str(prompt or "")
-    if any(p.lstrip().startswith(x) for x in NOT_HIS) or not RULE_SHAPED.search(p) or len(p) < 20:
-        return ""
-    quote = re.sub(r"\s+", " ", p).strip()[:300].replace('"', "'")
-    return ("The owner states a rule in this message. It is not in the ledger until you record it, at once, with the check "
-            "that holds it (one place, the ledger): python3 -I .kit/kit.py ledger decide --summary <the rule, one line> "
-            "--quote \"%s\" --source \"the owner in chat, %s\" --scope project --theme <a few words> "
-            "--enforced-by <test:|code:|refusal:...>. Already recorded: say which entry holds it." % (
-                quote, today or time.strftime("%Y-%m-%d")))
+def rule_hint(prompt, role=None):
+    """The context line for a prompt the owner typed, or "" (an agent's or session's message, a background session)."""
+    return RULE_HINT if typed_by_owner(prompt, role) else ""
 
 
 def signal_main():

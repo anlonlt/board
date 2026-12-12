@@ -38,6 +38,7 @@ def _z(h, m=0):
     return datetime(2026, 12, 2, h, m, tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+
 class _Ledger(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -60,47 +61,27 @@ class _Ledger(unittest.TestCase):
         return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+from test_nr1_class_fix import turns  # noqa: E402  (NR1: his turns are usage rows now)
+
+
 class I1Corrections(_Ledger):
-    def test_I1_a_part_s_correction_is_logged_with_its_role(self):
-        self.say("Why didn't you plan the survey you found? You wrote it and planned nothing.", "part", "p1")
-        es = self.entries()
-        self.assertEqual(len(es), 1, es)
-        e = es[0]
-        self.assertEqual(e.get("theme"), "part-error")
-        self.assertIn("corrected the part", e.get("summary"))
-        self.assertIn("(part)", str(e.get("source")))
-        self.assertIn("session p1", str(e.get("source")))
-        self.assertIn("planned nothing", e.get("quote"))
+    """NR1: the hook writes no `<role>-error` ledger entry in any role; his turns are usage rows, the row's `role` says
+    whose chat (scripts/usage.py record)."""
 
-    def test_I1_review_clerk_and_orchestrator_each_get_their_role(self):
-        self.say("Why did you skip the diff? I already told you.", "review", "r1")
-        self.say("Why didn't you forward it? How many times...", "clerk", "c1")
-        self.say("Why did I have to tell you?", "orchestrator", "o1")
-        themes = sorted(e.get("theme") for e in self.entries())
-        self.assertEqual(themes, ["clerk-error", "orchestrator-error", "review-error"])
+    def test_I1_no_role_gets_a_ledger_entry_from_the_hook(self):
+        for role in ("part", "review", "clerk", "orchestrator", ""):
+            self.assertIsNone(self.say("Why didn't you plan the survey you found? You wrote it and planned nothing.", role,
+                                       "s-" + role))
+        self.assertEqual(self.entries(), [])
 
-    def test_stress_I1_a_theme_with_a_checked_live_entry_gets_no_second_one(self):
-        """EM2, 2026-12-03: O83, O84, O85 each sat beside F27 (orchestrator error, checked) and turned the ledger test red."""
-        self.led.observe(os.path.join(self.root, ".board", "memory"), "The orchestrator's repeated errors are refusals",
-                         theme="orchestrator error", kind="fix", enforced_by="test:tests/test_m19_found_work.py")
-        n = len(self.entries())
-        self.say("Why did you loop again? I already told you.", "orchestrator", "o2")
-        self.assertEqual(len(self.entries()), n, self.entries())
-
-    def test_stress_I1_no_role_named_not_typed_or_plain_gives_the_right_count(self):
-        os.environ.pop("KIT_ROLE", None)
-        sig.on_prompt({"prompt": "Why didn't you plan it?", "session_id": "x1", "cwd": self.root})
-        self.assertEqual([e.get("theme") for e in self.entries()], ["session-error"])     # a role nothing names: still logged
-        self.say("Board comment from the owner on post m19: \"why did you stop\"", "part", "p2")
-        self.say("[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop", "part", "p2")
-        self.say("Your prompt is printed by kit.py resume: why did you ... no, run it", "part", "p2")
-        self.say("thanks", "part", "p2")
-        self.say("Run the tests and push.", "review", "r2")
-        self.say("Look:\n```\nwhy did the stupid test fail\n```\nmerge it.", "clerk", "c2")
-        self.assertEqual(len(self.entries()), 1)
-        self.say("Why did I have to tell you again?", "part", "p3")
-        self.say("Why did I have to tell you again?", "part", "p3")                    # the same prompt twice: once
-        self.assertEqual(len(self.entries()), 2)
+    def test_stress_I1_the_row_holds_his_typed_turns_only(self):
+        got = turns(["Board comment from the owner on post m19: \"why did you stop\"",
+                     "[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop",
+                     "Your prompt is printed by kit.py resume: why did you ... no, run it",
+                     "<agent-message from=\"a1\">why did you stop</agent-message>",
+                     "thanks", "Run the tests and push."])
+        self.assertEqual([t["quote"] for t in got], ["thanks", "Run the tests and push."])
 
 
 POSTS = {"m19-x": {"train": "memory", "part": "M19", "title": "found work", "created_at": _z(1)},

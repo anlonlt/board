@@ -125,7 +125,11 @@ def gated(call, coll, doc_id, data, replace=False):
         if c.get("from") == "owner" and not old and (os.environ.get("KIT_ROLE") or "") != "owner":
             print("board: REFUSED: a comment from the owner is his to write (the page); quote his words in a comment of yours", file=sys.stderr)
             raise SystemExit(2)
-        err = g.check_comment(doc_id, c, get("posts", c["post_id"]) if c.get("post_id") and "text" in data else {}) if "text" in data else None
+        def _parts():                                    # NR1: the steps on the board, for a comment under _orchestrator
+            r = call("GET", "/_api/db/posts?limit=5000")
+            return {(d.get("data") or {}).get("part") for d in (r.get("docs") or []) if isinstance(d, dict)} - {None, ""}
+        err = g.check_comment(doc_id, c, get("posts", c["post_id"]) if c.get("post_id") and "text" in data else {},
+                              parts=_parts) if "text" in data else None
     for n in notes:
         print("board: " + n, file=sys.stderr)
     if err:

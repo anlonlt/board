@@ -739,7 +739,8 @@ def observe_rule(led, mdir, summary, kind, a, now=None):
         planned = post
     res = led.observe(mdir, summary, quote=a.quote, source=a.source, scope=a.scope or "project", theme=a.theme,
                       kind=kind, enforced_by=a.enforced_by, because=a.because, rejected=a.rejected,
-                      replaces=a.replaces, refines=a.refines, topic=a.topic, planned=planned)
+                      replaces=a.replaces, refines=a.refines, topic=a.topic, planned=planned,
+                      refuse_conflicts=kind == "decision")
     if planned and res.get("ok"):
         e = res["entry"]
         res["design"] = led.mark_designed(mdir, led._rule_theme(e), planned)

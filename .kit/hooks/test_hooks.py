@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import shutil
 import sys
 import tempfile
 
@@ -259,10 +260,18 @@ with tempfile.TemporaryDirectory() as d:
     St = lambda f, sid: {"hookEventName": "Stop", "terminationReason": "NO_TOOL_CALL", "transcriptPath": f, "conversationId": sid + RUN}
     # P2.2: the closing-length "·" retry is gone (said at SessionStart); R6 stays, in save_on_stop's Stop pass, once a turn
     fp = transcript(10, "Tests pass. Want me to push this?")
-    o_p1 = run("save_on_stop.py", St(fp, "sp"), proj)[1]
-    o_p2 = run("save_on_stop.py", St(fp, "sp"), proj)[1]
+    # NR1 (2026-12-10: "nothing should rely on regex to enforce stuff"): no word decides; a question closing is refused
+    # only while HEAD holds commits a remote lacks (R6), so the check runs on a copy with a remote and one commit unpushed
+    check("stop: a question with nothing unpushed is not refused (NR1: the words decide nothing)",
+          "REFUSED (R6, CL89)" not in run("save_on_stop.py", St(fp, "sp0"), proj)[1].get("reason", ""))
+    proj_r6 = os.path.join(d, "p-r6")
+    shutil.copytree(proj, proj_r6)
+    # a remote the stop hook cannot push to (CL89 pushes first): the commit stays unpushed when the closing is judged
+    git(proj_r6, "remote", "add", "origin", os.path.join(d, "r6-missing.git"))
+    o_p1 = run("save_on_stop.py", St(fp, "sp"), proj_r6)[1]
+    o_p2 = run("save_on_stop.py", St(fp, "sp"), proj_r6)[1]
     check("stop: a closing that asks whether to push is refused once a turn (R6)",
-          "REFUSED (CL89)" in o_p1.get("reason", "") and "REFUSED (CL89)" not in o_p2.get("reason", ""))
+          "REFUSED (R6, CL89)" in o_p1.get("reason", "") and "REFUSED (R6, CL89)" not in o_p2.get("reason", ""))
     check("stop: a long closing is no longer retried for its length",
           "SAY IT ONCE" not in run("save_on_stop.py", St(transcript(30, "x" * 900, human=False), "sl"), proj)[1].get("reason", ""))
 

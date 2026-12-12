@@ -516,14 +516,17 @@ class PartChoice(unittest.TestCase):
 
 
 class CorrectionSeen(unittest.TestCase):
-    def test_I10_why_didnt_your_is_a_correction(self):
-        import observe_rules as O
-        self.assertTrue(O.correction_of("why didn't your find command work properly ?"))
-        self.assertTrue(O.correction_of("Why did you not use find?"))
+    """NR1: a row is his turn after the session's message, by structure; the reader judges whether it corrects."""
 
-    def test_stress_I10_a_plain_question_is_not(self):
+    def test_I10_why_didnt_your_after_a_message_is_a_row(self):
         import observe_rules as O
-        self.assertFalse(O.correction_of("What time is it there?"))
+        self.assertTrue(O.owner_turn("why didn't your find command work properly ?", {}, {"turn": 1}))
+        self.assertTrue(O.owner_turn("What time is it there?", {}, {"turn": 1}), "no word decides")
+
+    def test_stress_I10_his_first_prompt_or_a_wrapped_one_is_not(self):
+        import observe_rules as O
+        self.assertFalse(O.owner_turn("Why did you not use find?", {}, {}))
+        self.assertFalse(O.owner_turn("Another Claude session sent a message: why did you not use find?", {}, {"turn": 1}))
 
 
 if __name__ == "__main__":

@@ -151,9 +151,33 @@ def scope_priority(scopes):
     return best
 
 
+def _norm_word(w):
+    """One word however it is inflected: "lands" is "land" (the plural or verb "s" _norm_topic drops too)."""
+    return re.sub(r"(?<=[a-z]{3})s$", "", str(w or "").lower())
+
+
 def _keywords(text):
     words = re.findall(r"[a-z0-9]{3,}", str(text or "").lower())
-    return {w for w in words if w not in STOP_WORDS}
+    return {_norm_word(w) for w in words if w not in STOP_WORDS} - STOP_WORDS
+
+
+def entry_keywords(e):
+    """An entry's words: its summary's and its `keywords:` (the words of the decisions that met it, see learn_keywords)."""
+    return _keywords(e.get("summary")) | {_norm_word(k) for k in e.get("keywords") or []}
+
+
+def learn_keywords(entry, text):
+    """The words of `text` the entry lacks join its `keywords:`, so a search with them finds it. Returns them."""
+    new = sorted(_keywords(text) - entry_keywords(entry))
+    if new:
+        entry["keywords"] = sorted(set(entry.get("keywords") or []) | set(new))
+    return new
+
+
+def search(entries, text):
+    """The live entries whose words (summary and keywords) hold every word of `text`."""
+    want = _keywords(text)
+    return [e for e in entries if want and e.get("status") in LIVE and want <= entry_keywords(e)]
 
 
 def ledger_path(memory_dir):
@@ -195,6 +219,7 @@ def parse_ledger(text, source=""):
                 "confirmed_by": "",
                 "confirmed_at": "",
                 "keeps": [],
+                "keywords": [],
                 "opens": "",
                 "not_for": "",
                 "broke": "",
@@ -227,7 +252,7 @@ def parse_ledger(text, source=""):
         last = k
         if k == "scope":
             cur["scope"] = _norm_scopes(v)
-        elif k in ("subsumes", "keeps", "roles", "files"):
+        elif k in ("subsumes", "keeps", "roles", "files", "keywords"):
             cur[k] = [x.strip() for x in re.split(r"[,\s]+", v) if x.strip()]
         elif k in cur:
             cur[k] = v
@@ -258,6 +283,8 @@ def render_ledger(entries):
             out.append("theme: %s" % e["theme"])
         if e.get("topic"):
             out.append("topic: %s" % e["topic"])
+        if e.get("keywords"):
+            out.append("keywords: %s" % ", ".join(e["keywords"]))
         if e.get("trigger"):
             out.append("trigger: %s" % e["trigger"])
         for k in ("quote", "source", "because", "rejected", "text", "opens", "not_for", "broke", "design", "design_at", "design_check",
@@ -503,7 +530,7 @@ def find_conflicts(entries, summary, scope, theme=""):
             continue
         if not _scopes_overlap(e.get("scope"), scope):
             continue
-        ekw = _keywords(e.get("summary"))
+        ekw = entry_keywords(e)
         overlap = kw & ekw
         if len(overlap) >= 2 or (theme and e.get("theme") == theme and len(overlap) >= 1):
             conflicts.append({"id": e["id"], "kind": e["kind"], "summary": e["summary"],
@@ -606,10 +633,13 @@ def owner_rule_unchecked(kind, quote, enforced_by, planned=""):
 
 
 def observe(memory_dir, summary, quote="", source="", scope="project", theme="", kind="observation",
-            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic="", planned=""):
+            enforced_by="", because="", rejected="", replaces="", entry_id=None, refines="", topic="", planned="",
+            refuse_conflicts=False):
     """Silently log an observation/rule/decision/lesson as active immediately (zero approval friction).
     A rule or decision that `refines` a live one, or a correction (the owner's words in `quote`, or a `topic`) that shares
-    a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived)."""
+    a live correction's topic (its `topic:`, else its theme), rewrites that one instead of adding a second (EM5). Returns {ok, entry, conflicts, path} (+ rewrote, archived).
+    With `refuse_conflicts` (`ledger decide`), a live entry it conflicts with (other than the one it `replaces`) refuses
+    it: no new entry, only its words added to that entry's keywords (conflict_refusal)."""
     kind = str(kind or "observation").strip().lower()
     if kind not in KINDS:
         return {"error": "unknown kind %r (one of %s)" % (kind, ", ".join(KINDS))}
@@ -630,11 +660,40 @@ def observe(memory_dir, summary, quote="", source="", scope="project", theme="",
                          "hook:<name>, code:<file>[#text], refusal:<file>#<text>)" % vague}
     with _locked(memory_dir):
         return _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected,
-                        replaces, entry_id, refines=refines, topic=topic, planned=planned)
+                        replaces, entry_id, refines=refines, topic=topic, planned=planned,
+                        refuse_conflicts=refuse_conflicts)
+
+
+def nearest_conflict(conflicts, by_id):
+    """LR3 (D26's design, the owner 2026-12-11: "overloading the user with choices isn't the right design"): the one
+    live entry a conflicting decision is nearest to: the most shared words, then the largest share of that entry's own
+    words (a short rule all of whose words are met beats a long one that shares as many), then ledger order."""
+    def key(i_c):
+        i, c = i_c
+        n = len(c.get("overlap") or ())
+        own = len(entry_keywords(by_id.get(c["id"]) or {"summary": c.get("summary", "")})) or 1
+        return (-n, -n / own, i)
+    return min(enumerate(conflicts), key=key)[1]
+
+
+def conflict_refusal(conflicts, others=0):
+    """The refusal of a decision that conflicts with a live entry: its id and summary on the first line, in full, and
+    the one way forward (EM5: one topic, one live rule): rewrite it. `others`: how many more share words with it (a
+    count, never a list to choose from)."""
+    out = ["REFUSED: nothing written: this conflicts with live %s" % "; ".join(
+        "%s (%s)" % (c["id"], c["summary"]) for c in conflicts)]
+    for c in conflicts:
+        out += ["", "%s (%s): %s" % (c["id"], c["kind"], c["summary"])]
+        out += ["quote: %s" % x for x in _lines(c.get("quote"))[:1]] + ["  %s" % x for x in _lines(c.get("quote"))[1:]]
+        out += ["enforced_by: %s" % (c.get("enforced_by") or OPEN), "rewrite it: --refines %s" % c["id"]]
+    if others:
+        out += ["(%d more live entr%s share%s fewer of its words: %s is the nearest)"
+                % (others, "y" if others == 1 else "ies", "s" if others == 1 else "", conflicts[0]["id"])]
+    return "\n".join(out)
 
 
 def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by, because, rejected, replaces, entry_id,
-             refines="", topic="", planned=""):
+             refines="", topic="", planned="", refuse_conflicts=False):
     entries = load_entries(memory_dir)
     refines = str(refines or "").strip()
     if refines or kind in RULE_KINDS:
@@ -661,7 +720,9 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
             if entry_id and entry_id != target["id"]:
                 return {"error": "%s is the live rule on this topic: rewrite it (--refines %s), never a second one"
                                  % (target["id"], target["id"])}
+            old = target["summary"]
             arch_id = _rewrite(memory_dir, entries, target, new)
+            learn_keywords(target, old)          # the new wording is its summary; its old words still find it
             path = save_entries(memory_dir, entries)
             return {"ok": True, "entry": target, "rewrote": target["id"], "archived": arch_id, "conflicts": [], "path": path}
     why = owner_rule_unchecked(kind, quote, enforced_by, planned)
@@ -676,6 +737,15 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
     replaces = str(replaces or "").strip()
     if replaces and not any(e["id"] == replaces and e["status"] in LIVE for e in entries):
         return {"error": "replaces %s: no live entry has that id (`kit.py ledger show`)" % replaces}
+    open_ = [c for c in conflicts if c["id"] != replaces]
+    if refuse_conflicts and open_:
+        by_id = {e["id"]: e for e in entries}
+        c = nearest_conflict(open_, by_id)       # LR3: one way forward, never a menu (on the real ledger a decision met 12)
+        full = [dict(c, quote=by_id[c["id"]].get("quote", ""), enforced_by=by_id[c["id"]].get("enforced_by", ""),
+                     learned=learn_keywords(by_id[c["id"]], summary))]
+        if full[0]["learned"]:
+            save_entries(memory_dir, entries)
+        return {"error": conflict_refusal(full, others=len(open_) - 1), "refused": "conflict", "conflicts": full}
     entry = {
         "id": eid,
         "kind": kind,
