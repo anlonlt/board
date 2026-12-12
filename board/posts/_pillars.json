@@ -25,7 +25,8 @@
   {
    "gained": {
     "extends": [
-     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
+     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest",
+     "every role's task list carries its stages' fixed substeps, and a part's Build waits on its intent"
     ],
     "repairs": [
      "a conflicting decision gets one way forward on the real ledger, and owner turns are rows, not word judgements"
