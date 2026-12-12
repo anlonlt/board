@@ -69,6 +69,12 @@
   "running": {
    "lines": [
     {
+     "id": "b2j-board-v2-page",
+     "items": "14/14",
+     "title": "Board V2 page",
+     "train": "owner"
+    },
+    {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
      "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
@@ -98,18 +104,11 @@
    "more": 0
   },
   "you": {
-   "lines": [
-    {
-     "id": "b2j-board-v2-page",
-     "items": "13/15",
-     "title": "Board V2 page",
-     "train": "owner"
-    }
-   ],
+   "lines": [],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:40:20Z"
+ "updated_at": "2026-12-12T06:42:36Z"
 }
