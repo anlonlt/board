@@ -120,8 +120,12 @@
  "created_at": "2026-12-12T06:45:11Z",
  "differs": "DS1: DS1 grouped the ledger into themes and principles; LF2 changes how each entry is stored so many sessions write it without clashes.",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T06:47:49Z",
- "items": null,
+ "heartbeat": "2026-12-12T06:51:10Z",
+ "items": {
+  "done": 0,
+  "now": "1. ledger stored one file per entry (ledger/<id>.md), every reader reads the di…",
+  "total": 2
+ },
  "launched_at": "2026-12-12T06:45:22Z",
  "launched_out_of_order": {
   "at": "2026-12-12T06:45:22Z",
@@ -136,15 +140,27 @@
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGktnaoWfNXFvP48pGQ",
- "stage": "survey done",
- "stage_at": "2026-12-12T06:51:06Z",
+ "stage": "build",
+ "stage_at": "2026-12-12T06:51:07Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:47:49Z",
  "status": "in progress",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "doing",
+   "title": "1. ledger stored one file per entry (ledger/<id>.md), every reader reads the directory"
+  },
+  {
+   "n": 2,
+   "status": "doing",
+   "title": "2. theme membership a field on the entry, themes.md keeps only themes and principles"
+  }
+ ],
  "task": "The owner, chat 2026-12-12 (orch14-ds1-ledger-files, item LF2 of DS1, which landed without it): every file many sessions write at once (ledger, themes, map, usage, redo records) becomes one file per entry, like posts and comments in git, and a script prints the ledger as today for any session. Why: two sessions took the same id (D28 on ledger-d24 and orch14's), lines of one file clash on merge (CL92 only merges append-only conflicts), and tests that read these files went red at land after unrelated edits (the owner, 2026-12-12: \"why are data files being problematic? ... files meant to be modified ... are transformed into a format that allows for this\").\nBuild: entry id unique by itself (date and session, like comment ids); the short D/R number is given at land, never by the writer; theme membership is a field on the entry, not a line in themes.md; `kit.py ledger show` and every reader read the directory. Migrate the existing files in the same change (R27: a move first, then the change). Re-point every ledger entry's enforced_by that names the old files (R33). Then write D28 (one file per entry) back into the ledger with this step's test as its check.\nCheck: two branches each add a rule and a theme member, both land with no conflict and both show in `ledger show`; a test that reads the ledger checks only its own entry (D21).\n",
  "title": "One file per entry for the ledger, themes, map, usage and redo records",
  "train": "know",
- "updated_at": "2026-12-12T06:51:06Z",
+ "updated_at": "2026-12-12T06:51:10Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",
