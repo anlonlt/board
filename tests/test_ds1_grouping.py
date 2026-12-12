@@ -555,7 +555,9 @@ class RealLedger(unittest.TestCase):
             self.skipTest("no grouping written on this ledger")
         errs = G.validate({"themes": [{"name": t["name"], "words": sorted(t["words"]), "principles": t["principles"]}
                                       for t in th if t.get("principles")]}, G.placeable(MEM))
-        new = G.unplaced(MEM)
+        # a rule a proposal names waits on the owner (keep or veto), not on another pass: as G.due counts it
+        asked = G.proposed_ids(MEM)
+        new = [i for i in G.unplaced(MEM) if i not in asked]
         self.assertEqual([e for e in errs if not e.startswith("not placed")], [])
         lim, _ = G.regroup_limits(ROOT)
         self.assertLess(len(new), lim, "a pass is due: %s" % new)     # new rules wait at most X entries
