@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797041645424188435:48107:D12=126,D18=10,D19=13,D20=4,D8=2,D9=117,F60=41,R22=3,R34=27",
+ "source_sig": "1797049860883540179:48107:D12=127,D18=10,D19=14,D20=4,D4=13,D8=2,D9=115,F60=43,R22=3,R34=28",
  "stages": {
   "checks": {
    "lines": [
@@ -182,12 +182,12 @@
      "id": "D19"
     },
     {
-     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
-     "id": "D18"
+     "check": "test:tests/test_cl16_board_in_git.py::Board",
+     "id": "D4"
     },
     {
-     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_ru…",
-     "id": "D20"
+     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
+     "id": "D18"
     }
    ],
    "more": 70
@@ -196,34 +196,34 @@
    "lines": [
     {
      "id": "D12",
-     "n": 126
+     "n": 127
     },
     {
      "id": "D9",
-     "n": 117
+     "n": 115
     },
     {
      "id": "F60",
-     "n": 41
+     "n": 43
     },
     {
      "id": "R34",
-     "n": 27
+     "n": 28
     },
     {
      "id": "D19",
+     "n": 14
+    },
+    {
+     "id": "D4",
      "n": 13
     },
     {
      "id": "D18",
      "n": 10
-    },
-    {
-     "id": "D20",
-     "n": 4
     }
    ],
-   "more": 2
+   "more": 3
   },
   "groups": {
    "lines": [
@@ -337,20 +337,20 @@
      "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
     },
     {
+     "id": "D4",
+     "kind": "decision",
+     "quote": "No sprawl, no double copies: git is the one store",
+     "source": "docs/KIT-GOALS.md (f189539 2026-11-24)",
+     "theme": "git is the one source",
+     "title": "Git is the one source: the board, its mirror and the Artifact are copies that follow it"
+    },
+    {
      "id": "D18",
      "kind": "decision",
      "quote": "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?",
      "source": "the owner in chat, 2026-12-10",
      "theme": "tests run only at land",
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
-    },
-    {
-     "id": "D20",
-     "kind": "decision",
-     "quote": "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three…",
-     "source": "the owner in chat, 2026-12-10",
-     "theme": "deterministic tests",
-     "title": "Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that r…"
     }
    ],
    "more": 70
@@ -358,5 +358,5 @@
   "total": 77,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T04:19:59Z"
+ "updated_at": "2026-12-12T04:31:19Z"
 }

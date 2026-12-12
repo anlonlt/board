@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T04:19:43Z",
+ "created_at": "2026-12-12T04:33:47Z",
  "rows": [
   {
    "also": [],
@@ -107,6 +107,24 @@
    "prompt": "",
    "session": "",
    "state": "idle",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "S1j",
+    "SL1",
+    "DS1",
+    "RS1",
+    "prop-due-work-as-stage-tasks",
+    "q-a-part-hands-over-to-a-fresh-session-whe"
+   ],
+   "parent": "",
+   "part": "P-know",
+   "post": "q-a-part-hands-over-to-a-fresh-session-whe",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -377,23 +395,6 @@
    "prompt": "",
    "session": "",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "S1j",
-    "SL1",
-    "DS1",
-    "RS1",
-    "prop-due-work-as-stage-tasks"
-   ],
-   "parent": "",
-   "part": "P-know",
-   "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
-   "prompt": "",
-   "session": "",
-   "state": "running",
    "store": []
   },
   {
@@ -2795,7 +2796,7 @@
    "post": "rs1-role-stages-fixed-substeps-as-tasks-for",
    "prompt": "",
    "session": "session_01AE1HGip2nA9aGzU4irZaHq",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2819,8 +2820,19 @@
    "session": "",
    "state": "you",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "q-a-part-hands-over-to-a-fresh-session-whe",
+   "post": "q-a-part-hands-over-to-a-fresh-session-whe",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T04:19:43Z"
+ "updated_at": "2026-12-12T04:33:47Z"
 }

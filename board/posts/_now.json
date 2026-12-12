@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-a-part-hands-over-to-a-fresh-session-whe",
+     "title": "A part hands over to a fresh session when its context is full (changes D12)",
+     "train": "know"
+    },
+    {
      "id": "q-suites-back-in-done-on-the-branch-merged",
      "title": "Suites back in done, on the branch merged with main; land reruns only what changed",
      "train": "landing"
@@ -61,8 +66,14 @@
    "lines": [
     {
      "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "10/10",
+     "items": "10/11",
      "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know"
+    },
+    {
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "10/18",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know"
     },
     {
@@ -81,5 +92,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:16:07Z"
+ "updated_at": "2026-12-12T04:31:36Z"
 }
