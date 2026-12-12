@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-ledger-grouping-keep-the-7-placements-an",
+     "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
+     "train": ""
+    },
+    {
      "id": "q-an-opened-task-show-its-date-or-how-long",
      "title": "An opened task: show its date, or how long ago?",
      "train": "owner"
@@ -82,16 +87,16 @@
      "train": "green-main"
     },
     {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "0/2",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "items": "0/2",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "0/2",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
     }
    ],
    "more": 0
@@ -103,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:33:31Z"
+ "updated_at": "2026-12-12T08:33:49Z"
 }
