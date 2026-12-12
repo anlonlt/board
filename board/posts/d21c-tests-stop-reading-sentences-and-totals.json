@@ -1,5 +1,7 @@
 {
  "artifacts": [
+  "kit/kitcore/_done.py",
+  "kit/kitcore/landing.py",
   "tests/fixed_text/test_access.txt",
   "tests/fixed_text/test_arena_out_of_box.txt",
   "tests/fixed_text/test_artifact_files.txt",
@@ -190,33 +192,32 @@
   "tests/test_lg3_done_iterations.py"
  ],
  "audit": {
-  "at": "2026-12-12T06:49:31Z",
+  "at": "2026-12-12T07:09:37Z",
   "changes": [
-   "tests/test_cl16_board_in_git.py:8",
-   "tests/test_cl54_prompt_from_post.py:9",
-   "tests/test_em2_ledger_checks.py:10",
-   "tests/test_em2_ledger_checks.py:185",
-   "tests/test_em2_ledger_checks.py:292",
-   "tests/test_install_present_runtimes.py:9"
+   ".kit/kitcore/_done.py:188",
+   ".kit/kitcore/_done.py:213",
+   ".kit/kitcore/_done.py:309",
+   ".kit/kitcore/landing.py:1493",
+   "kit/kitcore/_done.py:188",
+   "kit/kitcore/_done.py:213",
+   "kit/kitcore/_done.py:309",
+   "kit/kitcore/landing.py:1493",
+   "tests/test_d21c_no_fixed_text.py:362"
   ],
   "classes": {
-   "change": 6,
+   "change": 9,
    "helper": 0,
-   "out": 118
+   "out": 0
   },
-  "hits": 124,
+  "hits": 9,
   "queries": [
-   "test_em2_ledger_checks",
-   "test_install_present_runtimes",
-   "test_cl16_board_in_git",
-   "test_lg3_done_iterations",
-   "test_ia1_integrated",
-   "test_cl54_prompt_from_post",
-   "fixed_text"
+   "backport_missing",
+   "def secrets_in_diff"
   ],
   "tests": [
    "tests/test_d21c_no_fixed_text.py::Lint",
-   "tests/test_d21c_no_fixed_text.py::UnrelatedEdits (runs the converted suites as subprocesses on an edited copy) [cross-entry]"
+   "tests/test_d21c_no_fixed_text.py::UnrelatedEdits (runs the converted suites as subprocesses on an edited copy) [cross-entry]",
+   "tests/test_d21c_no_fixed_text.py::D30Backport"
   ]
  },
  "bars": [
@@ -224,9 +225,10 @@
   "the six most-red suites: 0 of 6 still assert a sentence or read the real ledger (44 asserts converted)",
   "suites with a baseline file: 181 of 244, each may only go down",
   "the converted suites pass on a copy where every live ledger entry is reworded and a rule added, every doc gets a line, and 22 kit messages they used to read are reworded: 6 of 6",
-  "main's old versions on that same copy: 4 of 6 go red (em2, cl16, lg3, cl54); install's and ia1's old faults (a new hook, the live board) are not among these edits"
+  "main's old versions on that same copy: 4 of 6 go red (em2, cl16, lg3, cl54); install's and ia1's old faults (a new hook, the live board) are not among these edits",
+  "D30 in done: a new baseline that converts nothing is refused, 1 of 4 cases (a conversion, a named backport and no baseline pass; a blank name does not)"
  ],
- "body": "The six suites that went red most often now check only what their own case makes: none reads the real ledger, the live board, a fixed list of hooks or a sentence of output. A new lint counts the sentences each test still asserts and refuses any suite that adds one; the count is down from 1,436 to 1,392 and only goes down from here.\n\n### What changed\n- `tests/test_d21c_no_fixed_text.py`: the lint (sentence asserts; reads of the real ledger or docs), its baseline `tests/fixed_text/<suite>.txt` (one file per suite), and UnrelatedEdits: a copy of the tree with the ledger reworded, a rule added, every doc given a line and 22 messages reworded, where each converted suite runs as its own process.\n- em2: every case on a ledger of its own; the consolidation tested with a plan of its own (EM2's real groups are a past run's record); the port guard's refusal read from the guard itself, never typed.\n- install_present_runtimes: hook files and hook lines compared to a fresh install's, never a list or a count.\n- cl16: the age read as numbers on its own post's line; the git-copy read as the ref name.\n- lg3, ia1, cl54: the facts of their own case (states, commits, ids, the kit's own where-line), a board and repo of their own for ia1.\n### Measures\nMain at 9d5f6fd82: 1,436 by this lint in 187 files. Now 1,392 in 181 baseline files.\n\n### Code review (Claude Code's /code-review, N4)\n- none found (tests only; no kit code changed)",
+ "body": "The six suites that went red most often now check only what their own case makes: none reads the real ledger, the live board, a fixed list of hooks or a sentence of output. A new lint counts the sentences each test still asserts and refuses any suite that adds one; the count is down from 1,436 to 1,392 and only goes down from here. Asked by the orchestrator for this step, done now also refuses a branch that adds such a baseline without converting any old case or naming the step that will (D30, his backport rule).\n\n### What changed\n- `tests/test_d21c_no_fixed_text.py`: the lint (sentence asserts; reads of the real ledger or docs), its baseline `tests/fixed_text/<suite>.txt` (one file per suite), and UnrelatedEdits: a copy of the tree with the ledger reworded, a rule added, every doc given a line and 22 messages reworded, where each converted suite runs as its own process.\n- em2: every case on a ledger of its own; the consolidation tested with a plan of its own (EM2's real groups are a past run's record); the port guard's refusal read from the guard itself, never typed.\n- install_present_runtimes: hook files and hook lines compared to a fresh install's, never a list or a count.\n- cl16: the age read as numbers on its own post's line; the git-copy read as the ref name.\n- lg3, ia1, cl54: the facts of their own case (states, commits, ids, the kit's own where-line), a board and repo of their own for ia1.\n### Measures\nMain at 9d5f6fd82: 1,436 by this lint in 187 files. Now 1,392 in 181 baseline files.\n\n### Code review (Claude Code's /code-review, N4)\n- none found (/code-review low on the branch diff, done's D30 check included)",
  "branch": "d21c",
  "breaks": "printf '\\n\\nclass Planted(unittest.TestCase):\\n    def test_planted(self):\\n        self.assertIn(\"a sentence of output planted here\", \"x\")\\n' >> tests/test_cl54_prompt_from_post.py",
  "check": "python3 -m unittest -v tests.test_d21c_no_fixed_text",
@@ -237,7 +239,7 @@
   "sha": "4416093e1"
  },
  "code_review": [
-  "none found (tests only; no kit code changed)"
+  "none found (/code-review low on the branch diff, done's D30 check included)"
  ],
  "column": "info",
  "contribution": {
@@ -295,9 +297,17 @@
     "not_covered": null,
     "outside": false,
     "text": "this repo's real tests: none above its baseline, the total below main's 1,436, the six most-red suites at 0"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "(D30, asked by orchestrator 15 on 2026-12-12) done refuses a branch that adds a new baseline under tests/ and converts no existing test, unless its post names a `backport` step; this branch passes it"
    }
   ],
   "found": [
+   "D30 is not in the ledger yet (its land waits on LF2 and this step); the check is built ahead of it, named for the owner's chat words",
    "the most-red suite (em2, 11 reds) asserted few sentences; its real cause was reading the real ledger, so the lint also counts a join of the repo root with .board, docs, AGENTS.md, CLAUDE.md or README.md",
    "install's reds came from fixed hook lists and hook-line counts (15, 5, 4, 3), not sentences; they now compare to what a fresh install of the same kit puts in place",
    "ia1 and cl16 were red in this container before any change: they read the live board's copy (17 steps left out today, my own post's age in cl16) and a shallow clone's history; ia1 now builds its own board and repo, cl16 reads only its own post's numbers",
@@ -308,10 +318,11 @@
   "real": "this repo's own tests/ (test_I5 counts them) and its real git history (ia1's stress runs `kit.py integrated` on HEAD)",
   "rules": [
    "AGENTS.md: tests are not run by the session (D18, D7): only my own check, through done; land runs the suites the change reaches",
-   "AGENTS.md: R24: a lint is a test in tests/; no kit code changed, so no .kit copy to sync",
-   ".board/memory (D21): a test checks the facts its own case makes, never a sentence of output, the ledger or a doc, nor a total of a shared log"
+   "AGENTS.md: R24: a lint is a test in tests/",
+   ".board/memory (D21): a test checks the facts its own case makes, never a sentence of output, the ledger or a doc, nor a total of a shared log",
+   "AGENTS.md: R24: done's code lives in kit/kitcore/_done.py, re-exported by landing.py; `install.py . --update` keeps .kit/ equal to it"
   ],
-  "updated_at": "2026-12-12T07:02:42Z"
+  "updated_at": "2026-12-12T07:09:52Z"
  },
  "items": {
   "done": 3,
@@ -374,7 +385,7 @@
  "task": "The owner, chat 2026-12-12: \"Didn't we establish that tests don't rely on text or row numbers?\" D21 says so and its lint only stops NEW fixed-text asserts; LD measured the backlog (comment ld-d21c-size): 1,444 asserts of a sentence in 187 of 236 test files, plus fixed counts. The suites red most often (test_em2_ledger_checks 11 times, test_install_present_runtimes 5, test_cl16_board_in_git 5, test_lg3, test_ia1, test_cl54 4 each) read data files or sentences.\nBuild, worst first: convert the suites in that red list first, then by count of fixed-text asserts: each asserts the facts its own case makes (a --json field, a file present, its own row present), never a sentence of output, a doc, the ledger, or a total. Commands the tests read get --json where missing. The baseline of remaining fixed-text asserts (one file per suite) shrinks with each converted suite and the lint refuses any growth.\nCheck: the lint's baseline count drops; each converted suite passes after an unrelated edit to the ledger, a doc, and a message wording (a test edits each and reruns that suite).\n",
  "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
  "train": "landing",
- "updated_at": "2026-12-12T07:07:01Z",
+ "updated_at": "2026-12-12T07:09:52Z",
  "verdict": "Yes: the six most-red suites no longer rest on text or totals, and no test can add a new fixed-text assert; the other 181 suites keep a written count that each conversion lowers.",
  "view_state": "running",
  "waits_on": [],
@@ -384,7 +395,7 @@
   "role": "part",
   "session": "9edfccba-d0ab-51fb-8c80-7ffcd6f0edd6",
   "sessions": 3,
-  "since": "2026-12-12T07:02:42Z"
+  "since": "2026-12-12T07:09:52Z"
  },
  "work_branch": "orch15",
  "working_by": "owner"
