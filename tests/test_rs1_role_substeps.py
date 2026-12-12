@@ -279,6 +279,23 @@ class Handover(unittest.TestCase):
         self.assertIn("handover.py --role orchestrator", out["reason"])
 
 
+class ClassFix(unittest.TestCase):
+    """D27 handed to RS1: "branch carries another step" (CL78, LW1, then RS1 launched from orch14-allow-test)."""
+
+    def test_I15_a_part_launched_from_the_launchers_branch_starts_from_the_trunk(self):
+        from kitcore import launch
+        self.assertEqual(launch.start_ref("orch14-allow-test", "rs1", "main", True), "main")
+
+    def test_stress_I15_the_trunk_its_own_branch_a_detached_head_and_no_pushed_trunk_stay(self):
+        from kitcore import launch
+        self.assertEqual(launch.start_ref("main", "rs1", "main", True), "main")
+        self.assertEqual(launch.start_ref("rs1", "rs1", "main", True), "rs1")
+        self.assertEqual(launch.start_ref("HEAD", "rs1", "main", True), "HEAD")
+        self.assertEqual(launch.start_ref("work", "cl99", "main", False), "work")   # no origin/main: as before
+        src = (ROOT / "kit" / "kitcore" / "launch.py").read_text(encoding="utf-8")
+        self.assertIn("src = start_ref(base, branch, trunk", src)                # the launch itself goes through it
+
+
 class CrossEntry(Tmp):
     def test_I1_task_sync_main_records_a_substep_through_the_hook_payload(self):
         """The hook's own entry (stdin payload, as Claude Code sends it), down to the `kit.py stage` call."""
