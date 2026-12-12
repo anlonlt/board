@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:45:57Z",
+ "created_at": "2026-12-12T07:46:00Z",
  "rows": [
   {
    "also": [],
@@ -107,7 +107,7 @@
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2960,11 +2960,11 @@
    "part": "RED-SCOPE",
    "post": "red-scope-main-red-a-cold-container-picks-almost-e",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "session_01AE1HGiBa3gBR9nZGLzKZcd",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T07:45:57Z"
+ "updated_at": "2026-12-12T07:46:00Z"
 }
