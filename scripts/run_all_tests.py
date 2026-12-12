@@ -609,15 +609,28 @@ def traced_into(module, memo):
 
 
 def over_reach(picked, total, module, memo):
-    """TS1's cap on a one-function change to `module`: why `picked` of `total` suites is too many ('' : it is not, or
-    the clone is cold for `module`, where the call graph picks and no cap holds)."""
-    # orch15 (2026-12-12, main red: 131 of 250 for redo.py): 5 suites tracing into the module told cold from warm, not
-    # half-warm: a clone where most suites have no trace is cold too, the call graph picks for them and no cap holds
-    traced = sum(1 for m in (memo or {}).values() if isinstance(m, dict) and m.get("deps"))
-    if len(traced_into(module, memo)) < WARM_TRACES or traced < total * WARM_SHARE or picked < total * OVER_REACH_SHARE:
+    """TS1's cap on a one-function change to `module`: why the pick is too many ('' : it is not, or the clone is cold
+    for `module`). `picked` is the suites' names (or a count, read as before); `total` the suites there are.
+
+    RED-SCOPE (2026-12-12): with names, the cap judges only what the traces picked, out of the suites that have one:
+    a suite with no trace is picked by the call graph, which over-reaches by design (it misses nothing), so counting
+    it made every half-warm store red (127-131 of 250-253 at WARM_SHARE 0.5, cap 1/3: the band moved, never closed).
+    A count still mixes both kinds, so it keeps the old thresholds."""
+    memo = memo or {}
+    traced_names = {k for k, m in memo.items() if isinstance(m, dict) and m.get("deps")}
+    # too few traces to judge by (a fresh store, or one that took a few): cold, the call graph picks and no cap holds
+    if len(traced_into(module, memo)) < WARM_TRACES or len(traced_names) < total * WARM_SHARE:
         return ""
-    return "%d of %d suites picked for one function of %s: a kitcore change never selects every suite (TS1)" % (
-        picked, total, module)
+    if isinstance(picked, int):
+        if picked < total * OVER_REACH_SHARE:
+            return ""
+        return "%d of %d suites picked for one function of %s: a kitcore change never selects every suite (TS1)" % (
+            picked, total, module)
+    by_trace = len(set(picked) & traced_names)
+    if by_trace < len(traced_names) * OVER_REACH_SHARE:
+        return ""
+    return "%d of %d traced suites picked by their trace for one function of %s: a kitcore change never selects " \
+           "every suite (TS1)" % (by_trace, len(traced_names), module)
 
 
 def guards(files, root=REPO_ROOT, memo=None):

@@ -24,7 +24,7 @@ SKIP = ("scripts/archive/", "kit/vendor/", "tests/fixtures/")
 # (`x.get(...)` is a dict's far more often than one of the kit's own `get`s)
 COMMON = set().union(*(dir(t) for t in (str, bytes, dict, list, set, tuple, int, io.TextIOWrapper, subprocess.Popen,
                                         subprocess.CompletedProcess, unittest.TestCase, re.Pattern, re.Match)))
-FACTS = "4"                        # the facts' shape: a stored row of another shape is read again
+FACTS = "5"                        # the facts' shape: a stored row of another shape is read again
 MAIN = "__main__"                  # the node of a file's `if __name__ == "__main__":` block
 # a command line's dispatch: `if a.cmd == "redo":` runs its branch only for a suite that passes "redo" (kit.py has 90
 # such branches: without this, every suite that runs kit.py reached every command, 119 of 119 untraced ones on a
@@ -114,6 +114,10 @@ def facts(text):
                 if me and me != MAIN and not me.startswith("="):   # a class's methods, a function's inner defs
                     here["sub"].append(x.name)
                 visit(list(ast.iter_child_nodes(x)), x.name)
+                continue
+            # RED-SCOPE (2026-12-12): a docstring or a bare string is prose: its words pass no command and the files it
+            # names are not run (the word "resume" in a docstring opened kit.py's resume branch for the suite)
+            if isinstance(x, ast.Expr) and isinstance(x.value, ast.Constant):
                 continue
             words = _guard(x.test) if isinstance(x, ast.If) else None
             if words:                                    # its own node, reached only by a suite that passes a word
@@ -293,6 +297,18 @@ class Graph:
             self._reach_mods[f] = seen
         return self._reach_mods[f]
 
+    def helpers(self, f):
+        """The suite and the test files it loads through test files only. RED-SCOPE (2026-12-12): a test file the kit
+        names in a string (scripts/kit.py's PLATFORM_RULES names tests/test_platform_matrix.py) is no helper of the
+        suite: its words counted as said, so every suite that runs kit.py passed "resume" (238 of 238 picked cold)."""
+        seen, todo = {f}, [f]
+        while todo:
+            for g in self.loads.get(todo.pop(), ()):
+                if g not in seen and g.startswith("tests/"):
+                    seen.add(g)
+                    todo.append(g)
+        return seen
+
     def reach(self, f):
         """{(file, node)} a test file can run: every node of it, then each edge, an unknown object's attribute taken as
         any def of that name in the files it loads."""
@@ -303,9 +319,8 @@ class Graph:
                     by_name.setdefault(n.lstrip("="), []).append((g, n))
         # the words the suite passes: its own strings and those of the test helpers it loads (a dispatch branch's guard)
         said = set()
-        for g in self.modules_reached(f):
-            if g == f or g.startswith("tests/"):
-                said.update(self.facts.get(g, {}).get("words") or ())
+        for g in self.helpers(f):
+            said.update(self.facts.get(g, {}).get("words") or ())
         seen = {(f, n) for n in self.defs.get(f, ())}
         todo = list(seen)
         while todo:
