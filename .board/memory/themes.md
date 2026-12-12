@@ -41,13 +41,13 @@ words: approve, approves, assert, check, checks, fixture, flaky, green, land, la
 
 ### T6 (start:part): A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.
 owner: "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever."
-owner: "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?"
+owner: "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two"
 owner: "filters should never be used, and outputs should always be shown, no ?"
 
 ### T7 (topic): The trunk moves only through land, which runs the suites the change reaches once on the merged tree, approves it, and lands at once when others wait.
 owner: "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff So shouldn't the fix land first so that the others don't waste time ? … (D9)"
 owner: "If we know there is a problem, we shouldn't be running the problem just because"
-owner: "Well a kit shouldn't block something I ask explicitly"
+owner: "And shouldn't every command have a systematic flag ? Why is there a owner said flag on one, and a --said flag on another ?"
 
 ### T8 (topic): Tests are deterministic and measured: each checks the facts of its own case, is never rerun to pass, and a red is shown only where main really fails.
 owner: "anything test that is based on a part that didn't fully fix anything (as per the implicit goal part) or takes too long should always be deleted immediately and wait until a full part that fixes … (D5)"
@@ -92,3 +92,4 @@ owner: "And so the narrow or global fix should be a rule too, no ? What is the a
 owner: "You couldn't add any job to it ? Instead of having a whole job for a single bug fix ?"
 
 ### T15 (topic): Code has one home: a move changes no behaviour, each change deletes what it replaces, one change holds the shared code at a time, and each platform rule is a row of its table.
+owner: "Rewrite or retire r26. Implement the file lease and the circuit loop guard."
