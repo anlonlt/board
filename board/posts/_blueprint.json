@@ -233,17 +233,17 @@
    ],
    "modules": 70,
    "more": 63,
-   "size": 37754
+   "size": 37755
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
     "lines": 3185
    },
-   "churn": 181,
+   "churn": 182,
    "lines": [
     {
-     "churn": 26,
+     "churn": 27,
      "id": "scripts/usage.py",
      "lines": 3185,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064430621376519",
- "updated_at": "2026-12-12T08:34:07Z"
+ "source_sig": "147:1797064641686634632",
+ "updated_at": "2026-12-12T08:37:21Z"
 }

@@ -1,27 +1,23 @@
 {
  "audit": {
-  "at": "2026-12-12T08:31:58Z",
+  "at": "2026-12-12T08:37:21Z",
   "changes": [
-   ".kit/usage.py:2188",
-   ".kit/usage.py:2663",
-   "scripts/usage.py:2188",
-   "scripts/usage.py:2663"
+   ".kit/kitcore/find.py:75",
+   "kit/kitcore/find.py:75"
   ],
   "classes": {
-   "change": 4,
-   "helper": 4,
-   "out": 19
+   "change": 2,
+   "helper": 0,
+   "out": 3
   },
-  "hits": 27,
+  "hits": 5,
   "queries": [
-   "def save_chat|save_chat\\(",
-   "def chat_name|chat_name\\(",
-   "import-chats|import_chats",
-   "dict\\(have, \\*\\*chats\\)"
+   "\"run\", \"chats\""
   ],
   "tests": [
    "tests/test_im1_ccr_chats.py::test_I1_paged_session_same_file_as_save_chat",
-   "tests/test_im1_ccr_chats.py::test_cross_entry_kit_usage_ccr_chats_cli [cross-entry]"
+   "tests/test_im1_ccr_chats.py::test_cross_entry_kit_usage_ccr_chats_cli [cross-entry]",
+   "tests/test_im1_ccr_chats.py::test_I4_find_reads_unpushed_chat"
   ]
  },
  "body": "Measuring list_sessions/list_events pages against save_chat's format before the intent",
@@ -30,7 +26,7 @@
  "created_at": "2026-12-12T05:33:50Z",
  "differs": "GC1: GC1 took suites out of done; this builds on today's owner decisions (Adopt, D31-D33) on the main that now holds LD, FL1, LF2",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T08:37:12Z",
+ "heartbeat": "2026-12-12T08:37:13Z",
  "inherited_at": "2026-12-12T07:16:48Z",
  "inherited_from": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "items": {
@@ -72,14 +68,14 @@
   },
   {
    "n": 6,
-   "status": "open",
+   "status": "doing",
    "title": "Real run: the Dec 9 Board comparison session filed and found"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"How far can you go back for transcript import?\" and \"Yes\". Measured 2026-12-12: list_sessions returns 928 sessions back to 2026-07-05, transcripts readable (archived too); about 850 have no chat file on origin/kit-usage chats/ (all of Jul/Aug/Oct, ~630 of Nov, Dec 1-8). Chat saving began 2026-12-09 07:34Z (scripts/usage.py save_chat, P4.1b).\nBuild: one kit command (reuse save_chat's format and file naming; `kit.py commands chat` first) that pages list_sessions and list_events (limit 100, paging back: a kinds filter runs after the page read) and writes each missing session's chat to chats/ on kit-usage, owner-started sessions (android, web_claude_ai, claude_code_cli) first, then parts. Idempotent: a session already filed is skipped; it never rewrites an existing file.\nCheck: a test feeding a recorded event page writes the same file save_chat writes, and a second run writes nothing.\nReal run: the owner's Dec 9 \"Board comparison\" session (session_01AE1HGgvHWW2bF86Yk3oR3K, the Reddit link 1yg8uwc) becomes findable with `kit.py find 1yg8uwc`.\nComputer-only transcripts (local Claude Code, Antigravity before Dec 9) are out of scope here: they need a session on that computer.",
  "title": "Every past cloud session's chat is in the synced chat logs, back to July",
  "train": "know",
- "updated_at": "2026-12-12T08:37:12Z",
+ "updated_at": "2026-12-12T08:37:21Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",
