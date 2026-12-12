@@ -32,6 +32,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, "tests", "fixed_text")
+BEFORE = "9d5f6fd82"      # main before D21C
 START = 1436            # sentence asserts and ledger/doc reads in tests/*.py on main at 9d5f6fd82 (2026-12-12), by this lint
 MIN_LEN = 12
 TWO = {"assertIn", "assertNotIn", "assertEqual", "assertNotEqual", "assertRegex", "assertNotRegex",
@@ -407,6 +408,22 @@ class UnrelatedEdits(unittest.TestCase):
         self.assertGreater(self.changed, 0, "no message was reworded: REWORD no longer matches the kit")
         with open(os.path.join(self.tree, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
             self.assertIn("Reworded: ", fh.read())
+
+    def test_stress_I4_the_old_suites_go_red_on_the_same_copy(self):
+        """The copy is not toothless: main's versions from before D21C, which read sentences and the real ledger, fail
+        there (install's and ia1's old faults, a new hook and the live board, are not among these edits)."""
+        red = []
+        for name in ("test_em2_ledger_checks", "test_lg3_done_iterations", "test_cl54_prompt_from_post"):
+            old = subprocess.run(["git", "-C", ROOT, "show", "%s:tests/%s.py" % (BEFORE, name)], capture_output=True,
+                                 text=True)
+            if old.returncode:
+                self.skipTest("%s is not in this clone's history" % BEFORE)
+            with open(os.path.join(self.tree, "tests", "old_" + name + ".py"), "w", encoding="utf-8") as fh:
+                fh.write(old.stdout)
+            r = subprocess.run([sys.executable, "-m", "unittest", "tests.old_" + name], cwd=self.tree,
+                               capture_output=True, text=True, timeout=600)
+            red.append(r.returncode != 0)
+        self.assertEqual(red, [True, True, True])
 
     def test_I4_em2(self):
         self.run_suite("test_em2_ledger_checks")
