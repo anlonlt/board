@@ -1181,9 +1181,19 @@ def platform_owed_run(w, base, since, rt, text_here, here=None, run=None, words=
 OWED_BRANCH = "kit-owed"   # O5a: the per-platform debt as a branch too: a web proxy refuses refs/notes, not branches
 
 
-def _owed_branch_read():
+def platform_owed_fetch():
+    """The debt by platform from origin (the kit-owed branch and the notes), for a later read that fetches nothing:
+    `kit.py start` makes it, as it makes resume's other fetches (P3.2c: resume writes nothing)."""
     # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
+    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+
+
+def _owed_branch_read(fetch=True):
+    if fetch:
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
+        git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
     r = git("show", "refs/remotes/origin/%s:owed_platform.json" % OWED_BRANCH)
     try:
         d = json.loads(r.stdout) if r.returncode == 0 else None
@@ -1215,13 +1225,15 @@ def _owed_branch_write(debt, tries=3):
     return "kit-owed not pushed"
 
 
-def platform_owed_read(ref):
-    """{row: {suite: why}}: what each platform owes on the trunk at `ref`: the kit-owed branch, else the newest note."""
-    got = _owed_branch_read()
+def platform_owed_read(ref, fetch=True):
+    """{row: {suite: why}}: what each platform owes on the trunk at `ref`: the kit-owed branch, else the newest note.
+    `fetch=False`: what this clone already holds (resume, which writes nothing)."""
+    got = _owed_branch_read(fetch)
     if got is not None:
         return got
-    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
-    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    if fetch:
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
+        git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
         if r.returncode:

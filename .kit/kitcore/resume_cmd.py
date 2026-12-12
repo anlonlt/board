@@ -972,7 +972,7 @@ def owed_platform_lines(debt=None, row=None, trunk=None):
     row = row or _landing.platform_here()
     if debt is None:
         try:
-            debt = _landing.platform_owed_read("origin/" + (trunk or _landing.trunk()))
+            debt = _landing.platform_owed_read("origin/" + (trunk or _landing.trunk()), fetch=False)   # P3.2c: start fetched it
         except Exception:  # noqa: BLE001 - never fails a resume
             return []
     mine = dict(sorted((debt or {}).get(row, {}).items()))

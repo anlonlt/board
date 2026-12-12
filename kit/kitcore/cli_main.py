@@ -153,6 +153,12 @@ def main(argv=None):
             _bp.draw_if_missing()
         except Exception:  # noqa: BLE001 - never fails a start
             pass
+        if not a.db:
+            try:                                           # O5b: the debt by platform resume reads, fetched here
+                from kitcore import landing as _ld
+                _ld.platform_owed_fetch()
+            except Exception:  # noqa: BLE001 - never fails a start
+                pass
         try:
             lines = _resume_cmd.start_setup(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
         except _config_sync.PartStop as e:
