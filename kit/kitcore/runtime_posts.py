@@ -1,4 +1,7 @@
-"""kitcore.runtime_posts (R1j): what a runtime keeps to itself becomes a post, and its gaps are named: a question tool's question (N1), a timer (N3), the connectors a project denies (O2), and the kit's verbs by runtime (O5)."""
+"""kitcore.runtime_posts (R1j): what a runtime keeps to itself becomes a post, and its gaps are named.
+
+A question tool's question (N1), a timer (N3), the connectors a project denies (O2), and the kit's verbs by runtime
+(O5)."""
 import hashlib
 import json
 import os
