@@ -733,13 +733,13 @@ def main(argv=None):
             print(json.dumps({"ok": ok, "post": pid, "steps": []}))
             return 0 if ok else 1
         if a.mark and a.post:
-            fields = {"landed": a.mark, "landed_at": _steps._now_z()}
             cur = _posts._get_post(a.post, db_path=a.db) or {}
-            if cur.get("column") != "done":                # T1: a landed job leaves Updates for Done by itself
+            fields = _state.landed_fields(cur, a.mark, _steps._now_z())   # LC1: planned pieces keep it in progress
+            if cur.get("column") != "done" and not fields["continues"]:   # T1: a landed job leaves Updates for Done
                 fields.update(column="done", done_at=cur.get("done_at") or fields["landed_at"])
             fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
             ok = _steps._board_write("update", "posts", a.post, fields)
-            print(json.dumps({"ok": ok, "steps": []}))
+            print(json.dumps({"ok": ok, "steps": [], "continues": len(_state.planned_pieces(cur))}))
             return 0 if ok else 1
         del _config_sync.BOARD_ERRORS[:]
         posts = _steps._all_posts(a.db)

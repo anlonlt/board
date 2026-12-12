@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard_rules as g  # noqa: E402
 from kitcore import reach  # noqa: E402
 import gh_pr  # noqa: E402
-from test_landing import Repo  # noqa: E402
+from test_landing import Board, Repo  # noqa: E402
 from test_post_gate import BOOT, TOKEN, api_req  # noqa: E402
 
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
@@ -358,6 +358,43 @@ class FormOwesEveryField(unittest.TestCase):
         text = Path(self.path).read_text()
         self.assertEqual((text.count("## code_review"), text.count("## class")), (1, 1))
         self.assertIn("- none found", text)
+
+
+class ContinuesAfterItsLand(Board):
+    """I7 (LC1, the owner 2026-12-12: a part with planned pieces never ends at its land): landed, it stays in progress
+    with its continue line; with nothing planned it is complete, as before."""
+
+    PLANNED = [{"n": 1, "status": "done", "title": "the work"}, {"n": 2, "status": "planned", "title": "after the land"}]
+
+    def test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress(self):
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.has("new.txt"))
+        p = self.get()
+        self.assertEqual(p["landed"], self.remote())
+        # its session goes on (in progress), or, gone as here (no session in a test), the facts say stalled and resume
+        # prints its relaunch line; never complete, never in Done
+        self.assertTrue(p["status"].startswith(("in progress", "stalled")), p["status"])
+        self.assertFalse(p["status"].startswith("complete"), p["status"])
+        self.assertNotEqual(p.get("column"), "done")
+        self.assertIs(p.get("continues"), True)
+        self.assertIn("launch s1 --continue", r.stdout)
+        f = self.run_("kit.py", "facts")                  # BT2's facts pass never turns it complete behind its back
+        self.assertEqual(f.returncode, 0, f.stdout + f.stderr)
+        self.assertFalse(self.get()["status"].startswith("complete"), self.get()["status"])
+        self.assertEqual(self.get()["landed"], self.remote())
+
+    def test_stress_I7_with_no_planned_piece_it_is_complete_as_before(self):
+        self.patch(subtasks=[{"n": 1, "status": "done", "title": "the work"}, {"n": 2, "status": "dropped", "title": "x"}])
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        p = self.get()
+        self.assertTrue(p["status"].startswith("complete: landed at "), p["status"])
+        self.assertEqual(p.get("column"), "done")
+        self.assertNotIn("--continue", r.stdout)
 
 
 if __name__ == "__main__":

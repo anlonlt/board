@@ -1282,7 +1282,11 @@ def land_all(said):
 
 
 def _record_land(pid, br, t, sha):
-    _kit("landing", "--post", pid, "--mark", sha)
+    _, mo, _ = _kit("landing", "--post", pid, "--mark", sha)
+    try:
+        goes_on = int(json.loads(mo or "{}").get("continues") or 0)
+    except ValueError:
+        goes_on = 0
     gone = []
     if not kit_cfg().get("keep_branches"):
         for b in (br, "wip/" + br, "review-" + re.sub(r"[^A-Za-z0-9_.-]+", "-", pid)[:60]):
@@ -1291,8 +1295,11 @@ def _record_land(pid, br, t, sha):
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (t, t))
     _, fo, _ = _kit("facts")                             # BT2: git writes the board at the land, every step it carried
     facts = "\n".join(ln for ln in (fo or "").splitlines() if ln.strip() and not ln.startswith("facts: the board already"))
-    return 0, "land %s: on %s at %s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",
-                                           ("\n" + facts) if facts else "")
+    go = ("\nland %s: continues: %d planned piece%s, so the step stays in progress: its session goes on with the next "
+          "one; if it is gone: `python3 -I .kit/kit.py launch %s --continue` (LC1)" % (
+              pid, goes_on, "" if goes_on == 1 else "s", pid)) if goes_on else ""
+    return 0, "land %s: on %s at %s%s%s%s" % (pid, t, sha[:9], ("; origin dropped " + ", ".join(gone)) if gone else "",
+                                             go, ("\n" + facts) if facts else "")
 
 
 # ---------------------------------------------------------------- CL78: a part's branch holds only its own work and main
