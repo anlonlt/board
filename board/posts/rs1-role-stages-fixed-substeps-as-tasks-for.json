@@ -352,8 +352,8 @@
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T03:55:48Z",
- "verdict": "Yes for 9 of the 14 pieces: substeps for every role, done naming a skipped or late substep, the Build gate, the audit read, -v, the stage line once, late items and the part hand-over; 5 planned (their full text was lost or they belong to the orchestrator).",
+ "updated_at": "2026-12-12T03:56:44Z",
+ "verdict": "Yes for 9 of 14 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, the stage line once, late items, no orchestrator hand-over for a part; 5 planned.",
  "view_state": "running",
  "waits_on": [],
  "watch": {
@@ -362,7 +362,7 @@
   "role": "part",
   "session": "521281b4-152c-5e3e-9ff8-170028116bfe",
   "sessions": 3,
-  "since": "2026-12-12T03:55:23Z"
+  "since": "2026-12-12T03:56:44Z"
  },
  "work_branch": "main",
  "working_by": "owner"
