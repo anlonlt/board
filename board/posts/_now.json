@@ -92,7 +92,7 @@
     },
     {
      "id": "ld-land-only-through-land-not-checked-here",
-     "items": "13/15",
+     "items": "1/2",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
     }
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:16:49Z"
+ "updated_at": "2026-12-12T07:17:43Z"
 }
