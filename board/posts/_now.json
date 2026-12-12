@@ -75,6 +75,17 @@
      "train": "owner"
     },
     {
+     "id": "lr3-land-ledger-routes-context-and-nr1-class",
+     "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
+     "train": "know"
+    },
+    {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "12/14",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
      "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
@@ -85,20 +96,9 @@
      "train": "landing"
     },
     {
-     "id": "lr3-land-ledger-routes-context-and-nr1-class",
-     "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
-     "train": "know"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "11/13",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -110,5 +110,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:42:36Z"
+ "updated_at": "2026-12-12T06:42:57Z"
 }
