@@ -63,22 +63,22 @@
   "running": {
    "lines": [
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "6/14",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
+     "id": "b2j-board-v2-page",
+     "items": "0/8",
+     "title": "Board V2 page",
+     "train": "owner"
     },
     {
      "id": "r1j-runtime-parity",
-     "items": "5/8",
+     "items": "6/8",
      "title": "Runtime parity",
      "train": "platforms"
     },
     {
-     "id": "b2j-board-v2-page",
-     "items": "0/7",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "6/14",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     }
    ],
    "more": 0
@@ -90,5 +90,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T02:44:03Z"
+ "updated_at": "2026-12-12T02:44:08Z"
 }
