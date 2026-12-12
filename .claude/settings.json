@@ -96,6 +96,7 @@
   "permissions": {
     "allow": [
       "mcp__claude-code-remote__add_repo",
+      "mcp__claude-code-remote__register_repo_root",
       "Bash(python3 -I .kit/kit.py land:*)",
       "Bash(python3 -I .kit/kit.py step complete:*)",
       "Bash(python3 -I .kit/end_session.py:*)"
