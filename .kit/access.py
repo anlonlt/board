@@ -327,10 +327,10 @@ class View:
             return rid, data
         raise Denied("not yours to write: " + coll)
 
-    def set_doc(self, coll, doc_id, data, if_version=None):
+    def set_doc(self, coll, doc_id, data, if_version=None, stamp=False):
         with self.store.lock:
             rid, data = self._check(coll, doc_id, data, False)
-            return self.store.set_doc(coll, rid, data, if_version=if_version)
+            return self.store.set_doc(coll, rid, data, if_version=if_version, stamp=stamp)
 
     def update_doc(self, coll, doc_id, patch, if_version=None):
         with self.store.lock:
