@@ -76,14 +76,14 @@
   "kit/board": {
    "biggest": {
     "id": "kit/board/board_server.py",
-    "lines": 4812
+    "lines": 4813
    },
-   "churn": 65,
+   "churn": 66,
    "lines": [
     {
-     "churn": 20,
+     "churn": 21,
      "id": "kit/board/board_server.py",
-     "lines": 4812,
+     "lines": 4813,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
     },
     {
@@ -125,14 +125,14 @@
    ],
    "modules": 9,
    "more": 2,
-   "size": 8843
+   "size": 8844
   },
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
     "lines": 2278
    },
-   "churn": 148,
+   "churn": 150,
    "lines": [
     {
      "churn": 43,
@@ -153,15 +153,15 @@
      "title": "A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event."
     },
     {
-     "churn": 20,
+     "churn": 21,
      "id": "kit/hooks/task_sync.py",
      "lines": 750,
      "title": "P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse"
     },
     {
-     "churn": 14,
+     "churn": 15,
      "id": "kit/hooks/save_on_stop.py",
-     "lines": 641,
+     "lines": 642,
      "title": "Stop / PreCompact / SessionEnd (P2.3): the only hook that writes git. One process, in this order on Stop:"
     },
     {
@@ -179,25 +179,25 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7567
+   "size": 7568
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1759
+    "lines": 1760
    },
-   "churn": 870,
+   "churn": 881,
    "lines": [
     {
-     "churn": 56,
+     "churn": 57,
      "id": "kit/kitcore/landing.py",
-     "lines": 1759,
+     "lines": 1760,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 64,
+     "churn": 65,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1318,
+     "lines": 1319,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -233,19 +233,19 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38198
+   "size": 38257
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
-    "lines": 2846
+    "lines": 2847
    },
-   "churn": 297,
+   "churn": 298,
    "lines": [
     {
-     "churn": 26,
+     "churn": 27,
      "id": "scripts/usage.py",
-     "lines": 2846,
+     "lines": 2847,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10425
+   "size": 10426
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797079469349739323",
- "updated_at": "2026-12-12T12:47:35Z"
+ "source_sig": "149:1797079853384791068",
+ "updated_at": "2026-12-12T12:52:16Z"
 }
