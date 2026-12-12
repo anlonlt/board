@@ -301,11 +301,13 @@
    "pushed": true,
    "sha": "268df5555"
   },
-  "decision": "pending",
+  "decided_at": "2026-12-12T12:33:39Z",
+  "decision": "continue",
   "evidence": [
    "test-runs 121747: cl92 FAIL; 122421: cl92 passed, 80 passed, em5 FAIL"
   ],
   "kind": "same refusal",
+  "note": "",
   "session": "",
   "why": "not the same red: done's line quoted the run's tail, so cl92 (fixed, a.db) and then em5 read alike; done's FAIL reader is fixed on the branch (78088dc73), but the run uses the trunk's"
  },
