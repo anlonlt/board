@@ -142,6 +142,12 @@
  "from": "orchestrator",
  "handoff": "The next land of any step runs through this: done in the part's session runs the merged-tree suites and lands; an orchestrator reading the land queue sees red fixes first and stale red posts held with `kit.py step drop` named. Guarded shell commands now take `# --said \"<his words>\"`; the old `# owner said:` is refused with that form named.",
  "heartbeat": "2026-12-12T09:07:53Z",
+ "held": {
+  "at": "2026-12-12T13:02:55Z",
+  "by": "session_01AE1HGiSPXwXFrazdq7AzoM",
+  "why": "Its work is on main (landed by the owner's order, ac56a00e8). Completing it is refused because its done never said OK: the stage gate refuses Survey ticks made after Build. LC1 hit the same refusal (question q-lc1-is-finished-and-tested-but-done-refu). One answer settles both."
+ },
+ "held_prev_status": "stalled: no sign of its session for 233 min (not checked: call list_sessions; it wrote 233 min ago); its work: branch dl1, landed, checkpoint db33368ed",
  "inherited_at": "2026-12-12T12:46:25Z",
  "inherited_from": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "intent": {
@@ -296,7 +302,7 @@
  "stalled_at": "2026-12-12T13:01:42Z",
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:29:30Z",
- "status": "stalled: no sign of its session for 233 min (not checked: call list_sessions; it wrote 233 min ago); its work: branch dl1, landed, checkpoint db33368ed",
+ "status": "held: Its work is on main (landed by the owner's order, ac56a00e8). Completing it is refused because its done never said OK: t",
  "subtasks": [
   {
    "n": 1,
