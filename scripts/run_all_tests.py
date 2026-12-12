@@ -125,13 +125,13 @@ NOISE = re.compile(r"^(?:\.git|\.kit/run|\.kit/board_data|\.claude/worktrees)(?:
 # the ledger and its archive, session state, each step's prompt, usage rows, the board copy). A pass rests on them
 # only by the kit reading the live project: their change never makes a suite run again.
 BY_DESIGN = re.compile(r"^(?:\.board/memory/(?:redo|archive|state|lessons|issues)(?:/|$)"
-                       r"|\.board/memory/(?:ledger\.md|routing\.jsonl|themes\.md)$"
+                       r"|\.board/memory/(?:ledger\.md|ledger/[^/]+\.md|routing\.jsonl|themes\.md)$"
                        r"|docs/prompts(?:/|$)|docs/CL37-sessions\.jsonl$|docs/cleanup/metrics\.jsonl$"
                        r"|usage(?:/|$)|board-mirror(?:/|$))")
 # TR2 (the owner, 2026-12-12: three reds in a day, ledger.md, themes.md): the records some suites check as data. A
 # change to one counts for a suite whose own text names it (its file name, or its word: "the real ledger"); its trace
 # then decides, as for any file (it opened it). It replaced a hand list of three suites that missed s1j, cu1 and dy1.
-RECORD_WORDS = {"ledger.md": "ledger", "themes.md": "themes", "archive": "archive", "lessons": "lessons",
+RECORD_WORDS = {"ledger.md": "ledger", "ledger": "ledger", "themes.md": "themes", "archive": "archive", "lessons": "lessons",
                 "issues": "issues", "routing.jsonl": "routing"}       # .board/memory/<key>: the redo and state logs never
 _SUITE_TEXT = {}
 

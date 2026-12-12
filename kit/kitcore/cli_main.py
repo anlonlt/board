@@ -307,6 +307,10 @@ def main(argv=None):
         mdir = _artifact._resolve_memory_dir()
         if a.action == "init":
             res = led.init_ledger(mdir)
+        elif a.action == "migrate":                      # LF2: one file per entry, members on the entries
+            res = led.migrate(mdir)
+        elif a.action == "number":                       # LF2: land's numbering, by hand (land runs it on its merge)
+            res = {"ok": True, "numbered": led.number_pending(mdir)}
         elif a.action == "show":
             if a.role:
                 lines = led.format_resume(mdir, a.role, kit_root=K("ROOT"))
@@ -315,7 +319,8 @@ def main(argv=None):
             entries = led.load_entries(mdir, kit_root=K("ROOT"))
             if a.target:                                   # P4.1 step 5: the brief's one command for a title not shown
                 want = {x.strip().upper() for x in re.split(r"[,\s]+", a.target) if x.strip()}
-                entries = [e for e in entries if str(e.get("id") or "").upper() in want]
+                entries = [e for e in entries if str(e.get("id") or "").upper() in want
+                           or str(e.get("uid") or "").upper() in want]        # LF2: the id it was written under
                 if not entries:
                     print("No ledger entry %s: `python3 -I .kit/kit.py ledger show` lists them all." % a.target)
                     return 1

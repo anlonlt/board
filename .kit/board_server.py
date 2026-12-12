@@ -241,6 +241,16 @@ def _tree_sig(root, dirs):
                     n += 1
     return "%d:%d" % (n, newest) if n else ""
 
+
+def _ledger_stat(path):
+    """LF2: the ledger's signature for the cards: the one file's stat, or its folder's newest entry and total size."""
+    if not os.path.isdir(path):
+        return os.stat(path)
+    import types
+    files = [os.path.join(path, f) for f in os.listdir(path) if f.endswith(".md")]
+    sts = [os.stat(f) for f in files] or [os.stat(path)]
+    return types.SimpleNamespace(st_mtime_ns=max(s.st_mtime_ns for s in sts) + len(sts), st_size=sum(s.st_size for s in sts))
+
 class BoardStore:
     # measured: 2026-12-04, this container's board logged 1133 changes in one part session (board.db changes table):
     # 10000 keeps several sessions of history while the table stays small
@@ -1096,10 +1106,10 @@ class BoardStore:
         """V1: `_now` from the posts; `_playbook` (the ledger) and `_blueprint` (the module index) only when their
         inputs changed (a signature kept on the card). A card equal to the stored one is not written again."""
         cards = {"_now": kc.now_card(posts_map)}
-        led = next((p for p in (os.path.join(root, ".board", "memory", "ledger.md"), os.path.join(root, ".story", "ledger.md"))
-                    if os.path.isfile(p)), "")
+        led = next((p for m in (os.path.join(root, ".board", "memory"), os.path.join(root, ".story"))
+                    for p in (os.path.join(m, "ledger"), os.path.join(m, "ledger.md")) if os.path.exists(p)), "")
         if led:
-            st = os.stat(led)
+            st = _ledger_stat(led)
             br = _breach_counts(root)
             sig = "%d:%d:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:

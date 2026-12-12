@@ -192,8 +192,7 @@ class I7Goal(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d, True)
         m = os.path.join(d, "memory")
         shutil.copytree(MEM, m)
-        with open(os.path.join(m, "ledger.md"), encoding="utf-8") as fh:
-            text = fh.read()
+        text = led.ledger_text(m)                       # LF2: the real ledger is one file per entry, read as one text
         grown = re.sub(r"(?m)^## ([A-Z])(\d+) ", lambda x: "## %s%d " % (x.group(1), 9000 + int(x.group(2))), text)
         with open(os.path.join(m, "ledger.md"), "a", encoding="utf-8") as fh:
             fh.write("\n" + grown)

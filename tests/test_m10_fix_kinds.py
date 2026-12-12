@@ -226,7 +226,7 @@ class Snapshot(unittest.TestCase):
         self._seed_holds(text)
 
     def test_I3_live_ledger_moving_on_changes_nothing(self):
-        live = (ROOT / ".board" / "memory" / "ledger.md").read_text(encoding="utf-8")
+        live = led.ledger_text(str(ROOT / ".board" / "memory"))          # LF2: one file per entry, read as one text
         before = snapshot_text()
         with tempfile.TemporaryDirectory() as r:
             Path(r, ".board", "memory").mkdir(parents=True)

@@ -14,7 +14,7 @@ One lookup: `python3 -I .kit/kit.py where "<the thing>"` (CT1, the memory router
 |---|---|---|
 | Does it reach outside git: a URL, a connector, an app (Power BI), an account, a tool, a manual step? | the workflow (<memory dir>/workflow.md), with its check | `kit.py carte add --id <id> --kind external-service --check '{"exists": ...}' (a manual step: --check '{"probe": "<what to open and see>"}')` |
 | Is it the owner's idea, design or context for a job (what to build or how)? | a context comment on that job's post | `kit.py where "<his words>" --save --post <post> (writes "Context from the owner (chat, <date>), for this job's intent, not a rule: <his words>" on it)` |
-| Does it hold for every future session, with a check? | the ledger (<memory dir>/ledger.md) | `kit.py where "<it>" --save --check <test\|hook\|code\|refusal> (or ledger observe\|decide, which ask the same), or kit.py lesson add <id> ... --check <check>` |
+| Does it hold for every future session, with a check? | the ledger (<memory dir>/ledger/, one file per entry) | `kit.py where "<it>" --save --check <test\|hook\|code\|refusal> (or ledger observe\|decide, which ask the same), or kit.py lesson add <id> ... --check <check>` |
 | Is it about the owner: how he wants things? | his preferences (<memory dir>/preferences.md) | `kit.py where "<how he wants it>" --save --owner (a "- " line in <memory dir>/preferences.md; commit it)` |
 | Is it where a step stands, its result or what is next? | its board post | `kit.py sub <post> <piece> --status ...; kit.py form <post>; kit.py checkpoint <post>` |
 | Does it wait on the owner? | a question post (with its default) | `kit.py where "<it>" --save --option A --option B --default A --deadline D (or kit.py ask)` |
@@ -27,7 +27,7 @@ One lookup: `python3 -I .kit/kit.py where "<the thing>"` (CT1, the memory router
 
 ## Layout (inside `<memory dir>/`)
 ```
-ledger.md                 the owner's rules (R), decisions (D), fixes (F), observations (O), principles (P), lessons, each with enforced_by
+ledger/                   one file per entry (LF2; `kit.py ledger show` prints them as one): the owner's rules (R), decisions (D), fixes (F), observations (O), principles (P), lessons, each with enforced_by
 redo/<step>.jsonl         the failure log: refusals and redo, one file per step
 workflow.md               runners, tools, accounts, limits (which runner runs which project: § Runners)
 preferences.md            "- <how the owner wants things>" lines, printed at session start
@@ -37,7 +37,7 @@ before-compaction.md      written by save_on_stop.py on Stop; gitignored
 An older project's `state/<workstream>.md`, `awaits.md` and `issues/` are read by nobody: `python3 -I .kit/kit.py compact` archives them once into `archive/` (post any open issue on the board first).
 
 ## Lesson
-A mistake that cost time: `python3 -I .kit/kit.py lesson add <id> --roles <roles> --title <the symptom, words someone would grep> --text <the cause, the remedy> [--files <globs>] --check <check>`: a row of kind `lesson` in the memory's `ledger.md` (the kit's own are in `.kit/ledger.md`; an older project's `lessons/*.md` is still read). A lesson whose remedy is "be careful" is not done: change the tool, the hook or the prompt so the mistake cannot recur, and name that change: `--check test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | refusal:<file>#<text>` (its row's `enforced_by:`); `kit.py lessons check` runs every check and flags one whose test is gone or fails or whose code no longer exists; a lesson with none reaches sessions as "unchecked since <date>", never as certain (`kit.py lesson add` refuses a "be careful" remedy and proposes a check). `grep -i '<symptom>' <memory dir>/ledger.md` before diagnosing anything twice.
+A mistake that cost time: `python3 -I .kit/kit.py lesson add <id> --roles <roles> --title <the symptom, words someone would grep> --text <the cause, the remedy> [--files <globs>] --check <check>`: a row of kind `lesson` in the memory's `ledger.md` (the kit's own are in `.kit/ledger.md`; an older project's `lessons/*.md` is still read). A lesson whose remedy is "be careful" is not done: change the tool, the hook or the prompt so the mistake cannot recur, and name that change: `--check test:<file>[::Class.test] | hook:<name> | code:<file>[#text] | refusal:<file>#<text>` (its row's `enforced_by:`); `kit.py lessons check` runs every check and flags one whose test is gone or fails or whose code no longer exists; a lesson with none reaches sessions as "unchecked since <date>", never as certain (`kit.py lesson add` refuses a "be careful" remedy and proposes a check). `grep -ri '<symptom>' <memory dir>/ledger/` (one file per entry, LF2) before diagnosing anything twice.
 
 ## Ledger
 Written only by kit commands: `land` (one batch per landing: fixes, found work, then the flow), `kit.py ledger observe|decide`,

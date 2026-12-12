@@ -21,7 +21,13 @@ choices are never re-litigated.
 
 A row never goes to the clerk: it only routes, and its rules are the kit's own prompt (kit/*/clerk.template.md).
 
-Storage: Markdown at `<memory_dir>/ledger.md` (and optional kit-global `kit/ledger.md` / `.kit/ledger.md`).
+Storage: Markdown, one file per entry at `<memory_dir>/ledger/<id>.md` (LF2, the owner 2026-12-12: "files meant to be
+modified ... are transformed into a format that allows for this"): two branches that each add an entry add two files,
+never two lines of one file. A new entry's id is unique by itself (`D-<UTC time>-<session>`, like a comment's id); its
+short number (D28) is given by `land` on the merged tree (`number_pending`), never by the writer. A theme's member is a
+field of the entry (`principle: T<n>`, or `in_theme: <name>` under no principle yet), not a line of themes.md. A memory
+with no `ledger/` folder still reads and writes the one file `<memory_dir>/ledger.md` as before; `kit.py ledger migrate`
+moves it (install does it for each project). The kit's own layer stays one file (`kit/ledger.md` / `.kit/ledger.md`).
 No external dependencies (stdlib only).
 """
 import contextlib
@@ -231,6 +237,9 @@ def parse_ledger(text, source=""):
                 "created_at": "",
                 "rewritten_at": "",
                 "said": "",
+                "uid": "",               # LF2: the id it was written under, before land gave it its short number
+                "principle": "",         # LF2: the principle it is a member of (themes.md defines the principle)
+                "in_theme": "",          # LF2: the theme it is placed in under no principle yet (TH1)
                 "closed_by": "",
                 "closed_at": "",
                 "trigger": "",           # M1: the actions that bring it (`tool:<Name>`, `cmd:<words>`), `;` between
@@ -259,15 +268,19 @@ def parse_ledger(text, source=""):
     return entries
 
 
-def render_ledger(entries):
-    """Serialize entry dicts back to clean, deterministic Markdown."""
-    out = [
-        "# Memory Ledger",
-        "",
-        "Three-layer memory: silent scoped observations -> mechanical invariants (hooks) -> distilled principles.",
-        "Managed by `python3 -I .kit/kit.py ledger ...`.",
-        "",
-    ]
+LEDGER_HEADER = [
+    "# Memory Ledger",
+    "",
+    "Three-layer memory: silent scoped observations -> mechanical invariants (hooks) -> distilled principles.",
+    "Managed by `python3 -I .kit/kit.py ledger ...`.",
+    "",
+]
+
+
+def render_ledger(entries, header=True):
+    """Serialize entry dicts back to clean, deterministic Markdown (`header`: the one-file ledger's title lines; an entry's
+    own file has none)."""
+    out = list(LEDGER_HEADER) if header else []
     for e in entries:
         out.append("## %s (%s, %s): %s" % (e["id"], e["kind"], e["status"], _flat(e["summary"])))
         out.append("scope: %s" % scope_text(e.get("scope")))
@@ -287,6 +300,10 @@ def render_ledger(entries):
             out.append("keywords: %s" % ", ".join(e["keywords"]))
         if e.get("trigger"):
             out.append("trigger: %s" % e["trigger"])
+        if e.get("principle"):
+            out.append("principle: %s" % e["principle"])
+        if e.get("in_theme"):
+            out.append("in_theme: %s" % _flat(e["in_theme"]))
         for k in ("quote", "source", "because", "rejected", "text", "opens", "not_for", "broke", "design", "design_at", "design_check",
                   "design_breaks", "design_proved", "confirmed_by"):
             if not e.get(k):
@@ -313,6 +330,8 @@ def render_ledger(entries):
             out.append("rewritten_at: %s" % e["rewritten_at"])
         if e.get("said"):
             out.append("said: %s" % e["said"])
+        if e.get("uid"):
+            out.append("uid: %s" % e["uid"])
         if e.get("confirmed_at"):
             out.append("confirmed_at: %s" % e["confirmed_at"])
         if e.get("closed_by"):
@@ -323,8 +342,254 @@ def render_ledger(entries):
     return "\n".join(out)
 
 
+LEDGER_DIR = "ledger"
+PENDING_RE = re.compile(r"^([A-Z])-(\d{14})-([a-z0-9]+)(?:-\d+)?$")   # LF2: an id land has not numbered yet
+
+
+def ledger_dir(memory_dir):
+    """LF2: the folder that holds one file per entry."""
+    return os.path.join(memory_dir, LEDGER_DIR)
+
+
+def uses_dir(memory_dir):
+    """LF2: this memory keeps one file per entry (its `ledger/` folder exists; `kit.py ledger migrate` makes it)."""
+    return os.path.isdir(ledger_dir(memory_dir))
+
+
+def has_ledger(memory_dir):
+    """The memory has a ledger at all: its one file, or its folder of entries."""
+    return os.path.isfile(ledger_path(memory_dir)) or uses_dir(memory_dir)
+
+
+def entry_files(memory_dir):
+    """LF2: the entries' files, by name."""
+    d = ledger_dir(memory_dir)
+    try:
+        return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".md") and not f.startswith("."))
+    except OSError:
+        return []
+
+
+def ledger_files(memory_dir):
+    """Every file that holds this project's entries: the one file (if any), then each entry's file."""
+    lp = ledger_path(memory_dir)
+    return ([lp] if os.path.isfile(lp) else []) + entry_files(memory_dir)
+
+
+def is_own(entry, memory_dir):
+    """The entry is this project's (its one file or an entry file), not the kit's layer."""
+    f = str(entry.get("_file") or "")
+    if f in ("", ledger_path(memory_dir)):
+        return True
+    return os.path.normpath(os.path.dirname(f)) == os.path.normpath(ledger_dir(memory_dir))
+
+
+def ledger_text(memory_dir):
+    """The whole ledger as one text, as the one file read before LF2 (`kit.py ledger show` prints it)."""
+    return render_ledger(load_entries(memory_dir))
+
+
+def is_pending(eid):
+    """LF2: an id written by a session, waiting for land to give it its short number."""
+    return bool(PENDING_RE.match(str(eid or "")))
+
+
+def _session_word():
+    """The session part of a new id: the runtime's session id (kitcore.platform), else a random word."""
+    sid = ""
+    try:
+        import sys
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from kitcore import platform as _platform
+        sid = _platform.session_id_from_env()
+    except Exception:  # noqa: BLE001 - a copy without kitcore: a random word
+        sid = ""
+    word = re.sub(r"[^a-z0-9]", "", str(sid).lower())
+    word = word[len("session"):] if word.startswith("session") else word
+    return (word[:8] or hashlib.sha1(os.urandom(16)).hexdigest()[:8])
+
+
+def pending_id(prefix, taken=(), now=None):
+    """LF2: a new entry's id, unique by itself: its kind's letter, the UTC time to the second and the session
+    (`D-20261212073012-4be1757c`); land replaces it by the next short number (`number_pending`)."""
+    when = (now or datetime.now(timezone.utc)).strftime("%Y%m%d%H%M%S")
+    base = "%s-%s-%s" % (prefix, when, _session_word())
+    taken = {str(x) for x in taken}
+    eid, n = base, 1
+    while eid in taken:
+        n += 1
+        eid = "%s-%d" % (base, n)
+    return eid
+
+
+def new_id(memory_dir, entries, prefix):
+    """The id a writer gives a new entry: a pending one where the memory keeps one file per entry, else the next number
+    (the one-file ledger, as before)."""
+    if uses_dir(memory_dir):
+        return pending_id(prefix, {e.get("id") for e in entries})
+    return _next_id(entries, prefix)
+
+
+def resolve(entries, eid):
+    """The entry an id names: its id, or the pending id it was written under (`uid`), case aside."""
+    want = str(eid or "").strip().upper()
+    for e in entries:
+        if str(e.get("id") or "").upper() == want:
+            return e
+    for e in entries:
+        if want and str(e.get("uid") or "").upper() == want:
+            return e
+    return None
+
+
+REF_LIST_KEYS = ("subsumes", "keeps")
+REF_KEYS = ("subsumed_by", "replaces", "replaced_by", "refines")
+
+
+def number_pending(memory_dir):
+    """LF2: land gives every pending entry its short number, on the merged tree: the next free one of its letter, in the
+    order the entries were written (their pending ids hold the time), counting the archive's too (EM2: never an archived
+    entry's id). The pending id stays as the entry's `uid`, so what named it still finds it; the references other
+    entries hold (`replaces`, `subsumes`, ...) are rewritten. -> {pending id: short id}."""
+    with _locked(memory_dir):
+        entries = load_entries(memory_dir)
+        pend = sorted((e for e in entries if is_pending(e.get("id"))), key=lambda e: PENDING_RE.match(e["id"]).group(2) + e["id"])
+        if not pend:
+            return {}
+        taken = list(entries) + load_archive(memory_dir)
+        got = {}
+        for e in pend:
+            short = _next_id([x for x in taken if not is_pending(x.get("id"))], e["id"][0])
+            got[e["id"]] = short
+            e["uid"] = e.get("uid") or e["id"]
+            e["id"] = short
+        for e in entries:
+            for k in REF_LIST_KEYS:
+                if e.get(k):
+                    e[k] = [got.get(x, x) for x in e[k]]
+            for k in REF_KEYS:
+                if e.get(k) in got:
+                    e[k] = got[e[k]]
+        save_entries(memory_dir, entries)
+        return got
+
+
+def migrate(memory_dir):
+    """LF2: the one-file ledger moved to one file per entry (each named by its id), and themes.md's member lines moved to
+    the entries (`principle:` / `in_theme:`); themes.md keeps the themes and principles. Nothing is renumbered.
+    -> {ok, entries, members, path} (`moved: 0` when there was nothing to move). themes.md is then written once as the
+    distiller writes it (its members now in id order), so placing an entry later never rewrites it."""
+    res = _migrate(memory_dir)
+    if res.get("moved"):
+        try:
+            import sys
+            here = os.path.dirname(os.path.abspath(__file__))
+            if here not in sys.path:
+                sys.path.insert(0, here)
+            from kitcore import grouping as _grouping
+            if os.path.isfile(os.path.join(memory_dir, THEMES_FILE)):
+                _grouping._edit_themes(memory_dir, lambda themes: "")
+        except Exception as e:  # noqa: BLE001 - said, the move itself is done
+            res["themes"] = "not rewritten: %s" % e
+    return res
+
+
+def _migrate(memory_dir):
+    with _locked(memory_dir):
+        themes = load_themes(memory_dir)
+        lp = ledger_path(memory_dir)
+        if not os.path.isfile(lp) and uses_dir(memory_dir) and not _theme_member_lines(memory_dir):
+            return {"ok": True, "moved": 0, "path": ledger_dir(memory_dir), "note": "already one file per entry"}
+        entries = load_entries(memory_dir)
+        os.makedirs(ledger_dir(memory_dir), exist_ok=True)
+        members = _members(themes)
+        for e in entries:
+            pid, name = members.get(e["id"], ("", ""))
+            if pid or name:
+                e["principle"], e["in_theme"] = pid, ("" if pid else name)
+        save_entries(memory_dir, entries)
+        _drop_member_lines(memory_dir)
+        return {"ok": True, "moved": len(entries), "members": len(members), "path": ledger_dir(memory_dir)}
+
+
+def _members(themes):
+    """{entry id: (principle id, theme name)} of a themes list: under a principle, else loose in its theme."""
+    out = {}
+    for t in themes:
+        for i in t.get("loose") or []:
+            out.setdefault(i, ("", t["name"]))
+        for p in t.get("principles") or []:
+            for i in p["entries"]:
+                out[i] = (p["id"], t["name"])
+    return out
+
+
+def set_members(memory_dir, themes):
+    """LF2: a grouping's membership written on the entries themselves (only the entries whose membership changes are
+    rewritten); themes.md then holds no member lines. -> the ids whose file changed."""
+    members = _members(themes)
+    changed = []
+    with _locked(memory_dir):
+        entries = load_entries(memory_dir)
+        for e in entries:
+            pid, name = members.get(e["id"], ("", ""))
+            name = "" if pid else name
+            if (e.get("principle") or "", e.get("in_theme") or "") != (pid, name):
+                e["principle"], e["in_theme"] = pid, name
+                changed.append(e["id"])
+        if changed:
+            save_entries(memory_dir, entries)
+    return changed
+
+
+def _theme_member_lines(memory_dir):
+    try:
+        with open(os.path.join(memory_dir, THEMES_FILE), encoding="utf-8") as fh:
+            return [ln for ln in fh.read().split("\n") if ln.startswith("entries:")]
+    except OSError:
+        return []
+
+
+def _drop_member_lines(memory_dir):
+    """themes.md without its `entries:` lines (LF2: the members are on the entries)."""
+    p = os.path.join(memory_dir, THEMES_FILE)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return
+    lines = text.split("\n")
+    keep = [ln for ln in lines if not ln.startswith("entries:")]
+    if keep != lines:
+        with open(p, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(keep))
+
+
+def _entry_path(memory_dir, e):
+    f = str(e.get("_file") or "")
+    if f and os.path.normpath(os.path.dirname(f)) == os.path.normpath(ledger_dir(memory_dir)):
+        return f
+    return os.path.join(ledger_dir(memory_dir), "%s.md" % (e.get("uid") or e["id"]))
+
+
+def _write_atomic(path, text, dir_):
+    fd, tmp = tempfile.mkstemp(prefix=".ledger-", dir=dir_)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        os.chmod(tmp, (os.stat(path).st_mode & 0o777) if os.path.exists(path) else 0o644)
+        os.replace(tmp, path)                     # a reader sees the old file or the new one, never half
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
+
 def load_entries(memory_dir, kit_root=None):
-    """Load project ledger entries (plus kit-global ledger if present)."""
+    """Load project ledger entries (plus kit-global ledger if present). LF2: the one file, then each entry's file; an
+    entry in both (a branch of an older kit wrote the one file) is its own file's."""
     out = []
     paths = []
     if kit_root:
@@ -342,23 +607,44 @@ def load_entries(memory_dir, kit_root=None):
                 out.extend(parse_ledger(fh.read(), source=p))
         except OSError:
             continue
+    files = entry_files(memory_dir)
+    if files:
+        mine = []
+        for p in files:
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    mine.extend(parse_ledger(fh.read(), source=p))
+            except OSError:
+                continue
+        ids = {e["id"] for e in mine}
+        out = [e for e in out if not (e.get("_file") == lp and e["id"] in ids)] + mine
     return out
 
 
 def save_entries(memory_dir, entries):
+    """Write the project's entries. LF2: where the memory keeps one file per entry, each entry is its own file (only a
+    file whose text changes is written; the file of an entry no longer given is removed, as the one file dropped it), and
+    a one-file ledger left beside it is folded in and removed. Else the one file, as before. -> the path written."""
     os.makedirs(memory_dir, exist_ok=True)
     p = ledger_path(memory_dir)
-    fd, tmp = tempfile.mkstemp(prefix=".ledger-", dir=memory_dir)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(render_ledger(entries))
-        os.chmod(tmp, (os.stat(p).st_mode & 0o777) if os.path.exists(p) else 0o644)
-        os.replace(tmp, p)                        # a reader sees the old file or the new one, never half
-    except BaseException:
-        if os.path.exists(tmp):
-            os.remove(tmp)
-        raise
-    return p
+    if not uses_dir(memory_dir):
+        _write_atomic(p, render_ledger(entries), memory_dir)
+        return p
+    d = ledger_dir(memory_dir)
+    keep = set()
+    for e in entries:
+        path = _entry_path(memory_dir, e)
+        keep.add(os.path.normpath(path))
+        text = render_ledger([e], header=False)
+        if _read(path) != text:
+            _write_atomic(path, text, d)
+        e["_file"] = path
+    for path in entry_files(memory_dir):
+        if os.path.normpath(path) not in keep:
+            os.remove(path)
+    if os.path.isfile(p):
+        os.remove(p)                              # its entries were all given (load_entries read them): now in their files
+    return d
 
 
 # ---------------------------------------------------------------- the lessons, rows of the ledger (owner, 2026-12-09)
@@ -731,7 +1017,7 @@ def _observe(memory_dir, summary, quote, source, scope, theme, kind, enforced_by
     scopes = _norm_scopes(scope)
     conflicts = find_conflicts(entries, summary, scopes, theme=theme.strip().lower())
     prefix = {"observation": "O", "rule": "R", "decision": "D", "principle": "P", "lesson": "L", "fix": "F"}[kind]
-    eid = entry_id or _next_id(entries + load_archive(memory_dir), prefix)   # EM2: never an archived entry's id
+    eid = entry_id or new_id(memory_dir, entries + load_archive(memory_dir), prefix)   # EM2: never an archived entry's id; LF2: land numbers it
     if any(e["id"] == eid for e in entries):
         return {"error": "entry %s already exists" % eid}
     replaces = str(replaces or "").strip()
@@ -920,7 +1206,7 @@ def _propose(memory_dir, summary, subsumes_ids, scope, theme, pid, widen, keeps=
     keeps = list(dict.fromkeys(list((old or {}).get("keeps") or []) + list(keeps)))
     quotes = [by_id[i]["quote"] for i in subsumes_ids if by_id[i].get("quote")]
     sources = [by_id[i]["source"] for i in subsumes_ids if by_id[i].get("source")]
-    pid = pid or _next_id(entries + load_archive(memory_dir), "P")
+    pid = pid or new_id(memory_dir, entries + load_archive(memory_dir), "P")
     if pid in by_id:
         return {"error": "principle %s already exists" % pid}
     entry = {
@@ -1135,7 +1421,33 @@ def load_themes(memory_dir):
         else:
             cur["entries"] += [x for x in vals if x not in cur["entries"]]
             cur["loose"] += [x for x in vals if x not in cur["loose"]]   # DS1: in the theme, under no principle yet
+    if uses_dir(memory_dir):
+        _entry_members(memory_dir, out)
     return out
+
+
+def _entry_members(memory_dir, themes):
+    """LF2: the members the entries name (`principle: T<n>`, `in_theme: <name>`) added to their principle and theme, in
+    id order; an entry's field wins over a member line an older themes.md still holds."""
+    pr = {p["id"]: (t, p) for t in themes for p in t["principles"]}
+    by_name = {t["name"].lower(): t for t in themes}
+    rows = sorted((e for e in load_entries(memory_dir) if e.get("principle") or e.get("in_theme")), key=lambda e: _id_key(e["id"]))
+    named = {e["id"] for e in rows}
+    for t in themes:                                     # a member line for an entry that names its own place elsewhere
+        t["loose"] = [i for i in t["loose"] if i not in named]
+        for p in t["principles"]:
+            p["entries"] = [i for i in p["entries"] if i not in named]
+    for e in rows:
+        hit = pr.get(e.get("principle") or "")
+        if hit:
+            hit[1]["entries"].append(e["id"])
+            continue
+        t = by_name.get(str(e.get("in_theme") or "").lower())
+        if t is not None:
+            t["loose"].append(e["id"])
+    for t in themes:
+        t["entries"] = [i for p in t["principles"] for i in p["entries"]] + [i for i in t["loose"]]
+        t["entries"] = list(dict.fromkeys(t["entries"]))
 
 
 def text_words(text):
@@ -2525,7 +2837,7 @@ def mark_designed(memory_dir, theme, post, check="", breaks="", proved="", at=No
                          "`kit.py ledger design` runs it"}
     with _locked(memory_dir):
         entries = load_entries(memory_dir)
-        mine = [e for e in entries if e.get("_file") == ledger_path(memory_dir)]
+        mine = [e for e in entries if is_own(e, memory_dir) and e.get("_file")]
         hit = []
         for e in theme_members(mine, th):
             if e.get("design_proved") and not proved:
@@ -2945,8 +3257,7 @@ def sweep(memory_dir, root, close=True, cache=None, now=None):
             elif r["status"] == "fail":
                 res["failing"].append({"id": eid, "where": "%s:%d" % (rel, line), "why": r["why"]})
     dead = res["dead"]
-    lp = ledger_path(memory_dir)
-    for path in [lp, archive_path(memory_dir)] + lesson_paths(root, memory_dir):
+    for path in ledger_files(memory_dir) + [archive_path(memory_dir)] + lesson_paths(root, memory_dir):
         text = _read(path)
         if text is None:
             continue
@@ -3056,8 +3367,7 @@ def _append_routing(memory_dir, row):
 
 def _own_entries(memory_dir):
     """This project's ledger rows (never the kit-global one) and its archive."""
-    mine = ledger_path(memory_dir)
-    return [e for e in load_entries(memory_dir) if e.get("_file") in ("", mine)], load_archive(memory_dir)
+    return [e for e in load_entries(memory_dir) if is_own(e, memory_dir)], load_archive(memory_dir)
 
 
 def _entry_own_theme(e):

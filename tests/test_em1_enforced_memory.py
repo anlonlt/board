@@ -299,7 +299,7 @@ class I8RealLedger(unittest.TestCase):
         if r.returncode == 0:
             Path(self.m, "ledger.md").write_text(r.stdout, encoding="utf-8")
         else:                                                     # a clone without that commit: today's ledger
-            shutil.copy(str(ROOT / ".board" / "memory" / "ledger.md"), os.path.join(self.m, "ledger.md"))
+            Path(self.m, "ledger.md").write_text(led.ledger_text(str(ROOT / ".board" / "memory")), encoding="utf-8")   # LF2
         self.steps = {CL90: cl90_step()}
         self.now = led._ts("2026-12-02T01:30:00Z")
 

@@ -58,7 +58,8 @@ def _lesson_file(lid):
 
 
 def _is_ledger_file(path):
-    return os.path.basename(path) == "ledger.md"
+    """A file of the ledger: the one file, or an entry's own file (LF2: `<memory>/ledger/<id>.md`)."""
+    return os.path.basename(path) == "ledger.md" or os.path.basename(os.path.dirname(path)) == "ledger"
 
 
 def _write_lines(path, lines):

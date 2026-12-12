@@ -186,6 +186,11 @@ def _trunk_entries(root, mdir, ledger, data):
     text = git(root, "show", "origin/%s:%s" % (trunk, rel)) if not rel.startswith("..") else ""
     for e in ledger.parse_ledger(text) if text else []:
         rows[e["id"]] = e
+    drel = os.path.relpath(ledger.ledger_dir(mdir), root).replace(os.sep, "/") if hasattr(ledger, "ledger_dir") else ".."
+    if not drel.startswith(".."):                        # LF2: the trunk's entries, one file each, every line in one git call
+        text = git(root, "grep", "-h", "-e", "", "origin/%s" % trunk, "--", drel + "/")
+        for e in ledger.parse_ledger(text) if text else []:
+            rows[e["id"]] = e
     for e in ledger.load_entries(mdir):
         rows.setdefault(e["id"], e)
     return rows

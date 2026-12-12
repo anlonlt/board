@@ -294,9 +294,9 @@ def _kit_lessons_paths():
     if led is None or not hasattr(led, "kit_ledger_path"):
         return []
     kit = led.kit_ledger_path(K("ROOT"))
-    own = led.ledger_path(md)
+    own = led.ledger_files(md) if hasattr(led, "ledger_files") else [p for p in [led.ledger_path(md)] if os.path.isfile(p)]
     return ([kit] if kit else []) + led.legacy_lesson_paths(K("ROOT"), md, project=False) + \
-        ([own] if os.path.isfile(own) else []) + led.legacy_lesson_paths(K("ROOT"), md, kit=False)
+        own + led.legacy_lesson_paths(K("ROOT"), md, kit=False)
 
 
 def parse_lessons(text, source=""):

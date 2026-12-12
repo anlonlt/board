@@ -34,7 +34,7 @@ ROUTES = (
      "intent, not a rule: <his words>\" on it)",
      "idea ideas design designs context job jobs build built feature features intent layout look approach how plan "
      "screen page mockup"),
-    ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger.md)",
+    ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger/, one file per entry)",
      "kit.py where \"<it>\" --save --check <test|hook|code|refusal> (or ledger observe|decide, which ask the same), "
      "or kit.py lesson add <id> ... --check <check>",
      "rule always never every session lesson mistake must check enforce guard decision principle"),

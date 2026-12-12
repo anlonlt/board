@@ -861,7 +861,7 @@ def land_record(w, s, pid, base, tip, parts=(), posts=None):
     if led is None or not hasattr(led, "record_fix"):
         return [], ""
     md = os.path.join(w, _memory_rel())
-    if not os.path.isfile(led.ledger_path(md)):
+    if not led.has_ledger(md):
         return [], ""
     said, wrote = [], False
     fixes = []
@@ -910,6 +910,14 @@ def land_record(w, s, pid, base, tip, parts=(), posts=None):
         flow = {"wrote": False, "proposed": [], "said": ["the memory's flow could not run: %s" % e]}
     said += flow["said"]
     wrote = wrote or flow["wrote"]
+    try:                                                 # LF2: the short numbers, given here, on the merged tree
+        nums = led.number_pending(md)
+    except Exception as e:  # noqa: BLE001 - said, never refuses the land
+        nums = {}
+        said.append("the new entries could not be numbered: %s (they keep their written ids)" % e)
+    if nums:
+        wrote = True
+        said.append("numbered %s" % ", ".join("%s as %s" % kv for kv in sorted(nums.items(), key=lambda kv: kv[1])))
     if not wrote:
         return said, ""
     git("add", "-A", "--", _memory_rel(), cwd=w)

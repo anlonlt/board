@@ -4,3 +4,4 @@
 .claude/hooks/kit/*.py merge=kit-copy
 .agents/hooks/kit/*.py merge=kit-copy
 .board/memory/grouping.jsonl merge=union
+.board/memory/ledger/*.md merge=kit-append
