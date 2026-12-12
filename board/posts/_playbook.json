@@ -785,6 +785,22 @@
      "tokens": 0
     },
     {
+     "fault": "the kit",
+     "kind": "loop: same refusal",
+     "minutes": 0.0,
+     "n": 13,
+     "steps": [
+      "lg2-kit-py-loop-honours-board-url-and-the-tr",
+      "rf1-the-redo-log-blames-the-right-side-and-n",
+      "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
+      "gt2-goal-test-counts-a-git-subprocess-on-thi",
+      "sw2-a-part-s-change-reaches-the-commands-ind",
+      "sw3-memory-ledger-and-rules-that-name-what-a",
+      "red-board-to-red-on-main-tests-test-board-token-py"
+     ],
+     "tokens": 0
+    },
+    {
      "fault": "its own",
      "kind": "loop: trunk chase",
      "minutes": 0.0,
@@ -795,22 +811,6 @@
       "lg2-kit-py-loop-honours-board-url-and-the-tr",
       "rg2-the-cut-resume-guard-applies-only-to-a-s",
       "sw2-a-part-s-change-reaches-the-commands-ind"
-     ],
-     "tokens": 0
-    },
-    {
-     "fault": "the kit",
-     "kind": "loop: same refusal",
-     "minutes": 0.0,
-     "n": 12,
-     "steps": [
-      "lg2-kit-py-loop-honours-board-url-and-the-tr",
-      "rf1-the-redo-log-blames-the-right-side-and-n",
-      "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
-      "gt2-goal-test-counts-a-git-subprocess-on-thi",
-      "sw2-a-part-s-change-reaches-the-commands-ind",
-      "sw3-memory-ledger-and-rules-that-name-what-a",
-      "red-board-to-red-on-main-tests-test-board-token-py"
      ],
      "tokens": 0
     },
@@ -860,7 +860,7 @@
    ]
   },
   "minutes": 30947.0,
-  "n": 201,
+  "n": 202,
   "steps": {
    "lines": [
     {
@@ -1088,7 +1088,7 @@
     },
     {
      "minutes": 7.4,
-     "n": 6,
+     "n": 7,
      "step": "red-scope-main-red-a-cold-container-picks-almost-e"
     },
     {
@@ -1345,7 +1345,7 @@
   },
   "tokens": 904884781
  },
- "source_sig": "1797077696839956281:55901:D12=160,D18=13,D19=27,D20=5,D4=33,D8=4,D9=139,F60=102,R22=3,R34=48:1797078691444015318",
+ "source_sig": "1797077696839956281:55901:D12=160,D18=13,D19=27,D20=5,D4=33,D8=4,D9=139,F60=102,R22=3,R34=48:1797079135948041741",
  "stages": {
   "checks": {
    "lines": [
@@ -3378,5 +3378,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T12:38:53Z"
+ "updated_at": "2026-12-12T12:38:56Z"
 }
