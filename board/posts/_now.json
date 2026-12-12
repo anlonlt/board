@@ -71,6 +71,12 @@
      "train": "know"
     },
     {
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "10/18",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "train": "know"
+    },
+    {
      "id": "b2j-board-v2-page",
      "items": "11/14",
      "title": "Board V2 page",
@@ -86,5 +92,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:28:16Z"
+ "updated_at": "2026-12-12T04:28:39Z"
 }
