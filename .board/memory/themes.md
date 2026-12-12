@@ -10,7 +10,7 @@ changes come as proposals he keeps or vetoes (`kit.py ledger confirm|veto G<n>`)
 
 ## Session conduct
 words: absent, absents, bar, breach, breaches, decision, decisions, error, errors, fault, faults, ledger, lesson, lessons, limit, log, logs, measured, memory, missing, principle, principles, push, pushes, redo, redos, refuse, refuses, rule, rules, theme, themes, waste, wastes
-entries: O98
+entries: O98, O101
 
 ### T1 (start): A session works alone, pushes everything without asking, and never hides an error or says something is absent without searching for it.
 owner: "Why the fuck does everyone keep asking me if they should push, when it's fucking obvious everything should always be pushed"
@@ -48,7 +48,7 @@ words: approve, approves, assert, check, checks, fixture, flaky, green, land, la
 entries: D30, D31, D32, O97
 
 ### T6 (start:part): A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.
-owner: "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?"
+owner: "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two ?"
 owner: "running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever."
 owner: "filters should never be used, and outputs should always be shown, no ?"
 entries: D18, D7, D19

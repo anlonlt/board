@@ -1858,3 +1858,15 @@ source: the owner in chat, 2026-12-11
 replaced_by: D25
 created_at: 2026-12-11T22:21:10Z
 
+## D18.1 (decision, replaced): No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1)
+scope: project
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18)
+theme: tests run only at land
+quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
+source: the owner in chat, 2026-12-10
+design: k1-checks-that-check
+design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged
+design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' scripts/usage.py .kit/usage.py
+replaces: R22
+replaced_by: D18
+created_at: 2026-12-11T02:37:02Z

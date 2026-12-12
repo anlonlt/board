@@ -603,17 +603,19 @@ quote: Well a kit shouldn't block something I ask explicitly
 source: the owner in chat, 2026-12-10
 created_at: 2026-12-10T19:32:25Z
 
-## D18 (decision, active): No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own step check and its break, through done (done_runs_suites false since GC1)
+## D18 (decision, active): Done runs the suites the change reaches on the branch merged with main, and the part fixes what fails while it has the context; land then starts by itself and reruns only the suites whose files changed since done (D22 reuse); land stays the only way onto main (R30)
 scope: project
-enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18)
+enforced_by: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged; code:kit/kitcore/resume_cmd.py#none to run (D18); code:kit/kitcore/_done.py#D18
 theme: tests run only at land
-quote: what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?
-source: the owner in chat, 2026-12-10
+quote: There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two ?
+source: the owner in chat, 2026-12-12 (answers q-suites-back-in-done-on-the-branch-merged: Adopt; asked 2026-12-11: would it be better for done to do all the relevant tests while it's still in the agents hands, fix what's needed, then land only redoes what was fixed)
 design: k1-checks-that-check
 design_check: test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session_that_runs_the_runner_is_logged
 design_breaks: sed -i 's/ if _suite_run(cmd):$/ if False and _suite_run(cmd):/' scripts/usage.py .kit/usage.py
 replaces: R22
 created_at: 2026-12-11T02:37:02Z
+rewritten_at: 2026-12-12T08:29:53Z
+said: 2
 
 ## D19 (decision, active): Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path is printed first; reading or searching that saved log afterwards is fine
 scope: project
@@ -751,3 +753,11 @@ theme: one form for his order
 quote: And shouldn't every command have a systematic flag ? Why is there a owner said flag on one, and a --said flag on another ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T08:25:57Z
+
+## O101 (observation, active): The owner's Adopt (2026-12-11, q-suites-back-in-done) was never written into the ledger by orchestrators 12, 14, 15 or 16, so D18 still said the opposite and the distiller proposed G10 and G11 from it; a decision he gives goes into the ledger the moment he gives it
+scope: project
+enforced_by: open
+theme: decision not written into the ledger
+quote: And for the memory agent, isn't it an orchestrator problem and not a memory agent, for the rule it missed, because no orchestrator put it in the ledger ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T08:30:01Z
