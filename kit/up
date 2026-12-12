@@ -173,9 +173,25 @@ if [ "$HYBRID" -eq 0 ] && [ "$HAS_BOARD" -eq 1 ]; then
       [ -n "$TS_DNS" ] && echo "Board (HTTPS):  ${TS_DNS}"
     fi
   fi
+  # The one board command asks first (the owner, 2026-12-11): lead or part, and which step, on the installer's tile
+  # screen; KIT_ROLE already set, no terminal, or KIT_NO_PICK=1: lead, as before
+  KIT_PICK_ROLE=""; KIT_PICK_POST=""
+  if [ "$BOARD_ONLY" -eq 0 ] && [ "$HAS_ORCH" -eq 1 ] && [ -t 0 ] && [ -t 1 ] && [ -z "${KIT_ROLE:-}" ] \
+     && [ "${KIT_NO_PICK:-0}" != "1" ]; then
+    PICK_FILE="$(mktemp)"
+    if python3 -I "$ROOT/.kit/kit.py" pick --out "$PICK_FILE"; then
+      . "$PICK_FILE"
+    else
+      rm -f "$PICK_FILE"; echo "Cancelled: nothing opened."; exit 0
+    fi
+    rm -f "$PICK_FILE"
+  fi
   if [ "$BOARD_ONLY" -eq 1 ]; then
     echo "Board-only mode: launching ${CLI} for board work (no orchestrator/clerk workflow)."
     PROMPT="Board-only mode: the board server is running on port ${PORT}. Do NOT start the orchestrator or board clerk workflow. You are working directly on the board itself (UI, server, CLI, kit, and synced board repo if attached). Follow docs/DESIGN-PRINCIPLES.md in the board repo (zero emojis, icon-first chrome, pointer-aware drawers, scroll containment, OS-style movable/resizable/snappable windows). Wait for the owner's instruction."
+  elif [ "$KIT_PICK_ROLE" = "part" ] && [ -n "$KIT_PICK_POST" ]; then
+    echo "Part: ${KIT_PICK_POST}"
+    PROMPT="Your prompt is printed by \`python3 -I .kit/kit.py start --role part --post ${KIT_PICK_POST}\`: run it and do what it says."
   elif [ "$CLI" = "claude" ] && [ "$HAS_ORCH" -eq 1 ]; then
     PROMPT="You are the orchestrator: start as the orchestrator for this repository (you start the board clerk session if none runs). Your prompt is one command, run it and do what it says: python3 -I .kit/kit.py resume --role orchestrator."
   elif [ "$HAS_ORCH" -eq 1 ] && [ "$HAS_CLERK" -eq 1 ]; then
@@ -194,7 +210,9 @@ else
 fi
 
 export KIT_CLI="$CLI"
-if [ "$HAS_ORCH" -eq 1 ] && [ "$BOARD_ONLY" -eq 0 ]; then
+if [ "${KIT_PICK_ROLE:-}" = "part" ] && [ -n "${KIT_PICK_POST:-}" ]; then
+  export KIT_ROLE=part KIT_POST="$KIT_PICK_POST"
+elif [ "$HAS_ORCH" -eq 1 ] && [ "$BOARD_ONLY" -eq 0 ]; then
   export KIT_ROLE=orchestrator
   export CLAUDE_CODE_TASK_LIST_ID="${CLAUDE_CODE_TASK_LIST_ID:-$(basename "$ROOT")-orchestrator}"   # its successor opens the same task list
 fi

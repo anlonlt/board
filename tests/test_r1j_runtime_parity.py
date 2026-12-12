@@ -1215,5 +1215,95 @@ class TurnEndAndLate(unittest.TestCase):
         self.assertEqual((again[1] if isinstance(again, tuple) else again.get("data", again)).get("created_at"), at)
 
 
+class LeadOrPart(unittest.TestCase):
+    """The owner, 2026-12-11: the one board command asks lead or part, then lists the steps, the ones marked for a
+    computer (CLI) runner first, on the installer's tile screen, before Claude opens."""
+    POSTS = {"a-web": {"title": "web step", "runner": "web"}, "b-cli": {"title": "cli step", "runner": "cli"},
+             "c-none": {"title": "no mark"}, "d-run": {"title": "running", "runner": "cli"},
+             "e-train": {"title": "marked in its train"},
+             "_trains": {"rows": [{"post": "e-train", "runner": "computer"}]}}
+    RANK = [{"id": "a-web", "part": "A1"}, {"id": "c-none", "part": "C1"}, {"id": "d-run", "part": "D1", "running": True},
+            {"id": "b-cli", "part": "B1"}, {"id": "e-train", "part": "E1", "can_start": False, "waits": {"a-web": "x"}}]
+
+    def test_cli_marked_steps_first_then_the_queue_order_running_ones_left_out(self):
+        from kitcore import pick
+        ids = [r[0] for r in pick.steps(self.POSTS, self.RANK)]
+        self.assertEqual(ids, ["b-cli", "e-train", "a-web", "c-none"])
+        rows = {r[0]: r for r in pick.steps(self.POSTS, self.RANK)}
+        self.assertEqual(rows["b-cli"][2], "CLI")
+        self.assertIn("waits: a-web", rows["e-train"][3])
+
+    def test_the_choice_reaches_up_as_lines_it_sources(self):
+        from kitcore import pick
+        d = tempfile.mkdtemp(prefix="r1j-pick-")
+        self.addCleanup(shutil.rmtree, d, True)
+        out = os.path.join(d, "pick")
+
+        class Tiles:
+            def __init__(self, choice):
+                self.choice, self.seen = choice, None
+
+            def run_tiles(self, title, sub, sections, initial, go, hint, on_pick):
+                self.seen = sections
+                return dict(initial, **self.choice)
+        t = Tiles({"role": "part", "post": "b-cli", "confirmed": True})
+        rc, said = pick.pick(d, self.POSTS, out=out, tiles=t, rank=self.RANK)
+        self.assertEqual((rc, said), (0, "pick: part b-cli"))
+        self.assertEqual([k for k, _, _ in t.seen], ["role", "post"])
+        r = subprocess.run(["bash", "-c", ". %s; echo $KIT_PICK_ROLE:$KIT_PICK_POST" % shlex_quote(out)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), "part:b-cli")
+        rc, said = pick.pick(d, self.POSTS, out=out, tiles=Tiles({"confirmed": False}), rank=self.RANK)
+        self.assertEqual((rc, said), (1, "pick: cancelled"))
+        rc, said = pick.pick(d, self.POSTS, out=out, tiles=Tiles({"role": "lead", "confirmed": True}), rank=self.RANK)
+        self.assertEqual(open(out).read(), "KIT_PICK_ROLE=lead\nKIT_PICK_POST=''\n")
+
+    def test_held_steps_are_listed_last_and_said(self):
+        from kitcore import pick
+        rank = self.RANK + [{"id": "f-held", "part": "F1", "held": True}]
+        rows = pick.steps(dict(self.POSTS, **{"f-held": {"title": "held", "runner": "cli"}}), rank)
+        self.assertEqual(rows[-1][0], "f-held")
+        self.assertIn("held", rows[-1][3])
+
+    def test_stress_no_tile_screen_or_no_step_is_lead(self):
+        from kitcore import pick
+        d = tempfile.mkdtemp(prefix="r1j-pick2-")
+        self.addCleanup(shutil.rmtree, d, True)
+        with mock.patch.object(pick, "_tiles", lambda root: None):
+            self.assertEqual(pick.pick(d, {}, rank=[])[1], "pick: the tile screen is not installed here: lead")
+        self.assertEqual(pick.sections({}, [])[1][2][0][0], "")
+
+    def test_up_starts_the_picked_part_with_the_part_prompt(self):
+        src = open(os.path.join(ROOT, "kit", "up")).read()
+        self.assertIn('pick --out "$PICK_FILE"', src)
+        self.assertIn("export KIT_ROLE=part KIT_POST=", src)
+        prompt = "Your prompt is printed by `python3 -I .kit/kit.py start --role part --post b-cli`: run it and do what it says."
+        self.assertTrue(guard_rules.PART_PROMPT.match(prompt))           # a remote part is known by this line too
+        self.assertIn("kit.py start --role part --post ${KIT_PICK_POST}", src)
+
+    def test_the_installer_keeps_its_screen(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_twrp", os.path.join(ROOT, "scripts", "twrp_wizard.py"))
+        w = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(w)
+        seen = {}
+
+        def fake(title, sub, sections, initial, go, hint, on_pick):
+            seen.update(title=title, keys=[k for k, _, _ in sections], go=go)
+            st = dict(initial)
+            on_pick(st, "autonomy", "x", True)
+            return st
+        with mock.patch.object(w, "run_tiles", fake), mock.patch.object(w, "push_default", lambda p, a: "pushed"):
+            st = w.run_curses_gui({"project_name": "p"}, {"palette": "a"})
+        self.assertIn("INSTALLER", seen["title"])
+        self.assertEqual(seen["keys"], ["palette", "autonomy", "runtime", "cli", "scope"])
+        self.assertEqual(st["trunk_push"], "pushed")
+
+
+def shlex_quote(s):
+    import shlex
+    return shlex.quote(s)
+
+
 if __name__ == "__main__":
     unittest.main()

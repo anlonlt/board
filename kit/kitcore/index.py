@@ -274,6 +274,7 @@ COMMANDS = [
     ("read the board", "kit.py since <ISO>", "what changed on the board since a time"),
     ("read the board", "kit.py session <post>", "the session a post names, and what it left"),
     ("read the board", "kit.py search <words>", "find posts and comments by words"),
+    ("launch and finish", "kit.py pick [--out FILE]", "the one board command's first question, before Claude or agy opens: lead or part, and which step (the steps marked for a computer runner first), on the installer's tile screen; .kit/up starts the part with `kit.py start --role part --post <id>`"),
     ("read the board", "kit.py parity [--suggest needs [--busy]]", "O5/O7 (R1j): the kit's verbs, hook events and page features by runtime, each gap named (exit 1 on one); --suggest: the platforms a step with those needs could run on, a cloud host first when this computer is busy (D5)"),
     ("write the board", "kit.py stage <post> <brief|survey|build|check|land> [--done]", "V1a: a part's stage on its post, set by task_sync from its stage tasks (metadata {\"stage\": ...}); a stage is never a piece"),
     ("launch and finish", "kit.py gates", "GC1: each land and done gate's refusals, how many caught a real fault (the branch changed before it landed) and how many held work that then landed unchanged; a gate that costs more than it catches is named for deletion"),

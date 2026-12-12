@@ -135,11 +135,32 @@ def run_curses_gui(profile, initial_selections):
         ]),
     ]
 
+    title = " TWRP-STYLE BOARD KIT RECOVERY & STEP 0 INSTALLER — %s " % profile.get("project_name", "Project").upper()
+    tm = profile.get("transcript_metrics") or {}
+    sub = " Step 0: %d sessions | %.1f tools/turn | %d%% approvals | %d%% tangents | Lang: %s " % (
+        tm.get("sessions_scanned", 0), tm.get("tools_per_user_turn", 0.0),
+        int(tm.get("approval_ratio", 0.0) * 100), int(tm.get("tangent_ratio", 0.0) * 100),
+        profile.get("inferred_language", "English"),
+    )
+
+    def on_pick(st, sec, item, enter):
+        if enter and sec == "autonomy":
+            st["trunk_push"] = push_default(profile, item)
+
+    return run_tiles(title, sub, sections, state, "▶ INSTALL & BOOT BOARD", "Mouse: Click any button | Keys: ↑/↓/Tab "
+                     "move, Space selects, I/Enter installs, Q quits", on_pick)
+
+
+def run_tiles(title, sub, sections, initial, go_label, hint, on_pick=None):
+    """The installer's clickable tile screen, for any choice: `sections` [(key, title, [(id, label, badge, desc,
+    extra)])]; one tile per section is picked (mouse, touch or keys). Returns the picks, with "confirmed"."""
+    state = dict(initial)
+    state["confirmed"] = False
     flat_buttons = []
     for sec_key, _, items in sections:
         for item_id, label, badge, desc, extra in items:
             flat_buttons.append({"sec": sec_key, "id": item_id, "label": label, "badge": badge, "desc": desc, "extra": extra})
-    flat_buttons.append({"sec": "_action", "id": "install", "label": "▶ INSTALL & CONFIGURE BOARD", "badge": "ENTER", "desc": "Apply Step 0 profile & install kit", "extra": ""})
+    flat_buttons.append({"sec": "_action", "id": "install", "label": go_label, "badge": "ENTER", "desc": "", "extra": ""})
     flat_buttons.append({"sec": "_action", "id": "cancel", "label": "✕ CANCEL", "badge": "Q", "desc": "Exit without changes", "extra": ""})
 
     def _ui(stdscr):
@@ -186,15 +207,8 @@ def run_curses_gui(profile, initial_selections):
 
             put(y, 1, "╔" + "═" * max(2, w - 4) + "╗", hdr_attr)
             y += 1
-            title = " TWRP-STYLE BOARD KIT RECOVERY & STEP 0 INSTALLER — %s " % profile.get("project_name", "Project").upper()
             put(y, 1, "║" + title.center(max(2, w - 4))[: max(2, w - 4)] + "║", hdr_attr)
             y += 1
-            tm = profile.get("transcript_metrics") or {}
-            sub = " Step 0: %d sessions | %.1f tools/turn | %d%% approvals | %d%% tangents | Lang: %s " % (
-                tm.get("sessions_scanned", 0), tm.get("tools_per_user_turn", 0.0),
-                int(tm.get("approval_ratio", 0.0) * 100), int(tm.get("tangent_ratio", 0.0) * 100),
-                profile.get("inferred_language", "English"),
-            )
             put(y, 1, "║" + sub.center(max(2, w - 4))[: max(2, w - 4)] + "║", rec_attr)
             y += 1
             put(y, 1, "╚" + "═" * max(2, w - 4) + "╝", hdr_attr)
@@ -231,7 +245,7 @@ def run_curses_gui(profile, initial_selections):
             act_y = min(h - 2, max(y, h - 3))
             install_idx = len(flat_buttons) - 2
             cancel_idx = len(flat_buttons) - 1
-            inst_box = " [ ▶ INSTALL & BOOT BOARD (Enter / Click) ] "
+            inst_box = " [ %s (Enter / Click) ] " % go_label
             canc_box = " [ ✕ CANCEL (Q) ] "
             put(act_y, 2, inst_box, inst_attr | (curses.A_UNDERLINE if focus_idx == install_idx else 0))
             hitboxes.append((act_y, act_y, 2, 2 + len(inst_box), install_idx))
@@ -240,7 +254,7 @@ def run_curses_gui(profile, initial_selections):
             hitboxes.append((act_y, act_y, c_col, c_col + len(canc_box), cancel_idx))
 
             if act_y + 1 < h:
-                put(act_y + 1, 2, "Mouse: Click any button | Keys: ↑/↓/Tab move, Space selects, I/Enter installs, Q quits", 0)
+                put(act_y + 1, 2, hint, 0)
 
             stdscr.refresh()
             ch = stdscr.getch()
@@ -261,8 +275,8 @@ def run_curses_gui(profile, initial_selections):
                     state["confirmed"] = (b["id"] == "install")
                     return
                 state[b["sec"]] = b["id"]
-                if ch in (10, 13, curses.KEY_ENTER) and b["sec"] == "autonomy":
-                    state["trunk_push"] = push_default(profile, b["id"])
+                if on_pick:
+                    on_pick(state, b["sec"], b["id"], ch in (10, 13, curses.KEY_ENTER))
             elif ch == curses.KEY_MOUSE:
                 try:
                     _, mx, my, _, bstate = curses.getmouse()
@@ -275,8 +289,8 @@ def run_curses_gui(profile, initial_selections):
                                     state["confirmed"] = (b["id"] == "install")
                                     return
                                 state[b["sec"]] = b["id"]
-                                if b["sec"] == "autonomy":
-                                    state["trunk_push"] = push_default(profile, b["id"])
+                                if on_pick:
+                                    on_pick(state, b["sec"], b["id"], True)
                                 break
                 except Exception:
                     pass

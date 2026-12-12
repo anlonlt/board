@@ -430,6 +430,11 @@ def main(argv=None):
         ok = _steps._board_write("update", "posts", a.post, st)
         print(json.dumps({"post": a.post, "stage": st["stage"]} if ok else {"error": "the board did not take it"}))
         return 0 if ok else 1
+    if a.cmd == "pick":                                 # the one board command asks lead or part (kit/up)
+        from kitcore import pick as _pick
+        rc, said = _pick.pick(K("ROOT"), _steps._all_posts(a.db), out=a.out)
+        print(said)
+        return rc
     if a.cmd == "parity":                               # O5/O7 (R1j): the runtimes side by side; where a step could run
         from kitcore import runtime_posts as _rp, platform as _pl
         if a.suggest is not None:
