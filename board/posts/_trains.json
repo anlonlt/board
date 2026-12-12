@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:31:28Z",
+ "created_at": "2026-12-12T13:32:04Z",
  "rows": [
   {
    "also": [],
@@ -3009,11 +3009,11 @@
    "post": "ft1-fixed-text-tests-become-fact-checks-suit",
    "prompt": "docs/prompts/ft1-fixed-text-tests-become-fact-checks-suit.md",
    "runner": "claude-web",
-   "session": "pending: create_session (board-ft1)",
+   "session": "session_01AE1HGhEQBLuV4hvTEFjD2J",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:31:28Z"
+ "updated_at": "2026-12-12T13:32:04Z"
 }
