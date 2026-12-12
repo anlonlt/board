@@ -39,6 +39,12 @@
   "later": {
    "lines": [
     {
+     "id": "st2-sessions-create-each-substep-as-its-own",
+     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
+     "train": "know",
+     "why": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped befor…"
+    },
+    {
      "id": "bc1-delete-the-205-stale-branches-from-a-com",
      "title": "Delete the 205 stale branches from a computer session",
      "train": "landing",
@@ -77,16 +83,9 @@
      "title": "The Artifact board",
      "train": "web",
      "why": "The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now"
-    },
-    {
-     "id": "as1-old-background-sessions-stopped-by-the-k",
-     "items": "0/4",
-     "title": "Old background sessions stopped by the kit",
-     "train": "platforms",
-     "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     }
    ],
-   "more": 5
+   "more": 6
   },
   "running": {
    "lines": [
@@ -101,11 +100,6 @@
      "items": "2/3",
      "title": "Fixed-text tests become fact checks, suite by suite (D21)",
      "train": "landing"
-    },
-    {
-     "id": "st2-sessions-create-each-substep-as-its-own",
-     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
-     "train": "know"
     },
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
@@ -136,5 +130,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:46:55Z"
+ "updated_at": "2026-12-12T13:47:46Z"
 }
