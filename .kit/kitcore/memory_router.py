@@ -17,7 +17,7 @@ ROUTES = (
      "'{\"probe\": \"<what to open and see>\"}')",
      "url urls http https link site connector app apps power bi dashboard account login manual browser runner tool tools "
      "device machine limit quota install service api outside source sources"),
-    ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger.md)",
+    ("rule", "Does it hold for every future session, with a check?", "the ledger (<memory dir>/ledger/, one file per entry)",
      "kit.py ledger observe|decide, or kit.py lesson add <id> ... --check <test|hook|code|refusal>",
      "rule always never every session lesson mistake must check enforce guard decision principle"),
     ("preference", "Is it about the owner: how he wants things?", "his preferences (<memory dir>/preferences.md)",

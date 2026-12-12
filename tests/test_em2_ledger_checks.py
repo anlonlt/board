@@ -355,7 +355,8 @@ class I8Goal(unittest.TestCase):
     def test_stress_I8_the_alarm_still_says_an_unchecked_decision_added_to_a_copy(self):
         """The count above is not blind: the same reader names a decision added without a check."""
         d, m = tmp_memory(self)
-        shutil.copy(os.path.join(MEM, "ledger.md"), os.path.join(m, "ledger.md"))
+        with open(os.path.join(m, "ledger.md"), "w", encoding="utf-8") as fh:   # LF2: the real entries, as one file
+            fh.write(led.ledger_text(MEM))
         led.observe(m, "Every page is phone first", kind="decision", quote="phone first", because="the owner")
         led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything",
                     planned="a-step-that-stalled")     # DY1: only a planned step lets his rule in with no check

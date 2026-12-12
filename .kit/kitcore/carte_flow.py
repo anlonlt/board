@@ -288,10 +288,9 @@ def build_memory(root, posts=None):
     root = os.path.abspath(root)
     md = carte_entries.memory_dir(root)
     led = _ledger_mod(root)
-    if not led or not os.path.isfile(os.path.join(md, "ledger.md")):
+    if not led or not led.has_ledger(md):
         return {"joints": [], "themes": {}, "redo": {}, "hubs": []}
-    with open(os.path.join(md, "ledger.md"), encoding="utf-8") as fh:
-        entries = led.parse_ledger(fh.read(), source="ledger.md")
+    entries = led.load_entries(md)                       # LF2: the one file or one file per entry
     by = _commits_by_part(root)
     themes = {}
     for e in entries:

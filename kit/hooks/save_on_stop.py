@@ -173,7 +173,7 @@ def hook_written(root, data, dirty):
     out = []
     for line in dirty.splitlines():
         path = line.strip().split(None, 1)[-1].strip('"').split(" -> ")[-1]   # git() strips the first line's lead space
-        if path in (own[0], own[2], own[3]) or path.startswith(own[1]):
+        if path in (own[0], own[2], own[3]) or path.startswith(own[1]) or path.startswith(mem + "/ledger/"):   # LF2
             continue
         out.append(line)
     return "\n".join(out)

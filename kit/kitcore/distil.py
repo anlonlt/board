@@ -162,7 +162,7 @@ def run(md, now=None, posts=None, comments=None):
     res = {"wrote": False, "filed": 0, "proposed": [], "fix": [], "widen": [], "pillars": [], "said": []}
     pj = pillar_job(md, posts, comments, now)
     res["pillars"], res["wrote"], res["said"] = pj["applied"], pj["wrote"], list(pj["said"])
-    if led is None or not os.path.isfile(led.ledger_path(md)):
+    if led is None or not led.has_ledger(md):
         return res
     rows = led.read_routing(md)
     before = led._filed_map(rows)
@@ -218,7 +218,7 @@ def _parts_on(cfg):
 def brief_lines(md, cfg=None):
     """The orchestrator's brief: proposed principles waiting on the owner; steps 3-4 while parts are off."""
     led = _led()
-    if led is None or not os.path.isfile(led.ledger_path(md)):
+    if led is None or not led.has_ledger(md):
         return []
     out = []
     prop = [e for e in led.load_entries(md) if e.get("kind") == "principle" and _state.row_status(e) == "proposed"]
