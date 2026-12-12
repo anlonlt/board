@@ -19,3 +19,11 @@ Still surveying: looking for LD's new-assert lint (the post says it is on main, 
 ## Assistant
 
 Measuring now: counting sentence asserts per suite with a quick ast scan, to fix the lint's definition.
+
+## Assistant
+
+Survey done: 124 hits; classing them and saving the audit so code edits open.
+
+## Assistant
+
+Lint written; baseline runs show test_ia1 (4) and test_cl16 (1) already red here. Checking why.
