@@ -140,7 +140,7 @@
      "title": "kitcore._map_workflow: M9 external workflow scanner (runners, CLIs, browsers, remotes, services) (P3.3)."
     }
    ],
-   "more": 56
+   "more": 57
   },
   "scripts": {
    "lines": [
@@ -178,6 +178,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "139:1797046721534950771",
- "updated_at": "2026-12-12T04:09:02Z"
+ "source_sig": "140:1797048792290909365",
+ "updated_at": "2026-12-12T04:14:08Z"
 }
