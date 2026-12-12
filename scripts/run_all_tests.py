@@ -1404,6 +1404,26 @@ def suite_limit(given=0):
     return min(g, SUITE_LIMIT) if g > 0 else SUITE_LIMIT
 
 
+# D32 (the owner, 2026-12-12: "So red should never depend on a container ?"): every suite starts the same, wherever the
+# runner runs: the markers a container sets are removed, a neutral platform is named (a suite that tests a platform
+# names its own), and what the kit records about this checkout (the board tool it used) is the suite's own folder's
+CONTAINER_ENV = ("CLAUDECODE", "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID",
+                 "CLAUDE_PROJECT_DIR", "CLAUDE_CODE_ENTRYPOINT", "AGY_PID", "AGY_WEB", "AGY_REMOTE", "ANTIGRAVITY_AGENT",
+                 "ANTIGRAVITY_CONVERSATION_ID", "JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID", "KIT_REMOTE", "KIT_HOST", "KIT_CLI",
+                 "KIT_SESSION_ID", "KIT_POST", "KIT_ROLE", "KIT_ACTOR", "KIT_BOARD_URL", "KIT_BOARD_PORT", "KIT_BOARD_TOKEN",
+                 "KIT_BOARD_REPO", "KIT_ARTIFACT_URL")
+NEUTRAL_PLATFORM = "cli"   # signal: the platform matrix's plain computer row; a suite of another row names it itself
+
+
+def same_start(e, run_dir):
+    """D32: a suite's environment, the same in a fresh cloud container, a warm one and on a computer."""
+    for k in CONTAINER_ENV:
+        e.pop(k, None)
+    e["KIT_PLATFORM"] = NEUTRAL_PLATFORM
+    e["KIT_ARTIFACT_DIR"] = os.path.join(run_dir, "artifact")
+    return e
+
+
 def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work=None, main=None, max_s=None,
         on_red=None, needs=None, unchecked=None, flaky=None, stop=True):
     """The results: the suites run, at most `jobs` at once, never held behind a canary; D31 (`stop`): after the first
@@ -1436,6 +1456,7 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
         os.makedirs(run_dir, exist_ok=True)
         e["TMPDIR"] = e["TMP"] = e["TEMP"] = tmp
         e["KIT_RUN_DIR"] = run_dir
+        same_start(e, run_dir)
         autoload(e)
         if folders is None and listen:
             py, venv = ears.take(base + ".trace")

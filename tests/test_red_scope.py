@@ -331,5 +331,36 @@ class SaidCauseFirst(Temp):
         self.assertTrue(msg.startswith(lines[-1]), msg)
 
 
+class SameStart(Temp):
+    """D32 (the owner, 2026-12-12: "So red should never depend on a container ?"): every suite starts the same."""
+
+    def run_env(self, parent):
+        out = os.path.join(self.t, "env.json")
+        code = "import json, os; json.dump(dict(os.environ), open(%r, 'w'))" % out
+        saved = rat.save_memo
+        rat.save_memo = lambda m: None
+        try:
+            rat.run([("tests/test_env.py", [sys.executable, "-c", code], None)], {}, None, 1, parent, out=lambda *a: None,
+                    listen=False)
+        finally:
+            rat.save_memo = saved
+        return json.load(open(out))
+
+    def test_I14_a_web_containers_markers_never_reach_a_suite(self):
+        web = dict(os.environ, CLAUDE_CODE_REMOTE="true", CLAUDE_CODE_REMOTE_SESSION_ID="s1", KIT_POST="p", KIT_PLATFORM="web")
+        got = self.run_env(web)
+        self.assertEqual([k for k in rat.CONTAINER_ENV if k in got], [])
+        self.assertEqual(got["KIT_PLATFORM"], rat.NEUTRAL_PLATFORM)
+        self.assertTrue(got["KIT_ARTIFACT_DIR"].startswith(got["KIT_RUN_DIR"]))
+
+    def test_stress_I14_a_computer_and_a_web_container_give_a_suite_the_same_kit_state(self):
+        keys = set(rat.CONTAINER_ENV) | {"KIT_PLATFORM"}
+        computer = {k: v for k, v in os.environ.items() if k not in keys}
+        a = self.run_env(computer)
+        b = self.run_env(dict(computer, CLAUDECODE="1", AGY_PID="7", KIT_HOST="cloud_vm"))
+        pick = lambda d: {k: d.get(k) for k in keys}   # noqa: E731
+        self.assertEqual(pick(a), pick(b))
+
+
 if __name__ == "__main__":
     unittest.main()
