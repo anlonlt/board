@@ -71,10 +71,10 @@
      "train": "know"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "10/11",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know"
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "9/11",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     },
     {
      "id": "b2j-board-v2-page",
@@ -92,5 +92,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:36:21Z"
+ "updated_at": "2026-12-12T04:38:02Z"
 }
