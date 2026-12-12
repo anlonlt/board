@@ -1,0 +1,17 @@
+{
+ "body": "Landed with no post by `kit.py land --branch cleanup/bw1-role-fields` at ffbf523af. Its merge commit holds the gate, what was not checked here and the verdict.",
+ "branch": "cleanup/bw1-role-fields",
+ "column": "done",
+ "created_at": "2026-12-12T05:12:48Z",
+ "done_at": "2026-12-12T05:12:48Z",
+ "from": "kit land --branch",
+ "items": null,
+ "landed": "ffbf523af84430ef1936bcafd469c5c35ea2e540",
+ "landed_at": "2026-12-12T05:12:48Z",
+ "stage": null,
+ "status": "complete: landed at ffbf523af",
+ "title": "Landed cleanup/bw1-role-fields",
+ "updated_at": "2026-12-12T05:12:48Z",
+ "view_state": "done",
+ "waits_on": []
+}
