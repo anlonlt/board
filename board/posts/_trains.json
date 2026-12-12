@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T12:52:38Z",
+ "created_at": "2026-12-12T13:01:25Z",
  "rows": [
   {
    "also": [],
@@ -143,11 +143,12 @@
     "LG4",
     "D21C",
     "DL1",
-    "LC1"
+    "LC1",
+    "q-lc1-is-finished-and-tested-but-done-refu"
    ],
    "parent": "",
    "part": "P-landing",
-   "post": "q-suites-back-in-done-on-the-branch-merged",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -2963,8 +2964,19 @@
    "session": "session_01AE1HGkJ62E2qoYD6gnwLJU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "q-lc1-is-finished-and-tested-but-done-refu",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T12:52:38Z"
+ "updated_at": "2026-12-12T13:01:25Z"
 }

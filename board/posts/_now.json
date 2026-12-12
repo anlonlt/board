@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-lc1-is-finished-and-tested-but-done-refu",
+     "title": "LC1 is finished and tested, but done refuses it: I ticked its Survey substeps after Build began. Land it anyway, or red…",
+     "train": "landing"
+    },
+    {
      "id": "q-ledger-grouping-keep-the-7-placements-an",
      "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
      "train": ""
@@ -106,5 +111,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:57:22Z"
+ "updated_at": "2026-12-12T13:01:25Z"
 }
