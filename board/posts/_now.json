@@ -67,7 +67,7 @@
     },
     {
      "id": "b2j-board-v2-page",
-     "items": "11/11",
+     "items": "11/14",
      "title": "Board V2 page",
      "train": "owner"
     }
@@ -81,5 +81,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:01:04Z"
+ "updated_at": "2026-12-12T04:06:18Z"
 }
