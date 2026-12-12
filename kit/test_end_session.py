@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""end_session.py on planted repositories: a branch lands on the trunk; a moved trunk is merged first; a conflict
-stops with nothing pushed; without the standing permission only the branch is pushed. python3 -I kit/test_end_session.py"""
+"""end_session.py on planted repositories: a branch never reaches the trunk but through `kit.py land` (R30); without
+the standing permission only the branch is pushed. python3 -I kit/test_end_session.py"""
 import json, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 fails = 0
@@ -24,20 +24,16 @@ with tempfile.TemporaryDirectory() as t:
     origin = os.path.join(t, "o.git"); subprocess.run(["git", "init", "-q", "--bare", "-b", "main", origin])
     seed = os.path.join(t, "seed"); subprocess.run(["git", "clone", "-q", origin, seed], capture_output=True)
     g(seed, "checkout", "-q", "-b", "main"); write(seed, "a.txt", "1\n"); g(seed, "push", "-q", "origin", "main")
+    # TR2 (R30): a branch reaches the trunk only through `kit.py land --branch` (tests/test_ld_land_only.py lands one);
+    # with no kit to land through, the branch is pushed and the trunk is not moved (the old direct merge is gone)
     a = os.path.join(t, "a"); clone(origin, a); g(a, "checkout", "-q", "-b", "work"); write(a, "b.txt", "b\n")
-    r = run(a)
-    check("a branch lands on the trunk", r.returncode == 0 and g(seed, "ls-remote", "origin", "main").stdout.split()[0] == g(a, "rev-parse", "HEAD").stdout.strip())
-    check("CL38: the merged branch is deleted from origin", "work" not in g(seed, "ls-remote", "--heads", "origin").stdout
-          and "deleted" in r.stdout)
-    c = os.path.join(t, "c"); clone(origin, c); write(c, "c.txt", "c\n"); g(c, "push", "-q", "origin", "main")
-    write(a, "d.txt", "d\n"); r = run(a)
-    files = g(seed, "fetch", "-q") and g(seed, "ls-tree", "--name-only", "origin/main").stdout.split()
-    check("a moved trunk is merged first, nothing lost", r.returncode == 0 and {"c.txt", "d.txt"} <= set(files))
-    write(c, "x.txt", "one\n"); g(c, "pull", "-q", "--no-rebase", "origin", "main"); g(c, "push", "-q", "origin", "main")
-    write(a, "x.txt", "two\n"); before = g(seed, "ls-remote", "origin", "main").stdout.split()[0]
-    r = run(a)
-    check("a conflict stops, names the file, pushes nothing to the trunk", r.returncode == 1 and "x.txt" in r.stdout
-          and g(seed, "ls-remote", "origin", "main").stdout.split()[0] == before and not g(a, "status", "--porcelain").stdout.strip())
+    before = g(seed, "ls-remote", "origin", "main").stdout.split()[0]; r = run(a)
+    check("a branch with no kit to land through: pushed, the trunk not moved", r.returncode == 1
+          and "work" in g(seed, "ls-remote", "--heads", "origin").stdout
+          and g(seed, "ls-remote", "origin", "main").stdout.split()[0] == before and "kit.py land" in r.stdout)
+    write(a, "c.txt", "c\n"); g(a, "checkout", "-q", "main"); g(a, "merge", "-q", "work"); r = run(a)
+    check("commits on the trunk itself never pushed to it directly", r.returncode == 1
+          and g(seed, "ls-remote", "origin", "main").stdout.split()[0] == before)
     e = os.path.join(t, "e"); clone(origin, e, perm=False); g(e, "checkout", "-q", "-b", "only"); write(e, "e.txt", "e\n")
     before = g(seed, "ls-remote", "origin", "main").stdout.split()[0]; r = run(e)
     check("without the standing permission, only the branch is pushed", r.returncode == 0 and "only" in g(seed, "ls-remote", "origin").stdout

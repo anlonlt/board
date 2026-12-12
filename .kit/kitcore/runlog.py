@@ -71,6 +71,7 @@ def read(root, rid, remote="origin"):
     if os.path.isfile(p):
         with open(p, encoding="utf-8", errors="replace") as fh:
             return fh.read(), p
+    # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
     common.git("fetch", "-q", remote, "+%s%s:%s%s" % (REF, rid, REF, rid), cwd=root, timeout=120)
     r = common.git("show", "%s%s:%s.log" % (REF, rid, rid), cwd=root)
     return (r.stdout, REF + rid) if r.returncode == 0 else ("", "")

@@ -241,6 +241,9 @@ def land_through_land(branch, trunk):
             print("end-session: pushing %s failed; the trunk is not moved" % br)
             return 1
     kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        print("end-session: no .kit/kit.py here, so no `kit.py land`: %s is pushed, the trunk is not moved (R30)" % branch)
+        return 1
     tip = git("rev-parse", "HEAD").stdout.strip()
     print("end-session: %s reaches %s through `kit.py land --branch %s` (R30)" % (branch, trunk, br), flush=True)
     # signal: land's own exit decides; its output goes to this terminal as it runs (D19), never cut; RL1 keeps its log

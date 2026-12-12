@@ -233,6 +233,7 @@ def unpack(p, data):
 
 def _ref_data(root, ref):
     from kitcore import common
+    # signal: a local read of one blob; git's exit decides, the number only stops a hung git
     r = common.git("show", "%s:%s" % (ref, TRACES_FILE), cwd=root, timeout=60)
     try:
         return json.loads(r.stdout) if r.returncode == 0 else {}
@@ -278,6 +279,7 @@ def push(root, p, remote="origin", tries=3):
         return "traces: nothing to push (the store is empty)"
     why = ""
     for _ in range(tries):
+        # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
         common.git("fetch", "-q", remote, "+%s:%s" % (TRACES_REF, TRACES_REF), cwd=root, timeout=120)
         parent = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
         theirs = _ref_data(root, TRACES_REF) if parent else {}
