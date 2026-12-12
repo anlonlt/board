@@ -162,7 +162,7 @@
     },
     {
      "id": "scripts/gh_pr.py",
-     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, merge (N5: work done by hand again is a script)."
+     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, comment (N5: work done by hand again is a script)."
     },
     {
      "id": "scripts/kit.py",
@@ -178,6 +178,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "138:1797041193194914425",
- "updated_at": "2026-12-12T02:56:56Z"
+ "source_sig": "138:1797044748224293759",
+ "updated_at": "2026-12-12T03:06:02Z"
 }
