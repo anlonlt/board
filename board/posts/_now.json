@@ -69,16 +69,16 @@
   "running": {
    "lines": [
     {
-     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "items": "6/7",
-     "title": "One file per entry for the ledger, themes, map, usage and redo records",
-     "train": "know"
-    },
-    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "13/15",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
+    },
+    {
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "items": "6/7",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
     },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
@@ -117,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:58:31Z"
+ "updated_at": "2026-12-12T07:00:44Z"
 }
