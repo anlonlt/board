@@ -24,8 +24,7 @@
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
      "items": "0/13",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
-     "train": "know",
-     "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
+     "train": "know"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -67,12 +66,6 @@
      "items": "10/10",
      "title": "Board V2 page",
      "train": "owner"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "9/11",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -84,5 +77,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:18:34Z"
+ "updated_at": "2026-12-12T03:38:15Z"
 }
