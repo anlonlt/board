@@ -446,11 +446,12 @@ theme: boundaries
 source: AGENTS.md 4
 created_at: 2026-12-10T09:30:35Z
 
-## R26 (rule, active): One baton: only one open change may touch scripts/kit.py, kit/kitcore/, kit/hook.py, kit/hooks/ or install.py at a time (the plan's status table says who holds it); a change marked parallel-safe may run beside it
+## R26 (rule, active): File lease, not one baton: a step claims the files it changes (`kit.py lease <post> --paths <globs>`, or `sub --status doing --paths`), renewed at each piece and checkpoint and released at done; a second exclusive lease that overlaps a live one is refused naming its holder, another step's write to a held file is refused by the PreToolUse gate, and a step waits only on a file another running step holds (D13); expired, released and done steps' leases hold nothing
 scope: project
-enforced_by: code:docs/CLEANUP-PLAN.md#| Baton? |; test:tests/test_s1j_what_sessions_know.py::CA8Rules.test_I6_R26_one_baton_at_a_time
-theme: one baton
-source: docs/CLEANUP-PLAN.md § 0.1 rule 1
+enforced_by: code:kit/kitcore/land_claims.py#def lease; code:kit/hooks/stage_gate.py#def lease_decide; test:tests/test_fl1_file_lease.py::Lease.test_I1_overlapping_globs_second_refused; test:tests/test_fl1_file_lease.py::Hook.test_I2_sed_i_on_held_file_refused
+theme: file lease
+quote: Rewrite or retire r26. Implement the file lease and the circuit loop guard.
+source: the owner in chat, 2026-12-12 (was: one baton, docs/CLEANUP-PLAN.md § 0.1 rule 1, its Baton? column)
 created_at: 2026-12-10T09:30:35Z
 
 ## R27 (rule, active): Move changes change no behaviour: a `move:` change only relocates code (bodies byte-identical but imports and module prefixes); behaviour goes in a separate `change:`; a move that needs a behaviour change is split

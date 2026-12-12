@@ -150,7 +150,7 @@ The rules are in the ledger, `.board/memory/ledger.md` (the owner, 2026-12-10: "
 `python3 -I .kit/kit.py ledger show` prints each with its check. The reasons and history they were written with here:
 `git show 043166677:docs/CLEANUP-PLAN.md`.
 
-1. One baton: **R26**.
+1. File lease (was one baton; the owner, 2026-12-12): **R26**. The status table's Baton? column below is history.
 2. Move changes change no behaviour: **R27**.
 3. Delete before you add (and a test goes only with its mechanism): **R28**.
 4. Tests: **D7** and **R22**; each change's words are in § 4.
