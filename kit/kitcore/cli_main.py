@@ -31,29 +31,16 @@ def heartbeat_said(age_min):
 def _logged_run(a, argv):
     """RL1: `done` / `land` run with their whole output kept (kitcore.runlog), the run named on its post."""
     from kitcore import runlog as _runlog
+    pid = getattr(a, "post", "") or getattr(a, "job", "") or (
+        "land-" + _posts._slug(a.branch, 50) if a.cmd == "land" and getattr(a, "branch", "") else "")
     os.environ["KIT_RUNLOG_IN"] = "1"
     try:
-        rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv))
+        rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv), post=pid)
     finally:
         os.environ.pop("KIT_RUNLOG_IN", None)
-    text, crash = rec.pop("text", ""), rec.pop("crash", None)
-    pid = getattr(a, "post", "") or getattr(a, "job", "")
-    if not pid and a.cmd == "land" and getattr(a, "branch", ""):
-        got = re.search(r"post (land-\S+): landed", text)   # a land with no post: the Done post this run wrote, or none
-        pid = got.group(1) if got else ""
-    if pid and not getattr(a, "db", None):
-        _runlog_post(pid, rec)
-    if crash is not None:
-        raise crash
+    if rec.get("crash") is not None:
+        raise rec["crash"]
     return rc
-
-
-def _runlog_post(pid, rec):
-    from kitcore import runlog as _runlog
-    try:
-        _runlog.on_post(pid, rec, lambda p: _posts._get_post(p), _steps._board_write)
-    except Exception as e:  # noqa: BLE001 - said, never a reason the run fails
-        print("log: not named on post %s (%s)" % (pid, e))
 
 
 def main(argv=None):
@@ -577,6 +564,13 @@ def main(argv=None):
         return rc
     if a.cmd == "runlog":                             # RL1: a done or land run's whole output, from any clone
         from kitcore import runlog as _runlog
+        if a.post:
+            ids = _runlog.of_post(K("ROOT"), a.post)
+            print("\n".join(ids) if ids else "runlog: no run of %s here or on origin" % a.post)
+            return 0 if ids else 1
+        if not a.id:
+            print("runlog: name a run's id, or --post <post>")
+            return 2
         text, where = _runlog.read(K("ROOT"), a.id)
         if not text:
             print("runlog: no run %s here or on origin (%s%s)" % (a.id, _runlog.REF, a.id))

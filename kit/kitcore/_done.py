@@ -317,7 +317,8 @@ def done(pid, db_path=None, root=None):
         if not _steps()._board_write("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": _steps()._now_z(), "commit": head,
                                                                    "sha": gr("rev-parse", "HEAD").stdout.strip(),
                                                                    "branch": gr("symbolic-ref", "--short", "-q", "HEAD").stdout.strip(),
-                                                                   "needs_real": bool(pending_real)}}, env={"KIT_GATE": "done"}):
+                                                                   "needs_real": bool(pending_real),
+                                                                   "run": os.environ.get("KIT_RUN_ID", "")}}, env={"KIT_GATE": "done"}):
             warn.append("proof: the board did not take it (is the board server running?): the step cannot be completed without it")
     for e in err:                                                        # F40: each kind of refusal is counted, by itself
         if _posts().refusal_kind(e) in _posts().DONE_COUNTED_KINDS:
