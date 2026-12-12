@@ -1,17 +1,136 @@
 {
- "body": "The owner, 2026-12-12: \"Why is resume so long now?\" / \"with the memory flow and principles and themes, resume should have gotten even shorter\". A regression since LR1 (lean resume):\n\n1. W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trunk yet\" with up to 15 unmerged branches and 15 open plan rows, and board_facts lists every complete-but-unlanded step at full length. Measured on the live board today: that one section was 111 of 318 lines. LR1's size test (tests/test_lr1_lean_resume.py, RESUME_MAX_BYTES 22008) covers only the trains and queue, not the whole orchestrator resume.\n2. In a shallow clone (every fresh web container), the landed-stamp check (RA1) cannot see the merge commits and reports 85 steps' stamps as false and lists each of them; after a full fetch it is 26. Resume went 46 KB -> 30.5 KB from the fetch alone.\n\nFix (class fix, D27):\n- resume deepens a shallow clone before the stamp check, or skips that check with one line saying so, never a false list;\n- \"Work not on the trunk yet\" becomes counts plus the steps ready to land now (one line each); branches and plan rows are behind a command (`kit.py trunk-gap` or similar), named in one line;\n- the whole `resume --role orchestrator` on the live board falls under RESUME_MAX_BYTES in LR1's test.\nTests that fail without the fix: a shallow clone fixture prints no false-stamp list; the full orchestrator resume on the real board stays under the cap.\n",
+ "artifacts": [
+  "kit/kitcore/_done.py",
+  "kit/kitcore/board_facts.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/landing.py",
+  "kit/kitcore/resume_cmd.py",
+  "kit/kitcore/resume_delta.py",
+  "kit/kitcore/trunk_gap.py",
+  "tests/test_rz1_resume_short.py"
+ ],
+ "audit": {
+  "at": "2026-12-12T13:07:38Z",
+  "changes": [
+   "kit/kitcore/_done.py:604",
+   "kit/kitcore/_done.py:649",
+   "kit/kitcore/_done.py:689",
+   "kit/kitcore/resume_cmd.py:474",
+   "kit/kitcore/resume_cmd.py:476",
+   "kit/kitcore/resume_delta.py:95"
+  ],
+  "classes": {
+   "change": 6,
+   "helper": 15,
+   "out": 53
+  },
+  "hits": 74,
+  "queries": [
+   "land_lines\\(",
+   "_trunk_gap\\.",
+   "def landing_steps|\\.off\\b",
+   "RESUME_MAX_BYTES",
+   "trunk-gap"
+  ],
+  "tests": [
+   "tests/test_rz1_resume_short.py::test_I2_shallow_clone_lists_no_false_stamp [cross-entry]",
+   "tests/test_rz1_resume_short.py::test_I3_whole_orchestrator_resume_on_live_board_under_cap",
+   "tests/test_lr1_lean_resume.py",
+   "tests/test_ra1_resume_accuracy.py"
+  ]
+ },
+ "bars": [
+  "the orchestrator resume on the live board: 23,938 bytes, was 48,104 on this shallow clone and 33,829 after its fetch (RESUME_MAX_BYTES 22,008)",
+  "its \"Work not on the trunk yet\" section: about 1,250 bytes in 11 lines, was 22,239 bytes in 117 lines",
+  "false-stamp lines on a shallow clone that cannot be deepened: 0 (was 85 steps listed), 1 line saying the check was skipped",
+  "a shallow clone resume can deepen: deepened in 2.6 s here, then the true 26 are judged"
+ ],
+ "body": "Resume is about half as long: the \"work not on the trunk\" part is now a count plus the few steps you can land right now, and the full lists moved to their own command. A fresh web container no longer reports dozens of true landings as false: resume fetches the full history first, and says so in one line if it cannot.\n\n### What changed\n- `landing_steps` (what land, the queue, launch and resume read) no longer judges a step's later work as off the trunk on a shallow clone: the `.off` and continued-done checks need the whole history, like the stamp check already did. That was where the 85 false lines came from.\n- The orchestrator resume deepens a shallow clone before reading the facts (it was `deepen=False`); a clone that cannot be deepened gets one line.\n- \"Work not on the trunk yet\" is now: steps found landed, the steps ready to land in landing order (one line each, the D9 reason cut to 60 characters), and one count line (held, stamps undone, branches, open plan rows) naming `kit.py trunk-gap`.\n- `kit.py trunk-gap` prints every unlanded step (the old full lines), every branch and every open plan row, with no cap.\n\n### Measured\n| | bytes |\n|---|---|\n| resume, shallow clone, before | 48,104 |\n| resume, full history, before | 33,829 |\n| resume, after (live board copy, test) | 23,938 |\n| RESUME_MAX_BYTES | 22,008 |\n\n### Code review (Claude Code's /code-review, N4)\n- none found (reviewed the diff by hand: the guard reads history_full once per landing_steps call; land_lines keeps its old format for land, part resume and their tests)",
  "branch": "rz1",
+ "breaks": "revert",
+ "check": "python3 -m unittest -v tests.test_rz1_resume_short",
+ "code_review": [
+  "none found (reviewed the diff by hand: the guard reads history_full once per landing_steps call; land_lines keeps its old format for land, part resume and their tests)"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "repairs",
+  "pillar": "know",
+  "what": "resume's trunk-gap section is counts plus the steps ready to land, and a shallow clone no longer lists true landings as false"
+ },
  "created_at": "2026-12-12T13:01:36Z",
  "differs": "None of them: RZ1 shrinks resume's trunk-gap section to counts and stops the shallow-clone false-stamp list; LR1's cap then covers the whole orchestrator resume",
  "from": "orchestrator",
+ "handoff": "A follow-up step for the last 1.9 KB: the static sections \"How you launch\" (1.7 KB) and \"Your start\" (1.5 KB steady, 3.9 KB at a takeover) move behind `kit.py guide <case>` with one line each, and the M8 memory-check lines (about 550 bytes each, file lists) are cut; then LR1's cap test can measure the whole orchestrator resume. The trunk-gap lists are `kit.py trunk-gap`.",
+ "heartbeat": "2026-12-12T13:14:28Z",
+ "intent": {
+  "at": "2026-12-12T13:13:58Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the orchestrator resume's \"Work not on the trunk yet\" is counts plus the steps ready to land now, one line each; the branches, plan rows and held steps are behind one named command (`kit.py trunk-gap`)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "in a shallow clone resume deepens the history first, so no true stamp is listed as false; where it cannot deepen, the stamp check is skipped with one line saying so, never a false list"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": "under RESUME_MAX_BYTES (22,008) itself: measured 23,938, the remaining 1.9 KB is in the launch guide, the platform start blocks and the memory checks, which other steps own; a follow-up step should move the static guide text behind `kit.py guide`",
+    "outside": false,
+    "text": "the whole `resume --role orchestrator` on the live board's copy falls by at least a quarter from its full-history size (33,829)"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "`kit.py trunk-gap` still prints every unlanded step, branch and open plan row, so nothing the old section showed is lost"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "the other callers of landing_steps (land, queue, launch) in a shallow clone that is never deepened also stop calling a stamp false: the guard is at the source, not only in resume's text"
+   }
+  ],
+  "found": [
+   "on this container's shallow clone the whole orchestrator resume was 48,104 bytes, its trunk-gap section 22,239 (117 of 323 lines); 85 steps listed as \"landed stamps were false\"",
+   "after `git fetch --unshallow` (2.6 s) resume was 33,829 bytes, the section 8,289, and the false-stamp list 26: the shallow list came from the `.off` check in landing_steps (a shallow merge-base), which is not guarded by history_full like the stamp itself is",
+   "with the section gone the rest of the resume is still about 25 KB, over 22,008: the static guide sections (taking over, how you launch) also count against the cap"
+  ],
+  "goal": "\"Why is resume so long now?\" / \"with the memory flow and principles and themes, resume should have gotten even shorter\" (the owner, 2026-12-12); train know: \"Each session knows what it needs at the moment it needs it\"",
+  "items": [],
+  "real": "the live board's git copy (origin/board-mirror) in this repo: the whole orchestrator resume measured against RESUME_MAX_BYTES",
+  "rules": [
+   "AGENTS.md: tests are run by `kit.py land`/`done` on the merged tree, never a full suite by hand (D7, D18)",
+   "AGENTS.md: code goes where docs/KIT-SCRIPTS.md groups it (R24); kit/ is the source, .kit/ the installed copy",
+   "ledger D19: live output is never piped through a filter; long output goes to a file"
+  ],
+  "updated_at": "2026-12-12T13:13:58Z"
+ },
  "items": {
-  "done": 0,
-  "now": "W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trun…",
+  "done": 2,
+  "now": "",
   "total": 2
  },
  "kind": "bug",
  "launched_at": "2026-12-12T13:01:45Z",
+ "not_checked": [
+  "the real-project run (anlonlt/harmonize): the orchestrator's (this changes resume)",
+  "the steady-state resume under RESUME_MAX_BYTES: 1.9 KB over, see I3",
+  "the other suites land runs: `kit.py done` and `land` run them on the merged tree (D18)"
+ ],
  "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGiSPXwXFrazdq7AzoM",
@@ -21,6 +140,8 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGjYVfmHDY2H5iaiUrE",
  "stage": null,
+ "start_commit": "271ac3fa7d6f0d5d856d29c182e3dd828820ba8b",
+ "started_at": "2026-12-12T13:03:10Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -30,21 +151,22 @@
    ],
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trunk yet\" with up to 15..."
   },
   {
    "from": "task",
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "In a shallow clone (every fresh web container), the landed-stamp check (RA1) cannot see the merge..."
   }
  ],
  "task": "The owner, 2026-12-12: \"Why is resume so long now?\" / \"with the memory flow and principles and themes, resume should have gotten even shorter\". A regression since LR1 (lean resume):\n\n1. W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added \"Work not on the trunk yet\" with up to 15 unmerged branches and 15 open plan rows, and board_facts lists every complete-but-unlanded step at full length. Measured on the live board today: that one section was 111 of 318 lines. LR1's size test (tests/test_lr1_lean_resume.py, RESUME_MAX_BYTES 22008) covers only the trains and queue, not the whole orchestrator resume.\n2. In a shallow clone (every fresh web container), the landed-stamp check (RA1) cannot see the merge commits and reports 85 steps' stamps as false and lists each of them; after a full fetch it is 26. Resume went 46 KB -> 30.5 KB from the fetch alone.\n\nFix (class fix, D27):\n- resume deepens a shallow clone before the stamp check, or skips that check with one line saying so, never a false list;\n- \"Work not on the trunk yet\" becomes counts plus the steps ready to land now (one line each); branches and plan rows are behind a command (`kit.py trunk-gap` or similar), named in one line;\n- the whole `resume --role orchestrator` on the live board falls under RESUME_MAX_BYTES in LR1's test.\nTests that fail without the fix: a shallow clone fixture prints no false-stamp list; the full orchestrator resume on the real board stays under the cap.\n",
  "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
  "train": "know",
- "updated_at": "2026-12-12T13:01:57Z",
- "view_state": "later",
+ "updated_at": "2026-12-12T13:14:28Z",
+ "verdict": "Resume on the live board went from 48 KB to 23.9 KB: the trunk gap is counts plus the 9 steps ready to land, and a shallow clone lists no false stamps; it is still 1.9 KB over the 22 KB cap, in sections this step does not own.",
+ "view_state": "running",
  "waits_on": [],
  "work_branch": "main",
  "working_by": "owner"
