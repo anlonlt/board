@@ -205,12 +205,13 @@ def put_graph_facts(p, rows):
     return _write(p, put)
 
 
-# ---------------------------------------------------------------- TR1: the traces travel in git
+# ---------------------------------------------------------------- TR1: the traces travel in git (the kit-traces branch)
 # The owner, 2026-12-12: "the test trace store assumes one long-lived clone": a fresh web clone started cold and land
 # ran nearly every suite (B1j: 233 of 242, 411 s). The newest pass of each suite travels on one git ref, written by
 # land, read by a fresh clone before it picks suites (platform row `trace_store`: "fresh" where a clone lives one
 # session). One file, traces.json: {suite: {deps, stamps, at, tree}}; two writers merge by keeping each suite's newest.
-TRACES_REF = "refs/kit/traces"
+TRACES_BRANCH = "kit-traces"   # orch15, 2026-12-12: the web's git proxy refuses refs outside refs/heads/ (HTTP 403)
+TRACES_REF = "refs/remotes/origin/" + TRACES_BRANCH
 TRACES_FILE = "traces.json"
 
 
@@ -247,7 +248,7 @@ def pull(root, p, remote="origin"):
     if not p:
         return ""
     # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
-    f = common.git("fetch", "-q", remote, "+%s:%s" % (TRACES_REF, TRACES_REF), cwd=root, timeout=120)
+    f = common.git("fetch", "-q", remote, "+refs/heads/%s:%s" % (TRACES_BRANCH, TRACES_REF), cwd=root, timeout=120)
     if f.returncode:
         return ""
     sha = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
@@ -280,7 +281,7 @@ def push(root, p, remote="origin", tries=3):
     why = ""
     for _ in range(tries):
         # signal: a fetch of one small ref; git's exit decides, the number only stops one that hangs on the network
-        common.git("fetch", "-q", remote, "+%s:%s" % (TRACES_REF, TRACES_REF), cwd=root, timeout=120)
+        common.git("fetch", "-q", remote, "+refs/heads/%s:%s" % (TRACES_BRANCH, TRACES_REF), cwd=root, timeout=120)
         parent = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
         theirs = _ref_data(root, TRACES_REF) if parent else {}
         both = dict(theirs)
@@ -296,7 +297,7 @@ def push(root, p, remote="origin", tries=3):
         if not c:
             return "traces: could not write the commit"
         # signal: git's exit decides; the number only stops a push that hangs on the network
-        r = common.git("push", "-q", remote, "%s:%s" % (c, TRACES_REF), cwd=root, timeout=120)
+        r = common.git("push", "-q", remote, "%s:refs/heads/%s" % (c, TRACES_BRANCH), cwd=root, timeout=120)
         if r.returncode == 0:
             common.git("update-ref", TRACES_REF, c, cwd=root)
             return ""

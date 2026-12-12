@@ -525,7 +525,7 @@ class EndSessionLandsThroughLand(WithBoard):
 
 class TracesTravel(unittest.TestCase):
     """I9 (TR1, the owner 2026-12-12: every fresh web clone started cold): land pushes the newest trace of each suite to
-    refs/kit/traces; a fresh clone takes them and picks the same suites as the warm one for a one-function change."""
+    the kit-traces branch (the web's git proxy takes only branches); a fresh clone takes them and picks the same suites as the warm one for a one-function change."""
 
     DEPS = {"tests/test_a.py": {"files": ["tests/test_a.py"], "fns": {"kit/x.py": ["", "f"]}, "lists": []},
             "tests/test_b.py": {"files": ["tests/test_b.py"], "fns": {"kit/x.py": ["", "g"]}, "lists": []}}
@@ -615,7 +615,10 @@ class RunLogs(Board):
         self.assertIn(rid, self.runs(d=other))
         r2 = self.run_("kit.py", "runlog", rid, d=other)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
-        self.assertIn("refs/kit/runs/" + rid, r2.stdout)
+        self.assertIn("kit-runlogs %s.log" % rid, r2.stdout)            # read from the branch, as any clone reads it
+        self.assertIn(rid + ".log", self.g("ls-tree", "--name-only", "origin/kit-runlogs", d=other).stdout or
+                      (self.g("fetch", "-q", "origin", "kit-runlogs", d=other) and
+                       self.g("ls-tree", "--name-only", "FETCH_HEAD", d=other).stdout))
         self.assertIn(r.stdout.splitlines()[1], r2.stdout)       # the run's own lines, as printed
 
     def test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so(self):
