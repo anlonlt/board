@@ -69,14 +69,14 @@
   ]
  },
  "bars": [
-  "21 of 21 checks pass in the new page test (computer and phone), 2 of 2 in the card's test",
+  "37 of 37 checks pass in the new page test (computer and phone), 5 of 5 in the cards' tests",
   "4 of 4 gaps named in the side by side closed on a computer; 2 of 4 on a phone, the other 2 kept by P7 on purpose",
   "18 of 18 views captured for the side by side (9 views, phone and computer)"
  ],
- "body": "The board now opens its views the way the V0.8 mock-up draws them. On a computer a task opens as a window over the board (you can move and resize it), Chat is a small box at the bottom right, the book opens straight on Memory, with a Memory | Map switch at its top, and the Map is now a floor plan: each folder a room sized by its lines, shaded by how much it changed, outlined when a task is changing it. Board and Stream open on their posts without the Where we are wall, and the Stream is one narrow column of small cards. On a phone a task and Chat stay full screen, as your rule P7 asks.\n\n### What changed, view by view\n- **Board and Stream**: the Where we are wall left both (its goals are on Home). The Stream is one 640 px column of small cards: a state dot, the goal and age, the title, two lines of the post.\n- **A task**: on a computer, a 600 px window over a dimmed board, moved by its bar and resized from its edges (the kit's own window code), centred again at each open. On a phone, still the full sheet (P7).\n- **Chat**: on a computer, 390 x 480 at the bottom right, as the mock-up. On a phone, still the full sheet (P7, and D31's bottom bar).\n- **Memory**: the book button opens Memory directly, as the phone's Memory button does; a Memory | Map switch sits at the window's top (the map was only reachable through the hidden list).\n- **Map**: the floor plan. Each folder is a room sized by its lines, in layers by its top folder; shaded by its edits in the last 10 days; outlined when a task is changing it; the biggest file named on top; a tap shows the room's modules, biggest first, beside the plan (under it on a phone). The `_blueprint` card now carries each room's size, module count, churn and biggest module.\n\n### Kept from the mock-up on purpose\n- The map's pipes and leaks between rooms and its Today / After split: the mock-up drew them from the old map (retired in P3.3); they need the domains (P5.2), so they are not drawn. Its scripts/kit.py of 18k lines is now a 194-line shell.\n- Board columns: the mock-up's Waiting for you, Working, Waiting, Done would replace the plan's To do, Waiting for you, Updates, Done; the plan keeps them.\n- Phone task and Chat: the mock-up draws sheets that leave Home in view; P7 says a phone window is a full sheet.\n\n### Side by side\nEvery view of the mock-up beside the preview on the real posts, phone and computer: https://claude.ai/artifact/EZgfcS8rBoKkKAMm8CZ18X (before this change).\n\n### Code review (Claude Code's /code-review, N4)\n- none found",
+ "body": "The board now opens its views the way the V0.8 mock-up draws them. On a computer a task opens as a window over the board (you can move and resize it), Chat is a small box at the bottom right, the book opens straight on Memory, with a Memory | Map switch at its top, and the Map is now a floor plan: each folder a room sized by its lines, shaded by how much it changed, outlined when a task is changing it. Board and Stream open on their posts without the Where we are wall, and the Stream is one narrow column of small cards. On a phone a task and Chat stay full screen, as your rule P7 asks.\n\n### What changed, view by view\n- **Board and Stream**: the Where we are wall left both (its goals are on Home). The Stream is one 640 px column of small cards: a state dot, the goal and age, the title, two lines of the post.\n- **A task**: on a computer, a 600 px window over a dimmed board, moved by its bar and resized from its edges (the kit's own window code), centred again at each open. On a phone, still the full sheet (P7).\n- **Chat**: on a computer, 390 x 480 at the bottom right, as the mock-up. On a phone, still the full sheet (P7, and D31's bottom bar).\n- **Memory**: the book button opens Memory directly, as the phone's Memory button does; a Memory | Map switch sits at the window's top (the map was only reachable through the hidden list).\n- **Map**: the floor plan. Each folder is a room sized by its lines, in layers by its top folder; shaded by its edits in the last 10 days; outlined when a task is changing it; the biggest file named on top; a tap shows the room's modules, biggest first, beside the plan (under it on a phone). The `_blueprint` card now carries each room's size, module count, churn and biggest module.\n\n- **Memory, how things relate**: a tapped rule lights its failures, its group and its check, joined by lines where the columns stand side by side (only lit on a phone); the trail adds the pillar its check protects; every \"N more\" opens (the card keeps the rest); Themes (8, what brings a rule to a session) and the work redone in 30 days (by cause: times, minutes, tokens, steps) are listed. Not yet on the page: the orchestrator's timers, the clustering history and the archive.\n- **Pillars on Home (V4, the pillars post's handoff)**: the goals under their pillar in its order; each header says in words what it gained in 30 days (strengthens solid, repairs dashed, extends violet; never a count) and unfolds each step's words; Move up / Move down (`kit.py pillars rank`) and Take it back (`kit.py pillars veto`) go to the Main AI as the command it runs. Goals with no pillar close the list. The new `_pillars` card carries them.\n\n### Kept from the mock-up on purpose\n- The map's pipes and leaks between rooms and its Today / After split: the mock-up drew them from the old map (retired in P3.3); they need the domains (P5.2), so they are not drawn. Its scripts/kit.py of 18k lines is now a 194-line shell.\n- Board columns: the mock-up's Waiting for you, Working, Waiting, Done would replace the plan's To do, Waiting for you, Updates, Done; the plan keeps them.\n- Phone task and Chat: the mock-up draws sheets that leave Home in view; P7 says a phone window is a full sheet.\n\n### Side by side\nEvery view of the mock-up beside the preview on the real posts, phone and computer: https://claude.ai/artifact/EZgfcS8rBoKkKAMm8CZ18X (before this change).\n\n### Code review (Claude Code's /code-review, N4)\n- none found",
  "branch": "claude/determined-fermi-iovqgn",
  "breaks": "revert",
- "check": "node kit/board/test_page_mockup.js && python3 -m unittest tests.test_view_fields.Blueprint",
+ "check": "node kit/board/test_page_mockup.js && python3 -m unittest tests.test_view_fields.Blueprint tests.test_view_fields.MemoryAndPillars",
  "checkpoint": {
   "at": "2026-12-11T06:05:46Z",
   "branch": "claude/gallant-meitner-fsc5x2",
@@ -85,7 +85,7 @@
  },
  "class": "a part's session that ends before done (here a web worker restart, twice): not fixed in this step's code; the shared path that carried it is the kit's continue-from-checkpoint (the post's pieces and branch), which resumed this step both times with nothing lost; a fix that keeps the session alive belongs to the orchestrator's relaunch path",
  "class_fix": {
-  "at": "2026-12-12T07:21:41Z",
+  "at": "2026-12-12T07:41:55Z",
   "cause": "its own: pieces still open",
   "fixes": [
    {
@@ -97,9 +97,14 @@
     "at": "2026-12-08T13:16:33Z",
     "commit": "df791eca1",
     "post": "em6-the-swear-filter-keeps-the-sentence-whol"
+   },
+   {
+    "at": "2026-12-12T07:21:41Z",
+    "commit": "c49ed3ffe",
+    "post": "b2j-board-v2-page"
    }
   ],
-  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1), b2j-board-v2-page (c49ed3ffe): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "code_review": [
   "none found"
@@ -119,7 +124,7 @@
  },
  "from": "orchestrator",
  "handoff": "The comment-field problem in the board's data (43 of 666 comments with no created_at, 92 using author instead of from) belongs to the step that owns board writes. The owner's date question is posted (q-an-opened-task-show-its-date-or-how-long, default: keep D32).",
- "heartbeat": "2026-12-12T07:36:00Z",
+ "heartbeat": "2026-12-12T07:40:33Z",
  "held": {
   "at": "2026-12-10T17:01:46Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -158,8 +163,8 @@
   "updated_at": "2026-12-12T06:45:04Z"
  },
  "items": {
-  "done": 15,
-  "now": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-c…",
+  "done": 17,
+  "now": "",
   "total": 17
  },
  "kept_on_train": "the plan's own track",
@@ -192,13 +197,13 @@
  ],
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T07:21:39Z",
+  "at": "2026-12-12T07:41:53Z",
   "branch": "claude/determined-fermi-iovqgn",
-  "commit": "ce2dbe1d6",
-  "key": "277d7f312f502a2d",
+  "commit": "c49ed3ffe",
+  "key": "34d226875d144044",
   "needs_real": false,
-  "run": "20261212T072039Z-done-b2j-board-v2-page-fbd6ff",
-  "sha": "ce2dbe1d6aeda8e45d331d5427c0b74d9c977492"
+  "run": "20261212T074033Z-done-b2j-board-v2-page-ef9b39",
+  "sha": "c49ed3ffeeeac07e19cdaee64197ab0012d597d6"
  },
  "real_project": [
   {
@@ -313,20 +318,20 @@
   },
   {
    "n": 17,
-   "status": "doing",
+   "status": "done",
    "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
   },
   {
    "n": 18,
-   "status": "doing",
+   "status": "done",
    "title": "Memory: links between what belongs together, every N more opens, themes and the redo log; Home: goals under their pillar"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. V1: Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards\n2. V2: Home: Tracks + \"Your call\" strip + two-line Job rows + one-row header\n3. V3: Job card in the sheet / OS window\n4. V4: Domains on Home (after P5.2)\n5. V5: The Library: Playbook + Blueprint in the document viewer\n6. V6: Owner-fields contract + phone checks\n\n> **V1** (author Claude Code, verifier Antigravity, todo)\n> #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)\n> - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and\n>   `waits_on`, on the writes that change them. **No per-Job card documents:** a `_job/<id>` id would be encoded on the\n>   Artifact, rejected by the server's routes and dropped by `kit_artifact_sync.py:147`, and it would double the posts.\n> - **Cross-post cards:** `_now`, `_playbook` and `_blueprint` (and `_domains` after P5.2). They are small (lead lines,\n>   ≤ 7 per group + \"N more\") and rebuilt when their inputs change.\n> - **All boards:** in \"all\" mode, `board_server.py` and `artifact_repos.js` merge each repo's special documents per\n>   repo, so attached boards never overwrite each other in `state.special`.\n> - **Tests:** `tests/test_view_fields.py`: every shown state equals `state.view`; sizes are capped; a rebuild is\n>   idempotent; all-boards mode keeps each repo's cards.\n>\n> **V2** (author Antigravity, verifier Claude Code, todo)\n> #### V2 Home (after V1 and V1b; Antigravity)\n> - V-a, V-c, V-d, V-e, V-h on today's Trains view:\n>   - the \"Your call\" strip with Focus gestures and the empty-state line;\n>   - Track blocks with capped segment headers;\n>   - two-line Job rows with the reason a Later Job waits;\n>   - the one-row header.\n> - The Stage bar fills in from P2.2; until then it shows Brief and Land only.\n>\n> **V3** (author Antigravity, verifier Claude Code, todo)\n> #### V3 Job card (Antigravity)\n> - In the existing post sheet (phone) or OS window (desktop), never a separate screen.\n> - **Layer 1** stays open: state, Stage bar, Item checklist (live), Track and Domain chips, the lead paragraph, the\n>   verdict chip (Pass / Rework).\n> - **Layer 2** is the folded audit sections. Only the current Stage's section opens by itself (V-h).\n>\n> **V4** (author Antigravity, verifier Claude Code, todo)\n> #### V4 Domains on Home (after P5.2; Antigravity)\n> - V-i: Tracks grouped under quiet Domain headers, strengthens vs repairs when unfolded, with learnt folds.\n>\n> **V5** (author Antigravity, verifier Claude Code, todo)\n> #### V5 The Library: Playbook and Blueprint in the document viewer (after P4.1 for Playbook, P3.3 for Blueprint; Antigravity)\n> - V-g: the drawers, the sections, the flow strip with 3-segment clusters, veto taps, Decisions that fold to\n>   because/rejected/quote, Blueprint module cards with Job chips and P5.1 flags.\n> - **The one new capability the viewer needs:** interactive structured sections (strip, pills, veto buttons, Job\n>   chips) rendered beside Markdown.\n> - Vetoable changes are mirrored into \"Your call\"; there is a `.newdot` on the Book icon.\n>\n> **V6** (author Claude Code, verifier Antigravity, todo)\n> #### V6 The owner-fields contract + phone checks (with V2; Claude Code)\n> - **`tests/test_owner_fields.py`:** a positive contract over an explicit `OWNER_FIELDS` list (about 12–15 fields:\n>   `view_state`, `stage`, `items`, `waits_on`, `title`, `lead`, `train`, `domain`, `default_option`, `due`, `verdict`,\n>   `activity`…). Each must be written by `board_store` **and** rendered in the DOM. Internal bookkeeping keys (117\n>   distinct keys live today) are not listed and not policed, so this does not become another busywork test.\n> - **Phone checks, added to the existing page tests:**\n>   - `test_page_ux.js`/`test_page_layout.js`: the header is 1 row at 390 px (V-e); only the § 12 animations run (V-b);\n>     ≤ 7 Jobs per group, and line 2 only on Running/You (V-d); the empty \"Your call\" line (V-a); the own-tap overlay\n>     (V-f).\n>   - `test_page_speed.js` on Home.\n> - **Kept safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,\n>   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,\n>   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).\n",
  "title": "Board V2 page",
  "train": "owner",
- "updated_at": "2026-12-12T07:36:00Z",
- "verdict": "The side by side's gaps are closed: Board and Stream, the task window, Chat's box, Memory and a Memory | Map switch, the Map as a floor plan; phone windows stay full sheets (P7).",
+ "updated_at": "2026-12-12T07:41:55Z",
+ "verdict": "The side by side's gaps are closed: Board and Stream, the task window, Chat's box, Memory and a Memory | Map switch, the Map a floor plan, Memory's links, pillars on Home; phone windows stay full sheets (P7).",
  "view_state": "done",
  "waits_on": [],
  "work_branch": "main",
