@@ -928,5 +928,57 @@ class SelectionGapIsKept(unittest.TestCase):
                                           ["kit/data.json"]), "")
 
 
+class CheckThatDependsOnWhereItRuns(unittest.TestCase):
+    """I20 (D27, class: a check that passes in the session's checkout and fails in done's copy under the temp folder,
+    three refusals of this step): done's refusal says so, with what to change."""
+
+    def test_I20_a_check_failing_only_in_the_copy_is_named(self):
+        from kitcore import posts
+        t = tempfile.mkdtemp(dir=os.path.expanduser("~"))       # the checkout: outside the temp folder
+        self.addCleanup(shutil.rmtree, t, True)
+        d = repo(t, "r")
+        check = 'python3 -c "import os,sys,tempfile; sys.exit(os.getcwd().startswith(tempfile.gettempdir()))"'
+        p = {"check": check, "breaks": "revert"}
+        err, notes = posts.prove_check(p, root=d, timeout=60)
+        self.assertTrue(any("fails before breaks" in e and "depends on where it runs" in e for e in err), err)
+
+    def test_stress_I20_a_check_failing_everywhere_says_nothing_of_where(self):
+        from kitcore import posts
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        d = repo(t, "r")
+        err, _ = posts.prove_check({"check": "false", "breaks": "revert"}, root=d, timeout=60)
+        self.assertTrue(any("fails before breaks" in e for e in err), err)
+        self.assertFalse(any("depends on where it runs" in e for e in err), err)
+
+
+class InstallRefreshesTheKitsOwnCopy(unittest.TestCase):
+    """I21 (D27, class: install kept a .kit/ copy installed mid-edit, three times on 2026-12-12): in the kit's own repo
+    the installed copy is generated from kit/ and always refreshed; another project's own change is still kept."""
+
+    def put(self, kit_is_target):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("inst_ld_%s" % uuid.uuid4().hex[:6], str(ROOT / "install.py"))
+        inst = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(inst)
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        os.makedirs(os.path.join(t, ".kit"))
+        Path(t, ".kit", "a.py").write_text("x = 'mid-edit'\n")
+        with mock.patch.object(inst, "KIT", t if kit_is_target else str(ROOT)):
+            i = inst.Installer(t, dry=False)
+            i.put(".kit/a.py", "x = 'kit'\n")
+        return Path(t, ".kit", "a.py").read_text(), i.kept
+
+    def test_I21_the_kits_own_repo_refreshes_a_copy_installed_mid_edit(self):
+        text, kept = self.put(kit_is_target=True)
+        self.assertEqual((text, kept), ("x = 'kit'\n", []))
+
+    def test_stress_I21_another_projects_own_change_is_still_kept(self):
+        text, kept = self.put(kit_is_target=False)
+        self.assertEqual(text, "x = 'mid-edit'\n")
+        self.assertTrue(any("KEPT" in k for k in kept), kept)
+
+
 if __name__ == "__main__":
     unittest.main()

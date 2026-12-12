@@ -563,7 +563,14 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
                 runs["before"] = "".join(out)
                 _keep_in_log("the check, before breaks (exit %d)" % rc, runs["before"])
             if rc != 0:
-                err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
+                where = ""
+                if not ref:                     # D27 (class: a check that passes here and fails in done's copy)
+                    rc_here, _ = _run_in(check, root, timeout)
+                    if rc_here == 0:
+                        where = ("; it passes in this checkout: a test depends on where it runs (a path under the temp "
+                                 "folder, modules sharing one process, this clone's own state): run each module in its "
+                                 "own process, never read the repo's own path or store")
+                err.append("check: fails before breaks (exit %d) in a copy of the work: %s%s" % (rc, tail or "no output", where))
                 return err, notes
             if inspect is not None:                  # P3.1d: done reads the tests the check printed, in this copy
                 found = inspect(work, runs["before"])
