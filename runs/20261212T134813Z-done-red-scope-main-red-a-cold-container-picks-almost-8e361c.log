@@ -1,0 +1,11 @@
+NOT READY: red-scope-main-red-a-cold-container-picks-almost-e
+  fix: suites: red on red-scope-main-red-a-cold-container-picks-almost-e's branch (tests/test_bt2_held_and_own_stamps.py): fix them, then `python3 scripts/run_all_tests.py --since fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --main fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --keep-going --max-seconds 600`
+    why: FAIL tests/test_bt2_held_and_own_stamps.py: test_bt2_held_and_own_stamps.Goal.test_stress_I6_goal_no_held_step_has_its_own_work_on_the_trunk: AssertionError: Lists differ: [('dl1-done-runs-the-merged-tree-suites-the-par', '1803a151a', 'landed')] != [] | (+5 more cause lines in the log); the whole output (652 lines): /home/user/board/.kit/run/logs/said-20261212T135423Z-20066.log
+  note: sources: scripts/carte_ab.py changed, and service:anthropic is checked only in a browser: `python3 -I .kit/kit.py carte confirm service:anthropic` once it is
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post red-scope-main-red-a-cold-container-picks-almost-e to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-scope-main-red-a-cold-container-picks-almost-e.json", "if_version": 8}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` re-reads that one document and retries once.
