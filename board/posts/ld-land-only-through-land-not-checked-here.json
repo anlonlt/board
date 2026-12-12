@@ -98,7 +98,7 @@
  "check": "for m in test_ld_land_only test_gh_pr test_l1_land_only test_platform_matrix test_runner_register test_mb_merge_blockers test_n6_function_level test_ms1_measured_limits test_rm1_red_confirmed; do python3 -m unittest tests.$m -v || exit 1; done",
  "class": "a report field `done` asks that the form never showed (code_review, class): one list of owed sections (`owed_sections` in kitcore/form.py) written into the form at turn 1 and again whenever `kit.py form` or `done` runs, replacing the class line form() alone added at creation; and a piece marked done while the form's not_checked still names it: `guide.unchecked_now`, done's own check run on the form at `kit.py sub N --status done`, so the part sees it when it marks the piece, not at done; and a check that misses the code a later commit changed: `posts.missed_guards` names the runner's guard suites in the cannot-fail refusal",
  "class_fix": {
-  "at": "2026-12-12T07:11:30Z",
+  "at": "2026-12-12T07:13:20Z",
   "cause": "its own: check",
   "fixes": [
    {
