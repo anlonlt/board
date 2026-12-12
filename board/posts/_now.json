@@ -24,11 +24,6 @@
   "later": {
    "lines": [
     {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
-    },
-    {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
      "train": "landing"
@@ -62,12 +57,22 @@
      "title": "Old background sessions stopped by the kit",
      "train": "platforms",
      "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
+    },
+    {
+     "id": "issue-stop-gate-jobs-lost",
+     "title": "Stop hook nags during a test run: the device job registry lost the run",
+     "train": ""
     }
    ],
-   "more": 5
+   "more": 4
   },
   "running": {
    "lines": [
+    {
+     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
+     "title": "Main red: a cold container picks almost every suite (mb, n6)",
+     "train": "green-main"
+    },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "items": "1/1",
@@ -75,16 +80,15 @@
      "train": "landing"
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "0/1",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
-    },
-    {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
      "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
-    },
+    }
+   ],
+   "more": 0
+  },
+  "you": {
+   "lines": [
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
@@ -92,13 +96,9 @@
     }
    ],
    "more": 0
-  },
-  "you": {
-   "lines": [],
-   "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:44:36Z"
+ "updated_at": "2026-12-12T07:44:46Z"
 }
