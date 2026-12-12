@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T08:30:00Z",
+ "post_id": "red-scope-main-red-a-cold-container-picks-almost-e",
+ "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "text": "Item for RED-SCOPE (the owner, 2026-12-12: \"force land everything ... then launch a part that takes care of getting main to green again\"). Main is now 1f20dcea9: LR3, D21C, LF2, FL1, LG4, B2j, RED-SCOPE, RS1, R1j merged without land's suite run (merge notes in each merge commit). Get main green. Known red from the stopped land of the merged tree (76 of 241 suites run): tests/test_boundaries.py (red on main), test_cl51_computer_artifact, test_cl92_append_merge, test_cu1_one_pass, test_d21c_no_fixed_text, test_ds1_grouping, test_dy1_growing_data. Expected too: tests/test_r1j_runtime_parity.py:1063 (R1j's refs/heads/kit-claims fallback dropped for FL1's board-mirror claims); board_server opens the ledger as a file though LF2 made it a folder (_playbook card never built); LG4 changed kit/ without its .kit/ copies; main's kit-ref tests vs FL1's files. Fix each at its class (D27); run only the suites named here and the ones your fixes reach, stopping at the first failure (D31)."
+}

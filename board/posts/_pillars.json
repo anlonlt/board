@@ -25,10 +25,15 @@
   {
    "gained": {
     "extends": [
-     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
+     "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest",
+     "every role's task list carries its stages' fixed substeps, and a part's Build waits on its intent"
     ],
-    "repairs": [],
-    "strengthens": []
+    "repairs": [
+     "a conflicting decision gets one way forward on the real ledger, and owner turns are rows, not word judgements"
+    ],
+    "strengthens": [
+     "the ledger is one file per entry, numbered at land, so every session writes its rules without clashing"
+    ]
    },
    "id": "know",
    "means": "Each session knows what it needs at the moment it needs it",
@@ -177,5 +182,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:28:06Z"
+ "updated_at": "2026-12-12T08:29:37Z"
 }
