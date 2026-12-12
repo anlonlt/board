@@ -21,6 +21,12 @@ from kitcore import posts as _posts
 from kitcore import steps as _steps
 
 
+
+def _branch_here(br):
+    """True when this clone holds the step's branch (origin's copy or a local one): only then are its own commits read."""
+    return bool(br) and any(_launch._git_ok("rev-parse", "-q", "--verify", "%s%s^{commit}" % (pre, br))
+                            for pre in ("refs/remotes/origin/", "refs/heads/"))
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
              board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
@@ -229,7 +235,8 @@ def resume_check(posts, alive=None):
         if on and not says:
             out.append("%s (`%s`): its own work is on the trunk (at %s), resume shows it %s" % (
                 part, pid, on[0][:9], "stalled" if "stalled" in ln else "open, with no word of it"))
-        elif says and not on and fact.stamp is not None:
+        elif says and not on and fact.stamp is not None and _branch_here(br):
+            # D32: a branch this clone never fetched has commits git cannot read here: unknown, never "none"
             out.append("%s (`%s`): resume says its work is on the trunk, no commit of its own is there" % (part, pid))
     return out
 
