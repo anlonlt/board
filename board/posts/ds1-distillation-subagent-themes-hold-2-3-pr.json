@@ -10,6 +10,7 @@
   ".board/memory/themes.md",
   ".gitattributes",
   "install.py",
+  "kit/board/board_server.py",
   "kit/claude/kit-distiller.md",
   "kit/kit_manifest.py",
   "kit/kitcore/cli.py",
@@ -19,7 +20,9 @@
   "kit/kitcore/index.py",
   "kit/kitcore/memory.py",
   "kit/kitcore/pillars.py",
+  "kit/kitcore/steps.py",
   "kit/ledger.py",
+  "scripts/usage.py",
   "tests/test_ds1_grouping.py",
   "tests/test_rules_in_brief.py",
   "tests/test_s1j_what_sessions_know.py"
@@ -121,14 +124,14 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "a distiller subagent groups today's whole ledger once: 4-6 themes, 2-3 principles each, every active entry under exactly one principle; a grouping that misses, doubles or invents an entry is refused and writes nothing | tests: test_I1_first_pass_places_every_entry, test_stress_I1_a_bad_grouping_is_refused_and_writes_nothing, test_stress_I1_too_few_themes_refused, test_I1_real_ledger_every_active_entry_placed"
+    "text": "a distiller subagent groups today's whole ledger once: 4-6 themes, 2-3 principles each, every active entry under exactly one principle; a grouping that misses, doubles or invents an entry is refused and writes nothing | tests: test_I1_first_pass_places_every_entry, test_stress_I1_a_bad_grouping_is_refused_and_writes_nothing, test_stress_I1_too_few_themes_refused, test_I1_real_ledger_every_active_entry_placed, test_I1_every_comment_under_the_post_is_in_the_part_prompt, test_stress_I1_a_source_already_named_is_not_listed_twice, test_I1_a_new_comment_gets_its_date_at_write"
    },
    {
     "id": "I2",
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "each principle is start (every session, or start:<role>) or topic; a session start shows only its start principles and their rules; a topic in the prompt brings its principle and rules once a session | tests: test_I2_start_loads_only_start_principles, test_stress_I2_a_theme_start_role_does_not_pull_topic_principles, test_I2_a_role_start_principle_comes_to_that_role_only, test_stress_I2_an_unknown_role_or_load_is_refused, test_I2_topic_brings_its_theme_once, test_stress_I2_start_principle_is_never_repeated_by_a_topic, test_I2_topic_words_measured, test_stress_I2_no_task_corpus_keeps_every_word"
+    "text": "each principle is start (every session, or start:<role>) or topic; a session start shows only its start principles and their rules; a topic in the prompt brings its principle and rules once a session | tests: test_I2_start_loads_only_start_principles, test_stress_I2_a_theme_start_role_does_not_pull_topic_principles, test_I2_a_role_start_principle_comes_to_that_role_only, test_stress_I2_an_unknown_role_or_load_is_refused, test_I2_topic_brings_its_theme_once, test_stress_I2_start_principle_is_never_repeated_by_a_topic, test_I2_topic_words_measured, test_stress_I2_no_task_corpus_keeps_every_word, test_I2_a_turn_ending_shall_i_is_a_breach_of_D12, test_stress_I2_a_notification_between_still_counts_and_a_plain_question_does_not"
    },
    {
     "id": "I3",
@@ -187,7 +190,8 @@
    "two real-ledger suites expect role-specific start rules (the orchestrator gets D15 at start, a part does not): `start:<role>` keeps that",
    "the old ledger principle flow (`propose_principle`) retires the rules it subsumes; his design keeps them under the principle, so the grouping lives beside it in themes.md, not as ledger principle rows",
    "the real run on Harmonize (orchestrator, orch14-ds1-real): the pass never ran on agy (only a Claude agent file named it) and a project with no pillars was refused; now `kit.py ledger group run` is the whole prompt on every platform, the orchestrator's brief names it when a pass is due, and no pillars.md skips the pillars",
-   "I missed the comments under my own post until the owner asked (my board read used the wrong collection); from them: TH1 (place at write), principles measured by their rules' breaches (orch3-ds1-checks, -watch), LF2, LR2's real case, and the planning subagent for pillars (orch14-ds1-design 3)",
+   "I missed the comments under my own post until the owner asked: the part prompt (`steps._fill_part`) listed only the post's `sources`, and the items added under it later had no created_at, so the board's time-filtered read could not find them either; the prompt now lists every comment under the post (fixed at that shared path); from them: TH1 (place at write), principles measured by their rules' breaches (orch3-ds1-checks, -watch), LF2, LR2's real case, and the planning subagent for pillars (orch14-ds1-design 3)",
+   "the owner (2026-12-12) asked why no hook told me to do instead of ask: a turn ending 'Shall I' or 'Want me to ...?' is now a D12 breach in the transcript reader (logged, never a stop); it finds my own three. A new comment gets its created_at at the board's write, so no item is invisible to a time-filtered read",
    "breaches: 19 sessions log them; each rule was broken in 2 sessions or in 7-13, never 3-6: a principle whose rules are broken in 3 sessions since the last pass brings a pass, and the brief shows the breaches and his answers with their reasons; on this repo now T6 (D19) and T14 (R34)",
    "the owner asked (2026-12-12) whether the prompt becomes one command like resume: it is `kit.py ledger group run`"
   ],
@@ -199,7 +203,7 @@
    "AGENTS.md: D18/D7 no session runs the suites: land runs those the change reaches (only this step's own new test file was run while writing it)",
    "AGENTS.md: R25 boundary lints: git only through kitcore/common.git (usage_sessions uses it)"
   ],
-  "updated_at": "2026-12-12T04:14:07Z"
+  "updated_at": "2026-12-12T04:18:54Z"
  },
  "items": {
   "done": 10,
@@ -218,12 +222,12 @@
  "part": "DS1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T04:14:27Z",
+  "at": "2026-12-12T04:16:14Z",
   "branch": "ds1",
-  "commit": "731fbc013",
-  "key": "a696ff6ea0688540",
+  "commit": "cf123f635",
+  "key": "309ab8f4a0305193",
   "needs_real": true,
-  "sha": "731fbc013372f6ca13ce13be970dc9d4ee433f2d"
+  "sha": "cf123f6354f06e7fe73780e44bd618f7c48cb9ac"
  },
  "removed": false,
  "repo": "anlonlt/board",
@@ -293,6 +297,16 @@
    "id": "20261212T041407Z-done-3ab236",
    "rc": 0,
    "ref": "refs/kit/runs/20261212T041407Z-done-3ab236",
+   "refused": [
+    "land ds1-distillation-subagent-themes-hold-2-3-pr: NOT LANDED: it is not complete yet (status in progress); its real-project run is pending (`real_project` missing): the orchestrator runs it and writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` under its post"
+   ]
+  },
+  {
+   "at": "20261212T041552Z",
+   "cmd": "done",
+   "id": "20261212T041552Z-done-e79105",
+   "rc": 0,
+   "ref": "refs/kit/runs/20261212T041552Z-done-e79105",
    "refused": [
     "land ds1-distillation-subagent-themes-hold-2-3-pr: NOT LANDED: it is not complete yet (status in progress); its real-project run is pending (`real_project` missing): the orchestrator runs it and writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` under its post"
    ]
@@ -367,7 +381,7 @@
  "task": "The owner's design (2026-12-10, orchestrator chat): themes hold principles, principles hold rules. \"Every theme would have two or three principles ... only some of them would be invoked during session start, and others would come through certain topics ... after a few sessions and an x number of more rules added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle wordings.\" The 68 themes for 71 entries came from the plan-to-rules import, not from the design.\nToday distil.py files entries by word routing (no model call), so its clusters never form; the owner approves or vetoes a proposed principle.\n1. A distillation subagent (Haiku or Sonnet; measure which is enough) reads the ledger and groups it: about 4-5 themes, 2-3 principles each (about 9), every rule and decision under one principle. First pass on today's ledger. Orchestrator 3's first cut of the groups: tests (D5, D7, D10, D11, D18, D20); landing and git (D4, D9, R29, R30, R6); autonomy and asking (R17, D12, D15, D17); guards (D8, R28); memory (R20, R21, R33, R34).\n2. Each principle is marked start (loaded at every session start) or topic (loaded when the conversation's topic is its theme, through S1j's per-theme loading), with the owner's words preloaded under it.\n3. The pass runs again after N sessions or X new ledger entries (measured, named in config): for each new rule, fits a principle / makes a new one / rewords one; the owner keeps or vetoes each change (ledger confirm / veto), and a vetoed change is never proposed again.\n4. The same pass groups trains into PL's pillars (pillars.md) and marks which pillars load at meta moments: adding a feature, brainstorming, starting a job, checking a job's intent.\nDone when: today's ledger is grouped (every active rule under one principle, every principle under one theme), a session start loads only the start principles, a topic loads its theme once, and a second pass after new rules proposes fit / new / reword with the owner's answer recorded.\n",
  "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
  "train": "know",
- "updated_at": "2026-12-12T04:14:53Z",
+ "updated_at": "2026-12-12T04:18:54Z",
  "verdict": "Done: a small model (Haiku) grouped the whole ledger under 15 principles in 6 themes, sessions start with only the start ones, topics bring the rest once, and later passes wait for your keep or veto.",
  "view_state": "running",
  "waits_on": [],
@@ -377,7 +391,7 @@
   "role": "orchestrator",
   "session": "ccc6b89b-6d79-5961-9b0f-b10b2c885b31",
   "sessions": 15,
-  "since": "2026-12-12T04:14:07Z"
+  "since": "2026-12-12T04:18:54Z"
  },
  "work_branch": "main",
  "working_by": "owner"
