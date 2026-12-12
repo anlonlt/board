@@ -1724,8 +1724,8 @@
    "sig": "db8cno.1d0"
   },
   "d21c-tests-stop-reading-sentences-and-totals": {
-   "at": "2026-12-12T06:46:00Z",
-   "bt": "2026-12-12T06:46:00Z",
+   "at": "2026-12-12T06:46:10Z",
+   "bt": "2026-12-12T06:46:10Z",
    "sig": "v0cy54.x3"
   },
   "demo-done": {
@@ -1968,8 +1968,8 @@
    "sig": "e6pw5d.ky"
   },
   "lf2-one-file-per-entry-for-the-ledger-themes": {
-   "at": "2026-12-12T06:46:00Z",
-   "bt": "2026-12-12T06:46:00Z",
+   "at": "2026-12-12T06:46:10Z",
+   "bt": "2026-12-12T06:46:10Z",
    "sig": "uaxo4c.13k"
   },
   "lg1-any-loop-is-caught-measured-on-the-real": {
@@ -2229,8 +2229,8 @@
    "sig": "1bacyza.e6"
   },
   "q-an-opened-task-show-its-date-or-how-long": {
-   "at": "2026-12-12T06:46:00Z",
-   "bt": "2026-12-12T06:46:00Z",
+   "at": "2026-12-12T06:46:10Z",
+   "bt": "2026-12-12T06:46:10Z",
    "sig": "1c0c8cs.8n"
   },
   "q-bl1-stopped-itself-on-a-false-alarm-only": {
