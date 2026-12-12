@@ -79,3 +79,7 @@ Meanwhile, updating the form's bars and not_checked so they say what the copy re
 ## Assistant
 
 17 of 17 pass. Committing and running `done`.
+
+## Assistant
+
+`done` says OK. The run log ref couldn't be pushed (403 on refs/kit/runs; it is kept locally). Sending the post and closing the session.
