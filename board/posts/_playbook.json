@@ -36,11 +36,11 @@
    "rest": [
     {
      "id": "D17",
-     "title": "The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded w…"
+     "title": "The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes, recorded w…"
     },
     {
      "id": "D18",
-     "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
+     "title": "No session runs the suite runner by hand: `done` runs the suites the change reaches on the branch merged with the trunk…"
     },
     {
      "id": "D19",
@@ -802,7 +802,7 @@
      "fault": "the kit",
      "kind": "loop: same refusal",
      "minutes": 0.0,
-     "n": 9,
+     "n": 10,
      "steps": [
       "lg2-kit-py-loop-honours-board-url-and-the-tr",
       "rf1-the-redo-log-blames-the-right-side-and-n",
@@ -860,7 +860,7 @@
    ]
   },
   "minutes": 30947.0,
-  "n": 197,
+  "n": 198,
   "steps": {
    "lines": [
     {
@@ -899,7 +899,7 @@
      "step": "cl35-why-the-owner-doesn-t-see-agents-board-w"
     }
    ],
-   "more": 87,
+   "more": 88,
    "rest": [
     {
      "minutes": 113.4,
@@ -1335,12 +1335,17 @@
      "minutes": 0.0,
      "n": 1,
      "step": "k1-checks-that-check"
+    },
+    {
+     "minutes": 0.0,
+     "n": 1,
+     "step": "dl1-done-runs-the-merged-tree-suites-the-par"
     }
    ]
   },
   "tokens": 904884781
  },
- "source_sig": "1797064112881825772:54867:D12=157,D18=12,D19=26,D20=5,D4=33,D8=4,D9=135,F60=99,R22=3,R34=48:1797077073723919156",
+ "source_sig": "1797077696839956281:55901:D12=159,D18=13,D19=26,D20=5,D4=33,D8=4,D9=135,F60=101,R22=3,R34=48:1797077696843956196",
  "stages": {
   "checks": {
    "lines": [
@@ -1369,7 +1374,7 @@
      "id": "D19"
     },
     {
-     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
+     "check": "test:tests/test_dl1_done_land.py::DoneRunsMergedSuites",
      "id": "D18"
     }
    ],
@@ -1689,7 +1694,7 @@
    "lines": [
     {
      "id": "D12",
-     "n": 157
+     "n": 159
     },
     {
      "id": "D9",
@@ -1697,7 +1702,7 @@
     },
     {
      "id": "F60",
-     "n": 99
+     "n": 101
     },
     {
      "id": "R34",
@@ -1713,7 +1718,7 @@
     },
     {
      "id": "D18",
-     "n": 12
+     "n": 13
     }
    ],
    "more": 3,
@@ -2522,10 +2527,10 @@
     {
      "id": "D18",
      "kind": "decision",
-     "quote": "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?",
-     "source": "the owner in chat, 2026-12-10",
+     "quote": "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what change…",
+     "source": "the owner in chat, 2026-12-12 (adopting q-suites-back-in-do…",
      "theme": "tests run only at land",
-     "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
+     "title": "No session runs the suite runner by hand: `done` runs the suites the change reaches on the branch merged with the trunk…"
     }
    ],
    "more": 77,
@@ -2597,10 +2602,10 @@
     {
      "id": "D17",
      "kind": "decision",
-     "quote": "Well a kit shouldn't block something I ask explicitly",
-     "source": "the owner in chat, 2026-12-10",
+     "quote": "And shouldn't every command have a systematic flag ? Why is there a owner said flag on one, and a --said flag on another ?",
+     "source": "the owner in chat, 2026-12-12",
      "theme": "guard, owner's word",
-     "title": "The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes (recorded w…"
+     "title": "The kit never blocks what the owner explicitly asks: a guarded command he asked for in his own words passes, recorded w…"
     },
     {
      "id": "D2",
@@ -3373,5 +3378,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T12:12:44Z"
+ "updated_at": "2026-12-12T12:16:27Z"
 }

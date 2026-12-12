@@ -2,6 +2,8 @@
  "artifacts": [
   ".board/memory/grouping.jsonl",
   ".board/memory/ledger/O96.md",
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/red-scope-main-red-a-cold-container-picks-almost-e.jsonl",
   "install.py",
   "kit/board/board_server.py",
   "kit/hooks/task_sync.py",
@@ -18,6 +20,8 @@
   "kit/kitcore/resume.py",
   "kit/kitcore/runtime_posts.py",
   "kit/ledger.py",
+  "scripts/run_all_tests.py",
+  "tests/fixed_text/test_cl85_red_on_main.txt",
   "tests/fixed_text/test_em5_one_rule_per_topic.txt",
   "tests/fixed_text/test_fl1_file_lease.txt",
   "tests/fixed_text/test_ld_land_only.txt",
@@ -27,6 +31,7 @@
   "tests/fixed_text/test_r1j_runtime_parity.txt",
   "tests/fixed_text/test_rg1_router_saves.txt",
   "tests/fixed_text/test_rs1_role_substeps.txt",
+  "tests/test_cl85_red_on_main.py",
   "tests/test_cl92_append_merge.py",
   "tests/test_d21c_no_fixed_text.py",
   "tests/test_ds1_grouping.py",
@@ -110,6 +115,15 @@
  ],
  "body": "A fresh cloud container now takes the test records from git, so it reuses earlier passes: one function changed in the redo code runs 48 suites there, not all 238. The two tests that were red on main (mb, n6) pass cold, warm and half-warm, and the over-reach check no longer turns red just because only part of the records are there. A test run now stops at its first failure, as you meant --keep-going (D31): running it again carries on from there.\n\n### Main green after the force-land (orch16-redscope-green-main-0830)\n| suite | cause | fix (its class) |\n|---|---|---|\n| boundaries B1 | landing's kit-owed commit and loop_guard ran git by subprocess | common.git |\n| boundaries B3 | five kitcore files read `status` raw | state.row_status |\n| cl51 | LG4 split the two lines the test pins | LG4's count moved above |\n| cl92 | LF2 added the ledger folder's attribute line | each line once |\n| cu1 | O96 had no check | it names r1j's question-default test |\n| r1j I24 | asserted R1j's kit-claims branch, replaced by FL1 | board-mirror file |\n| r1j I15 | read this container (web Artifact board, nothing unpushed) | pinned (D32) |\n| install_present_runtimes | a merge's blob unknown to install (git log --raw skips merges) | `-m` |\n| ld I15 | refs/kit claim (FL1), three notes calls past remote_ref | board-mirror; remote_ref |\n| fl1 I8 | fixture wrote the gate's old state path | stage_gate.state_path |\n| view_fields I3, `_playbook` | ledger folder opened as a file | `_ledger_read` |\n| .kit copies | LG4 changed kit/ only | copied |\n| d21c I4 | read ledger.md, a folder now | reads the entries |\n\n### What was wrong\n1. A fresh container had no test records: they lived on refs/kit/traces, which the web proxy refuses (403), so every suite was \"never passed here\" and the call graph picked.\n2. The call graph took words from docstrings and from test files the kit names in strings (kit.py's PLATFORM_RULES names tests/test_platform_matrix.py, which says \"resume\"), so every suite that runs kit.py opened every command: 238 of 238.\n3. The over-reach cap counted the graph's picks with the traces', so a store with 50-67% of the records was red.\n\n### What changed\n- LD's 051430798 cherry-picked: the traces travel on the kit-traces branch, read before a fresh clone picks.\n- callgraph: a docstring or bare string is prose (no words, no file run); the words a suite passes come from itself and the test files it loads through test files only (`Graph.helpers`).\n- over_reach takes the picked suites' names and judges only those picked by their trace, out of the traced ones; a count keeps the old reading.\n- mb and n6 test_I1 pass the names.\n\n### Measured\n| case | picked | reused |\n|---|---|---|\n| fresh clone, before | 238 of 238 | 0 |\n| fresh clone, traces from the branch | 48 | 191 |\n| no trace at all, graph only | 144 of 248 | - |\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: over_reach judged a tiny store (6 traces) as warm in the names path: it now needs the warm share in both paths (test_I2 found it)\n- not fixed: ledger D7's text still says \"every suite runs past any failure\"; D31 (on orch16) overrides it; the wording is the orchestrator's (R33)\n- not fixed: tests/test_lf1_landed.py's comments still say \"every other suite ran\"; its assertions hold under D31 (each suite has a result)\n- not fixed: the graph still over-reaches through callbacks (the resume branch): a static graph cannot tell; the traces decide where they exist",
  "branch": "red-scope",
+ "breaker": {
+  "at": "2026-12-12T12:19:49Z",
+  "cmd": "done",
+  "head": "ad015375e10e",
+  "open": true,
+  "refusals": 3,
+  "text": "Loop breaker open: 3 refusals in a row on one head; land and step complete refuse at once until a new commit, a moved trunk or a passing done",
+  "trunk": "ac56a00e8911"
+ },
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_boundaries tests.test_cl92_append_merge.Install tests.test_view_fields tests.test_r1j_runtime_parity.O5hMessages tests.test_r1j_runtime_parity.O5gClaims tests.test_ld_land_only.KitRefsAreBranchesOnTheRemote tests.test_red_scope tests.test_n6_function_level.SinceCount tests.test_mb_merge_blockers.SinceCount tests.test_ts1_no_full_suite.I3StopsAtTheFirstFailure tests.test_cn1_canary.TestI4TestRunner",
  "checkpoint": {
@@ -183,7 +197,7 @@
  "differs": "None of them: CT1 and TS1 built the trace store and the over-reach check; this fixes their cold-container gap and the coarse call graph",
  "from": "orchestrator",
  "handoff": "Every other land can run now: on the web a land's clone takes the traces first (traces: N pass(es) from refs/remotes/origin/kit-traces) and reuses them. LD: its 051430798 is cherry-picked here (-x), so LD's branch merges with no conflict on it.",
- "heartbeat": "2026-12-12T12:12:44Z",
+ "heartbeat": "2026-12-12T12:16:27Z",
  "intent": {
   "at": "2026-12-12T08:02:53Z",
   "cases": [
@@ -230,6 +244,20 @@
     "text": "after the force-land, the `_playbook` card is built from the ledger folder (LF2) and every named red passes, each fixed at its class (D27): a kitcore git call through common.git, a status read through state.row_status, a test reading the container's platform or git state pinned (D32), a merge's blob known to install"
    },
    {
+    "id": "I9",
+    "manual": null,
+    "not_covered": "my cherry-pick of LD's commit met LD's land of the same files; the trunk-conflict class is done's merge path, left to the orchestrator (dropped, pieces 4 and 6)",
+    "outside": false,
+    "text": "Class fix (D27): another step: conflict with the trunk, back after bd1-reconcile-and-save-never-put-back-an-old, lg1-any"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": "the open pieces were done's own re-filed class-fix pieces; done re-filing a dropped piece is its redo path's class, left to the orchestrator (dropped, piece 7)",
+    "outside": false,
+    "text": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
+   },
+   {
     "goal": true,
     "id": "I5",
     "manual": null,
@@ -252,12 +280,12 @@
    ".board/memory/ledger.md: D27: the class is \"a selection judged on what over-reaches by design\"; the cap now judges only the traces' picks, at the one shared function over_reach",
    "CLAUDE.md: none in this repo beyond AGENTS.md"
   ],
-  "updated_at": "2026-12-12T08:45:40Z"
+  "updated_at": "2026-12-12T12:15:37Z"
  },
  "items": {
-  "done": 4,
-  "now": "Run land's selection once on the merged tree and fix every red it finds (orch16)",
-  "total": 6
+  "done": 5,
+  "now": "",
+  "total": 5
  },
  "kind": "bug",
  "launched_at": "2026-12-12T07:44:44Z",
@@ -276,7 +304,6 @@
   "the grouping pass G1-G12 (8 entries, D35 a new principle, T4 T6 T7 T14 reworded) waits for the owner's keep or veto: `kit.py ledger group status`; ds1 counts those as waiting on him, as grouping.due does",
   "the cold call graph for one function of redo.py is 246 of 259 on today's tree: B2j's Memory card reads the redo log inside BoardStore, which install.py starts; the fresh container stays small only through the traces on kit-traces",
   "d21c I4_cl16 timed out once inside d21c's edited copy (a cl16 subprocess) and passed alone after (29 s): timing-dependent, so cl16 owes a rewrite (D20), not a rerun",
-  "every other suite of the merged tree: land runs the ones these changes reach",
   "the real land of this step (it runs the suites the change reaches, D18): its count is land's to print",
   "LD's other commit pieces (runlog on the kit-runlogs branch) beyond its own test file: cherry-picked as LD wrote them"
  ],
@@ -332,20 +359,15 @@
    "title": "Land refused: test_cl85_red_on_main red (run_all_tests.py suite_lines.failure_why crashes)"
   },
   {
-   "n": 9,
-   "status": "open",
-   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
-  },
-  {
    "n": 10,
-   "status": "doing",
+   "status": "done",
    "title": "Run land's selection once on the merged tree and fix every red it finds (orch16)"
   }
  ],
  "task": "Red on main 9d5f6fd82: tests/test_mb_merge_blockers.py and tests/test_n6_function_level.py SinceCount.test_I1 (\"130 of 253 suites picked for one function of kit/kitcore/redo.py\", TS1). Every land in a fresh cloud container ran 195-235 of 238 suites (27 min) and was refused, so nothing lands. Bisect write-up: `git show origin/orch16:docs/history/scope-regression.md`.\n\nFound: (1) kit/kitcore/callgraph.py:296-320: an attribute on an unknown object matches any def of that name in any module, and a file named by a string path counts as run as __main__ (253-257), so `run_all_tests.main` reaches install.py main -> ALLOW_RULES and scripts/kit.py reaches redo._redo_dir: the call graph is too coarse. (2) scripts/run_all_tests.py:597-621: warm at WARM_SHARE=0.5 traced but the over-reach cap fires at 1/3, so a half-warm store is red (52cd9e592 only moved the edge). (3) Pass records and traces live in .kit/run/find.sqlite and travel only on refs/kit/traces, which the cloud proxy refuses (403): every fresh container is cold. LD's 051430798 (traces on a branch) is not on main; take it from LD (cherry-pick, say so on LD's post) rather than redo it.\n\nCases: (a) on a cold clone, a one-function change to kit/kitcore/redo.py picks under a third of the suites, by a call graph that resolves an attribute only to the module actually imported; (b) the warm/cold threshold and the cap agree: no band where a correct store is red; (c) pass records and traces reach every fresh container from git (a branch or board-mirror file, never refs/kit), so a second container reuses passes (D22); (d) mb and n6 pass cold and warm. Each a named test that can fail, and one real cold-clone land showing the count. It lands first (D9): it unblocks every other land.\n",
  "title": "Main red: a cold container picks almost every suite (mb, n6)",
  "train": "green-main",
- "updated_at": "2026-12-12T12:12:44Z",
+ "updated_at": "2026-12-12T12:19:49Z",
  "verdict": "Main's mb and n6 red is fixed: a fresh container picks 48 of 239 suites with the records from the kit-traces branch (238 of 238 before), and a store with only part of the records is no longer red.",
  "view_state": "done",
  "waits_on": [],
