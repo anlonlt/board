@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T05:46:14Z",
+ "created_at": "2026-12-12T06:35:16Z",
  "rows": [
   {
    "at": 15,
@@ -147,7 +147,8 @@
     "Lands never refuse each other and say their real cause",
     "Gates measured: a gate that costs more than it catches goes",
     "Land only through `land`; not checked here",
-    "Suites back in done, on the branch merged with main; land reruns only what changed"
+    "Suites back in done, on the branch merged with main; land reruns only what changed",
+    "File lease: a step claims the files it changes"
    ],
    "train": "P-landing"
   },
@@ -573,5 +574,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T05:46:14Z"
+ "updated_at": "2026-12-12T06:35:16Z"
 }

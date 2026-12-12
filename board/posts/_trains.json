@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:33:01Z",
+ "created_at": "2026-12-12T06:35:16Z",
  "rows": [
   {
    "also": [],
@@ -136,7 +136,8 @@
     "MB",
     "LQ1",
     "GC1",
-    "q-suites-back-in-done-on-the-branch-merged"
+    "q-suites-back-in-done-on-the-branch-merged",
+    "FL1"
    ],
    "parent": "",
    "part": "P-landing",
@@ -2867,8 +2868,19 @@
    "session": "session_01AE1HGjxLctHWconpBLnCyJ",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "FL1",
+   "post": "fl1-file-lease-a-step-claims-the-files-it-ch",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:33:01Z"
+ "updated_at": "2026-12-12T06:35:16Z"
 }
