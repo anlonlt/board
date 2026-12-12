@@ -64,6 +64,11 @@
   "running": {
    "lines": [
     {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
+    },
+    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "11/13",
      "title": "Land only through `land`; not checked here",
@@ -85,5 +90,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T05:20:43Z"
+ "updated_at": "2026-12-12T05:34:59Z"
 }
