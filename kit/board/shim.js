@@ -2106,6 +2106,11 @@
         ".kit-docs-hdr b{font-family:var(--display);font-size:1.08rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0;}" +
         ".kit-docs-hdr .hsub{font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:4px;flex:1 1 0;min-width:0;}" +
         ".kit-docs-hdr .sp{margin-left:auto;flex:none;}" +
+        /* B2j (V0.8 mock-up): the Memory | Map switch at the top of the Library's window */
+        ".kit-docs-hdr .k-libsw{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:2px;background:var(--surface);margin-left:8px;}" +
+        ".kit-docs-hdr .k-libsw[hidden]{display:none;}" +
+        ".kit-docs-hdr .k-libsw button{border:0;background:none;color:var(--muted);font:inherit;font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:999px;min-height:28px;cursor:pointer;}" +
+        ".kit-docs-hdr .k-libsw button[aria-pressed=true]{background:var(--ink);color:var(--bg);}" +
         ".kit-docs-hdr button{flex:none;}" +
         ".kit-docs-stage{position:relative;min-height:0;min-width:0;max-width:100%;overflow:hidden;touch-action:pan-y;}" +
         ".kit-docs-view{height:100%;width:100%;max-width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:calc(22px * var(--docs-scale, 1)) calc(44px * var(--docs-scale, 1)) calc(48px * var(--docs-scale, 1));min-width:0;box-sizing:border-box;touch-action:pan-y;}" +
@@ -2417,7 +2422,9 @@
       modal.hidden = true;
       modal.setAttribute("role", "dialog"); modal.setAttribute("aria-label", "Repo docs & memory");
       modal.innerHTML =
-        '<div class="kit-docs-hdr"><b class="k-title">Docs</b><span class="hsub k-sub"></span><span class="sp"></span>' +
+        '<div class="kit-docs-hdr"><b class="k-title">Docs</b><span class="k-libsw" role="group" aria-label="Memory or Map" hidden>' +
+          '<button type="button" data-lib="kit:memory" aria-pressed="false">Memory</button><button type="button" data-lib="kit:map" aria-pressed="false">Map</button></span>' +
+          '<span class="hsub k-sub"></span><span class="sp"></span>' +
         '<button type="button" class="btn small kit-icon-btn k-html-phone" title="Mobile view" aria-label="Mobile view" hidden>' + SVG_PHONE + '</button>' +
         '<button type="button" class="btn small kit-icon-btn k-html-desk" title="Desktop view" aria-label="Desktop view" hidden>' + SVG_DESK + '</button>' +
         '<button type="button" class="btn small kit-icon-btn k-html-code" title="View HTML code" aria-label="View HTML code" hidden>' + SVG_CODE + '</button>' +
@@ -2438,6 +2445,9 @@
       var hdrEl = modal.querySelector(".kit-docs-hdr");
       var stageEl = modal.querySelector(".kit-docs-stage");
       var titleEl = modal.querySelector(".k-title");
+      Array.prototype.forEach.call(modal.querySelectorAll(".k-libsw button"), function (x) {
+        x.addEventListener("click", function (e) { e.stopPropagation(); if (activePath !== x.dataset.lib) openRepoDoc(x.dataset.lib); });
+      });
       var subEl = modal.querySelector(".k-sub");
       var htmlPhoneBtn = modal.querySelector(".k-html-phone");
       var htmlDeskBtn = modal.querySelector(".k-html-desk");
@@ -2501,6 +2511,11 @@
         for (var i = 0; i < oldBars.length; i++) oldBars[i].remove();
       }
       function updateHeaderModeButtons() {
+        var libSw = modal.querySelector(".k-libsw");
+        if (libSw) {
+          libSw.hidden = activeKind !== "kit";
+          Array.prototype.forEach.call(libSw.children, function (x) { x.setAttribute("aria-pressed", String(activeKind === "kit" && activePath === x.dataset.lib)); });
+        }
         var isHtml = activeKind === "html" && activeViewMode === "view";
         var isImg = activeKind === "img" && activeViewMode === "view";
         var isAudio = activeKind === "audio" && activeViewMode === "view";
