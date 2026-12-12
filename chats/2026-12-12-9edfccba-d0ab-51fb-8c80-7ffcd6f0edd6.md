@@ -15,3 +15,7 @@ Still in the survey: finding the existing fixed-text lint and its baseline befor
 ## Assistant
 
 Still surveying: looking for LD's new-assert lint (the post says it is on main, I don't find it there) and LD's size comment.
+
+## Assistant
+
+Measuring now: counting sentence asserts per suite with a quick ast scan, to fix the lint's definition.
