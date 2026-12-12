@@ -410,9 +410,16 @@ def report_lines(pid, p, posts=None, review=False):
             "- The orchestrator that owns %s: `%s`%s, device `%s` (%s)." % (
                 who, o["address"], (" (session name `%s`)" % o["name"]) if o["name"] != o["address"] else "", dev or "not recorded", o["how"]),
             "- Reach it with %s: `Done. Check post %s.`" % (how, pid),
+            ] + ([PARENT_LINE % o["address"]] if _board_git._rule("parent_address") == "creator" else []) + [
             "- The send fails, or no live session matches (ListAgents shows none on that device, or only stale ones): "
             "`python3 -I .kit/kit.py unreached %s --why \"<what failed>\"`; your post then says so and every orchestrator's resume "
             "lists it to claim. Do not wait, do not send to a look-alike." % pid, LAST_MESSAGE_LINE]
+
+
+# CM1 piece 2: where sessions start through the session API, `@parent` is the session that created this one; a
+# hand-over leaves it behind, so a Done goes to the owner by id (guard_rules.send_main refuses a Done to @parent)
+PARENT_LINE = ("- Never `@parent`: here it names the session that created yours, which a hand-over leaves behind; "
+               "`%s` owns your step now.")
 
 
 # CL60: said once, in the report section of a part's and a review's resume, before the closing message (a Stop hook only

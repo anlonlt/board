@@ -46,6 +46,10 @@ CAPABILITIES = {
     # D13 (2026-12-10): how a session starts a cloud session beside the local ones: the session API's create_session,
     # or a CLI whose cloud start needs a terminal (run under a pseudo-terminal, its session id read from what it prints)
     "cloud_start": ("session_api", "cli_pty", "none"),
+    # CM1: the file format in which the runtime reads the kit's MCP server (agent-hub's CLIENTS.md names), or none where
+    # the kit reaches the runtime another way (Claude Code: its hooks and commands)
+    "mcp_format": ("none", "json-mcpServers", "json-copilot-cli", "toml-codex", "toml-vibe", "json-vscode-servers",
+                   "json-opencode", "json-zed", "json-amp", "yaml-goose", "yaml-continue", "yaml-hermes", "remote-mcp"),
 }
 
 CAPABILITY_AXES = ("host", "board_io", "repo_access", "hooks", "leader")
@@ -55,37 +59,37 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "artifact_mcp", "repo_access": "attached_git",
         "hooks": True, "leader": "subordinate",
         "cards_builder": "agent", "notify_from": "hook", "shallow_clone": True,
-        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "session_api",
+        "spawn": "remote_session", "delegate": "named_agent", "child_list": "session_api", "task_store": "runtime_todo", "message": "session_api", "owner_terminal": False, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "session_api", "mcp_format": "none",
     },
     "cli": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "cli_pty",
+        "spawn": "local_process", "delegate": "named_agent", "child_list": "local_registry", "task_store": "runtime_todo", "message": "local_agents", "owner_terminal": True, "hook_format": "claude_settings", "browser": "headless", "cloud_start": "cli_pty", "mcp_format": "none",
     },
     "agy": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": True, "leader": "local",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless", "cloud_start": "none",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "subagent_list", "task_store": "runtime_steps", "message": "conversation", "owner_terminal": True, "hook_format": "agy_hooks", "browser": "headless", "cloud_start": "none", "mcp_format": "json-mcpServers",
     },
     "cloud": {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none", "mcp_format": "none",
     },
     "arena": {
         "host": "hosted_chat", "board_io": "paste_only", "repo_access": "none",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none", "mcp_format": "none",
     },
     "generic": {
         "host": "local", "board_io": "local_http", "repo_access": "all_local",
         "hooks": False, "leader": "none",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": False,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "none", "cloud_start": "none", "mcp_format": "none",
     },
     # P3.4e: Antigravity on the web (its cloud devbox). host, board_io, repo_access, hooks and leader are R1's, seen by
     # an Antigravity web session (2026-12-02, 33bba337d). The rest keep `cloud`'s values, today's behaviour there, until
@@ -94,7 +98,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "git_mirror", "repo_access": "attached_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none",
+        "spawn": "none", "delegate": "none", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none", "mcp_format": "none",
     },
     # P3.4e: Gemini Tasks, from R2's live measurement (2026-11-27, comments ext-gemini-tas-*): a cloud VM, network off by
     # default; with it on, a public clone, `resume` and a board write over the share's HTTP submit work; lifecycle hooks
@@ -104,7 +108,7 @@ PLATFORM_PROFILES = {
         "host": "cloud_vm", "board_io": "http_invite", "repo_access": "read_only_git",
         "hooks": False, "leader": "worker_only",
         "cards_builder": "server", "notify_from": "server", "shallow_clone": True,
-        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none",
+        "spawn": "subagent", "delegate": "subagent", "child_list": "none", "task_store": "kit_cli", "message": "none", "owner_terminal": False, "hook_format": "none", "browser": "headless", "cloud_start": "none", "mcp_format": "none",
     },
 }
 
@@ -252,6 +256,11 @@ ROW_FROM_CAPS = {
     "runner_options": lambda c: tuple(x for x, ok in (("computer", c["host"] == "local" and c["spawn"] != "none"),
                                                       ("web", c.get("cloud_start", "none") != "none"),
                                                       ("self", True)) if ok),
+    # CM1: the format of the kit's MCP entry install writes for this runtime (where its config is: CLIENTS below)
+    "mcp_entry": lambda c: c.get("mcp_format", "none"),
+    # CM1 piece 2: who `@parent` names. Where sessions start through the session API it is the session that created
+    # this one, which a hand-over leaves behind: a Done goes to the step's owner by its id, never to @parent
+    "parent_address": lambda c: "creator" if c["spawn"] == "remote_session" else "none",
 }
 
 # O7: what a step may say it needs, as a test on a capability profile (never a platform's name)
@@ -288,6 +297,103 @@ LABEL_ROWS = {
 
 PLATFORM_RULES = dict({name: _cap_row(fn) for name, fn in ROW_FROM_CAPS.items()},
                       **{name: {pl: fn(pl, PLATFORM_PROFILES[pl]) for pl in PLATFORMS} for name, fn in LABEL_ROWS.items()})
+
+
+# CM1 (the owner, 2026-12-12: "Isn't every platform just a name given to a subset of available tools?"): every agent
+# tool agent-hub v4.1.0 configures (docs/CLIENTS.md, read 2026-12-12) is a profile. The page states, for each: the user
+# and project config paths and the format of the MCP entry; hooks for Claude Code and Cursor (Cursor: a path only).
+# id: (name, runtime profile the kit already has or None, user path (Linux), project path or None (user-scoped only),
+#      format, detection markers under $HOME, hooks the page states)
+CLIENTS_SOURCE = "https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md"
+CLIENTS = {
+    "claude": ("Claude Code", "cli", "~/.claude.json", ".mcp.json", "json-mcpServers", ("~/.claude",), "settings"),
+    "codex": ("Codex CLI / IDE", None, "~/.codex/config.toml", ".codex/config.toml", "toml-codex", ("~/.codex",), None),
+    "antigravity": ("Antigravity", "agy", "~/.gemini/config/mcp_config.json", ".agents/mcp_config.json", "json-mcpServers",
+                    ("~/.gemini/config", "~/.gemini/antigravity"), None),
+    "gemini-cli": ("Gemini CLI", None, "~/.gemini/settings.json", ".gemini/settings.json", "json-mcpServers",
+                   ("~/.gemini/settings.json",), None),
+    "cursor": ("Cursor", None, "~/.cursor/mcp.json", ".cursor/mcp.json", "json-mcpServers", ("~/.cursor",), "path"),
+    "chatgpt": ("ChatGPT (Web & Desktop)", None, None, None, "remote-mcp", (), None),
+    "windsurf": ("Windsurf", None, "~/.codeium/windsurf/mcp_config.json", None, "json-mcpServers", ("~/.codeium/windsurf",), None),
+    "vscode": ("VS Code", None, "~/.config/Code/User/mcp.json", ".vscode/mcp.json", "json-vscode-servers",
+               ("~/.config/Code/User", "~/Library/Application Support/Code/User"), None),
+    "opencode": ("OpenCode", None, "~/.config/opencode/opencode.json", "opencode.json", "json-opencode", ("~/.config/opencode",), None),
+    "claude-desktop": ("Claude Desktop", None, "~/.config/Claude/claude_desktop_config.json", None, "json-mcpServers",
+                       ("~/.config/Claude", "~/Library/Application Support/Claude"), None),
+    "qwen": ("Qwen Code", None, "~/.qwen/settings.json", ".qwen/settings.json", "json-mcpServers", ("~/.qwen",), None),
+    "kimi": ("Kimi Code CLI", None, "~/.kimi-code/mcp.json", ".kimi-code/mcp.json", "json-mcpServers", ("~/.kimi-code",), None),
+    "trae": ("Trae IDE", None, "~/.config/Trae/User/mcp.json", ".trae/mcp.json", "json-mcpServers",
+             ("~/.config/Trae", "~/Library/Application Support/Trae"), None),
+    "trae-cn": ("Trae CN", None, "~/.config/Trae CN/User/mcp.json", ".trae/mcp.json", "json-mcpServers",
+                ("~/.config/Trae CN", "~/Library/Application Support/Trae CN"), None),
+    "qoder": ("Alibaba Qoder", None, "~/.qoder/settings.json", ".qoder/settings.json", "json-mcpServers", ("~/.qoder",), None),
+    "codebuddy": ("Tencent CodeBuddy", None, "~/.codebuddy/.mcp.json", ".mcp.json", "json-mcpServers", ("~/.codebuddy",), None),
+    "comate": ("Baidu Comate", None, "~/.comate/mcp.json", ".comate/mcp.json", "json-mcpServers", ("~/.comate",), None),
+    "grok": ("xAI Grok CLI", None, "~/.grok/config.toml", ".grok/config.toml", "toml-codex", ("~/.grok",), None),
+    "vibe": ("Mistral Vibe", None, "~/.vibe/config.toml", ".vibe/config.toml", "toml-vibe", ("~/.vibe",), None),
+    "lmstudio": ("LM Studio", None, "~/.lmstudio/mcp.json", None, "json-mcpServers", ("~/.lmstudio",), None),
+    "cline": ("Cline", None, "~/.cline/data/settings/cline_mcp_settings.json", None, "json-mcpServers", ("~/.cline",), None),
+    "roo-code": ("Roo Code", None, "~/.config/Code/User/globalStorage/rooveterinaryinc.roo-cline/settings/mcp_settings.json",
+                 ".roo/mcp.json", "json-mcpServers", ("~/.config/Code/User/globalStorage/rooveterinaryinc.roo-cline",), None),
+    "kilo-code": ("Kilo Code", None, "~/.config/kilo/kilo.jsonc", "kilo.jsonc", "json-opencode", ("~/.config/kilo",), None),
+    "zed": ("Zed Editor", None, "~/.config/zed/settings.json", ".zed/settings.json", "json-zed", ("~/.config/zed",), None),
+    "kiro": ("AWS Kiro", None, "~/.kiro/settings/mcp.json", ".kiro/settings.json", "json-mcpServers", ("~/.kiro",), None),
+    "amazonq": ("Amazon Q CLI", None, "~/.aws/amazonq/mcp.json", ".amazonq/mcp.json", "json-mcpServers", ("~/.aws/amazonq",), None),
+    "amp": ("Sourcegraph Amp", None, "~/.config/amp/settings.json", ".amp/settings.json", "json-amp", ("~/.config/amp",), None),
+    "goose": ("Block Goose", None, "~/.config/goose/config.yaml", None, "yaml-goose", ("~/.config/goose",), None),
+    "droid": ("Factory Droid", None, "~/.factory/mcp.json", ".factory/mcp.json", "json-mcpServers", ("~/.factory",), None),
+    "auggie": ("Augment Code", None, "~/.augment/settings.json", None, "json-mcpServers", ("~/.augment",), None),
+    "copilot-cli": ("GitHub Copilot CLI", None, "~/.copilot/mcp-config.json", ".github/mcp.json", "json-copilot-cli",
+                    ("~/.copilot",), None),
+    "continue": ("Continue.dev", None, "~/.continue/mcpServers/agent-hub.yaml", ".continue/mcpServers/board-kit.yaml",
+                 "yaml-continue", ("~/.continue",), None),
+    "junie": ("JetBrains Junie", None, "~/.junie/mcp/mcp.json", ".junie/mcp/mcp.json", "json-mcpServers", ("~/.junie",), None),
+    "warp": ("Warp Terminal", None, "~/.warp/.mcp.json", ".warp/.mcp.json", "json-mcpServers", ("~/.warp",), None),
+    "openhands": ("OpenHands", None, "~/.openhands/mcp.json", None, "json-mcpServers", ("~/.openhands",), None),
+    "hermes": ("Nous Hermes Agent", None, "~/.hermes/config.yaml", None, "yaml-hermes", ("~/.hermes",), None),
+}
+# what the page states for every client; every other axis is unknown there: the generic runtime's value, never assumed
+CLIENT_STATED = ("mcp_format",)
+# a project file that names its client: its presence in the repo means the client is used there (.mcp.json does not:
+# Claude Code and CodeBuddy share it)
+_SHARED_PROJECT_FILES = (".mcp.json",)
+
+
+def client_caps(cid):
+    """CM1: one client's capability profile: the runtime the kit already has for it, else the generic runtime's values
+    with what the page states laid over; `unknown` names every axis the page does not state (a real run owes them)."""
+    name, runtime, _user, project, fmt, _marks, hooks = CLIENTS[cid]
+    if runtime:
+        return dict(PLATFORM_PROFILES[runtime], client=cid, unknown=())
+    c = dict(PLATFORM_PROFILES["generic"], mcp_format=fmt, client=cid)
+    c["unknown"] = tuple(ax for ax in CAPABILITIES if ax not in CLIENT_STATED)
+    if hooks:
+        c["hooks_stated"] = hooks       # Cursor: a hooks file is named, its format is not: no kit hooks there (owed)
+    return c
+
+
+CLIENT_RULES = {name: {cid: fn(client_caps(cid)) for cid in CLIENTS} for name, fn in ROW_FROM_CAPS.items()}
+
+
+def client_project_file(cid):
+    """Where the kit's MCP entry goes in a project for this client, or None: user-scoped only, or a manual connector."""
+    return CLIENTS[cid][3]
+
+
+def detect_clients(home=None, project=None):
+    """CM1: the clients present: one of its folders under $HOME, or (in the project) its own project config folder.
+    [(id, why)]. Never a guess from a name: a client the page gives no marker for (ChatGPT) is never detected."""
+    home = home or os.path.expanduser("~")
+    out = []
+    for cid, (_n, _rt, _u, proj, _f, marks, _h) in CLIENTS.items():
+        why = next(("~/" + m[2:] for m in marks if os.path.exists(os.path.join(home, m[2:]))), "")
+        if not why and project and proj and proj not in _SHARED_PROJECT_FILES:
+            top = proj.split("/")[0]
+            if os.path.exists(os.path.join(project, top)):
+                why = top + " in the project"
+        if why:
+            out.append((cid, why))
+    return out
 
 _CLOUD_ENV_FLAGS = ("AGY_WEB", "AGY_REMOTE", "KIT_REMOTE")
 _CLOUD_ENV_IDS = ("JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID")
