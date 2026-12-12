@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:46:00Z",
+ "created_at": "2026-12-12T07:56:26Z",
  "rows": [
   {
    "also": [],
@@ -142,7 +142,6 @@
     "FL1",
     "LG4",
     "D21C",
-    "LQ2",
     "DL1"
    ],
    "parent": "",
@@ -2935,17 +2934,6 @@
    "also": [],
    "children": [],
    "parent": "P-landing",
-   "part": "LQ2",
-   "post": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
-   "prompt": "",
-   "session": "",
-   "state": "held",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [],
-   "parent": "P-landing",
    "part": "DL1",
    "post": "dl1-done-runs-the-merged-tree-suites-the-par",
    "prompt": "",
@@ -2966,5 +2954,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T07:46:00Z"
+ "updated_at": "2026-12-12T07:56:26Z"
 }
