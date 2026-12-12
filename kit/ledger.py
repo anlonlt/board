@@ -77,6 +77,12 @@ def _flat(value):
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
+def _one_line(value):
+    """A one-line field's value as written: its line breaks become spaces, every other space is kept (a command such as
+    `design_breaks` changes meaning when its spaces collapse; the reader keeps the line as it is, so it round-trips)."""
+    return re.sub(r"\s*[\r\n]+\s*", " ", str(value or "")).strip()
+
+
 @contextlib.contextmanager
 def _locked(memory_dir):
     """One writer at a time: read, change and write happen under this lock (a machine-local file, never in git)."""
@@ -309,7 +315,7 @@ def render_ledger(entries, header=True):
             if not e.get(k):
                 continue
             if k not in MULTILINE:
-                out.append("%s: %s" % (k, _flat(e[k])))
+                out.append("%s: %s" % (k, _one_line(e[k])))
                 continue
             first, *more = _lines(e[k])
             out.append("%s: %s" % (k, first))
