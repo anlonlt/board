@@ -315,10 +315,22 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
         hits = [x for x in rows if len(a) >= 24 and len(x["title"].strip()) >= 24
                 and (x["title"].strip().lower().startswith(a) or a.startswith(x["title"].strip().lower()))]
         return hits[0] if len(hits) == 1 else None
+
+    def near(t):
+        """D27 class `pieces still open`: a piece the kit wrote (done's class fixes) and the part's task for it in its
+        own words: the one piece sharing most of the task's words (at least 4, and 60% of the shorter) is that piece."""
+        w = set(re.findall(r"[a-z0-9]+", t.lower()))
+        hits = []
+        for x in rows:
+            v = set(re.findall(r"[a-z0-9]+", x["title"].lower()))
+            both = len(w & v)
+            if both >= 4 and both >= 0.6 * min(len(w), len(v)):
+                hits.append(x)
+        return hits[0] if len(hits) == 1 else None
     for t in names:
         hit = next((x for x in rows if t.isdigit() and x["n"] == int(t)), None) or next(
             (x for x in rows if same(x["title"], was or t)), None) or next((x for x in rows if same(x["title"], t)), None) \
-            or (None if t.isdigit() else cut(was or t))
+            or (None if t.isdigit() else (cut(was or t) or near(was or t)))
         if t.isdigit() and not hit:
             return {"error": "%s has no piece %s: %s" % (pid, t, ", ".join(str(x["n"]) for x in rows) or "none")}
         fixed = bool(hit) and hit.get("from") == "task"

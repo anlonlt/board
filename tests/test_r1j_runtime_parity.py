@@ -1305,5 +1305,43 @@ def shlex_quote(s):
     return shlex.quote(s)
 
 
+class PiecesStillOpen(unittest.TestCase):
+    """I39-I40 (D27 class `pieces still open`): a kit-written piece and the part's task for it in other words."""
+    PIECE = ("Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test-resume-attached-b, "
+             "ct1-carte-and-traces-untraced-suites-picked: name its class and fix it at the shared code path")
+
+    def run_sub(self, rows, title):
+        from kitcore import guide
+        post = {"id": "p", "subtasks": [dict(r) for r in rows]}
+        wrote = {}
+        with mock.patch.object(guide._posts, "_get_post", lambda pid, db_path=None: post), \
+                mock.patch.object(guide._steps, "_board_write", lambda *a: wrote.update(a[3]) or True):
+            res = guide.subtask("p", title, status="done", known=True)
+        return res, wrote.get("subtasks") or post["subtasks"]
+
+    def test_I39_the_task_in_its_own_words_closes_the_kits_piece(self):
+        res, rows = self.run_sub([{"n": 7, "title": self.PIECE, "status": "open", "from": "task"}],
+                                 "Class fix (D27): its own: check, back after red-resume and ct1 fixes: name its class "
+                                 "and fix it at the shared path")
+        self.assertEqual(rows[0]["status"], "done", res)
+        self.assertEqual(len(rows), 1)                                    # no second piece made
+
+    def test_I40_two_close_pieces_take_neither(self):
+        twin = self.PIECE.replace("check", "breaks")
+        res, rows = self.run_sub([{"n": 7, "title": self.PIECE, "status": "open"},
+                                  {"n": 8, "title": twin, "status": "open"}],
+                                 "Class fix (D27): its own: back after red-resume and ct1 fixes: name its class")
+        self.assertEqual([r["status"] for r in rows if r["n"] in (7, 8)], ["open", "open"])
+
+    def test_I37_an_item_with_punctuation_is_named_by_its_words(self):
+        root = tempfile.mkdtemp(prefix="r1j-late2-")
+        self.addCleanup(shutil.rmtree, root, True)
+        import task_sync
+        with mock.patch.dict(os.environ, {"KIT_RUN_DIR": os.path.join(root, "run")}):
+            task_sync.late_write(root, "p", ["Class fix (D27): its own: pieces still open"])
+            intent = {"cases": [{"text": "Class fix (D27): its own: pieces still open: matched by words"}]}
+            self.assertEqual(stage_gate.late_hold(root, {}, "p", read=lambda r, pid: {"intent": intent}), "")
+
+
 if __name__ == "__main__":
     unittest.main()

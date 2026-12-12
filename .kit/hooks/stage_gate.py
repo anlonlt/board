@@ -379,8 +379,8 @@ def late_hold(root, st, pid, read=None):
     if not todo:
         return ""
     post = (read or read_post)(root, pid) or {}
-    text = json.dumps(post.get("intent") or {}, ensure_ascii=False).lower()
-    missing = [x for x in todo if _item_tag(x) not in text]
+    text = " ".join(re.findall(r"\w+", json.dumps(post.get("intent") or {}, ensure_ascii=False).lower()))
+    missing = [x for x in todo if " ".join(re.findall(r"\w+", _item_tag(x))) not in text]
     said += todo
     if not missing:
         return ""
