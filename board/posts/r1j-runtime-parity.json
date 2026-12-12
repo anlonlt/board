@@ -1,23 +1,35 @@
 {
  "after": [],
  "artifacts": [
+  ".board/memory/ledger.md",
   ".board/memory/redo/cl35-why-the-owner-doesn-t-see-agents-board-w.jsonl",
+  ".board/memory/redo/r1j-runtime-parity.jsonl",
   ".board/memory/redo/s1j-what-sessions-know.jsonl",
   "install.py",
   "kit/hook.py",
+  "kit/hooks/guard_rules.py",
   "kit/hooks/observe_rules.py",
   "kit/hooks/save_on_stop.py",
   "kit/hooks/stage_gate.py",
+  "kit/hooks/task_sync.py",
+  "kit/kitcore/blueprint.py",
   "kit/kitcore/cli.py",
   "kit/kitcore/cli_main.py",
+  "kit/kitcore/doctor.py",
   "kit/kitcore/index.py",
+  "kit/kitcore/land_claims.py",
+  "kit/kitcore/landing.py",
   "kit/kitcore/platform.py",
   "kit/kitcore/resume_cmd.py",
   "kit/kitcore/runtime_posts.py",
   "kit/kitcore/state.py",
+  "scripts/run_all_tests.py",
   "scripts/step0_scan.py",
+  "scripts/usage.py",
+  "tests/test_land_takeover.py",
   "tests/test_platform_matrix.py",
-  "tests/test_r1j_runtime_parity.py"
+  "tests/test_r1j_runtime_parity.py",
+  "tests/test_stage_gate.py"
  ],
  "audit": {
   "at": "2026-12-11T23:45:51Z",
@@ -128,9 +140,13 @@
   "parity: 18 features on 3 runtimes, 0 gaps on this repo; 8 features, 0 gaps on a Harmonize clone",
   "live board: 1 of 1 wakeup became 1 timer post and its cancel closed it; 1 of 1 question on full auto was turned into a decision, 0 posts filed (the board's own rule)",
   "Harmonize clone: 1 of 1 named connector denied by install, its settings kept; its own check exits 0",
-  "where a step runs: with this computer busy, 4 cloud platforms are ranked before the 3 local ones (ledger D5)"
+  "where a step runs: with this computer busy, 4 cloud platforms are ranked before the 3 local ones (ledger D5)",
+  "the late items: at this part's first completed task after the hook landed, it listed 6 of the orchestrator's items on this post, live",
+  "O5f, this computer: 74 of this project's transcripts saved as chats with 0 token shapes left, 18 chats restored from the commit before the drop",
+  "O5e: every hook row's tools on cli and web reach it through the installed .claude/settings.json (checked per row); doctor's hook check clean after the reinstall",
+  "O5g: a claim pushed to an origin that refuses refs/kit/* (web's proxy, as a pre-receive hook) lands as a branch and a second session is told its holder"
  ],
- "body": "A part that asks you something with its question tool no longer loses the question: on a board that asks you, it becomes a question post under its step with a default and a deadline; on full auto (this board) the part is told to take the recommended option and say so in its post. A wakeup or a scheduled task is now a post with its time, so a crash or a hand-over no longer loses it, and a new install denies the connectors a project never uses.\n\n### N1: the question tool\nA part the kit launched (or a part in a cloud session) cannot show a dialog. When it calls its question tool, the hook makes one question post per question under its step: the options as the post's choices, the one marked recommended as the default, a deadline a day later (`kit.questions.default_hours`). The step waits on it as on any question of his. The call is refused with the post's id, so the part goes on with the default and does not ask again. On a full auto board the board takes no question that needs nothing only he can give, so nothing is filed: the part is told to take the recommended option and say in its post what it chose. An interactive session he drives still shows its dialog, and his answer is written once under the step. A successor's brief lists each question under its step with its answer, or its default and when it applies.\n\n### N3: timers\nA wakeup, a scheduled task or a cloud trigger is one post (kind timer, in the info lane, shown as a Default): what it does, when, and the session that set it. Setting the same wakeup again moves its time on the same post; a cancel closes it. The orchestrator's and a part's brief list the timers that are due and those a gone session set, to re-arm.\n\n### O2: the connector deny\nStep 0 lists the connector servers in the session's recorded tools that the project never uses: a source the project links to (its connector words), an MCP reader it needs, an mcp tool its settings allow, a browser and the kit's own servers are kept. Install takes the list from `--deny-connectors auto|none|<names>` or from the config (`kit.deny_connectors`) and writes it into the project's Claude Code settings, keeping what is there. With no tools recorded it denies nothing; it never guesses. This repo's three denied servers are unchanged.\n\n### O5: parity\n`kit.py parity` prints each kit verb of the platform matrix, each hook event of the hook table and the MCP Link Reader, on web, cli and agy: the tool or event, or the recorded equivalent or reason. It exits 1 on a gap, and the test does the same for a verb added on one runtime only.\n\n### O7: Appendix F's rows\n`test_overflow`: where a test run goes when this computer's device gate refuses it: web where this session can start a cloud session, else it waits for room (ledger D5: never sent away for its length). `runner_options` and `kit.py parity --suggest <needs> [--busy]`: the platforms that meet a step's needs, local first, cloud first when this computer is busy; an unknown need suggests nothing.\n\n### The owner's questions in this session\n- Should this have been done by an Antigravity agent? Only N2 is Antigravity's to write; it is left for an agy session (comment under the post).\n- Was R1j marked for a CLI runner? No: no runner field on its post, and `kit.py queue --runner cli` listed 0 cards. His idea (the one board command asks lead or part, then lists the jobs with the CLI runners' first) is noted for after this step.\n\n### Code review (Claude Code's /code-review, N4)\n- /code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:\n- fixed: timers of another live session were listed as gone: liveness now comes from the live sessions list; with none, a timer is named with its session, to re-arm only once that session is gone\n- fixed: a web session's own timer read as orphaned: the session id is whoami's form, the hook's id kept beside it\n- fixed: a fired wakeup's post stayed open: a clean session end closes its wakeups, and a wakeup is never listed due\n- fixed: a cron cancel could miss its post: it is found by its job id; the job id is read from the reply strictly\n- fixed: turning the deny off left the old lines: install records what it wrote and takes out what it no longer names\n- fixed: any board refusal was read as full auto: only that refusal makes the part decide; the other questions are filed\n- fixed: asking again reset an answered post: an existing post is kept as it is\n- fixed: a web session the owner chats in had its dialog refused: a remote session is unattended only when the kit launched it\n- fixed: a bare `mcp__server` permission did not count as used\n- fixed: the survey stopped at 400 files and was case sensitive: it reads every file until each route is found, case-insensitively\n- open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name",
+ "body": "A part that asks you something with its question tool no longer loses the question, and a wakeup or a scheduled task is now a post, so a crash no longer loses it. A long message between sessions is never refused any more: its text goes under the receiver's post and the message becomes a pointer. A part now hears, at its next finished task, what the orchestrator added to its post, and cannot write code before its intent cases are on the post. A change built on one platform now runs its tests under the others at land and leaves what differs as owed there. Two sessions can no longer fix the same function at once, on web too. Installing on the computer no longer breaks web's hooks.\n\n### N1: the question tool\nA part the kit launched (or a part in a cloud session) cannot show a dialog. When it calls its question tool, the hook makes one question post per question under its step: the options as the post's choices, the one marked recommended as the default, a deadline a day later (`kit.questions.default_hours`). The step waits on it as on any question of his. The call is refused with the post's id, so the part goes on with the default and does not ask again. On a full auto board the board takes no question that needs nothing only he can give, so nothing is filed: the part is told to take the recommended option and say in its post what it chose. An interactive session he drives still shows its dialog, and his answer is written once under the step. A successor's brief lists each question under its step with its answer, or its default and when it applies.\n\n### N3: timers\nA wakeup, a scheduled task or a cloud trigger is one post (kind timer, in the info lane, shown as a Default): what it does, when, and the session that set it. Setting the same wakeup again moves its time on the same post; a cancel closes it. The orchestrator's and a part's brief list the timers that are due and those a gone session set, to re-arm.\n\n### O2: the connector deny\nStep 0 lists the connector servers in the session's recorded tools that the project never uses: a source the project links to (its connector words), an MCP reader it needs, an mcp tool its settings allow, a browser and the kit's own servers are kept. Install takes the list from `--deny-connectors auto|none|<names>` or from the config (`kit.deny_connectors`) and writes it into the project's Claude Code settings, keeping what is there. With no tools recorded it denies nothing; it never guesses. This repo's three denied servers are unchanged.\n\n### O5: parity\n`kit.py parity` prints each kit verb of the platform matrix, each hook event of the hook table and the MCP Link Reader, on web, cli and agy: the tool or event, or the recorded equivalent or reason. It exits 1 on a gap, and the test does the same for a verb added on one runtime only.\n\n### O7: Appendix F's rows\n`test_overflow`: where a test run goes when this computer's device gate refuses it: web where this session can start a cloud session, else it waits for room (ledger D5: never sent away for its length). `runner_options` and `kit.py parity --suggest <needs> [--busy]`: the platforms that meet a step's needs, local first, cloud first when this computer is busy; an unknown need suggests nothing.\n\n### The owner's questions in this session\n- Should this have been done by an Antigravity agent? Only N2 is Antigravity's to write; it is left for an agy session (comment under the post).\n- Was R1j marked for a CLI runner? No: no runner field on its post, and `kit.py queue --runner cli` listed 0 cards. His idea (the one board command asks lead or part, then lists the jobs with the CLI runners' first) is noted for after this step.\n\n### Code review (Claude Code's /code-review, N4)\n- /code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:\n- fixed: timers of another live session were listed as gone: liveness now comes from the live sessions list; with none, a timer is named with its session, to re-arm only once that session is gone\n- fixed: a web session's own timer read as orphaned: the session id is whoami's form, the hook's id kept beside it\n- fixed: a fired wakeup's post stayed open: a clean session end closes its wakeups, and a wakeup is never listed due\n- fixed: a cron cancel could miss its post: it is found by its job id; the job id is read from the reply strictly\n- fixed: turning the deny off left the old lines: install records what it wrote and takes out what it no longer names\n- fixed: any board refusal was read as full auto: only that refusal makes the part decide; the other questions are filed\n- fixed: asking again reset an answered post: an existing post is kept as it is\n- fixed: a web session the owner chats in had its dialog refused: a remote session is unattended only when the kit launched it\n- fixed: a bare `mcp__server` permission did not count as used\n- fixed: the survey stopped at 400 files and was case sensitive: it reads every file until each route is found, case-insensitively\n- open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name\n- /code-review (medium) of the O5a-O5h commits found 12, all fixed (68eaa5332), each with a test in `ReviewFindings2`, `O5gClaims`, `LateItems`, `IntentBeforeCode`, `O5eRealUse`:\n- fixed: edit claims were never released: land releases its post's fix claims, and a holder whose branch landed or is gone holds nothing\n- fixed: a claim was taken for an edit the gate refused: it is taken only once the gate lets the edit through\n- fixed: claim pushes ran inside the 25 s guard: they run in a detached process, and a holder is said at the next edit\n- fixed: a board that could not take the intent trapped the part in Stage 1: intent in the form lets the edit through\n- fixed: the brief's own comments came back as new items: what predates the part is named once as such\n- fixed: a CLI on a cloud VM ran web's rows: a cli line maps to web only in a Claude Code web session\n- fixed: a web line ran web's rows on a computer: install writes the cli line for every Claude project\n- fixed: the debt by platform was read from a fixed main: it reads the configured trunk\n- fixed: the land claim did not count the platform runs: its projection does, and named suites run by name under each row\n- fixed: a long message on a web Artifact board pointed to a comment the receiver cannot read: refused there, as before\n- fixed: worktree edits claimed different keys: the key follows the file's own worktree\n- fixed: the debt by platform rode only on refs/notes, which web refuses: it travels on a kit-owed branch too",
  "branch": "cleanup/r1j-runtime-parity",
  "breaks": "revert",
  "check": "python3 -I .kit/device.py run --kind tests -- python3 scripts/run_all_tests.py --keep-going test_r1j_runtime_parity",
@@ -139,6 +155,23 @@
   "branch": "cleanup/r1j-runtime-parity",
   "pushed": true,
   "sha": "00c3adcaa"
+ },
+ "class_fix": {
+  "at": "2026-12-12T02:32:01Z",
+  "cause": "its own: check",
+  "fixes": [
+   {
+    "at": "2026-12-05T06:13:43Z",
+    "commit": "cfcc538fc",
+    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+   },
+   {
+    "at": "2026-12-11T06:00:47Z",
+    "commit": "7b5d917d7",
+    "post": "ct1-carte-and-traces-untraced-suites-picked"
+   }
+  ],
+  "text": "class fix (D27): its own: check came back after it was fixed by red-resume-a-red-on-main-tests-test-resume-attached-b (cfcc538fc), ct1-carte-and-traces-untraced-suites-picked (7b5d917d7): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "code_review": [
   "/code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:",
@@ -152,7 +185,20 @@
   "fixed: a web session the owner chats in had its dialog refused: a remote session is unattended only when the kit launched it",
   "fixed: a bare `mcp__server` permission did not count as used",
   "fixed: the survey stopped at 400 files and was case sensitive: it reads every file until each route is found, case-insensitively",
-  "open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name"
+  "open: Claude Code's sanitizing of server names into tool names is mapped back by rule (claude_ai_X -> \"claude.ai X\"), not checked against every real server name",
+  "/code-review (medium) of the O5a-O5h commits found 12, all fixed (68eaa5332), each with a test in `ReviewFindings2`, `O5gClaims`, `LateItems`, `IntentBeforeCode`, `O5eRealUse`:",
+  "fixed: edit claims were never released: land releases its post's fix claims, and a holder whose branch landed or is gone holds nothing",
+  "fixed: a claim was taken for an edit the gate refused: it is taken only once the gate lets the edit through",
+  "fixed: claim pushes ran inside the 25 s guard: they run in a detached process, and a holder is said at the next edit",
+  "fixed: a board that could not take the intent trapped the part in Stage 1: intent in the form lets the edit through",
+  "fixed: the brief's own comments came back as new items: what predates the part is named once as such",
+  "fixed: a CLI on a cloud VM ran web's rows: a cli line maps to web only in a Claude Code web session",
+  "fixed: a web line ran web's rows on a computer: install writes the cli line for every Claude project",
+  "fixed: the debt by platform was read from a fixed main: it reads the configured trunk",
+  "fixed: the land claim did not count the platform runs: its projection does, and named suites run by name under each row",
+  "fixed: a long message on a web Artifact board pointed to a comment the receiver cannot read: refused there, as before",
+  "fixed: worktree edits claimed different keys: the key follows the file's own worktree",
+  "fixed: the debt by platform rode only on refs/notes, which web refuses: it travels on a kit-owed branch too"
  ],
  "column": "info",
  "contribution": {
@@ -167,7 +213,7 @@
   "bytes": 2586
  },
  "from": "orchestrator",
- "handoff": "N2 (Antigravity's plan and walkthrough into form and the done report) is open for an agy session: piece 2 is planned. `kit.py parity` names each runtime's way to do each kit verb; a new tool verb in platform.TOOLS needs a tool or an EQUIVALENTS line in kitcore/runtime_posts.py on every runtime, or its test fails. Timers are posts of kind timer under their step or _orchestrator; resume lists the due and the orphaned ones.",
+ "handoff": "N2 (Antigravity's plan and walkthrough into form and the done report) is open for an agy session: piece 2 is planned. `kit.py parity` names each runtime's way to do each kit verb; a new tool verb in platform.TOOLS needs a tool or an EQUIVALENTS line in kitcore/runtime_posts.py on every runtime, or its test fails. Timers are posts of kind timer under their step or _orchestrator; resume lists the due and the orphaned ones. Owed by platform: the runner takes `--platform <row>`, land writes the \"owed_platform\" key of the kit-tests note, and the orchestrator's brief shows its own platform's lines. Claims: land_claims falls back to refs/heads/kit-claims/<ns>/ when origin refuses refs/kit/*; stage_gate.edit_claim takes a fix claim on a part's first edit of a function. hook.py records each row's first real run in .kit/run/hook_runs.json; `kit.py parity` lists rows never run.",
  "heartbeat": "2026-12-11T23:46:45Z",
  "held": {
   "at": "2026-12-10T17:01:44Z",
@@ -247,6 +293,160 @@
     "not_covered": null,
     "outside": false,
     "text": "N1 on a full auto board (this one): the board takes no question without `needs`, so the hook files nothing and tells the part to go on with the recommended option and say so in its post"
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5h: a part sends the orchestrator a 400-character SendMessage: the full text becomes one comment under the receiver's post (the step post the receiver owns, else the sender's own step post, else _orchestrator), and the send goes through rewritten to \"Check comment <id> under <post>.\" (PreToolUse updatedInput), never refused"
+   },
+   {
+    "id": "I12",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5h: the same long message sent twice (a retry after a refusal, or a resend) makes one comment, not two: its id comes from sender, receiver and text"
+   },
+   {
+    "id": "I13",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5h on agy (no input rewrite): the deny names the comment already written, and the retry that is only the pointer passes"
+   },
+   {
+    "id": "I14",
+    "manual": null,
+    "not_covered": "needs the web board reachable from a hook (same gap hits N1 on web)",
+    "outside": true,
+    "text": "O5h on web: a hook cannot write the board there (the board is the claude.ai Artifact; board_store.write only reaches a local board server), so no comment is written: the refusal stays, naming the comment id and post to write"
+   },
+   {
+    "id": "I15",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5h: a short message holding a table, a quote or a code block is treated like a long one (commented, rewritten); a message asking whether to push is still refused, not rewritten; the clerk's verbatim forward passes untouched"
+   },
+   {
+    "id": "I16",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5h: the board is down: the send is refused as today and nothing is lost (the text is never dropped silently)"
+   },
+   {
+    "id": "I17",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "late items (D24): the orchestrator adds an item to a part's post after the part's survey; at the part's next task marked completed, the task-sync hook adds the item as a task plus its own survey task blocking it, and the part goes on with it, without stopping or asking"
+   },
+   {
+    "id": "I18",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "late items: an item the part already has as a task is not added again; an item the orchestrator removed is reported, not deleted"
+   },
+   {
+    "id": "I19",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "intent before code: `kit.py stage <post> build` refuses while the post's intent has fewer than INTENT_MIN_CASES cases, and an item added after the survey has no build until its intent case exists"
+   },
+   {
+    "id": "I20",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5f: a computer session's chat log reaches kit-usage when push is on; when KIT_USAGE_PUSH=0 (set in the owner's ~/.claude/settings.json and .bashrc), resume says once that N local chats wait unpushed, instead of failing silently"
+   },
+   {
+    "id": "I21",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5f: a push keeps the chats already on kit-usage (its tip holds only 12-11's chats: older ones were dropped by a later commit)"
+   },
+   {
+    "id": "I22",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5f backfill: `usage` imports this project's existing transcripts (~/.claude/projects/<project>/, agy brain) through save_chat's redaction; a transcript holding a token shape is saved with [secret removed]"
+   },
+   {
+    "id": "I23",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5g: a session's first Edit of a kit function takes the fix claim for file:function itself; a second session editing the same function is told once who holds it and on what branch"
+   },
+   {
+    "id": "I24",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5g on web: refs/kit pushes are refused, so the claim goes to a path web can write (board-mirror), and the reader reads both; land's claim and still_working read the same reader"
+   },
+   {
+    "id": "I25",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "O5g: an Edit whose old_string is outside any function (module level) claims the file, not a function"
+   },
+   {
+    "id": "I26",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5a: a step's land whose change reaches a runtime-dependent file names, in its merge commit, each other platform row (web, cli, agy) whose run of the reached suites differs from the one it ran on, as owed; the land never waits on it (D25)"
+   },
+   {
+    "id": "I27",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5a: the runner keeps a platform row given for the run (today SESSION_VARS strips KIT_PLATFORM from every suite, so no suite can differ by row); D22's reuse key includes the platform row, so a suite passed under cli is not reused as passed under web"
+   },
+   {
+    "id": "I28",
+    "manual": null,
+    "not_covered": "needs a run on that platform; stays owed, by name",
+    "outside": true,
+    "text": "O5a: KIT_PLATFORM=web on a computer changes only the profile rows (detect/caps), not the web runtime (session API, the Artifact): a difference that lives in the runtime itself is not found by the owed run"
+   },
+   {
+    "id": "I29",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5b: the next session on a platform sees, in its own role's resume, the owed lines for its platform (from the kit-tests notes) and nothing owed by the others; an owed line touching resume, claim, land or hand-over is shown as a fix agent's step at once"
+   },
+   {
+    "id": "I30",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5c: web cases as tests under the web row: an Artifact read that comes back empty counts as read; the carte is drawn in a web container; a takeover while the outgoing orchestrator still works is refused (still_working); a hook row's matcher fires on the tool names web uses"
+   },
+   {
+    "id": "I31",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5d: D25's enforced_by names the owed run's test once O5a lands (today it names tests/test_l1_land_only.py's runtime-dependent case)"
+   },
+   {
+    "id": "I32",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "O5e: for each hook row a land adds or changes, the usage rows record its first real run per platform; a row with no run in sessions that made matching calls is filed on the owning step; one test per hook row runs the INSTALLED settings line (matcher included)"
    }
   ],
   "found": [
@@ -256,7 +456,19 @@
    "only this repo's .claude/settings.json has deniedMcpServers (3 entries, CL42: ~11,800 tokens a web session saved); install.py has no deny code",
    "R1j's post had no runner mark; `kit.py queue --runner cli` lists 0 cards (the owner asked, 2026-12-11)",
    "the session was not started with `kit.py start --role part`, so the hook did not see a part and the stage tasks came late; corrected",
-   "on the live board post_gate refused the question post: full auto takes no question without `needs` (R17), so N1 follows it (I10); a lane outside todo/question/info/done is refused too, so a timer sits in info and shows as a Default by its kind"
+   "on the live board post_gate refused the question post: full auto takes no question without `needs` (R17), so N1 follows it (I10); a lane outside todo/question/info/done is refused too, so a timer sits in info and shows as a Default by its kind",
+   "guard_rules.send_main caps a message at min(config message_chars, MESSAGE_CEILING=200); .kit/config.json sets 200 for both kinds",
+   "a hook on web cannot write the Artifact board: board_store.write runs .kit/board_cli.py against the local server only (also N1's \"NOT ASKED\" path on web)",
+   "O5f: chats are saved locally (8 in .kit/run/usage/chats/) but usage.push_allowed is false: KIT_USAGE_PUSH=0 in ~/.claude/settings.json env and ~/.bashrc; the owner's setting, not changed by this part",
+   "O5g: land_claims.py is one store (refs/kit/land|fix|flaky); a refused push only notes \"unclaimed\"; no fallback; nothing maps an Edit to its function (library._enclosing could)",
+   "the rule hook (UserPromptSubmit) asked to record a \"rule\" from a subagent's report as the owner's: it reads agent hand-backs as owner turns",
+   "O5a: landing.py already has owed (F2: owed_read/owed_write/owed_gate in git notes kit-tests) and _land_branch writes \"Runtime-dependent ... owed a check on the other runtimes\"; step land (_land) has no runtime line; resume shows nothing owed",
+   "O5a: run_all_tests.py SESSION_VARS removes KIT_PLATFORM from every suite (\"so suites are platform-neutral\"); the D22 reuse key has no platform",
+   "O5d: origin/main's D25 already has enforced_by test:tests/test_l1_land_only.py",
+   "this branch was behind main (D24/D25 and fix-live-handover's still_working landed there); merged (R29), one conflict in resume_cmd.py kept both",
+   "O5e: .claude/settings.json is committed and read by both Claude Code runtimes, but install wrote it for the runtime it ran on: an install on the computer made every web session run `hook.py cli`, so web's own rows (create_session's guard) never ran and its matcher lacked their tools (\"working on CLI broke web\"); hook.py now runs web's rows for a cli line in a cloud session, and install writes one matcher for both",
+   "O5f: kit-usage commit 7ec346da0 (12-11 05:54) dropped 18 chats: push() ignored ls-tree's exit code, so an unread branch was pushed away; it now pushes nothing then; import-chats restored them and saved 74 of this project's transcripts locally (push is off on this computer by the owner's KIT_USAGE_PUSH=0)",
+   "D28: the late-items hook fired live at this part's first completed task after it landed and listed the orchestrator's comments"
   ],
   "goal": "\"Runtime parity\": \"i can't have something that works somewhere with no equivalent somewhere else\" (2026-11-21/22); \"shouldn't the connector deny be part of the install process, surveyed in step 0?\" (2026-11-26); train goal: a session on any platform resumes the board and writes back, its behavior chosen by probed capabilities, not product names",
   "items": [],
@@ -274,7 +486,12 @@
   "a real `claude --bg` part calling AskUserQuestion end to end (the hook was run with that part's environment and payload, not from a launched session)",
   "the CronCreate response shape: the job id is read from its reply when present, else from the schedule and prompt",
   "the server-name mapping of the connector deny against every real server name (see code_review)",
-  "agy: no question tool nor timer tool to hook (recorded in the parity table); N2 is left for an agy session"
+  "agy: no question tool nor timer tool to hook (recorded in the parity table); N2 is left for an agy session",
+  "O5a's owed run on a real land: tested with the runner's lines faked; its first real run is the land of a runtime-dependent change (this one)",
+  "O5f follow-up (FU1): the next three computer sessions' chats on kit-usage, which needs the owner to unset KIT_USAGE_PUSH=0 here",
+  "O5g through web's real proxy: the refusal was a pre-receive hook in a test origin; the edit hook's claim from a cloud session is owed on web",
+  "O5h on web: a hook cannot write the Artifact board, so a long message there is still refused, naming the comment to write",
+  "I19's second half: an item added after the survey is told to get its own survey task, but code for it is not held back until its case exists"
  ],
  "orchestrator_unreached": {
   "at": "2026-12-12T00:00:04Z",
@@ -294,12 +511,12 @@
  ],
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-11T23:57:41Z",
+  "at": "2026-12-12T02:31:56Z",
   "branch": "cleanup/r1j-runtime-parity",
-  "commit": "8c69f3184",
-  "key": "54848530a43653e3",
+  "commit": "ac4d179d8",
+  "key": "beac6bb21f339965",
   "needs_real": false,
-  "sha": "8c69f3184ae583638856ab615002896be64287b0"
+  "sha": "ac4d179d8ab25af4cc7f9fa3cab3ea45fe502d1b"
  },
  "real_project": [
   {
@@ -311,12 +528,11 @@
  "repo": "anlonlt/board",
  "review_auto": false,
  "session_id": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
- "stage": "land",
- "stage_at": "2026-12-11T23:58:45Z",
- "stalled_at": "2026-12-12T01:57:04Z",
+ "stage": "check",
+ "stage_at": "2026-12-12T02:11:58Z",
  "start_commit": "588741d5d5026b888d43c89a8334742a2d4b5b21",
  "started_at": "2026-12-11T23:21:16Z",
- "status": "stalled: no sign of its session for 130 min (not checked: call list_sessions; it wrote 130 min ago); its work: branch cleanup/r1j-runtime-parity, branch cleanup/r1j-runtime-parity has 8 commit(s) not on the trunk, checkpoint 00c3adcaa",
+ "status": "in progress",
  "subtasks": [
   {
    "from": "task",
@@ -353,20 +569,25 @@
    "n": 6,
    "status": "done",
    "title": "O7: Appendix F's two features get rows"
+  },
+  {
+   "n": 7,
+   "status": "open",
+   "title": "Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test-resume-attached-b, ct1-carte-and-traces-"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. N1: A runtime's question tool becomes a question post (AskUserQuestion; agy's ask)\n2. N2: Antigravity's plan and walkthrough files become `form` and the done report\n3. N3: A wakeup or a scheduled task becomes a Default post with its due time\n4. O2: The connector deny is part of install and surveyed by step 0, in every project\n5. O5: Parity: a feature on one platform has its equivalent on the others, checked\n6. O7: Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web`\n\n> **N1** (author Claude Code, verifier Antigravity, todo)\n> - **N1 A question asked with a runtime's question tool becomes a question post.** A background part cannot show\n>   a dialog: today its question is written by hand or dies with the session. On `AskUserQuestion` (Claude Code), the\n>   hook files a `question` post under the step: the question, its options as the post's choices, the first\n>   \"(Recommended)\" one as the Default with its due time (DESIGN-PRINCIPLES § 12), and the step `waits_on` it. The owner's\n>   tap answers it on any device; the answer reaches the session if it lives, else the step's next session through its\n>   brief. Tests: a question with 3 options is one post with 3 choices and a Default; an answer reaches a dead session's\n>   successor; no post for a question an interactive session answered in its own dialog (the answer is recorded once).\n>\n> **N2** (author Antigravity, verifier Claude Code, todo)\n> - **N2 Antigravity's plan and walkthrough become the step's `form` and done report.** Antigravity keeps its own\n>   `implementation_plan.md`, task list and `walkthrough.md` under `~/.gemini/antigravity-cli/brain/<conversation>/`,\n>   out of every other session's reach. When an `agy` part writes them, the plan's goal, steps and checks are written\n>   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;\n>   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its\n>   walkthrough fills the report; nothing is copied twice when both the file and `form` change.\n>   - **Claude Code's plan mode: never for a part** (seen 2026-12-10, PR #12's session; the owner: \"the whole point is\n>     running things automatically\"). Plan mode writes its plan to `~/.claude/plans/<name>.md`, and `ExitPlanMode`\n>     stops for the owner's approval, showing him the whole document; it proposes no task-list change. A part never\n>     waits on him: `create_session` itself warns that `permission_mode: \"plan\"` \"BLOCKS waiting for human approval\"\n>     and is not for unattended sessions. So a part never enters plan mode; it writes its ordered plan straight into its\n>     post's `form` (V1a). Only when the owner drives a session himself and puts it in plan mode may its approved plan\n>     fill that step's `form` (a case of `task_sync`'s PostToolUse on `ExitPlanMode`, no new hook). The guard refuses\n>     `permission_mode: \"plan\"` on a part's or clerk's `create_session`. Tests: that refusal; an approved plan file\n>     becomes `form` Items only in an owner-driven session.\n>\n> **N3** (author Claude Code, verifier Antigravity, todo)\n> - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`\n>   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The\n>   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:\n>   what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms\n>   the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned\n>   one; a cancelled one closes its post.\n>\n> **O2** (author Claude Code, verifier Antigravity on `cli`, `agy`, todo)\n> - **O2 The connector deny in install and step 0** (\"shouldn't the connector deny be part of the install process,\n>     surveyed in step 0?\", 2026-11-26): only this repo's `.claude/settings.json` has `deniedMcpServers` (`302a97da7`).\n>     Step 0 surveys the connectors a project must not use (P5.1b's routes list them); install writes the deny into the\n>     project's settings for every runtime that reads one; Harmonize gets it at its next `--update`.\n>\n> **O5** (author Claude Code, verifier Antigravity, todo)\n> - **O5 Parity across platforms** (\"i can't have something that works somewhere with no equivalent somewhere else\",\n>     2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of\n>     the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform\n>     with neither an equivalent nor a recorded reason elsewhere.\n>\n> **O7** (author Claude Code, verifier Antigravity, todo)\n> - **O7 Appendix F's two features get rows:** \"suggest where a step runs\" (C200) and \"send long tests to web\" (C291)\n>     wait \"for P4.4\" in Appendix F; P4.4 is done and neither has a row or a test.\n",
  "title": "Runtime parity",
  "train": "platforms",
- "updated_at": "2026-12-12T01:57:05Z",
- "verdict": "Questions and timers now reach the board on every runtime, connectors a project never uses are denied at install, and a test refuses any kit feature that one runtime lacks without a named equivalent.",
+ "updated_at": "2026-12-12T02:32:01Z",
+ "verdict": "Questions, timers and long messages reach the board on every runtime; late items, intent before code, owed runs by platform, claims taken by the edit hook and one hook file for cli and web are in, each with its case tests.",
  "watch": {
   "pass": 3,
   "query": "first ScheduleWakeup 1",
   "role": "orchestrator",
   "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
   "sessions": 3,
-  "since": "2026-12-11T23:56:44Z"
+  "since": "2026-12-12T02:24:10Z"
  },
  "work_branch": "main"
 }
