@@ -105,6 +105,28 @@
   "pushed": true,
   "sha": "db33368ed"
  },
+ "class_fix": {
+  "at": "2026-12-12T09:07:58Z",
+  "cause": "the kit: loop: same refusal",
+  "fixes": [
+   {
+    "at": "2026-12-05T04:22:35Z",
+    "commit": "afdc85785",
+    "post": "sw2-a-part-s-change-reaches-the-commands-ind"
+   },
+   {
+    "at": "2026-12-05T04:43:23Z",
+    "commit": "2e7c2d6aa",
+    "post": "lg3-a-part-iterating-on-done-is-never-stoppe"
+   },
+   {
+    "at": "2026-12-12T04:19:41Z",
+    "commit": "",
+    "post": "red-board-to-red-on-main-tests-test-board-token-py"
+   }
+  ],
+  "text": "class fix (D27): the kit: loop: same refusal came back after it was fixed by sw2-a-part-s-change-reaches-the-commands-ind (afdc85785), lg3-a-part-iterating-on-done-is-never-stoppe (2e7c2d6aa), red-board-to-red-on-main-tests-test-board-token-py (no commit on the post): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "fixed: kit/hooks/guard_rules.py `_owner_order()` stopped at the first copy that failed to load; it now tries the next"
  ],
