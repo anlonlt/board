@@ -447,6 +447,9 @@ class RecordsSelectTheirReaders(unittest.TestCase):
         self.d = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.d, True)
         self.R = _runner(uuid.uuid4().hex[:6])
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})    # its runner never pulls the real repo's traces
+        e.start()
+        self.addCleanup(e.stop)
         p = mock.patch.object(self.R, "register_path", lambda root=None: os.path.join(self.d, "store.sqlite"))
         p.start()
         self.addCleanup(p.stop)
@@ -538,6 +541,9 @@ class TracesTravel(unittest.TestCase):
         self.warm = repo(self.t, "warm")
         self.fresh = repo(self.t, "fresh", origin=os.path.join(self.t, "warm.git"))
         self.R = _runner(uuid.uuid4().hex[:6])
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})    # its runner never pulls the real repo's traces
+        e.start()
+        self.addCleanup(e.stop)
         self.tree = os.path.join(self.t, "tree")
         self.write(self.tree, 1)
         self.moved = os.path.join(self.t, "moved")           # the change: one function, f
