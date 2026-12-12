@@ -1,0 +1,28 @@
+{
+ "body": "D32 has every post say how long ago it was written (the date on hover or tap). You asked whether an opened task should show the date outright instead. Nothing else waits on this; the page keeps how long ago until you choose.\n\nAbout `b2j-board-v2-page`.",
+ "column": "question",
+ "created_at": "2026-12-12T06:40:16Z",
+ "deadline": "2026-12-15",
+ "default_option": "Keep how long ago, date on hover or tap (D32)",
+ "from": "orchestrator",
+ "items": null,
+ "kind": "question",
+ "needs": "taste",
+ "options": [
+  "Keep how long ago, date on hover or tap (D32)",
+  "Show the date outright in an opened task"
+ ],
+ "priority": 1,
+ "stage": null,
+ "status": "open",
+ "title": "An opened task: show its date, or how long ago?",
+ "train": "owner",
+ "view_state": "default",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ]
+}

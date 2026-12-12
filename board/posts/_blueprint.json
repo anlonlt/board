@@ -140,10 +140,14 @@
      "title": "kitcore._map_workflow: M9 external workflow scanner (runners, CLIs, browsers, remotes, services) (P3.3)."
     }
    ],
-   "more": 57
+   "more": 56
   },
   "scripts": {
    "lines": [
+    {
+     "id": "scripts/board_preview.py",
+     "title": "The board page filled with the real board's posts and comments, read-only, as one file (to try visual changes)."
+    },
     {
      "id": "scripts/canary.py",
      "title": "CN1: every batch proves itself on its first items before it spends the rest."
@@ -167,17 +171,13 @@
     {
      "id": "scripts/kit.py",
      "title": "kit: a git copy of the board (kit version in anlonlt/board; origin anlonlt/harmonize scripts/kit.py; names in --config)"
-    },
-    {
-     "id": "scripts/limits_audit.py",
-     "title": "MS1: every number in the kit names its measurement; a guessed one is refused."
     }
    ],
-   "more": 6
+   "more": 7
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "140:1797057367351457271",
- "updated_at": "2026-12-12T06:41:54Z"
+ "source_sig": "140:1797057752530254524",
+ "updated_at": "2026-12-12T06:42:36Z"
 }
