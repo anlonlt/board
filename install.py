@@ -958,7 +958,15 @@ ALLOW_RULES = ("mcp__claude-code-remote__add_repo",
                "Bash(python3 -I .kit/board_cli.py:*)",
                "Bash(python3 -I .kit/web_takeover.py:*)",
                "Bash(git push origin:*)",
-               "Bash(git push -u origin:*)")
+               "Bash(git push -u origin:*)",
+               "Artifact",
+               "ArtifactData",
+               "ArtifactComments",
+               "mcp__claude-code-remote__create_session",
+               "mcp__claude-code-remote__send_message",
+               "mcp__claude-code-remote__list_sessions",
+               "mcp__claude-code-remote__get_session",
+               "mcp__claude-code-remote__list_events")
 
 
 def kit_hook_files(board):
