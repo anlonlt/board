@@ -90,6 +90,12 @@
   "running": {
    "lines": [
     {
+     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
+     "items": "2/2",
+     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
+     "train": "landing"
+    },
+    {
      "id": "lr2-the-learner-subagent-runs-on-every-flagg",
      "items": "0/3",
      "title": "The learner subagent runs on every flagged miss and turns it into a fix",
@@ -106,12 +112,6 @@
      "items": "2/3",
      "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
      "train": "know"
-    },
-    {
-     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "2/2",
-     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -130,5 +130,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:47:46Z"
+ "updated_at": "2026-12-12T13:49:32Z"
 }
