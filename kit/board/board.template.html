@@ -1088,6 +1088,12 @@ header.top { position: sticky; }
   header.top.kit-one-row .kit-lim-chip .kit-lim-segs { display: none; }
   header.top.kit-one-row:has(.kit-search-wrap.open) .kit-lim { display: none; }
 }
+.kit-ago { cursor: pointer; text-decoration: underline dotted transparent; text-underline-offset: 3px; }
+.kit-ago:hover, .kit-ago:focus-visible { text-decoration-color: currentColor; outline: none; }
+/* the post toolbar on a phone: what does not fit goes behind "more" (P1: nothing pushed off the screen) */
+.kit-bar-more-wrap { position: relative; flex: none; }
+.kit-bar-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; display: flex; gap: 6px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow-lg); }
+.kit-bar-menu[hidden] { display: none; }
 /* V3 the task card's first layer */
 .job { margin: 6px 0 14px; display: flex; flex-direction: column; gap: 10px; }
 .job-h { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }
@@ -1572,7 +1578,8 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     /* V7c: the platforms' marks, drawn (monochrome, no bitmap, no emoji) */
     pfClaude: svgIcon('<line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="5.6" y1="5.6" x2="18.4" y2="18.4"/><line x1="18.4" y1="5.6" x2="5.6" y2="18.4"/>'),
     pfAgy: svgIcon('<path d="M3 20L12 4l9 16"/><line x1="7.5" y1="14" x2="16.5" y2="14"/>'),
-    pfOther: svgIcon('<circle cx="12" cy="12" r="8"/>')
+    pfOther: svgIcon('<circle cx="12" cy="12" r="8"/>'),
+    more: svgIcon('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>')
   };
   window._kitIcon = ICON;
   /* An element holding one icon and, after it, plain text (the text is what a translation replaces). */
@@ -1606,7 +1613,23 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     if (s < 60) return "just now";
     if (s < 3600) return Math.floor(s / 60) + " min ago";
     if (s < 86400) return Math.floor(s / 3600) + " h ago";
-    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+    /* D32 (the owner, 2026-12-12): how long ago, never the raw date; the date itself is one hover or tap away (dateEl) */
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0); var d0 = new Date(d.getTime()); d0.setHours(0, 0, 0, 0);
+    var dd = Math.max(1, Math.round((t0 - d0) / 86400000));   /* calendar days: 42 h ago on the 10th is "2 days ago" on the 12th */
+    if (dd < 14) return dd === 1 ? "yesterday" : dd + " days ago";
+    if (dd < 60) return Math.floor(dd / 7) + " weeks ago";
+    if (dd < 365) return Math.floor(dd / 30) + " months ago";
+    return Math.floor(dd / 365) + (dd < 730 ? " year ago" : " years ago");
+  }
+  function fullDate(iso) { var d = new Date(str(iso)); return isNaN(d) ? "" : d.toLocaleDateString(undefined, { weekday: "short", year: "numeric", month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); }
+  /* D32: "4 h ago"; hovering shows the date, a tap swaps the two */
+  function dateEl(iso, text) {
+    var full = fullDate(iso), sp = el("span", "kit-ago", text || when(iso));
+    if (!full) return sp;
+    sp.title = full; sp.tabIndex = 0; sp.setAttribute("role", "button"); sp.setAttribute("aria-label", sp.textContent + ", " + full);
+    var swap = function (e) { e.stopPropagation(); var on = sp.classList.toggle("full"); sp.textContent = on ? full : (text || when(iso)); };
+    sp.addEventListener("click", swap); sp.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); swap(e); } });
+    return sp;
   }
   function imgUrl(u) {
     u = str(u).trim();
@@ -2854,7 +2877,36 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
   }
   function picLabel(p, n) { return str(p.title) + " [post " + p.id + "] image " + n; }
   function postImages(p) { return (Array.isArray(p.images) ? p.images : []).map(str); }
+  /* P1 on the post toolbar: on a narrow screen the least used buttons move behind "more" until the row fits */
+  var BAR_SPILL = ["remove", "snooze", "ai-share", "kit-drop", "share"];
+  function fitPostBar() {
+    var bar = document.querySelector("#sheet .bar"), row = bar && bar.querySelector(".row"); if (!row || $("sheet").hidden) return;
+    var wrapM = document.getElementById("kit-bar-more-wrap");
+    if (!wrapM) {
+      wrapM = el("span", "kit-bar-more-wrap"); wrapM.id = "kit-bar-more-wrap";
+      var mb = el("button", "btn small kit-icon-btn"); mb.id = "kit-bar-more"; mb.type = "button"; mb.innerHTML = ICON.more; mb.title = "More"; mb.setAttribute("aria-label", "More"); mb.setAttribute("aria-expanded", "false");
+      var mm = el("div", "kit-bar-menu"); mm.id = "kit-bar-menu"; mm.hidden = true;
+      mb.addEventListener("click", function (e) { e.stopPropagation(); mm.hidden = !mm.hidden; mb.setAttribute("aria-expanded", String(!mm.hidden)); });
+      document.addEventListener("click", function (e) { if (!mm.hidden && !wrapM.contains(e.target)) { mm.hidden = true; mb.setAttribute("aria-expanded", "false"); } });
+      mm.addEventListener("click", function () { setTimeout(function () { mm.hidden = true; mb.setAttribute("aria-expanded", "false"); }, 0); });
+      wrapM.appendChild(mb); wrapM.appendChild(mm);
+    }
+    var menu = wrapM.querySelector(".kit-bar-menu");
+    fitPostBar.busy = true;
+    BAR_SPILL.slice().reverse().forEach(function (id) { var x = document.getElementById(id); if (x && x.parentNode === menu) { var before = BAR_SPILL.slice(BAR_SPILL.indexOf(id) + 1).map(function (k) { return document.getElementById(k); }).filter(function (k) { return k && k.parentNode === row; })[0]; row.insertBefore(x, before || document.getElementById("move")); } });
+    if (wrapM.parentNode !== row) row.appendChild(wrapM);
+    wrapM.hidden = true;
+    var over = function () { return bar.scrollWidth > bar.clientWidth + 1 || row.getBoundingClientRect().right > document.documentElement.clientWidth - 4; };
+    for (var i = 0; i < BAR_SPILL.length && over(); i++) {
+      var x = document.getElementById(BAR_SPILL[i]); if (!x || x.parentNode !== row || x.hidden) continue;
+      wrapM.hidden = false; menu.insertBefore(x, menu.firstChild);
+    }
+    wrapM.hidden = !menu.children.length;
+    fitPostBar.busy = false;
+  }
+  window.addEventListener("resize", function () { fitPostBar(); });
   function renderPost() {
+    setTimeout(fitPostBar, 0);
     var p = current();
     if (!p) { if (state.openId && state.loaded) closePost(); return; }
     var col = COLUMNS.filter(function (c) { return c.key === colOf(p); })[0];
@@ -2863,8 +2915,8 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     if (p.part) meta.appendChild(el("span", "part", str(p.part)));
     if (p.runner) meta.appendChild(el("span", "badge runner", "@" + str(p.runner)));
     if (p.for || p.assignee || p.assigned_to) meta.appendChild(el("span", "badge for-owner", "\u2192 " + str(p.for || p.assignee || p.assigned_to)));
-    if (p.session_id) { var s = el("span", null, "session " + shortSession(p.session_id)); s.title = str(p.session_id); meta.appendChild(s); }
-    meta.appendChild(el("span", null, postWhen(p)));
+    /* the owner, 2026-12-12: no session badge on the card (the mockup has none); how long ago, the date on hover or tap (D32) */
+    meta.appendChild(p.date_unknown ? el("span", null, postWhen(p)) : dateEl(p.created_at || ""));
     if (p.status) meta.appendChild(el("span", "badge", str(p.status)));
     var pd = el("span", "newdot"); pd.id = "p-dot"; pd.hidden = true; pd.title = "Something here has not been on your screen yet"; meta.insertBefore(pd, meta.firstChild);
     /* BD7: the orchestrator's sheet: its list of discussions, or one discussion's thread */
