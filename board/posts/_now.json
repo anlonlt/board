@@ -14,18 +14,18 @@
   "later": {
    "lines": [
     {
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "0/11",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "train": "know",
+     "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
+    },
+    {
      "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
      "items": "0/7",
      "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
      "train": "know",
      "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
-    },
-    {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/10",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
-     "train": "know",
-     "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -63,22 +63,22 @@
   "running": {
    "lines": [
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "6/14",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
+     "id": "b2j-board-v2-page",
+     "items": "0/8",
+     "title": "Board V2 page",
+     "train": "owner"
     },
     {
      "id": "r1j-runtime-parity",
-     "items": "5/8",
+     "items": "6/8",
      "title": "Runtime parity",
      "train": "platforms"
     },
     {
-     "id": "b2j-board-v2-page",
-     "items": "0/7",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "6/14",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     }
    ],
    "more": 0
@@ -90,5 +90,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T02:41:21Z"
+ "updated_at": "2026-12-12T02:44:08Z"
 }
