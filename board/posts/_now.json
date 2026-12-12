@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-ledger-grouping-keep-the-7-placements-an",
+     "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
+     "train": ""
+    },
+    {
      "id": "q-an-opened-task-show-its-date-or-how-long",
      "title": "An opened task: show its date, or how long ago?",
      "train": "owner"
@@ -71,7 +76,7 @@
    "lines": [
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "0/2",
+     "items": "0/1",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
     },
@@ -86,12 +91,6 @@
      "items": "0/2",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
      "train": "landing"
-    },
-    {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/2",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
     }
    ],
    "more": 0
@@ -103,5 +102,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:30:03Z"
+ "updated_at": "2026-12-12T08:31:31Z"
 }

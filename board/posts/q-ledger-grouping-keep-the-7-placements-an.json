@@ -1,0 +1,27 @@
+{
+ "body": "The memory agent placed today's 7 new entries under existing principles (O96 under T1? see list; O98 under T2, O99 under T3, D30 and O97 under T7, D31 under T6 (I'd move it to T8), D32 under T8) and reworded two principles: T14 (adds: every task done again becomes one script or kit command) and T4 (a part runs its step to done in one turn, says each message once, takes only its own branch and post). G10 and G11 (T6, T7 rewordings) were vetoed: they still said D18's old rule, which your Adopt replaced. One tap keeps all; Pick lets you veto any by its G number in a comment.\n\nAbout `ledger`.",
+ "column": "question",
+ "created_at": "2026-12-12T08:31:31Z",
+ "deadline": "2026-12-13T08:30:00Z",
+ "default_option": "Keep all (D31 moved under T8)",
+ "from": "orchestrator",
+ "items": null,
+ "kind": "question",
+ "needs": "taste",
+ "options": [
+  "Keep all (D31 moved under T8)",
+  "I'll pick"
+ ],
+ "priority": 1,
+ "stage": null,
+ "status": "open",
+ "title": "Ledger grouping: keep the 7 placements and 2 rewordings?",
+ "view_state": "default",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ]
+}
