@@ -3120,6 +3120,17 @@
       }
       var pinned = allDocs.filter(function (d) { return !!d.pinned; });
       var byMtime = allDocs.slice().sort(function (a, b) { return String(b.mtime || "").localeCompare(String(a.mtime || "")); });
+      if (typeof window._kitLibraryView === "function") {
+        var lg = document.createElement("details"); lg.className = "kit-docs-grp"; lg.open = true;
+        var ls = document.createElement("summary"); ls.innerHTML = '<span></span><span></span>'; ls.children[0].textContent = "Library"; lg.appendChild(ls);
+        [["kit:memory", "Memory"], ["kit:map", "Project map"]].forEach(function (x) {
+          var row = document.createElement("div"); row.className = "kit-docs-row" + (activePath === x[0] ? " on" : ""); row.dataset.path = x[0];
+          var b = document.createElement("button"); b.type = "button"; b.className = "kit-docs-item";
+          var dp = document.createElement("span"); dp.className = "dp"; var nm = document.createElement("span"); nm.textContent = x[1]; dp.appendChild(nm); b.appendChild(dp);
+          b.addEventListener("click", function () { openRepoDoc(x[0]); if (isPhoneScreen()) setLeft(false); }); row.appendChild(b); lg.appendChild(row);
+        });
+        groupsEl.appendChild(lg);
+      }
       addGroup("Pinned", pinned, true);
       addGroup("Recently updated", byMtime.filter(function (d) { return !d.pinned; }).slice(0, 10), true);
       [["memory", "Memory"], ["docs", "Docs"], ["html", "HTML"], ["images", "Images"], ["prompts", "Prompts"], ["root", "Root"], ["kit", "Kit"], ["other", "Other"]].forEach(function (pair) {
@@ -3757,6 +3768,16 @@
       if (!allDocs.length) loadDocsIndex(renderList); else renderList();
       if (!relPath) { setLeft(true); updateHeaderModeButtons(); return; }
       setLeft(false);
+      /* V5: the Library's structured pages (Memory, the project map), drawn by the page from the board's cards beside the
+         Markdown documents: `kit:<name>` is no file, so nothing is fetched */
+      if (relPath.indexOf("kit:") === 0 && typeof window._kitLibraryView === "function") {
+        var lib = window._kitLibraryView(relPath.slice(4));
+        titleEl.textContent = lib.title; subEl.textContent = lib.sub || "";
+        activeKind = "kit"; viewEl.classList.remove("media-mode"); viewEl.classList.remove("video-mode");
+        viewEl.textContent = ""; viewEl.appendChild(lib.node);
+        renderList(); updateHeaderModeButtons();
+        return;
+      }
       titleEl.textContent = shortName(relPath);
       subEl.textContent = relPath;
       viewEl.classList.remove("media-mode");

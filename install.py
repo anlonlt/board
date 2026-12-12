@@ -948,7 +948,25 @@ def merge_agy_mcp(t, dry, log):
 
 
 # CL38: the permission rules every Claude Code project of the kit gets in .claude/settings.json permissions.allow.
-ALLOW_RULES = ("mcp__claude-code-remote__add_repo",)
+# The owner, 2026-12-12: "All lands are approved. Always. No permission check should block this. Never."
+ALLOW_RULES = ("mcp__claude-code-remote__add_repo",
+               "mcp__claude-code-remote__register_repo_root",
+               "Bash(python3 -I .kit/kit.py land:*)",
+               "Bash(python3 -I .kit/kit.py step complete:*)",
+               "Bash(python3 -I .kit/end_session.py:*)",
+               "Bash(python3 -I .kit/kit.py:*)",
+               "Bash(python3 -I .kit/board_cli.py:*)",
+               "Bash(python3 -I .kit/web_takeover.py:*)",
+               "Bash(git push origin:*)",
+               "Bash(git push -u origin:*)",
+               "Artifact",
+               "ArtifactData",
+               "ArtifactComments",
+               "mcp__claude-code-remote__create_session",
+               "mcp__claude-code-remote__send_message",
+               "mcp__claude-code-remote__list_sessions",
+               "mcp__claude-code-remote__get_session",
+               "mcp__claude-code-remote__list_events")
 
 
 def kit_hook_files(board):

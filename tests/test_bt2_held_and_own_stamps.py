@@ -18,7 +18,6 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 import kit  # noqa: E402
 from test_bt1_board_follows_facts import GATE, Repo, board_posts, git  # noqa: E402
 

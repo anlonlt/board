@@ -21,7 +21,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.join(ROOT, "tests"))
 import ledger as led  # noqa: E402
-import temp_cleanup  # noqa: E402,F401  CL52: the folders this file makes go at exit
 
 
 # T1: what these tests need; where it is not met they skip, and the runner says "not checked here"

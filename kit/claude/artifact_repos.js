@@ -16,6 +16,7 @@
   "use strict";
   if (typeof window === "undefined" || window.__KIT_WRAP_DB__) return;
   var COLLS = { posts: 1, comments: 1, typing: 1, activity: 1, kit_docs: 1, kit_git: 1, kit_artifacts: 1 };
+  var VIEW_CARDS = { _now: 1, _playbook: 1, _blueprint: 1 };   /* V1: kit_cards.VIEW_CARDS */
   var raw = null, wrapped = null, repos = [], primaryName = "", live = [], owners = {}, listeners = [];
   var active = "";
   try { active = new URLSearchParams(location.search).get("repo") || localStorage.getItem("kit_active_repo") || ""; } catch (e) {}
@@ -47,7 +48,14 @@
       if (!p.snap) { cache = true; return; }
       cache = cache || !!(p.snap.metadata && p.snap.metadata.fromCache);
       pending = pending || !!(p.snap.metadata && p.snap.metadata.hasPendingWrites);
-      (p.snap.docs || []).forEach(function (d) { docs.push(d); });
+      (p.snap.docs || []).forEach(function (d) {
+        /* V1: an attached board's view card is kept as `<card>@<repo>`, never over the primary's or another's */
+        if (p.key && VIEW_CARDS[d.id]) {
+          var id = d.id + "@" + p.key, raw = d;
+          d = { id: id, exists: raw.exists, ref: raw.ref, data: function () { return Object.assign({}, raw.data(), { _repo: p.key }); } };
+        }
+        docs.push(d);
+      });
     });
     var ob = null; ops.forEach(function (o) { if (o[0] === "orderBy") ob = o; });
     if (ob) docs.sort(function (a, b) {
@@ -74,7 +82,7 @@
         return loadIndex().then(function () {
           var src = sources();
           return Promise.all(src.map(function (k) {
-            return apply(raw.collection(at(k, coll)), ops).get().then(function (s) { note(coll, k, s); return { snap: s }; }, function () { return { snap: { docs: [] } }; });
+            return apply(raw.collection(at(k, coll)), ops).get().then(function (s) { note(coll, k, s); return { snap: s, key: k }; }, function () { return { snap: { docs: [] }, key: k }; });
           })).then(function (parts) { return src.length === 1 ? parts[0].snap : merged(parts, ops); });
         });
       },
@@ -84,7 +92,7 @@
           sub.unsubs.forEach(function (u) { try { u(); } catch (e) {} });
           sub.unsubs = [];
           var gen = sub.gen = (sub.gen || 0) + 1;
-          var src = sources(), parts = src.map(function () { return { snap: null }; });
+          var src = sources(), parts = src.map(function (k) { return { snap: null, key: k }; });
           src.forEach(function (k, i) {
             sub.unsubs.push(apply(raw.collection(at(k, coll)), ops).onSnapshot(function (s) {
               if (sub.closed || sub.gen !== gen) return;

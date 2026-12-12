@@ -687,3 +687,11 @@ theme: everything on at install
 quote: Why is the chat log push switch off ? Why are things switched off ? Shouldn't everything be turned on on install ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-12T02:23:54Z
+
+## D30 (decision, active): Every land is approved, always: no permission check may block kit land, step complete or end_session; the installer puts their allow rules in .claude/settings.json
+scope: project
+enforced_by: code:install.py#ALLOW_RULES
+theme: permissions
+quote: All lands are approved. Always. No permission check should block this. Never
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T02:09:13Z

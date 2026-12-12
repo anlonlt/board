@@ -226,6 +226,10 @@ EXPECTED_PLATFORM_RULES = {
         "arena": True,
         "generic": True,
     },
+    # CA1: attach on a computer says the clone's own error, never the web's add_repo call
+    "attach_way": {
+        "web": "add_repo", "cli": "clone", "agy": "clone", "cloud": "clone", "arena": "clone", "generic": "clone",
+    },
     "welcome_runtime": {
         "web": "claude",
         "cli": "claude-cli",

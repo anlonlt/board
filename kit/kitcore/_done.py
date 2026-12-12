@@ -258,6 +258,8 @@ def done(pid, db_path=None, root=None):
     if not p:                                                            # 1
         _redo().redo_refused(pid, "done", ["no post %s on the board" % pid], root=rroot)
         return 1, "NOT READY: no post %s on the board" % pid
+    if os.path.isfile(_form().form_path(pid)):           # D27: a field asked since the form was made is written in it
+        _form().add_owed(_form().form_path(pid), p)
     form_err = _form().send_form(pid)                    # the form is the report: onto the post first (its errors: check 8)
     p = _posts()._get_post(pid, db_path=db_path) or p
     err, warn = [], []

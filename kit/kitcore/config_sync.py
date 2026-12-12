@@ -243,7 +243,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
                     db_docs = {}
                     old_mirror = load_dir(m + "/board", coll)
                     for doc_id, raw in conn.execute("SELECT doc_id, data FROM docs WHERE collection=?", (coll,)):
-                        if no_cards and coll == "posts" and doc_id in ("_dashboard", "_trains"):
+                        if no_cards and coll == "posts" and doc_id in DERIVED_CARDS:
                             continue
                         doc = json.loads(raw)
                         db_docs[doc_id] = doc
@@ -294,7 +294,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
         old_s = load_dir(m + "/board", "seen") if os.path.isdir(sdir) else {}
         pw = pr = new = changed = removed = 0
         for coll, doc_id in rows:
-            if no_cards and coll == "posts" and doc_id in ("_dashboard", "_trains"):
+            if no_cards and coll == "posts" and doc_id in DERIVED_CARDS:
                 continue
             r = conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?", (coll, doc_id)).fetchone()
             if coll == "posts":
@@ -654,7 +654,14 @@ def _git_checked(m, *args):
 
 # BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
 # A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
-DERIVED_CARDS = ("_dashboard", "_trains")
+DERIVED_CARDS = ("_dashboard", "_trains", "_now", "_playbook", "_blueprint")   # V1: the view cards too
+# V1: the owner fields the board server derives onto every post it stores (kit_cards.OWNER_KEYS): a seeded or running
+# board's post carries them and the git copy may not, so they never make a record divergent.
+DERIVED_POST_FIELDS = ("view_state", "stage", "items", "waits_on")
+
+
+def _bare_post(d):
+    return {k: v for k, v in d.items() if k not in DERIVED_POST_FIELDS} if isinstance(d, dict) else d
 
 
 def _card_arrives(new, local):
@@ -744,6 +751,8 @@ def receive(m, url=None, branch=None, token=None):
         coll, doc_id = kind, key
         d = _board_request(url, "doc/" + coll + "/" + urllib.parse.quote(doc_id, safe=""), token=token)
         local = d["data"] if d.get("exists") else None
+        if coll == "posts":
+            local, old, new = _bare_post(local), _bare_post(old), _bare_post(new)
         if new == local or new == old:
             continue
         if coll == "posts" and doc_id in DERIVED_CARDS:

@@ -11,6 +11,7 @@ Run via: python3 -m unittest tests.test_cl54_prompt_from_post -v
 import os
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -142,7 +143,10 @@ class PromptFromPost(TL.Base):
         _keep_names(self, k)
         k._steps._all_posts = lambda db_path=None: {"_trains": TRAINS}
         k._steps._board_write = lambda cmd, coll, did, data, env=None: bool(self.local("%s/%s" % (coll, did), data) or True)
-        r = k._step_new.step_new("cli", "CL98", "Write once", task="Keep the task on the post.", keep_train="test")
+        # D20 (B1j, red on main 2026-12-12 in the orchestrator's container only): the launch line follows the platform
+        # that runs the test (no spawn there: `step prompt`); this seed is a local CLI, so the platform is pinned to it
+        with mock.patch.dict(os.environ, {"KIT_PLATFORM": "cli"}):
+            r = k._step_new.step_new("cli", "CL98", "Write once", task="Keep the task on the post.", keep_train="test")
         self.assertNotIn("error", r, r)
         self.assertFalse(r["prompt_written"])
         self.assertFalse((repo / "docs" / "prompts" / (r["post"] + ".md")).exists())

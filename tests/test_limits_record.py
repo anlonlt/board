@@ -16,7 +16,6 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import temp_cleanup  # noqa: E402,F401
 from kitcore import limits as L  # noqa: E402
 
 FIX = os.path.join(ROOT, "tests", "fixtures", "v7a_limits")

@@ -130,7 +130,10 @@ class PresentRuntimes(unittest.TestCase):
                                                                       "task_sync.py"])  # P2.2: stage_gate.py for kit_brief_guard, kit_intent_gate, kit_say_it_once   # P2.5: new since the baseline, so it arrives  # P2.3: save_on_stop.py for kit_queue_stop, kit_usage, kit_wip  # CL30's, CL37's, CL38's, the JIT memory, CL62's queue Stop
         s = json.loads(st.read_text())
         # the project's own rules kept, first; CL38 adds the add_repo rule once
-        self.assertEqual(s["permissions"], {"allow": ["Bash(git status)", "mcp__claude-code-remote__add_repo"]})
+        import ast
+        allow = next(ast.literal_eval(n.value) for n in ast.parse((ROOT / "install.py").read_text()).body
+                     if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "ALLOW_RULES")
+        self.assertEqual(s["permissions"], {"allow": ["Bash(git status)"] + list(allow)})
         self.assertEqual(s["hooks"]["Stop"][0], mine["hooks"]["Stop"][0])         # the project's own Stop kept, first
         cmds = [h["command"] for ev in s["hooks"].values() for g in ev for h in g["hooks"]]
         self.assertEqual(sum("stage_gate.py" in c for c in cmds), 4, cmds)   # P2.2: SessionStart, PreToolUse, PostToolUse, UserPromptSubmit

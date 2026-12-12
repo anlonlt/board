@@ -19,7 +19,7 @@ entries: D5, D7, D10, D18, D19, D20, D21, D22, F24, F35
 ## git and landing
 words: git, branch, branches, merge, merged, push, pushed, commit, commits, land, landing, trunk, main, rebase, worktree, conflict, checkout
 start:
-entries: D4, D9, O1, O12, F47, F51, F99, R14, R15, R26, R29, R30, D25
+entries: D4, D9, O1, O12, F47, F51, F99, R14, R15, R26, R29, R30, D25, D29
 
 ## where code goes
 words: kitcore, module, modules, hook, hooks, guard, refactor, move, carte, lint, lints, boundary, platform, install, script, scripts

@@ -266,7 +266,7 @@ def _git_in_progress(cwd=None):
     return ""
 
 
-def save(mid_turn=False):
+def save(mid_turn=False, local=False):
     """(exit code, text). One commit on wip/<branch>: parents HEAD and the last save, so nothing is ever forced.
     `mid_turn` (P2.3b, the observe hook every `wip_minutes`): only this snapshot, built in its own index and kept on
     refs/wip/, never a part's checkpoint, which commits on the branch and could race the agent's own commits."""
@@ -309,6 +309,8 @@ def save(mid_turn=False):
         if not c or L.git("update-ref", "refs/" + name, c).returncode:
             return 1, "save: FAILED: could not write refs/%s" % name
         last = c
+    if local:                                                  # SV1: before a discard, no network wait
+        return said(0, "save: %s kept in this clone (refs/%s); the Stop hook pushes it" % (last[:9], name))
     hits = secret_hits(push_base(head), tree)
     if hits:
         return said(1, "save: %s kept in this clone (refs/%s); %s" % (last[:9], name, hits_text(hits)))

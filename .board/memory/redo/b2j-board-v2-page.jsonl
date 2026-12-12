@@ -1,0 +1,1 @@
+{"at": "2026-12-11T07:45:06Z", "fault": "its own", "kind": "report", "kit": "f9782c50c", "minutes": 10.0, "redone": "done", "refusals": 2, "step": "b2j-board-v2-page", "tokens": 11704307, "why": "report: the form does not read: form: `## body` still has <fill: the rest, under ### headings (the...: fix it in `python3 -I .kit/kit.py form b2j-board-v2-page`"}
