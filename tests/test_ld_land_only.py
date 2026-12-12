@@ -889,5 +889,44 @@ class RunLogKeepsTheCheck(unittest.TestCase):
         self.assertFalse(runlog.keep("the check", "text"))
 
 
+class SelectionGapIsKept(unittest.TestCase):
+    """I19 (orch15 (a)): a land whose selection missed a suite it turned red leaves a gap record; from then on a change
+    to that land's files selects the suite, here and, through kit-traces, in a fresh clone."""
+
+    def setUp(self):
+        from kitcore import suite_store
+        self.st = suite_store
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.p = os.path.join(self.t, "store.sqlite")
+        e = mock.patch.dict(os.environ, {"KIT_TRACES": "off"})
+        e.start()
+        self.addCleanup(e.stop)
+        m = mock.patch.object(self.R, "register_path", lambda root=None: self.p)
+        m.start()
+        self.addCleanup(m.stop)
+        deps = {"files": ["tests/test_a.py"], "fns": {"kit/x.py": ["", "f"]}, "lists": []}
+        self.memo = {"tests/test_a.py": {"deps": deps}}
+
+    def test_I19_a_recorded_gap_selects_the_suite_for_that_file(self):
+        self.assertEqual(self.R.why_since(self.memo, "tests/test_a.py", ["kit/data.json"]), "")   # its trace: never read
+        self.assertEqual(self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)]), "")
+        self.R._REG.clear()
+        why = self.R.why_since(self.memo, "tests/test_a.py", ["kit/data.json"])
+        self.assertIn("missed it once", why)
+        self.assertIn("kit/data.json", why)
+
+    def test_stress_I19_the_gap_travels_and_selects_nothing_else(self):
+        self.st.add_gaps(self.p, [("kit/data.json", "tests/test_a.py", "c" * 40)])
+        other = os.path.join(self.t, "other.sqlite")
+        self.assertGreaterEqual(self.st.unpack(other, self.st.pack(self.p)), 0)
+        self.assertEqual(self.st.gaps(other), {"kit/data.json": {"tests/test_a.py": "c" * 40}})
+        self.R._REG.clear()
+        self.assertEqual(self.R.why_since(self.memo, "tests/test_a.py", ["kit/other.py"]), "")
+        self.assertEqual(self.R.why_since({"tests/test_b.py": self.memo["tests/test_a.py"]}, "tests/test_b.py",
+                                          ["kit/data.json"]), "")
+
+
 if __name__ == "__main__":
     unittest.main()

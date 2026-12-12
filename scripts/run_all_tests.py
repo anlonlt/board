@@ -785,7 +785,21 @@ def why_since(memo, name, changed, fns=None, listing=None):
     # a folder it listed: its names change only when a file is added or deleted there (None: not known, any change)
     hit += sorted({wide[f] for f in changed for d in deps.get("lists") or [] if f.startswith(d.rstrip("/") + "/")
                    and (listing is None or wide[f] in listing)} - set(hit))
+    if not hit:                                        # orch15 (a): a land whose selection missed this suite once
+        gap = gaps_read()
+        hit = sorted(f for f in changed if name in gap.get(f, {}))
+        if hit:
+            return "touches (a land's selection missed it once, at %s): %s" % (gap[hit[0]][name][:9], ", ".join(hit[:3]))
     return ("touches: " + ", ".join(hit[:3]) + (" and %d more" % (len(hit) - 3) if len(hit) > 3 else "")) if hit else ""
+
+
+def gaps_read(root=REPO_ROOT):
+    """{path: {suite: land}}: the selection gaps a red on main recorded (orch15 (a)), read once a run."""
+    key = ("gaps", root)
+    if key not in _REG:
+        st, p = kitcore_module("suite_store"), register_path(root)
+        _REG[key] = st.gaps(p) if st and p and hasattr(st, "gaps") else {}
+    return _REG[key]
 
 
 def pick_since(memo, name, files, changed, fns=None, listing=None):
@@ -1466,6 +1480,11 @@ def run(todo, memo, files, jobs, env, out=print, listen=True, on_done=None, work
                                                   "-p", os.path.basename(name)])
                     out("  %s turned red at %s (%s): its land's selection missed it; the fix lands first (D9)" % (
                         name, c[:9], subj) if c else "  %s: the land that turned it red not found (%s)" % (name, subj))
+                    if c:                           # its files select the suite from now on, here and on kit-traces
+                        st = kitcore_module("suite_store")
+                        files = _git(REPO_ROOT, "diff", "--name-only", c + "^", c).stdout.split()
+                        if st and hasattr(st, "add_gaps") and not st.add_gaps(register_path(), [(f, name, c) for f in files]):
+                            out("  %s: recorded, a change to %s selects it next time" % (name, ", ".join(files[:4]) or "?"))
                 if on_red:
                     on_red(name)
         save_memo(memo)

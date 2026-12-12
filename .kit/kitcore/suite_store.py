@@ -19,8 +19,9 @@ SCHEMA = (
     "create table if not exists suite_pass(suite text, stamps text, deps text, at integer, tree text)",
     "create index if not exists suite_pass_suite on suite_pass(suite)",
     "create table if not exists graph_file(path text, h text, data text, primary key(path, h))",
+    "create table if not exists gap(path text, suite text, land text, primary key(path, suite))",
 )
-TABLES = ("suite_pass", "graph_file")
+TABLES = ("suite_pass", "graph_file", "gap")
 KEEP = 4                           # signal: the last few passes a suite had (a branch and the trunk each keep theirs)
 GRAPH_KEEP = 8                     # signal: versions of one file kept for the call graph; past it a file is parsed again
 # signal: sqlite's busy wait; a write that cannot get the lock by then is said failed and tried again with the next one
@@ -215,14 +216,42 @@ TRACES_REF = "refs/remotes/origin/" + TRACES_BRANCH
 TRACES_FILE = "traces.json"
 
 
+GAPS = "__gaps__"          # the key the selection gaps travel under, beside the suites' passes
+
+
+def add_gaps(p, rows):
+    """orch15 (a): rows [(path, suite, land)]: a land that changed `path` turned `suite` red and its selection missed
+    it; from now on a change to `path` selects `suite`. '' when kept, else what failed."""
+    rows = [tuple(r) for r in rows if r and r[0] and r[1]]
+    if not p or not rows:
+        return ""
+    return _write(p, lambda db: db.executemany("insert or replace into gap values(?,?,?)", rows))
+
+
+def gaps(p):
+    """{path: {suite: the land that showed the gap}}."""
+    out = {}
+    for path, suite, land in _read(p, "select path, suite, land from gap"):
+        out.setdefault(path, {})[suite] = land
+    return out
+
+
 def pack(p):
-    """{suite: its newest pass}: what travels."""
-    return {s: rows[-1] for s, rows in passes(p).items() if rows}
+    """{suite: its newest pass}, and the selection gaps under GAPS: what travels."""
+    out = {s: rows[-1] for s, rows in passes(p).items() if rows}
+    g = [[f, s, land] for f, d in sorted(gaps(p).items()) for s, land in sorted(d.items())]
+    if g:
+        out[GAPS] = g
+    return out
 
 
 def unpack(p, data):
     """The packed passes into the store, each kept once with the time it was run; the count added, -1 when the store
     could not be written (tried again next time)."""
+    data = dict(data or {})
+    g = data.pop(GAPS, None)
+    if isinstance(g, list) and add_gaps(p, [x for x in g if isinstance(x, list) and len(x) == 3]):
+        return -1
     have = {(s, json.dumps(r["stamps"], sort_keys=True)) for s, rows in passes(p).items() for r in rows}
     rows = [(s, r.get("deps") or {}, r.get("stamps") or {}, r.get("tree") or "", int(r.get("at") or 0))
             for s, r in (data or {}).items()
@@ -285,7 +314,12 @@ def push(root, p, remote="origin", tries=3):
         parent = common.git("rev-parse", "-q", "--verify", TRACES_REF, cwd=root).stdout.strip()
         theirs = _ref_data(root, TRACES_REF) if parent else {}
         both = dict(theirs)
+        if GAPS in mine or GAPS in theirs:                # the gaps of both sides, each kept once
+            both[GAPS] = sorted({tuple(x) for x in (theirs.get(GAPS) or []) + (mine.get(GAPS) or [])})
+            both[GAPS] = [list(x) for x in both[GAPS]]
         for s, r in mine.items():
+            if s == GAPS:
+                continue
             if int(r.get("at") or 0) >= int((both.get(s) or {}).get("at") or 0):
                 both[s] = r
         if parent and both == theirs:
