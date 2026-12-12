@@ -77,12 +77,6 @@
   "running": {
    "lines": [
     {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/6",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
-    },
-    {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
      "items": "4/6",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
@@ -104,11 +98,18 @@
    "more": 0
   },
   "you": {
-   "lines": [],
+   "lines": [
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/6",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
+    }
+   ],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:48:55Z"
+ "updated_at": "2026-12-12T12:49:14Z"
 }
