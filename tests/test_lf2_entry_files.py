@@ -264,7 +264,17 @@ class RealMemory(unittest.TestCase):
         old = git(ROOT, "show", "%s:.board/memory/ledger.md" % self.BEFORE, check=False)
         if old.returncode:                                  # a shallow clone without it: the structure alone
             return
-        now = {e["id"]: e for e in led.load_entries(m)}
+        # the migration lost nothing: the folder as the commit that removed ledger.md wrote it (RED-SCOPE, 2026-12-12:
+        # compared with today's folder, every later rewording, FL1's R26 among them, read as a migration loss)
+        mig = git(ROOT, "log", "-1", "--diff-filter=D", "--format=%H", "--", ".board/memory/ledger.md", check=False).stdout.strip()
+        if not mig:
+            return
+        names = git(ROOT, "ls-tree", "--name-only", mig, ".board/memory/ledger/").stdout.split()
+        now = {}
+        for n in names:
+            if n.endswith(".md"):
+                for e in led.parse_ledger(git(ROOT, "show", "%s:%s" % (mig, n)).stdout, n):
+                    now[e["id"]] = e
         for e in led.parse_ledger(old.stdout):
             if e["id"] in now:                              # retired since, by a later step: not this one's
                 mine = now[e["id"]]

@@ -172,7 +172,8 @@ def suites_green(p, pid, root, timeout=None, out=None):
                 L.gate_record(w, base, "".join(whole))   # DG1: land merging to this very tree runs them no second time
             if rc:
                 # each FAIL line ends with what failed since R8 (`  FAIL <suite>: <why>`): the suite is its first word
-                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", text) or [text.strip()[-160:]]
+                # from the whole output: `text` is its last 300 characters, where the REUSED list hides the FAIL lines
+                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", "".join(whole) or text) or [text.strip()[-160:]]
                 return ((RED_ON + " (%s): fix them, then %s") % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""
