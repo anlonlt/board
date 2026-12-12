@@ -24,10 +24,10 @@
     "id": "kit/ledger.py",
     "lines": 3496
    },
-   "churn": 111,
+   "churn": 112,
    "lines": [
     {
-     "churn": 37,
+     "churn": 38,
      "id": "kit/ledger.py",
      "lines": 3496,
      "title": "3-layer Episodic -> Semantic memory ledger for the board kit (CL34 + distillation)."
@@ -132,7 +132,7 @@
     "id": "kit/hooks/guard_rules.py",
     "lines": 2260
    },
-   "churn": 143,
+   "churn": 144,
    "lines": [
     {
      "churn": 41,
@@ -153,9 +153,9 @@
      "title": "A part's Stages, and the one gate between them (P2.2). Claude Code (web, cli) and agy; one script, by event."
     },
     {
-     "churn": 18,
+     "churn": 19,
      "id": "kit/hooks/task_sync.py",
-     "lines": 748,
+     "lines": 750,
      "title": "P2.5: the task list mirrored onto the board, nothing more (was kit_task_train.py). Claude Code PostToolUse"
     },
     {
@@ -179,14 +179,14 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7547
+   "size": 7549
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
     "lines": 1745
    },
-   "churn": 828,
+   "churn": 834,
    "lines": [
     {
      "churn": 52,
@@ -233,7 +233,7 @@
    ],
    "modules": 70,
    "more": 63,
-   "size": 37761
+   "size": 37780
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797067261556219469",
- "updated_at": "2026-12-12T09:21:11Z"
+ "source_sig": "147:1797067369372532045",
+ "updated_at": "2026-12-12T09:25:11Z"
 }
