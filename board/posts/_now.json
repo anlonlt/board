@@ -69,9 +69,20 @@
   "running": {
    "lines": [
     {
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "items": "1/3",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "train": "landing"
+    },
+    {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "items": "0/1",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
+    },
+    {
+     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
     },
     {
@@ -81,20 +92,10 @@
      "train": "landing"
     },
     {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-     "train": "landing"
-    },
-    {
      "id": "b2j-board-v2-page",
      "items": "14/14",
      "title": "Board V2 page",
      "train": "owner"
-    },
-    {
-     "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
-     "train": "landing"
     },
     {
      "id": "lf2-one-file-per-entry-for-the-ledger-themes",
@@ -116,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:52:44Z"
+ "updated_at": "2026-12-12T06:57:51Z"
 }
