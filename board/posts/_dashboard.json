@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:08:53Z",
+ "created_at": "2026-12-12T07:10:45Z",
  "rows": [
   {
    "at": 15,
@@ -151,7 +151,8 @@
     "Suites back in done, on the branch merged with main; land reruns only what changed",
     "File lease: a step claims the files it changes",
     "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-    "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe..."
+    "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe...",
+    "The land queue puts red-on-main fixes first and drops stale entries"
    ],
    "train": "P-landing"
   },
@@ -578,5 +579,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T07:08:53Z"
+ "updated_at": "2026-12-12T07:10:45Z"
 }

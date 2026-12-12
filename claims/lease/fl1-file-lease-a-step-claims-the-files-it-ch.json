@@ -1,0 +1,12 @@
+{
+ "at": "2026-12-12T07:11:15Z",
+ "expires": "2026-12-12T07:56:14Z",
+ "key": "fl1-file-lease-a-step-claims-the-files-it-ch",
+ "mode": "exclusive",
+ "paths": [
+  "kit/kitcore/land_claims.py"
+ ],
+ "post": "fl1-file-lease-a-step-claims-the-files-it-ch",
+ "since": "2026-12-12T07:11:15Z",
+ "who": "cse_01AE1HGjJSpkgTjoCxV9sc2k"
+}
