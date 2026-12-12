@@ -42,14 +42,16 @@ from sessions import inspect_claude_transcript, role_marks, role_stale, session_
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs
-def kit(root, args, raw=False, timeout=15):   # P2.5: under the hook's 20 s
-    """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None."""
+def kit(root, args, raw=False, timeout=15, env=None):   # P2.5: under the hook's 20 s
+    """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None. `env`: extra
+    variables for the call (RS1: KIT_STAGE_BY=task, the one caller that may tick the audit read)."""
     path = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(path):
         return None if raw else {"error": "no .kit/kit.py"}
     if raw:
         try:
-            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=timeout, cwd=root)
+            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=timeout, cwd=root,
+                               env=dict(os.environ, **env) if env else None)
             return r.returncode, (r.stdout + r.stderr).strip()
         except (OSError, subprocess.SubprocessError):
             return None
@@ -140,41 +142,104 @@ def on_prompt(root, st):
                 + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
-STAGES = ("brief", "survey", "build", "check", "land")      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"], lower case
+def _role_stages():
+    """RS1: every role's stage names, lower case (kitcore/resume.ROLE_STAGES), else the part's five."""
+    try:
+        from sessions import kitcore as _kc
+        r = _kc("", "resume")
+        if r is not None:
+            out = []
+            for st in r.ROLE_STAGES.values():
+                out += [x.lower() for x in st if x.lower() not in out]
+            return tuple(out)
+    except Exception:
+        pass
+    return ("brief", "survey", "build", "check", "land")
+
+
+STAGES = _role_stages()      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"]; RS1: every role's, lower case
+SUBSTEP_TITLE = re.compile(r"^\s*([^:]+?)\s*:\s*(.+?)\s*$")      # agy (no metadata): "Survey: intent"
 
 
 def stage_of(ti, by_title=False):
     """V1a: the stage a task is, or "": Claude Code marks it (`metadata: {"stage": ...}`); agy's update_steps has no
     metadata, so there (`by_title`) a step whose title is a stage's name is one. A Claude Code task titled "Check" with no
-    mark stays a piece."""
+    mark stays a piece. RS1: a substep task ("stage" and "substep") is its stage's too: see substep_of."""
     meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
-    name = str(meta.get("stage") or (ti.get("title") if by_title else "") or "").strip().lower()
+    title = str(ti.get("title") or "") if by_title else ""
+    m = SUBSTEP_TITLE.match(title) if title else None
+    if m and m.group(1).strip().lower() in STAGES:
+        title = m.group(1)
+    name = str(meta.get("stage") or title or "").strip().lower()
     return name if name in STAGES else ""
+
+
+def substep_of(ti, by_title=False):
+    """RS1: the substep a task is (`metadata: {"stage": ..., "substep": ...}`; agy: a title "<Stage>: <substep>"), or ""."""
+    meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
+    if meta.get("substep") and stage_of(ti):
+        return str(meta["substep"]).strip()
+    m = SUBSTEP_TITLE.match(str(ti.get("title") or "")) if by_title else None
+    return m.group(2).strip() if m and m.group(1).strip().lower() in STAGES else ""
+
+
+def stage_call(root, post, stage, substep="", done=False):
+    """RS1: `kit.py stage` from the task hook (KIT_STAGE_BY=task); the refusal or failure as a line to say back, or None
+    (R8: a stage that did not reach the post is said, never a quiet success)."""
+    args = ["stage", post, stage] + (["--substep", substep] if substep else []) + (["--done"] if done else [])
+    res = kit(root, args, raw=True, env={"KIT_STAGE_BY": "task"})
+    if res is None:
+        return "Stage %s%s did not reach post %s: `kit.py stage` could not run." % (stage, (" / " + substep) if substep else "", post)
+    rc, out = res
+    if rc == 0:
+        return None
+    try:
+        why = json.loads(out.strip().splitlines()[-1]).get("error") or out
+    except (ValueError, IndexError, AttributeError):
+        why = out
+    return "Stage %s%s not on post %s: %s" % (stage, (" / " + substep) if substep else "", post, str(why)[-600:])
 
 
 def seed_hint(root, st, pid, read=None):
     """W3/LQ1: a part whose task list holds nothing yet is given its post's open pieces at its first prompt, once, so its
     list starts from the post (LQ1's list was empty after a restart, and its post missed what it did). No hook can create
-    a task, so the pieces come back as the TaskCreate calls to make. None when there is nothing to say."""
-    if st.get("seeded") or st.get("tasks"):
+    a task, so the pieces come back as the TaskCreate calls to make. RS1 (LI1): after that, a piece added to the post
+    later (an orchestrator's item) is named at the next prompt, once, with a survey task to make before its build (r1j's
+    late items never reached its task list). None when there is nothing to say."""
+    if st.get("tasks"):
         return None
-    st["seeded"] = True
     if read is None:
         def read():
             cli = os.path.join(root, ".kit", "board_cli.py")
             r = subprocess.run([sys.executable, "-I", cli, "get", "posts", pid], capture_output=True, text=True, timeout=10, cwd=root)
             d = json.loads(r.stdout or "{}")
             return d.get("data", d)
+    first = not st.get("seeded")
+    st["seeded"] = True
     try:
         post = read() or {}
     except (OSError, ValueError, subprocess.SubprocessError):
         return None
     rows = [x for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")
             and x.get("status") not in ("done", "dropped")]
+    seen = set(st.get("pieces_seen") or []) | set((st.get("subs") or {}).values())
+    late = [x for x in rows if x["title"] not in seen]
+    st["pieces_seen"] = sorted(seen | {x["title"] for x in (post.get("subtasks") or []) if isinstance(x, dict) and x.get("title")})
+    if not first:
+        if not late:
+            return None
+        return ("Late items: your post %s has %d new piece%s since your task list was made: %s. For each: one TaskCreate "
+                "\"Survey: <its title>\" with metadata {\"survey_of\": \"<its title>\"} (read its source, add its intent "
+                "case, its audit query), then one TaskCreate with its whole title as the subject, TaskUpdate addBlockedBy the "
+                "survey task: its build waits on its survey (RS1, LI1)." % (
+                    pid, len(late), "" if len(late) == 1 else "s",
+                    "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in late[:12])
+                    + (" and %d more" % (len(late) - 12) if len(late) > 12 else "")))
     stages = ("First, one TaskCreate per stage, in order: Brief, Survey, Build, Check, Land, each with metadata "
-              "{\"stage\": \"<name>\"}: a stage sets your post's stage and is never a piece (V1a). ")
+              "{\"stage\": \"<name>\"}, each followed by its substeps (resume's \"Your stages\"): a stage sets your post's "
+              "stage and is never a piece (V1a, RS1). ")
     if not rows:
-        return None                                  # the brief says the stages (resume.STAGE_LINE); nothing to add here
+        return None                                  # resume's "Your stages" says the stages; nothing to add here
     return stages + ("Then your pieces: your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
             "its whole title as the subject (a planned one stays pending): each then reaches the post as you work." % (
                 pid, len(rows), "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in rows[:12])
@@ -429,8 +494,9 @@ def on_agy_steps(root, st, ti, post):
         if subtasks is None:
             subtasks = _post_subtasks(root, post)
         if stage_of({"title": title}, by_title=True):   # V1a: a stage sets the post's stage, never a piece
-            if mapped in ("doing", "done"):
-                kit(root, ["stage", post, title.lower()] + (["--done"] if mapped == "done" else []), raw=True)
+            sub = substep_of({"title": title}, by_title=True)   # RS1: "Survey: intent" is a substep, ticked when done
+            if (mapped == "done") if sub else (mapped in ("doing", "done")):
+                stage_call(root, post, stage_of({"title": title}, by_title=True), sub, done=mapped == "done")
             prev[key] = mapped
             continue
         target = _match_agy_piece(title, idx, len(steps), subtasks)
@@ -444,16 +510,19 @@ def on_agy_steps(root, st, ti, post):
 def on_piece(root, st, name, ti, tr, post):
     subs = st.setdefault("subs", {})
     stages = st.setdefault("stages", {})
-    if name == "TaskCreate" and stage_of(ti):             # V1a: a stage task is no piece; its start sets the stage
-        task = (tr or {}).get("task") if isinstance(tr, dict) else None
-        if (task or {}).get("id"):
-            stages[str(task["id"])] = stage_of(ti)
-        return
+    meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
+    if name == "TaskCreate" and (stage_of(ti) or meta.get("survey_of")):   # V1a: a stage task is no piece; RS1: nor a
+        task = (tr or {}).get("task") if isinstance(tr, dict) else None   # substep, nor a late item's survey
+        if (task or {}).get("id") and stage_of(ti):
+            sub = substep_of(ti)
+            stages[str(task["id"])] = stage_of(ti) + (("/" + sub) if sub else "")
+        return None
     if name == "TaskUpdate" and str(ti.get("taskId") or "") in stages:
         status = str(ti.get("status") or "")
-        if status in ("in_progress", "completed"):
-            kit(root, ["stage", post, stages[str(ti["taskId"])]] + (["--done"] if status == "completed" else []), raw=True)
-        return
+        stage, _, sub = stages[str(ti["taskId"])].partition("/")
+        if status == "completed" or (status == "in_progress" and not sub):   # a substep counts when ticked
+            return stage_call(root, post, stage, sub, done=status == "completed")
+        return None
     if name == "TaskCreate":
         task = (tr or {}).get("task") if isinstance(tr, dict) else None
         tid, title = str((task or {}).get("id") or ""), str(ti.get("subject") or "").strip()
@@ -546,7 +615,7 @@ def main():
                 args = tc.get("args") if isinstance(tc.get("args"), dict) else (data.get("tool_input") or {})
                 on_agy_steps(project_dir(data), st, args, piece)
             elif name in ("TaskCreate", "TaskUpdate") and event != "UserPromptSubmit":
-                on_piece(project_dir(data), st, name, data.get("tool_input") or {}, data.get("tool_response"), piece)
+                msg = on_piece(project_dir(data), st, name, data.get("tool_input") or {}, data.get("tool_response"), piece) or msg
         elif not is_agy and is_orchestrator(data, st):
             root = project_dir(data)
             ti = data.get("tool_input") or {}
