@@ -4,20 +4,20 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2253
+    "lines": 2259
    },
    "churn": 31,
    "lines": [
     {
      "churn": 31,
      "id": "install.py",
-     "lines": 2253,
+     "lines": 2259,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2253
+   "size": 2259
   },
   "kit": {
    "biggest": {
@@ -184,14 +184,14 @@
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1747
+    "lines": 1759
    },
    "churn": 946,
    "lines": [
     {
      "churn": 40,
      "id": "kit/kitcore/landing.py",
-     "lines": 1747,
+     "lines": 1759,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
@@ -233,7 +233,7 @@
    ],
    "modules": 70,
    "more": 63,
-   "size": 37754
+   "size": 37868
   },
   "scripts": {
    "biggest": {
@@ -251,7 +251,7 @@
     {
      "churn": 47,
      "id": "scripts/run_all_tests.py",
-     "lines": 2061,
+     "lines": 2068,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10403
+   "size": 10410
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064042285353436",
- "updated_at": "2026-12-12T08:29:35Z"
+ "source_sig": "147:1797064519649317651",
+ "updated_at": "2026-12-12T08:35:54Z"
 }
