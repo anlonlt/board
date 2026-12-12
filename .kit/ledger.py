@@ -2256,6 +2256,15 @@ def _test_cmd(root, path, name):
     return [_sys.executable, "-I", "-B", "-c", code, path, name or ""]   # -B: a break of the same size is never hidden by a stale .pyc
 
 
+def defines(src, name, path=""):
+    """True when `src` (a file's text) defines `name`: a def, class, function or top-level assignment, and in a .js page
+    test the `t('name', ...)` it registers (kit/board/test_page_*.js). The one answer for every check that names a test."""
+    n = re.escape(name)
+    if re.search(r"(?m)^\s*(?:async\s+)?(?:def|class|function)\s+%s\b|^\s*(?:const\s+|let\s+|var\s+)?%s\s*=" % (n, n), src):
+        return True
+    return path.endswith(".js") and re.search(r"\bt\(\s*['\"]%s['\"]" % n, src) is not None
+
+
 def _class_body(src, cls):
     """The lines of `class <cls>` (top level or nested), up to the next line at its indent or less; None when absent."""
     lines = src.splitlines()
@@ -2313,7 +2322,7 @@ def run_check(root, kind, target, run=True, timeout=600):
     if name:
         src = _read(full) or ""
         for piece in name.split("."):
-            if not re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(piece), src):
+            if not defines(src, piece, path):
                 return {"status": "gone", "why": "%s has no %s any more" % (path, piece)}
         nest = _nesting_gone(src, path, name)       # SW3: K5 named a method its class no longer holds
         if nest:
@@ -2328,8 +2337,20 @@ def run_check(root, kind, target, run=True, timeout=600):
         return {"status": "fail", "why": "%s could not run: %s" % (target, e)}
     if r.returncode == 0:
         return {"status": "ok", "why": ""}
-    tail = [l for l in (r.stderr or r.stdout or "").strip().splitlines() if l.strip()][-1:] or ["exit %d" % r.returncode]
-    return {"status": "fail", "why": "%s fails: %s" % (target, tail[0][:160])}
+    return {"status": "fail", "why": "%s fails: %s" % (target, _said((r.stderr or "") + (r.stdout or "")) or "exit %d" % r.returncode)}
+
+
+def _said(text):
+    """R8: the cause first and the whole output in a log (kitcore.common.said); a copy without kitcore: all of it."""
+    try:
+        import sys
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from kitcore import common as _c
+        return _c.said(text)
+    except ImportError:
+        return str(text or "").strip()
 
 
 def entry_check_value(entry):
@@ -2661,7 +2682,7 @@ def check_at(root, spec, ref):
             if src is None:
                 return "test %s is not on %s" % (path, where)
             for piece in [x for x in name.split(".") if x]:
-                if not re.search(r"(?m)^\s*(?:def|class)\s+%s\b" % re.escape(piece), src):
+                if not defines(src, piece, path):
                     return "%s has no %s on %s" % (path, piece, where)
             if not suite_runs(root, ref, path):
                 return "%s is not run by the suites (a tests/test_*.py file, or a script scripts/run_all_tests.py names)" % path
@@ -3071,7 +3092,7 @@ def dead_refs(idx, text, spans_only=False, kit_paths_only=False):
             path = next((x for x in [f, ".kit/" + f.split("/", 1)[-1], "kit/" + f.split("/", 1)[-1]] if x in idx["files"]), f)
             src = _read(os.path.join(idx["root"], path)) or ""
             last = fn.split(".")[-1]
-            if src and not re.search(r"(?m)^\s*(?:async\s+)?(?:def|class|function)\s+%s\b|^\s*%s\s*=" % (re.escape(last), re.escape(last)), src):
+            if src and not defines(src, last, path):
                 add("function", "%s::%s" % (f, fn), "%s defines no %s" % (f, last))
         for m in _PATH_RX.finditer(body):
             p = m.group(1)

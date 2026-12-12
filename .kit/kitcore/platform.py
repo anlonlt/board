@@ -294,6 +294,7 @@ _CLOUD_ENV_IDS = ("JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID")
 ACTOR_ENV = ("KIT_ACTOR", "CLAUDE_CODE_REMOTE_SESSION_ID", "KIT_SESSION_ID", "CLAUDE_CODE_SESSION_ID")
 _CLOUD_PATH_MARKS = ("jetski_remote_agents", "remote_agents_3p_devbox")
 PLATFORM_VAR = "KIT_PLATFORM"   # names a platform outright (a trial's child session, an arena run)
+NO_PROBE_VAR = "KIT_NO_PROBE"   # D32, a test run: the machine (its parents, paths, clone) is never probed; env only
 
 
 def session_marker(name):
@@ -351,6 +352,8 @@ def probe_host(label, repo_root=None):
         return PLATFORM_PROFILES[label]["host"]
     if any(_truthy_env(v) for v in _CLOUD_ENV_FLAGS) or any(os.environ.get(v) for v in _CLOUD_ENV_IDS):
         return "cloud_vm"
+    if _truthy_env(NO_PROBE_VAR):
+        return "local"
     where = [os.getcwd() if os.path.isdir(".") else "", repo_root or common.root(), os.environ.get("HOME") or ""] + \
         [str(v) for k, v in os.environ.items() if k.startswith(("ANTIGRAVITY", "AGY", "JETSKI"))]
     if any(m in w for w in where for m in _CLOUD_PATH_MARKS):
@@ -390,6 +393,8 @@ def runtime_label():
         return p
     if _truthy_env("ANTIGRAVITY_AGENT") or os.environ.get("ANTIGRAVITY_CONVERSATION_ID"):
         return "agy"
+    if _truthy_env(NO_PROBE_VAR):
+        return "cli"
     if _check_ancestor("agy"):
         return "agy"
     if _check_ancestor("claude"):

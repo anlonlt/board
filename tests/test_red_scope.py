@@ -334,9 +334,9 @@ class SaidCauseFirst(Temp):
 class SameStart(Temp):
     """D32 (the owner, 2026-12-12: "So red should never depend on a container ?"): every suite starts the same."""
 
-    def run_env(self, parent):
+    def run_env(self, parent, code=None):
         out = os.path.join(self.t, "env.json")
-        code = "import json, os; json.dump(dict(os.environ), open(%r, 'w'))" % out
+        code = (code or "import json, os; json.dump(dict(os.environ), open(%r, 'w'))") % out
         saved = rat.save_memo
         rat.save_memo = lambda m: None
         try:
@@ -350,8 +350,27 @@ class SameStart(Temp):
         web = dict(os.environ, CLAUDE_CODE_REMOTE="true", CLAUDE_CODE_REMOTE_SESSION_ID="s1", KIT_POST="p", KIT_PLATFORM="web")
         got = self.run_env(web)
         self.assertEqual([k for k in rat.CONTAINER_ENV if k in got], [])
-        self.assertEqual(got["KIT_PLATFORM"], rat.NEUTRAL_PLATFORM)
+        self.assertNotIn("KIT_PLATFORM", got)                                  # nothing pinned that a suite must undo
+        self.assertEqual(got[rat.NO_PROBE], "1")
         self.assertTrue(got["KIT_ARTIFACT_DIR"].startswith(got["KIT_RUN_DIR"]))
+
+    def test_I14_a_suite_without_a_signal_is_cli_and_one_that_fakes_web_is_web(self):
+        kit = os.path.join(ROOT, "kit")
+        code = ("import json, os, sys; sys.path.insert(0, %r); from kitcore import platform as P; "
+                "r = [P.detect()]; os.environ['CLAUDE_CODE_REMOTE'] = 'true'; r.append(P.detect()); "
+                "json.dump(r, open(%%r, 'w'))" % kit)
+        for parent in (dict(os.environ, CLAUDE_CODE_REMOTE="true"), {k: v for k, v in os.environ.items()
+                                                                     if k not in rat.CONTAINER_ENV}):
+            self.assertEqual(self.run_env(parent, code), ["cli", "web"])       # the container never shows through
+
+    def test_stress_I14_the_platform_row_land_owes_is_kept(self):
+        saved = rat.PLATFORM_ROW
+        rat.PLATFORM_ROW = "agy"
+        try:
+            got = self.run_env(dict(os.environ, KIT_PLATFORM="web"))
+        finally:
+            rat.PLATFORM_ROW = saved
+        self.assertEqual(got["KIT_PLATFORM"], "agy")
 
     def test_stress_I14_a_computer_and_a_web_container_give_a_suite_the_same_kit_state(self):
         keys = set(rat.CONTAINER_ENV) | {"KIT_PLATFORM"}

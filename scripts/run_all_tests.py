@@ -1412,14 +1412,18 @@ CONTAINER_ENV = ("CLAUDECODE", "CLAUDE_CODE_REMOTE", "CLAUDE_CODE_REMOTE_SESSION
                  "ANTIGRAVITY_CONVERSATION_ID", "JULES_SESSION_ID", "CODEX_CLOUD_TASK_ID", "KIT_REMOTE", "KIT_HOST", "KIT_CLI",
                  "KIT_SESSION_ID", "KIT_POST", "KIT_ROLE", "KIT_ACTOR", "KIT_BOARD_URL", "KIT_BOARD_PORT", "KIT_BOARD_TOKEN",
                  "KIT_BOARD_REPO", "KIT_ARTIFACT_URL")
-NEUTRAL_PLATFORM = "cli"   # signal: the platform matrix's plain computer row; a suite of another row names it itself
+NO_PROBE = "KIT_NO_PROBE"   # kit/kitcore/platform.py NO_PROBE_VAR: no signal from the env is cli on a computer, everywhere
 
 
 def same_start(e, run_dir):
     """D32: a suite's environment, the same in a fresh cloud container, a warm one and on a computer."""
     for k in CONTAINER_ENV:
         e.pop(k, None)
-    e["KIT_PLATFORM"] = NEUTRAL_PLATFORM
+    if PLATFORM_ROW:
+        e["KIT_PLATFORM"] = PLATFORM_ROW        # O5a: --platform ROW, the row land owes
+    else:
+        e.pop("KIT_PLATFORM", None)             # a suite that fakes a platform (CLAUDE_CODE_REMOTE=true) is never overruled
+    e[NO_PROBE] = "1"
     e["KIT_ARTIFACT_DIR"] = os.path.join(run_dir, "artifact")
     return e
 

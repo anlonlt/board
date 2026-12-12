@@ -56,7 +56,7 @@ def find_broken_rules(root=ROOT, memory_dir=MEMORY_DIR):
                 if not p.is_file():
                     errors.append("%s: enforced_by test file missing: %s" % (eid, rel))
                 elif sym and not (_check_test_symbol(p, sym) if rel.endswith(".py")
-                                  else sym.split(".")[-1] in p.read_text(encoding="utf-8", errors="replace")):   # a JS test: by name
+                                  else ledger.defines(p.read_text(encoding="utf-8", errors="replace"), sym.split(".")[-1], rel)):
                     errors.append("%s: enforced_by test symbol missing: %s::%s" % (eid, rel, sym))
             elif kind in ("code", "refusal"):
                 rel, _, anchor = target.partition("#")
