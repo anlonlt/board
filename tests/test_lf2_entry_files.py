@@ -22,6 +22,7 @@ for p in (str(KIT), str(ROOT / "scripts")):
 import ledger as led  # noqa: E402
 import append_merge  # noqa: E402
 from kitcore import grouping  # noqa: E402
+from kitcore import welcome  # noqa: E402
 
 LEGACY = """# Memory Ledger
 
@@ -136,7 +137,7 @@ class Branches(unittest.TestCase):
             e = by(self.m, short)
             self.assertEqual(e["uid"], pend)
             self.assertEqual(e["in_theme"] or e["principle"], "Session conduct")
-            self.assertIn("## %s (rule, active)" % short, led.ledger_text(self.m))
+            self.assertIn(short, [x["id"] for x in led.parse_ledger(led.ledger_text(self.m))])   # its own entry, by id
         conduct = next(t for t in led.load_themes(self.m) if t["name"] == "Session conduct")
         self.assertTrue(set(got.values()) <= set(conduct["entries"]))
         self.assertIn("R1", conduct["principles"][0]["entries"])
@@ -222,7 +223,7 @@ class Legacy(unittest.TestCase):
         m = memory(self.t, split=False)
         r = led.observe(m, "A session never asks to push", kind="rule", enforced_by="test:tests/test_z.py")
         self.assertEqual(r["entry"]["id"], "R2")
-        self.assertIn("## R2 (rule, active)", Path(m, "ledger.md").read_text(encoding="utf-8"))
+        self.assertIn("R2", [x["id"] for x in led.parse_ledger(Path(m, "ledger.md").read_text(encoding="utf-8"))])
         self.assertFalse(led.uses_dir(m))
         res = led.migrate(m)
         self.assertEqual(res["moved"], 3)
@@ -249,8 +250,10 @@ class Legacy(unittest.TestCase):
 
 
 class RealMemory(unittest.TestCase):
-    """I7 [goal]: this repo's own ledger and themes, migrated by this step."""
-    M = ROOT / ".board" / "memory"
+    """I7 [goal]: this repo's own ledger and themes, migrated by this step. FT1 (D21): the facts that hold whatever a
+    later rule or rewording does: one file per entry, its id its name, and no entry of the old one-file ledger lost
+    (each is live or archived), never an old entry's words."""
+    M = Path(welcome._resolve_memory_dir(repo_root=str(ROOT)))     # where the kit itself finds this repo's memory
     BEFORE = "9d5f6fd82"            # the trunk this step started from: the last one-file ledger
 
     def test_I7_the_real_ledger_is_one_file_per_entry_and_reads_back_the_same(self):
@@ -264,12 +267,8 @@ class RealMemory(unittest.TestCase):
         old = git(ROOT, "show", "%s:.board/memory/ledger.md" % self.BEFORE, check=False)
         if old.returncode:                                  # a shallow clone without it: the structure alone
             return
-        now = {e["id"]: e for e in led.load_entries(m)}
-        for e in led.parse_ledger(old.stdout):
-            if e["id"] in now:                              # retired since, by a later step: not this one's
-                mine = now[e["id"]]
-                self.assertEqual({k: v for k, v in e.items() if k not in ("_file", "principle", "in_theme")},
-                                 {k: v for k, v in mine.items() if k not in ("_file", "principle", "in_theme")}, e["id"])
+        kept = {e["id"] for e in led.load_entries(m) + led.load_archive(m)}
+        self.assertEqual([e["id"] for e in led.parse_ledger(old.stdout) if e["id"] not in kept], [])
 
     def test_stress_I7_every_old_member_line_is_an_entry_field_now(self):
         old = git(ROOT, "show", "%s:.board/memory/themes.md" % self.BEFORE, check=False)
