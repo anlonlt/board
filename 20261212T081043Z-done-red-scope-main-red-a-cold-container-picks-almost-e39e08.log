@@ -1,0 +1,56 @@
+
+## the check, before breaks (exit 1)
+test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes (tests.test_red_scope.CallGraph.test_I1_a_command_branch_opens_only_for_a_word_the_suite_passes) ... ok
+test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo (tests.test_red_scope.CallGraph.test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo)
+The real repo, no trace: 238 of 248 suites the graph reads were picked for redo._redo_dir before; the ... ok
+test_stress_I1_a_docstring_names_no_file_to_run (tests.test_red_scope.CallGraph.test_stress_I1_a_docstring_names_no_file_to_run) ... ok
+test_stress_I1_a_test_file_the_kit_names_is_no_helper (tests.test_red_scope.CallGraph.test_stress_I1_a_test_file_the_kit_names_is_no_helper) ... ok
+test_I2_a_half_warm_store_with_correct_traces_is_never_red (tests.test_red_scope.Cap.test_I2_a_half_warm_store_with_correct_traces_is_never_red)
+Every share of traced suites, 0% to 100%: the graph picks every untraced suite, the traces 15% of theirs. ... ok
+test_stress_I2_a_count_keeps_the_old_reading (tests.test_red_scope.Cap.test_stress_I2_a_count_keeps_the_old_reading) ... ok
+test_stress_I2_traces_that_over_reach_are_still_red (tests.test_red_scope.Cap.test_stress_I2_traces_that_over_reach_are_still_red) ... ok
+test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch (tests.test_red_scope.TracesFromTheBranch.test_I3_a_fresh_clone_takes_traces_from_the_kit_traces_branch) ... ok
+test_stress_I3_the_old_ref_is_never_read (tests.test_red_scope.TracesFromTheBranch.test_stress_I3_the_old_ref_is_never_read)
+A remote with only refs/kit/traces (what the web proxy refuses to push): nothing taken from it. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_n6_function_level.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-ib_1damy/work/tests/test_n6_function_level.py:52: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-81jnkz34/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_n6_function_level.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_n6_function_level.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading (tests.test_mb_merge_blockers.SinceCount.test_I1_fresh_clone_picks_the_redo_suites_and_says_how_many_by_reading)
+On this repo, a fresh worktree (no record of any pass) with a kitcore/redo.py change: the redo suites are ... /tmp/kit-breaks-ib_1damy/work/tests/test_mb_merge_blockers.py:65: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/kit-mb-eh11fge7/fresh/kit/kitcore/redo.py' mode='r' encoding='utf-8'>
+  text = open(f, encoding="utf-8").read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_stress_I1_a_cold_trace_store_lifts_the_cap (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_cold_trace_store_lifts_the_cap)
+No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the ... ok
+test_stress_I1_a_traced_suite_keeps_its_trace (tests.test_mb_merge_blockers.SinceCount.test_stress_I1_a_traced_suite_keeps_its_trace)
+A suite with a record of what it reads is chosen by that record, never by reading its code. ... ok
+I3StopsAtTheFirstFailure (unittest.loader._FailedTest.I3StopsAtTheFirstFailure) ... ERROR
+test_I4_the_test_runner_holds_no_suite_behind_a_canary (tests.test_cn1_canary.TestI4TestRunner.test_I4_the_test_runner_holds_no_suite_behind_a_canary) ... ok
+test_stress_I4_failures_of_every_kind_still_let_every_suite_run (tests.test_cn1_canary.TestI4TestRunner.test_stress_I4_failures_of_every_kind_still_let_every_suite_run) ... ok
+
+======================================================================
+ERROR: I3StopsAtTheFirstFailure (unittest.loader._FailedTest.I3StopsAtTheFirstFailure)
+----------------------------------------------------------------------
+AttributeError: module 'tests.test_ts1_no_full_suite' has no attribute 'I3StopsAtTheFirstFailure'
+
+----------------------------------------------------------------------
+Ran 18 tests in 15.468s
+
+FAILED (errors=1)
+NOT READY: red-scope-main-red-a-cold-container-picks-almost-e
+  fix: check: fails before breaks (exit 1) in a copy of the work: ---------------------------------------------------------------------- / Ran 18 tests in 15.468s / FAILED (errors=1)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/red-scope, not on this checkout
+
+# Your post red-scope-main-red-a-cold-container-picks-almost-e to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-scope-main-red-a-cold-container-picks-almost-e.json", "if_version": 3}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` re-reads that one document and retries once.
