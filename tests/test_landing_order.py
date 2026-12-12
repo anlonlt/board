@@ -37,21 +37,25 @@ class LandingOrder(unittest.TestCase):
         kit._posts._post_comments, kit._steps._board_write = self._pc, self._bw
 
     def test_runner_change_and_red_fix_rank_ahead_ordinary_steps_keep_their_order(self):
+        # LQ2 (the owner, 2026-12-12): a red-on-main fix ranks above a landing-path change, which ranks above the rest
         rows = [{"post": p, "landed": ""} for p in ("a-step", "b-runner", "c-step", "d-red", "e-step")]
         files = {"a-step": ["kit/kitcore/posts.py"], "b-runner": ["scripts/run_all_tests.py"], "c-step": [],
                  "d-red": ["tests/test_red_one.py"], "e-step": ["docs/x.md"]}
+        fns = {"b-runner": {"scripts/run_all_tests.py": {"pick_since"}}}
         red = {"test_red_one": ["red-post"]}
         for r in rows:
-            r["first"] = _done.unblocks(r["post"], files[r["post"]], red)
+            r["rank"], r["first"] = _done.rank(r["post"], files[r["post"]], red, fns.get(r["post"]))
         got = [r["post"] for r in _done.land_order(rows)]
-        self.assertEqual(got, ["b-runner", "d-red", "a-step", "c-step", "e-step"])
+        self.assertEqual(got, ["d-red", "b-runner", "a-step", "c-step", "e-step"])
         self.assertIn("scripts/run_all_tests.py", rows[1]["first"])
         self.assertIn("test_red_one", rows[3]["first"])
 
     def test_every_landing_path_file_ranks_first(self):
         for f in _done.LANDING_PATH:
             with self.subTest(f=f):
-                self.assertTrue(_done.unblocks("x", [f], {}))
+                fn = _done._SELECT[os.path.basename(f)][0]
+                self.assertTrue(_done.unblocks("x", [f], {}, {f: {fn}}))
+                self.assertEqual(_done.unblocks("x", [f], {}, {f: {"not_a_selecting_function"}}), "")   # LQ2: narrower
         self.assertEqual(_done.unblocks("x", ["kit/kitcore/posts.py"], {}), "")
 
     def test_the_red_on_main_step_itself_lands_first_in_the_landing_list(self):
