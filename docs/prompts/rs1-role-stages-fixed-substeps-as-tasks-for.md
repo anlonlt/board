@@ -15,3 +15,6 @@ Seen: CT1 and SL1, the first parts launched with stage tasks, opened the form at
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+RS1: builds on S1j's stage tasks and start-by-role; adds what S1j left out: stage gates that refuse (intent before build), late items reaching the task list, the follow-up stage, hand-over by role and part sizing by land cost
