@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:45:22Z",
+ "created_at": "2026-12-12T06:45:29Z",
  "rows": [
   {
    "also": [],
@@ -2900,8 +2900,7 @@
    "parent": "P-know",
    "part": "LF2",
    "post": "lf2-one-file-per-entry-for-the-ledger-themes",
-   "prompt": "docs/prompts/lf2-one-file-per-entry-for-the-ledger-themes.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-lf2)",
    "state": "running",
    "store": []
@@ -2919,5 +2918,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:45:22Z"
+ "updated_at": "2026-12-12T06:45:29Z"
 }
