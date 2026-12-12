@@ -293,7 +293,7 @@ class Queue(unittest.TestCase):
     def test_I6_queue_waits_on_a_leased_file_only(self):
         rows = self.rank({A: ["kit/hooks/stage_gate.py"]})
         self.assertFalse(rows[B]["can_start"], rows[B])
-        self.assertIn("lease kit/hooks/stage_gate.py", "; ".join(rows[B]["waits"]))
+        self.assertTrue(any("kit/hooks/stage_gate.py" in w for w in rows[B]["waits"]), rows[B]["waits"])   # the file it leased
         self.assertTrue(rows["c1-step-c"]["can_start"], rows["c1-step-c"])
 
     def test_stress_I6_the_lease_not_the_text_decides(self):

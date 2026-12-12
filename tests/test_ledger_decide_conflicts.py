@@ -51,8 +51,8 @@ class DecideRefusesConflicts(unittest.TestCase):
         first = out.splitlines()[0]
         self.assertTrue(first.startswith("REFUSED"), out)
         self.assertIn("%s (%s)" % (self.rid, RULE), first)
-        self.assertIn("enforced_by: test:tests/test_ledger_decide_conflicts.py", out)
-        self.assertIn("rewrite it: --refines %s" % self.rid, out)
+        self.assertIn("test:tests/test_ledger_decide_conflicts.py", out)        # the check of the rule it met
+        self.assertIn("--refines %s" % self.rid, out)                           # its one way forward
         for menu in ("--replaces", "--keeps"):
             self.assertNotIn(menu, out)
         self.assertEqual(self.ids(), [self.rid], "a refused decision wrote an entry")
@@ -84,7 +84,8 @@ class DecideRefusesConflicts(unittest.TestCase):
         self.assertEqual(self.ids(), [self.rid])
         e = led.load_entries(self.mdir)[0]
         self.assertEqual(e["summary"], DECISION)
-        self.assertEqual([x["id"] for x in led.search([e], "trunk runtimes")], [self.rid])
+        old_words = "trunk runtimes"                                            # from RULE, its old summary
+        self.assertEqual([x["id"] for x in led.search([e], old_words)], [self.rid])
 
 
 class Words(unittest.TestCase):

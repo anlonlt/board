@@ -310,5 +310,35 @@ class Land(unittest.TestCase):
         self.assertEqual(git(t, "status", "--porcelain").stdout.strip(), "")
 
 
+BREAKS = "sed -i '/^def late_items(/a\\    return None' kit/hooks/task_sync.py  .kit/hooks/task_sync.py"
+
+
+class VerbatimBreaks(unittest.TestCase):
+    """FT1 I2: a ledger write keeps an entry's design_breaks shell command byte for byte (a sed's indentation is
+    what it plants: squeezed to one space it plants another fault), and leaves an entry it does not change alone."""
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp(prefix="lf2-")
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.m = memory(self.t)
+        es = led.load_entries(self.m)
+        es[0]["design_breaks"] = BREAKS
+        led.save_entries(self.m, es)
+        self.path = led.load_entries(self.m)[0]["_file"]
+
+    def test_I2_a_write_keeps_design_breaks_byte_for_byte(self):
+        self.assertEqual(led.load_entries(self.m)[0]["design_breaks"], BREAKS)
+        r = led.observe(self.m, "A third entry written beside it", kind="observation", theme="lf2 i2")
+        self.assertTrue(r.get("ok"), r)
+        self.assertEqual(led.load_entries(self.m)[0]["design_breaks"], BREAKS)
+
+    def test_stress_I2_an_entry_no_write_changes_is_not_rewritten_by_later_writes(self):
+        before = (Path(self.path).read_bytes(), os.stat(self.path).st_mtime_ns)
+        for n in range(3):
+            led.observe(self.m, "Another entry number %d beside it" % n, kind="observation", theme="lf2 stress")
+            led.save_entries(self.m, led.load_entries(self.m))
+        self.assertEqual((Path(self.path).read_bytes(), os.stat(self.path).st_mtime_ns), before)
+
+
 if __name__ == "__main__":
     unittest.main()
