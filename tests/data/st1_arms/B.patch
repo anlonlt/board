@@ -1,11 +1,11 @@
 diff --git a/kit/hooks/stage_gate.py b/kit/hooks/stage_gate.py
-index 131bb3759..26d6212fe 100644
+index e0223bdb1..bbcc3e7e6 100644
 --- a/kit/hooks/stage_gate.py
 +++ b/kit/hooks/stage_gate.py
-@@ -675,10 +675,10 @@ def main():
-         return 0
-     if ev == "PreToolUse":
-         msg, _ = decide(data, root)
+@@ -1142,10 +1142,10 @@ def main():
+                 msg = lease_decide(data, root)[0]
+             except Exception as e:  # noqa: BLE001 - a lease check that breaks refuses nothing, and says so
+                 print("file lease not checked: %s" % e, file=sys.stderr)
 -        if claude:
 +        if claude:   # ST1 arm B: guide only, by hook: the refusal's text is said, the edit goes
              if msg:
@@ -16,7 +16,7 @@ index 131bb3759..26d6212fe 100644
              jit = "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
              if jit:
                  _context(ev, jit)
-@@ -686,7 +686,7 @@ def main():
+@@ -1153,7 +1153,7 @@ def main():
          jit = "" if msg else "\n\n".join(x for x in (guards_note(data, root), memory_note(data, root)) if x)
          if jit:                                      # agy: no injected step at PreToolUse (CL44); PostInvocation says it
              queue(root, data, jit)
