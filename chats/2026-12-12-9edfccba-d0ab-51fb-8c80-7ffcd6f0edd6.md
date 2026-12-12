@@ -39,3 +39,11 @@ Converting test_em2_ledger_checks now: its red cause is reading the real ledger,
 ## Assistant
 
 em2 converted: 0 sentence asserts, no real-ledger read, 17 tests pass. Checkpointing, then test_install_present_runtimes.
+
+## Assistant
+
+install suite converted: it now compares to a fresh install instead of fixed hook lists and counts; 15 pass. Next: test_cl16_board_in_git.
+
+## Assistant
+
+Three suites done (em2, install, cl16 under test now); lg3 running; reading ia1 next.
