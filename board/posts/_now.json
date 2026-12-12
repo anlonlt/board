@@ -64,13 +64,9 @@
   "running": {
    "lines": [
     {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-     "train": "landing"
-    },
-    {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "12/14",
+     "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
     {
@@ -82,12 +78,6 @@
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "11/13",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -106,5 +96,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:35:42Z"
+ "updated_at": "2026-12-12T06:39:24Z"
 }
