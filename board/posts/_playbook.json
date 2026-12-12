@@ -498,8 +498,8 @@
     {
      "fault": "its own",
      "kind": "pieces still open",
-     "minutes": 68.6,
-     "n": 11,
+     "minutes": 70.1,
+     "n": 12,
      "steps": [
       "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
       "em1-a-memory-entry-is-closed-only-by-a-check",
@@ -509,7 +509,7 @@
       "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
       "sw2-a-part-s-change-reaches-the-commands-ind"
      ],
-     "tokens": 52212340
+     "tokens": 53560428
     },
     {
      "fault": "main red",
@@ -797,8 +797,8 @@
     }
    ]
   },
-  "minutes": 30599.2,
-  "n": 169,
+  "minutes": 30600.7,
+  "n": 170,
   "steps": {
    "lines": [
     {
@@ -930,6 +930,11 @@
      "step": "ra1-resume-is-checked-against-git-and-the-pl"
     },
     {
+     "minutes": 16.0,
+     "n": 5,
+     "step": "b2j-board-v2-page"
+    },
+    {
      "minutes": 15.7,
      "n": 3,
      "step": "lg1-any-loop-is-caught-measured-on-the-real"
@@ -938,11 +943,6 @@
      "minutes": 14.6,
      "n": 3,
      "step": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3"
-    },
-    {
-     "minutes": 14.5,
-     "n": 4,
-     "step": "b2j-board-v2-page"
     },
     {
      "minutes": 13.6,
@@ -1236,9 +1236,9 @@
     }
    ]
   },
-  "tokens": 597265161
+  "tokens": 598613249
  },
- "source_sig": "1797050500632384364:49547:D12=138,D18=10,D19=22,D20=4,D4=29,D8=2,D9=130,F60=71,R22=3,R34=39:1797060103694431597",
+ "source_sig": "1797050500632384364:49547:D12=138,D18=10,D19=22,D20=4,D4=29,D8=2,D9=130,F60=71,R22=3,R34=39:1797061313598503517",
  "stages": {
   "checks": {
    "lines": [
@@ -3247,5 +3247,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T07:40:33Z"
+ "updated_at": "2026-12-12T07:41:54Z"
 }
