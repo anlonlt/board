@@ -88,6 +88,7 @@ def _refs(root, ns, key):
     bases = (ns + safe_key(key), alt(ns) + safe_key(key))
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
         r = _git(root, "ls-remote", "origin", *[x for b in bases for x in (b, b + "@*")], timeout=30)
         if r is None or r.returncode:
             return []
@@ -113,6 +114,7 @@ def _top(root, ns, key):
     n, ref, sha = rows[-1]
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
         _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
     d = _read(root, sha)
     d["ref"] = ref
@@ -142,6 +144,7 @@ def _create(root, ref, sha):
         u = _git(root, "update-ref", ref, sha, "")
         return u is not None and u.returncode == 0
     # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
@@ -149,6 +152,7 @@ def _create(root, ref, sha):
     if not ref.startswith("refs/kit/") or _taken(root, ref):
         return False                                  # lost the race: the first push won
     other = ALT_BASE + ref[len("refs/kit/"):]         # O5g: origin refuses refs/kit/* here; the branch form of it
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, other), timeout=60)
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", other, sha)
@@ -160,6 +164,7 @@ def _taken(root, ref):
     """True when origin already holds this claim's ref, in either namespace (the push failed because it exists)."""
     other = ALT_BASE + ref[len("refs/kit/"):]
     # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     r = _git(root, "ls-remote", "origin", ref, other, timeout=30)
     return bool(r is not None and r.returncode == 0 and r.stdout.strip())
 
@@ -202,6 +207,7 @@ def release(root, ns, key, sha=None):
     for n, ref, s in rows:
         if _has_origin(root):
             # signal: git's own exit decides; the number only stops a git hung on the network
+            # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
             p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, s), "origin", ":" + ref, timeout=60)
             ok = ok and p is not None and p.returncode == 0
         _git(root, "update-ref", "-d", ref, s)
@@ -217,7 +223,7 @@ def claims(root, ns):
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns),
-             "+%s*:%s*" % (alt(ns), alt(ns)), timeout=30)
+             "+%s*:%s*" % (alt(ns), alt(ns)), timeout=30)   # signal: git's own exit decides; 30 s only stops a hung fetch
     r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns, alt(ns))
     top = {}
     for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):

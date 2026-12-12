@@ -1018,14 +1018,15 @@ def strip_claude_lines(hooks, ours):
     return n
 
 
-def merge_dispatch_settings(t, dry, log, board, runtime):
+def merge_dispatch_settings(t, dry, log, board, runtime, web_too=False):
     """One line per event in .claude/settings.json; the kit's per-hook lines go, every other line stays."""
     p = os.path.join(t, ".claude", "settings.json")
     s = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     before = json.dumps(s)
     hooks = s.setdefault("hooks", {})
     kit = {CLAUDE_CMD % h for h in HOOKS}
-    both = ("cli", "web") if runtime in ("cli", "web") else (runtime,)   # O5e: one committed file serves cli and web
+    # O5e: a Claude-only project's committed file serves cli and web; a `local` one (agy and the CLI) keeps cli's tools
+    both = ("cli", "web") if web_too and runtime in ("cli", "web") else (runtime,)
     evs = list(dict.fromkeys(r[0] for rt in both for r in hook_table.rows(rt) if board or r[2] in MEMORY_HOOKS))
     want = {ev: DISPATCH["claude"] % (runtime, ev) for ev in evs}
     gone = strip_claude_lines(hooks, lambda c: c in kit)
@@ -2113,7 +2114,7 @@ def main(argv=None):
         if want_claude:
             # O5e: one committed file for both Claude Code runtimes: the cli line, which hook.py runs as web in a web
             # session (a web line ran web's rows on the owner's computer)
-            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")
+            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli", web_too=not claude_cli_hooks)
         import datetime as _dt
         retire_old_hooks(ins, c["kit"]["unified_hooks"], _dt.date.today().isoformat())
     elif want_claude:

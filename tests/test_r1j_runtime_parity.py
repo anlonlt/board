@@ -663,7 +663,7 @@ class IntentBeforeCode(unittest.TestCase):
 
 
 class LateItems(unittest.TestCase):
-    """D28 / I17-I18: what came onto the post after the survey is said at the next completed task, once."""
+    """D31 / I17-I18: what came onto the post after the survey is said at the next completed task, once."""
     import task_sync as ts  # noqa: E402
 
     def test_I17_new_piece_and_orchestrator_comment_said_once(self):
@@ -681,7 +681,7 @@ class LateItems(unittest.TestCase):
         subs = [{"title": "n1: question post", "status": "drop"}]
         msg = self.ts.late_items(ROOT, st, "r1j", subtasks=subs, comments=[])
         self.assertIn("Dropped on the post", msg)
-        self.assertNotIn("D28", msg)
+        self.assertNotIn("D31", msg)
 
     def test_stress_I18_punctuation_and_a_note_are_the_same_title(self):
         st = {"subs": {"3": "N2: plan files become `form` and the done report (for an agy session)"}}
@@ -834,9 +834,20 @@ class WebRow(unittest.TestCase):
         with open(os.path.join(root, "pkg", "a.py"), "w") as fh:
             fh.write("def f():\n    return 1\n")
         with mock.patch.dict(os.environ, self.WEB):
+            self.assertIn("not drawn", blueprint.saved_line(root))         # resume's read draws nothing
+            self.assertFalse(os.path.exists(os.path.join(root, blueprint.SNAPSHOT_REL)))
+            blueprint.draw_if_missing(root)                                 # `kit.py start` draws it
             line = blueprint.saved_line(root)
         self.assertNotIn("not drawn", line)
         self.assertTrue(os.path.isfile(os.path.join(root, blueprint.SNAPSHOT_REL)))
+
+    def test_stress_I30_start_draws_the_carte_and_resume_never_does(self):
+        src = open(os.path.join(ROOT, "kit", "kitcore", "cli_main.py")).read()
+        start = src[src.index('if a.cmd == "start":'):]
+        self.assertIn("draw_if_missing", start[:start.index("start_setup")])
+        import inspect
+        from kitcore import blueprint
+        self.assertNotIn("save(", inspect.getsource(blueprint.saved_line))
 
 
 class O5aOwedRun(unittest.TestCase):
@@ -979,11 +990,23 @@ class O5eRealUse(unittest.TestCase):
         spec.loader.exec_module(ins)
         d = tempfile.mkdtemp(prefix="r1j-settings-")
         self.addCleanup(shutil.rmtree, d, True)
-        ins.merge_dispatch_settings(d, False, [], True, "cli")
+        ins.merge_dispatch_settings(d, False, [], True, "cli", web_too=True)
         pre = [b for b in json.load(open(os.path.join(d, ".claude", "settings.json")))["hooks"]["PreToolUse"]
                if "hook.py" in json.dumps(b)]
         self.assertEqual(len(pre), 1)
         self.assertIn("mcp__claude-code-remote__create_session", pre[0]["matcher"])   # web's row, on a cli install
+
+    def test_stress_I32_a_local_install_keeps_cli_tools_only(self):
+        """Land 1's red: a `local` install (agy and the CLI) got web's cloud matchers."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_install2", os.path.join(ROOT, "install.py"))
+        ins = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ins)
+        d = tempfile.mkdtemp(prefix="r1j-settings-")
+        self.addCleanup(shutil.rmtree, d, True)
+        ins.merge_dispatch_settings(d, False, [], True, "cli")
+        body = json.dumps(json.load(open(os.path.join(d, ".claude", "settings.json")))["hooks"])
+        self.assertNotIn("create_session", body)
 
     def test_stress_I32_a_narrowed_installed_matcher_is_caught(self):
         """The W1j case: a PostToolUse line whose matcher skipped every tool."""
@@ -1151,11 +1174,11 @@ class ReviewFindings2(unittest.TestCase):
 
     def test_install_writes_the_cli_line_for_every_claude_project(self):
         src = open(os.path.join(ROOT, "install.py")).read()
-        self.assertIn('merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")', src)
+        self.assertIn('merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli", web_too=', src)
 
 
 class TurnEndAndLate(unittest.TestCase):
-    """D28 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
+    """D31 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
     comment with its time (the web orchestrator saw nothing after 23:46)."""
 
     def test_I33_asking_leave_or_announcing_own_work_is_refused_on_full_auto(self):
@@ -1206,13 +1229,26 @@ class TurnEndAndLate(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="r1j-board-")
         self.addCleanup(shutil.rmtree, d, True)
         store = srv.BoardStore(d)
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"})
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"}, stamp=True)     # a session's write (board_cli)
         first = store.get_doc("comments", "c1")
         at = (first[1] if isinstance(first, tuple) else first.get("data", first)).get("created_at")
         self.assertRegex(str(at), r"^\d{4}-\d\d-\d\dT")
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"})
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"}, stamp=True)
         again = store.get_doc("comments", "c1")
         self.assertEqual((again[1] if isinstance(again, tuple) else again.get("data", again)).get("created_at"), at)
+
+    def test_stress_a_received_or_imported_comment_is_kept_as_it_came(self):
+        """Land 1's reds: a receive or an import stamped a time into a comment, so a compare saw a changed doc."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_bs2", os.path.join(ROOT, "kit", "board", "board_server.py"))
+        srv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(srv)
+        d = tempfile.mkdtemp(prefix="r1j-board-")
+        self.addCleanup(shutil.rmtree, d, True)
+        store = srv.BoardStore(d)
+        store.set_doc("comments", "c2", {"post_id": "p", "text": "from git"})
+        got = store.get_doc("comments", "c2")
+        self.assertNotIn("created_at", got[1] if isinstance(got, tuple) else got.get("data", got))
 
 
 class LeadOrPart(unittest.TestCase):

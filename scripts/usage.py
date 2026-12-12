@@ -255,6 +255,7 @@ def parse_transcript(path, conf=None, depth=0):
     seen_agy_children = set()
     seen_mids, results, last_model = set(), [], None   # M6: each tool result, the calls that followed it
     roles_run = Counter()                              # M11: the roles the session's own commands say it played
+    role_last = None                                   # the last of them: a lead that became a part is a part
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line_no, line in enumerate(fh):
             try:
@@ -296,6 +297,7 @@ def parse_transcript(path, conf=None, depth=0):
                         elif name == "run_command":
                             cmd_str = str(inp.get("CommandLine") or inp.get("command") or "")
                             roles_run.update(roles_in(cmd_str))
+                            role_last = last_role_in(cmd_str) or role_last
                             if TEST_CMD.search(cmd_str):
                                 board["tests_run"] += 1
                             for script, sub in KIT_CMD.findall(cmd_str):
@@ -367,6 +369,7 @@ def parse_transcript(path, conf=None, depth=0):
                         if name == "ArtifactData":
                             act = inp.get("action") or "?"
                             roles_run.update(roles_in_write(inp))
+                            role_last = "orchestrator" if roles_in_write(inp) else role_last
                             board["artifact_" + act] += 1
                             if act in ("set", "update", "batch", "str_replace", "delete"):
                                 board["write_bytes"] += len(json.dumps(inp, ensure_ascii=False))
@@ -378,6 +381,7 @@ def parse_transcript(path, conf=None, depth=0):
                             sent_chars += len(str(inp.get("message") or ""))
                         elif name == "Bash":
                             roles_run.update(roles_in(inp.get("command")))
+                            role_last = last_role_in(inp.get("command")) or role_last
                             if TEST_CMD.search(str(inp.get("command") or "")):
                                 board["tests_run"] += 1
                             for script, sub in KIT_CMD.findall(str(inp.get("command") or "")):
@@ -460,6 +464,8 @@ def parse_transcript(path, conf=None, depth=0):
     }
     if roles_run:
         row["roles_run"] = dict(roles_run)
+    if role_last:
+        row["role_last"] = role_last
     commands, seq = command_costs(results, len(seen_mids), conf)
     row["commands"], row["cmd_seq"] = commands, seq[:SEQ_KEEP]
     subs = []
@@ -551,6 +557,7 @@ BOARD_PATH = re.compile(r"(\.kit/run/artifact/\S+|\.kit/board_data/\S+|\.kit/BOA
                         r"|board-mirror/\S+)")
 ORCH_CMD = re.compile(r"\.kit/kit\.py\s+(?:launch|land)\b|\.kit/kit\.py\s+(?:resume|start)\b[^\n|;&]*--role[ =]orchestrator\b")
 ROLE_CMD = re.compile(r"\.kit/kit\.py\s+(?:resume|start)\b[^\n|;&]*--role[ =](part|clerk|review)\b")
+ROLE_START = re.compile(r"\.kit/kit\.py\s+start\b[^\n|;&]*--role[ =](part|clerk|review)\b")
 ORCH_WRITE = re.compile(r"\.kit/board_cli\.py\s+(?:set|update)\s+posts\s+_orchestrator\b")
 
 
@@ -564,6 +571,15 @@ def roles_in(cmd):
     for m in ROLE_CMD.finditer(cmd):
         out[m.group(1)] += 1
     return out
+
+
+def last_role_in(cmd):
+    """The role the last of a command's role commands takes (`start --role part` after `launch`: part), or None. Only
+    `start` takes a part's role: an orchestrator reads a part's brief with `resume --role part` and stays the lead."""
+    cmd = str(cmd or "")
+    at = [(m.start(), "orchestrator") for rx in (ORCH_CMD, ORCH_WRITE) for m in rx.finditer(cmd)]
+    at += [(m.start(), m.group(1)) for m in ROLE_START.finditer(cmd)]
+    return max(at)[1] if at else None
 
 
 def roles_in_write(inp):
@@ -945,6 +961,11 @@ def classify(row, title=None):
         if re.match(r"[\s\W]*(the\s+)?(board\s+)?clerk\b", tl[p.end():], re.I):  # "BC29 board clerk": a clerk
             return "clerk", p.group(1).upper()
         return "part", p.group(1).upper()
+    last = row.get("role_last")
+    if rr.get("orchestrator") and last in ("part", "clerk", "review"):
+        # the owner, 2026-12-12: a session he started as the lead that then took a step (`start --role part`) is that
+        # part from then on, so it hands over as a part at its limit, never as the orchestrator
+        return last, part
     if rr.get("orchestrator"):  # M12: it ran the orchestrator's commands: a loose word in its first question does not outweigh that
         return "orchestrator", part
     for word, role in (("orchestrator", "orchestrator"), ("clerk", "clerk"), ("review", "review"),
@@ -1230,7 +1251,8 @@ def role_of(row, root=None, title=None):
         row["is_orchestrator"] = True
     r, p = classify(row, title)
     env_role = os.environ.get("KIT_ROLE") if os.environ.get("KIT_ROLE") in ("orchestrator", "clerk", "review", "part") else None
-    if env_role == "orchestrator" and ((r == "part" and p) or r in ("clerk", "review")) and not row.get("is_orchestrator"):
+    if env_role == "orchestrator" and ((r == "part" and (p or row.get("role_last") == "part")) or r in ("clerk", "review")) \
+            and not row.get("is_orchestrator"):
         env_role = None                                # agy subagents (part, clerk, review) inherit KIT_ROLE=orchestrator from kit/up
     if r == "orchestrator" and (row.get("is_orchestrator") or (row.get("roles_run") or {}).get("orchestrator")):
         env_role = None                                # M12: a session that took over is the orchestrator, whatever it was launched as

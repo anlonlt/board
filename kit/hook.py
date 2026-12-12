@@ -457,8 +457,8 @@ def claude_runtime(runtime):
     if runtime != "cli":
         return runtime
     try:
-        from kitcore.platform import detect
-        return "web" if detect() == "web" else runtime     # a Claude Code web session, not any cloud host (Codespaces)
+        from kitcore.platform import is_claude_web
+        return "web" if is_claude_web() else runtime     # a Claude Code web session, not any cloud host (Codespaces)
     except Exception:  # noqa: BLE001 - a hooks-only copy: the line's own runtime
         return runtime
 

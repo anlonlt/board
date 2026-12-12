@@ -445,7 +445,7 @@ def on_agy_steps(root, st, ti, post):
 def on_piece(root, st, name, ti, tr, post):
     subs = st.setdefault("subs", {})
     stages = st.setdefault("stages", {})
-    st.setdefault("late_since", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))   # D28: what came after is new
+    st.setdefault("late_since", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))   # D31: what came after is new
     if name == "TaskCreate" and stage_of(ti):             # V1a: a stage task is no piece; its start sets the stage
         task = (tr or {}).get("task") if isinstance(tr, dict) else None
         if (task or {}).get("id"):
@@ -515,7 +515,7 @@ def late_write(root, post, items):
 
 
 def late_items(root, st, post, subtasks=None, comments=None):
-    """D28: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
+    """D31: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
     list, an orchestrator comment), said once, so the part takes it with its own survey and goes on. What was on the
     post before the part started (its brief's) is named once as such, never as new work."""
     mine = {_key(x) for x in (st.get("subs") or {}).values()}
@@ -549,7 +549,7 @@ def late_items(root, st, post, subtasks=None, comments=None):
         late_write(root, post, new)
     out = []
     if new:
-        out.append("D28: added to your post %s with no task of yours: %s. For each, create its task and a survey task "
+        out.append("D31: added to your post %s with no task of yours: %s. For each, create its task and a survey task "
                    "(its intent cases on the post) blocking its build, then go on with them: never stop or ask." % (
                        post, "; ".join(new[:8]) + (" (+%d more)" % (len(new) - 8) if len(new) > 8 else "")))
     if before:
@@ -636,7 +636,7 @@ def main():
             elif name in ("TaskCreate", "TaskUpdate") and event != "UserPromptSubmit":
                 ti = data.get("tool_input") or {}
                 on_piece(project_dir(data), st, name, ti, data.get("tool_response"), piece)
-                if name == "TaskUpdate" and str(ti.get("status") or "") == "completed":   # D28: what came in since
+                if name == "TaskUpdate" and str(ti.get("status") or "") == "completed":   # D31: what came in since
                     msg = late_items(project_dir(data), st, piece) or msg
         elif not is_agy and is_orchestrator(data, st):
             root = project_dir(data)
