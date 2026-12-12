@@ -761,3 +761,11 @@ theme: decision not written into the ledger
 quote: And for the memory agent, isn't it an orchestrator problem and not a memory agent, for the rule it missed, because no orchestrator put it in the ledger ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T08:30:01Z
+
+## D34 (decision, active): Land runs the merged tree's own kit: the land command's code (landing, its imports) comes from the branch merged with main, not from the checkout it was started in, and a land that cannot import its code says NOT LANDED with the error, never ok
+scope: project
+enforced_by: code:kit/kitcore/landing.py#def land
+theme: land runs the merged kit
+quote: I don't get it. Isn't land supposed to run on a merged branch ? So how come something from the branch is missing on the run ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T08:57:16Z
