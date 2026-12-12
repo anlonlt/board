@@ -29,18 +29,17 @@
   "later": {
    "lines": [
     {
+     "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
+     "items": "0/2",
+     "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
+     "train": "know"
+    },
+    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "items": "4/4",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know",
      "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes th…"
-    },
-    {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/6",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms",
-     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -79,7 +78,7 @@
    "lines": [
     {
      "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "2/2",
+     "items": "0/2",
      "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
      "train": "landing"
     },
@@ -99,6 +98,12 @@
      "items": "8/10",
      "title": "Runtime parity",
      "train": "platforms"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/6",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
     }
    ],
    "more": 0
@@ -106,5 +111,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:57:22Z"
+ "updated_at": "2026-12-12T13:01:37Z"
 }

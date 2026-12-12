@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T12:52:38Z",
+ "created_at": "2026-12-12T13:01:37Z",
  "rows": [
   {
    "also": [],
@@ -121,7 +121,8 @@
     "q-a-part-hands-over-to-a-fresh-session-whe",
     "IM1",
     "LR3",
-    "LF2"
+    "LF2",
+    "RZ1"
    ],
    "parent": "",
    "part": "P-know",
@@ -2851,7 +2852,7 @@
    "post": "cm1-every-agent-tool-agent-hub-supports-beco",
    "prompt": "",
    "session": "pending: create_session (board-cm1)",
-   "state": "held",
+   "state": "idle",
    "store": []
   },
   {
@@ -2963,8 +2964,19 @@
    "session": "session_01AE1HGkJ62E2qoYD6gnwLJU",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "RZ1",
+   "post": "rz1-resume-is-short-again-the-trunk-gap-is-c",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T12:52:38Z"
+ "updated_at": "2026-12-12T13:01:37Z"
 }
