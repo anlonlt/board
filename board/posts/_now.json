@@ -33,7 +33,7 @@
      "items": "4/4",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know",
-     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
+     "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes th…"
     },
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:50:32Z"
+ "updated_at": "2026-12-12T12:51:15Z"
 }
