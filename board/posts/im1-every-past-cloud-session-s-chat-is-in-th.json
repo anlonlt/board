@@ -84,9 +84,9 @@
  "handoff": "Run `python3 -I .kit/kit.py usage ccr-chats` in any board session, make the calls it prints, run it again, `--push` at the end of a sitting; its place is in .kit/run/usage/ccr/state.json (this container's: a fresh one starts by re-listing and skips every filed chat). A Harmonize session runs the same command there for its own sessions.",
  "heartbeat": "2026-12-12T08:38:59Z",
  "held": {
-  "at": "2026-12-12T12:50:24Z",
-  "by": "session_01AE1HGh4gnjrFxTxj8UU6cz",
-  "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 decides"
+  "at": "2026-12-12T12:50:31Z",
+  "by": "session_01AE1HGiSPXwXFrazdq7AzoM",
+  "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes that; IM1 is relaunched once LC1 lands."
  },
  "held_prev_status": "stalled: no sign of its session for 250 min (not checked: call list_sessions; it wrote 250 min ago); its work: branch im1, branch im1 has 5 commit(s) not on the trunk",
  "inherited_at": "2026-12-12T12:46:25Z",
@@ -178,7 +178,7 @@
  "stalled_at": "2026-12-12T12:49:17Z",
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:30:03Z",
- "status": "held: Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 de",
+ "status": "held: launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes tha",
  "subtasks": [
   {
    "n": 3,

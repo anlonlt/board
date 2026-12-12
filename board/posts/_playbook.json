@@ -169,6 +169,977 @@
  },
  "id": "_playbook",
  "kind": "view_card",
+ "redo": {
+  "causes": {
+   "lines": [
+    {
+     "fault": "the kit",
+     "kind": "relaunch: the part's session ended before done",
+     "minutes": 25883.1,
+     "n": 7,
+     "steps": [
+      "cl16-the-board-travels-in-git-always-current",
+      "cl81-a-part-is-refused-only-for-work-it-took",
+      "cl67-the-orchestrator-s-push-never-sends-the"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "its own",
+     "kind": "relaunch: its session ended min after start no",
+     "minutes": 3113.4,
+     "n": 1,
+     "steps": [
+      "gt1-goal-test-finds-a-case-s-tests-when-they"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "another step",
+     "kind": "relaunch: conflict with the trunk",
+     "minutes": 300.4,
+     "n": 1,
+     "steps": [
+      "cn1-every-batch-starts-with-a-canary-and-sto"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "the kit",
+     "kind": "relaunch: session ended before done owner",
+     "minutes": 248.9,
+     "n": 1,
+     "steps": [
+      "em5-one-rule-per-topic-a-correction-rewrites"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "its own",
+     "kind": "check",
+     "minutes": 222.1,
+     "n": 11,
+     "steps": [
+      "map5-the-map-s-plumbing-board-s-routes-connec",
+      "red-resume-a-red-on-main-tests-test-resume-attached-b",
+      "cleanup-P4.4",
+      "gc1-gates-measured-a-gate-that-costs-more-th",
+      "ct1-carte-and-traces-untraced-suites-picked",
+      "r1j-runtime-parity",
+      "ld-land-only-through-land-not-checked-here"
+     ],
+     "tokens": 176786864
+    },
+    {
+     "fault": "another step",
+     "kind": "conflict with the trunk",
+     "minutes": 144.7,
+     "n": 10,
+     "steps": [
+      "cl89-every-redo-is-logged-with-its-cause-and",
+      "lg1-any-loop-is-caught-measured-on-the-real",
+      "bd1-reconcile-and-save-never-put-back-an-old",
+      "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
+      "lg3-a-part-iterating-on-done-is-never-stoppe",
+      "bt1-the-board-never-lies-a-post-s-status-fol",
+      "ra1-resume-is-checked-against-git-and-the-pl"
+     ],
+     "tokens": 64700526
+    },
+    {
+     "fault": "its own",
+     "kind": "s to hint",
+     "minutes": 135,
+     "n": 1,
+     "steps": [
+      "cl35-why-the-owner-doesn-t-see-agents-board-w"
+     ],
+     "tokens": 47811725
+    }
+   ],
+   "more": 32,
+   "rest": [
+    {
+     "fault": "its own",
+     "kind": "intent",
+     "minutes": 127.9,
+     "n": 12,
+     "steps": [
+      "cl91-the-artifact-without-the-sync-layer-plai",
+      "cl81-a-part-is-refused-only-for-work-it-took",
+      "cl16-the-board-travels-in-git-always-current",
+      "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+      "red-resume-a-red-on-main-tests-test-resume-attached-b",
+      "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2",
+      "qu1-the-queue-orders-and-runs-steps-by-map-m"
+     ],
+     "tokens": 57613834
+    },
+    {
+     "fault": "its own",
+     "kind": "pieces still open",
+     "minutes": 113.8,
+     "n": 21,
+     "steps": [
+      "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
+      "em1-a-memory-entry-is-closed-only-by-a-check",
+      "g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n",
+      "map6-the-map-is-one-whole-made-of-domain-modu",
+      "cl64-resume-sees-whether-a-web-part-is-alive",
+      "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
+      "sw2-a-part-s-change-reaches-the-commands-ind"
+     ],
+     "tokens": 120895275
+    },
+    {
+     "fault": "the orchestrator",
+     "kind": "stale board copy",
+     "minutes": 107.2,
+     "n": 15,
+     "steps": [
+      "cl92-a-conflict-only-in-the-ledger-or-the-map",
+      "cl16-the-board-travels-in-git-always-current",
+      "g2-re-test-by-goal-board-data-and-green-mai",
+      "g1-the-owner-s-goal-is-tested-on-real-data",
+      "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th",
+      "map2-agents-judge-the-map-a-blind-a-b-test-ma",
+      "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts"
+     ],
+     "tokens": 66753962
+    },
+    {
+     "fault": "its own",
+     "kind": "breaks",
+     "minutes": 105.3,
+     "n": 13,
+     "steps": [
+      "cl88-on-a-project-whose-kit-hooks-live-outsid",
+      "map6-the-map-is-one-whole-made-of-domain-modu",
+      "bw1-each-role-writes-only-its-own-fields-a-q",
+      "qu1-the-queue-orders-and-runs-steps-by-map-m",
+      "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2",
+      "em5-one-rule-per-topic-a-correction-rewrites",
+      "cb1-claim-takes-several-posts-and-prints-one"
+     ],
+     "tokens": 56310279
+    },
+    {
+     "fault": "its own",
+     "kind": "real project",
+     "minutes": 95.1,
+     "n": 2,
+     "steps": [
+      "lq1-lands-never-refuse-each-other-and-say-th",
+      "gc1-gates-measured-a-gate-that-costs-more-th"
+     ],
+     "tokens": 45443611
+    },
+    {
+     "fault": "main red",
+     "kind": "branch behind the trunk",
+     "minutes": 58.1,
+     "n": 6,
+     "steps": [
+      "em1-a-memory-entry-is-closed-only-by-a-check",
+      "cn1-every-batch-starts-with-a-canary-and-sto",
+      "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p",
+      "cl64-resume-sees-whether-a-web-part-is-alive",
+      "ls4-map-a-part-s-session-stage-by-stage-whic"
+     ],
+     "tokens": 34542448
+    },
+    {
+     "fault": "its own",
+     "kind": "report",
+     "minutes": 57,
+     "n": 5,
+     "steps": [
+      "tr-triage-the-jobs-files-baton-and-order-pr",
+      "red-cl28-bri-red-on-main-tests-test-cl28-brief-py",
+      "b2j-board-v2-page",
+      "ld-land-only-through-land-not-checked-here"
+     ],
+     "tokens": 27423612
+    },
+    {
+     "fault": "its own",
+     "kind": "to https remote rejected head ls error",
+     "minutes": 47.5,
+     "n": 1,
+     "steps": [
+      "ls4-map-a-part-s-session-stage-by-stage-whic"
+     ],
+     "tokens": 41686082
+    },
+    {
+     "fault": "its own",
+     "kind": "verdict",
+     "minutes": 39.2,
+     "n": 6,
+     "steps": [
+      "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+      "bw1-each-role-writes-only-its-own-fields-a-q",
+      "red-resume-a-red-on-main-tests-test-resume-attached-b-2",
+      "em6-the-swear-filter-keeps-the-sentence-whol",
+      "lf1-bd1-and-cn1-land-their-branches-take-mai",
+      "cl93-a-hand-over-moves-the-outgoing-orchestra"
+     ],
+     "tokens": 15009798
+    },
+    {
+     "fault": "its own",
+     "kind": "piece is marked done but not checked",
+     "minutes": 34.8,
+     "n": 6,
+     "steps": [
+      "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+      "sw1-switched-behaviours-reach-every-text-hoo",
+      "gt2-goal-test-counts-a-git-subprocess-on-thi",
+      "sw2-a-part-s-change-reaches-the-commands-ind",
+      "em3-distillation-runs-by-itself-at-every-ses",
+      "ld-land-only-through-land-not-checked-here"
+     ],
+     "tokens": 29556661
+    },
+    {
+     "fault": "its own",
+     "kind": "to https remote rejected head ig error",
+     "minutes": 27.6,
+     "n": 1,
+     "steps": [
+      "ls4-map-a-part-s-session-stage-by-stage-whic"
+     ],
+     "tokens": 11206251
+    },
+    {
+     "fault": "its own",
+     "kind": "suites",
+     "minutes": 22.3,
+     "n": 1,
+     "steps": [
+      "s1j-what-sessions-know"
+     ],
+     "tokens": 11564472
+    },
+    {
+     "fault": "its own",
+     "kind": "found work not planned",
+     "minutes": 17.3,
+     "n": 5,
+     "steps": [
+      "lr1-resume-is-a-bird-s-eye-view-the-rest-is",
+      "ls2-redo-counts-come-just-in-time-not-at-the",
+      "bl1-every-breach-a-part-or-the-orchestrator",
+      "bt2-bt1-s-gaps-held-steps-follow-the-facts-o",
+      "cleanup-N6"
+     ],
+     "tokens": 21612902
+    },
+    {
+     "fault": "its own",
+     "kind": "capability matrix",
+     "minutes": 9.4,
+     "n": 1,
+     "steps": [
+      "r1j-runtime-parity"
+     ],
+     "tokens": 11356730
+    },
+    {
+     "fault": "another step",
+     "kind": "branch carries another step",
+     "minutes": 6.7,
+     "n": 5,
+     "steps": [
+      "merge-all",
+      "rs1-role-stages-fixed-substeps-as-tasks-for"
+     ],
+     "tokens": 21013474
+    },
+    {
+     "fault": "its own",
+     "kind": "map",
+     "minutes": 6.7,
+     "n": 2,
+     "steps": [
+      "nl1-every-merge-and-sync-loop-killed-at-its"
+     ],
+     "tokens": 2224030
+    },
+    {
+     "fault": "another step",
+     "kind": "board write refused (a batch or pinned update met another writer)",
+     "minutes": 6.6,
+     "n": 6,
+     "steps": [
+      "cl89-every-redo-is-logged-with-its-cause-and",
+      "m13-every-hook-reads-the-orchestrator-role-o",
+      "cl92-a-conflict-only-in-the-ledger-or-the-map",
+      "m15-an-error-a-session-starts-from-is-said-a",
+      "board"
+     ],
+     "tokens": 11338227
+    },
+    {
+     "fault": "its own",
+     "kind": "form",
+     "minutes": 4,
+     "n": 1,
+     "steps": [
+      "red-install-red-on-main-tests-test-install-present-r-5"
+     ],
+     "tokens": 847904
+    },
+    {
+     "fault": "its own",
+     "kind": "goal",
+     "minutes": 3.7,
+     "n": 2,
+     "steps": [
+      "bw1-each-role-writes-only-its-own-fields-a-q",
+      "em6-the-swear-filter-keeps-the-sentence-whol"
+     ],
+     "tokens": 5343372
+    },
+    {
+     "fault": "its own",
+     "kind": "commands",
+     "minutes": 3.4,
+     "n": 2,
+     "steps": [
+      "ds1-distillation-subagent-themes-hold-2-3-pr",
+      "lf2-one-file-per-entry-for-the-ledger-themes"
+     ],
+     "tokens": 8922396
+    },
+    {
+     "fault": "its own",
+     "kind": "history",
+     "minutes": 1.7,
+     "n": 2,
+     "steps": [
+      "b1j-the-owner-s-view",
+      "fl1-file-lease-a-step-claims-the-files-it-ch"
+     ],
+     "tokens": 5013930
+    },
+    {
+     "fault": "its own",
+     "kind": "plan",
+     "minutes": 1.6,
+     "n": 1,
+     "steps": [
+      "b2j-board-v2-page"
+     ],
+     "tokens": 2507104
+    },
+    {
+     "fault": "its own",
+     "kind": "artifacts",
+     "minutes": 1.5,
+     "n": 1,
+     "steps": [
+      "cn1-every-batch-starts-with-a-canary-and-sto"
+     ],
+     "tokens": 2431221
+    },
+    {
+     "fault": "another step",
+     "kind": "commits after review",
+     "minutes": 0.6,
+     "n": 1,
+     "steps": [
+      "merge-all"
+     ],
+     "tokens": 4094941
+    },
+    {
+     "fault": "its own",
+     "kind": "ps hint",
+     "minutes": 0.4,
+     "n": 1,
+     "steps": [
+      "cl35-why-the-owner-doesn-t-see-agents-board-w"
+     ],
+     "tokens": 873150
+    },
+    {
+     "fault": "its own",
+     "kind": "loop: refused again",
+     "minutes": 0,
+     "n": 17,
+     "steps": [
+      "lg1-any-loop-is-caught-measured-on-the-real",
+      "ls2-redo-counts-come-just-in-time-not-at-the",
+      "gt2-goal-test-counts-a-git-subprocess-on-thi",
+      "sw2-a-part-s-change-reaches-the-commands-ind",
+      "em6-the-swear-filter-keeps-the-sentence-whol",
+      "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
+      "bd2-receive-seeds-a-fresh-server-from-the-re"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "its own",
+     "kind": "loop: trunk chase",
+     "minutes": 0,
+     "n": 12,
+     "steps": [
+      "cl64-resume-sees-whether-a-web-part-is-alive",
+      "rf1-the-redo-log-blames-the-right-side-and-n",
+      "lg2-kit-py-loop-honours-board-url-and-the-tr",
+      "rg2-the-cut-resume-guard-applies-only-to-a-s",
+      "sw2-a-part-s-change-reaches-the-commands-ind"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "the kit",
+     "kind": "loop: same refusal",
+     "minutes": 0,
+     "n": 12,
+     "steps": [
+      "lg2-kit-py-loop-honours-board-url-and-the-tr",
+      "rf1-the-redo-log-blames-the-right-side-and-n",
+      "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3",
+      "gt2-goal-test-counts-a-git-subprocess-on-thi",
+      "sw2-a-part-s-change-reaches-the-commands-ind",
+      "sw3-memory-ledger-and-rules-that-name-what-a",
+      "red-board-to-red-on-main-tests-test-board-token-py"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "another step",
+     "kind": "breaks",
+     "minutes": 0,
+     "n": 4,
+     "steps": [
+      "cleanup-P3.2c",
+      "cleanup-P3.8",
+      "cleanup-red-on-main"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "its own",
+     "kind": "watch failed",
+     "minutes": 0,
+     "n": 2,
+     "steps": [
+      "k1-checks-that-check",
+      "r1j-runtime-parity"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "its own",
+     "kind": "loop: same call",
+     "minutes": 0,
+     "n": 1,
+     "steps": [
+      "rg2-the-cut-resume-guard-applies-only-to-a-s"
+     ],
+     "tokens": 0
+    },
+    {
+     "fault": "the kit",
+     "kind": "stale board copy",
+     "minutes": 0,
+     "n": 1,
+     "steps": [
+      "cleanup-red-on-main"
+     ],
+     "tokens": 0
+    }
+   ]
+  },
+  "minutes": 30947,
+  "n": 200,
+  "steps": {
+   "lines": [
+    {
+     "minutes": 14434.3,
+     "n": 5,
+     "step": "cl16-the-board-travels-in-git-always-current"
+    },
+    {
+     "minutes": 5796.7,
+     "n": 3,
+     "step": "cl81-a-part-is-refused-only-for-work-it-took"
+    },
+    {
+     "minutes": 5723.2,
+     "n": 2,
+     "step": "cl67-the-orchestrator-s-push-never-sends-the"
+    },
+    {
+     "minutes": 3113.4,
+     "n": 1,
+     "step": "gt1-goal-test-finds-a-case-s-tests-when-they"
+    },
+    {
+     "minutes": 310.1,
+     "n": 3,
+     "step": "cn1-every-batch-starts-with-a-canary-and-sto"
+    },
+    {
+     "minutes": 249.4,
+     "n": 2,
+     "step": "em5-one-rule-per-topic-a-correction-rewrites"
+    },
+    {
+     "minutes": 135.4,
+     "n": 2,
+     "step": "cl35-why-the-owner-doesn-t-see-agents-board-w"
+    }
+   ],
+   "more": 88,
+   "rest": [
+    {
+     "minutes": 113.4,
+     "n": 3,
+     "step": "ls4-map-a-part-s-session-stage-by-stage-whic"
+    },
+    {
+     "minutes": 100.7,
+     "n": 7,
+     "step": "r1j-runtime-parity"
+    },
+    {
+     "minutes": 95.8,
+     "n": 2,
+     "step": "gc1-gates-measured-a-gate-that-costs-more-th"
+    },
+    {
+     "minutes": 60.9,
+     "n": 2,
+     "step": "map5-the-map-s-plumbing-board-s-routes-connec"
+    },
+    {
+     "minutes": 46.5,
+     "n": 1,
+     "step": "cl88-on-a-project-whose-kit-hooks-live-outsid"
+    },
+    {
+     "minutes": 46.4,
+     "n": 1,
+     "step": "cl85-a-suite-red-on-main-becomes-a-step-at-on"
+    },
+    {
+     "minutes": 45.6,
+     "n": 3,
+     "step": "em1-a-memory-entry-is-closed-only-by-a-check"
+    },
+    {
+     "minutes": 40,
+     "n": 5,
+     "step": "ld-land-only-through-land-not-checked-here"
+    },
+    {
+     "minutes": 39.2,
+     "n": 1,
+     "step": "lq1-lands-never-refuse-each-other-and-say-th"
+    },
+    {
+     "minutes": 33,
+     "n": 3,
+     "step": "bw1-each-role-writes-only-its-own-fields-a-q"
+    },
+    {
+     "minutes": 30.3,
+     "n": 1,
+     "step": "cl91-the-artifact-without-the-sync-layer-plai"
+    },
+    {
+     "minutes": 28.4,
+     "n": 6,
+     "step": "cl64-resume-sees-whether-a-web-part-is-alive"
+    },
+    {
+     "minutes": 26.3,
+     "n": 1,
+     "step": "red-cl28-bri-red-on-main-tests-test-cl28-brief-py"
+    },
+    {
+     "minutes": 24.6,
+     "n": 1,
+     "step": "bt1-the-board-never-lies-a-post-s-status-fol"
+    },
+    {
+     "minutes": 23.5,
+     "n": 1,
+     "step": "bd1-reconcile-and-save-never-put-back-an-old"
+    },
+    {
+     "minutes": 22.3,
+     "n": 1,
+     "step": "s1j-what-sessions-know"
+    },
+    {
+     "minutes": 19.9,
+     "n": 4,
+     "step": "fl1-file-lease-a-step-claims-the-files-it-ch"
+    },
+    {
+     "minutes": 19.4,
+     "n": 1,
+     "step": "lg3-a-part-iterating-on-done-is-never-stoppe"
+    },
+    {
+     "minutes": 18.6,
+     "n": 2,
+     "step": "cl89-every-redo-is-logged-with-its-cause-and"
+    },
+    {
+     "minutes": 17.9,
+     "n": 6,
+     "step": "rf1-the-redo-log-blames-the-right-side-and-n"
+    },
+    {
+     "minutes": 17.9,
+     "n": 1,
+     "step": "ls1-resume-role-orchestrator-opens-with-the"
+    },
+    {
+     "minutes": 17.5,
+     "n": 8,
+     "step": "sw2-a-part-s-change-reaches-the-commands-ind"
+    },
+    {
+     "minutes": 17.1,
+     "n": 1,
+     "step": "ra1-resume-is-checked-against-git-and-the-pl"
+    },
+    {
+     "minutes": 16,
+     "n": 5,
+     "step": "b2j-board-v2-page"
+    },
+    {
+     "minutes": 15.7,
+     "n": 3,
+     "step": "lg1-any-loop-is-caught-measured-on-the-real"
+    },
+    {
+     "minutes": 14.6,
+     "n": 3,
+     "step": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3"
+    },
+    {
+     "minutes": 13.6,
+     "n": 1,
+     "step": "ct1-carte-and-traces-untraced-suites-picked"
+    },
+    {
+     "minutes": 13.5,
+     "n": 1,
+     "step": "tr-triage-the-jobs-files-baton-and-order-pr"
+    },
+    {
+     "minutes": 12.6,
+     "n": 4,
+     "step": "cl92-a-conflict-only-in-the-ledger-or-the-map"
+    },
+    {
+     "minutes": 12.4,
+     "n": 5,
+     "step": "gt2-goal-test-counts-a-git-subprocess-on-thi"
+    },
+    {
+     "minutes": 12.1,
+     "n": 1,
+     "step": "d21c-tests-stop-reading-sentences-and-totals"
+    },
+    {
+     "minutes": 10.9,
+     "n": 2,
+     "step": "bd2-receive-seeds-a-fresh-server-from-the-re"
+    },
+    {
+     "minutes": 9.8,
+     "n": 4,
+     "step": "ls2-redo-counts-come-just-in-time-not-at-the"
+    },
+    {
+     "minutes": 9,
+     "n": 2,
+     "step": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+    },
+    {
+     "minutes": 8.9,
+     "n": 1,
+     "step": "ln1-launching-a-part-is-one-command-two-tool"
+    },
+    {
+     "minutes": 8.7,
+     "n": 3,
+     "step": "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts"
+    },
+    {
+     "minutes": 7.8,
+     "n": 2,
+     "step": "lf2-one-file-per-entry-for-the-ledger-themes"
+    },
+    {
+     "minutes": 7.4,
+     "n": 6,
+     "step": "red-scope-main-red-a-cold-container-picks-almost-e"
+    },
+    {
+     "minutes": 6.7,
+     "n": 2,
+     "step": "nl1-every-merge-and-sync-loop-killed-at-its"
+    },
+    {
+     "minutes": 6.5,
+     "n": 3,
+     "step": "g2f-cl72-cl72-on-its-goal-a-hand-written-write-th"
+    },
+    {
+     "minutes": 6.3,
+     "n": 3,
+     "step": "rs1-role-stages-fixed-substeps-as-tasks-for"
+    },
+    {
+     "minutes": 6.3,
+     "n": 1,
+     "step": "m19-any-role-s-correction-is-logged-and-foun"
+    },
+    {
+     "minutes": 6.2,
+     "n": 1,
+     "step": "cb1-claim-takes-several-posts-and-prints-one"
+    },
+    {
+     "minutes": 5.5,
+     "n": 2,
+     "step": "cl93-a-hand-over-moves-the-outgoing-orchestra"
+    },
+    {
+     "minutes": 5.5,
+     "n": 1,
+     "step": "g2-re-test-by-goal-board-data-and-green-mai"
+    },
+    {
+     "minutes": 5.2,
+     "n": 2,
+     "step": "cu1-one-pass-main-green-again-the-five-live"
+    },
+    {
+     "minutes": 4.7,
+     "n": 1,
+     "step": "red-cl16-boa-red-on-main-tests-test-cl16-board-in-git-2"
+    },
+    {
+     "minutes": 4.5,
+     "n": 4,
+     "step": "em6-the-swear-filter-keeps-the-sentence-whol"
+    },
+    {
+     "minutes": 4,
+     "n": 1,
+     "step": "red-install-red-on-main-tests-test-install-present-r-5"
+    },
+    {
+     "minutes": 3.8,
+     "n": 2,
+     "step": "map2-agents-judge-the-map-a-blind-a-b-test-ma"
+    },
+    {
+     "minutes": 3.8,
+     "n": 4,
+     "step": "lr1-resume-is-a-bird-s-eye-view-the-rest-is"
+    },
+    {
+     "minutes": 3.7,
+     "n": 1,
+     "step": "bl1-every-breach-a-part-or-the-orchestrator"
+    },
+    {
+     "minutes": 3.5,
+     "n": 1,
+     "step": "rm1-a-red-on-main-is-confirmed-on-a-clean-ma"
+    },
+    {
+     "minutes": 2.5,
+     "n": 1,
+     "step": "ts1-no-full-suite-ever-run-all-tests-refuses"
+    },
+    {
+     "minutes": 2.4,
+     "n": 2,
+     "step": "map6-the-map-is-one-whole-made-of-domain-modu"
+    },
+    {
+     "minutes": 2.4,
+     "n": 2,
+     "step": "qu1-the-queue-orders-and-runs-steps-by-map-m"
+    },
+    {
+     "minutes": 2.3,
+     "n": 1,
+     "step": "sw1-switched-behaviours-reach-every-text-hoo"
+    },
+    {
+     "minutes": 2.1,
+     "n": 1,
+     "step": "g2f-cl89-cl89-on-its-goal-a-cause-hit-twice-has-n"
+    },
+    {
+     "minutes": 2.1,
+     "n": 1,
+     "step": "red-resume-a-red-on-main-tests-test-resume-attached-b-2"
+    },
+    {
+     "minutes": 2.1,
+     "n": 1,
+     "step": "bt2-bt1-s-gaps-held-steps-follow-the-facts-o"
+    },
+    {
+     "minutes": 2,
+     "n": 1,
+     "step": "g1-the-owner-s-goal-is-tested-on-real-data"
+    },
+    {
+     "minutes": 1.9,
+     "n": 1,
+     "step": "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p"
+    },
+    {
+     "minutes": 1.9,
+     "n": 1,
+     "step": "ds1-distillation-subagent-themes-hold-2-3-pr"
+    },
+    {
+     "minutes": 1.3,
+     "n": 1,
+     "step": "board"
+    },
+    {
+     "minutes": 1.3,
+     "n": 1,
+     "step": "lf1-bd1-and-cn1-land-their-branches-take-mai"
+    },
+    {
+     "minutes": 1,
+     "n": 4,
+     "step": "merge-all"
+    },
+    {
+     "minutes": 0.9,
+     "n": 1,
+     "step": "b1j-the-owner-s-view"
+    },
+    {
+     "minutes": 0.8,
+     "n": 1,
+     "step": "m13-every-hook-reads-the-orchestrator-role-o"
+    },
+    {
+     "minutes": 0.8,
+     "n": 1,
+     "step": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-2"
+    },
+    {
+     "minutes": 0.8,
+     "n": 1,
+     "step": "w2j-the-web-clerk-and-hand-overs"
+    },
+    {
+     "minutes": 0.6,
+     "n": 1,
+     "step": "m15-an-error-a-session-starts-from-is-said-a"
+    },
+    {
+     "minutes": 0.5,
+     "n": 1,
+     "step": "em3-distillation-runs-by-itself-at-every-ses"
+    },
+    {
+     "minutes": 0.4,
+     "n": 1,
+     "step": "ig1-a-part-cannot-write-code-before-its-inte"
+    },
+    {
+     "minutes": 0,
+     "n": 4,
+     "step": "lg2-kit-py-loop-honours-board-url-and-the-tr"
+    },
+    {
+     "minutes": 0,
+     "n": 3,
+     "step": "rg2-the-cut-resume-guard-applies-only-to-a-s"
+    },
+    {
+     "minutes": 0,
+     "n": 3,
+     "step": "cleanup-red-on-main"
+    },
+    {
+     "minutes": 0,
+     "n": 2,
+     "step": "ms1-every-number-in-the-kit-names-its-measur"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "red-em2-ledg-red-on-main-tests-test-em2-ledger-checks-3"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "sw3-memory-ledger-and-rules-that-name-what-a"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "red-board-to-red-on-main-tests-test-board-token-py"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-P3.1g"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-P3.2c"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-P3.8"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-P4.1b"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-P4.4"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "cleanup-N6"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "k1-checks-that-check"
+    },
+    {
+     "minutes": 0,
+     "n": 1,
+     "step": "dl1-done-runs-the-merged-tree-suites-the-par"
+    }
+   ]
+  },
+  "tokens": 904884781
+ },
  "source_sig": "1797077523992142578:56080:D12=162,D18=13,D19=27,D20=5,D4=38,D8=4,D9=141,F60=108,R22=3,R34=48",
  "stages": {
   "checks": {
@@ -370,5 +1341,227 @@
   "total": 89,
   "unchecked": 0
  },
+ "themes": [
+  {
+   "entries": [],
+   "name": "Session conduct",
+   "words": [
+    "absent",
+    "absents",
+    "bar",
+    "breach",
+    "breaches",
+    "decision",
+    "decisions",
+    "error",
+    "errors",
+    "fault",
+    "faults",
+    "ledger",
+    "lesson",
+    "lessons",
+    "limit",
+    "log",
+    "logs",
+    "measured",
+    "memory",
+    "missing",
+    "principle",
+    "principles",
+    "push",
+    "pushes",
+    "redo",
+    "redos",
+    "refuse",
+    "refuses",
+    "rule",
+    "rules",
+    "theme",
+    "themes",
+    "waste",
+    "wastes"
+   ]
+  },
+  {
+   "entries": [],
+   "name": "Orchestration and parts",
+   "words": [
+    "background",
+    "backgrounds",
+    "done",
+    "dones",
+    "launch",
+    "launched",
+    "launches",
+    "orchestrator",
+    "orchestrators",
+    "parallel",
+    "parallels",
+    "part",
+    "parts",
+    "plan",
+    "prompt",
+    "prompts",
+    "queue",
+    "redirect",
+    "relay",
+    "review",
+    "reviews",
+    "session",
+    "sessions",
+    "step",
+    "steps",
+    "train",
+    "trains",
+    "turn",
+    "turns",
+    "verdict"
+   ]
+  },
+  {
+   "entries": [],
+   "name": "Tests and landing",
+   "words": [
+    "approve",
+    "approves",
+    "assert",
+    "check",
+    "checks",
+    "fixture",
+    "flaky",
+    "green",
+    "land",
+    "lands",
+    "main",
+    "mains",
+    "merge",
+    "merges",
+    "pytest",
+    "red",
+    "run",
+    "runner",
+    "runs",
+    "suite",
+    "suites",
+    "testing",
+    "tests",
+    "trunk",
+    "trunks",
+    "unittest"
+   ]
+  },
+  {
+   "entries": [],
+   "name": "The board and its posts",
+   "words": [
+    "artifact",
+    "artifacts",
+    "boards",
+    "card",
+    "cards",
+    "clerk",
+    "comment",
+    "comments",
+    "dashboard",
+    "dashboards",
+    "drop",
+    "drop box",
+    "git",
+    "gits",
+    "mirror",
+    "mirrors",
+    "posts",
+    "share",
+    "sync",
+    "syncs",
+    "token",
+    "tokens",
+    "write",
+    "writes"
+   ]
+  },
+  {
+   "entries": [],
+   "name": "Interface",
+   "words": [
+    "button",
+    "buttons",
+    "color",
+    "colors",
+    "colour",
+    "css",
+    "design",
+    "drawer",
+    "drawers",
+    "font",
+    "gesture",
+    "gestures",
+    "html",
+    "icon",
+    "icons",
+    "lanes",
+    "layers",
+    "layout",
+    "live",
+    "lives",
+    "markdown",
+    "mobile",
+    "page",
+    "pages",
+    "pane",
+    "panes",
+    "phone",
+    "phones",
+    "screen",
+    "scroll",
+    "svg",
+    "typography",
+    "ui",
+    "view",
+    "visual",
+    "window",
+    "windows"
+   ]
+  },
+  {
+   "entries": [],
+   "name": "Ledger, code and fixes",
+   "words": [
+    "boundary",
+    "branch",
+    "branches",
+    "carte",
+    "check",
+    "checks",
+    "class",
+    "delete",
+    "deletes",
+    "fix",
+    "fixes",
+    "guard",
+    "hook",
+    "hooks",
+    "install",
+    "kitcore",
+    "ledger",
+    "ledgers",
+    "lint",
+    "lints",
+    "map",
+    "maps",
+    "module",
+    "modules",
+    "move",
+    "moves",
+    "platform",
+    "platforms",
+    "refactor",
+    "rule",
+    "rules",
+    "script",
+    "scripts"
+   ]
+  }
+ ],
  "updated_at": "2026-12-12T12:50:24Z"
 }
