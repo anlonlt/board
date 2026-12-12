@@ -264,6 +264,7 @@
   "none found (/code-review low on the branch diff, done's D30 check included)"
  ],
  "column": "info",
+ "completed_at": "2026-12-12T07:25:28Z",
  "contribution": {
   "kind": "strengthens",
   "pillar": "landing",
@@ -384,13 +385,14 @@
   "sha": "70839ba9915e69d2332bbc2832485b6fc1da7230"
  },
  "repo": "anlonlt/board",
+ "review_commit": "7b63f945098c01c1d2aae245e733a8fd45520655",
  "runner": "claude-web",
  "session_id": "session_01AE1HGiqc31okLupeAPMTfn",
  "stage": "land done",
  "stage_at": "2026-12-12T07:07:01Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:48:04Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -416,9 +418,9 @@
  "task": "The owner, chat 2026-12-12: \"Didn't we establish that tests don't rely on text or row numbers?\" D21 says so and its lint only stops NEW fixed-text asserts; LD measured the backlog (comment ld-d21c-size): 1,444 asserts of a sentence in 187 of 236 test files, plus fixed counts. The suites red most often (test_em2_ledger_checks 11 times, test_install_present_runtimes 5, test_cl16_board_in_git 5, test_lg3, test_ia1, test_cl54 4 each) read data files or sentences.\nBuild, worst first: convert the suites in that red list first, then by count of fixed-text asserts: each asserts the facts its own case makes (a --json field, a file present, its own row present), never a sentence of output, a doc, the ledger, or a total. Commands the tests read get --json where missing. The baseline of remaining fixed-text asserts (one file per suite) shrinks with each converted suite and the lint refuses any growth.\nCheck: the lint's baseline count drops; each converted suite passes after an unrelated edit to the ledger, a doc, and a message wording (a test edits each and reruns that suite).\n",
  "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
  "train": "landing",
- "updated_at": "2026-12-12T07:23:16Z",
+ "updated_at": "2026-12-12T07:25:29Z",
  "verdict": "Yes: the six most-red suites no longer rest on text or totals, and no test can add a new fixed-text assert; the other 181 suites keep a written count that each conversion lowers.",
- "view_state": "running",
+ "view_state": "done",
  "waits_on": [],
  "watch": {
   "pass": 3,
@@ -429,5 +431,5 @@
   "since": "2026-12-12T07:09:52Z"
  },
  "work_branch": "orch15",
- "working_by": "owner"
+ "working_by": ""
 }
