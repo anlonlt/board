@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 
 # P2.3 accept: the agent commits while this runs. `git status` refreshes the index under index.lock unless optional
@@ -211,9 +212,46 @@ def memory_sweep(root, data):
         return "Memory sweep could not run: %s" % e
     if not lines:
         return ""
-    more = len(lines) - 8
-    return "Memory sweep (SW3, `kit.py lessons check` for all of it):\n" + "\n".join(lines[:8]) + (
+    keep_sweep(root, lines)
+    # the owner, 2026-12-12: "Can it save silently without alerting you every time ?": a line is said only when it
+    # names a file this checkout's own work changed (its check broke here); the rest is kept for `kit.py lessons check`
+    mine = changed_here(root)
+    said = [ln for ln in lines if any(p in ln for p in mine)]
+    if not said:
+        return ""
+    more = len(said) - 8
+    return "Memory sweep (SW3, `kit.py lessons check` for all of it):\n" + "\n".join(said[:8]) + (
         "\n... %d more" % more if more > 0 else "")
+
+
+_SHARED_MEMORY = (".board/memory/ledger.md", ".board/memory/themes.md")   # every step writes them: they name no one's work
+
+
+def changed_here(root):
+    """The files this checkout's own work changed: uncommitted, untracked, and its commits since it left the trunk."""
+    got = set()
+    rc, st = git2(root, "status", "--porcelain", "--untracked-files=all")
+    if rc == 0:
+        got |= {ln[3:].split(" -> ")[-1].strip() for ln in st.splitlines() if len(ln) > 3}
+    rc, base = git2(root, "merge-base", "HEAD", "origin/main")
+    if rc == 0 and base:
+        rc, names = git2(root, "diff", "--name-only", base, "HEAD")
+        if rc == 0:
+            got |= set(names.split())
+    got = {p for p in got if p and p not in _SHARED_MEMORY}
+    # a memory file is named by its path inside the memory folder (`lessons/k4.md`)
+    return got | {re.sub(r"^(?:\.board/memory|\.story)/", "", p) for p in got if re.match(r"^(?:\.board/memory|\.story)/.+/", p)}
+
+
+def keep_sweep(root, lines):
+    """What a stop's sweep found, kept whole under .kit/run (never said unless it is this checkout's)."""
+    try:
+        d = os.path.join(root, ".kit", "run")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "memory-sweep.txt"), "a", encoding="utf-8") as fh:
+            fh.write("".join("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), ln) for ln in lines))
+    except OSError:
+        pass
 
 
 def unquoted_decision(root, data):
