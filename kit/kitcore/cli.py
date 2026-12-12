@@ -146,6 +146,10 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--all-anyway", dest="all_anyway", default=None, help="G1: the owner's \"merge everything\" (his words): "
                    "each step held only by its pending real run is named on the board and may land")
     sp.add_parser("save", aliases=["backup"], help="the work in progress to wip/<branch> now")
+    s = sp.add_parser("learn", help="LR2: the learner: flags code sees (miss, correction, repeat), orphans (promised work with no step); run: the kit-learner's whole prompt; report: its answer, the fix opened")
+    s.add_argument("action", choices=["flags", "orphans", "run", "report", "flag", "close", "probes"]); s.add_argument("target", nargs="?", default="")
+    s.add_argument("--why", default=""); s.add_argument("--kind", default="miss"); s.add_argument("--file", dest="learn_file", default="")
+    s.add_argument("--model", default=""); s.add_argument("--out", default=""); s.add_argument("--db", default=None)
     s = sp.add_parser("reds", help="each suite's reds and their cause, from the run logs and the red-on-main posts; the tests to fix")
     s.add_argument("--top", type=int, default=20); s.add_argument("--json", action="store_true")
     s = sp.add_parser("runlog", help="RL1: a done or land run's whole output, by its id, from any clone; --post: its runs")

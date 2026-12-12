@@ -693,6 +693,9 @@ def main(argv=None):
         rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
+    if a.cmd == "learn":                              # LR2: the learner subagent, only on what code flags
+        from kitcore import learn_cmd as _learn_cmd
+        return _learn_cmd.main(a)
     if a.cmd == "reds":                               # the owner, 2026-12-12: which tests cause red the most
         from kitcore import reds as _reds
         rows = _reds.read(K("ROOT"), _steps._all_posts(None))
