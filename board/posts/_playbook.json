@@ -802,7 +802,7 @@
      "fault": "the kit",
      "kind": "loop: same refusal",
      "minutes": 0.0,
-     "n": 11,
+     "n": 12,
      "steps": [
       "lg2-kit-py-loop-honours-board-url-and-the-tr",
       "rf1-the-redo-log-blames-the-right-side-and-n",
@@ -860,7 +860,7 @@
    ]
   },
   "minutes": 30947.0,
-  "n": 199,
+  "n": 200,
   "steps": {
    "lines": [
     {
@@ -1088,7 +1088,7 @@
     },
     {
      "minutes": 7.4,
-     "n": 5,
+     "n": 6,
      "step": "red-scope-main-red-a-cold-container-picks-almost-e"
     },
     {
@@ -1345,7 +1345,7 @@
   },
   "tokens": 904884781
  },
- "source_sig": "1797077696839956281:55901:D12=159,D18=13,D19=26,D20=5,D4=33,D8=4,D9=138,F60=101,R22=3,R34=48:1797078667536013897",
+ "source_sig": "1797077696839956281:55901:D12=159,D18=13,D19=26,D20=5,D4=33,D8=4,D9=138,F60=101,R22=3,R34=48:1797078677648014498",
  "stages": {
   "checks": {
    "lines": [
@@ -3378,5 +3378,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T12:31:15Z"
+ "updated_at": "2026-12-12T12:31:18Z"
 }
