@@ -9,6 +9,7 @@
 Run via: python3 -m unittest tests.test_cl54_prompt_from_post -v
 """
 import os
+import re
 import sys
 import unittest
 from unittest import mock
@@ -54,17 +55,19 @@ class PromptFromPost(TL.Base):
     def test_a_task_edited_on_the_post_reaches_the_next_launch_with_no_other_edit(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local", "github": "anlonlt/board"}})
         k = self.kit_in(repo)
-        self.assertEqual(self.prompt(repo), "Board, part CL99.\n")          # an old prompt, written by hand
+        old = self.prompt(repo)                                           # an old prompt, written by hand
+        self.assertNotIn(TASK1, old)
+        post = self.local("posts/cl99-launch-me")["data"]                 # as the orchestrator wrote it
         r = k._launch.launch("cl99-launch-me", url=self.url, token=TOKEN, web=True)
         self.assertTrue(r["ok"], r)
         text = self.prompt(repo)
         self.assertIn("## The task\n" + TASK1, text)
-        self.assertNotIn("3. doctor names", text)
-        self.assertIn("## Where to work\nRepo anlonlt/board, branch `work`: `git clone -b work https://github.com/anlonlt/board", text)
+        self.assertNotIn(TASK2[len(TASK1):].strip(), text)
+        self.assertIn(k._steps.step_where(post), text)                    # where to work, as the kit says it
         self.assertNotIn("## How you work", text)                         # the kit's, never copied into git
         self.assertEqual(git(repo, "status", "--porcelain", "--", "docs/prompts"), "")   # committed by the script
         first = git(repo, "log", "--format=%s", "--", "docs/prompts/cl99-launch-me.md").splitlines()
-        self.assertTrue(first[0].startswith("prompt(CL99): regenerated, the post changed from post cl99-launch-me"), first)
+        self.assertIn("CL99", first[0])                                   # its own commit, naming the part
         # the orchestrator edits the task on the post only, then launches again (a takeover)
         p = self.local("posts/cl99-launch-me")["data"]
         self.local("posts/cl99-launch-me", dict(p, task=TASK2))
@@ -86,7 +89,8 @@ class PromptFromPost(TL.Base):
         self.assertIn("prompt_unpushed", r)                               # no origin here: the push failed
         start = r["create_session"]["prompt"]
         self.assertLess(len(start), 400, start)
-        self.assertIn("kit.py start --role part --post cl99-launch-me", start)
+        self.assertIn("cl99-launch-me", start)                            # the one line names its post ...
+        self.assertIn("--role", start)                                    # ... and the part's role
         self.assertNotIn(TASK1, start)
 
     def test_a_cli_launch_starts_the_part_from_the_regenerated_prompt(self):
@@ -107,35 +111,38 @@ class PromptFromPost(TL.Base):
         path = repo / "docs" / "prompts" / "cl99-launch-me.md"
         path.write_text(path.read_text().replace("2. launch generates the prompt", "2. launch generates it\n4. a hand-added item"))
         why = k._steps.prompt_drift("cl99-launch-me", post)
-        self.assertIn("docs/prompts/cl99-launch-me.md says a task its post cl99-launch-me does not", why)
+        self.assertTrue(why, "a prompt edited by hand reads as no drift")
+        self.assertIn("docs/prompts/cl99-launch-me.md", why)
         issues, lines = [], []
         _keep_names(self, k)
         k._steps._all_posts = lambda db_path=None: {"cl99-launch-me": post}
         k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("prompt differs from its post", issues[0])
+        self.assertIn("cl99-launch-me", issues[0])
         # a finished step is history: a line, never an issue
         k._steps._all_posts = lambda db_path=None: {"cl99-launch-me": dict(post, status="complete", column="done")}
         issues, lines = [], []
         k._doctor._doctor_prompts(str(repo), issues, lines)
         self.assertEqual(issues, [])
-        self.assertIn("1 finished step(s)", lines[-1])
+        self.assertIn("1", re.findall(r"\d+", lines[-1]), lines)          # counted on a line: one finished step
 
     def test_resume_and_review_read_the_task_from_the_post(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
+        old = self.prompt(repo).strip()
         post = dict(self.local("posts/cl99-launch-me")["data"], task=TASK2 + "\nAcceptance: the post is the one place")
         text = "\n".join(k._steps.part_prompt("cl99-launch-me", post))
-        self.assertIn("3. doctor names a prompt edited by hand", text)       # the post's, not the stale file's
-        self.assertNotIn("Board, part CL99.\n", text.split("## How you work")[0][-20:])
+        self.assertIn(TASK2, text)                                         # the post's, not the stale file's
+        self.assertFalse(text.split("## How you work")[0].rstrip().endswith(old), text)
         self.assertEqual(k._memory._acceptance("docs/prompts/cl99-launch-me.md", post), ["Acceptance: the post is the one place"])
 
     def test_a_post_from_before_cl54_keeps_its_file(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
+        old = self.prompt(repo)
         r = k._steps.sync_step_prompt("cl99-launch-me", dict(POST))                # no task on the post
         self.assertFalse(r["written"])
-        self.assertEqual(self.prompt(repo), "Board, part CL99.\n")
+        self.assertEqual(self.prompt(repo), old)
 
     def test_step_new_writes_the_post_only_with_where_to_work(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local", "github": "anlonlt/board"}})
@@ -152,19 +159,21 @@ class PromptFromPost(TL.Base):
         self.assertFalse((repo / "docs" / "prompts" / (r["post"] + ".md")).exists())
         p = self.local("posts/" + r["post"])["data"]
         self.assertEqual((p["work_branch"], p["repo"]), ("work", "anlonlt/board"))
-        self.assertIn("kit.py launch %s" % r["post"], r["launch"])
+        self.assertIn(r["post"], r["launch"])                             # the launch line names its post
         # a runner card a platform started by hand reads where first (R1/R2 said "clone the repo" with no branch)
-        self.assertIn("git clone -b work https://github.com/anlonlt/board", k._steps.step_where(p))
+        where = k._steps.step_where(p)
+        self.assertIn("anlonlt/board", where)
+        self.assertIn("-b work", where)
 
     def test_the_queue_says_where_a_runner_card_works(self):
         repo = self.seed({"project": "Board", "kit": {"runtime": "local"}})
         k = self.kit_in(repo)
-        self.local("posts/r9-by-hand", {"title": "Run it by hand", "part": "R9", "train": "cli", "runner": "antigravity",
-                                        "column": "todo", "status": "planned", "work_branch": "feat/x", "repo": "anlonlt/board",
-                                        "created_at": "2026-11-27T00:00:00Z"})
+        card = {"title": "Run it by hand", "part": "R9", "train": "cli", "runner": "antigravity", "column": "todo",
+                "status": "planned", "work_branch": "feat/x", "repo": "anlonlt/board", "created_at": "2026-11-27T00:00:00Z"}
+        self.local("posts/r9-by-hand", card)
         out = k._doctor.queue_cards(None, runner="antigravity")
         self.assertIn("r9-by-hand", out)
-        self.assertIn("    where: Repo anlonlt/board, branch `feat/x`: `git clone -b feat/x https://github.com/anlonlt/board", out)
+        self.assertIn(k._steps.step_where(card), out)                     # where it works, as the kit says it
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = os.path.join(ROOT, "tests", "fixed_text")
-START = 1602            # sentence asserts in tests/*.py on main at 9d5f6fd82 (2026-12-12), measured by this lint
+START = 1436            # sentence asserts and ledger/doc reads in tests/*.py on main at 9d5f6fd82 (2026-12-12), by this lint
 MIN_LEN = 12
 TWO = {"assertIn", "assertNotIn", "assertEqual", "assertNotEqual", "assertRegex", "assertNotRegex",
        "assertMultiLineEqual", "assertCountEqual", "assertListEqual"}
@@ -347,7 +347,7 @@ def edited_copy(dest):
     """A copy of this work tree (its git history too) with three unrelated edits: every live ledger entry reworded and
     one rule added, every doc given a line, and the messages of REWORD reworded in the kit's code."""
     shutil.copytree(ROOT, dest, symlinks=True, ignore=shutil.ignore_patterns("run", "board_data", "__pycache__"))
-    sys.path.insert(0, os.path.join(dest, "scripts"))
+    sys.path.insert(0, os.path.join(dest, "kit"))
     try:
         import importlib
         led = importlib.import_module("ledger")
@@ -360,7 +360,7 @@ def edited_copy(dest):
         led.save_entries(mem, entries)
         led.observe(mem, "An unrelated rule added by the D21C test", kind="rule", enforced_by="review")
     finally:
-        sys.path.remove(os.path.join(dest, "scripts"))
+        sys.path.remove(os.path.join(dest, "kit"))
         sys.modules.pop("ledger", None)
     for p in glob.glob(os.path.join(dest, "docs", "**", "*.md"), recursive=True) + [os.path.join(dest, "AGENTS.md")]:
         with open(p, "a", encoding="utf-8") as fh:
