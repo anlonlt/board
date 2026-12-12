@@ -236,16 +236,22 @@ class CleansUp(Runner):
 
     def test_every_suite_gets_temp_cleanup_without_importing_it(self):
         """The fourth leak in a day (cl16): a suite that never imports temp_cleanup still has its folders removed; the
-        processes it starts do not inherit the mark."""
+        processes it starts do not inherit the mark, but a test run it starts does (dy1 I6 left a child's folder)."""
         for f in ("tests/temp_cleanup.py", "tests/autoload/sitecustomize.py"):
             self.write(f, (ROOT / f).read_text(encoding="utf-8"))
         tmp = self.d / "tmp"
         tmp.mkdir()
         self.suite("forgets", "import tempfile; d = tempfile.mkdtemp(prefix='proj-'); open(d + '/token', 'w').write('x'); "
                               "self.assertIn('temp_cleanup', sys.modules); "
-                              "c = subprocess.run([sys.executable, '-c', 'import os, sys; print(os.environ.get(\"KIT_TEMP_CLEANUP\"), "
-                              "\"temp_cleanup\" in sys.modules, \"autoload\" in os.environ.get(\"PYTHONPATH\", \"\"))'], "
-                              "capture_output=True, text=True); self.assertEqual(c.stdout.split(), ['None', 'False', 'False'])")
+                              "c = subprocess.run([sys.executable, '-c', 'import sys; print(\"temp_cleanup\" in sys.modules)'], "
+                              "capture_output=True, text=True); self.assertEqual(c.stdout.split(), ['False']); "
+                              "c = subprocess.run([sys.executable, '-m', 'unittest', 'test_child'], cwd=os.path.dirname(__file__), "
+                              "capture_output=True, text=True); self.assertEqual(c.returncode, 0, c.stderr)")
+        self.write("tests/test_child.py", "import sys, tempfile, unittest\n"
+                                          "class T(unittest.TestCase):\n"
+                                          "    def test_it(self):\n"
+                                          "        self.assertIn('temp_cleanup', sys.modules)\n"
+                                          "        tempfile.mkdtemp(prefix='child-')\n")
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         env["TMPDIR"] = str(tmp)
         r = subprocess.run([sys.executable, str(self.d / "scripts" / "run_all_tests.py"), "--keep-going", "forgets"],

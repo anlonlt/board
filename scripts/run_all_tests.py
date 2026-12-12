@@ -781,6 +781,7 @@ def autoload(e, root=REPO_ROOT):
     d = os.path.join(root, "tests", "autoload")
     if os.path.isfile(os.path.join(d, "sitecustomize.py")):
         e["PYTHONPATH"] = os.pathsep.join([d] + [p for p in (e.get("PYTHONPATH") or "").split(os.pathsep) if p and p != d])
+        e.pop("KIT_AUTOLOAD_SUITE", None)          # the suite is the first process to load it, wherever the run started
     return e
 
 
