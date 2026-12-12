@@ -131,6 +131,7 @@
   "fixed: kit/hooks/guard_rules.py `_owner_order()` stopped at the first copy that failed to load; it now tries the next"
  ],
  "column": "info",
+ "continues": true,
  "contribution": {
   "kind": "extends",
   "pillar": "landing",
@@ -141,6 +142,8 @@
  "from": "orchestrator",
  "handoff": "The next land of any step runs through this: done in the part's session runs the merged-tree suites and lands; an orchestrator reading the land queue sees red fixes first and stale red posts held with `kit.py step drop` named. Guarded shell commands now take `# --said \"<his words>\"`; the old `# owner said:` is refused with that form named.",
  "heartbeat": "2026-12-12T09:07:53Z",
+ "inherited_at": "2026-12-12T12:46:25Z",
+ "inherited_from": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "intent": {
   "at": "2026-12-12T08:43:26Z",
   "cases": [
@@ -229,6 +232,9 @@
   "now": "",
   "total": 6
  },
+ "landed": "1803a151a1b456cd4184abb315313d296f3ddf66",
+ "landed_at": "2026-12-12T12:49:15Z",
+ "landed_by": "kit: the work is on the trunk (its branch dl1 is on the trunk)",
  "launched_at": "2026-12-12T08:26:41Z",
  "loop": {
   "at": "2026-12-12T09:07:53Z",
@@ -249,9 +255,11 @@
   "The B2j case of LQ2 on the live board: B2j's branch is not in this clone, so whether its run_all_tests.py edit touches a selecting function was not measured",
   "The red notes cover 26 trunk commits; a red post whose suite got no note after it was filed stays ready (RED-CL16-BOARD-IN-GIT-2, RED-INSTALL-PRESENT-RUNT-5, RED-RESUME-ATTACHED-BOAR, -2)"
  ],
- "orchestrator": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator_name": "session_01AE1HGiSPXwXFrazdq7AzoM",
+ "orchestrator_unreached": null,
+ "owner_told": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "part": "DL1",
  "planned_by": "orchestrator",
  "repo": "anlonlt/board",
@@ -287,7 +295,7 @@
  },
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:29:30Z",
- "status": "in progress",
+ "status": "in progress: landed at 1803a151a, continues with 2 planned pieces",
  "subtasks": [
   {
    "n": 1,
@@ -323,7 +331,7 @@
  "task": "The owner, chat 2026-12-12: \"There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two\" (answers q-suites-back-in-done-on-the-branch-merged: Adopt; replaces D18). Cases: (1) `kit.py done <post>` merges origin/main into the branch and runs the suites the change reaches on that merged tree; a red one is NOT READY and names the suite, so the part fixes it with its context (D6). (2) When done says OK, land starts by itself for that step (no orchestrator hand-off), and the part's session waits for its result. (3) Land reruns only suites whose files changed between done's merged tree and the merged tree at land (D22 reuse), and says which it skipped and why. (4) The ledger: D18 rewritten to this rule (EM5: one rule per topic), its check updated. Each proved by a named test that can fail, plus one real step taken from done to landed this way. Code: kit/kitcore/landing.py, the done command, run_all_tests.py selection.",
  "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
  "train": "landing",
- "updated_at": "2026-12-12T09:13:56Z",
+ "updated_at": "2026-12-12T12:49:15Z",
  "verdict": "Done runs the reached suites on the branch merged with main and a red one stops it by name; an OK lands at once, and land reruns only what changed since done and names what it reused.",
  "view_state": "running",
  "waits_on": [],

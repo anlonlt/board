@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T12:50:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGiSPXwXFrazdq7AzoM",
+ "text": "Orchestrator 17 state, 12:50 UTC.\n- Took over after orch16 released its red-scope land claim (@5 on board-mirror).\n- RED-SCOPE part (session_01AE1HGiBa3gBR9nZGLzKZcd) still working; told it I hold the board.\n- LC1 launched (session_01AE1HGkJ62E2qoYD6gnwLJU): launch --continue prints a prompt its own create_session hook refuses (>400 chars), and refuses IM1 as 'code replaced' though its test is on unlanded origin/im1. Both block relaunching stalled parts.\n- CM1 (idle, review_ready) and IM1 (idle, review_ready): relaunch waits on LC1; CM1 loop decided fix-kit.\n- DL1: on main by the owner's order; step complete refuses (done never said OK); left open.\n- R1j: its part is on penguin, unreachable from here; left as is."
+}

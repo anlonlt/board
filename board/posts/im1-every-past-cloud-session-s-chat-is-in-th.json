@@ -83,8 +83,14 @@
  "from": "orchestrator",
  "handoff": "Run `python3 -I .kit/kit.py usage ccr-chats` in any board session, make the calls it prints, run it again, `--push` at the end of a sitting; its place is in .kit/run/usage/ccr/state.json (this container's: a fresh one starts by re-listing and skips every filed chat). A Harmonize session runs the same command there for its own sessions.",
  "heartbeat": "2026-12-12T08:38:59Z",
- "inherited_at": "2026-12-12T07:16:48Z",
- "inherited_from": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "held": {
+  "at": "2026-12-12T12:50:31Z",
+  "by": "session_01AE1HGiSPXwXFrazdq7AzoM",
+  "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes that; IM1 is relaunched once LC1 lands."
+ },
+ "held_prev_status": "stalled: no sign of its session for 250 min (not checked: call list_sessions; it wrote 250 min ago); its work: branch im1, branch im1 has 5 commit(s) not on the trunk",
+ "inherited_at": "2026-12-12T12:46:25Z",
+ "inherited_from": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "intent": {
   "at": "2026-12-12T08:41:06Z",
   "cases": [
@@ -149,11 +155,11 @@
  "not_checked": [
   "the full backfill: about 850 sessions at 1 to several pages each is thousands of reads; this step ran one list page and 7 sessions, the rest continue with the same command"
  ],
- "orchestrator": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator_name": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_unreached": null,
- "owner_told": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "owner_told": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "part": "IM1",
  "planned_by": "orchestrator",
  "proof": {
@@ -169,10 +175,10 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGi263onXwoqjHmb6YS",
  "stage": null,
- "stalled_at": "2026-12-12T07:44:41Z",
+ "stalled_at": "2026-12-12T12:49:17Z",
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:30:03Z",
- "status": "in progress",
+ "status": "held: launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes tha",
  "subtasks": [
   {
    "n": 3,
@@ -198,10 +204,16 @@
  "task": "The owner, chat 2026-12-12: \"How far can you go back for transcript import?\" and \"Yes\". Measured 2026-12-12: list_sessions returns 928 sessions back to 2026-07-05, transcripts readable (archived too); about 850 have no chat file on origin/kit-usage chats/ (all of Jul/Aug/Oct, ~630 of Nov, Dec 1-8). Chat saving began 2026-12-09 07:34Z (scripts/usage.py save_chat, P4.1b).\nBuild: one kit command (reuse save_chat's format and file naming; `kit.py commands chat` first) that pages list_sessions and list_events (limit 100, paging back: a kinds filter runs after the page read) and writes each missing session's chat to chats/ on kit-usage, owner-started sessions (android, web_claude_ai, claude_code_cli) first, then parts. Idempotent: a session already filed is skipped; it never rewrites an existing file.\nCheck: a test feeding a recorded event page writes the same file save_chat writes, and a second run writes nothing.\nReal run: the owner's Dec 9 \"Board comparison\" session (session_01AE1HGgvHWW2bF86Yk3oR3K, the Reddit link 1yg8uwc) becomes findable with `kit.py find 1yg8uwc`.\nComputer-only transcripts (local Claude Code, Antigravity before Dec 9) are out of scope here: they need a session on that computer.",
  "title": "Every past cloud session's chat is in the synced chat logs, back to July",
  "train": "know",
- "updated_at": "2026-12-12T12:40:22Z",
+ "updated_at": "2026-12-12T12:49:17Z",
  "verdict": "Yes: a resumable import files any past cloud session's chat the same way the live save does; the Dec 9 Board comparison chat is in the synced logs and findable, and the full backfill continues from its saved place.",
- "view_state": "running",
- "waits_on": [],
+ "view_state": "you",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ],
  "work_branch": "orch15",
  "working_by": "owner"
 }

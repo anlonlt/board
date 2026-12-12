@@ -29,11 +29,18 @@
   "later": {
    "lines": [
     {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/7",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "items": "4/4",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know",
-     "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
+     "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes th…"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/6",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms",
+     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -64,34 +71,17 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
     }
    ],
-   "more": 2
+   "more": 3
   },
   "running": {
    "lines": [
     {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/5",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
-    },
-    {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "4/4",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
-    },
-    {
-     "id": "r1j-runtime-parity",
-     "items": "8/10",
-     "title": "Runtime parity",
-     "train": "platforms"
+     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
+     "items": "0/2",
+     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
+     "train": "landing"
     },
     {
      "id": "dl1-done-runs-the-merged-tree-suites-the-par",
@@ -103,11 +93,18 @@
    "more": 0
   },
   "you": {
-   "lines": [],
+   "lines": [
+    {
+     "id": "r1j-runtime-parity",
+     "items": "8/10",
+     "title": "Runtime parity",
+     "train": "platforms"
+    }
+   ],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:40:22Z"
+ "updated_at": "2026-12-12T12:51:15Z"
 }

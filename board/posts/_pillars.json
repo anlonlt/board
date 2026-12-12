@@ -68,6 +68,7 @@
   {
    "gained": {
     "extends": [
+     "done runs the merged-tree suites and lands itself; land names the suites it reused; the queue puts red fixes first",
      "two steps can no longer edit the same file at once; the queue's file wait reads the leases, not the task text"
     ],
     "repairs": [],
@@ -183,5 +184,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T12:36:47Z"
+ "updated_at": "2026-12-12T12:50:17Z"
 }

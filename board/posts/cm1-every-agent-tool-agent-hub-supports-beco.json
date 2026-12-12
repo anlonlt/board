@@ -54,6 +54,18 @@
  "branch": "cm1",
  "breaks": "revert",
  "check": "python3 -I .kit/device.py run --kind tests -- python3 -m unittest discover -s tests -p \"test_cm1_clients.py\" -v",
+ "class_fix": {
+  "at": "2026-12-12T12:47:54Z",
+  "cause": "the kit: relaunch: the part's session ended before done",
+  "fixes": [
+   {
+    "at": "2026-12-05T06:13:39Z",
+    "commit": "670e21867",
+    "post": "cl81-a-part-is-refused-only-for-work-it-took"
+   }
+  ],
+  "text": "class fix (D27): the kit: relaunch: the part's session ended before done came back after it was fixed by cl81-a-part-is-refused-only-for-work-it-took (670e21867): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "fixed: toml-vibe re-merge kept the old block (the next-section search started inside its own [[ header): it now starts after the header line; test_stress_I2_every_format_merges_once_and_a_rerun_changes_nothing",
   "fixed: the audit's Bash prefix match let `git` match `gitk`: it now stops at the word; test_stress_I4"
@@ -69,6 +81,14 @@
  "from": "orchestrator",
  "handoff": "The orchestrator: run install on anlonlt/harmonize with a ~/.codex folder present (`--clients auto`) and write real_project. Each client's real run is owed (R30): a session on that client starts the board-kit server from its project file.",
  "heartbeat": "2026-12-12T08:41:28Z",
+ "held": {
+  "at": "2026-12-12T12:50:25Z",
+  "by": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+  "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 decides"
+ },
+ "held_prev_status": "stalled: no sign of its session for 247 min (not checked: call list_sessions; it wrote 247 min ago); its work: branch cm1, branch cm1 has 3 commit(s) not on the trunk",
+ "inherited_at": "2026-12-12T12:46:24Z",
+ "inherited_from": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "intent": {
   "at": "2026-12-12T08:41:33Z",
   "cases": [
@@ -133,19 +153,33 @@
  },
  "items": {
   "done": 4,
-  "now": "",
-  "total": 5
+  "now": "Class fix (D27): the kit: relaunch: the part's session ended before done, back…",
+  "total": 6
  },
- "launched_at": "2026-12-12T08:27:03Z",
+ "launched_at": "2026-12-12T12:48:23Z",
+ "loop": {
+  "at": "2026-12-12T12:48:17Z",
+  "decided_at": "2026-12-12T12:49:43Z",
+  "decision": "fix-kit",
+  "evidence": [
+   "2026-12-12T12:47:53Z the part's session ended before done",
+   "2026-12-12T12:48:17Z the part's session ended before done"
+  ],
+  "kind": "relaunch",
+  "note": "launch --continue prints a prompt its own hook refuses (>400 chars); LC1 fixes it, then CM1 is relaunched once",
+  "why": "cm1-every-agent-tool-agent-hub-supports-beco launched again 2 times in 24 h"
+ },
  "not_checked": [
   "no client was really started against the kit's server (Codex, Cursor, ...): a real run per client is owed (R30), as the task says",
   "the Windows (%APPDATA%) and custom XDG_CONFIG_HOME folders: not detected (I6)",
   "\"the board permission\": no separate permission list was found in kit/ besides .claude/settings.json and the outside-AI invite text (board_server.py); searched with grep over kit/, scripts/ and install.py",
   "the real install on anlonlt/harmonize: owed to the orchestrator"
  ],
- "orchestrator": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "orchestrator_name": "session_01AE1HGiSPXwXFrazdq7AzoM",
+ "orchestrator_unreached": null,
+ "owner_told": "session_01AE1HGiSPXwXFrazdq7AzoM",
  "part": "CM1",
  "planned_by": "orchestrator",
  "proof": {
@@ -157,13 +191,19 @@
   "run": "20261212T084317Z-done-cm1-every-agent-tool-agent-hub-supports-beco-e4b3dd",
   "sha": "720a37696625620cf85896fe3b13132ff956ec87"
  },
+ "relaunched": {
+  "at": "2026-12-12T12:48:23Z",
+  "from": "pending: create_session (board-cm1)",
+  "n": 2
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
- "session_id": "session_01AE1HGjDGHNRFxZfWD3dkGk",
+ "session_id": "pending: create_session (board-cm1)",
  "stage": null,
+ "stalled_at": "2026-12-12T12:49:14Z",
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:29:44Z",
- "status": "in progress",
+ "status": "held: Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 de",
  "subtasks": [
   {
    "n": 1,
@@ -189,15 +229,26 @@
    "n": 5,
    "status": "planned",
    "title": "Redone 2 times for one cause, its own: capability matrix (11 min, 14033772 tokens): make it impossible here (a check bef"
+  },
+  {
+   "n": 6,
+   "status": "open",
+   "title": "Class fix (D27): the kit: relaunch: the part's session ended before done, back after cl81-a-part-is-refused-only-for-wor"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"\n\nA platform is a named set of capabilities: the matrix rows (kit/kitcore/platform.py, ROW_FROM_CAPS) are capabilities, and each agent tool is a profile, a set of them. Add a row only for a capability no current row has.\n\nSource, read 2026-12-12: agent-hub docs/CLIENTS.md (https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md), 36 clients. It states the MCP config path and format for all 36, hooks for 2 (Claude Code, Cursor: path only), headless or background for none.\n\nBuild: one profile per client from what the page states. install.py detects the clients present and writes the kit's MCP entry where each reads it. A capability the page does not state is unknown, never assumed: the client gets the generic runtime for it, and a real run on that client is owed (R30), not a block.\nCheck: tests/test_platform_matrix.py covers each profile; a test installs on a fixture holding only Codex's config dir and writes Codex's entry and nothing else.\nReal run: install on anlonlt/harmonize with one non-Claude client present.",
  "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
  "train": "platforms",
- "updated_at": "2026-12-12T12:40:22Z",
+ "updated_at": "2026-12-12T12:49:14Z",
  "verdict": "Yes: each agent tool is a set of capabilities on the matrix, and install detects the ones present and writes the kit's server entry in each one's own format (26 of 36 in the project; Claude Code keeps its hooks; 9 are named with why).",
- "view_state": "running",
- "waits_on": [],
+ "view_state": "you",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ],
  "watch": {
   "closed": "2026-12-12T11:51:24Z",
   "pass": 3,

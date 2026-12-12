@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T12:37:00Z",
+ "created_at": "2026-12-12T12:50:29Z",
  "rows": [
   {
    "at": 15,
@@ -118,7 +118,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 5,
+   "at": 6,
    "key": "D",
    "name": "Know",
    "note": "Next: A part hands over to a fresh session when its context is full (changes D12)",
@@ -128,9 +128,9 @@
     "What sessions know",
     "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
     "Distillation subagent: themes hold 2-3 principles, principles hold rules",
+    "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
     "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
     "One file per entry for the ledger, themes, map, usage and redo records",
-    "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
     "Every past cloud session's chat is in the synced chat logs, back to July"
@@ -153,7 +153,8 @@
     "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
     "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe...",
     "Suites back in done, on the branch merged with main; land reruns only what changed",
-    "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns onl..."
+    "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns onl...",
+    "launch --continue prints a call its own hook accepts, and sees a branch's tests"
    ],
    "train": "P-landing"
   },
@@ -499,7 +500,7 @@
    "name": "Platforms",
    "note": "Next: Runtime parity",
    "post": "r1j-runtime-parity",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
     "Account limits",
@@ -580,5 +581,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T12:37:00Z"
+ "updated_at": "2026-12-12T12:50:29Z"
 }
