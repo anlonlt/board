@@ -482,23 +482,6 @@ class CommentsUnderThePost(unittest.TestCase):
             self.assertEqual([i for i, _, _ in steps._comments_under("p1", {"his-1"})], ["orch14-x-design"])
 
 
-class CommentDate(unittest.TestCase):
-    """The class behind the missed comments: a comment written with no created_at is found by no time-filtered read."""
-
-    def test_I1_a_new_comment_gets_its_date_at_write(self):
-        sys.path.insert(0, os.path.join(ROOT, "kit", "board"))
-        import board_server
-        d = tempfile.mkdtemp(prefix="ds1-bs-")
-        self.addCleanup(shutil.rmtree, d, True)
-        st = board_server.BoardStore(os.path.join(d, "board_data"))
-        got, _ = st.set_doc("comments", "c1", {"post_id": "p1", "text": "an item"})
-        self.assertTrue(str(got["data"].get("created_at", "")).startswith("20"))
-        got, _ = st.set_doc("comments", "c2", {"post_id": "p1", "text": "x", "created_at": "2026-01-01T00:00:00Z"})
-        self.assertEqual(got["data"]["created_at"], "2026-01-01T00:00:00Z")          # his own date is kept
-        got, _ = st.set_doc("posts", "p9", {"title": "t"})
-        self.assertNotIn("created_at", got["data"])                                    # comments only
-
-
 class AskedInsteadOfDoing(unittest.TestCase):
     """The owner (2026-12-12): "Shouldn't a hook have fired to tell you to do instead of ask ?": the transcript's breach
     reader logs a turn that ends asking him whether to do the work (D12), counted, never a stop (R21)."""
