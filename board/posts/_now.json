@@ -76,6 +76,12 @@
   "running": {
    "lines": [
     {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "4/6",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
+    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "items": "4/5",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
@@ -92,12 +98,6 @@
      "items": "8/10",
      "title": "Runtime parity",
      "train": "platforms"
-    },
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "4/6",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -109,5 +109,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:40:22Z"
+ "updated_at": "2026-12-12T12:46:25Z"
 }
