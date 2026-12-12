@@ -145,6 +145,10 @@
   "scripts": {
    "lines": [
     {
+     "id": "scripts/board_preview.py",
+     "title": "The board page filled with the real board's posts and comments, read-only, as one file (to try visual changes)."
+    },
+    {
      "id": "scripts/canary.py",
      "title": "CN1: every batch proves itself on its first items before it spends the rest."
     },
@@ -162,22 +166,18 @@
     },
     {
      "id": "scripts/gh_pr.py",
-     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, merge (N5: work done by hand again is a script)."
+     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, comment (N5: work done by hand again is a script)."
     },
     {
      "id": "scripts/kit.py",
      "title": "kit: a git copy of the board (kit version in anlonlt/board; origin anlonlt/harmonize scripts/kit.py; names in --config)"
-    },
-    {
-     "id": "scripts/limits_audit.py",
-     "title": "MS1: every number in the kit names its measurement; a guessed one is refused."
     }
    ],
-   "more": 6
+   "more": 7
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "138:1797041193194914425",
- "updated_at": "2026-12-12T03:38:05Z"
+ "source_sig": "139:1797046421203027595",
+ "updated_at": "2026-12-12T03:38:25Z"
 }
