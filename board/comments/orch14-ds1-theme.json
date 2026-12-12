@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "Item for DS1 (the owner, chat 2026-12-12: themes are added by the memory flow, by the memory subagent). Today nothing writes themes.md: ledger decide adds an entry with no theme, and test_s1j_what_sessions_know then fails on main (D25, D27 via ledger-d24, 67a3c2d0b). Fix: decide (or the memory subagent it starts) places each new entry into a theme of themes.md in the same change; check: a test that decides a rule and finds it themed."
+}
