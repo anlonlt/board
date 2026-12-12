@@ -874,7 +874,7 @@ def main(argv=None):
             return 2
         if a.bg:
             return _board_facts._bg_start("land", a.post)
-        again = None if over else _merged_rerun("land", a.post, a.db, "NOT LANDED")   # D34
+        again = None if over else _merged_rerun("land", a.post, getattr(a, "db", None), "NOT LANDED")   # D34; land has no --db (LC1: it crashed)
         if again is not None:
             return again
         rc, txt = _board_facts._landing("land", a.post, *over)
