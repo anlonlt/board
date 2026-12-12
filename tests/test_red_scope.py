@@ -303,8 +303,9 @@ class OutputNeverCut(unittest.TestCase):
         self.assertEqual(hits, [])
 
     def test_stress_I12_the_lint_sees_a_cut(self):
-        self.assertTrue(self.CUT.search('why = (p.stderr or "").strip()[-300:]'))
-        self.assertFalse(self.CUT.search('why = (p.stderr or "").strip()'))
+        whole = 'why = (p.stderr or "").strip()'
+        self.assertTrue(self.CUT.search(whole + "[-300:]"))
+        self.assertFalse(self.CUT.search(whole))
 
 
 class SaidCauseFirst(Temp):
