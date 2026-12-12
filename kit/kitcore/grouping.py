@@ -1,0 +1,477 @@
+"""kitcore.grouping (DS1): themes hold 2-3 principles, principles hold the ledger's rules; the distiller's brief, its
+check, its file, and the passes that follow (fit / new / reword, each kept or vetoed by the owner).
+
+The owner (2026-12-10): "Every theme would have two or three principles ... only some of them would be invoked during
+session start, and others would come through certain topics ... after a few sessions and an x number of more rules
+added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if
+they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle
+wordings."
+
+The grouping itself is a model's (`.claude/agents/kit-distiller.md`); everything here is code: what the subagent is
+shown (`brief`), what it may write (`validate`: every active entry under exactly one principle, every principle under
+one theme), the file it writes (`<memory>/themes.md`, read by `ledger.load_themes`), when it comes again (`due`), and
+the owner's answer to each later change (`<memory>/grouping.jsonl`: a vetoed change is never proposed again).
+"""
+import hashlib
+import json
+import os
+import re
+from datetime import datetime, timezone
+
+from kitcore import common as _common
+from kitcore import memory as _memory
+
+LOG = "grouping.jsonl"
+LOADS = ("start", "topic")
+THEMES = (4, 6)            # signal: the owner's "about 4-5 themes"; one more is room for a pass's new principle
+PER_THEME = (2, 3)         # signal: the owner's "two or three principles" a theme
+PLACED_KINDS = ("rule", "decision", "fix", "observation", "principle")
+# signal: measured 2026-12-12 on this repo: 258 sessions (kit-usage, 11-24..12-12) and 77 live entries (+190 archived)
+# created 11-27..12-12: about one new entry every 3 sessions, a median 2 a day outside the 12-10 import. 5 new entries
+# is a principle's worth (the first pass put 7 a principle); 15 sessions bring about 5. Overridden by config
+# `memory.regroup: {"entries": X, "sessions": N}`.
+REGROUP_ENTRIES, REGROUP_SESSIONS = 5, 15
+MOMENTS = ("feature", "brainstorm", "job-start", "intent-check")
+CHANGES = ("fit", "new", "reword")
+PID = re.compile(r"^T\d+$")
+
+
+def _led():
+    return _memory._load_ledger_mod()
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def log_path(md):
+    return os.path.join(md, LOG)
+
+
+def read_log(md):
+    try:
+        with open(log_path(md), encoding="utf-8") as fh:
+            return [json.loads(x) for x in fh if x.strip()]
+    except (OSError, ValueError):
+        return []
+
+
+def _append(md, row):
+    os.makedirs(md, exist_ok=True)
+    with open(log_path(md), "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def placeable(md, led=None):
+    """The ledger's active entries a principle holds: {id: entry}, in the ledger's order."""
+    led = led or _led()
+    return {e["id"]: e for e in led.load_entries(md) if e.get("status") == "active" and e.get("kind") in PLACED_KINDS}
+
+
+def principles(themes):
+    """[(theme name, principle)] of the themes file, in its order."""
+    return [(t["name"], p) for t in themes for p in t.get("principles") or []]
+
+
+def placed(themes):
+    """{entry id: principle id} of the themes file."""
+    return {i: p["id"] for _, p in principles(themes) for i in p["entries"]}
+
+
+def unplaced(md, led=None):
+    """TH1: the active entries no principle holds yet (shown as uncategorized, never a red suite)."""
+    led = led or _led()
+    have = placed(led.load_themes(md))
+    return [i for i in placeable(md, led) if i not in have]
+
+
+def owner_words(entries, ids, cap=3):
+    """The owner's words under a principle: the quotes of its entries, as they are (code, never the model's)."""
+    out = []
+    for i in ids:
+        q = " ".join(str((entries.get(i) or {}).get("quote") or "").split())
+        if q and q not in out:
+            out.append(q)
+    return out[:cap]
+
+
+def validate(groups, entries):
+    """The subagent's grouping -> the list of what is wrong with it ([] when it may be written). `entries`: placeable."""
+    errs = []
+    themes = groups.get("themes") if isinstance(groups, dict) else None
+    if not isinstance(themes, list) or not themes:
+        return ["no themes: write {\"themes\": [{name, words, principles: [{id, load, wording, entries}]}]}"]
+    if not THEMES[0] <= len(themes) <= THEMES[1]:
+        errs.append("%d themes: the owner's design is about 4-5 (%d-%d)" % (len(themes), THEMES[0], THEMES[1]))
+    where, pids, names = {}, set(), set()
+    for t in themes:
+        name = str(t.get("name") or "").strip()
+        if not name or name.lower() in names:
+            errs.append("a theme with no name or a repeated one: %r" % name)
+        names.add(name.lower())
+        if not [w for w in t.get("words") or [] if str(w).strip()]:
+            errs.append("theme %s has no words (a topic reaches it by them)" % name)
+        ps = t.get("principles") or []
+        if not PER_THEME[0] <= len(ps) <= PER_THEME[1]:
+            errs.append("theme %s holds %d principles: two or three" % (name, len(ps)))
+        for p in ps:
+            pid = str(p.get("id") or "")
+            if not PID.match(pid) or pid in pids:
+                errs.append("principle id %r: T<n>, once" % pid)
+            pids.add(pid)
+            if p.get("load") not in LOADS:
+                errs.append("%s: load is start or topic, not %r" % (pid, p.get("load")))
+            if not " ".join(str(p.get("wording") or "").split()):
+                errs.append("%s has no wording" % pid)
+            if not p.get("entries"):
+                errs.append("%s holds no entry" % pid)
+            for i in p.get("entries") or []:
+                if i not in entries:
+                    errs.append("%s holds %s: no active entry of the ledger" % (pid, i))
+                elif i in where:
+                    errs.append("%s is under %s and %s: one principle each" % (i, where[i], pid))
+                else:
+                    where[i] = pid
+    missing = [i for i in entries if i not in where]
+    if missing:
+        errs.append("not placed: %s" % ", ".join(missing))
+    return errs
+
+
+def render(themes, entries):
+    """themes.md from a validated grouping (the owner's words come from the ledger, by code)."""
+    L = ["# Themes", "",
+         "The subjects the ledger revolves around (DS1; the owner, 2026-12-10: \"Every theme would have two or three",
+         "principles ... only some of them would be invoked during session start, and others would come through certain",
+         "topics\"). A theme holds 2-3 principles (`### T<n> (start|topic): <wording>`); a principle holds the ledger's",
+         "entries. A `start` principle comes at every session start; a `topic` one when a theme's `words` are in the",
+         "owner's prompt or the step's task, once a session. `owner:` lines are his words, from the entries' quotes.",
+         "Written by the distiller (`kit.py ledger group apply`), read by `kit/ledger.py` (`load_themes`); later",
+         "changes come as proposals he keeps or vetoes (`kit.py ledger confirm|veto G<n>`).", ""]
+    for t in themes:
+        L.append("## %s" % " ".join(str(t["name"]).split()))
+        L.append("words: %s" % ", ".join(sorted({str(w).strip().lower() for w in t.get("words") or [] if str(w).strip()})))
+        L.append("")
+        for p in t["principles"]:
+            L.append("### %s (%s): %s" % (p["id"], p["load"], " ".join(str(p["wording"]).split())))
+            for q in owner_words(entries, p["entries"]):
+                L.append("owner: \"%s\"" % q.replace('"', "'"))
+            L.append("entries: %s" % ", ".join(p["entries"]))
+            L.append("")
+    return "\n".join(L).rstrip() + "\n"
+
+
+def _themes_path(md, led):
+    return os.path.join(md, led.THEMES_FILE)
+
+
+def apply(md, groups, by="", model=""):
+    """The first pass (or a full regroup): validate the subagent's grouping, write themes.md, log the pass.
+    -> {ok, themes, principles, placed} or {ok: False, errors}."""
+    led = _led()
+    entries = placeable(md, led)
+    errs = validate(groups, entries)
+    if errs:
+        return {"ok": False, "errors": errs}
+    with open(_themes_path(md, led), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(render(groups["themes"], entries))
+    pls = [p for t in groups["themes"] for p in t["principles"]]
+    _append(md, {"at": _now(), "kind": "pass", "full": True, "model": str(model or ""), "by": str(by or ""),
+                 "entries": sorted(entries)})
+    res = {"ok": True, "themes": len(groups["themes"]), "principles": len(pls), "placed": len(entries)}
+    if groups.get("pillars"):
+        res["pillars"] = apply_pillars(md, groups["pillars"])
+    return res
+
+
+# -- the passes that follow ---------------------------------------------------------------------------------------
+
+def regroup_limits(root=None):
+    c = (_common.config(root).get("memory") or {}).get("regroup") or {}
+    return int(c.get("entries") or REGROUP_ENTRIES), int(c.get("sessions") or REGROUP_SESSIONS)
+
+
+def last_pass(md):
+    rows = [r for r in read_log(md) if r.get("kind") == "pass"]
+    return rows[-1] if rows else None
+
+
+def usage_sessions(root, since):
+    """The sessions the usage ledger (branch kit-usage) holds since `since` (a date), or None when it cannot be read."""
+    day = str(since or "")[:10]
+    r = _common.git("ls-tree", "--name-only", "origin/kit-usage", "usage/", cwd=root)
+    if r.returncode != 0:
+        return None
+    n = 0
+    for f in r.stdout.split():
+        if os.path.basename(f)[:10] < day:
+            continue
+        s = _common.git("show", "origin/kit-usage:%s" % f, cwd=root)
+        n += sum(1 for ln in s.stdout.splitlines() if ln.strip())     # a row a session (a day's file: its start date)
+    return n
+
+
+def due(md, root=None, sessions=None):
+    """Is a pass due? -> {due, why, new: [ids], sessions, limits}. `sessions`: counted since the last pass (None:
+    read from the usage ledger)."""
+    led = _led()
+    lim_e, lim_s = regroup_limits(root)
+    lp = last_pass(md)
+    new = unplaced(md, led)
+    if lp is None:
+        return {"due": True, "why": "no pass yet", "new": new, "sessions": None, "limits": [lim_e, lim_s]}
+    if sessions is None and root:
+        try:
+            sessions = usage_sessions(root, lp["at"])
+        except (ValueError, OSError):
+            sessions = None
+    why = []
+    if len(new) >= lim_e:
+        why.append("%d new entries (>= %d)" % (len(new), lim_e))
+    if sessions is not None and sessions >= lim_s and new:
+        why.append("%d sessions since the last pass (>= %d)" % (sessions, lim_s))
+    return {"due": bool(why), "why": "; ".join(why) or "%d new of %d, %s sessions of %d" % (len(new), lim_e, sessions, lim_s),
+            "new": new, "sessions": sessions, "limits": [lim_e, lim_s]}
+
+
+def change_key(ch):
+    """The same change, however it is worded twice: what a veto holds."""
+    kind = ch.get("change")
+    if kind == "fit":
+        return "fit:%s:%s" % (ch.get("entry"), ch.get("principle"))
+    if kind == "new":
+        return "new:%s:%s" % (" ".join(str(ch.get("theme") or "").lower().split()), ",".join(sorted(ch.get("entries") or [])))
+    w = " ".join(re.findall(r"[a-z0-9]+", str(ch.get("wording") or "").lower()))
+    return "reword:%s:%s" % (ch.get("principle"), hashlib.sha1(w.encode("utf-8")).hexdigest()[:12])
+
+
+def proposals(md):
+    """{G<n>: proposal row with its latest state (proposed | kept | vetoed) and `by`}."""
+    out = {}
+    for r in read_log(md):
+        if r.get("kind") == "proposal":
+            out[r["id"]] = dict(r, state="proposed")
+        elif r.get("kind") == "answer" and r.get("id") in out:
+            out[r["id"]].update(state=r["state"], by=r.get("by", ""), answered_at=r.get("at", ""))
+    return out
+
+
+def vetoed_keys(md):
+    return {p["key"] for p in proposals(md).values() if p["state"] == "vetoed"}
+
+
+def _check_change(ch, themes, entries, new_ids):
+    kind = ch.get("change")
+    pids = {p["id"]: (tn, p) for tn, p in principles(themes)}
+    if kind not in CHANGES:
+        return "change is fit, new or reword, not %r" % kind
+    if kind == "fit":
+        if ch.get("entry") not in entries:
+            return "fit %s: no active entry" % ch.get("entry")
+        if ch.get("principle") not in pids:
+            return "fit %s: no principle %s" % (ch.get("entry"), ch.get("principle"))
+    elif kind == "new":
+        if not [t for t in themes if t["name"].lower() == str(ch.get("theme") or "").lower()]:
+            return "new: no theme %r" % ch.get("theme")
+        if ch.get("load") not in LOADS or not str(ch.get("wording") or "").strip():
+            return "new: load start|topic and a wording"
+        bad = [i for i in ch.get("entries") or [] if i not in entries]
+        if bad or not ch.get("entries"):
+            return "new: entries %s are not active ones" % (", ".join(bad) or "(none)")
+        if not set(ch["entries"]) & set(new_ids):
+            return "new: a new principle holds at least one new entry"
+    else:
+        if ch.get("principle") not in pids or not str(ch.get("wording") or "").strip():
+            return "reword: an existing principle and its new wording"
+    return ""
+
+
+def propose(md, changes, model=""):
+    """A later pass: the subagent's changes for the new entries -> proposals G<n> the owner keeps or vetoes. A change
+    he vetoed before is dropped, never proposed again; one already open is not proposed twice.
+    -> {ok, proposed: [ids], dropped: [(key, why)], errors}."""
+    led = _led()
+    themes = led.load_themes(md)
+    entries = placeable(md, led)
+    new_ids = unplaced(md, led)
+    have = proposals(md)
+    veto, open_ = vetoed_keys(md), {p["key"] for p in have.values() if p["state"] == "proposed"}
+    n = max([int(i[1:]) for i in have if i[1:].isdigit()] or [0])
+    res = {"ok": True, "proposed": [], "dropped": [], "errors": []}
+    for ch in changes if isinstance(changes, list) else []:
+        why = _check_change(ch, themes, entries, new_ids)
+        if why:
+            res["errors"].append(why)
+            continue
+        key = change_key(ch)
+        if key in veto:
+            res["dropped"].append([key, "vetoed before"])
+            continue
+        if key in open_:
+            res["dropped"].append([key, "already proposed"])
+            continue
+        n += 1
+        row = {k: ch[k] for k in ("change", "entry", "principle", "theme", "load", "wording", "entries") if k in ch}
+        row.update(at=_now(), kind="proposal", id="G%d" % n, key=key, model=str(model or ""))
+        _append(md, row)
+        open_.add(key)
+        res["proposed"].append(row["id"])
+    _append(md, {"at": _now(), "kind": "pass", "full": False, "model": str(model or ""), "proposed": res["proposed"],
+                 "entries": sorted(entries)})
+    res["ok"] = not res["errors"]
+    return res
+
+
+def _edit_themes(md, fn):
+    """Re-read themes.md, apply fn(themes) to its parsed form, and write it back (validated against the ledger)."""
+    led = _led()
+    themes = led.load_themes(md)
+    groups = {"themes": [{"name": t["name"], "words": sorted(t["words"]),
+                          "principles": [dict(p, entries=list(p["entries"])) for p in t.get("principles") or []]}
+                         for t in themes]}
+    err = fn(groups["themes"])
+    if err:
+        return err
+    entries = placeable(md, led)
+    with open(_themes_path(md, led), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(render(groups["themes"], entries))
+    return ""
+
+
+def _apply_change(md, p):
+    def fn(themes):
+        allp = {x["id"]: x for t in themes for x in t["principles"]}
+        if p["change"] == "fit":
+            for x in allp.values():
+                if p["entry"] in x["entries"]:
+                    x["entries"].remove(p["entry"])
+            allp[p["principle"]]["entries"].append(p["entry"])
+        elif p["change"] == "reword":
+            allp[p["principle"]]["wording"] = p["wording"]
+        else:
+            t = next(t for t in themes if t["name"].lower() == p["theme"].lower())
+            nid = "T%d" % (max([int(i[1:]) for i in allp] or [0]) + 1)
+            for x in allp.values():
+                x["entries"] = [i for i in x["entries"] if i not in p["entries"]]
+            t["principles"].append({"id": nid, "load": p["load"], "wording": p["wording"], "entries": list(p["entries"])})
+            p["made"] = nid
+        return ""
+    return _edit_themes(md, fn)
+
+
+def answer(md, gid, state, by=""):
+    """The owner's keep (`ledger confirm G<n> --by`) or veto (`ledger veto G<n>`) of a proposal; a kept one is
+    applied to themes.md. -> {ok, id, state} or {ok: False, error}."""
+    p = proposals(md).get(gid)
+    if not p:
+        return {"ok": False, "error": "%s is no grouping proposal" % gid}
+    if p["state"] != "proposed":
+        return {"ok": False, "error": "%s was %s already (%s)" % (gid, p["state"], p.get("by") or "no id")}
+    if state == "kept":
+        err = _apply_change(md, p)
+        if err:
+            return {"ok": False, "error": err}
+    row = {"at": _now(), "kind": "answer", "id": gid, "state": state, "by": str(by or "")}
+    if p.get("made"):
+        row["made"] = p["made"]
+    _append(md, row)
+    return {"ok": True, "id": gid, "state": state, "change": p["change"], "made": p.get("made", "")}
+
+
+# -- pillars at meta moments (task item 4) ------------------------------------------------------------------------
+
+def apply_pillars(md, spec):
+    """The same pass's pillars: {trains: {train: pillar}, moments: {moment: [pillar]}} written onto pillars.md
+    (`- trains:` and `- moments:` lines). -> {ok, trains, moments} or {ok: False, errors}."""
+    from kitcore import pillars as _pillars
+    data = _pillars.load(md)
+    if data is None:
+        return {"ok": False, "errors": ["no pillars.md"]}
+    ids = {p["id"] for p in data["pillars"]}
+    errs = []
+    trains = spec.get("trains") or {}
+    moments = spec.get("moments") or {}
+    for t, pil in trains.items():
+        if pil not in ids:
+            errs.append("train %s: no pillar %s" % (t, pil))
+    for m, pils in moments.items():
+        if m not in MOMENTS:
+            errs.append("moment %s: one of %s" % (m, ", ".join(MOMENTS)))
+        errs += ["moment %s: no pillar %s" % (m, x) for x in pils if x not in ids]
+    if errs:
+        return {"ok": False, "errors": errs}
+    for p in data["pillars"]:
+        p["trains"] = ", ".join(sorted(t for t, pil in trains.items() if pil == p["id"]))
+        p["moments"] = ", ".join(m for m in MOMENTS if p["id"] in (moments.get(m) or []))
+    _pillars.save(md, data)
+    return {"ok": True, "trains": len(trains), "moments": {m: list(v) for m, v in moments.items()}}
+
+
+def for_moment(md, moment):
+    """The pillars that load at this meta moment (adding a feature, brainstorming, starting a job, checking intent)."""
+    from kitcore import pillars as _pillars
+    data = _pillars.load(md) or {"pillars": []}
+    return [p for p in data["pillars"] if moment in [x.strip() for x in str(p.get("moments") or "").split(",")]]
+
+
+# -- the subagent's brief -----------------------------------------------------------------------------------------
+
+def brief(md, trains=(), root=None):
+    """What the distiller reads: the entries, the grouping so far, the vetoed changes, and the exact output to write."""
+    led = _led()
+    entries = placeable(md, led)
+    themes = led.load_themes(md)
+    first = not principles(themes)
+    new = unplaced(md, led)
+    L = ["# Distiller brief (%s pass)" % ("first" if first else "later"), ""]
+    L.append("## Entries (%d active)" % len(entries))
+    for i, e in entries.items():
+        mark = " NEW" if (not first and i in new) else ""
+        L.append("- %s (%s)%s: %s" % (i, e["kind"], mark, " ".join(str(e.get("summary") or "").split())[:200]))
+    if not first:
+        L += ["", "## The grouping so far"]
+        for t in themes:
+            L.append("- theme %s (words: %s)" % (t["name"], ", ".join(sorted(t["words"]))))
+            for p in t["principles"]:
+                L.append("  - %s (%s): %s [%s]" % (p["id"], p["load"], p["wording"], ", ".join(p["entries"])))
+        v = sorted(vetoed_keys(md))
+        if v:
+            L += ["", "## Vetoed by the owner (never propose again)"] + ["- %s" % k for k in v]
+    from kitcore import pillars as _pillars
+    pdata = _pillars.load(md) or {"pillars": []}
+    if pdata["pillars"]:
+        L += ["", "## Pillars"] + ["- %s: %s" % (p["id"], p.get("means") or p["name"]) for p in pdata["pillars"]]
+    if trains:
+        L += ["", "## Trains"] + ["- %s: %s" % (t, g) for t, g in trains]
+    L += ["", "## Write"]
+    if first:
+        L.append("One JSON object: {\"themes\": [{\"name\", \"words\": [topic words], \"principles\": [{\"id\": \"T<n>\", "
+                 "\"load\": \"start\"|\"topic\", \"wording\": one sentence, \"entries\": [ids]}]}], \"pillars\": "
+                 "{\"trains\": {train: pillar}, \"moments\": {\"feature\"|\"brainstorm\"|\"job-start\"|\"intent-check\": "
+                 "[pillars]}}}. %d-%d themes, %d-%d principles each, every entry above under exactly one principle. "
+                 "`start` only for what every session needs before its first action; the rest `topic`."
+                 % (THEMES[0], THEMES[1], PER_THEME[0], PER_THEME[1]))
+    else:
+        L.append("One JSON list of changes, one for each NEW entry: {\"change\": \"fit\", \"entry\", \"principle\"} | "
+                 "{\"change\": \"new\", \"theme\", \"load\", \"wording\", \"entries\"} | {\"change\": \"reword\", "
+                 "\"principle\", \"wording\"} (a reword when the new rules no longer fit the principle's words).")
+    return "\n".join(L) + "\n"
+
+
+def status_lines(md, root=None):
+    """`kit.py ledger group status`: the grouping, what is uncategorized, what waits for the owner, whether a pass is due."""
+    led = _led()
+    themes = led.load_themes(md)
+    ps = principles(themes)
+    out = ["grouping: %d themes, %d principles (%d start), %d entries placed" % (
+        len([t for t in themes if t.get("principles")]), len(ps), sum(1 for _, p in ps if p["load"] == "start"),
+        len(placed(themes)))]
+    un = unplaced(md, led)
+    out.append("uncategorized: %s" % (", ".join(un) if un else "none"))
+    for gid, p in sorted(proposals(md).items(), key=lambda kv: int(kv[0][1:])):
+        if p["state"] == "proposed":
+            out.append("waits for the owner: %s %s %s: keep `kit.py ledger confirm %s --by <his yes>`, veto `kit.py "
+                       "ledger veto %s`" % (gid, p["change"], p.get("entry") or p.get("principle") or p.get("theme"), gid, gid))
+    d = due(md, root=root)
+    out.append("next pass: %s (%s)" % ("due" if d["due"] else "not due", d["why"]))
+    return out

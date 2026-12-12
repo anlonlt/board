@@ -48,7 +48,10 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("doctor"); s.add_argument("--db", default=None); s.add_argument("--fix", action="store_true", help="repair missing add_repo, hook drift, and stale sibling portfolio paths")
     s = sp.add_parser("ledger", aliases=["playbook"], help="3-layer memory ledger: show|observe|decide|distil|propose|confirm|veto|check|init")
     s.add_argument("action", choices=["show", "observe", "decide", "distil", "propose", "broke", "confirm", "veto", "check", "init",
-                                       "fix", "kinds", "design", "scan"])
+                                       "fix", "kinds", "design", "scan", "group"])
+    s.add_argument("--file", dest="group_file", default="", help="group apply|propose: the distiller's JSON (DS1)")
+    s.add_argument("--model", dest="group_model", default="", help="group apply|propose: the model that wrote it")
+    s.add_argument("--moment", default="", help="group moment: feature|brainstorm|job-start|intent-check")
     s.add_argument("--post", default="", help="design: the step that knows most about that kind (D6: never a new step)"); s.add_argument("--train", default="")
     s.add_argument("--since", default="", help="scan: the commits after this ref (default: this branch's own)")
     s.add_argument("--keeps", default="", help="propose: exact rows that stay, under the principle"); s.add_argument("--not-for", dest="not_for", default="")

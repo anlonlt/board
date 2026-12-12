@@ -1019,33 +1019,51 @@ def _id_key(eid):
 
 THEMES_FILE = "themes.md"
 THEME_HEAD = re.compile(r"^##\s+(.+?)\s*$")
+PRINCIPLE_HEAD = re.compile(r"^###\s+(T\d+)\s+\((start|topic)\)\s*:\s*(.+?)\s*$", re.I)
 
 
 def load_themes(memory_dir):
-    """M1: the memory's themes (`<memory>/themes.md`): [{"name", "words", "start", "entries"}], [] when there is none.
-    `words` pull the theme in from a prompt or a task; `start` names the roles that get it at session start."""
+    """M1: the memory's themes (`<memory>/themes.md`): [{"name", "words", "start", "entries", "principles"}], [] when
+    there is none. `words` pull the theme in from a prompt or a task; `start` names the roles that get a theme with no
+    principles at session start. DS1: a theme holds principles (`### T<n> (start|topic): <wording>`, then `owner:` and
+    `entries:` lines): {"id", "load", "wording", "owner", "entries"}; the theme's `entries` are then all of theirs."""
     try:
         with open(os.path.join(memory_dir, THEMES_FILE), encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return []
-    out, cur = [], None
+    out, cur, pr = [], None, None
     for line in text.split("\n"):
+        m = PRINCIPLE_HEAD.match(line)
+        if m and cur is not None:
+            pr = {"id": m.group(1), "load": m.group(2).lower(), "wording": m.group(3).strip(), "owner": [], "entries": []}
+            cur["principles"].append(pr)
+            continue
         m = THEME_HEAD.match(line)
-        if m:
-            cur = {"name": m.group(1), "words": set(), "start": set(), "entries": []}
+        if m and not line.startswith("###"):
+            cur, pr = {"name": m.group(1), "words": set(), "start": set(), "entries": [], "principles": []}, None
             out.append(cur)
             continue
         kv = KV_LINE.match(line.strip()) if cur is not None else None
-        if not kv or kv.group(1) not in ("words", "start", "entries"):
+        if not kv:
             continue
-        vals = [x.strip() for x in kv.group(2).split(",") if x.strip()]
-        if kv.group(1) == "words":
+        key, val = kv.group(1), kv.group(2)
+        if pr is not None and key in ("owner", "entries"):
+            if key == "owner":
+                pr["owner"].append(val.strip().strip('"'))
+            else:
+                pr["entries"] = [x.strip() for x in val.split(",") if x.strip()]
+                cur["entries"] += [x for x in pr["entries"] if x not in cur["entries"]]
+            continue
+        if key not in ("words", "start", "entries"):
+            continue
+        vals = [x.strip() for x in val.split(",") if x.strip()]
+        if key == "words":
             cur["words"] = {x.lower() for x in vals}
-        elif kv.group(1) == "start":
+        elif key == "start":
             cur["start"] = {x.lower() for x in vals}
         else:
-            cur["entries"] = vals
+            cur["entries"] += [x for x in vals if x not in cur["entries"]]
     return out
 
 
@@ -1065,9 +1083,28 @@ def themed_ids(themes):
 
 
 def start_ids(themes, role):
-    """The entries a role gets at its start: those of the themes whose `start:` names it."""
+    """The entries a role gets at its start. DS1: those of the `start` principles (every role), and of a theme with no
+    principles whose `start:` names the role (M1); a `topic` principle's come with its theme, by the prompt."""
     role = str(role or "").lower()
-    return [i for t in themes if role in t["start"] for i in t["entries"]]
+    out = []
+    for t in themes:
+        if t.get("principles"):
+            out += [i for p in t["principles"] if p["load"] == "start" for i in p["entries"]]
+        elif role in t["start"]:
+            out += t["entries"]
+    return out
+
+
+def start_principles(themes):
+    """DS1: the principles every session gets at its start, as (id, wording)."""
+    return [(p["id"], p["wording"]) for t in themes for p in t.get("principles") or [] if p["load"] == "start"]
+
+
+def theme_principles(themes, names):
+    """DS1: the principles a topic brings (its themes' `topic` ones), as pseudo-entries {id, kind, summary}."""
+    want = set(names)
+    return [{"id": p["id"], "kind": "principle", "summary": p["wording"], "_theme": t["name"]}
+            for t in themes if t["name"] in want for p in t.get("principles") or [] if p["load"] == "topic"]
 
 
 def triggers(entry):
@@ -1139,10 +1176,19 @@ def _jit_rows(memory_dir, role, kit_root=None):
 
 def for_themes(memory_dir, names, role, kit_root=None):
     """M1: the active entries of these themes this role may be shown, in the themes' order."""
-    themes = {t["name"]: t for t in load_themes(memory_dir)}
+    allt = load_themes(memory_dir)
+    themes = {t["name"]: t for t in allt}
     rows = {e["id"]: e for e in _jit_rows(memory_dir, role, kit_root)}
     out, seen = [], set()
     for n in names:
+        for p in (themes.get(n) or {}).get("principles") or []:      # DS1: a topic's principle, then the rules it holds
+            if p["load"] != "topic":
+                continue
+            out.append({"id": p["id"], "kind": "principle", "summary": p["wording"], "_theme": n})
+            for i in p["entries"]:
+                if i in rows and i not in seen:
+                    seen.add(i)
+                    out.append(dict(rows[i], _theme="%s, %s" % (n, p["id"])))
         for i in (themes.get(n) or {}).get("entries", []):
             if i in rows and i not in seen:
                 seen.add(i)
@@ -1165,14 +1211,18 @@ def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
     pr = sorted(d["principles"], key=lambda e: _id_key(e["id"]))
     rows = [e for e in d["decisions"] + d["active"] if e.get("kind") in ("rule", "decision")]
     themes = load_themes(memory_dir)
+    lead = []
     if themes:
         keep, themed = set(start_ids(themes, role)), themed_ids(themes)
         rows = [e for e in rows if e["id"] in keep or e["id"] not in themed]
+        if any(t.get("principles") for t in themes):     # DS1: only the start principles, and what no theme holds
+            pr = [e for e in pr if e["id"] in keep or e["id"] not in themed]
+            lead = start_principles(themes)
     rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
-    shown = {e["id"] for e in pr + rows}
+    shown = {e["id"] for e in pr + rows} | {i for i, _ in lead}
     # the rest is his ledger alone: the kit's own folded lessons (PR #7) are not his rules, so they are not counted here
     rest = sum(1 for e in load_entries(memory_dir) if e.get("status") == "active" and e["id"] not in shown)
-    return {"principles": [(e["id"], _flat(e.get("summary") or "")) for e in pr],
+    return {"principles": lead + [(e["id"], _flat(e.get("summary") or "")) for e in pr],
             "rules": [(e["id"], _flat(e.get("summary") or "")) for e in rows], "rest": rest}
 
 
@@ -1198,12 +1248,20 @@ def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_
             kept = [e for e in data[k] if e["id"] in keep or e["id"] not in themed]
             later += len(data[k]) - len(kept)
             data[k] = kept
+        if any(t.get("principles") for t in themes):     # DS1: a topic principle's entries come with its theme
+            kept = [e for e in data["principles"] if e["id"] in keep or e["id"] not in themed]
+            later += len(data["principles"]) - len(kept)
+            data["principles"] = kept
         # the full resume names each principle and decision by its title; its words, reasons and rejections are one
         # `kit.py ledger show <id>` away (M1: under the measured bar, R18)
         title = lambda e: dict(e, summary=str(e.get("summary") or "").split(": ", 1)[0], because="", rejected="")  # noqa: E731
         data["principles"] = [dict(e, summary=_cut_words(e.get("summary"), PRINCIPLE_CHARS)) for e in data["principles"]]
         data["decisions"] = [title(e) for e in data["decisions"]]
     lines = []
+    lead = start_principles(themes) if themes else []
+    if lead:
+        lines += ["", "## Start principles (DS1: the rest come with their theme)"]
+        lines += ["- **%s**: %s" % (i, w) for i, w in lead]
     root = kit_root
     cache = read_checks_cache(root) if root else {}
     if data["principles"]:

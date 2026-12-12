@@ -79,7 +79,8 @@ def parse(text):
                 continue
             pid, _, name = head.partition(":")
             cur = {"id": slug(pid), "name": name.strip() or pid.strip(), "means": "", "modules": [], "rank": 0,
-                   "owner_rank": 0, "since": "", "state": "active", "proposal": "", "last": []}
+                   "owner_rank": 0, "since": "", "state": "active", "proposal": "", "last": [],
+                   "trains": "", "moments": ""}
             out["pillars"].append(cur)
             sect = "pillar"
             continue
@@ -116,6 +117,10 @@ def render(data):
         L.append("- state: %s" % (p.get("state") or "active"))
         if p.get("proposal"):
             L.append("- proposal: %s" % p["proposal"])
+        if p.get("trains"):                   # DS1: the trains the distiller grouped under it
+            L.append("- trains: %s" % p["trains"])
+        if p.get("moments"):                  # DS1: the meta moments it loads at
+            L.append("- moments: %s" % p["moments"])
         for x in (p.get("last") or [])[-LAST_KEEP:]:
             L.append("- last: %s" % x)
         L.append("")
