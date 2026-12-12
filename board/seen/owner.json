@@ -1867,6 +1867,11 @@
    "bt": "2026-12-05T03:08:55Z",
    "sig": "2rn3di.1c6"
   },
+  "fl1-file-lease-a-step-claims-the-files-it-ch": {
+   "at": "2026-12-12T06:36:25Z",
+   "bt": "2026-12-12T06:36:25Z",
+   "sig": "tibvww.1du"
+  },
   "g1-the-owner-s-goal-is-tested-on-real-data": {
    "at": "2026-12-01T21:31:37Z",
    "bt": "2026-12-01T21:31:37Z",
@@ -1971,6 +1976,11 @@
    "at": "2026-12-04T13:34:53Z",
    "bt": "2026-12-04T13:34:53Z",
    "sig": "fmxzf8.10v"
+  },
+  "lg4-loop-guard-hop-cap-cooldown-and-circuit": {
+   "at": "2026-12-12T06:36:25Z",
+   "bt": "2026-12-12T06:36:25Z",
+   "sig": "qkixq7.17c"
   },
   "ln1-launching-a-part-is-one-command-two-tool": {
    "at": "2026-12-05T05:57:03Z",
