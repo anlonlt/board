@@ -41,6 +41,7 @@ DEBOUNCE_S = 60
 # signal: git's own exit decides; these only stop a git hung on the network (as land_claims' 60 s) or on a local
 # query (no network: a sound repo answers at once)
 NET_S = 30
+# signal: a local git read answers at once; the number only stops one that hangs
 LOCAL_S = 10
 REF = "refs/kit/loops/"
 CMDS = ("done", "land", "complete")

@@ -11,6 +11,8 @@ A run whose code crashes is NOT LANDED / NOT READY with the error, never a succe
 """
 import io
 import os
+
+from kitcore import common as _common
 import subprocess
 import sys
 import tarfile
@@ -22,7 +24,7 @@ from kitcore import common
 ENV = "KIT_MERGED_KIT"           # set in the re-run: the merged tree it runs from (never re-run twice)
 ROOT_ENV = "KIT_REPO_ROOT"       # the repository the re-run works on (its kit is elsewhere)
 KIT_PATHS = (".kit", "kit/kitcore", "scripts/kit.py")
-CRASH = 70                       # the exit of a run whose kit code raised (said, never a success)
+CRASH = 70                       # signal: an exit code, not a limit: the exit of a run whose kit code raised (said, never a success)
 
 
 MERGED = "the merged tree's kit"   # how its lines name it (a test compares it, D21)
@@ -52,6 +54,7 @@ def write_kit(root, tree, dest):
     if not _sub(root, tree, ".kit/kit.py"):
         return False
     paths = [p for p in KIT_PATHS if _sub(root, tree, p)]
+    # signal: git's own exit decides; the timeout only stops a call that hangs
     r = common.git("archive", "--format=tar", tree, *paths, cwd=root, text=False, timeout=120)
     if r.returncode != 0:
         return False
@@ -89,7 +92,7 @@ def run(argv, root, trunk_ref, tip, word="NOT LANDED", say=print):
         if p.stderr:
             sys.stderr.write(p.stderr)
         if crashed(p.returncode, p.stderr):
-            tail = " ".join((p.stderr or "").strip().splitlines())
+            tail = _common.said(p.stderr)
             say(("%s: %s: " + MERGED + " crashed (exit %d): %s") % (argv[0], word, p.returncode, tail or "no output"))
             return 1, "crashed"
         return p.returncode, "merged"

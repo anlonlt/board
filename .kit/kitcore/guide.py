@@ -339,6 +339,7 @@ def subtask(pid, title, status="open", was="", db_path=None, why="", known=False
         for x in rows:
             v = set(re.findall(r"[a-z0-9]+", x["title"].lower()))
             both = len(w & v)
+            # signal: four shared words and most of the shorter title: the same piece, not a near one
             if both >= 4 and both >= 0.6 * min(len(w), len(v)):
                 hits.append(x)
         return hits[0] if len(hits) == 1 else None

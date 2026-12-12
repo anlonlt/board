@@ -70,6 +70,7 @@ def _merged_rerun(cmd, post, db, word):
     root, t = K("ROOT"), _common.trunk()
     p = _posts._get_post(post) or {}
     br = _st.post_branch(p) or ""
+    # signal: git's own exit decides; the timeout only stops a call that hangs
     g = lambda *x: _common.git(*x, cwd=root, timeout=120)  # noqa: E731
     g("fetch", "-q", "origin", t, *([br] if br and cmd == "land" else []))
     trunk_ref = "origin/" + t if g("rev-parse", "-q", "--verify", "origin/" + t).returncode == 0 else t

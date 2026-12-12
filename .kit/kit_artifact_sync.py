@@ -325,7 +325,7 @@ def cmd_boards_back(a):
             subprocess.run(["git", "-C", wt, "commit", "-q", "-m", msg], check=True, capture_output=True)
             r = subprocess.run(["git", "-C", wt, "push", "-q", "origin", "HEAD:" + branch], capture_output=True, text=True)
             print("%s: %d comment(s) to its %s branch: %s" % (name, len(new), branch,
-                                                            "pushed" if r.returncode == 0 else "PUSH REFUSED: " + r.stderr.strip()[-200:]))
+                                                            "pushed" if r.returncode == 0 else "PUSH REFUSED: " + r.stderr.strip()))
             total += len(new) if r.returncode == 0 else 0
         finally:
             subprocess.run(["git", "-C", clone, "worktree", "remove", "--force", wt], capture_output=True)

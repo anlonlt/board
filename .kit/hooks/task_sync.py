@@ -42,9 +42,9 @@ from sessions import config, project_dir  # noqa: E402
 from sessions import inspect_claude_transcript, role_marks, role_stale, session_role  # noqa: E402
 
 
-# signal: the call's own exit decides; the timeout only stops a call that hangs
 DROPPED = "Dropped on the post"   # late_items' line for a piece dropped on the post (a test compares it, D21)
 
+# signal: the call's own exit decides; the timeout only stops a call that hangs
 def kit(root, args, raw=False, timeout=15, env=None):   # P2.5: under the hook's 20 s
     """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None. `env`: extra
     variables for the call (RS1: KIT_STAGE_BY=task, the one caller that may tick the audit read)."""

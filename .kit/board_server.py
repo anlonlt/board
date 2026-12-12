@@ -292,7 +292,7 @@ def _listdir(d):
         return []
 
 
-REDO_DAYS = 30   # the Memory card's redo summary: the last 30 days, as the pillars' window (P5.2)
+REDO_DAYS = 30   # signal: the Memory card's redo summary: the last 30 days, as the pillars' window (P5.2)
 
 
 def _redo_rows(root, days=REDO_DAYS):
@@ -321,13 +321,14 @@ def _pillars_card(kc, root, mem, posts_map):
         return None
 
 
-CHURN_DAYS = 10   # the mock-up's "edits / 10d": a room's churn counts the commits of the last 10 days
+CHURN_DAYS = 10   # signal: the V0.8 mock-up's "edits / 10d" label: a room's churn counts the commits of the last 10 days
 
 
 def _churn(root, days=CHURN_DAYS):
     """{path: commits that changed it in the last `days` days} (B2j, the floor plan's churn); {} without git."""
     try:
         from kitcore import common as _common   # B1: git through kitcore.common
+        # signal: git's own exit decides; the timeout only stops a log that hangs
         out = _common.git("log", "--since=%d.days" % days, "--name-only", "--format=", cwd=root, timeout=20).stdout or ""
     except Exception:  # noqa: BLE001 - no kitcore or no git beside the board: no churn
         return {}

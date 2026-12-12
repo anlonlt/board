@@ -173,7 +173,7 @@ def suites_green(p, pid, root, timeout=None, out=None):
             if rc:
                 # each FAIL line ends with what failed since R8 (`  FAIL <suite>: <why>`): the suite is its first word
                 # from the whole output: `text` is its last 300 characters, where the REUSED list hides the FAIL lines
-                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", "".join(whole) or text) or [text.strip()]
+                failed = re.findall(r"(?m)^  (?:FAIL|RED ON MAIN) (\S+?):?(?: |$)", "".join(whole) or text) or [L.common.said(text)]
                 return ((RED_ON + " (%s): fix them, then %s") % (
                     pid, ", ".join(failed[:4]), _say(c.replace(L.sys.executable, "python3"))))
         return ""

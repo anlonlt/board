@@ -66,6 +66,7 @@ def questions_of(tool_input):
                 dflt = label
             labels.append(label)
             notes.append(str((o or {}).get("description") or "").strip() if isinstance(o, dict) else "")
+        # signal: a choice needs two options; one is no question
         if len(labels) < 2:
             continue
         out.append({"question": str(q["question"]).strip(), "header": str(q.get("header") or "").strip(),

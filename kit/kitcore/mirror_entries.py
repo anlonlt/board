@@ -29,15 +29,16 @@ ERR = [""]                                           # what git said when the la
 
 
 def push_why(p):
-    """Why a push failed, in at most 300 characters: the server's own lines (`remote: ...`, what its hook said) first,
-    then git's. RED-SCOPE (2026-12-12): the last 300 characters kept git's `To <path>` and `error:` lines and cut the
+    """Why a push failed: the server's own lines (`remote: ...`, what its hook said) first, then git's; a long one says
+    its cause and the log holding it whole (R8). RED-SCOPE (2026-12-12): the last 300 characters kept git's `To <path>` and `error:` lines and cut the
     server's reason whenever the path was long (a temp folder's depth decided whether test_land_takeover passed)."""
     if p is None:
         return "git did not run"
     lines = [ln.strip() for ln in ((p.stderr or p.stdout) or "").splitlines() if ln.strip()]
     remote = [ln for ln in lines if ln.startswith("remote:")]
     rest = [ln for ln in lines if not ln.startswith("remote:")]
-    return " ".join(" ".join(remote + rest).split())
+    from kitcore import common
+    return common.said("\n".join(remote + rest))
 
 def _git(root, *a, timeout=GIT_S, env=None, input=None):
     try:
@@ -81,6 +82,7 @@ def fetch(root, every=0):
         return ref
     if every and time.time() - FETCHED.get(root, 0) < every:
         return ref
+    # signal: git's own exit decides; the timeout only stops a call that hangs
     _git(root, "fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:%s" % (branch(root), ref), timeout=30)
     FETCHED[root] = time.time()
     return ref

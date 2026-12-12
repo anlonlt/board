@@ -196,7 +196,7 @@ class I5Goal(unittest.TestCase):
         """O1 on this repo: every named limit of the kit names its measure (scripts/limits_audit.py --check)."""
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "scripts", "limits_audit.py"), "--check"],
                            cwd=ROOT, capture_output=True, text=True, timeout=300)
-        self.assertEqual(r.returncode, 0, r.stdout[-3000:])
+        self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_stress_I5_a_new_unsourced_limit_in_kit_is_refused(self):
         sys.path.insert(0, os.path.join(ROOT, "scripts"))

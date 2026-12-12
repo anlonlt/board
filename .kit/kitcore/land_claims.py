@@ -82,6 +82,7 @@ def _refs(root, ns, key, tip=None):
 
 
 def _names_at(root, prefix, tip):
+    # signal: git's own exit decides; the timeout only stops a call that hangs
     r = common.git("ls-tree", "-r", "--name-only", tip, "--", prefix.rsplit("/", 1)[0] or ".", cwd=root, timeout=60)
     return sorted(x for x in (r.stdout.splitlines() if r.returncode == 0 else []) if x.startswith(prefix))
 
@@ -129,6 +130,7 @@ def _taken(root, ref):
     other = ALT_BASE + ref[len("refs/kit/"):]
     # signal: git's own exit decides; the number only stops a git hung on the network
     # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
+    # signal: git's own exit decides; the timeout only stops a call that hangs
     r = _git(root, "ls-remote", "origin", ref, other, timeout=30)
     return bool(r is not None and r.returncode == 0 and r.stdout.strip())
 

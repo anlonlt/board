@@ -2309,6 +2309,7 @@ def _first_time(tp):
                 m = re.search(r'"timestamp"\s*:\s*"([0-9T:.\-]+)', line)
                 if m:
                     return m.group(1)
+                # signal: fifty lines reach the head of a transcript; the rest is not read
                 if i > 50:
                     break
     except OSError:

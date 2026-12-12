@@ -261,6 +261,11 @@ class RunnerAlone(unittest.TestCase):
         self.assertEqual(fb.head("FAIL", "tests/test_a.py").split(), ["[FAIL]", "tests/test_a.py"])
 
 
+def me_limit():
+    from kitcore import common
+    return common.SAID_CHARS
+
+
 class PushWhy(unittest.TestCase):
     """test_land_takeover red on a long temp path: the server's reason was cut from a failed push's message."""
 
@@ -271,8 +276,8 @@ class PushWhy(unittest.TestCase):
         err = "%s\nTo %s\n ! [remote rejected] x -> board-mirror (pre-receive hook declined)\nerror: failed to push some refs to '%s'\n" % (
             reason, path, path)
         why = me.push_why(subprocess.CompletedProcess([], 1, "", err))
-        self.assertTrue(why.startswith(reason), why)
-        self.assertLessEqual(len(why), 300)
+        self.assertTrue(why.startswith(reason), why)                         # the cause first (R8)
+        self.assertLessEqual(len(why), me_limit() + 200)
 
     def test_stress_I11_no_output_and_no_git_still_say_something(self):
         from kitcore import mirror_entries as me
@@ -300,6 +305,29 @@ class OutputNeverCut(unittest.TestCase):
     def test_stress_I12_the_lint_sees_a_cut(self):
         self.assertTrue(self.CUT.search('why = (p.stderr or "").strip()[-300:]'))
         self.assertFalse(self.CUT.search('why = (p.stderr or "").strip()'))
+
+
+class SaidCauseFirst(Temp):
+    """R8 as the owner put it (2026-12-12): the cause first, the whole output in a log whose path is said (D8, D19)."""
+
+    def test_I13_a_long_run_says_its_failure_and_where_it_is_whole(self):
+        from kitcore import common
+        lines = ["[PASS] tests/test_%d.py (1 tests, 0.1 s)" % i for i in range(200)]
+        lines[150:150] = ["[FAIL] tests/test_x.py (1 tests, 0.2 s)", "AssertionError: 1 != 2"]
+        where = os.path.join(self.t, "whole.log")
+        msg = common.said("\n".join(lines), where=where)
+        self.assertLessEqual(len(msg), common.SAID_CHARS + 200)
+        self.assertIn(lines[150], msg)
+        self.assertIn(lines[151], msg)
+        self.assertIn(where, msg)
+        self.assertEqual(open(where).read().splitlines(), lines)               # nothing lost
+
+    def test_stress_I13_short_is_as_it_is_and_no_cause_keeps_the_last_line(self):
+        from kitcore import common
+        self.assertEqual(common.said("  exit 1  "), "exit 1")
+        lines = ["line %d of the run" % i for i in range(300)]
+        msg = common.said("\n".join(lines), where=os.path.join(self.t, "w.log"))
+        self.assertTrue(msg.startswith(lines[-1]), msg)
 
 
 if __name__ == "__main__":

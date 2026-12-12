@@ -232,6 +232,7 @@ def changed_here(root):
     got = set()
     rc, st = git2(root, "status", "--porcelain", "--untracked-files=all")
     if rc == 0:
+        # signal: a porcelain status line is two status letters and a space before its path
         got |= {ln[3:].split(" -> ")[-1].strip() for ln in st.splitlines() if len(ln) > 3}
     rc, base = git2(root, "merge-base", "HEAD", "origin/main")
     if rc == 0 and base:
