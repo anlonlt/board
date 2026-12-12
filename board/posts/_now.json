@@ -91,6 +91,11 @@
   "running": {
    "lines": [
     {
+     "id": "ft1-fixed-text-tests-become-fact-checks-suit",
+     "title": "Fixed-text tests become fact checks, suite by suite (D21)",
+     "train": "landing"
+    },
+    {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
      "items": "2/3",
      "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
@@ -119,5 +124,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:23:19Z"
+ "updated_at": "2026-12-12T13:31:28Z"
 }
