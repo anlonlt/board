@@ -75,10 +75,10 @@
   "running": {
    "lines": [
     {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/5",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "3/3",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
     },
     {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
@@ -87,16 +87,16 @@
      "train": "green-main"
     },
     {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/4",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms"
+    },
+    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "items": "4/4",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
-    },
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "2/3",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -108,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:43:52Z"
+ "updated_at": "2026-12-12T08:44:14Z"
 }
