@@ -1,5 +1,7 @@
 {
  "artifacts": [
+  ".board/memory/redo/_designed.jsonl",
+  ".board/memory/redo/im1-every-past-cloud-session-s-chat-is-in-th.jsonl",
   "kit/kitcore/find.py",
   "scripts/usage.py",
   "tests/test_im1_ccr_chats.py"
@@ -35,13 +37,36 @@
  "bars": [
   "1 of 1 real target filed and found: the Dec 9 \"Board comparison\" session (session_01AE1HGgvHWW2bF86Yk3oR3K) is chats/2026-12-09-ebaa3588-9f9d-5b76-aaf7-147d3e69ace2.md on origin/kit-usage, 22 turns, and `find 1yg8uwc` lists it from kit-usage with the local copy moved away (per-repo filing: asked im1-owner-per-repo-0540)",
   "5 of 5 turns identical: this session's own 91 events from list_events, filed the new way, give the same turns as its local transcript read by save_chat",
-  "15 of 15 tests pass (tests/test_im1_ccr_chats.py); 0 files written on a second run",
+  "16 of 16 tests pass (tests/test_im1_ccr_chats.py); 0 files written on a second run",
   "live run: 102 of about 928 sessions listed (one list page), 3 recognised as already filed from the usage rows without a read, 2 written, 97 to read"
  ],
- "body": "Past cloud chats can now be brought into the chat logs: each round prints the next few reads, takes their replies by itself and files every finished session exactly as its own end-of-turn save would have, never twice. Your Dec 9 \"Board comparison\" chat is filed and found by searching 1yg8uwc; the rest of the backfill (about 850 sessions) is a long job any session continues from where this one stopped.\n\n### How it works\nlist_sessions and list_events are the model's own tools, so the command cannot page them by itself. Each round it reads this session's transcript for the replies of the calls it printed last time (inline, or the file the harness saved a large one to: both wordings), rebuilds each finished session's transcript from its events, and hands it to save_chat itself: same format, same name (date and the session's local id), same secret removal. A name already in chats/ here or on kit-usage is never written (push lays local files over the branch's).\n\n### Order\nYour own sessions first (phone, web, CLI), newest first, then parts. A running session is skipped: it files itself at its own end of turn.\n\n### Per repository (asked im1-owner-per-repo-0540)\nThe events' working directory names the repository (/home/user/<repo> in the cloud, /home/<name>/<repo> or /Users/<name>/<repo> on a computer). A board session or one with no repository is filed here; another repository's is counted as \"other repo\" and listed for that repository's own log.\n\n### Found on the way\n- `kit.py find` searched .kit/run/chats/ while save_chat writes .kit/run/usage/chats/: a chat not yet pushed was never found. Find now reads both.\n- One list_sessions page of 100 comes back inline (about 40 KB into the context); list_events pages of 100 are saved to files (100 to 285 KB each) and cost almost nothing.\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a failed list_events reply (a timeout, a gone saved file) gave the session up at once: now it is asked again, said not served only after 3 failures, and naming it with --session reads it afresh (test_stress_I5_one_failure_then_served)\n- fixed: an unreadable page was skipped and the session filed from the rest, cut short for good: now nothing is filed and that page is read again (test_stress_I5_unreadable_page_never_cuts_the_chat)\n- not fixed (not this diff): a first review on a stale local main named board_server.py's ledger folder read and .agents/hooks.json's PostToolUse shape; both are already on the trunk, outside this step",
+ "body": "Past cloud chats can now be brought into the chat logs: each round prints the next few reads, takes their replies by itself and files every finished session exactly as its own end-of-turn save would have, never twice. Your Dec 9 \"Board comparison\" chat is filed and found by searching 1yg8uwc; the rest of the backfill (about 850 sessions) is a long job any session continues from where this one stopped.\n\n### How it works\nlist_sessions and list_events are the model's own tools, so the command cannot page them by itself. Each round it reads this session's transcript for the replies of the calls it printed last time (inline, or the file the harness saved a large one to: both wordings), rebuilds each finished session's transcript from its events, and hands it to save_chat itself: same format, same name (date and the session's local id), same secret removal. A name already in chats/ here or on kit-usage is never written (push lays local files over the branch's).\n\n### Order\nYour own sessions first (phone, web, CLI), newest first, then parts. A running session is skipped: it files itself at its own end of turn.\n\n### Per repository (asked im1-owner-per-repo-0540)\nThe events' working directory names the repository (/home/user/<repo> in the cloud, /home/<name>/<repo> or /Users/<name>/<repo> on a computer). A board session or one with no repository is filed here; another repository's is counted as \"other repo\" and listed for that repository's own log.\n\n### Choices\n- A pasted 'Another Claude session sent a message' turn stays an owner turn, exactly as save_chat keeps it: the file is identical to the live save (the events' text_not_typed flag is left unused).\n- A session run on the owner's computer carries cse_ ids in its events; when its usage row on kit-usage names its own filed chat, it is skipped; with no usage row, it is filed here under the cse_ name (a second name, never a rewrite).\n- Harmonize sessions are counted and listed, not written: they belong in Harmonize's own kit-usage, filed by a session on that repo.\n\n### Found on the way\n- `kit.py find` searched .kit/run/chats/ while save_chat writes .kit/run/usage/chats/: a chat not yet pushed was never found. Find now reads both.\n- One list_sessions page of 100 comes back inline (about 40 KB into the context); list_events pages of 100 are saved to files (100 to 285 KB each) and cost almost nothing.\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a failed list_events reply (a timeout, a gone saved file) gave the session up at once: now it is asked again, said not served only after 3 failures, and naming it with --session reads it afresh (test_stress_I5_one_failure_then_served)\n- fixed: an unreadable page was skipped and the session filed from the rest, cut short for good: now nothing is filed and that page is read again (test_stress_I5_unreadable_page_never_cuts_the_chat)\n- not fixed (not this diff): a first review on a stale local main named board_server.py's ledger folder read and .agents/hooks.json's PostToolUse shape; both are already on the trunk, outside this step",
  "branch": "im1",
  "breaks": "revert",
  "check": "python3 -I -W ignore tests/test_im1_ccr_chats.py -v",
+ "class": "piece marked done while not_checked names it: kit/kitcore/guide.py unchecked_now (already the shared path, said at `kit.py sub --status done`); hit here because not_checked was written after the pieces were marked, so no third narrow fix is added",
+ "class_fix": {
+  "at": "2026-12-12T08:43:14Z",
+  "cause": "its own: piece is marked done but not checked",
+  "fixes": [
+   {
+    "at": "2026-12-05T06:13:39Z",
+    "commit": "0c07fc7ea",
+    "post": "em3-distillation-runs-by-itself-at-every-ses"
+   },
+   {
+    "at": "2026-12-05T06:13:43Z",
+    "commit": "0117c6b40",
+    "post": "sw1-switched-behaviours-reach-every-text-hoo"
+   },
+   {
+    "at": "2026-12-12T07:43:12Z",
+    "commit": "f8ddc0fb7",
+    "post": "ld-land-only-through-land-not-checked-here"
+   }
+  ],
+  "text": "class fix (D27): its own: piece is marked done but not checked came back after it was fixed by em3-distillation-runs-by-itself-at-every-ses (0c07fc7ea), sw1-switched-behaviours-reach-every-text-hoo (0117c6b40), ld-land-only-through-land-not-checked-here (f8ddc0fb7): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "fixed: a failed list_events reply (a timeout, a gone saved file) gave the session up at once: now it is asked again, said not served only after 3 failures, and naming it with --session reads it afresh (test_stress_I5_one_failure_then_served)",
   "fixed: an unreadable page was skipped and the session filed from the rest, cut short for good: now nothing is filed and that page is read again (test_stress_I5_unreadable_page_never_cuts_the_chat)",
@@ -122,10 +147,7 @@
  },
  "launched_at": "2026-12-12T08:26:47Z",
  "not_checked": [
-  "the full backfill: about 850 sessions at 1 to several pages each is thousands of reads; this step ran one list page and 7 sessions, the rest continue with the same command",
-  "sessions run on the owner's computer (bridge, origin claude_code_cli) carry cse_ ids in their events, not the local id their own save used there: a chat saved on that computer and this one may both exist (never one rewritten); the usage rows map most of them",
-  "a pasted 'Another Claude session sent a message' turn is kept as an owner turn, exactly as save_chat keeps it (the events' text_not_typed flag is not used, to stay identical)",
-  "Harmonize sessions are counted and listed, not written: they belong in Harmonize's own kit-usage, which a session on that repo files"
+  "the full backfill: about 850 sessions at 1 to several pages each is thousands of reads; this step ran one list page and 7 sessions, the rest continue with the same command"
  ],
  "orchestrator": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "orchestrator_device": "web",
@@ -134,6 +156,15 @@
  "owner_told": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "part": "IM1",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-12T08:48:22Z",
+  "branch": "im1",
+  "commit": "35a681a13",
+  "key": "9138ccb3a3825ac7",
+  "needs_real": false,
+  "run": "20261212T084802Z-done-im1-every-past-cloud-session-s-chat-is-in-th-59d904",
+  "sha": "35a681a13e046f0803452f07afcea93c9a997f8f"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGi263onXwoqjHmb6YS",
@@ -167,7 +198,7 @@
  "task": "The owner, chat 2026-12-12: \"How far can you go back for transcript import?\" and \"Yes\". Measured 2026-12-12: list_sessions returns 928 sessions back to 2026-07-05, transcripts readable (archived too); about 850 have no chat file on origin/kit-usage chats/ (all of Jul/Aug/Oct, ~630 of Nov, Dec 1-8). Chat saving began 2026-12-09 07:34Z (scripts/usage.py save_chat, P4.1b).\nBuild: one kit command (reuse save_chat's format and file naming; `kit.py commands chat` first) that pages list_sessions and list_events (limit 100, paging back: a kinds filter runs after the page read) and writes each missing session's chat to chats/ on kit-usage, owner-started sessions (android, web_claude_ai, claude_code_cli) first, then parts. Idempotent: a session already filed is skipped; it never rewrites an existing file.\nCheck: a test feeding a recorded event page writes the same file save_chat writes, and a second run writes nothing.\nReal run: the owner's Dec 9 \"Board comparison\" session (session_01AE1HGgvHWW2bF86Yk3oR3K, the Reddit link 1yg8uwc) becomes findable with `kit.py find 1yg8uwc`.\nComputer-only transcripts (local Claude Code, Antigravity before Dec 9) are out of scope here: they need a session on that computer.",
  "title": "Every past cloud session's chat is in the synced chat logs, back to July",
  "train": "know",
- "updated_at": "2026-12-12T08:41:06Z",
+ "updated_at": "2026-12-12T08:48:22Z",
  "verdict": "Yes: a resumable import files any past cloud session's chat the same way the live save does; the Dec 9 Board comparison chat is in the synced logs and findable, and the full backfill continues from its saved place.",
  "view_state": "running",
  "waits_on": [],

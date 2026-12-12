@@ -4,20 +4,20 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2253
+    "lines": 2259
    },
-   "churn": 59,
+   "churn": 60,
    "lines": [
     {
-     "churn": 59,
+     "churn": 60,
      "id": "install.py",
-     "lines": 2253,
+     "lines": 2259,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2253
+   "size": 2259
   },
   "kit": {
    "biggest": {
@@ -76,14 +76,14 @@
   "kit/board": {
    "biggest": {
     "id": "kit/board/board_server.py",
-    "lines": 4819
+    "lines": 4799
    },
    "churn": 63,
    "lines": [
     {
      "churn": 18,
      "id": "kit/board/board_server.py",
-     "lines": 4819,
+     "lines": 4799,
      "title": "Local HTTP/SSE server for the board kit in agy on a computer (zero external dependencies)."
     },
     {
@@ -95,7 +95,7 @@
     {
      "churn": 11,
      "id": "kit/board/kit_cards.py",
-     "lines": 862,
+     "lines": 846,
      "title": "kit cards: the board's \"Where we are\" card (posts/_dashboard) and its trains (posts/_trains), built, never hand-written."
     },
     {
@@ -125,19 +125,19 @@
    ],
    "modules": 9,
    "more": 2,
-   "size": 8866
+   "size": 8830
   },
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
-    "lines": 2260
+    "lines": 2278
    },
-   "churn": 143,
+   "churn": 145,
    "lines": [
     {
-     "churn": 41,
+     "churn": 43,
      "id": "kit/hooks/guard_rules.py",
-     "lines": 2260,
+     "lines": 2278,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
@@ -179,25 +179,25 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7547
+   "size": 7565
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
-    "lines": 1747
+    "lines": 1759
    },
-   "churn": 819,
+   "churn": 827,
    "lines": [
     {
-     "churn": 50,
+     "churn": 51,
      "id": "kit/kitcore/landing.py",
-     "lines": 1747,
+     "lines": 1759,
      "title": "kitcore.landing (P3.1a): kit/landing.py moved into kitcore; the save half is kitcore/_save.py."
     },
     {
-     "churn": 60,
+     "churn": 61,
      "id": "kit/kitcore/cli_main.py",
-     "lines": 1267,
+     "lines": 1284,
      "title": "kitcore.cli_main: the command line's dispatch, main() (P3.4b piece 23, from kit.py; its parser is kitcore/cli.py)"
     },
     {
@@ -207,7 +207,7 @@
      "title": "kitcore.board_store: single source of truth for board I/O, repo scope (§ 3.4), and ArtifactData plans (P1.4)."
     },
     {
-     "churn": 37,
+     "churn": 38,
      "id": "kit/kitcore/resume_cmd.py",
      "lines": 1038,
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
@@ -231,16 +231,16 @@
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
-   "modules": 70,
-   "more": 63,
-   "size": 37754
+   "modules": 71,
+   "more": 64,
+   "size": 38008
   },
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
     "lines": 2846
    },
-   "churn": 292,
+   "churn": 293,
    "lines": [
     {
      "churn": 26,
@@ -249,9 +249,9 @@
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
-     "churn": 65,
+     "churn": 66,
      "id": "scripts/run_all_tests.py",
-     "lines": 2061,
+     "lines": 2068,
      "title": "The board kit's tests, in one command: what the changes affect, in parallel, stopped at the first failure (D31)."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10403
+   "size": 10410
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064814419705902",
- "updated_at": "2026-12-12T08:43:52Z"
+ "source_sig": "148:1797064891409247824",
+ "updated_at": "2026-12-12T08:45:45Z"
 }
