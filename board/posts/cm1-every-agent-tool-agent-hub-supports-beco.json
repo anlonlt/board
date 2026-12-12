@@ -54,6 +54,18 @@
  "branch": "cm1",
  "breaks": "revert",
  "check": "python3 -I .kit/device.py run --kind tests -- python3 -m unittest discover -s tests -p \"test_cm1_clients.py\" -v",
+ "class_fix": {
+  "at": "2026-12-12T12:47:54Z",
+  "cause": "the kit: relaunch: the part's session ended before done",
+  "fixes": [
+   {
+    "at": "2026-12-05T06:13:39Z",
+    "commit": "670e21867",
+    "post": "cl81-a-part-is-refused-only-for-work-it-took"
+   }
+  ],
+  "text": "class fix (D27): the kit: relaunch: the part's session ended before done came back after it was fixed by cl81-a-part-is-refused-only-for-work-it-took (670e21867): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "fixed: toml-vibe re-merge kept the old block (the next-section search started inside its own [[ header): it now starts after the header line; test_stress_I2_every_format_merges_once_and_a_rerun_changes_nothing",
   "fixed: the audit's Bash prefix match let `git` match `gitk`: it now stops at the word; test_stress_I4"
@@ -135,8 +147,8 @@
  },
  "items": {
   "done": 4,
-  "now": "",
-  "total": 5
+  "now": "Class fix (D27): the kit: relaunch: the part's session ended before done, back…",
+  "total": 6
  },
  "launched_at": "2026-12-12T08:27:03Z",
  "not_checked": [
@@ -193,12 +205,17 @@
    "n": 5,
    "status": "planned",
    "title": "Redone 2 times for one cause, its own: capability matrix (11 min, 14033772 tokens): make it impossible here (a check bef"
+  },
+  {
+   "n": 6,
+   "status": "open",
+   "title": "Class fix (D27): the kit: relaunch: the part's session ended before done, back after cl81-a-part-is-refused-only-for-wor"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"\n\nA platform is a named set of capabilities: the matrix rows (kit/kitcore/platform.py, ROW_FROM_CAPS) are capabilities, and each agent tool is a profile, a set of them. Add a row only for a capability no current row has.\n\nSource, read 2026-12-12: agent-hub docs/CLIENTS.md (https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md), 36 clients. It states the MCP config path and format for all 36, hooks for 2 (Claude Code, Cursor: path only), headless or background for none.\n\nBuild: one profile per client from what the page states. install.py detects the clients present and writes the kit's MCP entry where each reads it. A capability the page does not state is unknown, never assumed: the client gets the generic runtime for it, and a real run on that client is owed (R30), not a block.\nCheck: tests/test_platform_matrix.py covers each profile; a test installs on a fixture holding only Codex's config dir and writes Codex's entry and nothing else.\nReal run: install on anlonlt/harmonize with one non-Claude client present.",
  "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
  "train": "platforms",
- "updated_at": "2026-12-12T12:46:24Z",
+ "updated_at": "2026-12-12T12:47:54Z",
  "verdict": "Yes: each agent tool is a set of capabilities on the matrix, and install detects the ones present and writes the kit's server entry in each one's own format (26 of 36 in the project; Claude Code keeps its hooks; 9 are named with why).",
  "view_state": "running",
  "waits_on": [],
