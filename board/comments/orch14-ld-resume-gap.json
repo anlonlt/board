@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Gap in LC1: kit facts set this post to complete at f4beb4ab3 while T2 and D21C are planned and the session continues; resume no longer lists LD at all. A landed step with planned pieces must stay listed (in progress, its planned pieces named)."
+}
