@@ -218,6 +218,10 @@ def apply(md, groups, by="", model="", root=None):
     errs = validate(groups, entries)
     if errs:
         return {"ok": False, "errors": errs}
+    if groups.get("pillars"):         # checked before anything is written: a bad pillar map writes nothing
+        perr = apply_pillars(md, groups["pillars"], dry=True).get("errors")
+        if perr:
+            return {"ok": False, "errors": perr}
     old, tasks = led.load_themes(md), task_words(root)
     themes = [dict(t, words=topic_words(t.get("words") or [], old, [i for p in t["principles"] for i in p["entries"]], tasks))
               for t in groups["themes"]]
@@ -364,9 +368,10 @@ def propose(md, changes, model=""):
         _append(md, row)
         open_.add(key)
         res["proposed"].append(row["id"])
-    _append(md, {"at": _now(), "kind": "pass", "full": False, "model": str(model or ""), "proposed": res["proposed"],
-                 "entries": sorted(entries)})
     res["ok"] = not res["errors"]
+    if res["ok"]:                     # a pass that failed resets no count: `due` still says it is due
+        _append(md, {"at": _now(), "kind": "pass", "full": False, "model": str(model or ""), "proposed": res["proposed"],
+                     "entries": sorted(entries)})
     return res
 
 
@@ -428,7 +433,7 @@ def answer(md, gid, state, by=""):
 
 # -- pillars at meta moments (task item 4) ------------------------------------------------------------------------
 
-def apply_pillars(md, spec):
+def apply_pillars(md, spec, dry=False):
     """The same pass's pillars: {trains: {train: pillar}, moments: {moment: [pillar]}} written onto pillars.md
     (`- trains:` and `- moments:` lines). -> {ok, trains, moments} or {ok: False, errors}."""
     from kitcore import pillars as _pillars
@@ -446,8 +451,8 @@ def apply_pillars(md, spec):
         if m not in MOMENTS:
             errs.append("moment %s: one of %s" % (m, ", ".join(MOMENTS)))
         errs += ["moment %s: no pillar %s" % (m, x) for x in pils if x not in ids]
-    if errs:
-        return {"ok": False, "errors": errs}
+    if errs or dry:
+        return {"ok": not errs, "errors": errs}
     for p in data["pillars"]:
         p["trains"] = ", ".join(sorted(t for t, pil in trains.items() if pil == p["id"]))
         p["moments"] = ", ".join(m for m in MOMENTS if p["id"] in (moments.get(m) or []))

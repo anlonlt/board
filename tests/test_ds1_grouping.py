@@ -238,12 +238,14 @@ class Cases(Tmp):
 
     def test_stress_I3_bad_changes_are_refused(self):
         self.applied()
+        before = G.last_pass(self.mem)["at"]
         r = G.propose(self.mem, [{"change": "fit", "entry": "R99", "principle": "T2"},
                                  {"change": "new", "theme": "nope", "load": "topic", "wording": "w", "entries": ["R6"]},
                                  {"change": "merge"}])
         self.assertFalse(r["ok"])
         self.assertEqual(len(r["errors"]), 3)
         self.assertEqual(r["proposed"], [])
+        self.assertEqual(G.last_pass(self.mem)["at"], before)       # a failed pass resets no session count
 
     def test_I3_limits_come_from_config(self):
         with open(os.path.join(self.root, ".kit", "config.json"), "w", encoding="utf-8") as fh:
@@ -276,6 +278,10 @@ class Cases(Tmp):
         r = G.apply_pillars(self.mem, {"trains": {"x": "nope"}, "moments": {"lunch": ["know"]}})
         self.assertFalse(r["ok"])
         self.assertEqual(len(r["errors"]), 2)
+        g = self.first()
+        g["pillars"] = {"trains": {"x": "nope"}}
+        self.assertFalse(G.apply(self.mem, g)["ok"])                # and the grouping beside it writes nothing
+        self.assertFalse(os.path.exists(os.path.join(self.mem, "themes.md")))
 
     # I2: a theme's words reach its topic: plurals and the earlier theme's words kept, a word of most tasks dropped
     def test_I2_topic_words_measured(self):
