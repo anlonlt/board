@@ -91,15 +91,16 @@
   "running": {
    "lines": [
     {
+     "id": "lr2-the-learner-subagent-runs-on-every-flagg",
+     "items": "0/3",
+     "title": "The learner subagent runs on every flagged miss and turns it into a fix",
+     "train": "know"
+    },
+    {
      "id": "ft1-fixed-text-tests-become-fact-checks-suit",
      "items": "2/3",
      "title": "Fixed-text tests become fact checks, suite by suite (D21)",
      "train": "landing"
-    },
-    {
-     "id": "lr2-the-learner-subagent-runs-on-every-flagg",
-     "title": "The learner subagent runs on every flagged miss and turns it into a fix",
-     "train": "know"
     },
     {
      "id": "st2-sessions-create-each-substep-as-its-own",
@@ -135,5 +136,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:44:02Z"
+ "updated_at": "2026-12-12T13:46:55Z"
 }
