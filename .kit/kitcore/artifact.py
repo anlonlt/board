@@ -241,6 +241,8 @@ def artifact_ingest(url=None, token=None, in_dir=None):
             else:
                 new = keep_newer(remote, local)
                 taken += new != local
+            if coll == "posts":
+                new = _config_sync.keep_owned(new, remote, local)   # BW1b: no copy drops a field another role wrote
             if new != local:
                 _config_sync._board_request(url, "db/batch", {"writes": [{"op": "set", "collection": coll, "doc_id": did, "data": new,
                                                              "if_version": d.get("version", 0)}], "sync": True}, token=token)
@@ -434,7 +436,8 @@ def _post_plan(pid, seen, url, token, again=False):
     base = _board_git._read_json(_board_git._base_path("posts", pid))
     if isinstance(base, dict):
         delta = {k: v for k, v in local.items() if base.get(k, _MISSING) != v}
-        delta.update({k: {"__delete__": True} for k in base if k not in local})
+        # BW1b: my write of my own post never removes a field another role owns (theirs stand, R14)
+        delta.update({k: {"__delete__": True} for k in base if k not in local and k not in _config_sync.OTHER_ROLE_POST_FIELDS})
     else:
         delta = None
     # NL1: after a refusal that named the version, only my own changed fields go, pinned to it: theirs stand (CL91 I2)
@@ -618,7 +621,7 @@ def artifact_fields(items, url=None, token=None):
         return "", []
     writes = []
     for pid, fields, drop in items:
-        data = dict(fields, **{k: {"__delete__": True} for k in drop})
+        data = dict(fields, **{k: None for k in drop})     # BW1b: dropped as null, as on the local board (_owner_write)
         f = os.path.join(base_dir, "out", "fields", pid + ".json")
         os.makedirs(os.path.dirname(f), exist_ok=True)
         _config_sync.write_doc(f, data)
