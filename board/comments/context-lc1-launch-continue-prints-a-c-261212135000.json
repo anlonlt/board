@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:50:00Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lc1-launch-continue-prints-a-call-its-own-ho",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: CORRECTION to the two items above (owner, 2026-12-12: 'That's against the prebaked rule' / 'I'm talking about the step new too'; D8: what a command can do by default it does, a refusal that only costs a new turn is a bug). (1) step new --kind bug does not refuse: when an open job on the same train or files exists, it adds the fix as an item of that job itself (task appended, the job's part messaged via the printed call) and says so in one line; --own-job \"<why>\" makes a separate job. (2) where --save on an Artifact board makes the online write itself (or emits it as the one pinned write that runs in the same turn), never a local-only save reported as saved. Tests: a bug step with an open job on its train lands as that job's item; a saved context comment is on the Artifact."
+}

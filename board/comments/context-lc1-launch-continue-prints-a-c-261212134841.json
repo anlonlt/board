@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:48:41Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lc1-launch-continue-prints-a-call-its-own-ho",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: ITEM: 'kit.py where --save --post <id>' on a web (Artifact) board writes the context comment only to the local board, never to the Artifact, so the part never sees it (orchestrator 17, 2026-12-12: 6 comments, LC1 asked where its comment was). Fix: it prints or makes the Artifact write like every other board write (CL91)."
+}
