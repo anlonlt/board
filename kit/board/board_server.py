@@ -252,6 +252,27 @@ def _ledger_stat(path):
     return types.SimpleNamespace(st_mtime_ns=max(s.st_mtime_ns for s in sts) + len(sts), st_size=sum(s.st_size for s in sts))
 
 
+def _ledger_text(path):
+    """LF2: the ledger's text: the one file, or its folder's entries (one file each) in id order."""
+    if not os.path.isdir(path):
+        return _read_text(path)
+    return "\n".join(_read_text(os.path.join(path, f)) for f in sorted(_listdir(path)) if f.endswith(".md"))
+
+
+def _grouping(mem):
+    """DS1's grouping for the Memory card: the principles (theme, load, wording, his words, entries), the distiller's
+    open proposals (G<n>) and the entries no principle holds yet; {} without kitcore."""
+    try:
+        from kitcore import grouping as _g
+        led = _g._led()
+        th = led.load_themes(mem)
+        props = [dict(r, id=gid) for gid, r in sorted(_g.proposals(mem).items(), key=lambda x: int(x[0][1:]) if x[0][1:].isdigit() else 0)
+                 if str(r.get("state") or "proposed") == "proposed"]
+        return {"principles": [dict(p, theme=t) for t, p in _g.principles(th)], "proposals": props, "unplaced": _g.unplaced(mem, led)}
+    except Exception:  # noqa: BLE001 - no kitcore or no themes yet: the card shows the ledger alone
+        return {}
+
+
 def _read_text(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -1212,9 +1233,8 @@ class BoardStore:
                                    _mem_sig(mem))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
                 try:
-                    with open(led, encoding="utf-8") as fh:
-                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br, _read_text(os.path.join(mem, "themes.md")),
-                                                                   _redo_rows(root)), source_sig=sig)
+                    cards["_playbook"] = dict(kc.playbook_card(_ledger_text(led), br, _read_text(os.path.join(mem, "themes.md")),
+                                                               _redo_rows(root), **_grouping(mem)), source_sig=sig)
                 except OSError:
                     pass
             pl = _pillars_card(kc, root, mem, posts_map)
