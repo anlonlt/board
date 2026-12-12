@@ -1,0 +1,362 @@
+land --branch lc1: claim: claims/land/lc1.json, 17 file(s), 161 suite(s), projected end 2026-12-12T15:48:36Z
+log: /tmp/kit-land-pb7_eqhp/w/.kit/run/test-runs/20261212-130639-17561.log (the whole run, written as it runs; kit c4d6dd39c)
+[WHY] tests/test_arena_out_of_box.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_artifact_cross_repo.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_asks_push_cases.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_b1j_owner_view.py: touches: kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_bg_step.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_board_scope.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_boundaries.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_breaks_cheap.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_bw1_board_up.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_bw1_role_writes.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_capability_rows.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_cards_command.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cb1_claim_batch.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_checkout_fresh.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl17_crash_continue.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_cl28_brief.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl30_kit_scripts.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl32_roles.py: touches: kit/hooks/guard_rules.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_cl36_post_body.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_cl37_usage.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl38_add_repo.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_cl39_web_multi.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl44_agy_runtime.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl48_test_guard.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl49_orchestrator_owner.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_cl51_computer_artifact.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_cl54_prompt_from_post.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_cl55_wip_public.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl56_one_link.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl61_forks_fold.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl62_start_now_stop.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl64_web_liveness.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_cl71_no_merge_friction.py: touches: .kit/hooks/guard_rules.py, kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_cl77_task_once.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_cl83_conflict_named.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl87_real_thing.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_cl88_hooks_outside_kit.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cl89_redo.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_cl91_no_sync_layer.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_cl92_append_merge.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_claims_notify.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_cn1_canary.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_ct1_carte_traces.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_cu1_one_pass.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/launch.py and 1 more
+[WHY] tests/test_d13_cloud_start.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_d21c_no_fixed_text.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_device_and_takeover.py: touches: .kit/kitcore/cli_main.py, kit/hooks/guard_rules.py
+[WHY] tests/test_dl1_done_land.py: changed: tests/test_dl1_done_land.py
+[WHY] tests/test_done_checks.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_done_runs_part_branch.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_dy1_growing_data.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_em1_enforced_memory.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_em2_ledger_checks.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_em6_swear_phrases.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_fl1_file_lease.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_g2f_cl72_hand_completion.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_gc1_gates_claims.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/resume.py
+[WHY] tests/test_glossary_p37.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_guard_hook.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_handoff.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_install_permissions.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_install_present_runtimes.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_install_update.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_install_worktree_cmd.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_k1_checks_that_check.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_k2_saves_loops_errors.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/launch.py and 2 more
+[WHY] tests/test_kit_copies_current.py: touches: .kit/hooks/guard_rules.py, .kit/kitcore/cli_main.py, .kit/kitcore/common.py and 9 more
+[WHY] tests/test_kit_pieces.py: touches: kit/kitcore/cli_main.py, kit/kitcore/common.py, kit/kitcore/launch.py and 2 more
+[WHY] tests/test_l1_land_only.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_land_takeover.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_landing.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_landing_features.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_launch.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_launch_runtime.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_lc1_launch_continue.py: changed: tests/test_lc1_launch_continue.py
+[WHY] tests/test_ld_land_only.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_ledger_decide_conflicts.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_ledger_kit_cmds.py: touches: .kit/hooks/guard_rules.py, .kit/kitcore/cli_main.py, .kit/kitcore/common.py and 9 more
+[WHY] tests/test_lessons_in_ledger.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_lf1_landed.py: touches: .kit/hooks/guard_rules.py, .kit/kitcore/cli_main.py, .kit/kitcore/common.py and 9 more
+[WHY] tests/test_lf2_entry_files.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_lg4_loop_guard.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_limits_record.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_ln1_launch_two_calls.py: touches: kit/hooks/guard_rules.py, kit/kitcore/launch.py
+[WHY] tests/test_local_leader.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_lq1_lands_queue.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_lr1_lean_resume.py: touches: kit/hooks/guard_rules.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_lr3_landed.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_ls2_redo_jit.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_lw1_one_board_write.py: touches: kit/hooks/guard_rules.py, kit/kitcore/launch.py
+[WHY] tests/test_m12_handover_role.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_m13_one_role.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_m15_startup_errors.py: touches: .kit/hooks/guard_rules.py
+[WHY] tests/test_m16_orchestrator_errors.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_m19_found_work.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_mb_merge_blockers.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_memory_checks.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_mirror_init.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_ms1_measured_limits.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_new_install.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_nl1_no_loops.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_nr1_class_fix.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_of1_orchestrator_writes.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_p31e_reach.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_p31g_long_calls.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_p31h_land_rerun.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_p32d_ls1_cl66.py: touches: kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_p33b_carte_install.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_p33c_carte_entries.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_p33c_carte_notes.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_p33d_carte_flow.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_p34d_followups.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_p34e_probes.py: touches: kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_p41b_hooks_reply.py: touches: kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_part_starts_on_its_work.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_plan_to_board.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_platform_matrix.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_post_gate.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_queue_rank.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_r1j_runtime_parity.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_ra1_resume_accuracy.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_reconcile.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_red_em2_behind_trunk.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_red_em2_ledger_checks_3.py: touches: kit/hooks/guard_rules.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_red_scope.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_reply_from.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] tests/test_resume_brief.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_resume_delta.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_rf1_redo_log.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_rg1_router_saves.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_rs1_role_substeps.py: never passed here; by the call graph: reaches kit/hooks/guard_rules.py
+[WHY] tests/test_rule_caps.py: touches: kit/kitcore/cli_main.py, kit/kitcore/common.py, kit/kitcore/launch.py and 2 more
+[WHY] tests/test_rules_in_brief.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_rules_kept.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_run_all_tests.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_s1j_what_sessions_know.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_save_on_stop.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_sl1_script_library.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_start_and_readonly_resume.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_step0_scan_imports.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_step_attached_board.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_sub_sends_post.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_sw1_switches.py: touches: .kit/hooks/guard_rules.py, kit/hooks/guard_rules.py, kit/kitcore/cli_main.py and 4 more
+[WHY] tests/test_sw3_memory_sweep.py: touches: .kit/hooks/guard_rules.py, .kit/kitcore/cli_main.py, .kit/kitcore/common.py and 9 more
+[WHY] tests/test_t1_not_checked.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_t2_no_waste.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_task_sync.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_templates_render.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_train_and_task_train.py: touches: .kit/kitcore/cli_main.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_train_review_recorded.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_ts1_no_full_suite.py: touches: .kit/hooks/guard_rules.py, .kit/kitcore/cli_main.py, .kit/kitcore/common.py and 9 more
+[WHY] tests/test_unified_hooks.py: touches: kit/hooks/guard_rules.py
+[WHY] tests/test_update_board_kitcore.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_w1j_artifact_board.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py, kit/kitcore/common.py and 3 more
+[WHY] tests/test_w2j_handover.py: touches: kit/kitcore/resume.py, kit/kitcore/resume_cmd.py
+[WHY] tests/test_welcome.py: touches: kit/kitcore/cli_main.py
+[WHY] test_install.py: touches: kit/hooks/guard_rules.py, kit/kitcore/cli_main.py
+[WHY] test_install_bd11.py: touches: kit/hooks/guard_rules.py
+[WHY] kit/hooks/test_hooks.py: touches: kit/hooks/guard_rules.py
+[PASS] tests/test_asks_push_cases.py (2 tests, 0.5 s)
+[PASS] tests/test_b1j_owner_view.py (14 tests, 2.0 s)
+[PASS] tests/test_bg_step.py (5 tests, 1.8 s)
+[PASS] tests/test_board_scope.py (10 tests, 0.9 s)
+[PASS] tests/test_arena_out_of_box.py (6 tests, 6.3 s)
+[PASS] tests/test_breaks_cheap.py (6 tests, 1.7 s)
+[WAIT] tests/test_boundaries.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_bw1_board_up.py (4 tests, 7.5 s)
+[PASS] tests/test_artifact_cross_repo.py (8 tests, 39.2 s)
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 5.1 s)
+
+======================================================================
+FAIL: test_B1_kitcore_modules_never_shell_out_to_git_directly (test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-pb7_eqhp/w/tests/test_boundaries.py", line 115, in test_B1_kitcore_modules_never_shell_out_to_git_directly
+    self.assertEqual(hits, [], "kitcore modules must call common.git(), not subprocess: %r" % hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1273', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1273'
+
++ []
+- ['kit/kitcore/landing.py:1273',
+-  'kit/kitcore/landing.py:1275',
+-  'kit/kitcore/loop_guard.py:54'] : kitcore modules must call common.git(), not subprocess: ['kit/kitcore/landing.py:1273', 'kit/kitcore/landing.py:1275', 'kit/kitcore/loop_guard.py:54']
+
+======================================================================
+FAIL: test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git().
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-pb7_eqhp/w/tests/test_boundaries.py", line 96, in test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        hits, [],
+        ^^^^^^^^^
+        "Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):\n  "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        + "\n  ".join(hits),
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1273', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1273'
+
++ []
+- ['kit/kitcore/landing.py:1273',
+-  'kit/kitcore/landing.py:1275',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1273
+  kit/kitcore/landing.py:1275
+  kit/kitcore/loop_guard.py:54
+
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-pb7_eqhp/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+
+First list contains 5 additional elements.
+
+  tests/test_boundaries.py fails on fc7b28034 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 4ec5311e5 (DS1: the ledger grouped by the Haiku distiller: 6 themes, 15 principles, 77 entries): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to .board/memory/grouping.jsonl, .board/memory/pillars.md, .board/memory/themes.md selects it next time
+[STOP] tests/test_boundaries.py is red on main: 152 suite(s) not started (D31: a run stops at its first failure; the same command resumes from here, the suites that passed are not run again)
+============================================================
+SUMMARY: 8 passed, 0 failed, 1 red on main (not this change's; land stops until it is fixed), 92 unchanged since they passed (85 s)
+STOPPED at the first failure (D31): 152 suite(s) not run; once it is fixed, the same command runs them (the 8 that passed are not run again)
+  RED ON MAIN tests/test_boundaries.py
+  REUSED kit/board/test_board_local.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED kit/board/test_kit_cards.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED kit/test_end_session.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_a1f_web_clerk.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_access.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_artifact_assets_into.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_artifact_files.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_bd1_newer_by_updated_at.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_bd2_receive_cards.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_board_token.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_breaks.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_bt1_board_follows_facts.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_bt2_held_and_own_stamps.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_bw1b_role_fields.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_c14_forget_tokens.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_carte_ab.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl16_board_in_git.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl29_compact_checker.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl30_files.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl33_compact_posts.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl40_launch_readonly.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl60_last_message.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl85_red_on_main.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cl93_handover_moves_parts.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_cleanup_metrics.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_clerk_starts_orchestrator.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_d27_class_fix.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_distil_auto.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_done_branch_artifact.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_ds1_grouping.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_em3_distillation.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_embed_mode.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_g1_goal_real.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_g2f_cl83_kit_copy_merge.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_g2f_cl89_redo_board.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_gh_pr.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_gt2_goal_git_subprocess.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_ia1_integrated.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_install_sparse.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_intent_first.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_kit_cards.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_land_message.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_landing_order.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_lg2_loop_board_url.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_lg3_done_iterations.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_m10_fix_kinds.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_m11_kit_commands.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_m14_review_outcomes.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_map_added_one_copy.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_map_readers.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_mcp_artifact_read.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_memory_replace.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_n6_function_level.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_n6_since_static.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_o3_funnel_said.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_observe.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_owner_fields.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p31c_owner_words.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p31d_check_can_fail.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p31f_stamps.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p38_trials.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p40_land_record.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p41b_find_chats.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p41c_breaches.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_p43_migrate.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_pillar_queue.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_pillars.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_pillars_distil.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_pl1_capabilities.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_qu1_queue_map.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_read_mirror_board.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_real_project_areas.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_red_step_drop.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_redo_link_reads_board.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_resume_attached_boards.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_resume_disconnected.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_resume_one_prompt.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_review_rules.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_rm1_red_confirmed.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_run_all_tests_stray.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_runner_register.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_rv1_milestone_only_reviews.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_seen_marks.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_split_check.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_stage_gate.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_state_truth.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_step0_architecture.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_step0_sources.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_streamline_doctor_memory.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_trains.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_update_board.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+  REUSED tests/test_view_fields.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again
+land --branch lc1: NOT LANDED: the trunk is red already, the runner said: tests/test_boundaries.py fails on fc7b28034 too (rerun alone there 2 times): red on main, not this change's; the run goes on; fix it on main first: `python3 scripts/run_all_tests.py --keep-going test_boundaries`
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 5.1 s)
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1273', 'kit/kitco[47 chars]:54'] != []
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1273'
++ []
+- ['kit/kitcore/landing.py:1273',
+-  'kit/kitcore/landing.py:1275',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1273
+  kit/kitcore/landing.py:1275
+  kit/kitcore/loop_guard.py:54
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-pb7_eqhp/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+First list contains 5 additional elements.
+  tests/test_boundaries.py fails on fc7b28034 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 4ec5311e5 (DS1: the ledger grouped by the Haiku distiller: 6 themes, 15 principles, 77 entries): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to .board/memory/grouping.jsonl, .board/memory/pillars.md, .board/memory/themes.md selects it next time
