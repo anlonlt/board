@@ -237,10 +237,28 @@
   "pushed": true,
   "sha": "c81175f72"
  },
+ "class_fix": {
+  "at": "2026-12-12T07:13:29Z",
+  "cause": "its own: pieces still open",
+  "fixes": [
+   {
+    "at": "2026-12-02T01:52:18Z",
+    "commit": "c162f9394",
+    "post": "em1-a-memory-entry-is-closed-only-by-a-check"
+   },
+   {
+    "at": "2026-12-08T13:16:33Z",
+    "commit": "df791eca1",
+    "post": "em6-the-swear-filter-keeps-the-sentence-whol"
+   }
+  ],
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+ },
  "code_review": [
   "none found (low effort, on the whole branch: numbering, save, merge driver, board signature read)"
  ],
  "column": "info",
+ "completed_at": "2026-12-12T07:14:34Z",
  "contribution": {
   "kind": "strengthens",
   "pillar": "know",
@@ -325,7 +343,7 @@
  },
  "items": {
   "done": 7,
-  "now": "Redone 2 times for one cause, its own: commands (3 min, 8922396 tokens): make i…",
+  "now": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-c…",
   "total": 8
  },
  "launched_at": "2026-12-12T06:45:22Z",
@@ -346,22 +364,23 @@
  "part": "LF2",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T07:02:14Z",
-  "branch": "lf2",
-  "commit": "720ac81dc",
+  "at": "2026-12-12T07:13:26Z",
+  "branch": "orch16",
+  "commit": "ad49de735",
   "key": "84b318d30187deaa",
-  "needs_real": true,
-  "run": "20261212T070152Z-done-lf2-one-file-per-entry-for-the-ledger-themes-9da01d",
-  "sha": "720ac81dc7398015e62925833fbedb29528ce6fb"
+  "needs_real": false,
+  "run": "20261212T071256Z-done-lf2-one-file-per-entry-for-the-ledger-themes-96f7b0",
+  "sha": "ad49de7356a703fa684c8c08a101cf520bf1ae6a"
  },
  "repo": "anlonlt/board",
+ "review_commit": "802bf7c4278a902d86085fefe4ed6d8bbbe3afd6",
  "runner": "claude-web",
  "session_id": "session_01AE1HGktnaoWfNXFvP48pGQ",
  "stage": "land done",
  "stage_at": "2026-12-12T07:03:32Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:47:49Z",
- "status": "in progress",
+ "status": "complete",
  "subtasks": [
   {
    "n": 1,
@@ -401,24 +420,28 @@
   {
    "n": 8,
    "status": "open",
-   "title": "Redone 2 times for one cause, its own: commands (3 min, 8922396 tokens): make it impossible here (a check before the wor"
+   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
   }
  ],
  "task": "The owner, chat 2026-12-12 (orch14-ds1-ledger-files, item LF2 of DS1, which landed without it): every file many sessions write at once (ledger, themes, map, usage, redo records) becomes one file per entry, like posts and comments in git, and a script prints the ledger as today for any session. Why: two sessions took the same id (D28 on ledger-d24 and orch14's), lines of one file clash on merge (CL92 only merges append-only conflicts), and tests that read these files went red at land after unrelated edits (the owner, 2026-12-12: \"why are data files being problematic? ... files meant to be modified ... are transformed into a format that allows for this\").\nBuild: entry id unique by itself (date and session, like comment ids); the short D/R number is given at land, never by the writer; theme membership is a field on the entry, not a line in themes.md; `kit.py ledger show` and every reader read the directory. Migrate the existing files in the same change (R27: a move first, then the change). Re-point every ledger entry's enforced_by that names the old files (R33). Then write D28 (one file per entry) back into the ledger with this step's test as its check.\nCheck: two branches each add a rule and a theme member, both land with no conflict and both show in `ledger show`; a test that reads the ledger checks only its own entry (D21).\n",
  "title": "One file per entry for the ledger, themes, map, usage and redo records",
  "train": "know",
- "updated_at": "2026-12-12T07:03:32Z",
+ "updated_at": "2026-12-12T07:14:34Z",
  "verdict": "Done: the ledger and its theme members are one file per entry, numbered at land; two branches adding rules and theme members merge with no conflict, and this repo's 77 entries read back unchanged.",
- "view_state": "running",
+ "view_state": "done",
  "waits_on": [],
  "watch": {
+  "closed": "2026-12-12T07:04:53Z",
   "pass": 3,
+  "passes": 3,
   "query": "no-breach ledger merge conflict",
   "role": "part",
+  "seen": 3,
   "session": "4be1757c-1817-5e2d-81d4-d90203535adb",
   "sessions": 3,
-  "since": "2026-12-12T07:01:52Z"
+  "since": "2026-12-12T07:01:52Z",
+  "state": "passed"
  },
  "work_branch": "orch15",
- "working_by": "owner"
+ "working_by": ""
 }

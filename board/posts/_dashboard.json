@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:51:22Z",
+ "created_at": "2026-12-12T07:14:34Z",
  "rows": [
   {
    "at": 15,
@@ -117,7 +117,7 @@
    "train": "P-green-main"
   },
   {
-   "at": 5,
+   "at": 6,
    "key": "D",
    "name": "Know",
    "note": "Next: A part hands over to a fresh session when its context is full (changes D12)",
@@ -129,10 +129,10 @@
     "Distillation subagent: themes hold 2-3 principles, principles hold rules",
     "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
     "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
+    "One file per entry for the ledger, themes, map, usage and redo records",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
-    "Every past cloud session's chat is in the synced chat logs, back to July",
-    "One file per entry for the ledger, themes, map, usage and redo records"
+    "Every past cloud session's chat is in the synced chat logs, back to July"
    ],
    "train": "P-know"
   },
@@ -151,7 +151,9 @@
     "Suites back in done, on the branch merged with main; land reruns only what changed",
     "File lease: a step claims the files it changes",
     "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-    "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe..."
+    "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe...",
+    "The land queue puts red-on-main fixes first and drops stale entries",
+    "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns onl..."
    ],
    "train": "P-landing"
   },
@@ -217,7 +219,7 @@
    "train": "P-no-sleeping-work"
   },
   {
-   "at": 1,
+   "at": 2,
    "key": "I",
    "name": "Owner",
    "note": "Next: An opened task: show its date, or how long ago?",
@@ -578,5 +580,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T06:51:22Z"
+ "updated_at": "2026-12-12T07:14:34Z"
 }

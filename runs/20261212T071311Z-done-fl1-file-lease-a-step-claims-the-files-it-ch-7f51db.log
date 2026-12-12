@@ -1,0 +1,11 @@
+NOT READY: fl1-file-lease-a-step-claims-the-files-it-ch
+  fix: pieces still open: 2. Class fix (D27): its own: pieces still open, back after em1-: finished: `python3 -I .kit/kit.py sub fl1-file-lease-a-step-claims-the-files-it-ch 2 --status done`; not needed: `--status drop --why "..."`
+  fix: report: class missing: this step holds a class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; put `<class>: <the shared code path fixed>` under `## class` in `python3 -I .kit/kit.py form fl1-file-lease-a-step-claims-the-files-it-ch`; done sends it
+  note: real_project: your change touches hook [from: hook: .kit/hooks/stage_gate.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post fl1-file-lease-a-step-claims-the-files-it-ch to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "fl1-file-lease-a-step-claims-the-files-it-ch", "file_path": "/home/user/board/.kit/run/artifact/out/posts/fl1-file-lease-a-step-claims-the-files-it-ch.json", "if_version": 6}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post fl1-file-lease-a-step-claims-the-files-it-ch` re-reads that one document and retries once.
