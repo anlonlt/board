@@ -79,6 +79,8 @@ class Prompt(unittest.TestCase):
 
     def test_stress_I3_nothing_to_say_says_nothing(self):
         self.assertEqual(kit._launch.continue_line({}), "")
+        fresh = {"pieces": [{"n": 1, "title": "first piece", "status": "open"}]}     # launched, nothing done yet
+        self.assertEqual(kit._launch.continue_line(fresh), "")
         self.assertNotIn("continue:", kit._resume_core.part(CM1, {}, cont=kit._launch.continue_line({})))
 
     def test_I5_a_prompt_over_the_limit_is_refused_by_launch_not_printed(self):

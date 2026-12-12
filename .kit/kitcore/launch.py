@@ -278,6 +278,9 @@ def continue_line(p):
     """LC1: what `kit.py start` tells a continued part ('' : no checklist, no checkpoint): the checklist's done count,
     doing and next item, and its last checkpoint (they left the launch prompt for the length limit)."""
     ck = p.get("checkpoint") if isinstance(p.get("checkpoint"), dict) else {}
+    c = checklist(p)
+    if not (ck.get("sha") or (c and (c["done"] or c["doing"]))):
+        return ""                                    # a fresh part: nothing to continue yet (code review)
     parts = [x for x in (checklist_text(p), ("last checkpoint %s, %s" % (ck.get("sha"), str(ck.get("at") or "")[:16].replace("T", " ")))
                                               if ck.get("sha") else "") if x]
     return ("continue: " + " · ".join(parts)) if parts else ""
