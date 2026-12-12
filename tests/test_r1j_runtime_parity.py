@@ -887,5 +887,89 @@ class O5aOwedRun(unittest.TestCase):
         self.assertEqual(resume_cmd.owed_platform_lines(debt, row="cli"), [])
 
 
+def _hook_mod():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("r1j_hook_e", os.path.join(ROOT, "kit", "hook.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class O5eRealUse(unittest.TestCase):
+    """O5e: a row's first real run is recorded; a row that never ran is listed; each row's tools reach it through the
+    INSTALLED line (its matcher), on every runtime."""
+
+    def test_I32_first_run_recorded_once_and_never_by_a_suite(self):
+        h = _hook_mod()
+        d = tempfile.mkdtemp(prefix="r1j-runs-")
+        self.addCleanup(shutil.rmtree, d, True)
+        p = os.path.join(d, "hook_runs.json")
+        h.first_runs("cli", "PostToolUse", ["observe.py"], path=p, now="T1")
+        seen = h.first_runs("cli", "PostToolUse", ["observe.py", "stage_gate.py"], path=p, now="T2")
+        self.assertEqual(seen["cli PostToolUse observe.py"], "T1")           # the first run kept
+        self.assertEqual(seen["cli PostToolUse stage_gate.py"], "T2")
+        with mock.patch.dict(os.environ, {"KIT_TEST": "1"}):
+            self.assertEqual(h.first_runs("cli", "Stop", ["x.py"]), {})      # a suite writes no real run
+
+    def test_I32_a_row_that_never_ran_is_listed(self):
+        from kitcore import runtime_posts as rp
+        table = [("PostToolUse", "observe.py"), ("Stop", "save_on_stop.py")]
+        self.assertEqual(rp.never_ran("cli", {"cli Stop save_on_stop.py": "T"}, table), [("PostToolUse", "observe.py")])
+        self.assertEqual(rp.never_ran("web", {"cli Stop save_on_stop.py": "T"}, table), sorted(table))   # per runtime
+
+    def _tools_of(self, matcher):
+        """The literal tool names a row's matcher lists (a regex part like mcp__x__db_.* gives a sample name)."""
+        out = []
+        for part in str(matcher).split("|"):
+            name = part.replace("(?:", "").replace(")", "").replace(".*", "x").replace("\\", "")
+            if __import__("re").fullmatch(r"[A-Za-z0-9_\-]+", name):
+                out.append(name)
+        return out
+
+    def test_I32_each_row_is_reached_through_the_installed_line(self):
+        import re as _re
+        h = _hook_mod()
+        installed = json.load(open(os.path.join(ROOT, ".claude", "settings.json")))["hooks"]
+        for rt in ("cli", "web"):
+            for ev, on, f, _, _ in h.rows(rt):
+                lines = installed.get(ev) or []
+                self.assertTrue(lines, (rt, ev, f))                          # the event is installed at all
+                for tool in (self._tools_of(on) if on else []):
+                    hit = any(not blk.get("matcher") or _re.fullmatch(blk["matcher"], tool) for blk in lines)
+                    self.assertTrue(hit, "%s %s %s: %s does not reach it through the installed matcher" % (rt, ev, f, tool))
+
+    def test_I32_a_cli_line_in_a_cloud_session_runs_webs_rows(self):
+        """The owner, 2026-12-11: "working on CLI for a bit completely broke web use": the committed settings file
+        names cli after an install on the computer; a web session reading it still gets web's guards."""
+        h = _hook_mod()
+        with mock.patch("kitcore.platform.is_remote_session", lambda: True):
+            self.assertEqual(h.claude_runtime("cli"), "web")
+            self.assertEqual(h.claude_runtime("agy"), "agy")
+        with mock.patch("kitcore.platform.is_remote_session", lambda: False):
+            self.assertEqual(h.claude_runtime("cli"), "cli")
+
+    def test_I32_install_writes_one_matcher_for_both_claude_runtimes(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_install", os.path.join(ROOT, "install.py"))
+        ins = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ins)
+        d = tempfile.mkdtemp(prefix="r1j-settings-")
+        self.addCleanup(shutil.rmtree, d, True)
+        ins.merge_dispatch_settings(d, False, [], True, "cli")
+        pre = [b for b in json.load(open(os.path.join(d, ".claude", "settings.json")))["hooks"]["PreToolUse"]
+               if "hook.py" in json.dumps(b)]
+        self.assertEqual(len(pre), 1)
+        self.assertIn("mcp__claude-code-remote__create_session", pre[0]["matcher"])   # web's row, on a cli install
+
+    def test_stress_I32_a_narrowed_installed_matcher_is_caught(self):
+        """The W1j case: a PostToolUse line whose matcher skipped every tool."""
+        import re as _re
+        h = _hook_mod()
+        lines = [{"matcher": "NothingAtAll"}]
+        missed = [(ev, f, tool) for ev, on, f, _, _ in h.rows("cli") if ev == "PreToolUse"
+                  for tool in self._tools_of(on or "") if not any(_re.fullmatch(b["matcher"], tool) for b in lines)]
+        self.assertTrue(missed)
+
+
 if __name__ == "__main__":
     unittest.main()

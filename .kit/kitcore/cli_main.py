@@ -439,6 +439,10 @@ def main(argv=None):
                 ", ".join(needs), ", ".join(sorted(_pl.NEEDS))))
             return 0 if got else 1
         print(_rp.parity_table())
+        rt = "agy" if _pl.detect() == "agy" else ("web" if _pl.detect() in ("web", "cloud") else "cli")
+        dead = _rp.never_ran(rt)
+        print("\nHook rows never run on %s on this computer (O5e): %s" % (
+            rt, "; ".join("%s %s" % d for d in dead) if dead else "none"))
         return 1 if _rp.parity_gaps() else 0
     if a.cmd == "gates":                                # GC1: each gate's cost against its catches
         from kitcore import gate_cost as _gc

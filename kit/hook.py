@@ -264,6 +264,41 @@ class _Hook:
         return rc, out, err, ""
 
 
+def runs_path():
+    return os.path.join(os.path.dirname(HERE), ".kit", "run", "hook_runs.json") if os.path.basename(HERE) != ".kit" \
+        else os.path.join(HERE, "run", "hook_runs.json")
+
+
+def first_runs(runtime, event, files, path=None, now=None):
+    """O5e: each table row's first real run on this runtime, {"<runtime> <event> <hook>": iso}; written only when a row
+    runs for the first time, so a row that never ran is seen (`kit.py parity`). Never fails a hook."""
+    if path is None and os.environ.get("KIT_TEST") == "1":     # a suite's run is not a real one
+        return {}
+    path = path or runs_path()
+    try:
+        with open(path, encoding="utf-8") as fh:
+            seen = json.load(fh)
+    except (OSError, ValueError):
+        seen = {}
+    if not isinstance(seen, dict):
+        seen = {}
+    new = ["%s %s %s" % (runtime, event, f) for f in files if "%s %s %s" % (runtime, event, f) not in seen]
+    if not new:
+        return seen
+    import time as _t
+    at = now or _t.strftime("%Y-%m-%dT%H:%M:%SZ", _t.gmtime())
+    seen.update((k, at) for k in new)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".%d" % os.getpid()
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(seen, fh, sort_keys=True)
+        os.replace(tmp, path)
+    except OSError:
+        pass
+    return seen
+
+
 def run(runtime, event, raw):
     """[(hook, guard, exit code, stdout, stderr, why it failed)] of the hooks this event calls for."""
     try:
@@ -281,6 +316,7 @@ def run(runtime, event, raw):
             todo.append((f, guard, None))
     if not todo:
         return []
+    first_runs(runtime, event, [t[0] for t in todo])
 
     def start(t):
         return None if t[2] is None else _Hook(t[0], raw, t[2])
@@ -414,10 +450,23 @@ def merge_agy(event, results):
     return rc, json.dumps(res, ensure_ascii=False), _join(errs)
 
 
+def claude_runtime(runtime):
+    """O5e: .claude/settings.json is committed and read by both Claude Code runtimes, so its line names the runtime that
+    installed it; a cli line running in a cloud session runs web's rows (create_session's guard, the web board)."""
+    if runtime != "cli":
+        return runtime
+    try:
+        from kitcore.platform import is_remote_session
+        return "web" if is_remote_session() else runtime
+    except Exception:  # noqa: BLE001 - a hooks-only copy: the line's own runtime
+        return runtime
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     runtime, event = (argv + ["", ""])[:2]
     raw = sys.stdin.buffer.read()
+    runtime = claude_runtime(runtime)                     # O5e: one settings file serves cli and web
     os.environ["KIT_HOOK_RUNTIME"] = runtime             # P2.4: observe.py runs each of its parts on its own runtime's rows
     try:
         if runtime not in RUNTIMES:

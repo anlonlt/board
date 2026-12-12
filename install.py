@@ -1007,15 +1007,17 @@ def merge_dispatch_settings(t, dry, log, board, runtime):
     before = json.dumps(s)
     hooks = s.setdefault("hooks", {})
     kit = {CLAUDE_CMD % h for h in HOOKS}
-    evs = list(dict.fromkeys(r[0] for r in hook_table.rows(runtime) if board or r[2] in MEMORY_HOOKS))
+    both = ("cli", "web") if runtime in ("cli", "web") else (runtime,)   # O5e: one committed file serves cli and web
+    evs = list(dict.fromkeys(r[0] for rt in both for r in hook_table.rows(rt) if board or r[2] in MEMORY_HOOKS))
     want = {ev: DISPATCH["claude"] % (runtime, ev) for ev in evs}
     gone = strip_claude_lines(hooks, lambda c: c in kit)
     strip_claude_lines(hooks, lambda c: "/.kit/hook.py" in c and c not in want.values())
     for ev, cmd in want.items():
         groups = hooks.setdefault(ev, [])
         line = {"type": "command", "command": cmd,
-                "timeout": 10 + max(r[4] for r in hook_table.rows(runtime, ev))}
-        on = hook_table.tools(runtime, ev)
+                "timeout": 10 + max(r[4] for rt in both for r in hook_table.rows(rt, ev))}
+        ons = [hook_table.tools(rt, ev) for rt in both if hook_table.rows(rt, ev)]
+        on = None if any(o is None for o in ons) else "|".join(dict.fromkeys(x for o in ons for x in o.split("|")))
         want_g = {"matcher": on, "hooks": [line]} if on else {"hooks": [line]}
         if want_g not in groups:                             # the kit's line is written whole: its tools may have grown
             strip_claude_lines(hooks, lambda c: c == cmd)

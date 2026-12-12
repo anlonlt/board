@@ -417,6 +417,30 @@ def _hook_events():
     return {rt: tuple(mod.events(rt)) for rt in RUNTIMES}
 
 
+def never_ran(runtime, seen=None, table=None):
+    """O5e: the hook rows of `runtime` with no real run recorded on this computer (.kit/run/hook_runs.json, written by
+    hook.py the first time a row runs): [(event, hook)]. A row listed here after sessions made the calls it matches is
+    dead wiring (W1j's observe record never ran for 4 days)."""
+    import importlib.util
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if table is None:
+        p = os.path.join(here, "hook.py")
+        if not os.path.isfile(p):
+            return []
+        spec = importlib.util.spec_from_file_location("_kit_hook_runs", p)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        table = [(r[0], r[2]) for r in mod.rows(runtime)]
+        if seen is None:
+            try:
+                with open(mod.runs_path(), encoding="utf-8") as fh:
+                    seen = json.load(fh)
+            except (OSError, ValueError):
+                seen = {}
+    seen = seen or {}
+    return sorted({(ev, f) for ev, f in table if "%s %s %s" % (runtime, ev, f) not in seen})
+
+
 def parity_gaps(rows=None):
     """[(feature, runtime)]: a feature one runtime has and another has neither a tool for nor a recorded line."""
     return [(f, rt) for f, by in (parity_rows() if rows is None else rows) for rt in RUNTIMES if not by.get(rt)]
