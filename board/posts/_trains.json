@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:35:48Z",
+ "created_at": "2026-12-12T06:40:16Z",
  "rows": [
   {
    "also": [],
@@ -210,6 +210,21 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "B1j",
+    "B2j",
+    "q-an-opened-task-show-its-date-or-how-long"
+   ],
+   "parent": "",
+   "part": "P-owner",
+   "post": "q-an-opened-task-show-its-date-or-how-long",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -467,20 +482,6 @@
    "prompt": "",
    "session": "",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "B1j",
-    "B2j"
-   ],
-   "parent": "",
-   "part": "P-owner",
-   "post": "b2j-board-v2-page",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -2891,8 +2892,19 @@
    "session": "pending: create_session (board-lg4)",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-owner",
+   "part": "q-an-opened-task-show-its-date-or-how-long",
+   "post": "q-an-opened-task-show-its-date-or-how-long",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:35:48Z"
+ "updated_at": "2026-12-12T06:40:16Z"
 }

@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "q-an-opened-task-show-its-date-or-how-long",
+     "title": "An opened task: show its date, or how long ago?",
+     "train": "owner"
+    },
+    {
      "id": "q-a-part-hands-over-to-a-fresh-session-whe",
      "title": "A part hands over to a fresh session when its context is full (changes D12)",
      "train": "know"
@@ -96,7 +101,7 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "12/15",
+     "items": "13/15",
      "title": "Board V2 page",
      "train": "owner"
     }
@@ -106,5 +111,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:39:55Z"
+ "updated_at": "2026-12-12T06:40:20Z"
 }
