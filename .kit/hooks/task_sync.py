@@ -205,6 +205,39 @@ def stage_call(root, post, stage, substep="", done=False):
     return "Stage %s%s not on post %s: %s" % (stage, (" / " + substep) if substep else "", post, str(why)[-600:])
 
 
+def substep_event(root, st, post, stage, sub, event):
+    """ST2: a substep task's create, start or tick, as `kit.py stage` calls (the refusals said back, joined, or None).
+    The session's first substep created starts its stage (nothing else would: a stage with substeps has no task now);
+    a substep going in progress starts its stage when it is not the one on (`st["stage_on"]`); a tick records the
+    substep and, once every substep of that stage this session created is ticked, ends the stage."""
+    stage, sub = str(stage or "").strip().lower(), str(sub or "").strip()
+    made = st.setdefault("stage_subs", {})
+    ticked = st.setdefault("stage_ticked", {})
+    said = []
+
+    def start():
+        if st.get("stage_on") != stage:
+            st["stage_on"] = stage
+            said.append(stage_call(root, post, stage))
+
+    if event == "create":
+        if sub.lower() not in [x.lower() for x in made.setdefault(stage, [])]:
+            made[stage].append(sub)
+        if not st.get("stage_on"):
+            start()
+    elif event == "doing":
+        start()
+    elif event == "done":
+        start()
+        said.append(stage_call(root, post, stage, sub, done=True))
+        got = ticked.setdefault(stage, [])
+        if sub.lower() not in [x.lower() for x in got]:
+            got.append(sub)
+        if made.get(stage) and {x.lower() for x in made[stage]} <= {x.lower() for x in got}:
+            said.append(stage_call(root, post, stage, done=True))
+    return " ".join(x for x in said if x) or None
+
+
 def seed_hint(root, st, pid, read=None):
     """W3/LQ1: a part whose task list holds nothing yet is given its post's open pieces at its first prompt, once, so its
     list starts from the post (LQ1's list was empty after a restart, and its post missed what it did). No hook can create
@@ -243,9 +276,9 @@ def seed_hint(root, st, pid, read=None):
                     pid, len(late), "s"[len(late) == 1:],
                     "; ".join("%s (%s)" % (x["title"], x.get("status") or "open") for x in late[:NAMED])
                     + (" and %d more" % (len(late) - NAMED) if len(late) > NAMED else "")))
-    stages = ("First, one TaskCreate per stage, in order: Brief, Survey, Build, Check, Land, each with metadata "
-              "{\"stage\": \"<name>\"}, each followed by its substeps (resume's \"Your stages\"): a stage sets your post's "
-              "stage and is never a piece (V1a, RS1). ")
+    stages = ("First, one TaskCreate per substep, in order, each its own task (resume's \"Your stages\" lists them: "
+              "\"Brief: start\" ... \"Land: Done message\", metadata {\"stage\", \"substep\"}; Build, which has none, is one "
+              "task): a stage is their group label, never a task of its own, and never a piece (V1a, RS1, ST2). ")
     if not rows:
         return None                                  # resume's "Your stages" says the stages; nothing to add here
     return stages + ("Then your pieces: your task list is your post %s: %d of its pieces are open and none is in your list yet: %s. One TaskCreate each, "
@@ -503,8 +536,14 @@ def on_agy_steps(root, st, ti, post):
             subtasks = _post_subtasks(root, post)
         if stage_of({"title": title}, by_title=True):   # V1a: a stage sets the post's stage, never a piece
             sub = substep_of({"title": title}, by_title=True)   # RS1: "Survey: intent" is a substep, ticked when done
-            if (mapped == "done") if sub else (mapped in ("doing", "done")):
-                stage_call(root, post, stage_of({"title": title}, by_title=True), sub, done=mapped == "done")
+            name_ = stage_of({"title": title}, by_title=True)
+            if sub:                                  # ST2: a substep starts its stage, its tick may end it
+                substep_event(root, st, post, name_, sub, "create")
+                if mapped in ("doing", "done"):
+                    substep_event(root, st, post, name_, sub, mapped)
+            elif mapped in ("doing", "done"):
+                st["stage_on"] = name_
+                stage_call(root, post, name_, sub, done=mapped == "done")
             prev[key] = mapped
             continue
         target = _match_agy_piece(title, idx, len(steps), subtasks)
@@ -525,6 +564,8 @@ def on_piece(root, st, name, ti, tr, post):
         if (task or {}).get("id") and stage_of(ti):
             sub = substep_of(ti)
             stages[str(task["id"])] = stage_of(ti) + (("/" + sub) if sub else "")
+            if sub:                                  # ST2: the first substep made starts its stage
+                return substep_event(root, st, post, stage_of(ti), sub, "create")
         return None
     if name == "TaskUpdate" and str(ti.get("status") or ""):     # which pieces are in progress (a commit reads it)
         doing = st.setdefault("doing", [])
@@ -536,7 +577,11 @@ def on_piece(root, st, name, ti, tr, post):
     if name == "TaskUpdate" and str(ti.get("taskId") or "") in stages:
         status = str(ti.get("status") or "")
         stage, _, sub = stages[str(ti["taskId"])].partition("/")
-        if status == "completed" or (status == "in_progress" and not sub):   # a substep counts when ticked
+        if sub and status in ("in_progress", "completed"):    # ST2: a substep starts its stage, its tick may end it
+            return substep_event(root, st, post, stage, sub, "doing" if status == "in_progress" else "done")
+        if status == "completed" or (status == "in_progress" and not sub):   # a stage of its own (no substeps)
+            if not sub:
+                st["stage_on"] = stage
             return stage_call(root, post, stage, sub, done=status == "completed")
         return None
     if name == "TaskCreate":

@@ -154,20 +154,38 @@ def substep_known(name, sub, role=None):
     return None
 
 
-def stage_line(role, clerk=True):
-    """V1a: the first action of a role's session: its stages as tasks, in order, each marked a stage; RS1: then each
-    stage's fixed substeps, a task each right after its stage, marked with both."""
-    st = ROLE_STAGES.get(role) or ()
-    if not st:
-        return ""
-    tail = ("; then your plan's Items (the form's `- item:` lines), one task each, between Build and Check"
-            if role == "part" else "")
+def stage_tasks(role, clerk=True):
+    """ST2 (the owner, 2026-12-12: "how come sessions are still loading stages as tasks instead of their substeps as
+    individual tasks?"): the tasks a role's session creates first, in order, as [(subject, metadata)]. Each substep is a
+    task of its own ("Survey: intent", {"stage": "Survey", "substep": "intent"}); a stage with substeps is only their
+    group label, never a task; a stage with none (a part's Build, most of the orchestrator's) is one task of its name."""
     subs = substeps(role, clerk)
-    sub = ("; after each stage, its substeps, one TaskCreate each, metadata {\"stage\": \"<stage>\", \"substep\": "
-           "\"<name>\"}, each done before the next stage starts: %s" % "; ".join(
-               "%s: %s" % (s, ", ".join(x)) for s, x in subs.items())) if subs else ""
-    return ("first: one TaskCreate per stage, in order, %s, each with metadata {\"stage\": \"<name>\"} (a stage is never a "
-            "piece)%s%s" % (" → ".join(st), tail, sub))
+    out = []
+    for s in ROLE_STAGES.get(role) or ():
+        if subs.get(s):
+            out += [("%s: %s" % (s, x), {"stage": s, "substep": x}) for x in subs[s]]
+        else:
+            out.append((s, {"stage": s}))
+    return out
+
+
+def stage_line(role, clerk=True):
+    """V1a/RS1/ST2: the first action of a role's session: one TaskCreate per substep (stage_tasks), in order, never a
+    task for a stage that has substeps; the hook starts a stage from its substeps (hooks/task_sync.py)."""
+    tasks = stage_tasks(role, clerk)
+    if not tasks:
+        return ""
+    alone = [s for s, m in tasks if "substep" not in m]
+    tail = ("; then your plan's Items (the form's `- item:` lines), one task each, right after the Build task"
+            if role == "part" else "")
+    own = (" A stage with no fixed substeps (%s) is one task of its name, metadata {\"stage\": \"<name>\"}." % ", ".join(alone)
+           if alone and len(alone) < len(tasks) else
+           " Each stage here has no fixed substeps: one task of its name, metadata {\"stage\": \"<name>\"}." if alone else "")
+    return ("first, at turn 1: one TaskCreate per substep, in order, each its own task, subject \"<Stage>: <substep>\", "
+            "metadata {\"stage\": \"<Stage>\", \"substep\": \"<substep>\"} (the tasks are listed below, one a line); a stage "
+            "is a group label in that metadata, never a task of its own (a stage is never a piece).%s Your first substep "
+            "task starts its stage on your post, a later stage starts when its first substep goes in progress, and the "
+            "last substep ticked ends it%s" % (own, tail))
 
 
 STAGE_LINE = stage_line("part")

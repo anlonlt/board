@@ -657,7 +657,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         from kitcore import resume as _brief
         clerk_on = _common.owner_talks() == "board"     # RS1: the orchestrator's clerk substep only when a clerk runs
         out += ["", "## Your stages", "- " + _brief.stage_line(role, clerk=clerk_on)]
-        out += ["  - %s: %s" % (s, ", ".join(x)) for s, x in _brief.substeps(role, clerk=clerk_on).items()]
+        out += ["  - `%s` %s" % (t, json.dumps(m, ensure_ascii=False))     # ST2: each substep its own task
+                for t, m in _brief.stage_tasks(role, clerk=clerk_on)]
     return "\n".join(out) + "\n"
 
 
