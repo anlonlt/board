@@ -671,3 +671,11 @@ theme: fix scope, root cause
 quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
+
+## D28 (decision, active): An item added to a part's post after its survey is taken by the hook (a task plus its survey task) and the part goes on with it; a turn never ends on a promise of the next action
+scope: project
+enforced_by: test:tests/test_r1j_runtime_parity.py::LateItems
+theme: a part takes late items and goes on
+quote: so the hook should add then continue with the task ? isn't there another hook that says if you ask a question to do something, you should do it instead ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-12T01:54:17Z
