@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:01:37Z",
+ "created_at": "2026-12-12T13:01:45Z",
  "rows": [
   {
    "also": [],
@@ -144,11 +144,12 @@
     "LG4",
     "D21C",
     "DL1",
-    "LC1"
+    "LC1",
+    "q-lc1-is-finished-and-tested-but-done-refu"
    ],
    "parent": "",
    "part": "P-landing",
-   "post": "q-suites-back-in-done-on-the-branch-merged",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
    "prompt": "",
    "session": "",
    "state": "you",
@@ -2852,7 +2853,7 @@
    "post": "cm1-every-agent-tool-agent-hub-supports-beco",
    "prompt": "",
    "session": "pending: create_session (board-cm1)",
-   "state": "idle",
+   "state": "held",
    "store": []
   },
   {
@@ -2940,7 +2941,7 @@
    "post": "dl1-done-runs-the-merged-tree-suites-the-par",
    "prompt": "",
    "session": "session_01AE1HGkp73p2evHLCH8V6De",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2968,15 +2969,26 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-landing",
+   "part": "q-lc1-is-finished-and-tested-but-done-refu",
+   "post": "q-lc1-is-finished-and-tested-but-done-refu",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-know",
    "part": "RZ1",
    "post": "rz1-resume-is-short-again-the-trunk-gap-is-c",
    "prompt": "",
-   "session": "",
-   "state": "idle",
+   "session": "pending: create_session (board-rz1)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:01:37Z"
+ "updated_at": "2026-12-12T13:01:45Z"
 }
