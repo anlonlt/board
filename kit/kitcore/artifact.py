@@ -67,9 +67,10 @@ def _ensure_local_board(url):
         return True
     except Exception:
         pass
-    if not _same_board(url, _board_git.local_board_url()):
+    if os.environ.get("KIT_BOARD_URL") or not _same_board(url, _board_git.local_board_url()):
         # LG2 (Harmonize, 2026-12-04): a board named with --board-url that does not answer is not replaced by the
-        # config's own board, started on its own port: the caller says it cannot reach the board it named
+        # config's own board, started on its own port: the caller says it cannot reach the board it named; CA3: a board
+        # KIT_BOARD_URL names is that caller's to start (web_takeover starts it on its port), never a write's side effect
         return False
     wt = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if os.path.isfile(wt):

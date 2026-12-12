@@ -212,12 +212,11 @@ class OneBoard(unittest.TestCase):
             self.assertEqual(wt.port(), self.srv.server_address[1])
             self.assertTrue(wt.healthy(wt.port()))               # start_board answers "already running": none started
 
-    def test_stress_I5_a_named_board_that_does_not_answer_is_never_started_here(self):
-        spec = importlib.util.spec_from_file_location("wt_b1j2", os.path.join(ROOT, "kit", "web_takeover.py"))
-        wt = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(wt)
-        with mock.patch.dict(os.environ, {"KIT_BOARD_URL": "http://127.0.0.1:9"}):
-            self.assertIn("DID NOT START", wt.start_board())
+    def test_stress_I5_a_named_board_that_does_not_answer_is_never_started_by_a_write(self):
+        from kitcore import artifact as A
+        with mock.patch.dict(os.environ, {"KIT_BOARD_URL": "http://127.0.0.1:9"}), \
+                mock.patch.object(A.importlib.util, "spec_from_file_location", side_effect=AssertionError("started")):
+            self.assertFalse(A._ensure_local_board("http://127.0.0.1:9"))
 
 
 if __name__ == "__main__":
