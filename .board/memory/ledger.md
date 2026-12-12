@@ -671,3 +671,11 @@ theme: fix scope, root cause
 quote: And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been better all along ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
+
+## D28 (decision, active): A new rule goes into a theme when written (decide places it; unplaced it shows uncategorized in resume, never a red suite); principles are written later from the rules within one theme by the memory subagent; tracks and pillars are the planning subagent's (kit-cards), each run at its own cadence
+scope: project
+enforced_by: test:tests/test_s1j_what_sessions_know.py
+theme: memory flow
+quote: the orchestrator and parts add rules (all they need to know is where to put them, which decides does, until then, they appear uncategorized in resume unless there's a clear principle)
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T01:06:21Z
