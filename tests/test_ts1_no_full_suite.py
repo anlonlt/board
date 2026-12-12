@@ -106,10 +106,10 @@ def suites(fail=()):
             for n in ("tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "kit/board/test_x.py", "kit/board/test_p.js")]
 
 
-def drive(todo, memo=None):
+def drive(todo, memo=None, jobs=2):
     lines, memo = [], {} if memo is None else memo
     with mock.patch.object(rat, "save_memo", lambda m: None):
-        results = rat.run(todo, memo, None, 2, dict(os.environ), out=lines.append, listen=False)
+        results = rat.run(todo, memo, None, jobs, dict(os.environ), out=lines.append, listen=False)
     return results, lines, memo
 
 
@@ -119,21 +119,21 @@ class I3StopsAtTheFirstFailure(unittest.TestCase):
     "run past every failure"; a run stops at its first failure, and the same command resumes there."""
 
     def test_I3_the_first_failure_starts_no_other_suite(self):
-        results, lines, memo = drive(suites(fail={"tests/test_a.py"}))
+        results, lines, memo = drive(suites(fail={"tests/test_a.py"}), jobs=1)   # one at a time: the order is the run's
         self.assertEqual({r[0] for r in results}, {n for n, _, _ in suites()})     # each has a result
         ran = {r[0] for r in results if r[3] != "not-run"}
-        self.assertEqual(ran, {"tests/test_a.py", "tests/test_b.py"})            # the two started at once (-j 2)
+        self.assertEqual(ran, {"tests/test_a.py"})                               # the first failure starts no other
         self.assertTrue(any(l.split()[:2] == ["[STOP]", "tests/test_a.py"] for l in lines), lines)
         self.assertTrue(memo["tests/test_a.py"]["failed"], "a failure is never remembered as a pass")
         self.assertNotIn("tests/test_c.py", memo)                                  # never started
 
     def test_stress_I3_failures_of_every_kind_and_unittest_failfast_is_gone(self):
         bad = {"tests/test_a.py", "kit/board/test_x.py", "kit/board/test_p.js", "tests/test_c.py"}
-        results, _, _ = drive(suites(fail=bad))
+        results, _, _ = drive(suites(fail=bad), jobs=1)
         self.assertEqual(len(results), 5)
         self.assertEqual({r[0] for r in results if r[1] is False}, {"tests/test_a.py"})
-        self.assertEqual({r[0] for r in results if r[3] == "not-run"}, {"tests/test_c.py", "kit/board/test_x.py",
-                                                                        "kit/board/test_p.js"})
+        self.assertEqual({r[0] for r in results if r[3] == "not-run"}, {"tests/test_b.py", "tests/test_c.py",
+                                                                        "kit/board/test_x.py", "kit/board/test_p.js"})
         results, _, _ = drive(suites())                                            # all green: nothing stops
         self.assertEqual({r[0] for r in results if r[1]}, {n for n, _, _ in suites()})
         with mock.patch.dict(os.environ, {"KIT_TESTS_VERBOSE": ""}):
