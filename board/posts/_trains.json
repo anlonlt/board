@@ -2848,7 +2848,8 @@
    "parent": "P-platforms",
    "part": "CM1",
    "post": "cm1-every-agent-tool-agent-hub-supports-beco",
-   "prompt": "",
+   "prompt": "docs/prompts/cm1-every-agent-tool-agent-hub-supports-beco.md",
+   "runner": "claude-web",
    "session": "pending: create_session (board-cm1)",
    "state": "running",
    "store": []
@@ -2954,5 +2955,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T12:48:18Z"
+ "updated_at": "2026-12-12T12:48:23Z"
 }
