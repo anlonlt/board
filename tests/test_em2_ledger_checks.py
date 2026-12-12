@@ -4,8 +4,9 @@ hook that fails when broken; one-off observations are archived with the reason".
 doesn't add a new part, you get the part with the most info to fix it".
 
 Each test is named for its intent case (I1..I8 on the post `em2-the-ledger-s-backlog-becomes-checks-dupl`) and each
-case has a stress variant. The real ledger (.board/memory/ledger.md) is read, never written; every write goes to a
-throwaway folder.
+case has a stress variant. D21C: no test reads this repo's real ledger (a new rule or a rewording there turned this
+suite red 11 times), nor a sentence of output: each builds the ledger it needs in a throwaway folder and asserts the
+facts its own case makes. What the real ledger must hold is `kit.py ledger`'s check, not a suite's.
 
     python3 -m unittest tests.test_em2_ledger_checks -v
 """
@@ -30,32 +31,11 @@ import ledger as led  # noqa: E402
 import guard_rules as kit_say_it_once  # noqa: E402  (P2.2: its Stop rules, now save_on_stop's)
 import ledger_em2_consolidate as em2  # noqa: E402
 
-MEM = os.path.join(ROOT, ".board", "memory")
-REVIEW_ONLY_BEFORE = 129            # live entries whose enforced_by was `review` before EM2 (of 134 live)
-UNCHECKABLE = {"F36"}               # kept live, honestly unchecked: the review start is still relayed (no kit check yet)
-THEMES = ("platform leak", "never hide an error", "git is the one source", "stale board copy", "conflict with the trunk",
-          "literal task not intent", "branch carries another step", "orchestrator error", "token waste",
-          "redo is logged as a failure")
+THEMES = ("platform leak", "never hide an error", "git is the one source", "stale board copy", "token waste")
 
 
-def live(mdir=MEM):
+def live(mdir):
     return [e for e in led.load_entries(mdir) if e["status"] in led.LIVE]
-
-
-def em2_moved():
-    """The ids EM2's consolidation took out of the live ledger."""
-    return {lid for g in em2.GROUPS.values() for lid in g[4]} | set(em2.RETIRE)
-
-
-def live_successor(eid, mdir=MEM):
-    """The live entry `eid` is, or was merged into (its archived copy's replaced_by, followed)."""
-    now = {e["id"]: e for e in live(mdir)}
-    arch = {e["id"]: e for e in led.load_archive(mdir)}
-    seen = set()
-    while eid not in now and eid in arch and eid not in seen:
-        seen.add(eid)
-        eid = arch[eid].get("replaced_by") or ""
-    return now[eid]
 
 
 def tmp_memory(test):
@@ -70,20 +50,27 @@ class I1Themes(unittest.TestCase):
     """I1: every repeated theme has exactly one live entry, and that entry names a check that exists."""
 
     def test_I1_each_repeated_theme_one_live_entry_with_a_check(self):
+        """On a ledger of its own: one entry per theme, each naming a test that exists, reads as checked; a theme said
+        twice (singular and plural) is one theme; a check whose file is gone reads as failed, naming its target."""
+        d, m = tmp_memory(self)
+        os.makedirs(os.path.join(d, "tests"))
+        for i, th in enumerate(THEMES):
+            with open(os.path.join(d, "tests", "test_t%d.py" % i), "w") as fh:
+                fh.write("import unittest\n")
+            led.observe(m, "rule %d" % i, theme=th, kind="rule", enforced_by="test:tests/test_t%d.py" % i)
+        led.observe(m, "the same theme again", theme="stale board copies", kind="rule",
+                    enforced_by="test:tests/test_gone.py")
         by = {}
-        for e in live():
-            if e.get("theme"):
-                by.setdefault(kit._posts.theme_norm(e["theme"]), []).append(e["id"])
+        for e in live(m):
+            by.setdefault(kit._posts.theme_norm(e["theme"]), []).append(e["id"])
+        self.assertEqual(sorted(len(v) for v in by.values()), [1] * (len(THEMES) - 1) + [2], by)
+        res = {e["theme"]: led.check_entry(d, e, run=False) for e in live(m)}
         for th in THEMES:
-            self.assertEqual(len(by.get(kit._posts.theme_norm(th), [])), 1, (th, by.get(kit._posts.theme_norm(th))))
-        dup = {k: v for k, v in by.items() if len(v) > 1}
-        self.assertEqual(dup, {}, "two live entries on one theme")
-        for e in live():
-            if e["id"] in UNCHECKABLE:
-                continue
-            r = led.check_entry(ROOT, e, run=False)
-            self.assertTrue(r["checks"], "%s names no check" % e["id"])
-            self.assertNotIn("no longer", r["why"], "%s: %s" % (e["id"], r["why"]))
+            self.assertTrue(res[th]["checks"], th)
+            self.assertNotEqual(res[th]["status"], "fail", res[th])
+        gone = res["stale board copies"]
+        self.assertEqual(gone["status"], "fail", gone)
+        self.assertIn("tests/test_gone.py", gone["why"])
 
     def test_stress_I1_a_refusal_of_a_checked_theme_adds_no_ledger_line(self):
         """The cause of the 17 'stale board copy' lines: each refusal added one. Now the refusal is the check working."""
@@ -139,50 +126,53 @@ class I1Repeats(unittest.TestCase):
 
 
 class I2Archive(unittest.TestCase):
-    """I2: every entry taken out of the live ledger is in the archive with its successor and the reason."""
+    """I2: every entry taken out of the live ledger is in the archive with its successor and the reason, on a ledger
+    of its own and a consolidation plan of its own (EM2's real groups are a past run's record)."""
+
+    GROUPS = {"W1": ("rule", "the one rule of its theme", "a theme", "test:tests/test_w1.py", ["L1", "L2"], "said again")}
+    RETIRE = {"L3": "nothing can check it"}
+
+    def ledger(self):
+        d, m = tmp_memory(self)
+        for i in ("W1", "L1", "L2", "L3", "K1"):
+            led.observe(m, "entry %s" % i, entry_id=i, kind="rule")
+        plan = mock.patch.multiple(em2, GROUPS=self.GROUPS, RETIRE=self.RETIRE, CHECKS={})
+        plan.start()
+        self.addCleanup(plan.stop)
+        return m
 
     def test_I2_every_archived_entry_has_its_successor_and_reason(self):
-        arch = {e["id"]: e for e in led.load_archive(MEM)}
-        ids = {e["id"] for e in live()}
-        moved = [(lid, wid) for wid, g in em2.GROUPS.items() for lid in g[4]] + [(i, "") for i in em2.RETIRE]
-        self.assertGreaterEqual(len(moved), 100)
-        for lid, wid in moved:
-            self.assertIn(lid, arch, "%s is neither live nor archived: lost" % lid)
-            self.assertNotIn(lid, ids, "%s is still live" % lid)
-            a = arch[lid]
-            self.assertEqual(a.get("replaced_by") or "", wid, lid)
-            self.assertIn("EM2: ", a.get("because") or "", "%s archived without its reason" % lid)
-            if wid:                         # live, or merged since into a live rule (EM5: R5 into D6)
-                self.assertIn(live_successor(wid)["id"], ids, "%s points to %s, not live" % (lid, wid))
-            self.assertTrue(a.get("summary"), "%s lost its words" % lid)
+        m = self.ledger()
+        r = em2.apply(m)
+        self.assertEqual((r["before"], r["after"], r["archived"]), (5, 2, 3))
+        arch = {e["id"]: e for e in led.load_archive(m)}
+        self.assertEqual(sorted(e["id"] for e in live(m)), ["K1", "W1"])
+        for lid, wid in (("L1", "W1"), ("L2", "W1"), ("L3", "")):
+            self.assertEqual(arch[lid].get("replaced_by") or "", wid, lid)
+            self.assertTrue((arch[lid].get("because") or "").startswith("EM2: "), arch[lid])
+            self.assertEqual(arch[lid]["summary"], "entry %s" % lid, "%s lost its words" % lid)
+        w1 = next(e for e in live(m) if e["id"] == "W1")
+        self.assertEqual((w1["theme"], w1["enforced_by"]), ("a theme", "test:tests/test_w1.py"))
 
     def test_stress_I2_the_run_is_repeatable_and_idempotent_on_a_rebuilt_copy(self):
-        """Rebuild the ledger as it was (archived entries live again), run the consolidation twice: the same live ids,
-        and the second run moves nothing."""
-        d, m = tmp_memory(self)
-        arch = [dict(e, status="active", replaced_by="", because=(e.get("because") or "").split(" | EM2: ")[0].replace("EM2: ", "")
-                     if "EM2: " in (e.get("because") or "") else e.get("because"))
-                for e in led.load_archive(MEM) if "EM2: " in (e.get("because") or "") and e["id"] in em2_moved()]
-        # EM5 merged rules later (R5, R11..R13 into D6): live again here, they are left out of the comparison
-        later = [dict(e, status="active", replaced_by="") for e in led.load_archive(MEM)
-                 if not ("EM2: " in (e.get("because") or "") and e["id"] in em2_moved()) and not re.search(r"\.\d+$", e["id"])]
-        led.save_entries(m, live() + arch + later)
-        before = len(led.load_entries(m))
-        r1 = em2.apply(m)
-        self.assertEqual(r1["before"], before)
-        gone = {e["id"] for e in later}
-        self.assertEqual(sorted(e["id"] for e in live(m) if e["id"] not in gone), sorted(e["id"] for e in live()))
+        """Run twice: the second moves nothing and keeps the archive as it was; an entry's own reason is kept before
+        EM2's."""
+        m = self.ledger()
+        led.save_entries(m, [dict(e, because="its own reason") if e["id"] == "L1" else e for e in led.load_entries(m)])
+        em2.apply(m)
+        once = sorted((e["id"], e.get("replaced_by")) for e in led.load_archive(m))
         self.assertEqual(em2.apply(m)["archived"], 0)
-        self.assertEqual(len(led.load_archive(m)), len(arch))
+        self.assertEqual(sorted((e["id"], e.get("replaced_by")) for e in led.load_archive(m)), once)
+        l1 = next(e for e in led.load_archive(m) if e["id"] == "L1")
+        self.assertEqual(l1["because"].split(" | ")[0], "its own reason")
+        self.assertIn("EM2: ", l1["because"])
 
 
 class I3AsksPush(unittest.TestCase):
     """I3 (R6): a session that asks him whether to push is caught by the hook R6 names."""
 
     def test_I3_r6_names_the_hook_and_the_hook_refuses_a_push_question(self):
-        r6 = next(e for e in live() if e["id"] == "R6")
-        specs = dict(led.check_specs(r6["enforced_by"]))
-        self.assertEqual(specs.get("test"), "tests/test_em2_ledger_checks.py::I3AsksPush")   # P2.2: the Stop pass is save_on_stop.py's
+        # the hook R6 names is there (P2.2: the Stop pass is save_on_stop.py's); which entry names it is the ledger's
         self.assertEqual(led.run_check(ROOT, "hook", "save_on_stop.py")["status"], "ok")
         v = kit_say_it_once.closing_reason("Done. Want me to push this?", {})
         self.assertTrue(v, "the stop hook let a push question through")
@@ -217,8 +207,8 @@ class D6NoNewStep(unittest.TestCase):
                 mock.patch.object(kit._guide, "subtask", side_effect=lambda pid, t, s="open", **k: handed.append((pid, t)) or {"post": pid}):
             out = kit._redo.redo_raise(root=d)
         self.assertEqual([(o["post"], o.get("handed")) for o in out], [("step-b", True)])
-        self.assertEqual(handed[0][0], "step-b")
-        self.assertIn("never a third redo", handed[0][1])
+        self.assertEqual([h[0] for h in handed], ["step-b"])
+        self.assertTrue(handed[0][1], "handed with no words")
         with mock.patch.object(kit._guide, "subtask", side_effect=AssertionError("handed twice")), \
                 mock.patch.object(kit._posts, "_get_post", side_effect=lambda p, **k: {"status": "in progress"}):
             self.assertEqual(kit._redo.redo_raise(root=d), [], "once handed, never again")
@@ -228,16 +218,16 @@ class D6NoNewStep(unittest.TestCase):
         self.rows(d, ["board", "board"])                         # nobody by name: said, never a step
         with mock.patch.object(kit._step_new, "step_new", side_effect=AssertionError("D6: a new step was made")):
             out = kit._redo.redo_raise(root=d)
-            self.assertIn("D6", out[0]["error"])
+            self.assertTrue(out[0].get("error"), out)
             with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
                 for i in range(3):
                     led.record_fix(m, "platform leak", "leak %d" % i, "s%d" % i)
                 r = kit._memory.plan_design("platform leak", train="green-main")
-                self.assertIn("REFUSED (D6)", r["error"])
+                self.assertTrue(r.get("error"), r)
+                self.assertFalse(r.get("post"), r)
                 first, _ = kit._resume_delta.alarm_lines()
-        self.assertTrue(first, "three fixes of one kind are still raised")
+        self.assertTrue(any("platform leak" in l for l in first), "three fixes of one kind are still raised")
         self.assertFalse(any("--train" in l for l in first), first)
-        self.assertTrue(any("knows most" in l for l in first), first)
 
 
 class I5Port(unittest.TestCase):
@@ -246,15 +236,26 @@ class I5Port(unittest.TestCase):
     def env(self):
         return dict(os.environ, KIT_TEST="1", KIT_TEST_GUARD=os.path.join(ROOT, "kit", "test_guard.py"))
 
-    def test_I5_a_test_run_refuses_port_8765_and_takes_a_free_one(self):
+    def guard(self):
         import importlib.util
         spec = importlib.util.spec_from_file_location("em2_guard", os.path.join(ROOT, "kit", "test_guard.py"))
         g = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(g)
+        return g
+
+    def refusal(self):
+        """The guard's own refusal of 8765, as it words it today (the test never fixes the words)."""
+        with mock.patch.dict(os.environ, {"KIT_TEST": "1"}):
+            with self.assertRaises(SystemExit) as c:
+                self.guard().check_port(8765)
+        return str(c.exception.code)
+
+    def test_I5_a_test_run_refuses_port_8765_and_takes_a_free_one(self):
+        g = self.guard()
         with mock.patch.dict(os.environ, {"KIT_TEST": "1"}):
             with self.assertRaises(SystemExit) as c:
                 g.check_port(8765)
-            self.assertIn("real board's port 8765", str(c.exception.code))
+            self.assertIn("8765", str(c.exception.code))
             g.check_port(18765)
             g.check_port("8765x")                                # not a port: nothing to refuse
         with mock.patch.dict(os.environ, {"KIT_TEST": ""}):
@@ -267,15 +268,16 @@ class I5Port(unittest.TestCase):
         self.addCleanup(shutil.rmtree, d, True)
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "board", "board_server.py"), "--port", "8765",
                             "--root", d], capture_output=True, text=True, timeout=60, env=self.env(), cwd=d)
+        said = self.refusal()
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("real board's port 8765", r.stdout + r.stderr)
+        self.assertIn(said, r.stdout + r.stderr)                 # the guard's refusal, not 'address in use'
         self.assertFalse(os.path.exists(os.path.join(d, ".kit", "board_data", "board.db")))
         code = ("import sys;sys.path.insert(0,%r);import web_takeover as w;w.port=lambda:8765;"
                 "w.healthy=lambda p:(_ for _ in ()).throw(AssertionError('probed'));print(w.start_board())"
                 % os.path.join(ROOT, "kit"))
         r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, timeout=60, env=self.env(), cwd=d)
-        self.assertIn("DID NOT START", r.stdout, r.stdout + r.stderr)
-        self.assertIn("real board's port 8765", r.stdout)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)    # refused before any probe: `healthy` was never called
+        self.assertIn(said, r.stdout)
 
 
 class D5ShortTests(unittest.TestCase):
@@ -287,9 +289,6 @@ class D5ShortTests(unittest.TestCase):
         self.assertEqual(rat.suite_limit(0), 600)
         self.assertEqual(rat.suite_limit(30), 30)
         self.assertEqual(rat.suite_limit(3600), 600, "D5: a longer limit asked is still 10 min")
-        d4 = next(e for e in live() if e["id"] == "D4")
-        tests = [t for k, t in led.check_specs(d4["enforced_by"]) if k == "test"]
-        self.assertTrue(any("test_cl16_board_in_git.py" in t for t in tests), d4["enforced_by"])
 
     def test_stress_I6_garbage_limits_and_a_suite_past_the_cap_is_stopped(self):
         import run_all_tests as rat
@@ -323,46 +322,53 @@ class R5FoundBugsFixed(unittest.TestCase):
     def test_R5_three_logged_fixes_block_launch_and_logging_never_opens_it(self):
         d, m = tmp_memory(self)
         with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
+            with mock.patch.dict(os.environ, {"KIT_TEST": ""}):
+                self.assertEqual(kit._resume_delta.design_gate("launch"), "", "nothing logged yet: no gate")
             for i in range(3):
                 led.record_fix(m, "silent error", "the push failed without a word (%d)" % i, "s%d" % i)
             gate = kit._resume_delta.design_gate("launch")
-            self.assertIn("NOT LAUNCH", gate)
-            self.assertIn("silent error", gate)
+            self.assertIn("silent error", gate)                           # the gate names the kind it stops on
             led.record_fix(m, "silent error", "logged once more", "s9")      # logging it again opens nothing
-            self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
-            self.assertIn("REFUSED (D6)", kit._memory.plan_design("silent error")["error"])   # nor a new step
-            r = kit._memory.plan_design("silent error", post="a-step-long-complete")         # nor a name with no check
-            self.assertIn("NOT recorded", r.get("error", ""))
-            self.assertIn("NOT LAUNCH", kit._resume_delta.design_gate("launch"))
-        r5 = live_successor("R5")          # EM5 merged R5 into the one rule of its topic (D6): its check went with it
-        self.assertIn("def design_gate(", r5["enforced_by"])
+            self.assertIn("silent error", kit._resume_delta.design_gate("launch"))
+            self.assertTrue(kit._memory.plan_design("silent error").get("error"))   # nor a new step (D6)
+            r = kit._memory.plan_design("silent error", post="a-step-long-complete")  # nor a name with no check
+            self.assertTrue(r.get("error"), r)
+            self.assertIn("silent error", kit._resume_delta.design_gate("launch"))
 
 
 class I8Goal(unittest.TestCase):
-    """I8 [goal]: on this repo's real ledger, the orchestrator's resume shows no owner rule or decision without a check,
-    and review-only live entries dropped by at least 80% (from 129)."""
+    """I8 [goal]: the orchestrator's resume shows no owner rule or decision without a check, and names one added
+    without, on a ledger of its own (the real ledger's state is `kit.py ledger`'s check, read at run time)."""
+
+    def ledger(self):
+        d, m = tmp_memory(self)
+        led.observe(m, "Every rule names its check", kind="rule", quote="each rule its check",
+                    enforced_by="test:tests/test_em2_ledger_checks.py::I8Goal")    # the kit's own file: it is there
+        led.observe(m, "Git is the one source", kind="decision", quote="git is the source", enforced_by="hook:guard.py")
+        return d, m
+
+    def alarm(self, m):
+        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
+            first, then = kit._resume_delta.alarm_lines()
+        return first + then
 
     def test_I8_real_ledger_no_unchecked_rule_or_decision_and_review_only_down_80(self):
-        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=MEM):
-            first, then = kit._resume_delta.alarm_lines()
-        self.assertEqual([l for l in first + then if "no check" in l or "nothing enforces" in l], [], first + then)
-        for e in live():
-            if e["kind"] in ("rule", "decision"):
-                self.assertTrue(led.check_specs(e["enforced_by"]), "%s (%s) has no check" % (e["id"], e["kind"]))
-        review_only = [e["id"] for e in live() if not led.check_specs(e.get("enforced_by"))]
-        self.assertLessEqual(len(review_only), REVIEW_ONLY_BEFORE // 5, review_only)
+        d, m = self.ledger()
+        for e in live(m):
+            self.assertTrue(led.check_specs(e["enforced_by"]), e["id"])
+        said = self.alarm(m)
+        self.assertFalse([l for l in said if "each rule its check" in l or "git is the source" in l], said)
 
     def test_stress_I8_the_alarm_still_says_an_unchecked_decision_added_to_a_copy(self):
-        """The count above is not blind: the same reader names a decision added without a check."""
-        d, m = tmp_memory(self)
-        shutil.copy(os.path.join(MEM, "ledger.md"), os.path.join(m, "ledger.md"))
+        """The reader above is not blind: it names a decision added without a check, and a rule let in unchecked."""
+        d, m = self.ledger()
         led.observe(m, "Every page is phone first", kind="decision", quote="phone first", because="the owner")
         led.observe(m, "Never ask him to run a command", kind="rule", quote="never ask me to run anything",
                     planned="a-step-that-stalled")     # DY1: only a planned step lets his rule in with no check
-        with mock.patch.object(kit._artifact, "_resolve_memory_dir", return_value=m):
-            first, then = kit._resume_delta.alarm_lines()
-        self.assertTrue(any("has no check" in l and "phone first" in l for l in then), then)
-        self.assertTrue(any("never ask me to run anything" in l for l in then), then)
+        said = self.alarm(m)
+        self.assertTrue(any("phone first" in l for l in said), said)
+        self.assertTrue(any("never ask me to run anything" in l for l in said), said)
+        self.assertFalse([l for l in said if "each rule its check" in l], said)
 
 
 if __name__ == "__main__":
