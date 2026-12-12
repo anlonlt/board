@@ -1201,11 +1201,13 @@ class BoardStore:
                 parts.setdefault(str(part), ref)
         kc.apply_owner_fields(data, parts)
 
-    def set_doc(self, collection, doc_id, data, if_version=None):
+    def set_doc(self, collection, doc_id, data, if_version=None, stamp=False):
+        """`stamp`: a session's own write through the API (board_cli), never a receive or an import, which keep the
+        document as it came."""
         now = utc_now()
         extra_notifies = []
         with self.lock:
-            if collection == "comments" and isinstance(data, dict) and not data.get("created_at"):
+            if stamp and collection == "comments" and isinstance(data, dict) and not data.get("created_at"):
                 # a comment without its time is never seen by a reader that asks `since` (the web orchestrator saw
                 # nothing after 23:46, 2026-12-11): every comment carries one, its first write's, kept on a rewrite
                 old = self.conn.execute("SELECT data FROM docs WHERE collection=? AND doc_id=?",
@@ -3414,7 +3416,7 @@ def make_handler(root_dir, store, token=None, notify_url=None, embed_mode=False,
             put_data = self._signed(body.get("data", {}), not before[1])
             if self._unproved(tstore, [("set", coll, doc_id, {"data": put_data})]):
                 return
-            res, err = tstore.set_doc(coll, doc_id, put_data, if_version=body.get("if_version"))
+            res, err = tstore.set_doc(coll, doc_id, put_data, if_version=body.get("if_version"), stamp=True)
             if err is not None:
                 self._send_json(409, {"error": "version_mismatch", "current_version": err})
                 return

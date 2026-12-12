@@ -663,7 +663,7 @@ class IntentBeforeCode(unittest.TestCase):
 
 
 class LateItems(unittest.TestCase):
-    """D28 / I17-I18: what came onto the post after the survey is said at the next completed task, once."""
+    """D31 / I17-I18: what came onto the post after the survey is said at the next completed task, once."""
     import task_sync as ts  # noqa: E402
 
     def test_I17_new_piece_and_orchestrator_comment_said_once(self):
@@ -681,7 +681,7 @@ class LateItems(unittest.TestCase):
         subs = [{"title": "n1: question post", "status": "drop"}]
         msg = self.ts.late_items(ROOT, st, "r1j", subtasks=subs, comments=[])
         self.assertIn("Dropped on the post", msg)
-        self.assertNotIn("D28", msg)
+        self.assertNotIn("D31", msg)
 
     def test_stress_I18_punctuation_and_a_note_are_the_same_title(self):
         st = {"subs": {"3": "N2: plan files become `form` and the done report (for an agy session)"}}
@@ -834,9 +834,20 @@ class WebRow(unittest.TestCase):
         with open(os.path.join(root, "pkg", "a.py"), "w") as fh:
             fh.write("def f():\n    return 1\n")
         with mock.patch.dict(os.environ, self.WEB):
+            self.assertIn("not drawn", blueprint.saved_line(root))         # resume's read draws nothing
+            self.assertFalse(os.path.exists(os.path.join(root, blueprint.SNAPSHOT_REL)))
+            blueprint.draw_if_missing(root)                                 # `kit.py start` draws it
             line = blueprint.saved_line(root)
         self.assertNotIn("not drawn", line)
         self.assertTrue(os.path.isfile(os.path.join(root, blueprint.SNAPSHOT_REL)))
+
+    def test_stress_I30_start_draws_the_carte_and_resume_never_does(self):
+        src = open(os.path.join(ROOT, "kit", "kitcore", "cli_main.py")).read()
+        start = src[src.index('if a.cmd == "start":'):]
+        self.assertIn("draw_if_missing", start[:start.index("start_setup")])
+        import inspect
+        from kitcore import blueprint
+        self.assertNotIn("save(", inspect.getsource(blueprint.saved_line))
 
 
 class O5aOwedRun(unittest.TestCase):
@@ -1155,7 +1166,7 @@ class ReviewFindings2(unittest.TestCase):
 
 
 class TurnEndAndLate(unittest.TestCase):
-    """D28 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
+    """D31 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
     comment with its time (the web orchestrator saw nothing after 23:46)."""
 
     def test_I33_asking_leave_or_announcing_own_work_is_refused_on_full_auto(self):
@@ -1206,13 +1217,85 @@ class TurnEndAndLate(unittest.TestCase):
         d = tempfile.mkdtemp(prefix="r1j-board-")
         self.addCleanup(shutil.rmtree, d, True)
         store = srv.BoardStore(d)
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"})
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "x"}, stamp=True)     # a session's write (board_cli)
         first = store.get_doc("comments", "c1")
         at = (first[1] if isinstance(first, tuple) else first.get("data", first)).get("created_at")
         self.assertRegex(str(at), r"^\d{4}-\d\d-\d\dT")
-        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"})
+        store.set_doc("comments", "c1", {"post_id": "p", "text": "y"}, stamp=True)
         again = store.get_doc("comments", "c1")
         self.assertEqual((again[1] if isinstance(again, tuple) else again.get("data", again)).get("created_at"), at)
+
+    def test_stress_a_received_or_imported_comment_is_kept_as_it_came(self):
+        """Land 1's reds: a receive or an import stamped a time into a comment, so a compare saw a changed doc."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_bs2", os.path.join(ROOT, "kit", "board", "board_server.py"))
+        srv = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(srv)
+        d = tempfile.mkdtemp(prefix="r1j-board-")
+        self.addCleanup(shutil.rmtree, d, True)
+        store = srv.BoardStore(d)
+        store.set_doc("comments", "c2", {"post_id": "p", "text": "from git"})
+        got = store.get_doc("comments", "c2")
+        self.assertNotIn("created_at", got[1] if isinstance(got, tuple) else got.get("data", got))
+
+
+class LeadThenPart(unittest.TestCase):
+    """The owner, 2026-12-12: "your predecessor couldn't hand over and close itself when it reached its limit, because
+    it was a runner and had already the r1j identity" (asked r1j-handover-role-fix). Session 750c416e started as the
+    lead ("start R1j"), ran the lead's commands 8 times, then `start --role part`: read as the orchestrator, it was
+    told to run `handover.py --role orchestrator`, which has no part role."""
+    LEAD = ["python3 -I .kit/kit.py launch r1j", "python3 -I .kit/kit.py resume --role orchestrator"] * 4
+    PART = ["python3 -I .kit/kit.py start --role part --post r1j-runtime-parity"]
+
+    def role(self, cmds, kit_role=None):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import test_m12_handover_role as m12
+        u = _usage()
+        d = tempfile.mkdtemp(prefix="r1j-role-")
+        self.addCleanup(shutil.rmtree, d, True)
+        tp = m12.transcript(d, "s-lead-part", "start R1j", cmds, 450000)
+        env = {k: v for k, v in os.environ.items() if k != "KIT_ROLE"}
+        if kit_role:
+            env["KIT_ROLE"] = kit_role
+        with mock.patch.dict(os.environ, env, clear=True):
+            return u.session_role(tp, d, "s-lead-part")
+
+    def test_I38_a_lead_that_took_a_step_is_that_part(self):
+        self.assertEqual(self.role(self.LEAD + self.PART), "part")
+
+    def test_stress_I38_launched_as_the_lead_by_up_and_more_lead_commands_than_part_ones(self):
+        self.assertEqual(self.role(self.LEAD * 3 + self.PART, kit_role="orchestrator"), "part")
+
+    def test_stress_I38_a_lead_reading_a_parts_brief_stays_the_lead(self):
+        """`resume --role part --post X` is how an orchestrator reads a part: it takes no role."""
+        self.assertEqual(self.role(self.LEAD + ["python3 -I .kit/kit.py resume --role part --post r1j"]), "orchestrator")
+
+    def test_stress_I38_a_part_that_takes_over_as_the_lead_is_the_lead(self):
+        self.assertEqual(self.role(self.PART + self.LEAD), "orchestrator")
+
+    def test_I39_handover_has_a_part_role_that_starts_the_same_post(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_handover", os.path.join(ROOT, "kit", "handover.py"))
+        h = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(h)
+        p = h.successor_prompt("part", 2, post="r1j-runtime-parity")
+        self.assertIn("kit.py start --role part --post r1j-runtime-parity", p)
+        self.assertNotIn("orchestrator", p)
+        calls = []
+        ok = h.part_gaps("r1j", run=lambda args: calls.append(args) or subprocess.CompletedProcess(args, 0, "", ""))
+        self.assertEqual((ok, calls), ([], [["checkpoint", "r1j"]]))      # its work saved before anything stops
+
+    def test_stress_I39_a_part_handover_that_cannot_save_stops(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_handover2", os.path.join(ROOT, "kit", "handover.py"))
+        h = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(h)
+        gaps = h.part_gaps("r1j", run=lambda args: subprocess.CompletedProcess(args, 1, "", "push refused"))
+        self.assertTrue(gaps and "push refused" in gaps[0])
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "kit", "handover.py"), "--role", "part",
+                            "--dry-run", "--no-check"], capture_output=True, text=True, timeout=60,
+                           env={k: v for k, v in os.environ.items() if k != "KIT_POST"})
+        self.assertEqual(r.returncode, 2)                                  # no post: nothing to hand over to
 
 
 class LeadOrPart(unittest.TestCase):

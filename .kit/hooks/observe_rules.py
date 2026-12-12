@@ -1464,6 +1464,7 @@ def _timer_posts(root):
         return {}
     try:
         # measured (IG1, 2026-12-05): a board read takes 0.07 to 0.09 s; 10 s keeps the hook inside its 90 s row
+        # signal: the call's own exit decides; the timeout only stops a call that hangs
         r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
         docs = json.loads(r.stdout).get("docs") or [] if r.returncode == 0 and r.stdout.strip() else []
     except (OSError, ValueError, subprocess.SubprocessError):

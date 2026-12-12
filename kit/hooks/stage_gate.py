@@ -366,7 +366,7 @@ def _item_tag(item):
 
 
 def late_hold(root, st, pid, read=None):
-    """I37 (D28): an item added after the survey is held from code once, until the post's intent names it."""
+    """I37 (D31): an item added after the survey is held from code once, until the post's intent names it."""
     p = os.path.join(os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run"), "late",
                      re.sub(r"[^\w.-]", "_", str(pid)) + ".json")
     try:
@@ -384,7 +384,7 @@ def late_hold(root, st, pid, read=None):
     said += todo
     if not missing:
         return ""
-    return ("NOT YET (D28): %s came after your survey and the post's intent does not name %s. Write its case in "
+    return ("NOT YET (D31): %s came after your survey and the post's intent does not name %s. Write its case in "
             ".kit/run/form/%s.md under ## intent (the next edit sends it), then edit again." % (
                 "; ".join(missing[:3]), "it" if len(missing) == 1 else "them", pid))
 
@@ -425,6 +425,7 @@ def edit_claim(root, st, pid, name, args, cwd):
 
 def _toplevel(d):
     try:
+        # signal: the call's own exit decides; the timeout only stops a call that hangs
         r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
         return r.stdout.strip() if r.returncode == 0 else ""
     except (OSError, subprocess.SubprocessError):
@@ -471,13 +472,15 @@ def _live_branch(top, branch):
     if not branch or branch == "HEAD":
         return False
     try:
+        # signal: git's own exit decides; the timeout only stops a call that hangs
         r = subprocess.run(["git", "-C", top, "ls-remote", "--heads", "origin", branch], capture_output=True, text=True,
-                           timeout=10)
+                           timeout=10)   # signal: git's own exit decides; 10 s only stops a hung call
         if r.returncode or not r.stdout.strip():
             return False
         sha = r.stdout.split()[0]
+        # signal: git's own exit decides; the timeout only stops a call that hangs
         m = subprocess.run(["git", "-C", top, "merge-base", "--is-ancestor", sha, "origin/main"], capture_output=True,
-                           timeout=10)
+                           timeout=10)   # signal: git's own exit decides; 10 s only stops a hung call
         return m.returncode != 0
     except (OSError, subprocess.SubprocessError):
         return True

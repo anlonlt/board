@@ -148,6 +148,11 @@ def main(argv=None):
             note = _compact.start_fetch_board()
             if note:
                 print("(%s)" % note)
+        try:                                               # O5c: the first carte where install never ran (web)
+            from kitcore import blueprint as _bp
+            _bp.draw_if_missing()
+        except Exception:  # noqa: BLE001 - never fails a start
+            pass
         try:
             lines = _resume_cmd.start_setup(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
         except _config_sync.PartStop as e:
@@ -475,7 +480,7 @@ def main(argv=None):
                 ", ".join(needs), ", ".join(sorted(_pl.NEEDS))))
             return 0 if got else 1
         print(_rp.parity_table())
-        rt = "agy" if _pl.detect() == "agy" else ("web" if _pl.detect() in ("web", "cloud") else "cli")
+        rt = _pl.matrix_row()
         dead = _rp.never_ran(rt)
         print("\nHook rows never run on %s on this computer (O5e): %s" % (
             rt, "; ".join("%s %s" % d for d in dead) if dead else "none"))

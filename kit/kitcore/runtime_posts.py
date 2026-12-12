@@ -5,6 +5,8 @@ import os
 import re
 from datetime import datetime, timedelta, timezone
 
+# signal: DESIGN-PRINCIPLES § 12's Default: the owner's tap decides at any time; a day only bounds how long a step
+# waits before the recommended option applies by itself (config kit.questions.default_hours)
 QUESTION_HOURS = 24                 # N1: a question's default applies a day later unless config kit.questions.default_hours
 RECOMMENDED = re.compile(r"\s*\((?:recommended|default)\)\s*$", re.I)
 

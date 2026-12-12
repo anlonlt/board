@@ -340,9 +340,14 @@ while :; do
   "${LAUNCH[@]}" || true
   [ -f .kit/handover.flag ] || break
   NEXT_PROMPT="$(python3 -I -c 'import json; print(json.load(open(".kit/handover.flag"))["prompt"])' 2>/dev/null)"
+  NEXT_ROLE="$(python3 -I -c 'import json; print(json.load(open(".kit/handover.flag")).get("role") or "")' 2>/dev/null)"
+  NEXT_POST="$(python3 -I -c 'import json; print(json.load(open(".kit/handover.flag")).get("post") or "")' 2>/dev/null)"
   rm -f .kit/handover.flag
   [ -n "$NEXT_PROMPT" ] || break
-  echo "Context hand-over: opening a fresh orchestrator (${CLI}, empty context)."
+  # the successor runs as the role that handed over (a part stays a part on its post, never the lead)
+  [ -n "$NEXT_ROLE" ] && export KIT_ROLE="$NEXT_ROLE"
+  if [ -n "$NEXT_POST" ]; then export KIT_POST="$NEXT_POST"; else unset KIT_POST; fi
+  echo "Context hand-over: opening a fresh ${NEXT_ROLE:-orchestrator} (${CLI}, empty context)."
   if [ "$CLI" = "claude" ]; then
     LAUNCH=(claude --permission-mode "$CMODE" "${AC_ARGS[@]}" ${NAME_ARGS[@]+"${NAME_ARGS[@]}"} "$NEXT_PROMPT")
   else

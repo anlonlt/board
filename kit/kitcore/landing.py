@@ -755,6 +755,7 @@ def owed_read(ref):
     """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
     "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
     # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -784,6 +785,7 @@ def owed_write(sha, owed, since=""):
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
     return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
 
@@ -1140,10 +1142,9 @@ PLATFORM_ROWS = ("web", "cli", "agy")
 def platform_here():
     from kitcore import platform as _pl
     try:
-        row = _pl.detect()
+        return _pl.matrix_row()
     except Exception:  # noqa: BLE001
-        row = ""
-    return row if row in PLATFORM_ROWS else ("web" if row == "cloud" else "cli")
+        return "cli"
 
 
 def platform_owed_run(w, base, since, rt, text_here, here=None, run=None, words=""):
@@ -1181,6 +1182,7 @@ OWED_BRANCH = "kit-owed"   # O5a: the per-platform debt as a branch too: a web p
 
 
 def _owed_branch_read():
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
     r = git("show", "refs/remotes/origin/%s:owed_platform.json" % OWED_BRANCH)
     try:
@@ -1194,6 +1196,7 @@ def _owed_branch_write(debt, tries=3):
     """One commit on kit-owed holding owed_platform.json, pushed, never forced; '' or why not."""
     body = json.dumps(debt, sort_keys=True, indent=1) + "\n"
     for _ in range(tries):
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
         git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
         parent = out("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % OWED_BRANCH)
         blob = subprocess.run(["git", "-C", ROOT, "hash-object", "-w", "--stdin"], input=body, capture_output=True,
@@ -1205,6 +1208,7 @@ def _owed_branch_write(debt, tries=3):
         c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree,
                 *(["-p", parent] if parent else []), "-m", "owed by platform")
         sha = c.stdout.strip()
+        # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
         p = git("push", "-q", "origin", "%s:refs/heads/%s" % (sha, OWED_BRANCH), timeout=60)
         if p.returncode == 0:
             return ""
@@ -1216,6 +1220,7 @@ def platform_owed_read(ref):
     got = _owed_branch_read()
     if got is not None:
         return got
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -1251,6 +1256,7 @@ def platform_owed_write(sha, debt):
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
     b = _owed_branch_write(debt)
     return "" if (p.returncode == 0 or not b) else ("the per-platform debt is on %s here, not pushed (%s)" % (sha[:9], b))

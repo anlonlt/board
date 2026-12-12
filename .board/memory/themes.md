@@ -9,7 +9,7 @@ get the theme at session start (the brief's start set); the distilled principles
 ## working alone
 words: ask, asks, asking, question, choose, choice, decide, auto, autonomy, stop, stopped, wait, waiting, owner, permission, confirm, approve, push
 start: part, orchestrator, review
-entries: D12, D17, R6, R17, D6, F33, F60, P9, P10
+entries: D12, D17, R6, R17, D6, F33, F60, P9, P10, D31
 
 ## tests
 words: test, tests, testing, suite, suites, runner, pytest, unittest, red, green, check, checks, assert, fixture, flaky
@@ -24,7 +24,7 @@ entries: D4, D9, O1, O12, F47, F51, F99, R14, R15, R26, R29, R30, D25, D29
 ## where code goes
 words: kitcore, module, modules, hook, hooks, guard, refactor, move, carte, lint, lints, boundary, platform, install, script, scripts
 start:
-entries: R24, R25, R27, R28, R31, R32, R33, R34, D14, F1, D8, D27
+entries: R24, R25, R27, R28, R31, R32, R33, R34, D14, F1, D8, D27, D30
 
 ## memory and rules
 words: ledger, rule, rules, memory, lesson, lessons, breach, breaches, principle, principles, theme, themes, decision, decisions, error, errors, absent, missing, limit, bar, measured

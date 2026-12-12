@@ -488,3 +488,16 @@ def session_id_from_env():
         if val:
             return val
     return ""
+
+
+def is_claude_web(explicit=None):
+    """B2: a Claude Code web session (not any cloud host: a CLI on Codespaces is not one). The one place that compares
+    the detected platform with web's name, for hook.py's runtime and the guard's Artifact board."""
+    return detect(explicit) == "web"
+
+
+def matrix_row(explicit=None):
+    """B2: the platform matrix's row (web, cli or agy) this session runs under: a cloud host counts as web's row, any
+    other computer as cli's (land's owed run, `kit.py parity --suggest`)."""
+    pl = detect(explicit)
+    return pl if pl in ("web", "cli", "agy") else ("web" if pl == "cloud" else "cli")

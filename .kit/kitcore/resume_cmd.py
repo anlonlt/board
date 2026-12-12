@@ -962,7 +962,6 @@ def _usage_self():
         pass
 
 
-# signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
 _ORCH_WORDS = re.compile(r"resume|claim|land|handover|hand_over|takeover|orchestrator", re.I)
 
 
@@ -1015,6 +1014,7 @@ def chat_push_lines(root=None, mod=None):
             "them; the owner's switch: unset it, then `python3 -I .kit/usage.py push`." % (len(waiting), why), ""]
 
 
+# signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
 # `usage.py show --commands`
 def audit_lines(n=3, hours=24):
     """M11: resume --role orchestrator: the top n manual actions where a kit command exists, from the usage ledger

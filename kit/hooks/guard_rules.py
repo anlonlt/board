@@ -2027,7 +2027,7 @@ PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch
                "do: write it as a comment under your own post, addressed to the orchestrator, with the owner's words.")
 
 
-# D28 (the owner, 2026-12-11: "why were you just sitting there again, doing nothing? Didn't you literally add a rule
+# D31 (the owner, 2026-12-11: "why were you just sitting there again, doing nothing? Didn't you literally add a rule
 # that stopped you?"): a turn never ends asking leave for, or announcing, the session's own next work.
 _ASK_LEAVE = re.compile(r"\b(?:shall|should|can|may)\s+(?:i|we)\b|\b(?:do you |would you like me to |want me to)\b|"
                         r"\bwant me to\b|\b(?:je|on)\s+(?:commence|continue|lance|y va|m'y mets)\b|\bvoulez-vous que je\b",
@@ -2035,13 +2035,13 @@ _ASK_LEAVE = re.compile(r"\b(?:shall|should|can|may)\s+(?:i|we)\b|\b(?:do you |w
 _PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
 _OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
                          r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)
-STALL_REASON = ("REFUSED (D28): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
+STALL_REASON = ("REFUSED (D31): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
                 "turn, and report what you did. A choice only the owner can make (his taste, money, access, a change of "
                 "direction) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
 
 
 def stalls(text):
-    """D28: True when a closing message asks the owner whether to do the session's own work ("Shall I start on the
+    """D31: True when a closing message asks the owner whether to do the session's own work ("Shall I start on the
     picker?") or ends on a promise of it ("I'll start the survey now."), and the question is not one only he answers."""
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"```.*?```", " ", str(text or ""), flags=re.S))
              if s.strip() and not s.lstrip().startswith(">")]
@@ -2104,7 +2104,7 @@ def _artifact_board_on_web(data):
     """A web session whose board is the claude.ai Artifact: a local write does not reach the receiver (CL91)."""
     try:
         from sessions import kitcore
-        if kitcore(project_dir(data), "platform").detect() != "web":
+        if not kitcore(project_dir(data), "platform").is_claude_web():
             return False
     except Exception:  # noqa: BLE001
         return False

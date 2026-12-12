@@ -672,9 +672,12 @@ quote: And so the narrow or global fix should be a rule too, no ? What is the am
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-11T22:39:08Z
 
-## D28 (decision, active): An item added to a part's post after its survey is taken by the hook (a task plus its survey task) and the part goes on with it; a turn never ends on a promise of the next action
+## D31 (decision, active): An item added to a part's post after its survey is taken by the hook (a task plus its survey task) and the part goes on with it; a turn never ends on a promise of the next action
 scope: project
 enforced_by: test:tests/test_r1j_runtime_parity.py::LateItems
+design: r1j-runtime-parity
+design_check: test:tests/test_r1j_runtime_parity.py::LateItems
+design_breaks: sed -i '/^def late_items(/a\    return None' kit/hooks/task_sync.py .kit/hooks/task_sync.py
 theme: a part takes late items and goes on
 quote: so the hook should add then continue with the task ? isn't there another hook that says if you ask a question to do something, you should do it instead ?
 source: the owner in chat, 2026-12-11
@@ -683,6 +686,9 @@ created_at: 2026-12-12T01:54:17Z
 ## D30 (decision, active): Install turns every kit feature on; nothing stays switched off by an old setting: a switch that is off is named in the brief with where it is set, and the chat log push is on on every computer
 scope: project
 enforced_by: test:tests/test_r1j_runtime_parity.py::O5fChats
+design: r1j-runtime-parity
+design_check: test:tests/test_r1j_runtime_parity.py::O5fChats
+design_breaks: sed -i '/^def import_chats(/a\    return 0, 0' scripts/usage.py .kit/usage.py
 theme: everything on at install
 quote: Why is the chat log push switch off ? Why are things switched off ? Shouldn't everything be turned on on install ?
 source: the owner in chat, 2026-12-11
