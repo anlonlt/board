@@ -128,14 +128,32 @@ BY_DESIGN = re.compile(r"^(?:\.board/memory/(?:redo|archive|state|lessons|issues
                        r"|\.board/memory/(?:ledger\.md|routing\.jsonl|themes\.md)$"
                        r"|docs/prompts(?:/|$)|docs/CL37-sessions\.jsonl$|docs/cleanup/metrics\.jsonl$"
                        r"|usage(?:/|$)|board-mirror(?:/|$))")
-# the few suites whose own tests check the real ledger itself (`ledger check` on it): a ledger change runs them
-READS_RECORDS = ("tests/test_em2_ledger_checks.py", "tests/test_em5_one_rule_per_topic.py",
-                 "tests/test_k1_checks_that_check.py")
+# TR2 (the owner, 2026-12-12: three reds in a day, ledger.md, themes.md): the records some suites check as data. A
+# change to one counts for a suite whose own text names it (its file name, or its word: "the real ledger"); its trace
+# then decides, as for any file (it opened it). It replaced a hand list of three suites that missed s1j, cu1 and dy1.
+RECORD_WORDS = {"ledger.md": "ledger", "themes.md": "themes"}
+_SUITE_TEXT = {}
 
 
-def counts(path, name=""):
-    """D22: True when a change to this path can change what suite `name` saw."""
-    return name in READS_RECORDS or not BY_DESIGN.search(path)
+def _names_record(name, base, root=None):
+    """True when suite `name`'s own text names record `base` (its file name or its word)."""
+    key = (root or REPO_ROOT, name)
+    if key not in _SUITE_TEXT:
+        try:
+            with open(os.path.join(key[0], name), encoding="utf-8", errors="replace") as fh:
+                _SUITE_TEXT[key] = fh.read()
+        except OSError:
+            _SUITE_TEXT[key] = ""
+    text = _SUITE_TEXT[key]
+    return base in text or bool(re.search(r"(?i)\b%s\b" % re.escape(RECORD_WORDS[base]), text))
+
+
+def counts(path, name="", root=None):
+    """D22: True when a change to this path can change what suite `name` saw (TR2: a record it checks as data)."""
+    if not BY_DESIGN.search(path):
+        return True
+    base = os.path.basename(path)
+    return bool(name) and base in RECORD_WORDS and _names_record(name, base, root)
 
 
 def bin_snapshot(path):
