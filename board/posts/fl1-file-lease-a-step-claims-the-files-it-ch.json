@@ -193,13 +193,13 @@
  "part": "FL1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T06:52:41Z",
+  "at": "2026-12-12T07:03:02Z",
   "branch": "fl1",
-  "commit": "cf5ba0417",
-  "key": "eda6f6df6bb5af98",
+  "commit": "21755dcd3",
+  "key": "d157ac3836853fe3",
   "needs_real": true,
-  "run": "20261212T065210Z-done-fl1-file-lease-a-step-claims-the-files-it-ch-ac66b5",
-  "sha": "cf5ba0417f70c71ce1e274a4d3eb2e993e6c7fc8"
+  "run": "20261212T070231Z-done-fl1-file-lease-a-step-claims-the-files-it-ch-6907aa",
+  "sha": "21755dcd35fcec7abcf9dcdd6c66a4fc1b8aed90"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -219,7 +219,7 @@
  "task": "The owner, chat 2026-12-12: \"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" Model: agent-hub src/db.mjs claimTarget (glob overlap, exclusive or shared, TTL, owner) and its PreToolUse check (auto-wake.mjs:2232); read it at docs/research/2026-12-12-agent-hub-and-ops-console.md (on branch orch15 until landed) or clone the repo read-only.\n\nBuild: a part claims the paths its step changes (globs) when it starts a piece; the claim lives where every session sees it (git ref or the board, the kit's existing claim code first: kit/kitcore/land_claims.py; `kit.py commands claim`), with an owner (post id) and an expiry renewed by the part's heartbeat. A second exclusive claim overlapping a live one is refused, naming the holder. The guard hook (kit/hooks, wired only through kit/hook.py TABLE) refuses an Edit, Write, NotebookEdit, and a Bash command that writes (redirect, sed -i, mv/cp/rm, git checkout --) to a path another live step holds. Expired or done steps' claims are dropped. queue_order's file wait (D13) reads the same claims instead of guessing from the task text.\n\nR26 (one baton) is rewritten in this same change, the owner having agreed: a step waits only on a file another running step holds a lease on (D13); the lease hook enforces it. Re-point R26's enforced_by (R33, `kit.py ledger check`) to the lease test; delete the baton column logic it replaces (R28).\nCheck: two steps claiming overlapping globs: the second is refused; a Bash `sed -i` on a held file is refused; a claim on a disjoint file in the same folder is allowed; an expired claim does not block.\nPlatforms: the hook row per runtime in PLATFORM_RULES; on agy, owed (R30).\n",
  "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
  "train": "landing",
- "updated_at": "2026-12-12T07:02:22Z",
+ "updated_at": "2026-12-12T07:03:02Z",
  "verdict": "Done: a step's file lease refuses a second overlapping claim and another step's edit of a held file, and the queue waits on leases. Expired, released and finished steps hold nothing.",
  "view_state": "running",
  "waits_on": [],
