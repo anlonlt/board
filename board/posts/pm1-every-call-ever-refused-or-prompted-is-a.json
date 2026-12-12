@@ -1,0 +1,20 @@
+{
+ "body": "The owner, chat 2026-12-12: \"can you add the permissions for everything that has been blocked by permission, and everything that would have been asked as a permission in accepts edits mode, to install and the board permission\".\n\nCases: (1) From every session's transcript (~/.claude/projects/*.jsonl, the kit-usage chat logs, the usage rows), list each tool call that was refused or prompted for permission: a permission denial, an auto-mode classifier refusal, a hook \"REFUSED\", or a call that acceptEdits mode would have prompted for (any Bash, MCP or non-edit tool not already allowed). Group them into allow rules (Bash(<cmd>:*), mcp__<server>__<tool>, ArtifactData, create_session, send_message, git push to branches, etc.). (2) install.py's ALLOW_RULES (and the board's own permission list, wherever \"the board permission\" lives: find it, e.g. kit/board/access.py or the settings the installer writes) gain those rules, so a fresh install of the kit in any repo runs in acceptEdits mode with no prompt for any of them. (3) What a settings rule cannot allow (an auto-mode classifier refusal is not lifted by an allow rule, e.g. a push straight to main) is listed in the post with why, never silently dropped (R8). (4) A test that installs into a temp repo and checks each listed rule is in its .claude/settings.json, and one that replays the listed calls against the settings' matcher and finds no prompt. Measured on the real list, one real install on anlonlt/harmonize.\n",
+ "column": "info",
+ "created_at": "2026-12-12T08:05:13Z",
+ "differs": "None of them: no earlier platforms step collected refused or prompted calls into the installer's allow rules",
+ "from": "orchestrator",
+ "items": null,
+ "kind": "feature",
+ "part": "PM1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "stage": null,
+ "status": "planned",
+ "task": "The owner, chat 2026-12-12: \"can you add the permissions for everything that has been blocked by permission, and everything that would have been asked as a permission in accepts edits mode, to install and the board permission\".\n\nCases: (1) From every session's transcript (~/.claude/projects/*.jsonl, the kit-usage chat logs, the usage rows), list each tool call that was refused or prompted for permission: a permission denial, an auto-mode classifier refusal, a hook \"REFUSED\", or a call that acceptEdits mode would have prompted for (any Bash, MCP or non-edit tool not already allowed). Group them into allow rules (Bash(<cmd>:*), mcp__<server>__<tool>, ArtifactData, create_session, send_message, git push to branches, etc.). (2) install.py's ALLOW_RULES (and the board's own permission list, wherever \"the board permission\" lives: find it, e.g. kit/board/access.py or the settings the installer writes) gain those rules, so a fresh install of the kit in any repo runs in acceptEdits mode with no prompt for any of them. (3) What a settings rule cannot allow (an auto-mode classifier refusal is not lifted by an allow rule, e.g. a push straight to main) is listed in the post with why, never silently dropped (R8). (4) A test that installs into a temp repo and checks each listed rule is in its .claude/settings.json, and one that replays the listed calls against the settings' matcher and finds no prompt. Measured on the real list, one real install on anlonlt/harmonize.\n",
+ "title": "Every call ever refused or prompted is allowed by install and the board",
+ "train": "platforms",
+ "view_state": "later",
+ "waits_on": [],
+ "work_branch": "orch16"
+}

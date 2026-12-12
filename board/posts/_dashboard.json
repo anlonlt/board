@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:54:48Z",
+ "created_at": "2026-12-12T08:05:13Z",
  "rows": [
   {
    "at": 15,
@@ -505,7 +505,8 @@
     "Runtime parity",
     "Account limits",
     "Old background sessions stopped by the kit",
-    "Every agent tool agent-hub supports becomes a capability row"
+    "Every agent tool agent-hub supports becomes a capability row",
+    "Every call ever refused or prompted is allowed by install and the board"
    ],
    "train": "P-platforms"
   },
@@ -580,5 +581,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T07:54:48Z"
+ "updated_at": "2026-12-12T08:05:13Z"
 }
