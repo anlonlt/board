@@ -28,7 +28,9 @@
      "the ledger grouped into themes and principles by a distiller subagent; sessions start with only the start principles, topics bring the rest"
     ],
     "repairs": [],
-    "strengthens": []
+    "strengthens": [
+     "the ledger is one file per entry, numbered at land, so every session writes its rules without clashing"
+    ]
    },
    "id": "know",
    "means": "Each session knows what it needs at the moment it needs it",
@@ -89,7 +91,8 @@
   {
    "gained": {
     "extends": [
-     "a page-free view of the board in his words, and his ways remembered per platform"
+     "a page-free view of the board in his words, and his ways remembered per platform",
+     "the page frames its views as the V0.8 mock-up within P7, with a test that holds it"
     ],
     "repairs": [],
     "strengthens": []
@@ -178,5 +181,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:28:54Z"
+ "updated_at": "2026-12-12T08:32:34Z"
 }
