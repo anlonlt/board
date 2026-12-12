@@ -98,7 +98,7 @@
      "title": "Orchestrator 16, first hour (2026-12-12): 11 breaches: 5 lands started at once on 4 CPUs without checking main was gree…"
     }
    ],
-   "more": 1
+   "more": 2
   },
   "principle": {
    "lines": [
@@ -169,7 +169,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797063111852012173:52905:D12=149,D18=10,D19=23,D20=5,D4=29,D8=2,D9=132,F60=80,R22=3,R34=41",
+ "source_sig": "1797063718496732468:53337:D12=150,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=80,R22=3,R34=42",
  "stages": {
   "checks": {
    "lines": [
@@ -202,17 +202,17 @@
      "id": "D18"
     }
    ],
-   "more": 77
+   "more": 78
   },
   "failures": {
    "lines": [
     {
      "id": "D12",
-     "n": 149
+     "n": 150
     },
     {
      "id": "D9",
-     "n": 132
+     "n": 133
     },
     {
      "id": "F60",
@@ -220,7 +220,7 @@
     },
     {
      "id": "R34",
-     "n": 41
+     "n": 42
     },
     {
      "id": "D4",
@@ -303,7 +303,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 74
+   "more": 75
   },
   "proposed": [],
   "rules": {
@@ -365,10 +365,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 77
+   "more": 78
   },
-  "total": 84,
+  "total": 85,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T08:17:49Z"
+ "updated_at": "2026-12-12T08:22:55Z"
 }

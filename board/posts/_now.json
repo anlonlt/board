@@ -94,7 +94,7 @@
    "lines": [
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "0/1",
+     "items": "0/2",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
     }
@@ -104,5 +104,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:17:49Z"
+ "updated_at": "2026-12-12T08:22:55Z"
 }
