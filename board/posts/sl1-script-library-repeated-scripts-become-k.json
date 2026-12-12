@@ -210,17 +210,21 @@
  "task": "The owner's idea (2026-12-10, K1 chat, comment k1-idea-scripts-1): \"What if scripts were prewritten during step 0 and install, based on the project board is used to manage, and then iterated upon over and over again by every part that uses it, much like carte?\"\nDesign (orchestrator 3): the library is kit commands (R34), never loose scripts, so it never sprawls and `kit.py commands <word>` finds them.\n1. Seed: at install and step 0, from the usage rows' repeated sequences across sessions (today: grep->sed in 172 sessions, sed->grep 146, ArtifactData get->kit.py artifact 125) and the project's own sources.\n2. Grow: a throwaway script a session writes that matches one already seen twice (the audit-fill scripts K1, PL and S1j each wrote on 2026-12-10) becomes a fix item to add or extend a command, read from transcripts (FL1's pipeline), never by a session's own call.\n3. Refine: each part that uses a command and needs a change edits the command, like the carte.\nDone when: the audit fill and the top 3 repeated sequences are commands, and the next 3 part sessions write none of those scripts (an OW1 watch).\n",
  "title": "Script library: repeated scripts become kit commands, seeded at install, refined by every part",
  "train": "know",
- "updated_at": "2026-12-11T05:38:11Z",
+ "updated_at": "2026-12-12T03:44:06Z",
  "verdict": "Yes: the audit fill and the top repeated runs are now kit commands, install seeds the library, and a script rewritten a third time is logged as an R34 breach that becomes a fix item.",
  "view_state": "done",
  "waits_on": [],
  "watch": {
+  "closed": "2026-12-12T03:44:06Z",
   "pass": 3,
+  "passes": 3,
   "query": "no-breach a kit command redone by hand",
   "role": "part",
+  "seen": 3,
   "session": "3fcb2a2a-7e49-4cd0-896b-f414d3a49114",
   "sessions": 3,
-  "since": "2026-12-11T05:23:32Z"
+  "since": "2026-12-11T05:23:32Z",
+  "state": "passed"
  },
  "work_branch": "main",
  "working_by": ""

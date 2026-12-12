@@ -26,19 +26,14 @@
  "device": "web",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
- "handover_from": {
+ "handover_from": null,
+ "handover_taken": {
   "at": "2026-12-11T23:12:31Z",
+  "by": "session_01AE1HGip2nA9aGzU4irZaHq",
   "device": "web",
   "from": "session_01AE1HGiMHTTTmhvTDLKJsVN",
-  "name": "board-orchestrator"
- },
- "handover_taken": {
-  "at": "2026-12-11T21:57:33Z",
-  "by": "session_01AE1HGiMHTTTmhvTDLKJsVN",
-  "device": "web",
-  "from": "session_01AE1HGijbNxm6H1SKCEtKju",
   "name": "board-orchestrator",
-  "taken_at": "2026-12-11T21:59:15Z"
+  "taken_at": "2026-12-12T03:44:41Z"
  },
  "leads": "claude-code-web",
  "orchestrator": "session_01AE1HGiMHTTTmhvTDLKJsVN",
