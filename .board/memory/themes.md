@@ -29,7 +29,7 @@ entries: R24, R25, R27, R28, R31, R32, R33, R34, D14, F1, D8, D27
 ## memory and rules
 words: ledger, rule, rules, memory, lesson, lessons, breach, breaches, principle, principles, theme, themes, decision, decisions, error, errors, absent, missing, limit, bar, measured
 start:
-entries: R7, R8, R16, R18, R20, R21, D16, F40, F72, O86
+entries: R7, R8, R16, R18, R20, R21, D16, F40, F72, O86, D28
 
 ## orchestrating
 words: orchestrator, launch, launched, queue, step, steps, train, trains, plan, review, reviews, verdict, redirect, relay, parallel, session, sessions
