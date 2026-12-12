@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:44:42Z",
+ "created_at": "2026-12-12T07:44:46Z",
  "rows": [
   {
    "also": [],
@@ -99,14 +99,15 @@
     "q-resume-s-size-bar-keep-20-000-or-use-the",
     "RED-INSTALL-PRESENT-RUNT-5",
     "RED-CB1-CLAIM-BATCH-3",
-    "RED-CL28-BRIEF"
+    "RED-CL28-BRIEF",
+    "RED-SCOPE"
    ],
    "parent": "",
    "part": "P-green-main",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2951,8 +2952,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-green-main",
+   "part": "RED-SCOPE",
+   "post": "red-scope-main-red-a-cold-container-picks-almost-e",
+   "prompt": "",
+   "session": "pending: create_session (board-red-scope)",
+   "state": "running",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T07:44:42Z"
+ "updated_at": "2026-12-12T07:44:46Z"
 }
