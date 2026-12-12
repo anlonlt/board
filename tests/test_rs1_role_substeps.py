@@ -121,14 +121,14 @@ class Part(Tmp):
 class Orchestrator(unittest.TestCase):
     def test_I2_takeover_has_its_substeps_and_the_clerk_only_when_one_runs(self):
         on = resume.substeps("orchestrator", clerk=True)
-        self.assertEqual(on["Takeover"], ("claim", "address", "checkout current with origin", "clerk", "stage and step tasks"))
+        self.assertEqual(on["Takeover"], ("claim", "address", resume.CHECKOUT_SUBSTEP, "clerk", "stage and step tasks"))
         self.assertEqual(on["Handover"], ("gap check",))
-        self.assertIn("checkout current with origin", resume.stage_line("orchestrator"))
+        self.assertIn(resume.CHECKOUT_SUBSTEP, resume.stage_line("orchestrator"))
 
     def test_stress_I2_no_clerk_substep_when_the_owner_talks_in_chat(self):
         off = resume.substeps("orchestrator", clerk=False)
         self.assertNotIn("clerk", off["Takeover"])
-        self.assertNotIn("Takeover: claim, address, checkout current with origin, clerk",
+        self.assertNotIn("Takeover: " + ", ".join(("claim", "address", resume.CHECKOUT_SUBSTEP, "clerk")),
                          resume.stage_line("orchestrator", clerk=False))
 
 
@@ -164,20 +164,22 @@ class AuditRead(Tmp):
 
 class Verbose(unittest.TestCase):
     def test_I5_a_plain_unittest_check_runs_verbose(self):
-        self.assertEqual(posts.verbose_check("python3 -m unittest tests/test_x.py"), "python3 -m unittest -v tests/test_x.py")
+        plain = "python3 -m unittest tests/test_x.py"
+        self.assertEqual(posts.verbose_check(plain), plain.replace(" unittest ", " unittest -v ", 1))
 
     def test_stress_I5_an_already_verbose_check_and_a_chain_are_kept_right(self):
-        self.assertEqual(posts.verbose_check("python3 -m unittest -v t.py"), "python3 -m unittest -v t.py")
-        self.assertEqual(posts.verbose_check("python3 -I -m unittest a.py && python3 -m unittest b.py --verbose"),
-                         "python3 -I -m unittest -v a.py && python3 -m unittest b.py --verbose")
-        self.assertEqual(posts.verbose_check("python3 -m unittestx a.py"), "python3 -m unittestx a.py")
+        verbose, chain, other = ("python3 -m unittest -v t.py", "python3 -I -m unittest a.py && python3 -m unittest b.py --verbose",
+                                 "python3 -m unittestx a.py")
+        self.assertEqual(posts.verbose_check(verbose), verbose)                       # already verbose: as it is
+        self.assertEqual(posts.verbose_check(chain), chain.replace(" unittest ", " unittest -v ", 1))  # the first only
+        self.assertEqual(posts.verbose_check(other), other)                           # not unittest: as it is
 
 
 class Once(unittest.TestCase):
     def test_I6_the_stage_line_is_not_in_the_briefs(self):
         brief = resume.part("p1", {"part": "P1", "task": "t"})
-        self.assertNotIn("one TaskCreate per stage", brief)
-        self.assertNotIn("one TaskCreate per stage", resume.orchestrator({}))
+        self.assertNotIn(resume.STAGE_TASKS, brief)
+        self.assertNotIn(resume.STAGE_TASKS, resume.orchestrator({}))
 
     def test_stress_I6_resume_prints_the_stages_with_their_substeps(self):
         src = (ROOT / "kit" / "kitcore" / "resume_cmd.py").read_text(encoding="utf-8")
@@ -292,8 +294,11 @@ class ClassFix(unittest.TestCase):
         self.assertEqual(launch.start_ref("rs1", "rs1", "main", True), "rs1")
         self.assertEqual(launch.start_ref("HEAD", "rs1", "main", True), "HEAD")
         self.assertEqual(launch.start_ref("work", "cl99", "main", False), "work")   # no origin/main: as before
-        src = (ROOT / "kit" / "kitcore" / "launch.py").read_text(encoding="utf-8")
-        self.assertIn("src = start_ref(base, branch, trunk", src)                # the launch itself goes through it
+        import ast
+        tree = ast.parse((ROOT / "kit" / "kitcore" / "launch.py").read_text(encoding="utf-8"))
+        callers = {f.name for f in ast.walk(tree) if isinstance(f, ast.FunctionDef) for c in ast.walk(f)
+                   if isinstance(c, ast.Call) and getattr(c.func, "id", "") == "start_ref"}
+        self.assertTrue(callers - {"start_ref"}, "the launch itself goes through start_ref")
 
 
 class CrossEntry(Tmp):

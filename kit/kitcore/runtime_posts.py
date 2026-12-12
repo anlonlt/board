@@ -15,6 +15,12 @@ QUESTION_HOURS = 24                 # N1: a question's default applies a day lat
 RECOMMENDED = re.compile(r"\s*\((?:recommended|default)\)\s*$", re.I)
 
 
+# named parts of the question lines, what a test compares (D21: its own facts, never a copy of the sentence)
+SEVERAL = "Several may apply"
+ANSWERED = "answered **%s**"
+DEFAULT_APPLIES = "no answer: the default applies,"
+OPEN_DEFAULT = "open, default"
+
 def _now(now=None):
     """`now` as an aware datetime: given as one, as epoch seconds or as an ISO text (callers differ); else the clock."""
     if isinstance(now, datetime):
@@ -80,7 +86,7 @@ def question_posts(tool_input, step, train="", session="", hours=QUESTION_HOURS,
         lines += ["", "Asked by the part of `%s` with its question tool (it cannot show you a dialog). One tap answers; "
                   "without one, **%s** applies at the deadline." % (step, q["default"])]
         if q["multi"]:
-            lines.append("Several may apply: say which under the post.")
+            lines.append(SEVERAL + ": say which under the post.")
         doc = {"title": q["question"][:200], "body": "\n".join(lines), "kind": "question", "column": "question",
                "options": q["options"], "default_option": q["default"],
                "deadline": _z(t + timedelta(hours=float(hours or QUESTION_HOURS))), "status": "open", "priority": 1,
@@ -150,12 +156,12 @@ def step_question_lines(posts, comments, step, now=None):
             continue
         a = answer_of(qid, comments) or str(q.get("answer") or "")
         if a:
-            out.append("- `%s` %s: answered **%s**: act on it" % (qid, _short(q.get("title")), _short(a, 80)))
+            out.append(("- `%s` %s: " + ANSWERED + ": act on it") % (qid, _short(q.get("title")), _short(a, 80)))
         else:
             due = str(q.get("deadline") or "")
             past = due and due <= _z(_now(now))
-            out.append("- `%s` %s: %s **%s**%s" % (qid, _short(q.get("title")), "no answer: the default applies,"
-                       if past else "open, default", _short(q.get("default_option"), 60), "" if past else " at " + due))
+            out.append("- `%s` %s: %s **%s**%s" % (qid, _short(q.get("title")), DEFAULT_APPLIES
+                       if past else OPEN_DEFAULT, _short(q.get("default_option"), 60), "" if past else " at " + due))
     return out
 
 

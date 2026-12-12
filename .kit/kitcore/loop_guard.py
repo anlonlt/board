@@ -47,6 +47,14 @@ CMDS = ("done", "land", "complete")
 POST_RX = re.compile(r"\bpost\s+`?([a-z0-9][a-z0-9-]{2,})`?", re.I)
 
 
+# LG4's refusals, by part: what a test compares (D21: its own facts, never a copy of the sentence)
+BREAKER = "LOOP (breaker open, LG4)"
+HOP = "LOOP (hop cap, LG4)"
+REFUSED_N = "refused %d times in a row"
+CLOSES = "It closes by itself on a new commit on the step's branch"
+MESSAGES_N = "%d messages"
+LAUNCHED_N = "launched %d times"
+
 def _git(root, *a, timeout=NET_S):
     """One git call; None when git cannot run."""
     try:
@@ -200,9 +208,8 @@ def refusal(root, post, head, trunk, cmd):
     if not st["open"]:
         return None
     last = st["last"] or {}
-    return ("LOOP (breaker open, LG4): %s refused %d times in a row on branch head %s and trunk %s (last: %s %s); %s "
-            "refuses at once, nothing merged and no suite run. It closes by itself on a new commit on the step's branch, "
-            "the trunk moving, or `kit.py done %s` passing" % (
+    return ((BREAKER + ": %s " + REFUSED_N + " on branch head %s and trunk %s (last: %s %s); %s "
+             "refuses at once, nothing merged and no suite run. " + CLOSES + ", the trunk moving, or `kit.py done %s` passing") % (
                 post, st["refusals"], st["head"][:9] or "?", st["trunk"][:9] or "?", last.get("cmd") or "?",
                 ("(%s)" % last["why"][:120]) if last.get("why") else "", "step complete" if cmd == "complete" else cmd, post))
 
@@ -284,9 +291,9 @@ def hop_refusal(root, sender, receiver, text, head="", owner_n=0, owner_at=None,
         return ("LOOP (debounce, LG4): the same message to %s %d s ago: it is sent once; the post holds the rest" % (
             receiver, int(t - float(dup[-1]["at"]))))
     if len(live) >= HOP_CAP:
-        return ("LOOP (hop cap, LG4): %d messages from this session to %s%s with no word of the owner and no new commit "
-                "since: this one is not sent. It resets when the owner comments under the post or types here, or a new "
-                "commit lands on the step's branch; write what is stuck under the post instead" % (
+        return ((HOP + ": " + MESSAGES_N + " from this session to %s%s with no word of the owner and no new commit "
+                 "since: this one is not sent. It resets when the owner comments under the post or types here, or a new "
+                 "commit lands on the step's branch; write what is stuck under the post instead") % (
                     len(live), receiver, (" about post %s" % post) if post else ""))
     if record_it:
         _append(root, "_hops", {"at": t, "from": sender, "to": receiver, "post": post, "head": head,
@@ -306,8 +313,8 @@ def launch_refusal(root, post, head="", now=None, record_it=True):
                 "start, wait and launch it once more" % (post, t - float(rows[-1]["at"]), COOLDOWN_S))
     same = [r for r in rows if str(r.get("head") or "") == str(head or "")]
     if head and len(same) >= HOP_CAP:
-        return ("LOOP (hop cap, LG4): %s launched %d times on branch head %s with nothing new: not launched again; the "
-                "orchestrator decides under its post (`kit.py loop %s`)" % (post, len(same), str(head)[:9], post))
+        return ((HOP + ": %s " + LAUNCHED_N + " on branch head %s with nothing new: not launched again; the "
+                 "orchestrator decides under its post (`kit.py loop %s`)") % (post, len(same), str(head)[:9], post))
     if record_it:
         _append(root, "_launches", {"at": t, "post": post, "head": head})
     return None

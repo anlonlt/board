@@ -20,6 +20,8 @@ _root_getter = None
 _config_getter = None
 
 
+RESUME_WRITES_NOTHING = "resume writes nothing"   # read_only()'s refusal names it (a test compares it, D21)
+
 def register_root_getter(fn):
     """Allow scripts/kit.py to keep legacy `kit.ROOT` test patches visible to kitcore modules."""
     global _root_getter
@@ -288,7 +290,7 @@ def git_writes(args):
 def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     """Single git subprocess wrapper for kitcore modules. Under read_only(), a call that writes is refused (exit 1)."""
     if READ_ONLY["on"] and git_writes(args):
-        err = "refused: resume writes nothing (P3.2c); `kit.py start` makes this call: git %s" % " ".join(args)
+        err = "refused: %s (P3.2c); `kit.py start` makes this call: git %s" % (RESUME_WRITES_NOTHING, " ".join(args))
         if check:
             raise subprocess.CalledProcessError(1, ["git"] + list(args), "", err)
         return subprocess.CompletedProcess(["git"] + list(args), 1, "" if text else b"", err if text else err.encode())

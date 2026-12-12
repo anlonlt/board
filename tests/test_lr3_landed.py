@@ -42,6 +42,13 @@ usage = _load("usage_lr3", os.path.join(ROOT, "scripts", "usage.py"))
 LAND_RULE = "The trunk moves only through land; a runtime-dependent change lands and owes a check on the other runtimes"
 SUITE_RULE = "No full test suite ever runs in a session"
 TULIP = "A tulip bulb is planted in autumn at twice its depth"
+OWN_ENTRIES = [
+    ("R30", "rule", "The trunk moves only through `kit.py land` (a post's step, or `land --branch` for work with no post): it "
+     "reruns the runner's selection on the merged tree; a runtime-dependent change lands and owes a check on the other "
+     "runtimes, named in the merge commit, never a block"),
+    ("D7", "decision", "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without "
+     "--keep-going and an unnamed run that would start every suite, and prints the command to use"),
+]
 PLATFORM = "A platform-dependent change waits for a check on the other platforms before it can land"
 
 
@@ -76,7 +83,7 @@ class I1ConflictRefused(Ledger):
         self.assertEqual(rc, 1, out)
         self.assertTrue(out.startswith("REFUSED"), out)
         self.assertIn(rid, out.splitlines()[0])
-        self.assertIn("rewrite it: --refines %s" % rid, out)
+        self.assertIn("%s %s" % (led.REFINES, rid), out)
         self.assertEqual(self.active(), [rid])
 
     def test_stress_I1_among_many_near_entries_only_the_nearest_is_named(self):
@@ -86,11 +93,11 @@ class I1ConflictRefused(Ledger):
         loose.append(self.add("Every other platform can wait on the owner", kind="decision"))
         rc, out = self.decide(PLATFORM)
         self.assertEqual(rc, 1, out)
-        self.assertEqual(out.count("rewrite it: --refines"), 1, out)
-        self.assertIn("rewrite it: --refines %s" % near, out)
+        self.assertEqual(out.count(led.REFINES), 1, out)
+        self.assertIn("%s %s" % (led.REFINES, near), out)
         for lid in loose:
             self.assertNotIn("%s (" % lid, out, "a looser entry was offered as a choice")
-        self.assertIn("4 more live entries share fewer of its words", out)
+        self.assertIn(led.OTHERS % (4, "ies", "", near), out)
         learned = {e["id"]: e.get("keywords") or [] for e in led.load_entries(self.mdir)}
         self.assertTrue(learned[near], "the nearest entry did not learn the new words")
         for lid in loose:
@@ -151,22 +158,27 @@ class I5RealLedger(Ledger):
 
     def setUp(self):
         super().setUp()
-        shutil.copy(os.path.join(ROOT, ".board", "memory", "ledger.md"), os.path.join(self.mdir, "ledger.md"))
-        self.assertIn("## R30 (rule, active)", open(os.path.join(self.mdir, "ledger.md"), encoding="utf-8").read())
+        # D21: its own copy of the two live entries the decisions meet (as the ledger holds them, 2026-12-12), never a
+        # read of the real ledger (one file per entry since LF2)
+        os.makedirs(os.path.join(self.mdir, "ledger"), exist_ok=True)
+        for eid, kind, summary in OWN_ENTRIES:
+            with open(os.path.join(self.mdir, "ledger", eid + ".md"), "w", encoding="utf-8") as fh:
+                fh.write("## %s (%s, active): %s\nscope: project\nenforced_by: review\n" % (eid, kind, summary))
+        self.assertEqual(sorted(self.active()), ["D7", "R30"])
 
     def test_I5_the_real_ledger_refuses_the_D24_decision_naming_R30_alone(self):
         before = len(self.active())
         rc, out = self.decide(PLATFORM)
         self.assertEqual(rc, 1, out)
-        self.assertEqual(out.count("rewrite it: --refines"), 1, out)
-        self.assertIn("rewrite it: --refines R30", out)
+        self.assertEqual(out.count(led.REFINES), 1, out)
+        self.assertIn("%s R30" % led.REFINES, out)
         self.assertEqual(len(self.active()), before)
 
     def test_stress_I5_the_suite_decision_names_D7_alone_and_a_tulip_passes(self):
         rc, out = self.decide("Every session runs the full test suite before it pushes")
         self.assertEqual(rc, 1, out)
-        self.assertEqual(out.count("rewrite it: --refines"), 1, out)
-        self.assertIn("rewrite it: --refines D7", out)
+        self.assertEqual(out.count(led.REFINES), 1, out)
+        self.assertIn("%s D7" % led.REFINES, out)
         rc, out = self.decide(TULIP)
         self.assertEqual(rc, 0, out)
 
