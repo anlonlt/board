@@ -91,14 +91,14 @@
   "running": {
    "lines": [
     {
-     "id": "st2-sessions-create-each-substep-as-its-own",
-     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
-     "train": "know"
-    },
-    {
      "id": "ft1-fixed-text-tests-become-fact-checks-suit",
      "title": "Fixed-text tests become fact checks, suite by suite (D21)",
      "train": "landing"
+    },
+    {
+     "id": "st2-sessions-create-each-substep-as-its-own",
+     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
+     "train": "know"
     },
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
@@ -129,5 +129,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:35:21Z"
+ "updated_at": "2026-12-12T13:36:23Z"
 }
