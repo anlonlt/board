@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:45:47Z",
+ "created_at": "2026-12-12T06:46:09Z",
  "rows": [
   {
    "also": [],
@@ -212,6 +212,21 @@
    "prompt": "",
    "session": "",
    "state": "done",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [
+    "B1j",
+    "B2j",
+    "q-an-opened-task-show-its-date-or-how-long"
+   ],
+   "parent": "",
+   "part": "P-owner",
+   "post": "q-an-opened-task-show-its-date-or-how-long",
+   "prompt": "",
+   "session": "",
+   "state": "you",
    "store": []
   },
   {
@@ -469,20 +484,6 @@
    "prompt": "",
    "session": "",
    "state": "done",
-   "store": []
-  },
-  {
-   "also": [],
-   "children": [
-    "B1j",
-    "B2j"
-   ],
-   "parent": "",
-   "part": "P-owner",
-   "post": "b2j-board-v2-page",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
    "store": []
   },
   {
@@ -2660,7 +2661,7 @@
    "post": "b2j-board-v2-page",
    "prompt": "",
    "session": "session_01AE1HGkKa54J6XQXsvkR4NA",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2897,6 +2898,17 @@
   {
    "also": [],
    "children": [],
+   "parent": "P-owner",
+   "part": "q-an-opened-task-show-its-date-or-how-long",
+   "post": "q-an-opened-task-show-its-date-or-how-long",
+   "prompt": "",
+   "session": "",
+   "state": "you",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
    "parent": "P-know",
    "part": "LF2",
    "post": "lf2-one-file-per-entry-for-the-ledger-themes",
@@ -2911,13 +2923,12 @@
    "parent": "P-landing",
    "part": "D21C",
    "post": "d21c-tests-stop-reading-sentences-and-totals",
-   "prompt": "docs/prompts/d21c-tests-stop-reading-sentences-and-totals.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGiqc31okLupeAPMTfn",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:45:47Z"
+ "updated_at": "2026-12-12T06:46:09Z"
 }
