@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 20
+   "more": 17
   },
   "fix": {
    "lines": [
@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797050500632384364:49547:D12=131,D18=10,D19=19,D20=4,D4=13,D8=2,D9=123,F60=61,R22=3,R34=32",
+ "source_sig": "1797057946903986153:48107:D12=131,D18=10,D19=19,D20=4,D4=13,D8=2,D9=123,F60=61,R22=3,R34=32",
  "stages": {
   "checks": {
    "lines": [
@@ -190,7 +190,7 @@
      "id": "D18"
     }
    ],
-   "more": 73
+   "more": 70
   },
   "failures": {
    "lines": [
@@ -291,7 +291,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 70
+   "more": 67
   },
   "proposed": [],
   "rules": {
@@ -353,10 +353,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 73
+   "more": 70
   },
-  "total": 80,
+  "total": 77,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T06:45:56Z"
+ "updated_at": "2026-12-12T06:46:05Z"
 }
