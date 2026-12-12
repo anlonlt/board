@@ -186,7 +186,7 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1759
    },
-   "churn": 836,
+   "churn": 837,
    "lines": [
     {
      "churn": 52,
@@ -233,7 +233,7 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38184
+   "size": 38187
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797080206586651566",
- "updated_at": "2026-12-12T12:57:19Z"
+ "source_sig": "149:1797080302326654990",
+ "updated_at": "2026-12-12T12:58:38Z"
 }
