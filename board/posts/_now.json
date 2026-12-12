@@ -33,7 +33,14 @@
      "items": "4/4",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know",
-     "why": "launch --continue wrongly refuses it (says its test was replaced; the test is on its unlanded branch im1). LC1 fixes th…"
+     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/6",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms",
+     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -64,14 +71,9 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
     }
    ],
-   "more": 2
+   "more": 3
   },
   "running": {
    "lines": [
@@ -97,12 +99,6 @@
      "items": "8/10",
      "title": "Runtime parity",
      "train": "platforms"
-    },
-    {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/6",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
     }
    ],
    "more": 0
@@ -110,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:50:31Z"
+ "updated_at": "2026-12-12T12:50:32Z"
 }

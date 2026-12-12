@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T12:47:00Z",
+ "post_id": "_orchestrator",
+ "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "text": "For orchestrator 17, an item for the job that owns hand-overs (the owner asked: specific or general fix?): handover.py `_named` matches a task by its literal first clause, but the kit's own hook names tasks '<PART> <title>' and resume prints the post id between part and title, so every task named the kit's way reads as 'open task not on the board' and handover stops. Orchestrator 16 only renamed its own 4 tasks (a specific workaround). General fix: _named matches by the part code or the post id as resume lists them; a test: a task named '<PART> <title>' of a post resume lists is found. Also (same hand-over, the owner, 2026-12-12): a land that is stopped releases its own claim, its projected end comes from its real selection, and the kit has a `land --release` for the holder; and the board stamps a comment's created_at itself, never a session's typed time."
+}
