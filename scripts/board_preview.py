@@ -33,7 +33,8 @@ STUB = r"""(function () {
   function coll(c) { return Object.assign(q(c), { doc: function (id) { return ref(c + '/' + (id || 'new' + (++n))); },
     add: function (o) { var id = 'new' + (++n); write(c + '/' + id, o); return Promise.resolve({ id: id }); } }); }
   var db = { collection: coll, doc: ref };
-  window.claude = { use: function (k) { return Promise.resolve(k === 'db' ? db : k === 'user' ? { isOwner: function () { return Promise.resolve(true); }, id: function () { return Promise.resolve('owner'); } } : null); } };
+  var me = { use: function (k) { return Promise.resolve(k === 'db' ? db : k === 'user' ? { isOwner: function () { return Promise.resolve(true); }, id: function () { return Promise.resolve('owner'); } } : null); } };
+  window.__KIT_PREVIEW__ = me;   /* the artifact viewer keeps its own window.claude (no board database there) */
 })();"""
 
 
@@ -78,6 +79,10 @@ def main():
                         'filled with its real posts and comments at the time it was built, to try visual changes. Taps and '
                         'answers stay in the open page and reach no one.">', 1)
     page = page.replace("<script>", "<script>" + STUB.replace("__DATA__", data) + "</script><script>", 1)
+    hook = "var w = window.claude;"
+    if page.count(hook) != 1:
+        sys.exit("board_preview: the page no longer reads `%s` once: update this script" % hook)
+    page = page.replace(hook, "var w = window.__KIT_PREVIEW__ || window.claude;")
     if not page.lstrip().lower().startswith("<!doctype"):
         page = '<!DOCTYPE html>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' + page
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
