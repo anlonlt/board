@@ -140,7 +140,7 @@
      "title": "kitcore._map_workflow: M9 external workflow scanner (runners, CLIs, browsers, remotes, services) (P3.3)."
     }
    ],
-   "more": 53
+   "more": 57
   },
   "scripts": {
    "lines": [
@@ -162,7 +162,7 @@
     },
     {
      "id": "scripts/gh_pr.py",
-     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, merge (N5: work done by hand again is a script)."
+     "title": "Pull requests on GitHub without `gh`: open, edit, find, show, comment (N5: work done by hand again is a script)."
     },
     {
      "id": "scripts/kit.py",
@@ -178,6 +178,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "136:1796974393174279240",
- "updated_at": "2026-12-11T07:34:06Z"
+ "source_sig": "140:1797043403758518438",
+ "updated_at": "2026-12-12T02:43:24Z"
 }

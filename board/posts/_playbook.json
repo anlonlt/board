@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 13
+   "more": 19
   },
   "fix": {
    "lines": [
@@ -157,17 +157,25 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1796971336766762903:42775:D12=24,D18=4,D19=3,D20=2,D9=40,F60=2,R34=3",
+ "source_sig": "1797043053764667126:49239:D12=119,D18=10,D19=10,D20=3,D8=2,D9=111,F60=33,R22=3,R34=21",
  "stages": {
   "checks": {
    "lines": [
+    {
+     "check": "code:scripts/usage.py#def _turn_breaches",
+     "id": "D12"
+    },
     {
      "check": "code:kit/kitcore/landing.py#def land_branch",
      "id": "D9"
     },
     {
-     "check": "code:scripts/usage.py#def _turn_breaches",
-     "id": "D12"
+     "check": "test:tests/test_k1_checks_that_check.py::SayItOnceLogged",
+     "id": "F60"
+    },
+    {
+     "check": "test:tests/test_k2_saves_loops_errors.py::HandRepeats",
+     "id": "R34"
     },
     {
      "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
@@ -178,52 +186,44 @@
      "id": "D19"
     },
     {
-     "check": "test:tests/test_k2_saves_loops_errors.py::HandRepeats",
-     "id": "R34"
-    },
-    {
      "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d20_a_test_ru…",
      "id": "D20"
-    },
-    {
-     "check": "test:tests/test_k1_checks_that_check.py::SayItOnceLogged",
-     "id": "F60"
     }
    ],
-   "more": 66
+   "more": 72
   },
   "failures": {
    "lines": [
     {
-     "id": "D9",
-     "n": 40
-    },
-    {
      "id": "D12",
-     "n": 24
+     "n": 119
     },
     {
-     "id": "D18",
-     "n": 4
-    },
-    {
-     "id": "D19",
-     "n": 3
-    },
-    {
-     "id": "R34",
-     "n": 3
-    },
-    {
-     "id": "D20",
-     "n": 2
+     "id": "D9",
+     "n": 111
     },
     {
      "id": "F60",
-     "n": 2
+     "n": 33
+    },
+    {
+     "id": "R34",
+     "n": 21
+    },
+    {
+     "id": "D18",
+     "n": 10
+    },
+    {
+     "id": "D19",
+     "n": 10
+    },
+    {
+     "id": "D20",
+     "n": 3
     }
    ],
-   "more": 0
+   "more": 2
   },
   "groups": {
    "lines": [
@@ -257,6 +257,15 @@
     {
      "fill": 1,
      "ids": [
+      "D28"
+     ],
+     "n": 1,
+     "state": "enforced",
+     "theme": "a part takes late items and goes on"
+    },
+    {
+     "fill": 1,
+     "ids": [
       "R20"
      ],
      "n": 1,
@@ -280,29 +289,13 @@
      "n": 1,
      "state": "enforced",
      "theme": "artifact reply parsing"
-    },
-    {
-     "fill": 1,
-     "ids": [
-      "D12"
-     ],
-     "n": 1,
-     "state": "enforced",
-     "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 63
+   "more": 69
   },
+  "proposed": [],
   "rules": {
    "lines": [
-    {
-     "id": "D9",
-     "kind": "decision",
-     "quote": "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff",
-     "source": "the owner in LQ1's chat, 2026-12-10",
-     "theme": "land first",
-     "title": "Land first: work that passes lands at once, before any other fix, so every session waiting on it can go on; what is fou…"
-    },
     {
      "id": "D12",
      "kind": "decision",
@@ -310,6 +303,30 @@
      "source": "the owner in chat, 2026-12-10",
      "theme": "autonomy, parts never stop mid-step",
      "title": "A part runs its step to done without stopping: a turn ends only at done, a question post (kit.py ask), or the owner typ…"
+    },
+    {
+     "id": "D9",
+     "kind": "decision",
+     "quote": "Aren't you supposed to land it immediately, then do anything else after, so that all the other sessions can actually do stuff",
+     "source": "the owner in LQ1's chat, 2026-12-10; in chat, 2026-12-11 (D…",
+     "theme": "land first",
+     "title": "Land first: work others wait on lands at once, before any other fix, so every session waiting on it can go on; among wa…"
+    },
+    {
+     "id": "F60",
+     "kind": "fix",
+     "quote": "",
+     "source": "m13-every-hook-reads-the-orchestrator-role-o",
+     "theme": "say it once",
+     "title": "A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary o…"
+    },
+    {
+     "id": "R34",
+     "kind": "rule",
+     "quote": "another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI…",
+     "source": "Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 (…",
+     "theme": "work done by hand again",
+     "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
     },
     {
      "id": "D18",
@@ -328,34 +345,18 @@
      "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
     },
     {
-     "id": "R34",
-     "kind": "rule",
-     "quote": "another thing that would help with context would be for AI to have the reflex to automatically script anything that it might deem useful, anything that that AI…",
-     "source": "Claude Code chat 2026-11-26 17:52, asked again 2026-12-09 (…",
-     "theme": "work done by hand again",
-     "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
-    },
-    {
      "id": "D20",
      "kind": "decision",
      "quote": "If a test has to run three times like the ledger break did, than it's the wrong design, the wrong test - code and tests should be deterministic, not need three…",
      "source": "the owner in chat, 2026-12-10",
      "theme": "deterministic tests",
      "title": "Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that r…"
-    },
-    {
-     "id": "F60",
-     "kind": "fix",
-     "quote": "",
-     "source": "m13-every-hook-reads-the-orchestrator-role-o",
-     "theme": "say it once",
-     "title": "A part ignored the say-it-once hook (its next and last message a single ·) and sent a 2,293-character closing summary o…"
     }
    ],
-   "more": 66
+   "more": 72
   },
-  "total": 73,
+  "total": 79,
   "unchecked": 0
  },
- "updated_at": "2026-12-11T07:45:06Z"
+ "updated_at": "2026-12-12T02:41:18Z"
 }

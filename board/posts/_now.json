@@ -2,11 +2,23 @@
  "card": "now",
  "groups": {
   "default": {
-   "lines": [],
+   "lines": [
+    {
+     "id": "q-suites-back-in-done-on-the-branch-merged",
+     "title": "Suites back in done, on the branch merged with main; land reruns only what changed",
+     "train": "landing"
+    }
+   ],
    "more": 0
   },
   "later": {
    "lines": [
+    {
+     "id": "prop-due-work-as-stage-tasks",
+     "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
+     "train": "know",
+     "why": "Folded into RS1 as its items (R31: one job); RS1 launches when S1j lands"
+    },
     {
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
      "items": "0/7",
@@ -43,13 +55,6 @@
      "why": "Owner stopped launches until land and done run in parallel"
     },
     {
-     "id": "r1j-runtime-parity",
-     "items": "0/6",
-     "title": "Runtime parity",
-     "train": "platforms",
-     "why": "The owner stopped launches: land and done still serialize every session; waiting for his go on making them parallel"
-    },
-    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "0/4",
      "title": "Land only through `land`; not checked here",
@@ -63,9 +68,15 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "5/7",
+     "items": "0/8",
      "title": "Board V2 page",
      "train": "owner"
+    },
+    {
+     "id": "r1j-runtime-parity",
+     "items": "6/8",
+     "title": "Runtime parity",
+     "train": "platforms"
     },
     {
      "id": "w2j-the-web-clerk-and-hand-overs",
@@ -83,5 +94,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-11T07:34:39Z"
+ "updated_at": "2026-12-12T02:43:21Z"
 }
