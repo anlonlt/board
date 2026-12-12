@@ -73,9 +73,9 @@
     ],
     "repairs": [],
     "strengthens": [
-     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts",
      "the trunk guard reads the real target, discards are saved first, and postless lands reach the board",
-     "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
+     "a loop of refused lands on one head stops at the fourth round, at once, without the owner",
+     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts"
     ]
    },
    "id": "landing",
@@ -186,5 +186,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:32:34Z"
+ "updated_at": "2026-12-12T08:43:52Z"
 }
