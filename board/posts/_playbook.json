@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 17
+   "more": 20
   },
   "fix": {
    "lines": [
@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797046734519850695:48107:D12=123,D18=10,D19=13,D20=4,D8=2,D9=114,F60=38,R22=3,R34=28",
+ "source_sig": "1797047455649456711:49547:D12=123,D18=10,D19=13,D20=4,D8=2,D9=114,F60=39,R22=3,R34=28",
  "stages": {
   "checks": {
    "lines": [
@@ -190,7 +190,7 @@
      "id": "D20"
     }
    ],
-   "more": 70
+   "more": 73
   },
   "failures": {
    "lines": [
@@ -204,7 +204,7 @@
     },
     {
      "id": "F60",
-     "n": 38
+     "n": 39
     },
     {
      "id": "R34",
@@ -291,7 +291,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 67
+   "more": 70
   },
   "proposed": [],
   "rules": {
@@ -353,10 +353,10 @@
      "title": "Code and tests are deterministic: a test that needs a repeat to pass is rewritten, never rerun. The runner kinds that r…"
     }
    ],
-   "more": 70
+   "more": 73
   },
-  "total": 77,
+  "total": 80,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T03:57:02Z"
+ "updated_at": "2026-12-12T03:58:35Z"
 }
