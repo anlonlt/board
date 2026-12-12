@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:04:50Z",
+ "created_at": "2026-12-12T07:10:45Z",
  "rows": [
   {
    "also": [],
@@ -140,7 +140,8 @@
     "q-suites-back-in-done-on-the-branch-merged",
     "FL1",
     "LG4",
-    "D21C"
+    "D21C",
+    "LQ2"
    ],
    "parent": "",
    "part": "P-landing",
@@ -2661,7 +2662,7 @@
    "post": "b2j-board-v2-page",
    "prompt": "",
    "session": "session_01AE1HGkKa54J6XQXsvkR4NA",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2927,8 +2928,19 @@
    "session": "session_01AE1HGiqc31okLupeAPMTfn",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "LQ2",
+   "post": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T07:04:50Z"
+ "updated_at": "2026-12-12T07:10:45Z"
 }

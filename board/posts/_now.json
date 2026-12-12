@@ -24,6 +24,11 @@
   "later": {
    "lines": [
     {
+     "id": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
+     "title": "The land queue puts red-on-main fixes first and drops stale entries",
+     "train": "landing"
+    },
+    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
@@ -57,14 +62,9 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
     }
    ],
-   "more": 2
+   "more": 3
   },
   "running": {
    "lines": [
@@ -101,12 +101,6 @@
      "items": "13/15",
      "title": "Land only through `land`; not checked here",
      "train": "landing"
-    },
-    {
-     "id": "b2j-board-v2-page",
-     "items": "14/14",
-     "title": "Board V2 page",
-     "train": "owner"
     }
    ],
    "more": 0
@@ -118,5 +112,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:06:37Z"
+ "updated_at": "2026-12-12T07:10:45Z"
 }
