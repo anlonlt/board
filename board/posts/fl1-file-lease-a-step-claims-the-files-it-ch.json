@@ -1,4 +1,19 @@
 {
+ "artifacts": [
+  ".board/memory/ledger.md",
+  "docs/CLEANUP-PLAN.md",
+  "kit/hooks/stage_gate.py",
+  "kit/kitcore/_done.py",
+  "kit/kitcore/cli.py",
+  "kit/kitcore/cli_main.py",
+  "kit/kitcore/index.py",
+  "kit/kitcore/land_claims.py",
+  "kit/kitcore/platform.py",
+  "kit/kitcore/queue_order.py",
+  "tests/test_fl1_file_lease.py",
+  "tests/test_platform_matrix.py",
+  "tests/test_s1j_what_sessions_know.py"
+ ],
  "audit": {
   "at": "2026-12-12T06:39:47Z",
   "changes": [
@@ -35,13 +50,110 @@
    "tests/test_fl1_file_lease.py::Queue (queue_rank clash read from the leases)"
   ]
  },
- "body": "Surveying the kit's claim code and the R26 baton logic before building the file lease",
+ "bars": [
+  "15 of 15 cases pass in the step's own check (9 intent cases, each with a stress variant)",
+  "12 of 12 write forms refused on a held file (redirect, append, cp, mv, git mv, rm, git checkout --, git restore, tee, sed -i through a variable, perl -pi, truncate); 7 of 7 reads and near misses allowed",
+  "1 of 1 real refusal on this board: a lease on this step's post refused another worktree's sed -i through the real hook entry; the same command from this step's own worktree went through",
+  "0.19 s to read the board's 381 posts for leases (cached 60 s in the hook)"
+ ],
+ "body": "A step now claims the files it changes, and another step's edit to those files is refused, naming who holds them. The old one-baton rule (R26) is rewritten as this file lease. On the web, git refuses the claim, so the claim is written on the step's own post, and every session reads it there.\n\n### What was built\n- The lease: a step claims globs (exclusive or shared), owned by its post, ending 45 minutes later unless its pieces or checkpoints renew it. A second exclusive lease that overlaps is refused, naming the holder, its files and its end. Two claims pushed at the same moment: the later one withdraws, so one holder remains.\n- Where it lives: a git ref `refs/kit/lease/<post>` beside the land and fix claims; where git refuses it (the web proxy answers 403, measured here), the step's own post holds it in a `lease` field, which the gate, the queue and the command all read.\n- The gate: the Stage 1 hook's PreToolUse check refuses another step's write to a held file: Edit, Write, MultiEdit, NotebookEdit, and a shell command that writes, moves, removes or checks out the file. No new hook process: the same row already covered those tools on every runtime.\n- The queue: for a step that holds a lease, the file wait reads its lease, not the files its task text names.\n- R26 rewritten in the ledger (file lease, not one baton), checked by this step's tests; the baton test it replaces is deleted; the plan's Baton? column is now history.\n- `kit.py lease <post> --paths ... | --release | --list`; `sub --paths`; done releases.\n\n### Real data\nA lease on this step's post, on this board, refused sed -i on the held file from a second worktree through the real hook entry (exit 2, the holder named); from this step's worktree the same command went through.\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a step that added paths and lost a race released its whole lease; it now goes back to what it held before (test added)\n- fixed: the reason of a refused push could be an older one (reset at each push)\n- not fixed: the orchestrator and plain sessions are refused on a held file too: intended (a held file is the holder's until it ends), now said in the gate's docstring",
  "branch": "fl1",
+ "breaks": "revert",
+ "check": "python3 tests/test_fl1_file_lease.py -v",
+ "code_review": [
+  "fixed: a step that added paths and lost a race released its whole lease; it now goes back to what it held before (test added)",
+  "fixed: the reason of a refused push could be an older one (reset at each push)",
+  "not fixed: the orchestrator and plain sessions are refused on a held file too: intended (a held file is the holder's until it ends), now said in the gate's docstring"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "extends",
+  "pillar": "landing",
+  "what": "two steps can no longer edit the same file at once; the queue's file wait reads the leases, not the task text"
+ },
  "created_at": "2026-12-12T06:35:16Z",
  "differs": "MB: MB fixed merge blockers at land time; FL1 stops two steps editing the same file before either writes it.",
  "from": "orchestrator",
+ "handoff": "A part claims its files with `kit.py lease <post> --paths <globs>` (or `kit.py sub <post> \"<piece>\" --status doing --paths <globs>`); pieces and checkpoints renew it, done releases it. On the web the lease is the post's `lease` field (git refs get 403 from the proxy). LG4 (circuit loop guard) is still open. The launch prompt does not yet tell a part to take a lease: the orchestrator may add that line to the part template.",
  "heartbeat": "2026-12-12T06:37:51Z",
+ "intent": {
+  "at": "2026-12-12T06:52:10Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "two steps claim overlapping globs (kit/*.py vs kit/hook.py): the second is refused and told who holds it"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a Bash `sed -i` (and a redirect, cp/mv, rm, git checkout --) on a file another live step holds is refused; the same command by the holder goes"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a claim on a different file in the same folder (kit/a.py vs kit/b.py) is allowed, and so is an edit of it"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "an expired lease (heartbeat stopped) blocks nothing; a renewal by the holder's heartbeat keeps it live"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a lease whose step is done is dropped: it neither refuses a claim nor an edit"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "the queue's file wait reads the leases: a step that names a leased file waits on the holder, a step on a disjoint file does not, whatever the task text says"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": "the hook sees only what the command line names (stage_gate's own limit)",
+    "outside": true,
+    "text": "a program the part runs that writes files itself (python3 gen.py) is not seen by the hook"
+   },
+   {
+    "goal": true,
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "on this repo's real git: a lease pushed to a ref and read back by a second clone refuses the second clone's edit through the real hook entry (kit/hook.py web PreToolUse)"
+   }
+  ],
+  "found": [
+   "the guard needs no new hook process: stage_gate.py's PreToolUse row already sees Edit, Write, MultiEdit, NotebookEdit and Bash on web, cli and agy, and already parses a Bash command's write targets; the lease check runs there, after Stage 1",
+   "bash_targets did not see `git checkout -- f`, `git restore f` or the source of `mv a b` (mv removes a): each is a write to a held file, added for the lease check",
+   "two steps pushing overlapping leases at the same moment both succeed at git (different refs); each re-reads after its push and the later one (by time, then by id) withdraws, so one holder remains",
+   "a done step's lease must not wait for its expiry: `done` releases it, and a lease whose step the board says is done, landed or complete is dropped when read"
+  ],
+  "goal": "\"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" (the file lease is this step; the circuit loop guard is LG4's, on its own branch)",
+  "items": [],
+  "real": "this repo: the lease and the refusal through `python3 kit/hook.py web PreToolUse` on a clone of this repository with a bare origin (the web proxy refuses pushes of new refs outside the session's branch, so the live origin is not written by a test)",
+  "rules": [
+   "AGENTS.md: D18/D7: no session runs the suites; my check runs only my own test file",
+   "AGENTS.md: R24: code goes where docs/KIT-SCRIPTS.md groups it: the lease lives beside the land and fix claims in kitcore/land_claims.py",
+   "AGENTS.md: R26-R33: R26 is rewritten here (the owner agreed), its enforced_by re-pointed (R33) and the baton test it replaces deleted (R28)",
+   "AGENTS.md: platform rows: the lease guard names its row `file_lease` in PLATFORM_RULES; on agy it is owed (R30)"
+  ],
+  "updated_at": "2026-12-12T06:52:10Z"
+ },
  "items": null,
  "launched_at": "2026-12-12T06:35:37Z",
  "launched_out_of_order": {
@@ -61,6 +173,12 @@
   "since": "2026-12-12T06:48:15Z",
   "who": "cse_01AE1HGjJSpkgTjoCxV9sc2k"
  },
+ "not_checked": [
+  "agy: the same gate row runs there (edit_file, write_file, run_command), but no agy session was run: owed (R30), row `file_lease` says so",
+  "a program that writes files by itself (python3 gen.py) is not seen by the gate (I7)",
+  "the circuit loop guard the owner named in the same sentence is LG4's step, on its own branch, not this one",
+  "the real-project run on another repository is the orchestrator's (hooks changed)"
+ ],
  "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
@@ -77,7 +195,8 @@
  "task": "The owner, chat 2026-12-12: \"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" Model: agent-hub src/db.mjs claimTarget (glob overlap, exclusive or shared, TTL, owner) and its PreToolUse check (auto-wake.mjs:2232); read it at docs/research/2026-12-12-agent-hub-and-ops-console.md (on branch orch15 until landed) or clone the repo read-only.\n\nBuild: a part claims the paths its step changes (globs) when it starts a piece; the claim lives where every session sees it (git ref or the board, the kit's existing claim code first: kit/kitcore/land_claims.py; `kit.py commands claim`), with an owner (post id) and an expiry renewed by the part's heartbeat. A second exclusive claim overlapping a live one is refused, naming the holder. The guard hook (kit/hooks, wired only through kit/hook.py TABLE) refuses an Edit, Write, NotebookEdit, and a Bash command that writes (redirect, sed -i, mv/cp/rm, git checkout --) to a path another live step holds. Expired or done steps' claims are dropped. queue_order's file wait (D13) reads the same claims instead of guessing from the task text.\n\nR26 (one baton) is rewritten in this same change, the owner having agreed: a step waits only on a file another running step holds a lease on (D13); the lease hook enforces it. Re-point R26's enforced_by (R33, `kit.py ledger check`) to the lease test; delete the baton column logic it replaces (R28).\nCheck: two steps claiming overlapping globs: the second is refused; a Bash `sed -i` on a held file is refused; a claim on a disjoint file in the same folder is allowed; an expired claim does not block.\nPlatforms: the hook row per runtime in PLATFORM_RULES; on agy, owed (R30).\n",
  "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
  "train": "landing",
- "updated_at": "2026-12-12T06:51:17Z",
+ "updated_at": "2026-12-12T06:52:10Z",
+ "verdict": "Done: a step's file lease refuses a second overlapping claim and another step's edit of a held file, and the queue waits on leases. Expired, released and finished steps hold nothing.",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",

@@ -69,9 +69,19 @@
   "running": {
    "lines": [
     {
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "train": "landing"
+    },
+    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "13/15",
      "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
+     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
     },
     {
@@ -91,16 +101,6 @@
      "train": "know"
     },
     {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-     "train": "landing"
-    },
-    {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
@@ -115,5 +115,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:48:35Z"
+ "updated_at": "2026-12-12T06:52:10Z"
 }
