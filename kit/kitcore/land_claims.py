@@ -80,10 +80,12 @@ def _refs(root, ns, key):
     base = ns + safe_key(key)
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
-        r = _git(root, "ls-remote", "origin", base, base + "@*", timeout=30)
+        rb = common.remote_ref(base)
+        r = _git(root, "ls-remote", "origin", rb, rb + "@*", timeout=30)
         if r is None or r.returncode:
             return []
-        rows = [ln.split("\t", 1)[::-1] for ln in r.stdout.splitlines() if "\t" in ln]
+        rows = [(base + ref[len(rb):], sha) for sha, ref in
+                (ln.split("\t", 1) for ln in r.stdout.splitlines() if "\t" in ln) if ref.startswith(rb)]
     else:
         r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns)
         rows = [ln.split("\t", 1) for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
@@ -104,7 +106,7 @@ def _top(root, ns, key):
     n, ref, sha = rows[-1]
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
+        _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (common.remote_ref(ref), ref), timeout=30)
     d = _read(root, sha)
     d["ref"] = ref
     return n, ref, (None if d.get("released") else d)
@@ -133,7 +135,7 @@ def _create(root, ref, sha):
         u = _git(root, "update-ref", ref, sha, "")
         return u is not None and u.returncode == 0
     # signal: git's own exit decides; the number only stops a git hung on the network
-    p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=60)
+    p = _git(root, "push", "-q", "origin", "%s:%s" % (sha, common.remote_ref(ref)), timeout=60)
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
         return True
@@ -178,7 +180,8 @@ def release(root, ns, key, sha=None):
     for n, ref, s in rows:
         if _has_origin(root):
             # signal: git's own exit decides; the number only stops a git hung on the network
-            p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (ref, s), "origin", ":" + ref, timeout=60)
+            rr = common.remote_ref(ref)
+            p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (rr, s), "origin", ":" + rr, timeout=60)
             ok = ok and p is not None and p.returncode == 0
         _git(root, "update-ref", "-d", ref, s)
     if ok:
@@ -192,7 +195,7 @@ def claims(root, ns):
     there is one."""
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
+        _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (common.remote_ref(ns), ns), timeout=30)
     r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
     top = {}
     for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):

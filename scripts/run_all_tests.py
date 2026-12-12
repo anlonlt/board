@@ -231,6 +231,12 @@ def load_probe(root=REPO_ROOT):
     return kitcore_module("probe", root)
 
 
+def remote_ref(ref):
+    """kitcore.common.remote_ref: where a kit ref lives on the remote (a branch); as it is where the kit is absent."""
+    c = kitcore_module("common")
+    return c.remote_ref(ref) if c is not None and hasattr(c, "remote_ref") else ref
+
+
 def kitcore_module(name, root=REPO_ROOT):
     """kitcore.<name> from the runner's own repo's kit/ (or `root`'s), or None (a runner copied alone into a scratch repo
     has no kit)."""
@@ -988,7 +994,7 @@ class Flaky:
         """The session that holds the claim on this suite, or None when it is not known flaky."""
         if self._known is None:                       # once a run: what origin knows, fetched into the local refs
             # signal: git's own exit decides; the number only stops a git hung on the network
-            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (FLAKY_REF, FLAKY_REF), timeout=20)
+            _git(self.root, "fetch", "-q", "--no-tags", "origin", "+%s*:%s*" % (remote_ref(FLAKY_REF), FLAKY_REF), timeout=20)
             self._known = {}
             for ln in _git(self.root, "for-each-ref", "--format=%(objectname) %(refname)", FLAKY_REF).stdout.splitlines():
                 sha, _, ref = ln.partition(" ")
@@ -1024,7 +1030,7 @@ class Flaky:
         ref = self._ref(name)
         has_origin = _git(self.root, "remote", "get-url", "origin").returncode == 0
         # signal: git's own exit decides; the number only stops a git hung on the network
-        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, ref), timeout=30).returncode:
+        if has_origin and _git(self.root, "push", "-q", "origin", "%s:%s" % (sha, remote_ref(ref)), timeout=30).returncode:
             self._known = None                         # refused: someone was first; read whose it is
             got = self.known(name)
             if got is not None:
@@ -1253,7 +1259,7 @@ def note_read(root, commit, fetch=True):
     """What a full run on `commit` already did: {"passed": {suite: seconds}, "failed": [...], ...} ({} for none)."""
     if fetch:
         # signal: git's own exit decides; the number only stops a git hung on the network
-        _git(root, "fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF), timeout=20)
+        _git(root, "fetch", "-q", "origin", "+%s:refs/notes/%s" % (remote_ref("refs/notes/" + NOTES_REF), NOTES_REF), timeout=20)
     r = _git(root, "notes", "--ref", NOTES_REF, "show", commit)
     try:
         d = json.loads(r.stdout) if r.returncode == 0 else {}
@@ -1270,7 +1276,7 @@ def note_write(root, commit, note):
 
 def note_push(root, wait=False):
     """Push the notes so another session or device resumes the run; detached unless `wait`."""
-    cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES_REF, NOTES_REF)]
+    cmd = ["git", "-C", root, "push", "-q", "origin", "refs/notes/%s:%s" % (NOTES_REF, remote_ref("refs/notes/" + NOTES_REF))]
     try:
         if wait:
             # signal: git's own exit decides; the number only stops a git hung on the network

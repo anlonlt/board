@@ -734,7 +734,7 @@ def owed_read(ref):
     """F2: (the suites owed on the trunk at `ref`: {suite: why}, the commit that says so). The newest landed note with an
     "owed" key on the trunk's first-parent line holds the whole debt; ({}, "") when none says any."""
     # signal: git's own exit decides; the number only stops a git hung on the network
-    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    git("fetch", "-q", "origin", "+%s:refs/notes/%s" % (common.remote_ref("refs/notes/" + NOTES), NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
         if r.returncode:
@@ -763,7 +763,7 @@ def owed_write(sha, owed, since=""):
     git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
-    p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
+    p = git("push", "-q", "origin", "refs/notes/%s:%s" % (NOTES, common.remote_ref("refs/notes/" + NOTES)), timeout=60)
     return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()[-160:]))
 
 
