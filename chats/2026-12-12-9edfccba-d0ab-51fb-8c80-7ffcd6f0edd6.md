@@ -27,3 +27,7 @@ Survey done: 124 hits; classing them and saving the audit so code edits open.
 ## Assistant
 
 Lint written; baseline runs show test_ia1 (4) and test_cl16 (1) already red here. Checking why.
+
+## Assistant
+
+Lint is in place (1,578 sentence asserts on main by its count). Writing the baseline, then converting the six suites.
