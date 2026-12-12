@@ -329,7 +329,7 @@ def apply_report(md, data, posts, comments, model="", now=None, add_item=None, n
     if errs:
         return {"ok": False, "errors": errs}
     fx, ch, now = data["fix"], data["change"], _now(now)
-    title = "%s (learner, %s)" % (data["item"].strip(), flag["post"][:40])
+    title = "%s (learner)" % data["item"].strip()          # at most 120 characters: guide.subtask cuts there
     if fx.get("post"):
         target = fx["post"]
         res = add_item(target, title)

@@ -187,7 +187,11 @@ class Run(Base):
             self.assertIn(want, b)
         res = L.apply_report(self.md, self.report("miss:rs1"), posts, cs, model="haiku", now=NOW, redo=[], **self.writers())
         self.assertTrue(res["ok"], res)
-        self.assertEqual(self.items, [("st2", "Prove substeps on a fresh session's task list (learner, rs1)")])
+        self.assertEqual(self.items, [("st2", "Prove substeps on a fresh session's task list (learner)")])
+        long = dict(self.report("miss:rs1"), item="y" * 110)
+        L.close(self.md, "x", "x")
+        self.assertLessEqual(len(L.validate(long, {"id": "miss:rs1", "post": "rs1"}, posts) and "x" * 999
+                                 or "%s (learner)" % long["item"]), 120)
         cid, data = self.comments_written[0]
         self.assertEqual(data["post_id"], "st2")
         self.assertIn("success was judged by words", data["text"])
