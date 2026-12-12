@@ -1822,6 +1822,8 @@ def main(argv=None):
             ins.put(".claude/agents/kit-cards.md", rd("kit", "claude", "kit-cards.md"))
             # DS1: the distiller groups the ledger under themes and principles (`kit.py ledger group`)
             ins.put(".claude/agents/kit-distiller.md", rd("kit", "claude", "kit-distiller.md"))
+            # LR2: the learner, only on what code flags (`kit.py learn run`)
+            ins.put(".claude/agents/kit-learner.md", rd("kit", "claude", "kit-learner.md"))
             ins.put(".claude/skills/board/SKILL.md", rd("kit", "claude", "SKILL.board.md") if claude_only else rd("kit", "skills", "board", "SKILL.md"))
     if parts["clerk"]:
         ins.put(".kit/clerk_pending.py", rd("kit", "clerk", "clerk_pending.py"))

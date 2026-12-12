@@ -455,6 +455,13 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if ur:                                        # M16: a review's finding nothing acted on comes first
             out += ["## First: review findings nothing acted on (your Stop is refused until each is)"] + \
                 _queue_order.unacted_refusal(ur).splitlines()[1:] + [""]
+        try:                                          # LR2 (the owner, 12-12: "Why are all these being missed?")
+            from kitcore import learner as _learner
+            orph = _learner.orphan_lines(_resume_delta._artifact._resolve_memory_dir(), posts, now=now)
+        except Exception as e:  # noqa: BLE001 - said, never hidden
+            orph = ["- the orphans were not read: %s" % e]
+        if orph:                                      # a promised job with no step: named first, until a step or a close
+            out += ["## First: promised work with no step (plan it, or `kit.py learn close`)"] + orph + [""]
         first, then = _resume_delta.alarm_lines()
         if first:                                     # M10: his rule said twice, a kind fixed three times: first
             out += ["## First: what keeps coming back (a check to plan, never another patch or memory line)"] + first + [""]

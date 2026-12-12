@@ -267,6 +267,13 @@ def brief_lines(md, cfg=None):
         out += _grouping.brief_lines(md, root=os.path.dirname(os.path.dirname(os.path.abspath(md))))
     except Exception as e:  # noqa: BLE001 - said (R8), never a failure of the brief
         out.append("- Grouping: could not be read: %s" % e)
+    try:                                                 # LR2: the learner's one Agent call, only while a flag is open
+        from kitcore import learner as _learner
+        from kitcore import learn_cmd as _learn_cmd
+        from kitcore import steps as _steps
+        out += _learner.brief_lines(md, _steps._all_posts() or {}, _steps._all_comments() or {}, redo=_learn_cmd.redo_rows())
+    except Exception as e:  # noqa: BLE001 - said (R8), never a failure of the brief
+        out.append("- Learner: the flags could not be read: %s" % e)
     try:                                                 # P5.4: the three signals, one line each, never a refusal
         from kitcore import pillars as _pillars
         if _pillars.load(md) is not None:

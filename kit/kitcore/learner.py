@@ -64,6 +64,10 @@ def _append(path, row):
 
 
 def _now(now=None):
+    if hasattr(now, "strftime"):
+        return now.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if now.tzinfo else now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    if isinstance(now, (int, float)):
+        return datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -110,7 +114,7 @@ def _owner_word(c):
 
 
 def flags(md, posts, comments, root=None, since=SINCE, redo=None):
-    """The open flags the learner runs on, oldest kind first (miss, correction, repeat): [{id, kind, post, why}].
+    """The open flags the learner runs on, by kind (miss, correction, repeat), the freshest first: [{id, kind, post, why}].
     `redo`: kitcore.redo.redo_causes' rows (read by the caller; a test passes its own)."""
     done = closed_ids(md)
     out = []
@@ -123,23 +127,26 @@ def flags(md, posts, comments, root=None, since=SINCE, redo=None):
             continue
         why = _miss_why(p)
         if why and "miss:%s" % pid not in done:
-            out.append({"id": "miss:%s" % pid, "kind": "miss", "post": pid, "why": "; ".join(why)})
+            out.append({"id": "miss:%s" % pid, "kind": "miss", "post": pid, "why": "; ".join(why),
+                        "at": str(p.get("landed_at") or "")})
     for cid, c in sorted(comments.items()):
         p = posts.get(str(c.get("post_id") or "")) if isinstance(c, dict) else None
         if not p or not _a_step(c["post_id"], p) or not _landed(p, since) or not _owner_word(c):
             continue
         if str(c.get("created_at") or "") > str(p.get("landed_at") or "") and "correction:%s" % cid not in done:
             out.append({"id": "correction:%s" % cid, "kind": "correction", "post": c["post_id"],
-                        "why": "the owner's word after it landed: %s" % str(c.get("text") or "")[:160]})
+                        "why": "the owner's word after it landed: %s" % str(c.get("text") or "")[:160],
+                        "at": str(c.get("created_at") or "")})
     for r in redo or []:
-        if int(r.get("count") or 0) < 2:
-            continue
+        if int(r.get("count") or 0) < 2 or r.get("design"):
+            continue                                 # a cause already handed to its step (redo_raise) is not re-learned
         fid = "repeat:%s" % re.sub(r"[^a-z0-9]+", "-", str(r.get("cause") or "").lower()).strip("-")[:80]
         if fid not in done and str(r.get("last") or "") >= since:
             out.append({"id": fid, "kind": "repeat", "post": (r.get("steps") or [""])[-1],
                         "why": "%s, %d times (%s)" % (r.get("cause"), r["count"], ", ".join((r.get("steps") or [])[:4]))})
     order = {k: i for i, k in enumerate(("miss", "correction", "repeat"))}
-    return sorted(out, key=lambda f: (order.get(f["kind"], 9), f["id"]))
+    out = sorted(out, key=lambda f: (f.get("at") or "", f["id"]), reverse=True)        # the freshest first
+    return sorted(out, key=lambda f: order.get(f["kind"], 9))                         # stable: by kind, then fresh
 
 
 def file_flag(md, post, why, kind="miss", by="", now=None):
@@ -248,7 +255,16 @@ def brief(md, flag, posts, comments, stages=None, transcript="", timeline=()):
                 key=lambda c: str(c.get("created_at") or ""))
     L += ["- %s %s: %s" % (c.get("created_at") or "?", c.get("from") or c.get("author") or "?",
                            str(c.get("text") or "").replace("\n", " ")[:600]) for c in cs[-15:]]
-    L += ["", "## Its timeline (commits on its branch, oldest first)"] + (list(timeline) or ["(none found)"])
+    part = str(p.get("part") or "").strip()
+    named = [c for c in comments.values() if isinstance(c, dict) and c.get("post_id") != flag["post"]
+             and (flag["post"] in str(c.get("text") or "")
+                  or (part and re.search(r"\b%s audit\b" % re.escape(part), str(c.get("text") or ""))))]
+    if named:
+        L += ["", "## Comments elsewhere that name it (an audit of it may be here)"]
+        L += ["- %s %s under %s: %s" % (c.get("created_at") or "?", c.get("from") or c.get("author") or "?",
+                                        c.get("post_id"), str(c.get("text") or "").replace("\n", " ")[:900])
+              for c in sorted(named, key=lambda c: str(c.get("created_at") or ""))[-6:]]
+    L += ["", "## Its timeline (commits naming it, oldest first)"] + (list(timeline) or ["(none found)"])
     L += ["", "## The stages it should have followed (resume.ROLE_STAGES / ROLE_SUBSTEPS, role part)"]
     for st, subs in (stages or {}).items():
         L.append("- %s: %s" % (st, ", ".join(subs) or "(its post's pieces)"))
