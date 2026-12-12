@@ -270,14 +270,43 @@ class TestIM1(Fixture):
         shutil.rmtree(self.saved)
         r = self.run_round(only=[CLOUD])
         self.assertEqual(r["written"], [])
-        self.assertEqual(r["counts"].get("unserved"), 1)
+        self.assertEqual(r["counts"].get("failing"), 1)
+        self.assertEqual(r["calls"][0][1]["session_id"], CLOUD)       # asked again, never filed empty
 
     def test_I5_refused_session_counted_never_filed(self):
-        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, "Error: session not found")
-        r = self.run_round(only=[CLOUD])
+        """Refused three times: said not served, never filed; refused once, then served: filed (a timeout is not
+        the end)."""
+        for i in range(usage.CCR_TRIES):
+            self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, "Error: session not found %d" % i)
+            r = self.run_round(only=[CLOUD]) if i == 0 else self.run_round()
         self.assertEqual(r["written"], [])
         self.assertEqual(r["counts"].get("unserved"), 1)
         self.assertIn("not served 1", usage.render_ccr(r))
+
+    def test_stress_I5_one_failure_then_served(self):
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, "Error: timed out")
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(r["counts"].get("unserved", 0), 0)
+        self.assertEqual(r["counts"].get("failing"), 1)
+        self.assertEqual(r["calls"][0][1]["session_id"], CLOUD)       # asked again
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(session_events(), "u0001", False))
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(len(r["written"]), 1)
+
+    def test_stress_I5_unreadable_page_never_cuts_the_chat(self):
+        """A page file lost before filing: nothing is filed from the rest; the page is asked for again."""
+        evs = session_events()
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(evs[4:], "u0005", True))
+        self.run_round(only=[CLOUD])
+        st = usage.ccr_state(self.root)
+        os.unlink(st["pages"][CLOUD][""]["file"])
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100, "before_id": "u0005"},
+                  page(evs[:4], "u0001", False))
+        r = self.run_round(only=[CLOUD])
+        self.assertEqual(r["written"], [])
+        self.assertEqual(self.chats(), [])
+        self.assertIn((usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100, "kinds": ["user", "assistant"]}),
+                      r["calls"])
 
     def test_real_find_reads_unpushed_chat(self):
         """The real case: a filed chat is found by `kit.py find 1yg8uwc` before any push (save_chat writes it under

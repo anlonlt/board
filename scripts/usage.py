@@ -2206,6 +2206,7 @@ def save_chat(root, tp, row):
 # session through save_chat itself, from a transcript rebuilt from its events, so the file is the one its own Stop hook
 # would have written. A chat already filed (here or on kit-usage) is never written again; push lays local chats over
 # the branch's, so writing one would rewrite it.
+CCR_TRIES = 3   # a reply that failed this often (a timeout, a gone file, a refusal) is said "not served", never filed
 CCR = "ccr"                                               # .kit/run/usage/ccr/: state.json and the pages in progress
 OWNER_ORIGINS = ("android", "web_claude_ai", "claude_code_cli")
 LIST_EVENTS, LIST_SESSIONS = "mcp__claude-code-remote__list_events", "mcp__claude-code-remote__list_sessions"
@@ -2293,7 +2294,7 @@ def ccr_state(root):
             st = json.load(fh)
     except (OSError, ValueError):
         st = {}
-    for k in ("sessions", "pages", "done"):
+    for k in ("sessions", "pages", "done", "failed"):
         st.setdefault(k, {})
     st.setdefault("list", {"after": None, "complete": False})
     return st
@@ -2386,8 +2387,16 @@ def ccr_harvest(root, tp, st):
         sid = str(inp.get("session_id") or "")
         if not sid or sid in st["done"] or inp.get("after_id"):
             continue
-        if rep is None:
-            st["done"][sid] = {"status": "unserved", "why": err}
+        if rep is None:                                   # read again next round; given up after CCR_TRIES
+            f = st["failed"].setdefault(sid, {"tries": 0, "seen": []})
+            mark = "%s|%s" % (inp.get("before_id") or "", err)
+            if mark not in f["seen"]:
+                f["seen"].append(mark)
+                f["tries"] += 1
+                f["why"] = err
+            if f["tries"] >= CCR_TRIES:
+                st["done"][sid] = {"status": "unserved", "why": err}
+                st["pages"].pop(sid, None)
             continue
         key = str(inp.get("before_id") or "")
         pg = st["pages"].setdefault(sid, {})
@@ -2420,12 +2429,13 @@ def _next_before(pages):
 def ccr_file(root, st, sid, here=None):
     """A session whose pages are all read: each local id's chat written through save_chat, unless filed. -> written."""
     events = []
-    for p in st["pages"].get(sid, {}).values():
+    for key, p in list(st["pages"].get(sid, {}).items()):
         try:
             with open(p["file"], encoding="utf-8") as fh:
                 events += json.load(fh)
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError):                     # never a chat cut short: that page is read again
+            st["pages"][sid].pop(key, None)
+            return []
     filed, _ = _filed(root, st)
     here = here or os.path.basename(os.path.abspath(root))
     rec = {"status": "empty", "local": []}
@@ -2477,6 +2487,9 @@ def ccr_chats(root, tp=None, batch=5, only=None, own=None):
     if only:
         for sid in only:
             st["sessions"].setdefault(sid, {"origin": "named"})
+            if (st["done"].get(sid) or {}).get("status") == "unserved":   # named again: read it afresh
+                st["done"].pop(sid)
+                st["failed"].pop(sid, None)
     for sid in list(st["pages"]):
         if _next_before(st["pages"][sid]) is None:
             written += ccr_file(root, st, sid)
@@ -2503,6 +2516,7 @@ def ccr_chats(root, tp=None, batch=5, only=None, own=None):
         calls.insert(0, (LIST_SESSIONS, inp))
     _ccr_save(root, st)
     counts = Counter(d.get("status") for d in st["done"].values())
+    counts["failing"] = len([s for s in st["failed"] if s not in st["done"]])
     counts["listed"] = len(st["sessions"])
     counts["list complete"] = bool(st["list"]["complete"])
     counts["to read"] = len([s for s in ccr_order(st)])
@@ -2513,10 +2527,10 @@ def ccr_chats(root, tp=None, batch=5, only=None, own=None):
 def render_ccr(res, pushed=None):
     c = res["counts"]
     L = ["ccr-chats: %d written this round; sessions listed %d (list %s), filed %d, written %d, empty %d, other repo %d%s, "
-         "not served %d, to read %d" % (len(res["written"]), c.get("listed", 0), "complete" if c.get(
+         "not served %d (failing, read again: %d), to read %d" % (len(res["written"]), c.get("listed", 0), "complete" if c.get(
              "list complete") else "not read to its end", c.get("filed", 0), c.get("written", 0),
              c.get("empty", 0), c.get("elsewhere", 0), (" (%s: kept for that repo's own log)" % ", ".join(
-                 res["elsewhere"])) if res["elsewhere"] else "", c.get("unserved", 0), c.get("to read", 0))]
+                 res["elsewhere"])) if res["elsewhere"] else "", c.get("unserved", 0), c.get("failing", 0), c.get("to read", 0))]
     L += ["  wrote %s" % p for p in res["written"]]
     if pushed:
         L.append("push: %s" % pushed)
