@@ -229,13 +229,13 @@
  "part": "LR3",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T07:05:43Z",
-  "branch": "lr3",
-  "commit": "b0871f484",
+  "at": "2026-12-12T07:19:04Z",
+  "branch": "orch16",
+  "commit": "eb2fa165f",
   "key": "0f1c3546fc872f6e",
   "needs_real": false,
-  "run": "20261212T070523Z-done-lr3-land-ledger-routes-context-and-nr1-class-a48e47",
-  "sha": "b0871f4840adc86d54f5cf42165cf198a4770f4c"
+  "run": "20261212T071827Z-done-lr3-land-ledger-routes-context-and-nr1-class-655000",
+  "sha": "eb2fa165f6e37ae9538ad4a3e643277e1c5e146d"
  },
  "real_project": [
   {
@@ -248,15 +248,15 @@
  "review_commit": "3aec349df983ff7075d56fc1fcdc20fb4f9a1727",
  "runner": "claude-web",
  "session_id": "session_01AE1HGjxLctHWconpBLnCyJ",
- "stage": "build done",
- "stage_at": "2026-12-12T07:18:14Z",
+ "stage": "build",
+ "stage_at": "2026-12-12T07:01:48Z",
  "start_commit": "9d5f6fd82a7618ec21472cdecb4dac528453eccd",
  "started_at": "2026-12-12T06:34:22Z",
  "status": "complete",
  "task": "Orphaned work found 2026-12-12 (orch15-branches-0442), the owner asked for useful branches sitting idle. Branch origin/ledger-routes-context (7 commits: `ledger decide` conflict refusal and one way forward (D26), NR1 class fix, RG1 memory router; 7 suites red per orch14) plus origin/nr1-class-fix tip 445e0fd0c (NR1: hooks don't judge words; owner turns become usage rows), not contained in ledger-routes-context. fix-ledger-conflict-refuse is fully inside ledger-routes-context (drop it).\nWork: cut a branch from origin/main, merge both, resolve against what landed since (BW1b, MS1, the landing step's TR1/TR2), keep what main does not already have (check each piece with `git log origin/main --grep` and kit.py find first; drop what landed another way, say which), fix the reds, done.\nCheck: the suites the change reaches pass on the merged tree; a `ledger decide` that conflicts with an active entry is refused with the one way forward.\n",
  "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
  "train": "know",
- "updated_at": "2026-12-12T07:18:14Z",
+ "updated_at": "2026-12-12T07:19:05Z",
  "verdict": "Both branches merged with no conflict; their suites pass on the merged tree, and a conflicting decide now gives one way forward, R30 for the D24 case on the real ledger.",
  "view_state": "done",
  "waits_on": [],
