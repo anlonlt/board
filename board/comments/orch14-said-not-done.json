@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "text": "Case for AC1 (the owner, chat 2026-12-12: \"I had to tell it myself, because you never sent a message. How come\"): orchestrator 14 wrote that BW1 belonged first on orchestrator 15 list and sent nothing until asked. A promised message or action in the reply must be a tool call in the same turn, or the stop hook names it."
+}
