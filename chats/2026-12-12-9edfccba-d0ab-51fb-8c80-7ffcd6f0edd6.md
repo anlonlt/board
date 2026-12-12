@@ -7,3 +7,11 @@ Your prompt is printed by `python3 -I .kit/kit.py start --role part --post d21c-
 ## Assistant
 
 I'm reading the shared board first, then I'll set up the stage tasks for this step.
+
+## Assistant
+
+Still in the survey: finding the existing fixed-text lint and its baseline before I plan.
+
+## Assistant
+
+Still surveying: looking for LD's new-assert lint (the post says it is on main, I don't find it there) and LD's size comment.
