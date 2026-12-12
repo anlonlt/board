@@ -4296,6 +4296,9 @@ def _cleanup_empty_db(db_path):
             pass
 
 
+AUTO_SYNC_S = 15   # signal: `.kit/up`'s own default (KIT_AUTO_SYNC_INTERVAL); the sync is debounced, 15 s only groups writes
+
+
 def start_server(root_dir, host="127.0.0.1", port=8765, token=None, notify_url=None, embed_mode=False, preview=False, default_watcher=None, auto_sync_interval=0.0, auto_sync_push=False, attach=None):
     if host.strip().lower() not in LOOPBACK_HOSTS and not token and not preview:
         raise ValueError("refusing to bind to non-loopback host %r without --token / KIT_BOARD_TOKEN" % host)
@@ -4583,15 +4586,17 @@ def main(argv=None):
         extra["preview"] = True
     if a.default_watcher:
         extra["default_watcher"] = a.default_watcher
+    # D30 (the owner, 2026-12-12: "Why hasn't board server synced ?"): a server a session started bare synced nothing for
+    # ten hours; it now syncs as `.kit/up` starts it (every 15 s, pushed) unless a flag or the env turns it off
     auto_sync = a.auto_sync_interval
-    if auto_sync is None and os.environ.get("KIT_AUTO_SYNC_INTERVAL"):
+    if auto_sync is None:
         try:
-            auto_sync = float(os.environ["KIT_AUTO_SYNC_INTERVAL"])
+            auto_sync = float(os.environ.get("KIT_AUTO_SYNC_INTERVAL") or AUTO_SYNC_S)
         except ValueError:
             auto_sync = 0.0
     if auto_sync and auto_sync > 0:
         extra["auto_sync_interval"] = auto_sync
-    if a.auto_sync_push or os.environ.get("KIT_AUTO_SYNC_PUSH", "").strip().lower() in ("1", "true", "yes", "on"):
+    if a.auto_sync_push or os.environ.get("KIT_AUTO_SYNC_PUSH", "1").strip().lower() in ("1", "true", "yes", "on"):
         extra["auto_sync_push"] = True
     if a.attach:
         att = {}
