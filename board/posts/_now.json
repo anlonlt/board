@@ -19,11 +19,6 @@
   "later": {
    "lines": [
     {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
-    },
-    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
@@ -57,12 +52,22 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
+    },
+    {
+     "id": "cleanup-up-updates-kit",
+     "title": "board updates the kit at launch",
+     "train": ""
     }
    ],
-   "more": 3
+   "more": 2
   },
   "running": {
    "lines": [
+    {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
+    },
     {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "11/13",
@@ -85,5 +90,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T05:33:50Z"
+ "updated_at": "2026-12-12T05:33:52Z"
 }
