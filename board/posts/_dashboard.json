@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T04:42:25Z",
+ "created_at": "2026-12-12T05:19:26Z",
  "rows": [
   {
    "at": 15,
@@ -495,7 +495,8 @@
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
     "Runtime parity",
     "Account limits",
-    "Old background sessions stopped by the kit"
+    "Old background sessions stopped by the kit",
+    "Every agent tool agent-hub supports becomes a capability row"
    ],
    "train": "P-platforms"
   },
@@ -570,5 +571,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T04:42:25Z"
+ "updated_at": "2026-12-12T05:19:26Z"
 }
