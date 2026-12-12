@@ -24,6 +24,7 @@ entries: R7, R21, D16, O18, F40, D8
 
 ## Orchestration and parts
 words: background, backgrounds, done, dones, launch, launched, launches, orchestrator, orchestrators, parallel, parallels, part, parts, plan, prompt, prompts, queue, redirect, relay, review, reviews, session, sessions, step, steps, train, trains, turn, turns, verdict
+entries: O96
 
 ### T3 (start:orchestrator): The orchestrator never works in the foreground: every fix, run or land goes to a background session that runs in parallel, and a Done, verdict or redirect is relayed at once.
 owner: "You're still not backgrounding stuff. If you're got a message queue like you do right now, is a failure"

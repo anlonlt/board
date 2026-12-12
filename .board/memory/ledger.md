@@ -679,3 +679,11 @@ theme: permissions
 quote: All lands are approved. Always. No permission check should block this. Never
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T02:09:13Z
+
+## O96 (observation, active): Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after LD; only a question post was filed, its default never applied, no step written until orchestrator 16 (2026-12-12), and orchestrator 16 first told him no decision existed
+scope: project
+enforced_by: open
+theme: promised step never written
+quote: Didn't an orchestrator literally tell me that it would be implemented? ... or all the other times I already talked about this and the orchestrator just ignored me ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T07:22:08Z
