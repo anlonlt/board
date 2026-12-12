@@ -11,5 +11,8 @@ The owner, chat 2026-12-12: "There was literally discussion about done running r
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
 
+Under your post (each is part of your task; read every one whole before your intent):
+- `orch16-dl1-history-0722` (orchestrator): DL1, read first: the owner raised this 32 times since 2026-11-30 (full list with quotes and chat lines: docs/history/dl1-owner-words.md on branch orch16, `git …
+
 ## What this does differently
-GC1: GC1 took suites out of done and measured gates from land records; DL1 puts the merged-tree suites back in done and makes land start by itself, rerunning only what changed since done
+GC1: GC1 took suites out of done; this builds on today's owner decisions (Adopt, D31-D33) on the main that now holds LD, FL1, LF2
