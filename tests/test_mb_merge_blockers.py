@@ -80,8 +80,17 @@ class SinceCount(Temp):
         if read:
             self.assertEqual(len([ln for ln in r.stdout.splitlines() if ln.startswith("%d of %d" % (read, len(rows)))]), 1)
         # CT1 (2026-12-11): with every worktree's traces shared, 37 suites trace into _redo_dir by themselves and the
-        # call graph adds 28 untraced ones: 65 of 233; a third still says no kitcore change selects every suite
-        self.assertLess(len(picked), len(rat.suites()) // 3, "a kitcore change never selects every suite (TS1)")
+        # call graph adds 28 untraced ones: 65 of 233; a third still says no kitcore change selects every suite. In a
+        # cold clone (land's, a fresh web one) the call graph picks nearly all, and no cap holds (I9's threshold)
+        self.assertEqual(rat.over_reach(len(picked), len(rat.suites()), "kit/kitcore/redo.py", rat.load_memo()), "")
+
+    def test_stress_I1_a_cold_trace_store_lifts_the_cap(self):
+        """No trace in the store: 232 of 242 picked by the call graph for one kitcore function is no refusal; the
+        same count with traces is."""
+        self.assertEqual(rat.over_reach(232, 242, "kit/kitcore/redo.py", {}), "")
+        warm = {"tests/test_%d.py" % i: {"deps": {"fns": {"kit/kitcore/redo.py": [""]}}} for i in range(rat.WARM_TRACES)}
+        self.assertIn("232 of 242", rat.over_reach(232, 242, "kit/kitcore/redo.py", warm))
+        self.assertEqual(rat.over_reach(65, 242, "kit/kitcore/redo.py", warm), "")
 
     def test_stress_I1_a_traced_suite_keeps_its_trace(self):
         """A suite with a record of what it reads is chosen by that record, never by reading its code."""
@@ -446,9 +455,8 @@ class GoalOnThisRepo(unittest.TestCase):
 
     def test_stress_I9_goal_the_real_traces_name_far_fewer_suites_than_import_the_module(self):
         memo = rat.main_checkout_memo(str(ROOT)) or rat._read_json(rat.MEMO)
-        traced = {k: (v.get("deps") or {}).get("fns") or {} for k, v in memo.items() if isinstance(v, dict)}
-        importers = [k for k, f in traced.items() if "kit/kitcore/steps.py" in f]
-        if len(importers) < 5:
+        importers = rat.traced_into("kit/kitcore/steps.py", memo)
+        if len(importers) < rat.WARM_TRACES:
             self.skipTest("not checked here: no traces of this repo's suites in this clone")
         ran = [k for k in importers if rat.why_since(memo, k, ["kit/kitcore/steps.py"], {"kit/kitcore/steps.py": {"trains_close"}})]
         self.assertLess(len(ran), len(importers) // 2, (len(ran), len(importers)))

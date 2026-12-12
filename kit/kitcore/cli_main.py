@@ -352,6 +352,33 @@ def main(argv=None):
         txt = _compact.portfolio_summary(config_path=a.portfolio_config, roots=a.roots)
         print(txt, end="" if txt.endswith("\n") else "\n")
         return 1 if txt.startswith("portfolio: pass ") else 0  # CA4: nothing to read is a failure (R8)
+    if a.cmd == "status":                                # W1: the owner's view, in his words (no model call, reads only)
+        from kitcore import owner_view as _owner_view
+        if a.agent:
+            print(_resume_cmd.resume_brief(m, a.agent, db_path=a.db), end="")
+            return 0
+        posts = _steps._all_posts(a.db) or (_compact._load_board_docs(m, db_path=a.db)[0] if not a.db else {})
+        if not posts:                                   # no board server and no git copy: say how to get one
+            print("status: no board here: no board server answers at %s and no git copy of the board was found; start "
+                  "it with `python3 -I .kit/web_takeover.py` (a web session) or `./.kit/up` (a computer), or fetch its "
+                  "copy with `python3 -I .kit/kit.py start`" % _board_store.local_board_url(repo_root=K("ROOT")))
+            return 1
+        run = _common.run_dir(K("ROOT"))
+        since = _owner_view.last_seen(run) if a.since_last else None
+        print("\n".join(_owner_view.status_lines(posts, since=since)))
+        if a.since_last:
+            _owner_view.mark_seen(run)
+        return 0
+    if a.cmd == "prefs":                                 # W3: his ways, per platform, asked once
+        from kitcore import owner_view as _owner_view
+        plat = a.platform or _board_git._platform_mod.detect()
+        if a.action == "set":
+            vals = dict(v.split("=", 1) for v in a.values if "=" in v)
+            ok, msg = _owner_view.prefs_set(plat, **vals)
+            print(msg)
+            return 0 if ok else 2
+        print("\n".join(_owner_view.prefs_lines(plat)))
+        return 0
     if a.cmd == "queue" and a.gate:                     # CL62: what the orchestrator's Stop hook asks
         allp = _steps._all_posts(a.db)
         allc = _steps._all_comments(a.db)
@@ -627,6 +654,14 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        try:                                          # the board this land reads, never another one
+            bp, bc = _compact._load_board_docs(m)
+        except Exception:  # noqa: BLE001 - an unreadable board never blocks
+            bp, bc = {}, {}
+        no = _sessions.still_working_refusal("land", bp, bc, said=a.said, m=m)
+        if no:                                        # the outgoing orchestrator still lands after its hand-over
+            print(no)
+            return 1
         over = ()
         if getattr(a, "take_over", False):
             if not a.said.strip() or a.all or a.bg:
@@ -739,7 +774,8 @@ def main(argv=None):
         os.environ["KIT_BOARD_GIT_READ"] = "0"
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
-        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db"))
+        # CA3: ask the board at local_board_url() whether it answers, never whether a board.db file is here
+        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db")) and not _board_store.board_answers(repo_root=K("ROOT"))
         # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
         _fetch_note = _compact.fetch_board_copy(force=_no_db) if a.cmd == "train" and (
             not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""
@@ -886,7 +922,8 @@ def main(argv=None):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")
             return 2
-        r = (_sessions.claim_many(list(a.post) + (_sessions.running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
+        r = (_sessions.claim_many(list(a.post) + (_sessions.running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token,
+                                  said=a.said)
              if a.cmd == "claim" else _sessions.unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else _sessions.owner_text(a.cmd, r), end="")
         if a.json:

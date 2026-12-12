@@ -15,6 +15,7 @@ from kitcore import doctor as _doctor
 from kitcore import state as _state
 from kitcore.landing import K
 from kitcore import board_git as _board_git
+from kitcore import board_store as _board_store
 from kitcore import posts as _posts
 from kitcore import steps as _steps
 
@@ -781,7 +782,7 @@ def _load_board_docs(m, db_path=None):
     (board-mirror: origin's and the local branch, and the worktree): per document the newer copy wins (updated_at),
     so a post made elsewhere (web, another computer) is read here before the board server imports it, and nothing is
     lost. With no board.db (a fresh clone), the git copy alone. BOARD_SOURCE says which and how old (CL16)."""
-    posts, comments = {}, {}
+    posts, comments, served = {}, {}, ""
     db_path = db_path or _config_sync.NAMED_DB
     db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
     gone = set()
@@ -808,6 +809,15 @@ def _load_board_docs(m, db_path=None):
         except sqlite3.Error as e:                   # M15: a refused read is said (BOARD_ERRORS), never an empty board
             posts, comments = {}, {}
             _config_sync.BOARD_ERRORS.append("the board's database %s cannot be read: %s" % (os.path.relpath(db, K("ROOT")), e))
+    elif db_path is None and os.path.basename(str(m or "")) != "board-mirror-missing":
+        # CA3: no board.db here (a worktree, or a server rooted elsewhere): the board at local_board_url(), when it answers
+        try:
+            posts = _board_store.server_docs("posts", repo_root=K("ROOT"))
+            comments = _board_store.server_docs("comments", repo_root=K("ROOT")) if posts else {}
+        except Exception as e:  # noqa: BLE001 - M15: said, never an empty board in silence
+            _config_sync.BOARD_ERRORS.append("the board server refused or failed: %s" % e)
+        if posts:
+            served = _board_store.local_board_url(repo_root=K("ROOT"))
     # the project's own git copy is read only for the project's own board: never for an explicit --db, a caller's
     # folder (m other than the configured mirror), the sentinel, or KIT_BOARD_GIT_READ=0 (CR-cl16: a read pointed at
     # a temp folder showed the owner's real comments from origin/board-mirror)
@@ -820,7 +830,8 @@ def _load_board_docs(m, db_path=None):
             own_board = False
     if posts or comments:
         BOARD_SOURCE.clear()
-        BOARD_SOURCE.update(kind="db", text="the local board (%s)" % os.path.relpath(db, K("ROOT")))
+        BOARD_SOURCE.update(kind="db", text=("the board server %s" % served) if served else
+                            "the local board (%s)" % os.path.relpath(db, K("ROOT")))
         if not own_board:
             return posts, comments
         gp, gc, info = _git_copy_docs(m)

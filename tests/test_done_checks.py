@@ -175,6 +175,7 @@ class F40RefusalsCounted(Stubbed):
                 mock.patch.object(kit._posts, "record_refusal", lambda pid, text, kind=None, root=None: got.append((pid, text))), \
                 mock.patch.object(kit._resume_delta, "design_gate", lambda cmd: ""), \
                 mock.patch.object(kit._config_sync, "_startup_guard", lambda a, m: 0), \
+                mock.patch.object(kit._sessions, "still_working_refusal", lambda *a, **k: ""), \
                 mock.patch.object(sys, "stdout", new=open(os.devnull, "w")):
             rc = kit.main(["land", PID])
         self.assertEqual(rc, 1)

@@ -433,17 +433,24 @@ def _board_as_read():
         return {}
 
 
-def _redo_on_board(post, db_path=None, open_only=False):
-    """True when `post` is a post of the board that can carry the cause: not one made only on a lost local copy, not
-    held or dropped (rd-relaunch-... was held for D6: no one works on it). `open_only`: nor finished (landed, merged)."""
+def _redo_post(post, db_path=None):
+    """The post `post` as the kit reads it: the board, else (a worktree with no board, a stale local copy) the board as
+    read (D4); None when there is none."""
     if not post:
-        return False
+        return None
     try:
         p = _posts._get_post(post, db_path=db_path)
     except Exception:  # noqa: BLE001
         p = None
-    if not p and not db_path:      # a worktree with no board, or a stale local copy: the board as the kit reads it (D4)
+    if not p and not db_path:
         p = _board_as_read().get(post)
+    return p if isinstance(p, dict) else None
+
+
+def _redo_on_board(post, db_path=None, open_only=False):
+    """True when `post` is a post of the board that can carry the cause: not one made only on a lost local copy, not
+    held or dropped (rd-relaunch-... was held for D6: no one works on it). `open_only`: nor finished (landed, merged)."""
+    p = _redo_post(post, db_path)
     if not p:
         return False
     st = _state.parse_status(p).raw.lower() if isinstance(p, dict) else ""
@@ -464,6 +471,7 @@ def redo_causes(root=None, since=None, db_path=None, board=False):
         d = by.setdefault(c, {"cause": c, "fault": r.get("fault") or "its own", "kind": r.get("kind") or "refused",
                               "count": 0, "minutes": 0.0, "tokens": 0, "steps": [], "design": designed.get(c, "")})
         d["count"] += 1
+        d["last"] = r.get("at") or d.get("last") or ""     # rows are oldest first: the cause's latest row (D27)
         d["minutes"] += float(r.get("minutes") or 0)
         d["tokens"] += int(r.get("tokens") or 0)
         if r.get("step") and r["step"] not in d["steps"]:
@@ -502,16 +510,77 @@ def _redo_kind_holder(kind, designed, db_path=None):
         next((p for p in ranked if _redo_on_board(p, db_path)), "")
 
 
+# D27 (the owner, 2026-12-11): "A fix names the class its failure belongs to and fixes the class at its shared code path,
+# not the one case; a second failure in a class already fixed means the first fix was narrow: the class fix replaces
+# it, never a third narrow one." measured: 2026-12-11, "stale board copy" was redone 14 times in a week after CL16,
+# CL90, CL91, BD1, BD2 and the empty-read fix each patched one case of it. A cause back after a step fixed it (a `link`
+# row, or a handed step that landed) is handed on as a class fix, and `done` on its step wants the class named.
+CLASS_FIX_PIECE = "Class fix (D27)"
+
+
+def redo_fixes(cause, root=None, db_path=None):
+    """D27: the earlier fixes of `cause`, oldest first: each step `redo link` named for it, or a step it was handed to
+    that landed. -> [{post, commit, at}] (at: when the fix was in: its landing, else the link)."""
+    out = {}
+    try:
+        with open(os.path.join(_redo_dir(root), "_designed.jsonl"), encoding="utf-8") as fh:
+            marks = [json.loads(x) for x in fh if x.strip()]
+    except (OSError, ValueError):
+        return []
+    for m in marks:
+        if not isinstance(m, dict) or m.get("cause") != cause or not m.get("post"):
+            continue
+        p = _redo_post(m["post"], db_path)
+        if not p or not _redo_on_board(m["post"], db_path):
+            continue
+        commit = str(p.get("landed") or (p.get("proof") or {}).get("commit") or "")
+        landed = bool(p.get("landed")) or _state.is_closed(p)
+        if m.get("linked") or landed:
+            out[m["post"]] = {"post": m["post"], "commit": commit[:9],
+                              "at": str(p.get("landed_at") or m.get("at") or "") if landed else str(m.get("at") or "")}
+    return sorted(out.values(), key=lambda f: _ts_of(f["at"]))
+
+
+def class_fix_text(cause, fixes):
+    """D27: the hand-off, said plainly."""
+    return ("class fix (D27): %s came back after it was fixed by %s: name its class and fix it at the shared code path "
+            "they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in "
+            "the form: `<class>: <the shared path fixed>`" % (
+                cause, ", ".join("%s (%s)" % (f["post"], f["commit"] or "no commit on the post") for f in fixes)))
+
+
+def class_fix_held(p):
+    """D27: the class fix hand-off a post holds ('' when none): its `class_fix` field, or a piece the redo log handed."""
+    cf = (p or {}).get("class_fix")
+    if isinstance(cf, dict) and cf.get("text"):
+        return str(cf["text"])
+    return next((x["title"] for x in _guide.pieces_of(p or {}) if str(x["title"]).startswith(CLASS_FIX_PIECE)), "")
+
+
+def class_named(p):
+    """D27: the post names the class and the shared path it fixed: its `class` field (the form's `## class`) or a
+    `class:` line of its body, as `<class>: <shared path>`."""
+    v = str((p or {}).get("class") or "").strip()
+    if not v:
+        m = re.search(r"(?mi)^[ \t]*[-*]?[ \t]*class:[ \t]*(.+)$", str((p or {}).get("body") or ""))
+        v = m.group(1).strip() if m else ""
+    return bool(re.match(r"[^:\s][^:]*:\s*\S", v))
+
+
 def redo_raise(root=None, db_path=None, train=""):
     """CL89 (M10's count on the redo rows), D6 (the owner, 2026-12-01: "A problem doesn't add a new part, you get the part
     with the most info to fix it"): each cause seen REDO_RAISE times with no one on it yet goes, once, to the step that
     knows most about it, the last step that hit it, as a piece on its post (`sub`), never as a new step; it is marked in
     _designed.jsonl with that step. `train` is kept for callers and unused: no step is made.
-    -> [{cause, post, handed: True} | {cause, error}]."""
+    D27: a cause back after the step it was linked or handed to landed goes on the same way as a class fix, its earlier
+    fixes named (`class_fix` on the post, a piece).
+    -> [{cause, post, handed: True[, class_fix]} | {cause, error}]."""
     out = []
     designed = _redo_designed(root)
     for c in redo_causes(root, db_path=db_path, board=True):
-        if c["count"] < REDO_RAISE or c["design"]:
+        fixes = redo_fixes(c["cause"], root, db_path) if c["design"] else []
+        back = bool(fixes) and c["design"] in [f["post"] for f in fixes] and _ts_of(c.get("last")) > _ts_of(fixes[-1]["at"])
+        if not back and (c["count"] < REDO_RAISE or c["design"]):
             continue
         # the last step that hit it AND is on the board (a branch name or a lost local post is nobody to hand it to)
         # an open step first (it can still act on the piece), else the last one that hit it
@@ -526,8 +595,14 @@ def redo_raise(root=None, db_path=None, train=""):
             continue
         piece = ("Redone %d times for one cause, %s: %s (%.0f min, %d tokens): make it impossible here (a check before the "
                  "work starts, a kit fix), never a third redo" % (c["count"], c["fault"], c["kind"], c["minutes"], c["tokens"]))
+        cf = class_fix_text(c["cause"], fixes) if back else ""
+        if back:                                          # D27: the piece says it first; the post carries it whole
+            piece = "%s: %s, back after %s" % (CLASS_FIX_PIECE, c["cause"], ", ".join(f["post"] for f in fixes))
         try:
             made = _guide.subtask(target, piece, "open", db_path=db_path)
+            if back and not made.get("error") and not _steps._board_write("update", "posts", target, {"class_fix": {
+                    "cause": c["cause"], "fixes": fixes, "text": cf, "at": _steps._now_z()}}):
+                made = {"error": "the board did not take the class fix on %s" % target}
         except Exception as e:  # noqa: BLE001
             made = {"error": str(e)}
         if made.get("error"):
@@ -536,8 +611,9 @@ def redo_raise(root=None, db_path=None, train=""):
         d = _redo_dir(root)
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, "_designed.jsonl"), "a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"cause": c["cause"], "post": target, "handed": True, "at": _steps._now_z()}, sort_keys=True) + "\n")
-        hand = {"cause": c["cause"], "post": target, "handed": True}
+            fh.write(json.dumps(dict({"cause": c["cause"], "post": target, "handed": True, "at": _steps._now_z()},
+                                     **({"class_fix": [f["post"] for f in fixes]} if back else {})), sort_keys=True) + "\n")
+        hand = dict({"cause": c["cause"], "post": target, "handed": True}, **({"class_fix": cf} if back else {}))
         try:
             if _board_git.artifact_here():                    # G2F-CL89: a piece on the local copy only is not on the board
                 hand["send"] = "python3 -I .kit/kit.py artifact post %s" % target

@@ -73,6 +73,10 @@ def form(pid, doing="", db_path=None):
     if ask:                                              # P5.2: what the step adds to a pillar, asked once pillars exist
         say["contribution"] = ask
         parts.insert(parts.index("handoff") + 1, "contribution")
+    from kitcore import redo as _redo
+    if _redo.class_fix_held(p):                          # D27: a class fix names its class and the shared path it fixed
+        say["class"] = "<fill: `<the failure's class>: <the shared code path fixed>`, which replaces the narrow fixes>"
+        parts.insert(parts.index("handoff") + 1, "class")
     say["watch"] = WATCH_FILL                           # OW1: optional, before the body
     parts.insert(parts.index("body"), "watch")
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -175,6 +179,8 @@ def read_form(text):
                               session=str(os.environ.get("CLAUDE_CODE_SESSION_ID") or ""))
     if got.get("fixes") and not _BLANK.search(got["fixes"]):     # M10, optional: `<kind>: <what was broken>`
         f["fixes"] = re.sub(r"\s+", " ", got["fixes"]).strip()
+    if got.get("class") and not _BLANK.search(got["class"]):     # D27, asked of a class fix: `<class>: <shared path>`
+        f["class"] = re.sub(r"\s+", " ", got["class"]).strip()
     contrib, cerr = read_contribution(got)                    # P5.2: recorded on its pillar at land
     if cerr:
         return None, cerr

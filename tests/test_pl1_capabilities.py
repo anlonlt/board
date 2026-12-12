@@ -17,6 +17,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -223,7 +224,16 @@ class CloudVM(unittest.TestCase):
         self.addCleanup(self._stop_server)
 
     def _stop_server(self):
-        subprocess.run(["pkill", "-f", "board_server.py .*--port %d" % self.port], capture_output=True)
+        # B1j: wait until the board server is gone, so it writes nothing into the folder the next cleanup removes (the
+        # land saw `LEFT 1: pl1-vm-...` when a server still shutting down wrote after the rmtree)
+        pat = "board_server.py .*--port %d" % self.port
+        subprocess.run(["pkill", "-f", pat], capture_output=True)
+        for _ in range(50):
+            if subprocess.run(["pgrep", "-f", pat], capture_output=True).returncode != 0:
+                break
+            time.sleep(0.1)
+        else:
+            subprocess.run(["pkill", "-9", "-f", pat], capture_output=True)
 
     def g(self, d, *a):
         return subprocess.run(["git", "-C", d] + list(a), capture_output=True, text=True, env=self.env)

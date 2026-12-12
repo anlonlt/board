@@ -68,8 +68,24 @@ def cfg():
 
 
 def port():
+    """CA3: the port of the one board every reader asks, `board_store.local_board_url()`: a board named by KIT_BOARD_URL
+    first (never a second server on the default port beside it), then KIT_BOARD_PORT, then the config's."""
+    m = re.search(r"://[^/:]+:(\d+)", _local_board_url())
+    if m and os.environ.get("KIT_BOARD_URL"):
+        return int(m.group(1))
     m = re.search(r":(\d+)", cfg().get("board_url") or "")
     return int(os.environ.get("KIT_BOARD_PORT") or (m.group(1) if m else 8765))
+
+
+def _local_board_url():
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        from kitcore import board_store
+        return board_store.local_board_url(cfg(), repo_root=ROOT)
+    except Exception:  # noqa: BLE001 - a hand-made copy of this script without kitcore: the URL named here
+        return os.environ.get("KIT_BOARD_URL") or ""
 
 
 def healthy(p):
