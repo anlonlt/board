@@ -419,6 +419,12 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     out = {"ok": True, "post": pid, "part": part, "branch": branch, "web": web, "prompt": rel}
     if runner:
         out["runner"] = runner
+    from kitcore import loop_guard as _lg
+    lg_head = _lg.heads(K("ROOT"), branch)[0] if not (_lg.off() or session_id or isinstance(given, dict)) else None
+    if lg_head is not None:                                       # LG4: a cooldown and a hop cap on relaunching a post
+        stop = _lg.launch_refusal(K("ROOT"), pid, head=lg_head, record_it=False)
+        if stop:
+            return dict(out, ok=False, error=stop, loop_guard=True)
     base = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip() or "HEAD"
     text = _steps._launch_text(rel)
     me, people = _my_person(url, token)
@@ -662,6 +668,8 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
     tr = _checkout._local_update(url, token, "posts", "_trains", lambda t: _checkout._trains_mark(t, pid, dict(post, **fields), sess, rel))
     out["session_id"] = sess
     out["trains"] = tr is not None
+    if lg_head is not None:                    # LG4: counted once the launch is written, never a launch that failed before
+        _lg.launch_refusal(K("ROOT"), pid, head=lg_head)
     if _board_git.artifact_here():                        # CL51: on a computer, launch sends nothing to the Artifact
         if recorded:                           # LN1: the hook after create_session: the local copy and git, nothing to make
             out["git_copy"] = launch_git_copy(wait=False)

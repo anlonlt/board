@@ -1,4 +1,4 @@
-"""The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its CN1 burst record.
+"""The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its CN1 burst record and LG4's hop rows.
 
   Bash / agy run_command: the gestures that destroy work (a recursive rm, find -delete or inline rmtree outside /tmp;
       git clean; git reset --hard; git branch -D; a force push; deleting a remote branch); git add of a path in
@@ -14,6 +14,8 @@
       tagged launch only with the kit's prompt; a successor orchestrator with its `source_url` (F31).
   send_message / SendMessage: more than 200 characters, or a table, a quote or a code block (CL38), and asking the
       owner whether to push (R6); the clerk's verbatim forward ("Board comment from the owner ...") passes at any length.
+      LG4: past the hop cap between two sessions about one post with no owner word and no new commit, or the same
+      text again inside the debounce window (kitcore/loop_guard.py, which keeps its rows).
 
 Claude Code: exit 2 with the reason on stderr. agy: {"decision": "allow"|"deny", "reason": ...}. The owner's own
 sessions (KIT_ROLE=owner) pass the board and launch rules, never the destructive ones.
@@ -2062,7 +2064,43 @@ def send_main(data, claude):
         return _deny(claude, "REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
                      "pointer (\"Done. Check post <id>.\", \"Gaps under your post.\")." % (
                          ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)))
+    hop = hop_refusal(data, msg, args, ti)
+    if hop:
+        return _deny(claude, hop)
     return _allow(claude)
+
+
+def _loop_guard_mod(root):
+    """LG4: kitcore/loop_guard.py, loaded by its path (stdlib only): the project's installed kit, else the kit's own
+    repo (this hook's kit/ folder)."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(root, ".kit", "kitcore", "loop_guard.py"), os.path.join(root, "kit", "kitcore", "loop_guard.py"),
+              os.path.join(here, "kitcore", "loop_guard.py")):
+        if os.path.isfile(p):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_loop_guard", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+            except Exception:  # noqa: BLE001 - no guard module: the message passes, as before LG4
+                return None
+    return None
+
+
+def hop_refusal(data, msg, args, ti):
+    """LG4: the hop cap and the debounce on a message between sessions (the clerk's forward is never counted)."""
+    root = kit_home(data)
+    lg = _loop_guard_mod(root)
+    if lg is None:
+        return None
+    to = str(ti.get("session_id") or ti.get("to") or ti.get("session_name") or args.get("session_id") or args.get("to") or "")
+    me = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "")
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    try:
+        return lg.hop_refusal(root, me, to, msg, head=lg.step_head(root, lg.post_of(msg)) if lg.post_of(msg) else "",
+                              owner_n=len(typed_by_owner(tp)) if tp else 0)
+    except Exception:  # noqa: BLE001 - a guard that cannot read its rows lets the message through
+        return None
 
 
 def _allow(claude):
