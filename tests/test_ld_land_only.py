@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guard_rules as g  # noqa: E402
 from kitcore import reach  # noqa: E402
 import gh_pr  # noqa: E402
-from test_landing import Repo  # noqa: E402
+from test_landing import Board, Repo  # noqa: E402
 from test_post_gate import BOOT, TOKEN, api_req  # noqa: E402
 
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "KIT_", "AGY", "GIT_"))}
@@ -262,8 +262,8 @@ class SaveBeforeDiscard(Scratch):
         self.assertIn("SV1", out["permissionDecisionReason"])
 
 
-class NoPostLand(Repo):
-    """I1 (L1): work with no post lands through `land --branch` and the board shows it in Done."""
+class WithBoard(Repo):
+    """A Repo with a live board server, as `kit.py land` needs one."""
 
     def setUp(self):
         super().setUp()
@@ -273,6 +273,10 @@ class NoPostLand(Repo):
         self.addCleanup(lambda: (self.srv.kill(), self.srv.wait(), self.srv.stdout.close()))
         self.url = "http://127.0.0.1:%s" % self.srv.stdout.readline().strip()
         self.env.update(KIT_BOARD_URL=self.url, KIT_BOARD_TOKEN=TOKEN)
+
+
+class NoPostLand(WithBoard):
+    """I1 (L1): work with no post lands through `land --branch` and the board shows it in Done."""
 
     def branch(self, name, f, text):
         self.g("checkout", "-q", "-b", name)
@@ -358,6 +362,305 @@ class FormOwesEveryField(unittest.TestCase):
         text = Path(self.path).read_text()
         self.assertEqual((text.count("## code_review"), text.count("## class")), (1, 1))
         self.assertIn("- none found", text)
+
+
+class ContinuesAfterItsLand(Board):
+    """I7 (LC1, the owner 2026-12-12: a part with planned pieces never ends at its land): landed, it stays in progress
+    with its continue line; with nothing planned it is complete, as before."""
+
+    PLANNED = [{"n": 1, "status": "done", "title": "the work"}, {"n": 2, "status": "planned", "title": "after the land"}]
+
+    def test_I7_a_step_with_a_planned_piece_lands_and_stays_in_progress(self):
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(self.has("new.txt"))
+        p = self.get()
+        self.assertEqual(p["landed"], self.remote())
+        # its session goes on (in progress), or, gone as here (no session in a test), the facts say stalled and resume
+        # prints its relaunch line; never complete, never in Done
+        self.assertTrue(p["status"].startswith(("in progress", "stalled")), p["status"])
+        self.assertFalse(p["status"].startswith("complete"), p["status"])
+        self.assertNotEqual(p.get("column"), "done")
+        self.assertIs(p.get("continues"), True)
+        self.assertIn("launch s1 --continue", r.stdout)
+        f = self.run_("kit.py", "facts")                  # BT2's facts pass never turns it complete behind its back
+        self.assertEqual(f.returncode, 0, f.stdout + f.stderr)
+        self.assertFalse(self.get()["status"].startswith("complete"), self.get()["status"])
+        self.assertEqual(self.get()["landed"], self.remote())
+
+    def test_I7_its_next_pieces_done_it_lands_again_with_only_planned_ones_left(self):
+        """orch14-ld-lc1-loop: a continuing step whose done passed on its tip lands again; a planned piece never holds it."""
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        self.assertEqual(self.land().returncode, 0)
+        self.patch(subtasks=self.PLANNED + [{"n": 3, "status": "done", "title": "the next piece"}])
+        self.g("checkout", "-q", "s1")
+        self.put("next.txt", "more\n")
+        self.g("push", "-q", "origin", "s1")
+        d = self.run_("kit.py", "done", "s1")
+        self.assertIn("OK: s1", d.stdout, d.stdout + d.stderr)
+        out = d.stdout + self.land().stdout                     # done lands it itself; a land after says so
+        self.assertTrue(self.has("next.txt"), out)
+        self.assertIn("--continue", out)                      # piece 2 is still planned: it goes on again
+        self.assertNotIn("not complete yet", out)
+
+    def test_stress_I7_an_open_piece_or_work_after_done_still_holds_it(self):
+        self.patch(subtasks=self.PLANNED)
+        self.complete("continue")
+        self.assertEqual(self.land().returncode, 0)
+        self.patch(subtasks=self.PLANNED + [{"n": 3, "status": "open", "title": "the next piece"}])
+        self.g("checkout", "-q", "s1")
+        self.put("next.txt", "more\n")
+        self.g("push", "-q", "origin", "s1")
+        self.land()                                           # no done on this work, and a piece open
+        self.assertFalse(self.has("next.txt"))
+
+    def test_stress_I7_with_no_planned_piece_it_is_complete_as_before(self):
+        self.patch(subtasks=[{"n": 1, "status": "done", "title": "the work"}, {"n": 2, "status": "dropped", "title": "x"}])
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        p = self.get()
+        self.assertTrue(p["status"].startswith("complete: landed at "), p["status"])
+        self.assertEqual(p.get("column"), "done")
+        self.assertNotIn("--continue", r.stdout)
+
+
+def _runner(tag):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rat_ld_" + tag, str(ROOT / "scripts" / "run_all_tests.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class RecordsSelectTheirReaders(unittest.TestCase):
+    """I8 (TR2, the owner 2026-12-12: three reds in a day from data files): a change to ledger.md or themes.md selects
+    each suite whose trace opened it and whose own text names it; a log row still selects none (D22)."""
+
+    READERS = {"tests/test_s1j_what_sessions_know.py": "themes.md", "tests/test_dy1_growing_data.py": "ledger.md",
+               "tests/test_cu1_one_pass.py": "ledger.md", "tests/test_em2_ledger_checks.py": "ledger.md"}
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.R = _runner(uuid.uuid4().hex[:6])
+        p = mock.patch.object(self.R, "register_path", lambda root=None: os.path.join(self.d, "store.sqlite"))
+        p.start()
+        self.addCleanup(p.stop)
+        rec = [".board/memory/ledger.md", ".board/memory/themes.md", ".board/memory/redo/x.jsonl"]
+        # each suite opened both records (as the kit reads the live ones) and the redo log
+        self.deps = {n: {"files": [n] + rec, "fns": {}, "lists": []} for n in self.READERS}
+        self.deps["tests/test_gh_pr.py"] = {"files": ["tests/test_gh_pr.py"] + rec, "fns": {}, "lists": []}
+
+    def tree(self, name, extra=None):
+        w = os.path.join(self.d, name)
+        files = {n: "x\n" for n in self.deps}
+        files.update({".board/memory/ledger.md": "## D1\n", ".board/memory/themes.md": "a\n",
+                      ".board/memory/redo/x.jsonl": "{}\n"}, **(extra or {}))
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(w, rel)), exist_ok=True)
+            Path(w, rel).write_text(text)
+        return self.R.Files(w)
+
+    def picked(self, extra, changed):
+        first = self.tree("w1")
+        for n, deps in self.deps.items():
+            self.R.register_pass(n, deps, self.R.stamps(deps, first, n))
+        self.R._REG.clear()
+        moved = self.tree("w2", extra)
+        return {n for n in self.deps if self.R.pick_since({}, n, moved, changed)}
+
+    def test_I8_a_ledger_change_alone_selects_the_suites_that_check_it(self):
+        got = self.picked({".board/memory/ledger.md": "## D1\n## D2\n"}, [".board/memory/ledger.md"])
+        self.assertEqual(got, {n for n, r in self.READERS.items() if r == "ledger.md"} |
+                         {"tests/test_s1j_what_sessions_know.py"})      # s1j names both records
+
+    def test_I8_a_themes_change_selects_s1j(self):
+        got = self.picked({".board/memory/themes.md": "b\n"}, [".board/memory/themes.md"])
+        self.assertIn("tests/test_s1j_what_sessions_know.py", got)
+        self.assertNotIn("tests/test_gh_pr.py", got)
+
+    def test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected(self):
+        self.assertEqual(self.picked({".board/memory/redo/x.jsonl": "{}\n{}\n"}, [".board/memory/redo/x.jsonl"]), set())
+        got = self.picked({".board/memory/ledger.md": "## D9\n"}, [".board/memory/ledger.md"])
+        self.assertNotIn("tests/test_gh_pr.py", got)          # it opened the ledger through the kit, never checks it
+
+
+class EndSessionLandsThroughLand(WithBoard):
+    """I8 (TR2, R30): end_session never pushes the trunk itself: a branch with no post, and commits made on the trunk,
+    land through `land --branch` (its gate in the merge commit)."""
+
+    def test_I8_commits_on_the_trunk_land_through_land(self):
+        before = self.remote()
+        self.put("docs/a.md", "a\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("through `kit.py land --branch land/main-", r.stdout)
+        self.assertNotEqual(self.remote(), before)
+        self.assertTrue(self.has("docs/a.md"))
+        msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
+        self.assertIn("Land land/main-", msg)
+        self.assertIn("Gate (", msg)
+
+    def test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing(self):
+        self.g("checkout", "-q", "-b", "feat")
+        self.put("docs/b.md", "b\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Land feat: end-session: feat", self.g("log", "-1", "--format=%B", "origin/main").stdout)
+        other = self.clone("other")                            # the trunk moves under a conflicting change
+        self.put("docs/b.md", "theirs\n", d=other)
+        self.g("push", "-q", "origin", "main", d=other)
+        before = self.remote()
+        self.g("checkout", "-q", "-b", "feat2", "feat")
+        self.put("docs/b.md", "mine\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("NOT on main", r.stdout)
+        self.assertEqual(self.remote(), before)
+
+
+class TracesTravel(unittest.TestCase):
+    """I9 (TR1, the owner 2026-12-12: every fresh web clone started cold): land pushes the newest trace of each suite to
+    refs/kit/traces; a fresh clone takes them and picks the same suites as the warm one for a one-function change."""
+
+    DEPS = {"tests/test_a.py": {"files": ["tests/test_a.py"], "fns": {"kit/x.py": ["", "f"]}, "lists": []},
+            "tests/test_b.py": {"files": ["tests/test_b.py"], "fns": {"kit/x.py": ["", "g"]}, "lists": []}}
+
+    def setUp(self):
+        from kitcore import suite_store
+        self.st = suite_store
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.warm = repo(self.t, "warm")
+        self.fresh = repo(self.t, "fresh", origin=os.path.join(self.t, "warm.git"))
+        self.R = _runner(uuid.uuid4().hex[:6])
+        self.tree = os.path.join(self.t, "tree")
+        self.write(self.tree, 1)
+        self.moved = os.path.join(self.t, "moved")           # the change: one function, f
+        self.write(self.moved, 9)
+        self.p_warm, self.p_fresh = (os.path.join(d, ".kit", "run", "find.sqlite") for d in (self.warm, self.fresh))
+
+    @staticmethod
+    def write(w, n):
+        for rel, text in {"kit/x.py": "def f():\n    return %d\n\n\ndef g():\n    return 2\n" % n,
+                          "tests/test_a.py": "import x\n", "tests/test_b.py": "import x\n"}.items():
+            os.makedirs(os.path.dirname(os.path.join(w, rel)), exist_ok=True)
+            Path(w, rel).write_text(text)
+
+    def store(self, d):
+        return os.path.join(d, ".kit", "run", "find.sqlite")
+
+    def picks(self, p):
+        with mock.patch.object(self.R, "register_path", lambda root=None: p):
+            self.R._REG.clear()
+            files = self.R.Files(self.moved)
+            return {n for n in self.DEPS if self.R.pick_since({}, n, files, ["kit/x.py"], {"kit/x.py": {"f"}})}
+
+    def warm_up(self):
+        files = self.R.Files(self.tree)
+        with mock.patch.object(self.R, "register_path", lambda root=None: self.p_warm):
+            for n, deps in self.DEPS.items():
+                self.R.register_pass(n, deps, self.R.stamps(deps, files, n))
+        return self.picks(self.p_warm)
+
+    def test_I9_a_fresh_clone_picks_what_the_warm_one_picks(self):
+        warm = self.warm_up()
+        self.assertEqual(warm, {"tests/test_a.py"})                   # only the suite that ran f
+        self.assertEqual(self.st.push(self.warm, self.p_warm), "")
+        self.assertNotEqual(self.picks(self.p_fresh), warm)          # cold: it cannot tell
+        self.assertIn("2 pass(es)", self.st.pull(self.fresh, self.p_fresh))
+        self.assertEqual(self.picks(self.p_fresh), warm)
+        self.assertEqual(self.st.pull(self.fresh, self.p_fresh), "")      # the same ref is taken once
+
+    def test_stress_I9_two_writers_keep_each_suites_newest(self):
+        self.warm_up()
+        self.assertEqual(self.st.push(self.warm, self.p_warm), "")
+        self.st.add_passes(self.p_fresh, [("tests/test_c.py", {"files": ["tests/test_c.py"]}, {"tests/test_c.py": "h"}, "")])
+        self.assertEqual(self.st.push(self.fresh, self.p_fresh), "")      # its ref moved: merged, never forced
+        third = repo(self.t, "third", origin=os.path.join(self.t, "warm.git"))
+        p3 = self.store(third)
+        self.st.pull(third, p3)
+        self.assertEqual(set(self.st.pack(p3)), {"tests/test_a.py", "tests/test_b.py", "tests/test_c.py"})
+
+    def test_I9_the_platform_row_says_where_the_store_is_fresh(self):
+        from kitcore import platform as P
+        self.assertEqual((P.rule("trace_store", "web"), P.rule("trace_store", "cli")), ("fresh", "kept"))
+        with mock.patch.dict(os.environ, {"KIT_TRACES": "pull"}):
+            self.assertTrue(self.R.traces_fresh())
+        with mock.patch.dict(os.environ, {"KIT_TRACES": "", "KIT_TEST": "1"}):
+            self.assertFalse(self.R.traces_fresh())
+
+
+class RunLogs(Board):
+    """I10 (RL1, the owner 2026-12-12: "why does done not keep a log"): every done and land run keeps its whole output,
+    one file per run, named first, kept on its git ref and on the post with the lines that refused; another clone
+    reads it."""
+
+    def test_I10_a_done_run_leaves_a_log_another_clone_reads_from_the_post(self):
+        r = self.run_("kit.py", "done", "s1")
+        first = r.stdout.splitlines()[0]
+        self.assertTrue(first.startswith("log: .kit/run/logs/"), first)
+        logs = self.get().get("run_logs") or []
+        self.assertEqual(len(logs), 1, self.get())
+        rec = logs[0]
+        self.assertEqual((rec["cmd"], rec["rc"]), ("done", r.returncode))
+        self.assertTrue(rec["refused"], rec)                  # the lines that refused (here: its land, not complete yet)
+        for x in rec["refused"]:
+            self.assertIn(x, r.stdout)
+        other = self.clone("other")
+        r2 = self.run_("kit.py", "runlog", rec["id"], d=other)
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        self.assertIn("refs/kit/runs/" + rec["id"], r2.stdout)
+        self.assertIn(rec["refused"][0], r2.stdout)
+
+    def test_stress_I10_two_runs_two_logs_and_an_unknown_id_says_so(self):
+        a = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
+        b = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
+        self.assertNotEqual(a, b)
+        self.assertEqual(len(self.get()["run_logs"]), 2)
+        r = self.run_("kit.py", "runlog", "20990101T000000Z-done-nothere")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no run", r.stdout)
+
+    def test_I10_a_land_run_is_logged_too(self):
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("log: .kit/run/logs/"), r.stdout[:200])
+        self.assertIn("land", [x["cmd"] for x in self.get()["run_logs"]])
+
+
+class PieceDoneSaysStaleNotChecked(unittest.TestCase):
+    """I11 (D27, class: a piece marked done while not_checked still names it, found only at done): `kit.py sub N
+    --status done` runs done's check on the form as it is now."""
+
+    def setUp(self):
+        from kitcore import guide, form, posts
+        self.guide, self.form, self.posts = guide, form, posts
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.path = os.path.join(self.t, "s.md")
+        self.post = {"subtasks": [{"n": 1, "status": "done", "title": "end_session lands through land, never pushes the trunk"}],
+                     "not_checked": ["nothing"]}
+
+    def check(self, not_checked):
+        Path(self.path).write_text("## lead\nx\n\n## not_checked\n%s\n\n## body\nb\n" % not_checked)
+        with mock.patch.object(self.posts, "_get_post", return_value=dict(self.post)), \
+                mock.patch.object(self.form, "form_path", return_value=self.path):
+            return self.guide.unchecked_now("s")
+
+    def test_I11_a_stale_line_in_the_form_is_said_when_the_piece_is_marked(self):
+        got = self.check("- end_session still pushes the trunk itself, never through land")
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("piece 1 is marked done", got[0])
+
+    def test_stress_I11_the_forms_line_counts_not_the_posts_older_copy(self):
+        self.post["not_checked"] = ["end_session still pushes the trunk itself, never through land"]
+        self.assertEqual(self.check("- agy: a discard there is not saved first"), [])
 
 
 if __name__ == "__main__":

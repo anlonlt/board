@@ -28,6 +28,34 @@ def heartbeat_said(age_min):
     return "heartbeat %sm ago" % age_min if age_min is not None else "no heartbeat yet"
 
 
+def _logged_run(a, argv):
+    """RL1: `done` / `land` run with their whole output kept (kitcore.runlog), the run named on its post."""
+    from kitcore import runlog as _runlog
+    os.environ["KIT_RUNLOG_IN"] = "1"
+    try:
+        rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv))
+    finally:
+        os.environ.pop("KIT_RUNLOG_IN", None)
+    text, crash = rec.pop("text", ""), rec.pop("crash", None)
+    pid = getattr(a, "post", "") or getattr(a, "job", "")
+    if not pid and a.cmd == "land" and getattr(a, "branch", ""):
+        got = re.search(r"post (land-\S+): landed", text)   # a land with no post: the Done post this run wrote, or none
+        pid = got.group(1) if got else ""
+    if pid and not getattr(a, "db", None):
+        _runlog_post(pid, rec)
+    if crash is not None:
+        raise crash
+    return rc
+
+
+def _runlog_post(pid, rec):
+    from kitcore import runlog as _runlog
+    try:
+        _runlog.on_post(pid, rec, lambda p: _posts._get_post(p), _steps._board_write)
+    except Exception as e:  # noqa: BLE001 - said, never a reason the run fails
+        print("log: not named on post %s (%s)" % (pid, e))
+
+
 def main(argv=None):
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
@@ -51,6 +79,9 @@ def main(argv=None):
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
     ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, _artifact.WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
+    if a.cmd in ("done", "land") and not getattr(a, "bg", False) and not os.environ.get("KIT_RUNLOG_IN") \
+            and os.environ.get("KIT_RUNLOG") != "off":
+        return _logged_run(a, argv)                   # RL1: the whole output kept, one file per run
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {
         "job": "step",
@@ -525,6 +556,9 @@ def main(argv=None):
     if a.cmd == "sub":
         res = _guide.subtask(a.post, a.title, a.status, was=a.was, db_path=a.db, why=a.why, known=a.known)
         print(json.dumps(res, ensure_ascii=False))
+        if not res.get("error") and a.status == "done":       # D27: what done would refuse, said now, not at done
+            for ln in _guide.unchecked_now(a.post, db_path=a.db):
+                print("check: " + ln)
         if not res.get("error") and a.status == "done" and _board_git.artifact_here() and not a.db:
             # the owner, 2026-12-01: a finished piece is on the board at once, never only in this copy until `done`
             try:
@@ -560,6 +594,14 @@ def main(argv=None):
         rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
+    if a.cmd == "runlog":                             # RL1: a done or land run's whole output, from any clone
+        from kitcore import runlog as _runlog
+        text, where = _runlog.read(K("ROOT"), a.id)
+        if not text:
+            print("runlog: no run %s here or on origin (%s%s)" % (a.id, _runlog.REF, a.id))
+            return 1
+        print("# run %s (%s)\n%s" % (a.id, where, text), end="")
+        return 0
     if a.cmd == "done":
         rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:
@@ -678,7 +720,7 @@ def main(argv=None):
                 return 2
             over = ("--take-over", a.said)
         if getattr(a, "branch", ""):
-            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title", a.title,
+            rc, txt = _board_facts._landing("land", "--branch", a.branch, "--verified-by", a.verified_by, "--title=" + a.title,
                                             *(("--post", a.job) if getattr(a, "job", "") else ()), *over,
                                             *(("--suites", " ".join(a.suites)) if getattr(a, "suites", None) else ()))
             print(txt)
@@ -752,13 +794,13 @@ def main(argv=None):
             print(json.dumps({"ok": ok, "post": pid, "steps": []}))
             return 0 if ok else 1
         if a.mark and a.post:
-            fields = {"landed": a.mark, "landed_at": _steps._now_z()}
             cur = _posts._get_post(a.post, db_path=a.db) or {}
-            if cur.get("column") != "done":                # T1: a landed job leaves Updates for Done by itself
+            fields = _state.landed_fields(cur, a.mark, _steps._now_z())   # LC1: planned pieces keep it in progress
+            if cur.get("column") != "done" and not fields["continues"]:   # T1: a landed job leaves Updates for Done
                 fields.update(column="done", done_at=cur.get("done_at") or fields["landed_at"])
             fields.update(_goal_audit.landed_without_real_fields(a.post, _posts._get_post(a.post, db_path=a.db) or {}))
             ok = _steps._board_write("update", "posts", a.post, fields)
-            print(json.dumps({"ok": ok, "steps": []}))
+            print(json.dumps({"ok": ok, "steps": [], "continues": len(_state.planned_pieces(cur))}))
             return 0 if ok else 1
         del _config_sync.BOARD_ERRORS[:]
         posts = _steps._all_posts(a.db)

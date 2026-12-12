@@ -8,10 +8,9 @@ and the owner see one history, not a pile of branches. In order, stopping at the
   1. no uncommitted change (commit by name first);
   2. push this branch (`-u`), with retries;
   3. a step's branch (or a part's session) stops here: `kit.py land` is the one way onto the trunk (RG1);
-  4. otherwise, unless --branch-only: fetch the trunk, merge it into this branch if it moved (a conflict stops everything: the
-     merge is aborted and the conflicting files are named), then push this branch's HEAD to the trunk, never forced;
-     if the trunk moved during the push, again, up to 8 times; then this branch is deleted from origin (every commit
-     of it is on the trunk; `kit.keep_branches: true` keeps it).
+  4. otherwise, unless --branch-only: the branch lands through `kit.py land --branch` (R30: merged on the trunk as it is
+     now, its suites run on the merged tree, pushed never forced, the branch dropped once landed); commits made on
+     the trunk itself land from a branch of their own (`land/<trunk>-<commit>`).
 The owner's standing permission to push the trunk is asked once at install (README step 2) and written in CLAUDE.md;
 without it, --branch-only is the default (`kit.trunk_push: false` in .kit/config.json).
 """
@@ -219,45 +218,47 @@ def main(argv=None):
             print("end-session: %s is a step's branch: it reaches %s only through `kit.py land %s`; nothing merged"
                   % (branch, trunk, steps[0] if steps else "<post>"))
             return 0
-    for _ in range(8):
-        if git("fetch", "-q", "origin", trunk).returncode:
-            print("end-session: cannot fetch %s; the trunk is not moved" % trunk)
-            return 1
-        if git("merge-base", "--is-ancestor", "origin/" + trunk, "HEAD").returncode:
-            m = git("merge", "-q", "--no-edit", "origin/" + trunk)
-            if m.returncode:
-                files = git("diff", "--name-only", "--diff-filter=U").stdout.split()
-                if files:
-                    git("merge", "--abort")
-                    print("end-session: CONFLICT merging %s: %s. Merge it by hand, then run again." % (trunk, " ".join(files)))
-                else:
-                    print("end-session: git merge origin/%s failed: %s" % (trunk, (m.stderr or m.stdout).strip()[-300:]))
-                return 1
-            if branch != trunk and not push("origin", branch):
-                return 1
-        tp = git("push", "origin", "HEAD:" + trunk)
-        if tp.returncode:                             # RF1: a refused trunk push is a redo too
-            redo_push(1, (tp.stderr or tp.stdout).strip()[-300:] or "push to %s refused" % trunk)
-        else:
-            redo_push(0, "")
-        if tp.returncode == 0:
-            print("end-session: %s is at %s" % (trunk, git("rev-parse", "--short", "HEAD").stdout.strip()))
-            write_facts()                             # BT2: git writes the board at the push, not a later read
-            if branch != trunk and branch not in KEEP and not k.get("keep_branches"):
-                # CL38 (the owner's Like, o54-branches-0225): the branch is on the trunk now, every commit of it;
-                # origin drops it (a later push of this session makes it again). 40 such branches piled up by CL38.
-                dr = git("push", "-q", "origin", "--delete", branch)
-                if dr.returncode == 0:
-                    git("branch", "--unset-upstream")
-                    print("end-session: origin/%s deleted (all of it is on %s)" % (branch, trunk))
-                else:   # a Claude Code web session's git proxy may refuse it: said, never silent
-                    print("end-session: origin/%s NOT deleted (%s); `kit.py branches --delete` from a session that may"
-                          % (branch, (dr.stderr or dr.stdout).strip().splitlines()[-1:] or "?"))
-            return 0
-        time.sleep(3)
-    print("end-session: the trunk kept moving; run again")
-    return 1
+    return land_through_land(branch, trunk)
 
+
+def land_through_land(branch, trunk):
+    """TR2 (R30: `kit.py land` is the only way onto the trunk; orch14-lf2-rule reached main with no suites run): this
+    branch, or the trunk's own new commits on a branch of their own, lands through `land --branch`: merged on the trunk
+    as it is now, the suites it reaches run on the merged tree, pushed never forced, the branch dropped once landed."""
+    if branch in KEEP:                                # the board's copy and the usage ledger never go onto the trunk
+        print("end-session: %s is the kit's own branch: pushed, never landed" % branch)
+        return 0
+    if git("fetch", "-q", "origin", trunk).returncode:
+        print("end-session: cannot fetch %s; the trunk is not moved" % trunk)
+        return 1
+    if git("merge-base", "--is-ancestor", "HEAD", "origin/" + trunk).returncode == 0:
+        print("end-session: nothing to land: all of %s is on %s" % (branch, trunk))
+        return 0
+    br = branch
+    if branch == trunk:                               # commits made on the trunk itself: a branch of their own first
+        br = "land/%s-%s" % (trunk, git("rev-parse", "--short", "HEAD").stdout.strip())
+        if not push("origin", "HEAD:refs/heads/" + br):
+            print("end-session: pushing %s failed; the trunk is not moved" % br)
+            return 1
+    kit = os.path.join(ROOT, ".kit", "kit.py")
+    if not os.path.isfile(kit):
+        print("end-session: no .kit/kit.py here, so no `kit.py land`: %s is pushed, the trunk is not moved (R30)" % branch)
+        return 1
+    tip = git("rev-parse", "HEAD").stdout.strip()
+    print("end-session: %s reaches %s through `kit.py land --branch %s` (R30)" % (branch, trunk, br), flush=True)
+    # signal: land's own exit decides; its output goes to this terminal as it runs (D19), never cut; RL1 keeps its log
+    rc = subprocess.run([sys.executable, "-I", kit, "land", "--branch", br, "--title=end-session: " + branch],
+                        cwd=ROOT).returncode
+    git("fetch", "-q", "origin", trunk)
+    # a land that said 0 without landing (another land held the claim) is not a land: the trunk must hold the tip
+    landed = rc == 0 and git("merge-base", "--is-ancestor", tip, "origin/" + trunk).returncode == 0
+    if not landed:
+        print("end-session: %s is NOT on %s: land refused it (above); %s keeps it" % (branch, trunk, br))
+        return 1
+    if branch == trunk:
+        git("merge", "-q", "--ff-only", "origin/" + trunk)        # this checkout's trunk follows the landed one
+    write_facts()                                     # BT2: git writes the board once the land took, never before
+    return 0
 
 if __name__ == "__main__":
     sys.exit(main())

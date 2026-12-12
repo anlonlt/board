@@ -309,8 +309,10 @@ def done(pid, db_path=None, root=None):
         warn += n_c
         err += [sg] if sg else e_c
     g = _posts()._post_gate()
-    if not err and g and not (g.proved(p) and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
-        gr = lambda *a: common.git(*a, cwd=K("ROOT"))                   # P3.4b: kit.py's _git_run, folded
+    gr = lambda *a: common.git(*a, cwd=K("ROOT"))                       # P3.4b: kit.py's _git_run, folded
+    # LC1: a proof names the commit it proved: work after it (a step that goes on past its land) is proved again
+    same = str((p.get("proof") or {}).get("sha") or "") == gr("rev-parse", "HEAD").stdout.strip()
+    if not err and g and not (g.proved(p) and same and (p.get("proof") or {}).get("needs_real") == bool(pending_real)):
         head = gr("rev-parse", "--short", "HEAD").stdout.strip()
         if not _steps()._board_write("update", "posts", pid, {"proof": {"key": g.proof_key(p), "at": _steps()._now_z(), "commit": head,
                                                                    "sha": gr("rev-parse", "HEAD").stdout.strip(),
@@ -407,6 +409,22 @@ def _branch_files(p, root):
     return r.stdout.split() if r.returncode == 0 else []
 
 
+def continued_done(p, pr, br):
+    """LC1: a step that landed once and goes on (`continues`, or its status says so) is ready again when `done` passed
+    on its branch's tip and no piece is open or doing (the planned ones are for after this land)."""
+    st = str(L.state.parse_status(p).raw or "")
+    if not (p.get("continues") or st.startswith("in progress: landed at")) or not pr.get("sha"):
+        return False
+    if any(str(x.get("status") or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
+        return False
+    root, sha = L.K("ROOT"), str(pr["sha"])
+    tip = common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=root).stdout.strip()
+    if not tip or common.git("merge-base", "--is-ancestor", sha, tip, cwd=root).returncode:
+        return False
+    since = common.git("diff", "--name-only", sha, tip, cwd=root).stdout.split()
+    return all(f.startswith(".board/memory/redo/") for f in since)     # only done's own redo rows after its proof
+
+
 def landing_steps(posts, git=True):
     """[{post, part, branch, commit, seen, check, review, landed, held, why, first}] of the steps that have work of their own
     on a branch: which may reach the trunk, and why one may not yet. In landing order (D9): `first` says why a step goes
@@ -424,7 +442,8 @@ def landing_steps(posts, git=True):
             if not (br and p.get("landed")):
                 continue
         why = ""
-        if hold and not p.get("landed"):
+        cont = bool(hold and br and continued_done(p, pr, br))   # LC1: landed once, its new work done proved: it lands
+        if hold and not p.get("landed") and not cont:
             if not _state.is_complete_status(_state.parse_status(p).raw):
                 # a step from before the proofs is nobody's to hold: only one under way, or one `done` proved
                 why = "it is not complete yet (status %s)" % (_state.parse_status(p).raw or "?") if pr or "progress" in st else ""
@@ -455,7 +474,10 @@ def landing_steps(posts, git=True):
                 undone, landed = undone or landed, ""
                 if not _state.is_complete_status(_state.parse_status(p).raw) and _board_facts().history_full():
                     _board_facts().unstamp_landed(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
-        if not landed and git:
+        if cont and git and common.git("merge-base", "--is-ancestor", str(pr["sha"]), _state._trunk_ref(),
+                                       cwd=K("ROOT")).returncode:
+            undone, landed, seen = undone or landed, "", str(pr["sha"])   # LC1: the old stamp is not this work's
+        elif not landed and git:
             seen = _launch().reviewed_commit(pid, p, seen)
             now_fact = _state.landed(p, pid, seen=seen)
             landed, newer = now_fact.commit, now_fact.newer

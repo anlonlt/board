@@ -230,6 +230,10 @@ EXPECTED_PLATFORM_RULES = {
     "attach_way": {
         "web": "add_repo", "cli": "clone", "agy": "clone", "cloud": "clone", "arena": "clone", "generic": "clone",
     },
+    # TR1: the trace store is kept on a computer, fresh on a cloud VM (its traces come from refs/kit/traces)
+    "trace_store": {
+        "web": "fresh", "cli": "kept", "agy": "kept", "cloud": "fresh", "arena": "fresh", "generic": "kept",
+    },
     "welcome_runtime": {
         "web": "claude",
         "cli": "claude-cli",

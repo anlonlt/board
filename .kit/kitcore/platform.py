@@ -221,6 +221,9 @@ ROW_FROM_CAPS = {
     # CA1: how `kit.py attach` gets a repo it cannot clone: the session API's add_repo where the runtime has it, else
     # the clone's own error (a computer's git credentials), never a call that does not exist there
     "attach_way": lambda c: "add_repo" if c.get("cloud_start") == "session_api" else "clone",
+    # TR1: the test trace store (kitcore.suite_store) lives as long as the clone: kept on a computer, fresh each session
+    # on a cloud VM or a hosted chat, where the runner first takes the traces land wrote on refs/kit/traces
+    "trace_store": lambda c: "kept" if c["host"] == "local" else "fresh",
     "owner_surface": _owner_surface,
     # A1f (2026-12-10): who starts whom, from how the owner's comments arrive and how sessions start. The comment wake
     # of an Artifact board goes to a session that holds it: there the clerk holds it and starts an orchestrator when none

@@ -131,14 +131,39 @@ BY_DESIGN = re.compile(r"^(?:\.board/memory/(?:redo|archive|state|lessons|issues
                        r"|\.board/memory/(?:ledger\.md|routing\.jsonl|themes\.md)$"
                        r"|docs/prompts(?:/|$)|docs/CL37-sessions\.jsonl$|docs/cleanup/metrics\.jsonl$"
                        r"|usage(?:/|$)|board-mirror(?:/|$))")
-# the few suites whose own tests check the real ledger itself (`ledger check` on it): a ledger change runs them
-READS_RECORDS = ("tests/test_em2_ledger_checks.py", "tests/test_em5_one_rule_per_topic.py",
-                 "tests/test_k1_checks_that_check.py")
+# TR2 (the owner, 2026-12-12: three reds in a day, ledger.md, themes.md): the records some suites check as data. A
+# change to one counts for a suite whose own text names it (its file name, or its word: "the real ledger"); its trace
+# then decides, as for any file (it opened it). It replaced a hand list of three suites that missed s1j, cu1 and dy1.
+RECORD_WORDS = {"ledger.md": "ledger", "themes.md": "themes", "archive": "archive", "lessons": "lessons",
+                "issues": "issues", "routing.jsonl": "routing"}       # .board/memory/<key>: the redo and state logs never
+_SUITE_TEXT = {}
 
 
-def counts(path, name=""):
-    """D22: True when a change to this path can change what suite `name` saw."""
-    return name in READS_RECORDS or not BY_DESIGN.search(path)
+def record_key(path):
+    """The memory record a path is ('ledger.md', 'archive', ...), or ''."""
+    m = re.match(r"^\.board/memory/([^/]+)", path)
+    return m.group(1) if m and m.group(1) in RECORD_WORDS else ""
+
+
+def _names_record(name, base, root=None):
+    """True when suite `name`'s own text names record `base` (its file name or its word)."""
+    key = (root or REPO_ROOT, name)
+    if key not in _SUITE_TEXT:
+        try:
+            with open(os.path.join(key[0], name), encoding="utf-8", errors="replace") as fh:
+                _SUITE_TEXT[key] = fh.read()
+        except OSError:
+            _SUITE_TEXT[key] = ""
+    text = _SUITE_TEXT[key]
+    return base in text or bool(re.search(r"(?i)\b%s\b" % re.escape(RECORD_WORDS[base]), text))
+
+
+def counts(path, name="", root=None):
+    """D22: True when a change to this path can change what suite `name` saw (TR2: a record it checks as data)."""
+    if not BY_DESIGN.search(path):
+        return True
+    key = record_key(path)
+    return bool(name) and bool(key) and _names_record(name, key, root)
 
 
 def bin_snapshot(path):
@@ -1054,8 +1079,25 @@ def register_read(root=REPO_ROOT):
     if root not in _REG:
         p = register_path(root)
         st = kitcore_module("suite_store")
+        if p and st and hasattr(st, "pull") and traces_fresh():   # TR1: a fresh clone first takes the traces land wrote
+            said = st.pull(root, p)
+            if said:
+                print(said, file=sys.stderr, flush=True)
         _REG[root] = st.passes(p) if p and st else {}
     return _REG[root]
+
+
+def traces_fresh():
+    """TR1: True where the trace store lives one session (platform row `trace_store`; KIT_TRACES=pull forces it)."""
+    if os.environ.get("KIT_TRACES") in ("pull", "off"):
+        return os.environ["KIT_TRACES"] == "pull"
+    if os.environ.get("KIT_TEST"):                     # a suite's own runner never fetches (its store is its fixture)
+        return False
+    pl = kitcore_module("platform")
+    try:
+        return bool(pl) and pl.rule("trace_store") == "fresh"
+    except Exception:  # noqa: BLE001 - no answer: the store as it is
+        return False
 
 
 def register_hit(name, files, root=REPO_ROOT):
