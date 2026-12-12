@@ -1,0 +1,10 @@
+NOT READY: red-scope-main-red-a-cold-container-picks-almost-e
+  fix: REDO, again: another step: conflict with the trunk is counted 2 time(s) this week (1 min, 1,659,847 tokens; red-scope-main-red-a-cold-container-picks-almost-e); handed to step red-scope-main-red-a-cold-container-picks-almost-e. Remedy: merge the trunk once (`git fetch origin main && git merge origin/main`), run the tests, then run it once.
+  fix: report: class missing: this step holds a class fix (D27): another step: conflict with the trunk came back after it was fixed by bd1-reconcile-and-save-never-put-back-an-old (5112fa576), lg1-any-loop-is-caught-measured-on-the-real (bb3c8084f), ln1-launching-a-part-is-one-command-two-tool (206b30cfd): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`; put `<class>: <the shared code path fixed>` under `## class` in `python3 -I .kit/kit.py form red-scope-main-red-a-cold-container-picks-almost-e`; done sends it
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post red-scope-main-red-a-cold-container-picks-almost-e to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "red-scope-main-red-a-cold-container-picks-almost-e", "file_path": "/home/user/board/.kit/run/artifact/out/posts/red-scope-main-red-a-cold-container-picks-almost-e.json", "if_version": 3}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post red-scope-main-red-a-cold-container-picks-almost-e` re-reads that one document and retries once.
