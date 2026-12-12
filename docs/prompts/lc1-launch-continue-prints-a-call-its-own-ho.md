@@ -16,3 +16,6 @@ Done when both tests fail without the fix and pass with it, on the merged tree.
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+None of them: LC1 fixes the --continue path, where launch's printed prompt exceeds the hook's 400-char limit and a branch-only test is wrongly read as replaced code
