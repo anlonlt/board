@@ -2198,6 +2198,333 @@ def save_chat(root, tp, row):
     return p
 
 
+# ---------------------------------------------------------------- IM1: every past cloud session's chat
+# The owner, 2026-12-12: "How far can you go back for transcript import?" ... "Yes". claude-code-remote serves every
+# cloud session's events back to July; chat saving (save_chat, above) began 2026-12-09. list_sessions and list_events
+# are the model's tools, never this script's: `ccr-chats` prints the next calls, then harvests their replies from this
+# session's own transcript (an inline reply, or the file the harness saved a large one to) and files each finished
+# session through save_chat itself, from a transcript rebuilt from its events, so the file is the one its own Stop hook
+# would have written. A chat already filed (here or on kit-usage) is never written again; push lays local chats over
+# the branch's, so writing one would rewrite it.
+CCR = "ccr"                                               # .kit/run/usage/ccr/: state.json and the pages in progress
+OWNER_ORIGINS = ("android", "web_claude_ai", "claude_code_cli")
+LIST_EVENTS, LIST_SESSIONS = "mcp__claude-code-remote__list_events", "mcp__claude-code-remote__list_sessions"
+_SAVED_TO = re.compile(r"saved to (/\S+?\.(?:txt|json))")
+
+
+def ccr_reply(text):
+    """The `ccr` object of a claude-code-remote reply (the JSON line inside its untrusted-data wrapper), or None."""
+    for line in str(text or "").splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            return d.get("ccr") if isinstance(d.get("ccr"), dict) else d
+    return None
+
+
+def ccr_line(ev):
+    """One list_events event -> the Claude Code transcript line it was, or None (only user and assistant events)."""
+    if not isinstance(ev, dict):
+        return None
+    kind = next((k for k in ("user", "assistant") if isinstance(ev.get(k), dict)), None)
+    if not kind:
+        return None
+    body = ev[kind]
+    ca = body.get("internal_anthropic_catchall") if isinstance(body.get("internal_anthropic_catchall"), dict) else {}
+    msg = ca.get("message")
+    if not isinstance(msg, dict):
+        return None
+    line = {"type": kind, "uuid": body.get("uuid"), "message": msg,
+            "timestamp": ca.get("timestamp") or ev.get("created_at"), "sessionId": ca.get("session_id")}
+    if ca.get("tool_use_result") is not None:
+        line["toolUseResult"] = ca["tool_use_result"]
+    if ca.get("parent_tool_use_id"):
+        line["isSidechain"] = True
+    for k in ("isMeta", "isCompactSummary"):
+        if ca.get(k):
+            line[k] = True
+    cwd = next((v.get("cwd") for v in (ca.get("wire_ingest_context") or {}).values()
+                if isinstance(v, dict) and v.get("cwd")), None) if isinstance(ca.get("wire_ingest_context"), dict) else None
+    if cwd:
+        line["cwd"] = cwd
+    return line
+
+
+def ccr_transcripts(events):
+    """{local session id: [transcript lines]} of one cloud session's events (any order, repeats dropped). The chat logs
+    are named by the local id (the events' own session_id); an event that carries none (a typed message) goes with
+    the one before it, or the first one after."""
+    lines, seen = [], set()
+    for ev in sorted(events, key=lambda e: str(e.get("created_at") or "")):
+        ln = ccr_line(ev)
+        if ln and ln.get("uuid") not in seen:
+            seen.add(ln.get("uuid"))
+            lines.append(ln)
+    first = next((ln["sessionId"] for ln in lines if ln.get("sessionId")), None)
+    out, cur = {}, first
+    for ln in lines:
+        cur = ln.get("sessionId") or cur
+        if cur:
+            ln["sessionId"] = cur
+            out.setdefault(cur, []).append(ln)
+    return out
+
+
+def repo_of(lines):
+    """The repository a session worked in, from its events' cwd (/home/user/<repo>/...), or None."""
+    got = Counter(m.group(1) for m in (re.match(r"^/home/user/([^/]+)", str(ln.get("cwd") or "")) for ln in lines) if m)
+    return got.most_common(1)[0][0] if got else None
+
+
+def _ccr_dir(root):
+    return os.path.join(run_dir(root), CCR)
+
+
+def ccr_state(root):
+    try:
+        with open(os.path.join(_ccr_dir(root), "state.json"), encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        st = {}
+    for k in ("sessions", "pages", "done"):
+        st.setdefault(k, {})
+    st.setdefault("list", {"after": None, "complete": False})
+    return st
+
+
+def _ccr_save(root, st):
+    os.makedirs(_ccr_dir(root), exist_ok=True)
+    tmp = os.path.join(_ccr_dir(root), "state.json.tmp")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(st, fh, ensure_ascii=False)
+    os.replace(tmp, os.path.join(_ccr_dir(root), "state.json"))
+
+
+def _reply_text(content):
+    if isinstance(content, list):
+        return "\n".join(str(b.get("text") or "") for b in content if isinstance(b, dict))
+    return str(content or "")
+
+
+def ccr_calls(tp):
+    """[(tool, input, reply object or None, error text)] of every list_sessions / list_events call in a transcript,
+    the reply read inline or from the file the harness saved it to."""
+    uses, out = {}, []
+    try:
+        fh = open(tp, encoding="utf-8", errors="replace")
+    except (OSError, TypeError):
+        return out
+    with fh:
+        for line in fh:
+            if LIST_EVENTS not in line and LIST_SESSIONS not in line and "tool_result" not in line:
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            c = (e.get("message") or {}).get("content") if isinstance(e, dict) else None
+            for b in c if isinstance(c, list) else []:
+                if not isinstance(b, dict):
+                    continue
+                if b.get("type") == "tool_use" and b.get("name") in (LIST_EVENTS, LIST_SESSIONS):
+                    uses[b.get("id")] = (b["name"], b.get("input") or {})
+                elif b.get("type") == "tool_result" and b.get("tool_use_id") in uses:
+                    name, inp = uses.pop(b["tool_use_id"])
+                    text = _reply_text(b.get("content"))
+                    m = _SAVED_TO.search(text)
+                    if m:
+                        try:
+                            with open(m.group(1), encoding="utf-8", errors="replace") as rf:
+                                text = rf.read()
+                        except OSError as exc:
+                            out.append((name, inp, None, "its saved reply %s is gone (%s)" % (m.group(1), exc)))
+                            continue
+                    rep = ccr_reply(text)
+                    err = "" if rep is not None and not b.get("is_error") else (text.strip()[:200] or "empty reply")
+                    out.append((name, inp, rep if not err else None, err))
+    return out
+
+
+def _filed(root, st, ref="origin/" + BRANCH):
+    """(the local ids whose chat is filed, here or on kit-usage; {cloud id: [local ids]} from the usage rows)."""
+    names = {os.path.basename(f) for f in local_chats(root)}
+    rc, lst = git(root, "ls-tree", "--name-only", ref, CHATS + "/")
+    names |= {os.path.basename(x) for x in lst.splitlines()} if rc == 0 else set()
+    ids = {re.sub(r"^\d{4}-\d{2}-\d{2}-", "", n)[:-3] for n in names if n.endswith(".md")}
+    local = {}
+    for r in ledger_rows(root):
+        if r.get("ccr_session_id") and r.get("session_id"):
+            local.setdefault(r["ccr_session_id"], set()).add(str(r["session_id"]))
+    for cid, d in st["done"].items():
+        local.setdefault(cid, set()).update(d.get("local") or [])
+    return ids, local
+
+
+def ccr_harvest(root, tp, st):
+    """Fold this transcript's list_sessions / list_events replies into the state. -> pages taken."""
+    n = 0
+    for name, inp, rep, err in ccr_calls(tp):
+        if name == LIST_SESSIONS:
+            if rep is None or inp.get("children") or inp.get("tags"):
+                continue
+            for s in rep.get("data") or []:
+                if isinstance(s, dict) and s.get("id"):
+                    st["sessions"][s["id"]] = {k: s.get(k) for k in ("title", "created_at", "origin", "session_status",
+                                                                      "parent_session_id")}
+            if inp.get("after_id", None) == st["list"]["after"] or not inp.get("after_id"):
+                st["list"]["after"] = rep.get("last_id") or st["list"]["after"]
+                st["list"]["complete"] = st["list"]["complete"] or not rep.get("has_more")
+            n += 1
+            continue
+        sid = str(inp.get("session_id") or "")
+        if not sid or sid in st["done"] or inp.get("after_id"):
+            continue
+        if rep is None:
+            st["done"][sid] = {"status": "unserved", "why": err}
+            continue
+        key = str(inp.get("before_id") or "")
+        pg = st["pages"].setdefault(sid, {})
+        if key in pg:
+            continue
+        f = os.path.join(_ccr_dir(root), "pages", re.sub(r"[^A-Za-z0-9_-]", "", sid), (key or "newest") + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f, "w", encoding="utf-8") as fh:
+            json.dump(rep.get("data") or [], fh, ensure_ascii=False)
+        pg[key] = {"file": f, "first_id": rep.get("first_id"), "has_more": bool(rep.get("has_more"))}
+        n += 1
+    return n
+
+
+def _next_before(pages):
+    """The before_id the session's next page needs, "" when its newest page is still to read, None when complete."""
+    if "" not in pages:
+        return ""
+    key = ""
+    for _ in range(len(pages) + 1):
+        p = pages.get(key)
+        if p is None:
+            return key
+        if not p["has_more"] or not p.get("first_id"):
+            return None
+        key = p["first_id"]
+    return None
+
+
+def ccr_file(root, st, sid, here=None):
+    """A session whose pages are all read: each local id's chat written through save_chat, unless filed. -> written."""
+    events = []
+    for p in st["pages"].get(sid, {}).values():
+        try:
+            with open(p["file"], encoding="utf-8") as fh:
+                events += json.load(fh)
+        except (OSError, ValueError):
+            pass
+    filed, _ = _filed(root, st)
+    here = here or os.path.basename(os.path.abspath(root))
+    rec = {"status": "empty", "local": []}
+    wrote = []
+    for lid, lines in ccr_transcripts(events).items():
+        rec["local"].append(lid)
+        repo = repo_of(lines)
+        if repo and repo != here:
+            rec.update(status="elsewhere", repo=repo)
+            continue
+        if lid in filed:
+            rec["status"] = "filed" if rec["status"] == "empty" else rec["status"]
+            continue
+        tx = os.path.join(_ccr_dir(root), "tx", re.sub(r"[^A-Za-z0-9_-]", "", lid) + ".jsonl")
+        os.makedirs(os.path.dirname(tx), exist_ok=True)
+        with open(tx, "w", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps(ln, ensure_ascii=False) + "\n" for ln in lines))
+        times = sorted(t for t in (_ts(ln.get("timestamp")) for ln in lines if ln.get("timestamp")) if t)
+        out = save_chat(root, tx, {"session_id": lid, "started": times[0].isoformat() if times else ""})
+        os.unlink(tx)
+        if out:
+            wrote.append(out)
+            rec["status"] = "written"
+    st["done"][sid] = rec
+    for p in st["pages"].pop(sid, {}).values():
+        try:
+            os.unlink(p["file"])
+        except OSError:
+            pass
+    return wrote
+
+
+def ccr_order(st):
+    """The sessions still to read: the owner's own first (android, web, CLI), then the rest, newest first."""
+    todo = [(sid, s) for sid, s in st["sessions"].items() if sid not in st["done"]]
+    todo.sort(key=lambda x: str(x[1].get("created_at") or ""), reverse=True)
+    todo.sort(key=lambda x: 0 if x[1].get("origin") in OWNER_ORIGINS else 1)
+    return [sid for sid, _ in todo]
+
+
+def ccr_chats(root, tp=None, batch=5, only=None, own=None):
+    """One round: harvest the replies, file each finished session, and the calls to make next.
+    -> {"written": [paths], "calls": [(tool, input)], "counts": {...}}."""
+    st = ccr_state(root)
+    ccr_harvest(root, tp, st)
+    filed, local = _filed(root, st)
+    own = own if own is not None else str(os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or "")
+    written, calls = [], []
+    if only:
+        for sid in only:
+            st["sessions"].setdefault(sid, {"origin": "named"})
+    for sid in list(st["pages"]):
+        if _next_before(st["pages"][sid]) is None:
+            written += ccr_file(root, st, sid)
+    for sid in ([s for s in only if s not in st["done"]] if only else ccr_order(st)):
+        s = st["sessions"].get(sid) or {}
+        if sid == own or (s.get("session_status") == "SESSION_STATUS_RUNNING" and sid not in (only or [])):
+            continue                                         # a live session files itself, at its own Stop
+        if local.get(sid) and local[sid] <= filed:
+            st["done"][sid] = {"status": "filed", "local": sorted(local[sid])}
+            continue
+        nb = _next_before(st["pages"].get(sid, {}))
+        if nb is None:
+            continue
+        inp = {"session_id": sid, "limit": 100, "kinds": ["user", "assistant"]}
+        if nb:
+            inp["before_id"] = nb
+        calls.append((LIST_EVENTS, inp))
+        if len(calls) >= batch:
+            break
+    if not only and not st["list"]["complete"] and len(calls) < batch:
+        inp = {"limit": 100}
+        if st["list"]["after"]:
+            inp["after_id"] = st["list"]["after"]
+        calls.insert(0, (LIST_SESSIONS, inp))
+    _ccr_save(root, st)
+    counts = Counter(d.get("status") for d in st["done"].values())
+    counts["listed"] = len(st["sessions"])
+    counts["to read"] = len([s for s in ccr_order(st)])
+    return {"written": written, "calls": calls, "counts": dict(counts), "elsewhere": sorted(
+        {d.get("repo") for d in st["done"].values() if d.get("status") == "elsewhere"})}
+
+
+def render_ccr(res, pushed=None):
+    c = res["counts"]
+    L = ["ccr-chats: %d written this round; sessions listed %d (list %s), filed %d, written %d, empty %d, other repo %d%s, "
+         "not served %d, to read %d" % (len(res["written"]), c.get("listed", 0), "complete" if not any(
+             t == LIST_SESSIONS for t, _ in res["calls"]) else "in progress", c.get("filed", 0), c.get("written", 0),
+             c.get("empty", 0), c.get("elsewhere", 0), (" (%s: kept for that repo's own log)" % ", ".join(
+                 res["elsewhere"])) if res["elsewhere"] else "", c.get("unserved", 0), c.get("to read", 0))]
+    L += ["  wrote %s" % p for p in res["written"]]
+    if pushed:
+        L.append("push: %s" % pushed)
+    if res["calls"]:
+        L.append("Next: make these calls (in one message), then run this command again:")
+        L += ["- `%s` %s" % (t, json.dumps(i)) for t, i in res["calls"]]
+    else:
+        L.append("Nothing left to read.")
+    return "\n".join(L)
+
+
 LIMITS = "limits"   # V7b: each account's newest limits reading (kitcore/limits.py), beside the chats
 
 
@@ -2662,6 +2989,12 @@ def main(argv=None):
     sp.add_parser("push")
     s = sp.add_parser("import-chats", help="O5f: save this project's transcripts as chats, once (secrets removed)")
     s.add_argument("--from-ref", default=None, help="also restore the chats this kit-usage commit held")
+    s = sp.add_parser("ccr-chats", help="IM1: every past cloud session's chat from list_sessions/list_events replies "
+                                         "(prints the next calls; skips what is filed)")
+    s.add_argument("--transcript", help="the transcript holding the replies (default: this session's own)")
+    s.add_argument("--session", action="append", default=[], help="only these cloud sessions (session_01...)")
+    s.add_argument("--batch", type=int, default=5)
+    s.add_argument("--push", action="store_true", help="push what was written to kit-usage")
     s = sp.add_parser("work-from-git", help="add each ccr row's commits and lines, by the Claude-Session trailer")
     s.add_argument("rows")
     s.add_argument("--repo", action="append", required=True)
@@ -2759,6 +3092,12 @@ def main(argv=None):
             fh.write("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
         print("work-from-git: %d of %d ccr rows have commits (%d sessions in the trailers)" % (
             n, sum(r.get("source") == "ccr" for r in rows), len(work)))
+        return 0
+    if a.cmd == "ccr-chats":
+        res = ccr_chats(root, a.transcript or own_transcript(), batch=a.batch, only=a.session or None)
+        pushed = (push_locked(root) if push_allowed(root, kit_conf(root)) else "kept on this computer (usage.push is off)"
+                  ) if a.push and res["written"] else None
+        print(render_ccr(res, pushed))
         return 0
     if a.cmd == "import-chats":
         saved, restored = import_chats(root, a.from_ref)
