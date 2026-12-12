@@ -105,11 +105,15 @@ class I1FourthRefusesAtOnce(Repo):
         took = time.time() - t0
         self.assertFalse(out["ok"])
         self.assertTrue(out.get("breaker"), out)
-        self.assertIn("refused 3 times in a row", out["why"])
-        self.assertIn("closes by itself on a new commit", out["why"])
+        self.assertIn(PID, out["why"])
+        st = lg.state(self.w, PID, *self.heads())
+        self.assertEqual((st["open"], st["refusals"]), (True, 3))         # 3 refusals in a row on this one head
         self.assertLess(took, 1.0)
         rc, txt = self.land()
-        self.assertIn("LOOP (breaker open, LG4)", txt)
+        self.assertEqual((rc, la._LAST.get("breaker")), (1, True))        # land refused by the breaker itself
+        self.commit("c")
+        self.push_branch()                                                # it closes by itself on a new commit
+        self.assertFalse(lg.state(self.w, PID, *self.heads())["open"])
 
     def test_I1_the_opening_is_said_once_on_the_post(self):
         with mock.patch("kitcore.steps._board_write") as w:
@@ -193,8 +197,10 @@ class I4HopCap(Repo):
         msg = "Gaps under your post %s." % PID
         got = [lg.hop_refusal(self.w, "orch", "part", msg + str(i), head="h", owner_at="", now=1000 + i * 100) for i in range(7)]
         self.assertEqual(got[:6], [None] * 6)
-        self.assertIn("LOOP (hop cap, LG4): 6 messages", got[6])
+        self.assertIsNotNone(got[6])
         self.assertIn(PID, got[6])
+        sent = [r for r in lg._rows(self.w, "_hops") if r.get("to") == "part" and r.get("post") == PID]
+        self.assertEqual(len(sent), lg.HOP_CAP)                           # the refused seventh is not recorded as sent
         # another pair, another post, or a new commit: not touched
         self.assertIsNone(lg.hop_refusal(self.w, "orch", "part2", msg, head="h", owner_at="", now=3000))
         self.assertIsNone(lg.hop_refusal(self.w, "orch", "part", "Done. Check post other-step.", head="h", owner_at="", now=3000))
@@ -237,7 +243,9 @@ class I5Cooldown(Repo):
     def test_stress_I5_launches_on_one_head_hit_the_hop_cap_and_other_posts_pass(self):
         got = [lg.launch_refusal(self.w, PID, head="h1", now=1000 + i * 60) for i in range(lg.HOP_CAP + 1)]
         self.assertEqual(got[:lg.HOP_CAP], [None] * lg.HOP_CAP)
-        self.assertIn("launched 6 times", got[lg.HOP_CAP])
+        self.assertIsNotNone(got[lg.HOP_CAP])
+        self.assertNotIn("cooldown", got[lg.HOP_CAP])                     # the hop cap refused it, not the cooldown
+        self.assertEqual(len([r for r in lg._rows(self.w, "_launches") if r.get("post") == PID]), lg.HOP_CAP)
         self.assertIsNone(lg.launch_refusal(self.w, "other-post", head="h1", now=1001))
         self.assertIsNone(lg.launch_refusal(self.w, PID, head="h2", now=9000))
 
@@ -313,7 +321,9 @@ class I8TonightReplayed(Repo):
                 t0 = time.time()
                 rc, txt = self.land()
                 self.assertLess(time.time() - t0, 1.0)
-                self.assertIn("LOOP (breaker open, LG4): %s refused 3 times" % post, txt)
+                self.assertEqual((rc, la._LAST.get("breaker")), (1, True))
+                self.assertIn(post, txt)
+                self.assertEqual(lg.state(self.w, post, *self.heads())["refusals"], 3)
             finally:
                 PID = old
 

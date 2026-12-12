@@ -73,8 +73,7 @@ class RuleHintByItsWrapper(unittest.TestCase):
     def test_an_owner_prompt_gets_the_structural_reminder(self):
         hint = self.said("Make the board's header blue and put the search on the left")      # no rule word in it
         self.assertIn("kit.py where", hint)
-        self.assertNotIn("ledger decide", hint)
-        self.assertNotIn("The owner states a rule", hint)
+        self.assertNotIn("decide", hint)                                  # no ledger write pushed on his words
         self.assertEqual(self.said("Sessions should never push to main"), hint, "the words change nothing")
         self.assertEqual(self.said("Sessions should never push to main", role="part"), "", "a background session's prompt")
 
@@ -113,8 +112,11 @@ class StepStateByItsNames(unittest.TestCase):
                                        parts=parts or self.parts)
 
     def test_two_steps_named_are_refused_whatever_the_verb(self):
-        self.assertIn("hand-over line", self.why("M2 and M3 wait on M1") or "")
-        self.assertIn("hand-over line", self.why("M2 then M3, once M1 is in") or "")      # no "wait" word in it
+        for text in ("M2 and M3 wait on M1", "M2 then M3, once M1 is in"):                # no "wait" word in the second
+            why = self.why(text)
+            self.assertTrue(why, text)
+            for step in ("M1", "M2", "M3"):                                                # refused, naming its steps
+                self.assertIn(step, why)
 
     def test_stress_ids_that_are_no_steps_and_one_step_pass(self):
         self.assertIsNone(self.why("Per R6 and NR1 I pushed it."))                         # ledger ids, not steps
@@ -152,8 +154,7 @@ class RouterAsksForAJobsContext(unittest.TestCase):
         self.assertEqual(w("a rule for every session, with a check that enforces it"), "rule")
         ids = [r[0] for r in memory_router.ROUTES]
         self.assertLess(ids.index("context"), ids.index("rule"), "asked before the ledger's question")
-        self.assertIn("Context from the owner (chat, <date>), for this job's intent, not a rule",
-                      dict((r[0], r[3]) for r in memory_router.ROUTES)["context"])
+        self.assertIn("--post", dict((r[0], r[3]) for r in memory_router.ROUTES)["context"])   # it saves to a post
 
 
 if __name__ == "__main__":

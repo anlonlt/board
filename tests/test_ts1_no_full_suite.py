@@ -123,7 +123,10 @@ class I3StopsAtTheFirstFailure(unittest.TestCase):
         self.assertEqual({r[0] for r in results}, {n for n, _, _ in suites()})     # each has a result
         ran = {r[0] for r in results if r[3] != "not-run"}
         self.assertEqual(ran, {"tests/test_a.py", "tests/test_b.py"})            # the two started at once (-j 2)
-        self.assertTrue(any(l.startswith("[STOP] tests/test_a.py failed: 3 suite(s) not started") for l in lines), lines)
+        stop = [l for l in lines if l.startswith("[STOP]")]
+        self.assertEqual(len(stop), 1, lines)                                       # one stop line, naming the red one
+        self.assertIn("tests/test_a.py", stop[0])
+        self.assertIn(str(sum(1 for r in results if r[3] == "not-run")), stop[0])  # and how many it did not start
         self.assertTrue(memo["tests/test_a.py"]["failed"], "a failure is never remembered as a pass")
         self.assertNotIn("tests/test_c.py", memo)                                  # never started
 

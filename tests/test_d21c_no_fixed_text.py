@@ -320,6 +320,32 @@ OWN = os.path.join(ROOT, "tests", "fixtures")
                          {k: [] for k in CONVERTED})
 
 
+# FT1: the suites that grew past their baseline after D21C landed (each land since was merged on the owner's order
+# without land's suite run, D17, so this lint never ran on them), with their count at D21C (none listed: 0)
+LEAKED = ("test_dl1_done_land", "test_em5_one_rule_per_topic", "test_fl1_file_lease", "test_ld_land_only",
+          "test_ledger_decide_conflicts", "test_lf2_entry_files", "test_lg4_loop_guard", "test_lr3_landed",
+          "test_nr1_class_fix", "test_r1j_runtime_parity", "test_red_scope", "test_rg1_router_saves",
+          "test_rs1_role_substeps", "test_ts1_no_full_suite")
+AT_D21C = {"test_em5_one_rule_per_topic": 8, "test_ld_land_only": 20, "test_ts1_no_full_suite": 9}
+
+
+class FT1Backport(unittest.TestCase):
+    """FT1 (the owner, 2026-12-12: "shouldn't new rules and job always be backported when possible?"): the asserts
+    that leaked in after D21C are converted first, so the ratchet holds on this tree again."""
+
+    def test_I1_each_suite_that_grew_after_d21c_is_back_at_or_under_its_d21c_count(self):
+        now = counts()
+        self.assertEqual({k: now[k] for k in LEAKED if now[k] > AT_D21C.get(k, 0)}, {})
+
+    def test_stress_I1_a_suite_at_zero_at_d21c_keeps_no_baseline_to_hide_behind(self):
+        """A suite that had none at D21C has none now and no baseline file: one sentence added is refused by line."""
+        now = counts()
+        self.assertEqual(sorted(set(LEAKED) - set(now)), [], "a leaked suite is gone")
+        zero = [k for k in LEAKED if not AT_D21C.get(k)]
+        self.assertEqual({k: now[k] for k in zero if now[k]}, {})
+        self.assertEqual([k for k in zero if os.path.exists(os.path.join(BASE, k + ".txt"))], [])
+
+
 def _git(cwd, *a):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"] + list(a),
                           cwd=cwd, capture_output=True, text=True)
@@ -466,8 +492,10 @@ class UnrelatedEdits(unittest.TestCase):
 
     def test_I4_the_edits_reached_the_copy(self):
         self.assertGreater(self.changed, 0, "no message was reworded: REWORD no longer matches the kit")
-        with open(os.path.join(self.tree, ".board", "memory", "ledger.md"), encoding="utf-8") as fh:
-            self.assertIn("Reworded: ", fh.read())
+        mem = os.path.join(self.tree, ".board", "memory")                  # LF2: one file per entry, or the one file
+        files = glob.glob(os.path.join(mem, "ledger", "*.md")) or [os.path.join(mem, "ledger.md")]
+        text = "".join(open(f, encoding="utf-8").read() for f in files)
+        self.assertIn("Reworded: ", text)
 
     def test_stress_I4_the_old_suites_go_red_on_the_same_copy(self):
         """The copy is not toothless: main's versions from before D21C, which read sentences and the real ledger, fail

@@ -22,6 +22,7 @@ for p in (str(KIT), str(ROOT / "scripts")):
 import ledger as led  # noqa: E402
 import append_merge  # noqa: E402
 from kitcore import grouping  # noqa: E402
+from kitcore import welcome  # noqa: E402
 
 LEGACY = """# Memory Ledger
 
@@ -136,7 +137,7 @@ class Branches(unittest.TestCase):
             e = by(self.m, short)
             self.assertEqual(e["uid"], pend)
             self.assertEqual(e["in_theme"] or e["principle"], "Session conduct")
-            self.assertIn("## %s (rule, active)" % short, led.ledger_text(self.m))
+            self.assertIn(short, [x["id"] for x in led.parse_ledger(led.ledger_text(self.m))])   # its own entry, by id
         conduct = next(t for t in led.load_themes(self.m) if t["name"] == "Session conduct")
         self.assertTrue(set(got.values()) <= set(conduct["entries"]))
         self.assertIn("R1", conduct["principles"][0]["entries"])
@@ -222,7 +223,7 @@ class Legacy(unittest.TestCase):
         m = memory(self.t, split=False)
         r = led.observe(m, "A session never asks to push", kind="rule", enforced_by="test:tests/test_z.py")
         self.assertEqual(r["entry"]["id"], "R2")
-        self.assertIn("## R2 (rule, active)", Path(m, "ledger.md").read_text(encoding="utf-8"))
+        self.assertIn("R2", [x["id"] for x in led.parse_ledger(Path(m, "ledger.md").read_text(encoding="utf-8"))])
         self.assertFalse(led.uses_dir(m))
         res = led.migrate(m)
         self.assertEqual(res["moved"], 3)
@@ -249,8 +250,10 @@ class Legacy(unittest.TestCase):
 
 
 class RealMemory(unittest.TestCase):
-    """I7 [goal]: this repo's own ledger and themes, migrated by this step."""
-    M = ROOT / ".board" / "memory"
+    """I7 [goal]: this repo's own ledger and themes, migrated by this step. FT1 (D21): the facts that hold whatever a
+    later rule or rewording does: one file per entry, its id its name, and no entry of the old one-file ledger lost
+    (each is live or archived), never an old entry's words."""
+    M = Path(welcome._resolve_memory_dir(repo_root=str(ROOT)))     # where the kit itself finds this repo's memory
     BEFORE = "9d5f6fd82"            # the trunk this step started from: the last one-file ledger
 
     def test_I7_the_real_ledger_is_one_file_per_entry_and_reads_back_the_same(self):
@@ -264,12 +267,8 @@ class RealMemory(unittest.TestCase):
         old = git(ROOT, "show", "%s:.board/memory/ledger.md" % self.BEFORE, check=False)
         if old.returncode:                                  # a shallow clone without it: the structure alone
             return
-        now = {e["id"]: e for e in led.load_entries(m)}
-        for e in led.parse_ledger(old.stdout):
-            if e["id"] in now:                              # retired since, by a later step: not this one's
-                mine = now[e["id"]]
-                self.assertEqual({k: v for k, v in e.items() if k not in ("_file", "principle", "in_theme")},
-                                 {k: v for k, v in mine.items() if k not in ("_file", "principle", "in_theme")}, e["id"])
+        kept = {e["id"] for e in led.load_entries(m) + led.load_archive(m)}
+        self.assertEqual([e["id"] for e in led.parse_ledger(old.stdout) if e["id"] not in kept], [])
 
     def test_stress_I7_every_old_member_line_is_an_entry_field_now(self):
         old = git(ROOT, "show", "%s:.board/memory/themes.md" % self.BEFORE, check=False)
@@ -332,7 +331,13 @@ class VerbatimBreaks(unittest.TestCase):
         self.assertTrue(r.get("ok"), r)
         self.assertEqual(led.load_entries(self.m)[0]["design_breaks"], BREAKS)
 
-    def test_stress_I2_an_entry_no_write_changes_is_not_rewritten_by_later_writes(self):
+    def test_stress_I2_tabs_and_runs_of_spaces_survive_a_proved_design_and_later_writes(self):
+        odd = "sed -i 's/^\t\tx  =  1$/\t\tx = 2/' a.py   b.py"          # tabs, runs of spaces: each one is meant
+        es = led.load_entries(self.m)
+        es[1]["design_breaks"] = odd
+        led.save_entries(self.m, es)
+        led.observe(self.m, "An entry written after it", kind="observation", theme="lf2 stress")
+        self.assertEqual(led.resolve(led.load_entries(self.m), es[1]["id"])["design_breaks"], odd)
         before = (Path(self.path).read_bytes(), os.stat(self.path).st_mtime_ns)
         for n in range(3):
             led.observe(self.m, "Another entry number %d beside it" % n, kind="observation", theme="lf2 stress")

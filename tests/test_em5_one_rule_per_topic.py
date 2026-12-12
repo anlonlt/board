@@ -93,7 +93,7 @@ class I1OneRulePerTopic(unittest.TestCase):
         led.save_entries(m, [e1, e2])
         res = led.check_ledger(m)
         self.assertFalse(res["ok"])
-        self.assertTrue(any("R1, D1" in x and "one rule per topic" in x for x in res["errors"]), res["errors"])
+        self.assertEqual(len([x for x in res["errors"] if "R1, D1" in x]), 1, res["errors"])   # one clash, both named
 
     def test_stress_I1_a_fields_exact_rows_without_his_words_are_not_merged(self):
         """A principle's field gathers exact rows on one theme on purpose (M7/M8): with no quote and no topic they are
@@ -118,9 +118,12 @@ class I1OneRulePerTopic(unittest.TestCase):
         led.observe(m, "No theme rule", kind="rule", enforced_by="test:tests/c.py")
         led.observe(m, "Another no theme rule", kind="rule", enforced_by="test:tests/d.py")
         self.assertEqual(len(live(m)), 5, "an observation, another topic or no topic at all is a new entry")
-        bad = led.observe(m, "x", kind="rule", refines="O1")
-        self.assertIn("only a rule or a decision", bad.get("error", ""))
-        self.assertIn("no live entry", led.observe(m, "x", kind="rule", refines="R99").get("error", ""))
+        n = len(live(m))
+        bad = led.observe(m, "x", kind="rule", refines="O1")              # an observation is never rewritten by a rule
+        self.assertTrue(bad.get("error") and "O1" in bad["error"], bad)
+        bad = led.observe(m, "x", kind="rule", refines="R99")            # no such entry
+        self.assertTrue(bad.get("error") and "R99" in bad["error"], bad)
+        self.assertEqual(len(live(m)), n, "a refused rewrite wrote an entry")
 
 
 class I2RealLedger(unittest.TestCase):
