@@ -695,3 +695,11 @@ theme: red on main said first
 quote: But why didn't you see it then and kept running the red I told you ? It should be a huge red warning flashing screaming red light when a suite like that is broken ? Why did I have to get you to check on it, wasting 30 minutes if my time ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T07:44:06Z
+
+## D31 (decision, active): A suite run stops at its first failure; --keep-going means a resumed run continues from where it stopped (the suites already passed are not rerun), never that a run goes on past a failure (TS1 misread his 2026-12-05 words)
+scope: project
+enforced_by: code:scripts/run_all_tests.py#--keep-going
+theme: tests stop at the first failure
+quote: The --keep going was so that suites continue from where they stopped when they resume ? That's what the context of that was ? Because the whole suite run was restarting from 0 every time ?
+source: the owner in chat, 2026-12-12; and 2026-11-24: if the suite fails, it should stop immediately where it failed instead of continuing on
+created_at: 2026-12-12T07:48:30Z
