@@ -483,8 +483,8 @@
     {
      "fault": "its own",
      "kind": "pieces still open",
-     "minutes": 110.6,
-     "n": 19,
+     "minutes": 112.1,
+     "n": 20,
      "steps": [
       "g2f-cl83-cl83-on-its-goal-a-merge-that-conflicts",
       "em1-a-memory-entry-is-closed-only-by-a-check",
@@ -494,7 +494,7 @@
       "red-lr1-lean-red-on-main-tests-test-lr1-lean-resume-p-3",
       "sw2-a-part-s-change-reaches-the-commands-ind"
      ],
-     "tokens": 117849861
+     "tokens": 119332617
     },
     {
      "fault": "the orchestrator",
@@ -859,8 +859,8 @@
     }
    ]
   },
-  "minutes": 30943.8,
-  "n": 195,
+  "minutes": 30945.3,
+  "n": 196,
   "steps": {
    "lines": [
     {
@@ -1112,6 +1112,11 @@
      "step": "cb1-claim-takes-several-posts-and-prints-one"
     },
     {
+     "minutes": 5.7,
+     "n": 3,
+     "step": "red-scope-main-red-a-cold-container-picks-almost-e"
+    },
+    {
      "minutes": 5.5,
      "n": 2,
      "step": "cl93-a-hand-over-moves-the-outgoing-orchestra"
@@ -1135,11 +1140,6 @@
      "minutes": 4.5,
      "n": 4,
      "step": "em6-the-swear-filter-keeps-the-sentence-whol"
-    },
-    {
-     "minutes": 4.2,
-     "n": 2,
-     "step": "red-scope-main-red-a-cold-container-picks-almost-e"
     },
     {
      "minutes": 4.0,
@@ -1338,9 +1338,9 @@
     }
    ]
   },
-  "tokens": 901839367
+  "tokens": 903322123
  },
- "source_sig": "1797064112881825772:54867:D12=157,D18=10,D19=26,D20=5,D4=33,D8=2,D9=135,F60=88,R22=3,R34=47:1797063954706698112",
+ "source_sig": "1797064112881825772:54867:D12=157,D18=10,D19=26,D20=5,D4=33,D8=2,D9=135,F60=88,R22=3,R34=47:1797067629262244039",
  "stages": {
   "checks": {
    "lines": [
@@ -3373,5 +3373,5 @@
    ]
   }
  ],
- "updated_at": "2026-12-12T09:20:53Z"
+ "updated_at": "2026-12-12T09:27:10Z"
 }
