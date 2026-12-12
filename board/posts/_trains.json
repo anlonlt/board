@@ -2876,8 +2876,7 @@
    "parent": "P-landing",
    "part": "FL1",
    "post": "fl1-file-lease-a-step-claims-the-files-it-ch",
-   "prompt": "docs/prompts/fl1-file-lease-a-step-claims-the-files-it-ch.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjJSpkgTjoCxV9sc2k",
    "state": "running",
    "store": []
@@ -2888,8 +2887,9 @@
    "parent": "P-landing",
    "part": "LG4",
    "post": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-   "prompt": "",
-   "session": "pending: create_session (board-lg4)",
+   "prompt": "docs/prompts/lg4-loop-guard-hop-cap-cooldown-and-circuit.md",
+   "runner": "claude-web",
+   "session": "session_01AE1HGmFgSCwt5W3Zi2cFCx",
    "state": "running",
    "store": []
   }
