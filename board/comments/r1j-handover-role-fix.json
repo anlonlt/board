@@ -1,0 +1,7 @@
+{
+ "author": "part",
+ "created_at": "2026-12-12T03:29:17Z",
+ "post_id": "r1j-runtime-parity",
+ "session_id": "41ec0adf-6c91-4c10-9ff6-cd0a5ddb1a9a",
+ "text": "Item added (the owner, 2026-12-12: \"your predecessor couldn't hand over and close itself when it reached its limit, because it was a runner and had already the r1j identity. Is there a fix for that ?\"). Found: session 750c416e started as the lead (\"start R1j\"), ran launch/resume --role orchestrator 8 times, then 6 part commands; usage.classify takes any orchestrator command (rr.get(\"orchestrator\")) so role_of said orchestrator and the context hook asked for handover.py --role orchestrator; handover.py has no part role. Fix in this part: the last role a session took wins; handover.py --role part (checkpoint, hand-over line on the post, a fresh part on the same post)."
+}
