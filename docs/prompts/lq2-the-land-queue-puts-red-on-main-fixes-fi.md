@@ -10,3 +10,6 @@ The owner asked (chat 2026-12-12): "What is the current land queue? Is it ordere
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+LQ1: LQ1 made concurrent lands and the red-on-main cause line work; LQ2 changes landing_steps' ranking (red fixes above landing-path changes, a narrower landing-path test) and drops stale red posts from ready
