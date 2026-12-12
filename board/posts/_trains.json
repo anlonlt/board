@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T05:26:04Z",
+ "created_at": "2026-12-12T05:33:50Z",
  "rows": [
   {
    "also": [],
@@ -117,7 +117,8 @@
     "DS1",
     "RS1",
     "prop-due-work-as-stage-tasks",
-    "q-a-part-hands-over-to-a-fresh-session-whe"
+    "q-a-part-hands-over-to-a-fresh-session-whe",
+    "IM1"
    ],
    "parent": "",
    "part": "P-know",
@@ -2843,8 +2844,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "IM1",
+   "post": "im1-every-past-cloud-session-s-chat-is-in-th",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T05:26:04Z"
+ "updated_at": "2026-12-12T05:33:50Z"
 }
