@@ -9,6 +9,7 @@ every write goes to a throwaway folder.
 """
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -271,7 +272,13 @@ class I6Goal(unittest.TestCase):
             self.assertNotIn("**%s**" % lid, block)
         self.assertIn("lessons a check enforces", block)
         self.assertNotIn("**R5**", out)                   # replaced, archived
-        self.assertIn("**D6**", out)                      # P4.1 step 5: his decision shows though a test keeps it
+        # P4.1 step 5: his decisions show though a check keeps them (which ones is the start set's choice: since DS1's
+        # grouping D6 comes just in time with its theme, so no one id is pinned here)
+        settled = out.split("## Settled Decisions", 1)[1].split("\n## ", 1)[0]
+        shown = re.findall(r"\*\*(D\d+)\*\*", settled)
+        kept = {e["id"] for e in led.load_entries(MEM)
+                if str(e.get("enforced_by") or "").split(":")[0] in ("test", "code", "hook")}
+        self.assertTrue(set(shown) & kept, (shown, sorted(kept)[:9]))
 
     def test_stress_I6_a_new_rule_on_the_real_topic_rewrites_d6(self):
         """A copy of the real memory: the next correction on 'who fixes' rewrites D6, never adds an R."""
