@@ -261,5 +261,24 @@ class RunnerAlone(unittest.TestCase):
         self.assertEqual(fb.head("FAIL", "tests/test_a.py").split(), ["[FAIL]", "tests/test_a.py"])
 
 
+class PushWhy(unittest.TestCase):
+    """test_land_takeover red on a long temp path: the server's reason was cut from a failed push's message."""
+
+    def test_I11_the_servers_reason_survives_a_long_path(self):
+        from kitcore import mirror_entries as me
+        reason = "remote: no pushes today"
+        path = "/tmp/" + "deep/" * 80 + "origin.git"
+        err = "%s\nTo %s\n ! [remote rejected] x -> board-mirror (pre-receive hook declined)\nerror: failed to push some refs to '%s'\n" % (
+            reason, path, path)
+        why = me.push_why(subprocess.CompletedProcess([], 1, "", err))
+        self.assertTrue(why.startswith(reason), why)
+        self.assertLessEqual(len(why), 300)
+
+    def test_stress_I11_no_output_and_no_git_still_say_something(self):
+        from kitcore import mirror_entries as me
+        self.assertEqual(me.push_why(None).split()[:2], ["git", "did"])
+        self.assertEqual(me.push_why(subprocess.CompletedProcess([], 1, "", "")), "")
+
+
 if __name__ == "__main__":
     unittest.main()

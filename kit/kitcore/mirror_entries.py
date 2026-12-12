@@ -27,6 +27,18 @@ FETCHED = {}                                         # root -> time of the last 
 ERR = [""]                                           # what git said when the last write failed (R8: said, not hidden)
 
 
+
+def push_why(p):
+    """Why a push failed, in at most 300 characters: the server's own lines (`remote: ...`, what its hook said) first,
+    then git's. RED-SCOPE (2026-12-12): the last 300 characters kept git's `To <path>` and `error:` lines and cut the
+    server's reason whenever the path was long (a temp folder's depth decided whether test_land_takeover passed)."""
+    if p is None:
+        return "git did not run"
+    lines = [ln.strip() for ln in ((p.stderr or p.stdout) or "").splitlines() if ln.strip()]
+    remote = [ln for ln in lines if ln.startswith("remote:")]
+    rest = [ln for ln in lines if not ln.startswith("remote:")]
+    return " ".join(" ".join(remote + rest).split())[:300]
+
 def _git(root, *a, timeout=GIT_S, env=None, input=None):
     try:
         return common.git(*a, cwd=root, timeout=timeout, env=env, input=input)
@@ -154,7 +166,7 @@ def write(root, path, text, create=False, message=""):
             if _ok(p):
                 _git(root, "update-ref", "refs/remotes/origin/" + b, sha)
                 return True, ""
-            why = " ".join(((p.stderr or p.stdout) if p is not None else "git did not run").split())[-300:]
+            why = push_why(p)
         else:
             u = _git(root, "update-ref", "refs/heads/" + b, sha, tip_ or "0" * 40)
             if _ok(u):
