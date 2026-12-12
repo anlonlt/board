@@ -19,7 +19,6 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests"))
-import temp_cleanup  # noqa: E402,F401
 
 
 def _keep_names(tc, k):

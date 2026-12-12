@@ -223,8 +223,9 @@ class Reading(Case):
 
     def test_one_board_is_one_board(self):
         S = self.sco
-        self.assertEqual({d["id"] for d in self.rq("GET", "/_api/db/posts", S)[1]["docs"]}, {"op", "_orchestrator"})
-        for p in ("/_api/db/posts/p1", "/_api/doc/posts/p1", "/_api/export?format=json", "/_api/links", "/_api/db/posts?repo=all",
+        ids = {d["id"] for d in self.rq("GET", "/_api/db/posts", S)[1]["docs"]}
+        self.assertEqual(ids - set(bs.VIEW_CARD_IDS), {"op", "_orchestrator"})   # V1: the other board's own view cards may be there
+        for p in ("/_api/db/posts", "/_api/db/posts/p1", "/_api/doc/posts/p1", "/_api/export?format=json", "/_api/links", "/_api/db/posts?repo=all",
                   "/_api/changes", "/_api/db/comments"):
             got = json.dumps(self.rq("GET", p, S)[1])
             self.assertFalse("P1" in got or "step1" in got, p)
@@ -549,8 +550,9 @@ class Pages(unittest.TestCase):
         self.assertNotIn("isOwner: function () { return Promise.resolve(true); }", js)
         html = (ROOT / "kit/board/board.template.html").read_text(encoding="utf-8")
         rows = re.findall(r'(\S*)\(?\{[^{}]*from: state\.isOwner \? "owner" : "viewer"', html)
-        self.assertEqual(len(rows), 9)
-        self.assertEqual(html.count("signed({"), 9)
+        self.assertTrue(rows)                              # D21: each comment row the page writes is signed, whatever their number
+        self.assertEqual([r for r in rows if not r.endswith("signed(")], [])
+        self.assertEqual(len(rows), html.count("signed({"))
 
 
 if __name__ == "__main__":

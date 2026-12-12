@@ -680,6 +680,230 @@
   "kind": "js"
  },
  {
+  "en": "Plan",
+  "kind": "js"
+ },
+ {
+  "en": "Explore",
+  "kind": "js"
+ },
+ {
+  "en": "Build",
+  "kind": "js"
+ },
+ {
+  "en": "Test",
+  "kind": "js"
+ },
+ {
+  "en": "Deliver",
+  "kind": "js"
+ },
+ {
+  "en": "No goal",
+  "kind": "js"
+ },
+ {
+  "en": "Passed",
+  "kind": "js"
+ },
+ {
+  "en": "Redo",
+  "kind": "js"
+ },
+ {
+  "en": "Now: ",
+  "kind": "js"
+ },
+ {
+  "en": "Stuck: it tried the same thing ",
+  "kind": "js"
+ },
+ {
+  "en": "Try another way",
+  "kind": "js"
+ },
+ {
+  "en": "Try another way: you tried the same thing ",
+  "kind": "js"
+ },
+ {
+  "en": " times in a row. Step back and take a different approach.",
+  "kind": "js"
+ },
+ {
+  "en": "Steps (",
+  "kind": "js"
+ },
+ {
+  "en": "updated by the AI helper",
+  "kind": "js"
+ },
+ {
+  "en": "_rule-",
+  "kind": "js"
+ },
+ {
+  "en": "Undo the learned rule ",
+  "kind": "js"
+ },
+ {
+  "en": ": `kit.py ledger veto ",
+  "kind": "js"
+ },
+ {
+  "en": "Keep the learned rule ",
+  "kind": "js"
+ },
+ {
+  "en": ": `kit.py ledger confirm ",
+  "kind": "js"
+ },
+ {
+  "en": "_playbook",
+  "kind": "js"
+ },
+ {
+  "en": "How rules form",
+  "kind": "js"
+ },
+ {
+  "en": "Tap a failure, group, rule or check to see where it came from and what guards it.",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing learned yet: the memory card appears once the board has read the project's ledger.",
+  "kind": "js"
+ },
+ {
+  "en": "New learned rule · ",
+  "kind": "js"
+ },
+ {
+  "en": "Keep it",
+  "kind": "js"
+ },
+ {
+  "en": "Undo it",
+  "kind": "js"
+ },
+ {
+  "en": "None",
+  "kind": "js"
+ },
+ {
+  "en": " · trail",
+  "kind": "js"
+ },
+ {
+  "en": "Came from",
+  "kind": "js"
+ },
+ {
+  "en": "No failure logged this week",
+  "kind": "js"
+ },
+ {
+  "en": "Guarded by",
+  "kind": "js"
+ },
+ {
+  "en": "No check yet",
+  "kind": "js"
+ },
+ {
+  "en": "Group",
+  "kind": "js"
+ },
+ {
+  "en": "Not grouped yet",
+  "kind": "js"
+ },
+ {
+  "en": "Failures",
+  "kind": "js"
+ },
+ {
+  "en": " logged · ",
+  "kind": "js"
+ },
+ {
+  "en": "Groups",
+  "kind": "js"
+ },
+ {
+  "en": "Rules",
+  "kind": "js"
+ },
+ {
+  "en": "Checks",
+  "kind": "js"
+ },
+ {
+  "en": "A check enforces this",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing checks this yet",
+  "kind": "js"
+ },
+ {
+  "en": "Learned rules",
+  "kind": "js"
+ },
+ {
+  "en": "Your rules",
+  "kind": "js"
+ },
+ {
+  "en": "Your decisions",
+  "kind": "js"
+ },
+ {
+  "en": "Fixes",
+  "kind": "js"
+ },
+ {
+  "en": "Observations",
+  "kind": "js"
+ },
+ {
+  "en": "Lessons",
+  "kind": "js"
+ },
+ {
+  "en": "_blueprint",
+  "kind": "js"
+ },
+ {
+  "en": "Project map",
+  "kind": "js"
+ },
+ {
+  "en": "The code by folder, each module with its first line, and the tasks changing it now.",
+  "kind": "js"
+ },
+ {
+  "en": "No map yet: it appears once the board has read the project's code.",
+  "kind": "js"
+ },
+ {
+  "en": "Your AI's memory changed",
+  "kind": "js"
+ },
+ {
+  "en": "Library",
+  "kind": "js"
+ },
+ {
+  "en": "Memory",
+  "kind": "js"
+ },
+ {
+  "en": "Library · how rules form",
+  "kind": "js"
+ },
+ {
   "en": "Your answer (tap another to change it):",
   "kind": "js"
  },
@@ -892,10 +1116,6 @@
   "kind": "js"
  },
  {
-  "en": "Now: ",
-  "kind": "js"
- },
- {
   "en": "Not needed: ",
   "kind": "js"
  },
@@ -972,6 +1192,110 @@
   "kind": "js"
  },
  {
+  "en": "All goals, step by step",
+  "kind": "js"
+ },
+ {
+  "en": "Runs in the cloud",
+  "kind": "js"
+ },
+ {
+  "en": "Runs on your computer",
+  "kind": "js"
+ },
+ {
+  "en": "Steps: ",
+  "kind": "js"
+ },
+ {
+  "en": "Your AI learned a new rule · Keep it or undo it",
+  "kind": "js"
+ },
+ {
+  "en": "Picks itself at ",
+  "kind": "js"
+ },
+ {
+  "en": "Needs your answer",
+  "kind": "js"
+ },
+ {
+  "en": "Later",
+  "kind": "js"
+ },
+ {
+  "en": "Swipe left, or tap: it comes back tomorrow",
+  "kind": "js"
+ },
+ {
+  "en": " (recommended)",
+  "kind": "js"
+ },
+ {
+  "en": "Open it",
+  "kind": "js"
+ },
+ {
+  "en": "No rush. If you don't answer by ",
+  "kind": "js"
+ },
+ {
+  "en": ", it picks the recommended option. You can change it after.",
+  "kind": "js"
+ },
+ {
+  "en": "New learned rule: ",
+  "kind": "js"
+ },
+ {
+  "en": "From the rules about ",
+  "kind": "js"
+ },
+ {
+  "en": "Your AI is working on ",
+  "kind": "js"
+ },
+ {
+  "en": " things. ",
+  "kind": "js"
+ },
+ {
+  "en": " need your answer.",
+  "kind": "js"
+ },
+ {
+  "en": "Nothing needs you right now · ",
+  "kind": "js"
+ },
+ {
+  "en": " being worked on · ",
+  "kind": "js"
+ },
+ {
+  "en": "Swipe right to say yes, left for later",
+  "kind": "js"
+ },
+ {
+  "en": " done · ",
+  "kind": "js"
+ },
+ {
+  "en": " running · ",
+  "kind": "js"
+ },
+ {
+  "en": " more, not started",
+  "kind": "js"
+ },
+ {
+  "en": "Up next",
+  "kind": "js"
+ },
+ {
+  "en": " tasks)",
+  "kind": "js"
+ },
+ {
   "en": "post/",
   "kind": "js"
  },
@@ -989,6 +1313,50 @@
  },
  {
   "en": "Focus",
+  "kind": "js"
+ },
+ {
+  "en": "Switch view, filter and tools",
+  "kind": "js"
+ },
+ {
+  "en": "What the colours and icons mean",
+  "kind": "js"
+ },
+ {
+  "en": "Needs you",
+  "kind": "js"
+ },
+ {
+  "en": "an AI helper is on it now",
+  "kind": "js"
+ },
+ {
+  "en": "Picks itself",
+  "kind": "js"
+ },
+ {
+  "en": "Waiting",
+  "kind": "js"
+ },
+ {
+  "en": "not started yet, or waiting on another task",
+  "kind": "js"
+ },
+ {
+  "en": "Main",
+  "kind": "js"
+ },
+ {
+  "en": "Home",
+  "kind": "js"
+ },
+ {
+  "en": "kit:memory",
+  "kind": "js"
+ },
+ {
+  "en": "Chat",
   "kind": "js"
  },
  {
