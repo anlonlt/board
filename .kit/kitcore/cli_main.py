@@ -719,7 +719,7 @@ def main(argv=None):
             return rc
         if a.bg:
             return _board_facts._bg_start("done", a.post)
-        again = _merged_rerun("done", a.post, a.db, "NOT READY")      # D34: the merged tree's kit runs it
+        again = _merged_rerun("done", a.post, getattr(a, "db", None), "NOT READY")      # D34: the merged tree's kit runs it
         if again is not None:
             return again
         try:
@@ -874,7 +874,7 @@ def main(argv=None):
             return 2
         if a.bg:
             return _board_facts._bg_start("land", a.post)
-        again = None if over else _merged_rerun("land", a.post, a.db, "NOT LANDED")   # D34
+        again = None if over else _merged_rerun("land", a.post, getattr(a, "db", None), "NOT LANDED")   # D34
         if again is not None:
             return again
         rc, txt = _board_facts._landing("land", a.post, *over)
