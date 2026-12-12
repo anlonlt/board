@@ -1,0 +1,4 @@
+NOT READY: r1j-runtime-parity
+  fix: check: fails before breaks (exit 1) in a copy of the work: FAIL test_install.py / FAIL tests/test_post_gate.py / [device] tests peaked at 783 MB (counted 354 MB); learned.
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/cleanup/r1j-runtime-parity, not on this checkout
