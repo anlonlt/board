@@ -16,3 +16,6 @@ Done when: today's ledger is grouped (every active rule under one principle, eve
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+DS1: S1j decides what a session reads and SL1 the script library; DS1 changes how memory is stored and grown: one file per entry, rules placed in themes at write, principles by a learner subagent, unused deliveries found
