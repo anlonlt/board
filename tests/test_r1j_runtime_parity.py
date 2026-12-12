@@ -762,5 +762,59 @@ class O5fChats(unittest.TestCase):
             self.assertEqual(resume_cmd.chat_push_lines(self.root, self.u), [])   # push on: the push carries them
 
 
+def _run_case(module, cls, name, env):
+    """One existing test case, run here under a platform row (the runner strips KIT_PLATFORM from suites)."""
+    import importlib
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    mod = importlib.import_module(module)
+    result = unittest.TestResult()
+    with mock.patch.dict(os.environ, env):
+        getattr(mod, cls)(name).run(result)
+    return result
+
+
+class WebRow(unittest.TestCase):
+    """O5c: today's web cases, each under the web row (KIT_PLATFORM=web)."""
+    WEB = {"KIT_PLATFORM": "web"}
+
+    def ok(self, module, cls, name):
+        r = _run_case(module, cls, name, self.WEB)
+        self.assertEqual((r.testsRun, r.failures, r.errors), (1, [], []), (module, name))
+
+    def test_I30_an_empty_board_read_counts_as_read_on_web(self):
+        self.ok("test_cl91_no_sync_layer", "NoSyncLayer",
+                "test_stress_I1_the_printed_read_that_matched_nothing_counts_and_nothing_else_does")
+
+    def test_I30_a_takeover_while_the_outgoing_one_works_on_web(self):
+        self.ok("test_p32d_ls1_cl66", "LiveHandover",
+                "test_I1_a_later_write_by_the_same_session_says_still_working_and_claim_refuses")
+
+    def test_I30_the_web_hook_rows_match_the_tools_web_calls(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_hook", os.path.join(ROOT, "kit", "hook.py"))
+        hook = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(hook)
+        import re as _re
+        rows = hook.rows("web")
+
+        def hits(event, tool):     # a row with no matcher runs on every tool
+            return {r[2] for r in rows if r[0] == event and (not r[1] or _re.fullmatch(r[1], tool))}
+        self.assertIn("observe.py", hits("PostToolUse", "ArtifactData"))          # the reply hook sees a board read
+        self.assertIn("guard.py", hits("PreToolUse", "mcp__claude-code-remote__send_message"))
+        self.assertIn("stage_gate.py", hits("PreToolUse", "AskUserQuestion"))     # N1 on web
+
+    def test_I30_the_carte_is_drawn_in_a_web_container(self):
+        from kitcore import blueprint
+        root = tempfile.mkdtemp(prefix="r1j-carte-")
+        self.addCleanup(shutil.rmtree, root, True)
+        os.makedirs(os.path.join(root, "pkg"))
+        with open(os.path.join(root, "pkg", "a.py"), "w") as fh:
+            fh.write("def f():\n    return 1\n")
+        with mock.patch.dict(os.environ, self.WEB):
+            line = blueprint.saved_line(root)
+        self.assertNotIn("not drawn", line)
+        self.assertTrue(os.path.isfile(os.path.join(root, blueprint.SNAPSHOT_REL)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -376,4 +376,9 @@ def saved_line(root=None):
             line = json.load(fh).get("line")
     except (OSError, ValueError):
         line = None
+    if not line:              # O5c: a web container never runs install, so the first read draws it (D8: prebake)
+        try:
+            line = save(r).get("line")
+        except Exception:  # noqa: BLE001 - never fails a resume: said as not drawn
+            line = None
     return line or "carte: not drawn yet (install draws it; `kit.py carte` prints it)"
