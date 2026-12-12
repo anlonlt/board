@@ -687,3 +687,11 @@ theme: promised step never written
 quote: Didn't an orchestrator literally tell me that it would be implemented? ... or all the other times I already talked about this and the orchestrator just ignored me ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T07:22:08Z
+
+## D30 (decision, active): A suite red on main is said at once, at the top of every resume and every land, before anything runs: a land never starts on a red trunk without first naming that red, and the orchestrator fixes it before launching any other land (D9)
+scope: project
+enforced_by: code:kit/kitcore/resume_delta.py#red_main
+theme: red on main said first
+quote: But why didn't you see it then and kept running the red I told you ? It should be a huge red warning flashing screaming red light when a suite like that is broken ? Why did I have to get you to check on it, wasting 30 minutes if my time ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T07:44:06Z
