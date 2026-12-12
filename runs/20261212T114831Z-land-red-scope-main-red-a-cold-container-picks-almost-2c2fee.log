@@ -1,0 +1,1 @@
+land red-scope-main-red-a-cold-container-picks-almost-e: NOT LANDED: its real-project run is pending (`real_project` missing): the orchestrator runs it and writes {"project", "command", "output"} there; or the owner writes `--anyway <why>` under its post
