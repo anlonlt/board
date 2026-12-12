@@ -1,0 +1,326 @@
+
+## the check, before breaks (exit 0)
+ok   computer, lanes: it opens on its posts, no Where we are wall above them
+ok   computer, feed: it opens on its posts, no Where we are wall above them
+ok   computer, Stream: one column, at most half the window wide (the mock-up: 640 of 1280)
+ok   computer, Home: the Stream column is not drawn there
+ok   computer, a task: a window over the page, at most half the window wide, with the page around it
+ok   computer, Chat: the small box at the bottom right (at most a third of the window wide, under two thirds high)
+ok   computer, a task after Chat: the window again, centred
+ok   phone, a task: the full sheet, edge to edge from the top (P7)
+ok   phone, Chat: the full sheet, edge to edge from the top (P7)
+ok   computer, map: one room per folder of the card
+ok   computer, map: a bigger room is never narrower than a smaller one of its layer
+ok   computer, map: the room a task is changing is marked, and opens first
+ok   computer, map: a tap on a room shows its modules
+ok   computer, map: the biggest file is named on top
+ok   computer, map: nothing runs off the screen
+ok   phone, map: one room per folder of the card
+ok   phone, map: a bigger room is never narrower than a smaller one of its layer
+ok   phone, map: the room a task is changing is marked, and opens first
+ok   phone, map: a tap on a room shows its modules
+ok   phone, map: the biggest file is named on top
+ok   phone, map: nothing runs off the screen
+ok   computer, Home: All, then one pill per pillar in its order
+ok   computer, Home: the pills stay inside the screen (they scroll in their own row)
+ok   computer, Home: the memory's proposals wait for him with the other calls
+ok   computer, Home: a pillar with no goal running shows none of the others
+ok   computer, Home: its pillar shows its goal and what it gained (strengthens, repairs)
+ok   phone, Home: All, then one pill per pillar in its order
+ok   phone, Home: the pills stay inside the screen (they scroll in their own row)
+ok   phone, Home: the memory's proposals wait for him with the other calls
+ok   phone, Home: a pillar with no goal running shows none of the others
+ok   phone, Home: its pillar shows its goal and what it gained (strengthens, repairs)
+ok   computer, Memory: each proposal of the distiller waits for his keep or undo
+ok   computer, Memory: the rules no principle holds yet are named
+ok   computer, Memory: stage 2 is the principles
+ok   computer, Memory: "N more" opens the rest
+ok   computer, Memory: a rule lights its failures, principle and check
+ok   computer, Memory: the chain runs failure, principle, rule, check, pillar
+ok   computer, Memory: lines join them across the columns
+ok   computer, Memory: themes and the work redone are shown
+ok   computer, Memory: nothing runs off the screen
+ok   phone, Memory: each proposal of the distiller waits for his keep or undo
+ok   phone, Memory: the rules no principle holds yet are named
+ok   phone, Memory: stage 2 is the principles
+ok   phone, Memory: "N more" opens the rest
+ok   phone, Memory: a rule lights its failures, principle and check
+ok   phone, Memory: the chain runs failure, principle, rule, check, pillar
+ok   phone, Memory: on a phone its principle comes first in its stage, no line crosses the tiles
+ok   phone, Memory: themes and the work redone are shown
+ok   phone, Memory: nothing runs off the screen
+all passed
+test_I1_a_room_carries_its_size_churn_and_biggest_module (tests.test_view_fields.Blueprint.test_I1_a_room_carries_its_size_churn_and_biggest_module) ... ok
+test_I2_a_room_past_the_cap_keeps_its_whole_size (tests.test_view_fields.Blueprint.test_I2_a_room_past_the_cap_keeps_its_whole_size) ... ok
+test_I1_a_capped_stage_keeps_its_rest_so_it_opens (tests.test_view_fields.MemoryAndPillars.test_I1_a_capped_stage_keeps_its_rest_so_it_opens) ... ok
+test_I2_themes_and_redo_come_with_the_card (tests.test_view_fields.MemoryAndPillars.test_I2_themes_and_redo_come_with_the_card) ... ok
+test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar (tests.test_view_fields.MemoryAndPillars.test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar) ... ok
+test_I1_principles_say_how_many_of_their_entries_are_checked (tests.test_view_fields.MemoryGrouping.test_I1_principles_say_how_many_of_their_entries_are_checked) ... ok
+test_I2_a_proposal_carries_the_words_he_judges (tests.test_view_fields.MemoryGrouping.test_I2_a_proposal_carries_the_words_he_judges) ... ok
+test_I3_a_ledger_folder_reads_as_one_ledger (tests.test_view_fields.MemoryGrouping.test_I3_a_ledger_folder_reads_as_one_ledger) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK
+
+## the check, after breaks (exit 1)
+ok   computer, lanes: it opens on its posts, no Where we are wall above them
+ok   computer, feed: it opens on its posts, no Where we are wall above them
+ok   computer, Stream: one column, at most half the window wide (the mock-up: 640 of 1280)
+ok   computer, Home: the Stream column is not drawn there
+ok   computer, a task: a window over the page, at most half the window wide, with the page around it
+ok   computer, Chat: the small box at the bottom right (at most a third of the window wide, under two thirds high)
+ok   computer, a task after Chat: the window again, centred
+ok   phone, a task: the full sheet, edge to edge from the top (P7)
+ok   phone, Chat: the full sheet, edge to edge from the top (P7)
+ok   computer, map: one room per folder of the card
+ok   computer, map: a bigger room is never narrower than a smaller one of its layer
+ok   computer, map: the room a task is changing is marked, and opens first
+ok   computer, map: a tap on a room shows its modules
+ok   computer, map: the biggest file is named on top
+ok   computer, map: nothing runs off the screen
+ok   phone, map: one room per folder of the card
+ok   phone, map: a bigger room is never narrower than a smaller one of its layer
+ok   phone, map: the room a task is changing is marked, and opens first
+ok   phone, map: a tap on a room shows its modules
+ok   phone, map: the biggest file is named on top
+ok   phone, map: nothing runs off the screen
+FAIL computer, Home: All, then one pill per pillar in its order  {"pills":[],"goals":1,"over":false,"waits":0}
+ok   computer, Home: the pills stay inside the screen (they scroll in their own row)
+FAIL computer, Home: the memory's proposals wait for him with the other calls  {"pills":[],"goals":1,"over":false,"waits":0}
+FAIL computer, Home: a pillar with no goal running shows none of the others  {"goals":1,"info":""}
+FAIL computer, Home: its pillar shows its goal and what it gained (strengthens, repairs)  {"goals":1,"info":""}
+FAIL phone, Home: All, then one pill per pillar in its order  {"pills":[],"goals":1,"over":false,"waits":0}
+ok   phone, Home: the pills stay inside the screen (they scroll in their own row)
+FAIL phone, Home: the memory's proposals wait for him with the other calls  {"pills":[],"goals":1,"over":false,"waits":0}
+FAIL phone, Home: a pillar with no goal running shows none of the others  {"goals":1,"info":""}
+FAIL phone, Home: its pillar shows its goal and what it gained (strengthens, repairs)  {"goals":1,"info":""}
+FAIL computer, Memory: each proposal of the distiller waits for his keep or undo  []
+FAIL computer, Memory: the rules no principle holds yet are named  0
+FAIL computer, Memory: stage 2 is the principles  ["R1"]
+ok   computer, Memory: "N more" opens the rest
+ok   computer, Memory: a rule lights its failures, principle and check
+FAIL computer, Memory: the chain runs failure, principle, rule, check, pillar  [[],"R1 · trailRule oneCame from4 failures in the last 7 daysGroupTheme oneGuarded bytest:kit/core/big.py::TProtectsThe pillar 2: Pillar B second"]
+ok   computer, Memory: lines join them across the columns
+ok   computer, Memory: themes and the work redone are shown
+ok   computer, Memory: nothing runs off the screen
+FAIL phone, Memory: each proposal of the distiller waits for his keep or undo  []
+FAIL phone, Memory: the rules no principle holds yet are named  0
+FAIL phone, Memory: stage 2 is the principles  ["R1"]
+ok   phone, Memory: "N more" opens the rest
+ok   phone, Memory: a rule lights its failures, principle and check
+FAIL phone, Memory: the chain runs failure, principle, rule, check, pillar  [[],"R1 · trailRule oneCame from4 failures in the last 7 daysGroupTheme oneGuarded bytest:kit/core/big.py::TProtectsThe pillar 2: Pillar B second"]
+FAIL phone, Memory: on a phone its principle comes first in its stage, no line crosses the tiles  [null,0]
+ok   phone, Memory: themes and the work redone are shown
+ok   phone, Memory: nothing runs off the screen
+17 failed
+land b2j-board-v2-page: claim: claims/land/claude/determined-fermi-iovqgn.json, 9 file(s), 90 suite(s), projected end 2026-12-12T10:20:22Z
+log: /tmp/kit-land-zzz0yfz8/w/.kit/run/test-runs/20261212-084926-31991.log (the whole run, written as it runs; kit 6549d9f83)
+[WHY] tests/test_access.py: touches: kit/board/board.template.html, kit/board/board_server.py
+[WHY] tests/test_arena_out_of_box.py: touches: kit/board/board.template.html
+[WHY] tests/test_artifact_cross_repo.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_boundaries.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_capability_rows.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_cl16_board_in_git.py: touches: .kit/kitcore/loop_guard.py
+[WHY] tests/test_cl28_brief.py: touches: kit/board/board.template.html, kit/board/kit_cards.py
+[WHY] tests/test_cl32_roles.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_cl33_compact_posts.py: touches: kit/board/board.template.html
+[WHY] tests/test_cl36_post_body.py: touches: kit/board/board_server.py, kit/board/kit_cards.py, .kit/kitcore/loop_guard.py
+[WHY] tests/test_cl56_one_link.py: touches: kit/board/board.template.html
+[WHY] tests/test_cl71_no_merge_friction.py: touches: .kit/board.html, kit/board/board.template.html, .kit/kitcore/loop_guard.py
+[WHY] tests/test_cl87_real_thing.py: touches: kit/board/board.template.html
+[WHY] tests/test_cu1_one_pass.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_d13_cloud_start.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_d21c_no_fixed_text.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_dy1_growing_data.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_em2_ledger_checks.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_embed_mode.py: touches: kit/board/board.template.html
+[WHY] tests/test_fl1_file_lease.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_gc1_gates_claims.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_glossary_p37.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_install_permissions.py: touches: kit/board/board.template.html
+[WHY] tests/test_install_present_runtimes.py: touches: kit/board/board.template.html
+[WHY] tests/test_install_update.py: touches: kit/board/board.template.html
+[WHY] tests/test_install_worktree_cmd.py: touches: kit/board/board.template.html
+[WHY] tests/test_k1_checks_that_check.py: touches: kit/board/board_server.py, kit/board/kit_cards.py, tests/test_view_fields.py
+[WHY] tests/test_k2_saves_loops_errors.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_kit_copies_current.py: touches: .kit/board.html, .kit/board_server.py, .kit/kit_cards.py and 3 more
+[WHY] tests/test_kit_pieces.py: touches: tests/test_view_fields.py, .kit/kitcore/loop_guard.py
+[WHY] tests/test_ld_land_only.py: touches: kit/board/board_server.py, kit/board/kit_cards.py, tests/test_view_fields.py
+[WHY] tests/test_ledger_decide_conflicts.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_ledger_kit_cmds.py: touches: .kit/board_server.py, .kit/kit_cards.py, kit/board/board_server.py and 2 more
+[WHY] tests/test_lf1_landed.py: touches: .kit/board_server.py, .kit/kit_cards.py, kit/board/board_server.py and 2 more
+[WHY] tests/test_lf2_entry_files.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_lg4_loop_guard.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_limits_record.py: touches: kit/board/board_server.py, kit/board/kit_cards.py, tests/test_view_fields.py
+[WHY] tests/test_lq1_lands_queue.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py and 1 more
+[WHY] tests/test_lr1_lean_resume.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_lr3_landed.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_ls2_redo_jit.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_m15_startup_errors.py: touches: .kit/board.html
+[WHY] tests/test_ms1_measured_limits.py: touches: kit/board/board_server.py, kit/board/kit_cards.py, tests/test_view_fields.py
+[WHY] tests/test_n6_since_static.py: touches: tests/test_view_fields.py
+[WHY] tests/test_nl1_no_loops.py: touches: kit/board/board_server.py
+[WHY] tests/test_no_emoji.py: never passed here; by reading: names board.template.html
+[WHY] tests/test_nr1_class_fix.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_of1_orchestrator_writes.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_p33b_carte_install.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_p33c_carte_entries.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_p33c_carte_notes.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_p33d_carte_flow.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py and 1 more
+[WHY] tests/test_p34d_followups.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_pl1_capabilities.py: touches: .kit/kitcore/loop_guard.py
+[WHY] tests/test_post_gate.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_r1j_runtime_parity.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_red_em2_behind_trunk.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_red_em2_ledger_checks_3.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_red_scope.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_resume_brief.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_resume_delta.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_rg1_router_saves.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_rs1_role_substeps.py: never passed here; by the call graph: reaches kit/board/board_server.py _grouping()
+[WHY] tests/test_rules_in_brief.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_rules_kept.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_s1j_what_sessions_know.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_sections.py: never passed here; by reading: names board.template.html
+[WHY] tests/test_seen_marks.py: touches: kit/board/board.template.html
+[WHY] tests/test_start_and_readonly_resume.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_step0_scan_imports.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_sw1_switches.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_sw3_memory_sweep.py: touches: .kit/board_server.py, .kit/kit_cards.py, kit/board/board.template.html and 3 more
+[WHY] tests/test_t1_not_checked.py: touches: tests/test_view_fields.py
+[WHY] tests/test_ts1_no_full_suite.py: touches: .kit/board_server.py, .kit/kit_cards.py, kit/board/board_server.py and 2 more
+[WHY] tests/test_unified_hooks.py: touches: kit/board/board.template.html
+[WHY] tests/test_update_board.py: touches: kit/board/board.template.html
+[WHY] tests/test_update_board_kitcore.py: touches: kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] tests/test_view_fields.py: changed: tests/test_view_fields.py
+[WHY] tests/test_w1j_artifact_board.py: touches: kit/board/board.template.html, kit/board/board_server.py, kit/board/kit_cards.py
+[WHY] kit/board/test_board_local.py: touches: kit/board/board.template.html
+[WHY] kit/board/test_strings.py: never passed here; by reading: names board.template.html
+[WHY] test_install.py: touches: kit/board/board.template.html
+[WHY] test_install_bd11.py: touches: kit/board/board.template.html
+[WHY] kit/board/test_page_layout.js: never passed here; by reading: names board.html
+[WHY] kit/board/test_page_speed.js: never passed here; by reading: names board.template.html
+[WHY] kit/board/test_page_ux.js: never passed here; by reading: names board.html
+[WHY] kit/board/test_page_body.js: never passed here; by reading: names board.html
+[WHY] kit/board/test_page_mockup.js: changed: kit/board/test_page_mockup.js
+7 of 90 picked by reading their code (no record of a pass here)
+[PASS] tests/test_access.py (40 tests, 7.3 s)
+[PASS] tests/test_arena_out_of_box.py (6 tests, 8.9 s)
+[PASS] tests/test_capability_rows.py (5 tests, 0.2 s)
+[WAIT] tests/test_boundaries.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_checklist_features.py (9 tests, 7.3 s)
+[PASS] tests/test_artifact_cross_repo.py (8 tests, 40.2 s)
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 5.6 s)
+
+======================================================================
+FAIL: test_B1_kitcore_modules_never_shell_out_to_git_directly (test_boundaries.BoundaryLintsTest.test_B1_kitcore_modules_never_shell_out_to_git_directly)
+No kit/kitcore/*.py module other than common.py may call subprocess on git.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-zzz0yfz8/w/tests/test_boundaries.py", line 115, in test_B1_kitcore_modules_never_shell_out_to_git_directly
+    self.assertEqual(hits, [], "kitcore modules must call common.git(), not subprocess: %r" % hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : kitcore modules must call common.git(), not subprocess: ['kit/kitcore/landing.py:1261', 'kit/kitcore/landing.py:1263', 'kit/kitcore/loop_guard.py:54']
+
+======================================================================
+FAIL: test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist (test_boundaries.BoundaryLintsTest.test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist)
+Rule B1: new modules (especially kit/kitcore/*) must use kitcore.common.git().
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-zzz0yfz8/w/tests/test_boundaries.py", line 96, in test_B1_no_new_git_subprocess_calls_outside_common_and_allowlist
+    self.assertEqual(
+    ~~~~~~~~~~~~~~~~^
+        hits, [],
+        ^^^^^^^^^
+        "Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):\n  "
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        + "\n  ".join(hits),
+        ^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
+
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1261
+  kit/kitcore/landing.py:1263
+  kit/kitcore/loop_guard.py:54
+
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-zzz0yfz8/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+
+First list contains 5 additional elements.
+
+  tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 652a9fcdb (prompt(DS1): regenerated, the post changed from post ds1-distillation-subagent-themes-hold-2-3-pr): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to docs/prompts/ds1-distillation-subagent-themes-hold-2-3-pr.md selects it next time
+[STOP] tests/test_boundaries.py is red on main: 84 suite(s) not started (D31: a run stops at its first failure; the same command resumes from here, the suites that passed are not run again)
+============================================================
+SUMMARY: 5 passed, 0 failed, 1 red on main (not this change's; land stops until it is fixed), 168 unchanged since they passed (97 s)
+STOPPED at the first failure (D31): 84 suite(s) not run; once it is fixed, the same command runs them (the 5 that passed are not run again)
+  RED ON MAIN tests/test_boundaries.py
+OK: b2j-board-v2-page is done; cases: 2 of 2 proved by a named test that ran and passed
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/claude/determined-fermi-iovqgn, not on this checkout
+  note: check passes (exit 0) and fails after breaks (exit 1): it can fail
+land b2j-board-v2-page: NOT LANDED: the trunk is red already, the runner said: tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on; fix it on main first: `python3 scripts/run_all_tests.py --keep-going test_boundaries`
+[RED ON MAIN] tests/test_boundaries.py (8 tests, 5.6 s)
+    ^
+AssertionError: Lists differ: ['kit/kitcore/landing.py:1261', 'kit/kitco[47 chars]:54'] != []
+First list contains 3 additional elements.
+First extra element 0:
+'kit/kitcore/landing.py:1261'
++ []
+- ['kit/kitcore/landing.py:1261',
+-  'kit/kitcore/landing.py:1263',
+-  'kit/kitcore/loop_guard.py:54'] : Rule B1 violation: direct subprocess git call outside kitcore/common.py (use kitcore.common.git()):
+  kit/kitcore/landing.py:1261
+  kit/kitcore/landing.py:1263
+  kit/kitcore/loop_guard.py:54
+======================================================================
+FAIL: test_B3_single_trunk_merge_regex_and_kitcore_status_ownership (test_boundaries.BoundaryLintsTest.test_B3_single_trunk_merge_regex_and_kitcore_status_ownership)
+Rule B3 (P1.3a/b): trunk-merge regex lives only in kitcore/state.py;
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-zzz0yfz8/w/tests/test_boundaries.py", line 207, in test_B3_single_trunk_merge_regex_and_kitcore_status_ownership
+    self.assertEqual(status_hits, [], "Rule B3 violation: raw status read in kitcore outside state.py/board_store.py: %r" % status_hits)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['kit/kitcore/_done.py', 'kit/kitcore/cli_[92 chars].py'] != []
+First list contains 5 additional elements.
+  tests/test_boundaries.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_boundaries.py turned red at 652a9fcdb (prompt(DS1): regenerated, the post changed from post ds1-distillation-subagent-themes-hold-2-3-pr): its land's selection missed it; the fix lands first (D9)
+  tests/test_boundaries.py: recorded, a change to docs/prompts/ds1-distillation-subagent-themes-hold-2-3-pr.md selects it next time
+Next: commit and push, run .kit/end_session.py, then send_message the orchestrator: Done. Check post b2j-board-v2-page.
+
+# Your post b2j-board-v2-page to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "b2j-board-v2-page", "file_path": "/home/user/board/.kit/run/artifact/out/posts/b2j-board-v2-page.json", "if_version": 15}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post b2j-board-v2-page` re-reads that one document and retries once.
