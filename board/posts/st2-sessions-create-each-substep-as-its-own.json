@@ -12,7 +12,11 @@
   "why": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped before any work."
  },
  "held_prev_status": "in progress",
- "items": null,
+ "items": {
+  "done": 0,
+  "now": "A fresh part's first TaskCreates must be its substeps, checked by a real launch…",
+  "total": 1
+ },
  "kind": "bug",
  "launched_at": "2026-12-12T13:35:21Z",
  "orchestrator": "session_01AE1HGiSPXwXFrazdq7AzoM",
@@ -26,13 +30,26 @@
  "stage": null,
  "start_commit": "302e33dbaefda5d928cf0c2ffbad9b98d2046b1c",
  "started_at": "2026-12-12T13:37:29Z",
- "status": "in progress",
+ "status": "held: Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped before",
+ "subtasks": [
+  {
+   "n": 1,
+   "status": "open",
+   "title": "A fresh part's first TaskCreates must be its substeps, checked by a real launch, not text (learner, rs1-role-stages-fixe"
+  }
+ ],
  "task": "The owner, 2026-12-12: \"how come sessions are still loading stages as tasks instead of their substeps as individual tasks?\" RS1 (landed by his order, 059c0be32) was to make each role's fixed substeps tasks at the session's start. The brief still says what V1a said (kit/kitcore/resume.py:169): \"first: one TaskCreate per stage ... after each stage, its substeps, one TaskCreate each\". So sessions make the stage tasks and the substeps never appear (orchestrator 17 made neither today). Seen live in today's orchestrator resume, \"## Your stages\".\n\nFix the class at its shared code path (resume.py's stage line, for every role: part, orchestrator, review, clerk): the brief lists the substeps themselves as the tasks to create at turn 1, one TaskCreate each, in order, with metadata {\"stage\", \"substep\"}; a stage is a group label in that metadata, not a task of its own. The task hook (kit/hooks/task_sync.py) accepts a substep task as setting the post's stage. Test that fails without the fix: the part and orchestrator briefs name every substep of ROLE_STAGES as a task to create first and ask for no stage-only task; a session's first TaskCreate of a substep sets its stage.\n",
  "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
  "train": "know",
- "updated_at": "2026-12-12T13:37:29Z",
- "view_state": "running",
- "waits_on": [],
+ "updated_at": "2026-12-12T13:52:25Z",
+ "view_state": "later",
+ "waits_on": [
+  {
+   "kind": "hold",
+   "ref": "session_01AE1HGiSPXwXFrazdq7AzoM",
+   "text": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped befor…"
+  }
+ ],
  "work_branch": "main",
  "working_by": "owner"
 }
