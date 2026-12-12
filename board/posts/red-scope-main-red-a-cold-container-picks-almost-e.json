@@ -120,31 +120,46 @@
  },
  "class": "a branch conflicting with a trunk that moved under it: no shared path fixed here (my cherry-pick of LD's commit met LD's own land of the same files; settled by keeping main's side; the piece is dropped and left to the orchestrator, this red lands first, D9)",
  "class_fix": {
-  "at": "2026-12-12T09:27:10Z",
-  "cause": "another step: conflict with the trunk",
+  "at": "2026-12-12T09:27:11Z",
+  "cause": "its own: pieces still open",
   "fixes": [
    {
-    "at": "2026-12-04T21:22:04Z",
-    "commit": "5112fa576",
-    "post": "bd1-reconcile-and-save-never-put-back-an-old"
+    "at": "2026-12-02T01:52:18Z",
+    "commit": "c162f9394",
+    "post": "em1-a-memory-entry-is-closed-only-by-a-check"
    },
    {
-    "at": "2026-12-05T06:13:40Z",
-    "commit": "bb3c8084f",
-    "post": "lg1-any-loop-is-caught-measured-on-the-real"
+    "at": "2026-12-08T13:16:33Z",
+    "commit": "df791eca1",
+    "post": "em6-the-swear-filter-keeps-the-sentence-whol"
    },
    {
-    "at": "2026-12-05T07:14:11Z",
-    "commit": "206b30cfd",
-    "post": "ln1-launching-a-part-is-one-command-two-tool"
+    "at": "2026-12-12T08:25:35Z",
+    "commit": "bf0dcc182",
+    "post": "fl1-file-lease-a-step-claims-the-files-it-ch"
    },
    {
-    "at": "2026-12-12T08:04:46Z",
-    "commit": "ce5e0d3d5",
-    "post": "red-scope-main-red-a-cold-container-picks-almost-e"
+    "at": "2026-12-12T08:28:54Z",
+    "commit": "7b63f9450",
+    "post": "d21c-tests-stop-reading-sentences-and-totals"
+   },
+   {
+    "at": "2026-12-12T08:32:33Z",
+    "commit": "802bf7c42",
+    "post": "lf2-one-file-per-entry-for-the-ledger-themes"
+   },
+   {
+    "at": "2026-12-12T08:32:33Z",
+    "commit": "d21ae7a5b",
+    "post": "b2j-board-v2-page"
+   },
+   {
+    "at": "2026-12-12T08:46:36Z",
+    "commit": "f2179231f",
+    "post": "r1j-runtime-parity"
    }
   ],
-  "text": "class fix (D27): another step: conflict with the trunk came back after it was fixed by bd1-reconcile-and-save-never-put-back-an-old (5112fa576), lg1-any-loop-is-caught-measured-on-the-real (bb3c8084f), ln1-launching-a-part-is-one-command-two-tool (206b30cfd), red-scope-main-red-a-cold-container-picks-almost-e (ce5e0d3d5): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1), fl1-file-lease-a-step-claims-the-files-it-ch (bf0dcc182), d21c-tests-stop-reading-sentences-and-totals (7b63f9450), lf2-one-file-per-entry-for-the-ledger-themes (802bf7c42), b2j-board-v2-page (d21ae7a5b), r1j-runtime-parity (f2179231f): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "code_review": [
   "fixed: over_reach judged a tiny store (6 traces) as warm in the names path: it now needs the warm share in both paths (test_I2 found it)",
