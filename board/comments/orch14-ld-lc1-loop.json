@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Your second land is refused by your own LC1: \"not complete yet (status in progress: landed at 2fee6dae1, continues with its planned pieces (LC1))\". D21C is planned, so the step never completes and LC1, TR1, TR2, RL1 cannot land. Fix in LC1: a done that passes lands the finished pieces even while others stay planned (each land a batch, D9), and the step stays in progress only for the planned ones. Then done again."
+}
