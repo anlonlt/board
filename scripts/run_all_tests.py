@@ -567,9 +567,9 @@ def untraced_hit(name, changed, fns=None, root=REPO_ROOT):
     return (READ_WORDS + hit) if hit else ""
 
 
-# signal (N6's I9): a clone where fewer suites than this have a trace that ran a module is cold for it (a fresh web
-# clone, land's own clone): the call graph picks there, and it over-reaches, so a count of what it picked says nothing
-WARM_TRACES = 5
+# N6's I9: a clone where fewer suites than this have a trace that ran a module is cold for it (a fresh web clone,
+# land's own clone): the call graph picks there, and it over-reaches, so a count of what it picked says nothing
+WARM_TRACES = 5    # signal: whether a suite's trace ran the module decides; 5 only tells a cold store from a warm one
 
 
 def traced_into(module, memo):
