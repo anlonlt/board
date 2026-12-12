@@ -290,15 +290,15 @@ Kind: move | change
 | CA7 | No host or runtime assumed: the part's clone line from origin as it is (not only GitHub); done's next line names the runtime's message tool from `platform.py` (`docs/cleanup/command-audit-2026-12-10.md` § 7) | Claude Code | a `web` session | no | todo |
 | CA8 | Rules in one place, the ledger. Folded 2026-12-10: `AGENTS.md`, `DESIGN-PRINCIPLES.md` and § 0.1 are pointers to P1-P13, R22-R33, D7. Left: the copies in `KIT-SCRIPTS.md` ("Rules held in code") and `kit/templates/*.md` become pointers; P2, P4, P6, P7, P11-P13 and R26, R27, R32 have only a `code:` anchor, each gets a test that can fail (`docs/cleanup/command-audit-2026-12-10.md` § 8) | Claude Code | a `web` session | no | todo |
 | BG2 | What a hook or command can prebake is applied, never refused for a retry: BG1 returns `updatedInput` with `run_in_background: true` instead of refusing a long foreground call; required flags (`--keep-going`, ...) are the command's defaults, not words the agent must remember (owner, 2026-12-10: "Anything that can be prebaked into a command without costing a tool use refusal or forgetting a -- command specifier should be done") | Claude Code | Claude Code on `cli` (rule 6: hooks) | yes | todo |
-| V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | todo |
-| V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | todo |
-| V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | todo |
-| V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | todo |
-| V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | todo |
+| V1 | Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards | Claude Code | Antigravity | yes | done (to verify by Antigravity) |
+| V2 | Home: Tracks + "Your call" strip + two-line Job rows + one-row header | Antigravity | Claude Code | no | done (to verify by Antigravity) |
+| V3 | Job card in the sheet / OS window | Antigravity | Claude Code | no | done (to verify by Antigravity) |
+| V6 | Owner-fields contract + phone checks | Claude Code | Antigravity | no | done (to verify by Antigravity) |
+| V5 | The Library: Playbook + Blueprint in the document viewer | Antigravity | Claude Code | no | done (to verify by Antigravity) |
 | V4 | Domains on Home (after P5.2) | Antigravity | Claude Code | no | todo |
 | V7a | Account limits: how each platform reports them, probed (web, Claude Code CLI, Antigravity CLI, Antigravity web) | Antigravity (agy, cli, agy_web) + Claude Code (web) | the other one | no (parallel-safe) | todo |
 | V7b | Account limits: `kit.py limits record`, one file per account on `kit-usage`; the writers | Claude Code | Antigravity | no | todo |
-| V7c | Account limits: one chip per account in the header bar, with its platform mark | Antigravity | Claude Code | no | todo |
+| V7c | Account limits: one chip per account in the header bar, with its platform mark | Antigravity | Claude Code | no | done (to verify by Antigravity) |
 | P5.1 | Step 0 architecture survey | Antigravity | Claude Code | no | done |
 | P5.1b | Step 0 reads the whole project, wherever it lives (sources, routes, snapshot) | Claude Code | Antigravity | no (parallel-safe) | todo |
 | P5.1c | The carte and the step-0 survey measured blind (`map3`) | Antigravity | Claude Code | yes | todo |

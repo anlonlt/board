@@ -286,7 +286,7 @@ _state = _kitcore_state()
 # its pieces and what it waits on; and three small cards across posts (P4: what matters now, the rest one gesture
 # away). The board server writes them; nothing here writes.
 OWNER_KEYS = ("view_state", "stage", "items", "waits_on")
-VIEW_CARDS = ("_now", "_playbook", "_blueprint")
+VIEW_CARDS = ("_now", "_playbook", "_blueprint", "_limits", "_pillars")
 GROUP_CAP = 7          # signal: P4 / DESIGN-PRINCIPLES § 12, the owner's rule: at most 7 lines a group, then "N more"
 LINE_CAP = 120         # signal: one lead line, cut with an ellipsis (as _step_summary); the post holds the whole of it
 NOW_GROUPS = ("you", "default", "running", "later")
@@ -402,7 +402,69 @@ def _entry_fields(ledger_text):
     return out
 
 
-def playbook_card(ledger_text, breaches=None):
+def _open(lines):
+    """A capped group whose rest is kept (`rest`), so the page's "N more" opens on tap (progressive disclosure)."""
+    g = _capped(lines)
+    g["rest"] = lines[GROUP_CAP:]
+    return g
+
+
+def themes_list(text):
+    """themes.md's themes: [{name, words, entries}] (M1), in the file's order."""
+    out, cur = [], None
+    for line in str(text or "").splitlines():
+        if line.startswith("## "):
+            cur = {"name": _cut(line[3:].strip(), 80), "words": [], "entries": []}
+            out.append(cur)
+        elif cur is not None and ":" in line:
+            k, v = line.split(":", 1)
+            if k.strip() in ("words", "entries"):
+                cur[k.strip()] = [x.strip() for x in v.split(",") if x.strip()][:40]
+    return out
+
+
+def redo_summary(rows):
+    """The redo log (kitcore.redo rows) by cause (fault, kind): times, minutes, tokens and the steps it hit, the costliest
+    first; the steps that redid the most."""
+    by, steps = {}, {}
+    for r in rows or []:
+        k = (str(r.get("fault") or "?"), str(r.get("kind") or "?"))
+        g = by.setdefault(k, {"fault": k[0], "kind": k[1], "n": 0, "minutes": 0.0, "tokens": 0, "steps": []})
+        g["n"] += 1
+        g["minutes"] += float(r.get("minutes") or 0)
+        g["tokens"] += int(r.get("tokens") or 0)
+        st = str(r.get("step") or "")
+        if st and st not in g["steps"]:
+            g["steps"].append(st)
+        if st:
+            s = steps.setdefault(st, {"step": st, "n": 0, "minutes": 0.0})
+            s["n"] += 1
+            s["minutes"] += float(r.get("minutes") or 0)
+    causes = sorted(by.values(), key=lambda g: (-g["minutes"], -g["n"]))
+    for g in causes:
+        g["minutes"] = round(g["minutes"], 1)
+        g["steps"] = g["steps"][:GROUP_CAP]
+    top = sorted(steps.values(), key=lambda s: (-s["minutes"], -s["n"]))
+    for s in top:
+        s["minutes"] = round(s["minutes"], 1)
+    return {"n": sum(g["n"] for g in causes), "minutes": round(sum(g["minutes"] for g in causes), 1),
+            "tokens": sum(g["tokens"] for g in causes), "causes": _open(causes), "steps": _open(top)}
+
+
+def pillars_card(pillars, view, trains):
+    """`_pillars` (V4): the project's live pillars in their order (`pillars`: kitcore.pillars.active rows), what each
+    gained in the window by kind (`view`: pillars.pillar_view), and which pillar each train serves (`trains`)."""
+    out = []
+    for n, p in enumerate(pillars or [], 1):
+        got = (view or {}).get(p.get("id")) or {}
+        out.append({"id": str(p.get("id") or ""), "n": n, "name": _cut(p.get("name"), 120), "means": _cut(p.get("means"), 200),
+                    "owner_rank": p.get("owner_rank") or None, "proposal": str(p.get("proposal") or ""),
+                    "modules": [str(m) for m in p.get("modules") or [] if m][:GROUP_CAP],
+                    "gained": {k: [_cut(x, 160) for x in got.get(k) or []][:GROUP_CAP] for k in ("strengthens", "repairs", "extends")}})
+    return {"kind": "view_card", "card": "pillars", "pillars": out, "trains": {str(k): str(v) for k, v in (trains or {}).items() if v}}
+
+
+def playbook_card(ledger_text, breaches=None, themes_text="", redo_rows=None):
     """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads; and
     V5's four stages of how rules form: failures (the rules broken, from the usage rows: `breaches` {rule id: n}),
     groups (each theme filling 1/3 to 3/3), rules, and checks (an entry with a check, or none: a hollow tick)."""
@@ -435,24 +497,68 @@ def playbook_card(ledger_text, breaches=None):
     tl.sort(key=lambda g: (-g["n"], g["theme"]))
     fl = sorted(({"id": k, "n": int(v)} for k, v in (breaches or {}).items() if v), key=lambda x: (-x["n"], x["id"]))
     ent = sorted(entries, key=lambda e: (-(breaches or {}).get(e["id"], 0), e["id"]))
-    return {"kind": "view_card", "card": "playbook", "groups": {k: _capped(v) for k, v in sorted(groups.items())},
-            "stages": {"failures": _capped(fl), "groups": _capped(tl),
-                       "rules": _capped([{k: e[k] for k in ("id", "kind", "title", "theme", "quote", "source")} for e in ent]),
-                       "checks": _capped([{"id": e["id"], "check": e["check"]} for e in ent]),
+    card = {"kind": "view_card", "card": "playbook", "groups": {k: _open(v) for k, v in sorted(groups.items())},
+            "stages": {"failures": _open(fl), "groups": _open(tl),
+                       "rules": _open([{k: e[k] for k in ("id", "kind", "title", "theme", "quote", "source")} for e in ent]),
+                       "checks": _open([{"id": e["id"], "check": e["check"]} for e in ent]),
                        "unchecked": sum(1 for e in entries if not e["check"]), "total": len(entries),
                        "proposed": proposed[:GROUP_CAP]}}
+    if themes_text:
+        card["themes"] = themes_list(themes_text)
+    if redo_rows:
+        card["redo"] = redo_summary(redo_rows)
+    return card
 
 
-def blueprint_card(rows):
-    """`_blueprint`: the module index (blueprint.module_index rows) by directory, each module's first doc line, capped."""
-    groups = {}
+def blueprint_card(rows, churn=None):
+    """`_blueprint`: the module index (blueprint.module_index rows) by directory, each module's first doc line, capped.
+    B2j (the floor plan): each directory (a room) also carries its size in lines, its module count, its edits in the
+    last days (`churn`: {path: commits}) and its biggest module; its lines are the biggest modules first."""
+    groups, churn = {}, churn or {}
     for r in rows or []:
         path = str(r.get("path") or "")
         if not path:
             continue
         doc = r.get("doc")
-        groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path)})
-    return {"kind": "view_card", "card": "blueprint", "groups": {k: _capped(v) for k, v in sorted(groups.items())}}
+        n = int(r.get("lines") or 0)
+        groups.setdefault(os.path.dirname(path) or ".", []).append({"id": path, "title": _cut(doc or path), "lines": n,
+                                                                    "churn": int(churn.get(path) or 0)})
+    out = {}
+    for k, v in sorted(groups.items()):
+        v.sort(key=lambda m: -m["lines"])
+        g = _capped(v)
+        g.update({"size": sum(m["lines"] for m in v), "modules": len(v), "churn": sum(m["churn"] for m in v),
+                  "biggest": {"id": v[0]["id"], "lines": v[0]["lines"]} if v else None})
+        out[k] = g
+    return {"kind": "view_card", "card": "blueprint", "groups": out}
+
+
+WINDOW_LABELS = {"five_hour": "5-hour", "seven_day": "Weekly", "seven_day_opus": "Weekly Opus",
+                 "seven_day_sonnet": "Weekly Sonnet"}
+
+
+def _window(w):
+    name = str(w.get("name") or "")
+    used = max(0.0, min(1.0, float(w.get("used") or 0)))
+    label = WINDOW_LABELS.get(name) or _cut(name.replace("_", " "), 40)
+    return {"name": name, "label": label[:1].upper() + label[1:], "used": round(used, 4), "pct": int(round(100 * used)),
+            "resets_at": str(w.get("resets_at") or "")}
+
+
+def limits_card(readings):
+    """`_limits` (V7c): one line per account from limits.readings, with its windows in words and its highest one
+    (`top`, the chip's fill); an account with no window is `available` False. Capped like every card."""
+    accounts = []
+    for key in sorted(readings or {}):
+        r = readings[key] if isinstance(readings[key], dict) else {}
+        ws = [_window(w) for w in (r.get("windows") or []) if isinstance(w, dict)]
+        top = max(ws, key=lambda w: w["used"]) if ws else None
+        accounts.append({"key": str(key), "platform": str(r.get("platform") or ""), "account": str(r.get("account") or ""),
+                         "available": bool(ws), "seen_at": str(r.get("seen_at") or ""), "source": str(r.get("source") or ""),
+                         "top": top, "windows": ws[:GROUP_CAP]})
+    accounts.sort(key=lambda a: (not a["available"], -(a["top"] or {}).get("used", 0)))   # the fullest first: a phone shows it
+    return {"kind": "view_card", "card": "limits", "accounts": accounts[:GROUP_CAP],
+            "more": max(0, len(accounts) - GROUP_CAP)}
 
 
 def repo_card_id(card_id, repo_id):

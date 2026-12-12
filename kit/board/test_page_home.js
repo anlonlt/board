@@ -37,6 +37,13 @@ function stub(opts) {
     P._blueprint = { kind: "view_card", card: "blueprint", groups: { "kit/board": cap([{ id: "kit/board/board_server.py", title: "The board server" }]) } };
     P.a1 = Object.assign({}, P.a1, { audit: { changes: ["kit/board/board_server.py:12"] } });
   }
+  if (O.limits) P._limits = { kind: "view_card", card: "limits", more: 0, accounts: [
+    { key: "claude-claude-main", platform: "claude", account: "claude-main", available: true, seen_at: at(5), source: "rate_limit_event",
+      top: { name: "seven_day", label: "Weekly", used: 0.21, pct: 21, resets_at: inn(600) },
+      windows: [{ name: "five_hour", label: "5-hour", used: 0.06, pct: 6, resets_at: inn(100) }, { name: "seven_day", label: "Weekly", used: 0.21, pct: 21, resets_at: inn(600) }] },
+    { key: "agy-agy", platform: "agy", account: "agy", available: true, seen_at: at(300), source: "agy usage",
+      top: { name: "Gemini weekly", label: "Gemini weekly", used: 0.1, pct: 10, resets_at: at(60) },
+      windows: [{ name: "Gemini weekly", label: "Gemini weekly", used: 0.1, pct: 10, resets_at: at(60) }] }] };
   if (O.waiting) P._waiting = { items: [{ key: "phone:1", text: "Call the bank about the card", kind: "phone" }], updated_at: at(3) };
   (O.drop || []).forEach((k) => delete P[k]);
   for (let i = 0; i < (O.many || 0); i++) P["m" + i] = { title: "Many " + i, train: "many", part: "M" + i, status: "in progress", column: "info", view_state: "running", stage: "build", created_at: at(i) };
@@ -144,6 +151,15 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
     const one = r.height < 40 && b.scrollWidth <= b.clientWidth + 1 && r.right <= innerWidth; b.click(); await new Promise((x) => setTimeout(x, 200));
     return { one, sent: window.__writes.some(([p, d]) => /^comments\//.test(p) && d.post_id === 'a1' && /^Try another way/.test(d.text)) }; });
   t('test_stress_I10_try_another_way_one_line_at_390_and_sent_to_the_helper', nudge && nudge.one && nudge.sent, nudge);
+  const meta = await ev(async () => { const d = document.querySelector('#p-meta .kit-ago'); if (!d) return null; const before = d.textContent, title = d.title; d.click(); await new Promise((r) => setTimeout(r, 50));
+    const W = document.documentElement.clientWidth;
+    const more = document.getElementById('kit-bar-more'); let menuSeen = true;
+    if (more && more.offsetParent) { more.click(); const m = document.getElementById('kit-bar-menu'), r = m.getBoundingClientRect();
+      menuSeen = !m.hidden && r.height > 0 && m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); more.click(); }
+    return { before, title, after: d.textContent, session: /session/.test(document.getElementById('p-meta').textContent), menuSeen,
+      off: [...document.querySelectorAll('#sheet .bar button')].filter((b) => b.offsetParent && b.getBoundingClientRect().right > W + 1).map((b) => b.id) }; });
+  t('test_stress_I10_post_date_says_how_long_ago', meta && /^\d+ min ago$/.test(meta.before) && meta.title && meta.after === meta.title && !meta.session, meta);
+  t('test_stress_I10_post_toolbar_never_leaves_the_screen_at_390', meta && !meta.off.length && meta.menuSeen, meta);
   await openTask('a3');
   const verd = await ev(() => { const v = document.querySelector('#p-job .job-verdict'); return v ? v.textContent : ''; });
   t('test_stress_I10_verdict_shows_once_the_task_is_finished', verd === 'Passed', verd);
@@ -224,6 +240,44 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   const dk = await header();
   const barDesk = await ev(() => { const b = document.getElementById('kit-bottom'); return b ? getComputedStyle(b).display : 'none'; });
   t('test_stress_I9_every_header_button_reachable_on_phone_and_back_on_a_computer', inMenu.every((x) => x === true) && back.every((x) => x === true) && dk.rows === 1 && barDesk === 'none', { inMenu, back, dk, barDesk });
+
+  // D31 (the owner, 2026-12-12): the phone's bottom bar stays whatever is open; Chat has no Close there, Home leaves it
+  await open(390, 844, {});
+  const barState = () => ev(() => { const n = document.getElementById('kit-bottom'), r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const bk = document.getElementById('back'); return { bar: getComputedStyle(n).display !== 'none' && n.contains(hit), on: [...n.children].filter((x) => x.classList.contains('on')).map((x) => x.dataset.go).join(),
+      sheet: !document.getElementById('sheet').hidden, close: !!(bk && bk.offsetParent) }; });
+  await ev(() => document.querySelector('#kit-bottom [data-go="chat"]').click()); await p.wait(600);
+  const inChat = await barState();
+  await ev(() => document.querySelector('#kit-bottom [data-go="home"]').click()); await p.wait(400);
+  const backHome = await barState();
+  t('test_I9_bottom_bar_stays', inChat.bar && inChat.sheet && !inChat.close && inChat.on === 'chat' && backHome.bar && !backHome.sheet && backHome.on === 'home', { inChat, backHome });
+
+  // one size for every top-row button (the owner, 2026-12-12): Home's header and the chat sheet's bar alike
+  await open(390, 844, {});
+  const sizes = async (sel) => ev((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().height)), sel);
+  const hdrH = await sizes('header.top button');
+  await ev(() => document.querySelector('#kit-bottom [data-go="chat"]').click()); await p.wait(600);
+  const barH = await sizes('#sheet .bar button');
+  t('test_stress_I9_every_top_row_button_one_height', hdrH.length > 2 && barH.length > 2 && new Set(hdrH.concat(barH)).size === 1, { hdrH, barH });
+
+  // I7-I10 (V7c): one chip per account in the header, its mark and fill; a stale reading greyed with its age; a phone folds them into one
+  await open(1280, 900, { limits: true });
+  const lim = await ev(() => { const box = document.getElementById('kit-limits'); if (!box) return null;
+    const chips = [...box.querySelectorAll('.kit-lim-chip')].filter((c) => c.offsetParent).map((c) => ({ key: c.dataset.key, text: c.textContent.trim(), stale: c.classList.contains('stale'),
+      mark: !!c.querySelector('.kit-lim-mark svg'), on: c.querySelectorAll('.kit-lim-segs .seg.on').length, inHeader: !!c.closest('header.top') }));
+    chips.length && box.querySelector('.kit-lim-chip').click(); const pop = document.getElementById('kit-lim-pop');
+    return { chips, pop: pop && !pop.hidden ? pop.textContent.replace(/\s+/g, ' ') : '' }; });
+  t('test_I7_one_chip_per_account_with_its_mark_fill_and_percentage', lim && lim.chips.length === 2 && lim.chips.every((c) => c.mark && c.inHeader)
+    && lim.chips[0].text === '21%' && lim.chips[0].on === 1 && !lim.chips[0].stale, lim);
+  t('test_stress_I7_a_tap_lists_every_window_with_its_reset_time', lim && /5-hour 6% · resets \S+ \d\d:\d\d/.test(lim.pop) && /Weekly 21% · resets/.test(lim.pop) && /Gemini weekly 10% · reset /.test(lim.pop), lim && lim.pop);
+  t('test_I8_a_reading_past_its_reset_is_greyed_with_its_age', lim && lim.chips[1].stale && /h ago$/.test(lim.chips[1].text), lim);
+  await open(390, 844, { limits: true });
+  const phl = await header();
+  const fold = await ev(() => { const box = document.getElementById('kit-limits'); return box ? { shown: [...box.querySelectorAll('.kit-lim-chip')].filter((c) => c.offsetParent).length,
+    more: (box.querySelector('.kit-lim-more') || {}).offsetParent ? box.querySelector('.kit-lim-more').textContent : '' } : null; });
+  t('test_I9_phone_folds_the_chips_into_one_and_keeps_one_header_row', phl.rows === 1 && !phl.off.length && fold && fold.shown === 1 && fold.more === '+1', { phl, fold });
+  await open(390, 844, {});
+  t('test_I10_no_reading_no_chip', await ev(() => !document.getElementById('kit-limits')));
 
   console.log('1..' + n);
   await p.close();

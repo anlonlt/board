@@ -118,7 +118,12 @@
       "Bash(git commit:*)",
       "Bash(git fetch:*)",
       "Bash(git worktree:*)",
-      "Bash(cp kit/:*)"
+      "Bash(cp kit/:*)",
+      "mcp__claude-artifacts__db_get",
+      "mcp__claude-artifacts__db_list",
+      "mcp__claude-artifacts__db_query",
+      "mcp__claude-artifacts__db_write",
+      "mcp__claude-artifacts__db_write_files"
     ]
   },
   "deniedMcpServers": [

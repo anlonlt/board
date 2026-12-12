@@ -1,4 +1,4 @@
-"""V1: the owner-facing fields on each post and the three view cards (`_now`, `_playbook`, `_blueprint`).
+"""V1: the owner-facing fields on each post and the view cards (`_now`, `_playbook`, `_blueprint`; V7c's `_limits`).
 
 Every shown state is `state.view`'s; each card group holds at most 7 lines plus "N more"; a rebuild with nothing new
 writes nothing; in all-boards mode each attached board keeps its own cards.
@@ -23,7 +23,9 @@ for p in (ROOT / "kit", ROOT / "kit" / "board"):
 os.environ["KIT_NO_FUNNEL"] = "1"
 
 import kit_cards as kc  # noqa: E402
-from kitcore import state  # noqa: E402
+from kitcore import limits, state  # noqa: E402
+
+FIX = ROOT / "tests" / "fixtures" / "v7a_limits"
 
 
 def _load(name, rel):
@@ -51,6 +53,8 @@ def _root(d, name, ledger=LEDGER):
         fh.write(ledger)
     with open(os.path.join(r, "kit", "kitcore", "mod_a.py"), "w") as fh:
         fh.write('"""Module A of %s."""\n' % name)
+    limits.record(r, "claude", json.loads((FIX / "claude_web_list_events.json").read_text()), account="claude-main",
+                  now="2026-12-10T12:00:00Z")
     return r
 
 
@@ -187,6 +191,55 @@ class OwnerFields(Base):
                 fh.write(LEDGER)
 
 
+class Limits(Base):
+    def test_I7_limits_card_one_line_per_account_fullest_first(self):
+        """V7c: the card names each window in words and keeps its highest one for the chip."""
+        r = self.roots["prim"]
+        limits.record(r, "agy", json.loads((FIX / "agy_usage.json").read_text()), account="agy", now="2026-12-10T12:00:00Z")
+        try:
+            self.store.set_doc("posts", "q1", {"title": "x", "column": "question"})
+            card = self.doc("_limits")
+            self.assertEqual(card["card"], "limits")
+            self.assertEqual([a["account"] for a in card["accounts"]], ["agy", "claude-main"])
+            cl = card["accounts"][1]
+            self.assertEqual([(w["label"], w["pct"]) for w in cl["windows"]], [("5-hour", 6), ("Weekly", 21)])
+            self.assertEqual((cl["top"]["label"], cl["top"]["pct"], cl["top"]["resets_at"]), ("Weekly", 21, "2026-12-13T17:00:00Z"))
+            self.assertEqual(card["accounts"][0]["top"]["pct"], 100)
+        finally:
+            os.remove(os.path.join(limits.local_dir(r), "agy-agy.json"))
+
+    def test_stress_I7_rebuilt_only_when_a_reading_changes(self):
+        self.store.set_doc("posts", "q1", {"title": "x", "column": "question"})
+        v = self.ver("_limits")
+        self.assertTrue(v)
+        self.store.update_doc("posts", "q1", {"title": "y"})
+        self.assertEqual(self.ver("_limits"), v)
+        f = os.path.join(limits.local_dir(self.roots["prim"]), "claude-claude-main.json")
+        data = json.load(open(f))
+        data["windows"][1]["used"] = 0.5
+        with open(f, "w") as fh:
+            json.dump(data, fh)
+        st = os.stat(f)
+        os.utime(f, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        try:
+            self.store.update_doc("posts", "q1", {"title": "z"})
+            self.assertEqual(self.ver("_limits"), v + 1)
+            self.assertEqual(self.doc("_limits")["accounts"][0]["top"]["pct"], 50)
+        finally:
+            limits.record(self.roots["prim"], "claude", json.loads((FIX / "claude_web_list_events.json").read_text()),
+                          account="claude-main", now="2026-12-10T12:00:00Z")
+
+    def test_I10_no_window_is_not_available_and_the_card_is_capped(self):
+        card = kc.limits_card({"agy_web-x": {"platform": "agy_web", "account": "x", "windows": []}})
+        self.assertEqual((card["accounts"][0]["available"], card["accounts"][0]["top"]), (False, None))
+        many = {"c-%d" % i: {"platform": "claude", "account": "c%d" % i, "windows": [{"name": "five_hour", "used": i / 10}]}
+                for i in range(10)}
+        card = kc.limits_card(many)
+        self.assertEqual((len(card["accounts"]), card["more"]), (kc.GROUP_CAP, 3))
+        self.assertEqual(card["accounts"][0]["account"], "c9")
+        self.assertEqual(kc.limits_card({})["accounts"], [])
+
+
 class AllBoards(Base):
     def test_I4_all_boards_keep_each_repos_cards(self):
         """[cross-entry] through the HTTP route the page reads in all-boards mode."""
@@ -207,6 +260,63 @@ class AllBoards(Base):
         ids = [d["id"] for d in self.rq("/_api/db/posts")["docs"]]
         self.assertIn("_now", ids)
         self.assertFalse([i for i in ids if "@" in i], ids)
+
+
+class Blueprint(unittest.TestCase):
+    """B2j: the floor plan's rooms: each folder's size, module count, churn and biggest module, its modules biggest first."""
+
+    def test_I1_a_room_carries_its_size_churn_and_biggest_module(self):
+        rows = [{"path": "kit/a/one.py", "doc": "One", "lines": 120}, {"path": "kit/a/two.py", "doc": "Two", "lines": 900},
+                {"path": "kit/b/three.py", "doc": "Three", "lines": 40}]
+        churn = {"kit/a/one.py": 3, "kit/a/two.py": 2, "elsewhere.py": 7}
+        g = kc.blueprint_card(rows, churn)["groups"]
+        self.assertEqual(sorted(g), ["kit/a", "kit/b"])
+        self.assertEqual(g["kit/a"]["size"], 120 + 900)
+        self.assertEqual(g["kit/a"]["modules"], 2)
+        self.assertEqual(g["kit/a"]["churn"], 3 + 2)
+        self.assertEqual(g["kit/a"]["biggest"], {"id": "kit/a/two.py", "lines": 900})
+        self.assertEqual([m["id"] for m in g["kit/a"]["lines"]], ["kit/a/two.py", "kit/a/one.py"])
+        self.assertEqual(g["kit/b"]["churn"], 0)
+
+    def test_I2_a_room_past_the_cap_keeps_its_whole_size(self):
+        rows = [{"path": "d/m%d.py" % i, "doc": "m", "lines": i + 1} for i in range(kc.GROUP_CAP + 3)]
+        g = kc.blueprint_card(rows)["groups"]["d"]
+        self.assertEqual(len(g["lines"]), kc.GROUP_CAP)
+        self.assertEqual(g["more"], 3)
+        self.assertEqual(g["modules"], kc.GROUP_CAP + 3)
+        self.assertEqual(g["size"], sum(r["lines"] for r in rows))
+
+
+class MemoryAndPillars(unittest.TestCase):
+    """B2j: Memory's opening groups, themes and redo summary; V4's pillars card."""
+
+    def test_I1_a_capped_stage_keeps_its_rest_so_it_opens(self):
+        led = "".join("## R%d (rule, active): rule %d\ntheme: t\n\n" % (i, i) for i in range(1, kc.GROUP_CAP + 4))
+        st = kc.playbook_card(led)["stages"]["rules"]
+        self.assertEqual(len(st["lines"]), kc.GROUP_CAP)
+        self.assertEqual(len(st["rest"]), st["more"])
+        self.assertEqual(len(st["lines"]) + len(st["rest"]), kc.GROUP_CAP + 3)
+
+    def test_I2_themes_and_redo_come_with_the_card(self):
+        themes = "# Themes\n\n## working alone\nwords: ask, stop\nentries: D12, R6\n"
+        rows = [{"fault": "its own", "kind": "report", "minutes": 10, "tokens": 5, "step": "a"},
+                {"fault": "its own", "kind": "report", "minutes": 2, "tokens": 1, "step": "b"},
+                {"fault": "another step", "kind": "breaks", "minutes": 1, "tokens": 0, "step": "a"}]
+        c = kc.playbook_card("## R1 (rule, active): r\n", None, themes, rows)
+        self.assertEqual(c["themes"], [{"name": "working alone", "words": ["ask", "stop"], "entries": ["D12", "R6"]}])
+        self.assertEqual(c["redo"]["n"], 3)
+        top = c["redo"]["causes"]["lines"][0]
+        self.assertEqual((top["kind"], top["n"], top["minutes"], top["steps"]), ("report", 2, 12.0, ["a", "b"]))
+
+    def test_I3_pillars_card_keeps_their_order_what_each_gained_and_each_trains_pillar(self):
+        live = [{"id": "web", "name": "Web", "means": "w", "proposal": "seed:web", "modules": ["kit/claude/"]},
+                {"id": "know", "name": "Know", "means": "k", "modules": []}]
+        view = {"know": {"strengthens": ["a"], "repairs": [], "extends": ["b"]}}
+        c = kc.pillars_card(live, view, {"memory": "know", "none": ""})
+        self.assertEqual([(p["n"], p["id"]) for p in c["pillars"]], [(1, "web"), (2, "know")])
+        self.assertEqual(c["pillars"][1]["gained"], {"strengthens": ["a"], "repairs": [], "extends": ["b"]})
+        self.assertEqual(c["pillars"][0]["proposal"], "seed:web")
+        self.assertEqual(c["trains"], {"memory": "know"})
 
 
 if __name__ == "__main__":

@@ -202,7 +202,7 @@ ACTOR = threading.local()        # who this thread writes for: set per request, 
 
 
 
-VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint")   # V1: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
+VIEW_CARD_IDS = ("_now", "_playbook", "_blueprint", "_limits", "_pillars")   # V1, V7c: kit_cards.VIEW_CARDS, kept per repo in all-boards mode
 
 def _view_cards():
     """kit_cards (beside this file), or None: V1's owner fields and view cards."""
@@ -250,6 +250,102 @@ def _ledger_stat(path):
     files = [os.path.join(path, f) for f in os.listdir(path) if f.endswith(".md")]
     sts = [os.stat(f) for f in files] or [os.stat(path)]
     return types.SimpleNamespace(st_mtime_ns=max(s.st_mtime_ns for s in sts) + len(sts), st_size=sum(s.st_size for s in sts))
+
+
+def _read_text(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def _mem_sig(mem):
+    """The newest change to the memory's themes and redo log (the Memory card's other inputs)."""
+    newest = 0
+    for p in [os.path.join(mem, "themes.md")] + [os.path.join(mem, "redo", f) for f in _listdir(os.path.join(mem, "redo"))]:
+        try:
+            newest = max(newest, os.stat(p).st_mtime_ns)
+        except OSError:
+            continue
+    return str(newest)
+
+
+def _listdir(d):
+    try:
+        return os.listdir(d)
+    except OSError:
+        return []
+
+
+REDO_DAYS = 30   # the Memory card's redo summary: the last 30 days, as the pillars' window (P5.2)
+
+
+def _redo_rows(root, days=REDO_DAYS):
+    try:
+        from kitcore import redo as _redo
+        return _redo.redo_rows(root, since=time.time() - days * 86400)
+    except Exception:  # noqa: BLE001 - no kitcore beside the board: no redo summary
+        return []
+
+
+def _pillars_card(kc, root, mem, posts_map):
+    """V4's `_pillars` card from pillars.md and the posts, or None when there are no pillars (or no kitcore)."""
+    md = os.path.join(mem, "pillars.md")
+    if not os.path.isfile(md) or not hasattr(kc, "pillars_card"):
+        return None
+    try:
+        from kitcore import pillars as _pl
+        data = _pl.load(mem)
+        if not data:
+            return None
+        live = _pl.active(data)
+        trains = {str(p.get("train")): _pl.train_pillar(posts_map, data, p.get("train"))
+                  for p in posts_map.values() if isinstance(p, dict) and p.get("kind") == "train" and p.get("train")}
+        return kc.pillars_card(live, _pl.pillar_view(posts_map, data), trains)
+    except Exception:  # noqa: BLE001 - a pillars.md the kit cannot read: no card, the page shows goals as before
+        return None
+
+
+CHURN_DAYS = 10   # the mock-up's "edits / 10d": a room's churn counts the commits of the last 10 days
+
+
+def _churn(root, days=CHURN_DAYS):
+    """{path: commits that changed it in the last `days` days} (B2j, the floor plan's churn); {} without git."""
+    try:
+        from kitcore import common as _common   # B1: git through kitcore.common
+        out = _common.git("log", "--since=%d.days" % days, "--name-only", "--format=", cwd=root, timeout=20).stdout or ""
+    except Exception:  # noqa: BLE001 - no kitcore or no git beside the board: no churn
+        return {}
+    counts = {}
+    for line in out.splitlines():
+        line = line.strip()
+        if line:
+            counts[line] = counts.get(line, 0) + 1
+    return counts
+
+
+def _limits_sig(root):
+    """A cheap signature of the account readings (V7c): the kit-usage ref files and the local readings, by mtime."""
+    parts, gd = [], os.path.join(root, ".git")
+    if os.path.isfile(gd):
+        try:
+            with open(gd, encoding="utf-8") as fh:
+                gd = os.path.join(root, fh.read().split("gitdir:", 1)[-1].strip())
+            with open(os.path.join(gd, "commondir"), encoding="utf-8") as fh:
+                gd = os.path.join(gd, fh.read().strip())
+        except OSError:
+            pass
+    loc = os.path.join(root, ".kit", "run", "usage", "limits")
+    names = [os.path.join(gd, "refs", "remotes", "origin", "kit-usage"), os.path.join(gd, "packed-refs")]
+    names += sorted(os.path.join(loc, f) for f in (os.listdir(loc) if os.path.isdir(loc) else []) if f.endswith(".json"))
+    for f in names:
+        try:
+            parts.append("%s=%d" % (os.path.basename(f), os.stat(f).st_mtime_ns))
+        except OSError:
+            continue
+    return ",".join(parts)
+
 
 class BoardStore:
     # measured: 2026-12-04, this container's board logged 1133 changes in one part session (board.db changes table):
@@ -1103,7 +1199,7 @@ class BoardStore:
         return touched
 
     def _view_cards_locked(self, kc, posts_map, root, now):
-        """V1: `_now` from the posts; `_playbook` (the ledger) and `_blueprint` (the module index) only when their
+        """V1: `_now` from the posts; `_playbook` (the ledger), `_blueprint` (the module index), `_limits` (V7c) only when their
         inputs changed (a signature kept on the card). A card equal to the stored one is not written again."""
         cards = {"_now": kc.now_card(posts_map)}
         led = next((p for m in (os.path.join(root, ".board", "memory"), os.path.join(root, ".story"))
@@ -1111,19 +1207,32 @@ class BoardStore:
         if led:
             st = _ledger_stat(led)
             br = _breach_counts(root)
-            sig = "%d:%d:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())))
+            mem = os.path.dirname(led)
+            sig = "%d:%d:%s:%s" % (st.st_mtime_ns, st.st_size, ",".join("%s=%d" % kv for kv in sorted(br.items())),
+                                   _mem_sig(mem))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
                 try:
                     with open(led, encoding="utf-8") as fh:
-                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br), source_sig=sig)
+                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br, _read_text(os.path.join(mem, "themes.md")),
+                                                                   _redo_rows(root)), source_sig=sig)
                 except OSError:
                     pass
+            pl = _pillars_card(kc, root, mem, posts_map)
+            if pl is not None:
+                cards["_pillars"] = pl
         sig = _tree_sig(root, ("kit", "scripts"))
         if sig and (posts_map.get("_blueprint") or {}).get("source_sig") != sig:
             try:
                 from kitcore import blueprint as _bp
-                cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root)), source_sig=sig)
+                cards["_blueprint"] = dict(kc.blueprint_card(_bp.module_index(root), _churn(root)), source_sig=sig)
             except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no blueprint card
+                pass
+        sig = _limits_sig(root) if hasattr(kc, "limits_card") else ""
+        if sig and (posts_map.get("_limits") or {}).get("source_sig") != sig:
+            try:
+                from kitcore import limits as _limits
+                cards["_limits"] = dict(kc.limits_card(_limits.readings(root)), source_sig=sig)
+            except Exception:  # noqa: BLE001 - no kitcore beside the board (a consumer's copy): no limits card
                 pass
         touched = self._refresh_waits_locked(kc, posts_map, now)
         for cid, doc in cards.items():

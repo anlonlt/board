@@ -656,7 +656,7 @@ def _git_checked(m, *args):
 
 # BD2: the cards the board server rebuilds itself on every post write (board_server _materialize_cards_locked).
 # A seeded or running board's copy is never the git copy's, and a batch's own post writes bump their version.
-DERIVED_CARDS = ("_dashboard", "_trains", "_now", "_playbook", "_blueprint")   # V1: the view cards too
+DERIVED_CARDS = ("_dashboard", "_trains", "_now", "_playbook", "_blueprint", "_limits", "_pillars")   # V1, V7c, V4: the view cards too
 # V1: the owner fields the board server derives onto every post it stores (kit_cards.OWNER_KEYS): a seeded or running
 # board's post carries them and the git copy may not, so they never make a record divergent.
 DERIVED_POST_FIELDS = ("view_state", "stage", "items", "waits_on")
