@@ -63,16 +63,16 @@
   "running": {
    "lines": [
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "7/11",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
-    },
-    {
      "id": "b2j-board-v2-page",
      "items": "0/8",
      "title": "Board V2 page",
      "train": "owner"
+    },
+    {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "8/11",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     }
    ],
    "more": 0
@@ -84,5 +84,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:02:08Z"
+ "updated_at": "2026-12-12T03:07:30Z"
 }
