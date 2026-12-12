@@ -1,4 +1,15 @@
 {
+ "artifacts": [
+  "install.py",
+  "kit/hooks/guard_rules.py",
+  "kit/kitcore/allow_audit.py",
+  "kit/kitcore/mcp_entry.py",
+  "kit/kitcore/platform.py",
+  "kit/kitcore/sessions.py",
+  "tests/fixtures/cm1_calls.json",
+  "tests/test_cm1_clients.py",
+  "tests/test_platform_matrix.py"
+ ],
  "audit": {
   "at": "2026-12-12T08:34:40Z",
   "changes": [
@@ -31,19 +42,105 @@
    "tests/test_cm1_clients.py (I1-I5 and their stress tests)"
   ]
  },
- "body": "Reading the agent-hub client list and platform.py's capability rows",
+ "bars": [
+  "36 of 36 agent-hub clients have a profile; 23 in the shared format, as the page says (test_I1)",
+  "26 of 36 get the kit's entry in the project; Claude Code is reached by its hooks; 8 read only a user file and 1 is a manual connector, each of those 9 named in install's log (test_stress_I3)",
+  "1 file of difference between an install with only Codex present and one with none: .codex/config.toml (test_I2)",
+  "0 of 338 recorded command forms and 0 of 63 recorded tools still prompt in accept-edits mode after install; 272 did before (test_I4)",
+  "1 of 8 platforms (web) names @parent as the creating session; a Done to @parent is refused (test_I5)"
+ ],
+ "body": "Every agent tool agent-hub lists (36) is now a profile on the kit's capability matrix, and install writes the kit's board server into the project config of each one it finds on the machine: on a computer with only Codex, Codex's file and nothing else. Every tool and command the sessions have run (271 sessions) is now allowed by install, so accept-edits mode asks nothing; and a finished part can no longer send its Done to the session that created it instead of the one that owns its step.\n\n### What a platform is now\nA platform is a name for a set of capabilities. `kitcore/platform.py` gains one capability, `mcp_format` (how the runtime reads the kit's MCP server), and two rows: `mcp_entry` and `parent_address`. Each of agent-hub's 36 clients (docs/CLIENTS.md, read 2026-12-12) is a profile: Claude Code and Antigravity are the kit's own runtimes (cli, agy); the 34 others are the generic runtime with the format the page states laid over, every other axis named unknown, never guessed. Cursor's hooks file is recorded as stated (a path, no format): no kit hooks there.\n\n### What install does\n`install.py --clients auto|none|<ids>` (auto by default; off for a target under the temp folder so a test never reads this machine's home). A client is present when one of its own folders is under $HOME, or its own project folder is in the repo (never the shared .mcp.json). `kitcore/mcp_entry.py` writes the entry by format: 7 JSON shapes, 2 TOML shapes, Continue's own YAML file; other keys and servers are kept; a file with comments, or the entry twice, is refused, never rewritten. agy's old writer is now this writer's call (R28).\n\n### Permissions (piece 1)\nRefused calls are not recorded anywhere (the usage rows hold tools and command heads; chat logs hold no tool calls), so the measure is every call accept-edits mode would ask for, which includes every refused one: 63 tools and 338 command forms from 271 usage rows (tests/fixtures/cm1_calls.json, by `kitcore/allow_audit.py`). install's allow list gains the two session servers, 14 tools, python3, node, git, gh and 38 shell commands. What a rule cannot lift, said here: shell loops (each inner command is matched alone), the kit's guard refusals (they come after a rule, on purpose), and auto mode's classifier refusals (a push straight to the trunk).\n\n### @parent (piece 2)\nOn Claude Code web, `@parent` is the session that created yours; after a hand-over that is not the step's owner. Resume's \"Where you report\" says so there (row `parent_address`), and the guard refuses a Done to `@parent`, naming where the owner's id is.\n\n### Code review (Claude Code's /code-review, N4)\n- none found",
  "branch": "cm1",
+ "breaks": "revert",
+ "check": "python3 -I .kit/device.py run --kind tests -- python3 -m unittest discover -s tests -p \"test_cm1_clients.py\" -v",
+ "code_review": [
+  "none found"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "extends",
+  "pillar": "platforms",
+  "what": "every agent tool is a capability profile; install writes the kit's MCP entry for those present; every recorded call allowed; Done never to @parent"
+ },
  "created_at": "2026-12-12T05:19:26Z",
  "differs": "None of them: PL1 and R1j made capability rows for runtimes; CM1 adds one row per agent tool, the permissions each needs, and @parent after a hand-over",
  "from": "orchestrator",
+ "handoff": "The orchestrator: run install on anlonlt/harmonize with a ~/.codex folder present (`--clients auto`) and write real_project. Each client's real run is owed (R30): a session on that client starts the board-kit server from its project file.",
  "heartbeat": "2026-12-12T08:41:28Z",
+ "intent": {
+  "at": "2026-12-12T08:41:33Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "each of agent-hub's 36 clients is a capability profile in platform.py, built from what its page states (MCP config path and format; hooks for Claude Code and Cursor); every other axis is the generic runtime's and named unknown, never guessed"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "install on a machine holding only Codex's config folder writes the kit's MCP entry into the project's .codex/config.toml and nothing else; a second install changes nothing; a project config of its own keeps its other servers"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a client that reads only a user-scoped file (Windsurf, Goose, Hermes, ...) or a manual connector (ChatGPT) is named in install's log with why, never silently skipped (R8); a Claude Code or agy present keeps its own runtime (hooks), not an extra MCP entry"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "every tool and command head the usage rows record (271 sessions) runs with no prompt in acceptEdits mode after install, except a short named list that an allow rule must not or cannot cover, each with its why (piece 1)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part's Done never goes to @parent: resume says why on a platform whose sessions have a creator (the session API), and the guard refuses a Done to @parent, naming the owner to reach (piece 2)"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "a client whose config folder lives somewhere the page does not state (a custom XDG_CONFIG_HOME, Windows' %APPDATA%) is not detected; and nothing here proves a client really starts the kit's server: that real run is owed per client (R30)"
+   }
+  ],
+  "found": [
+   "the page lists 36 clients but only 23 share one format; 12 formats in all, 8 clients are user-scoped only, 1 (ChatGPT) is a manual HTTPS connector: a project install writes 26 of 36 (Claude Code keeps its hooks)",
+   "the kit already writes one MCP entry (agy's .agents/mcp_config.json, merge_agy_mcp): the new writer replaces it rather than sit beside it (R28)",
+   "no session record lists refused calls (the usage rows hold tools and command heads, the chat logs hold no tool calls): piece 1 is measured as every call acceptEdits would prompt for, which includes every refused one",
+   "Codebuddy's project file is Claude Code's .mcp.json: presence in the project cannot be read from that file, only from ~/.codebuddy"
+  ],
+  "goal": "\"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"; with the two pieces folded in: \"add the permissions for everything that has been blocked by permission, and everything that would have been asked as a permission in accepts edits mode, to install and the board permission\", and a Done that reaches the step's owner after a hand-over, not @parent",
+  "items": [],
+  "real": "install on anlonlt/harmonize with Codex's folder present: owed to the orchestrator (a web part never attaches a repo, CL38)",
+  "rules": [
+   "AGENTS.md: R25 B2: no platform sniffing or name comparison outside kitcore/platform.py: client detection and profiles live there; the writer keys on the format, never on the client's name",
+   "AGENTS.md: R24: code in kit/kitcore, install.py calls it; R28 delete before add (merge_agy_mcp becomes the writer's call); R32 short docstrings",
+   "AGENTS.md: D18/D7: no suite run by me; done runs my check only"
+  ],
+  "updated_at": "2026-12-12T08:41:33Z"
+ },
  "items": {
   "done": 4,
   "now": "",
   "total": 4
  },
  "launched_at": "2026-12-12T08:27:03Z",
+ "not_checked": [
+  "no client was really started against the kit's server (Codex, Cursor, ...): a real run per client is owed (R30), as the task says",
+  "the Windows (%APPDATA%) and custom XDG_CONFIG_HOME folders: not detected (I6)",
+  "\"the board permission\": no separate permission list was found in kit/ besides .claude/settings.json and the outside-AI invite text (board_server.py); searched with grep over kit/, scripts/ and install.py",
+  "the real install on anlonlt/harmonize: owed to the orchestrator"
+ ],
  "orchestrator": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGh4gnjrFxTxj8UU6cz",
@@ -81,9 +178,18 @@
  "task": "The owner, chat 2026-12-12: \"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"\n\nA platform is a named set of capabilities: the matrix rows (kit/kitcore/platform.py, ROW_FROM_CAPS) are capabilities, and each agent tool is a profile, a set of them. Add a row only for a capability no current row has.\n\nSource, read 2026-12-12: agent-hub docs/CLIENTS.md (https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md), 36 clients. It states the MCP config path and format for all 36, hooks for 2 (Claude Code, Cursor: path only), headless or background for none.\n\nBuild: one profile per client from what the page states. install.py detects the clients present and writes the kit's MCP entry where each reads it. A capability the page does not state is unknown, never assumed: the client gets the generic runtime for it, and a real run on that client is owed (R30), not a block.\nCheck: tests/test_platform_matrix.py covers each profile; a test installs on a fixture holding only Codex's config dir and writes Codex's entry and nothing else.\nReal run: install on anlonlt/harmonize with one non-Claude client present.",
  "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
  "train": "platforms",
- "updated_at": "2026-12-12T08:41:29Z",
+ "updated_at": "2026-12-12T08:41:34Z",
+ "verdict": "Yes: each agent tool is a set of capabilities on the matrix, and install detects the ones present and writes the kit's server entry in each one's own format (26 of 36 in the project; Claude Code keeps its hooks; 9 are named with why).",
  "view_state": "running",
  "waits_on": [],
+ "watch": {
+  "pass": 3,
+  "query": "no-breach Done to @parent",
+  "role": "part",
+  "session": "aeb43365-4bc8-5165-a39c-3a300dfcb0bd",
+  "sessions": 3,
+  "since": "2026-12-12T08:41:33Z"
+ },
  "work_branch": "orch15",
  "working_by": "owner"
 }
