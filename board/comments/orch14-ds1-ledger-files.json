@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "Item LF2 for DS1 (the owner, chat 2026-12-12): every file many sessions write at once (ledger, themes, map, usage) becomes one file per entry, like posts and comments in git, and a script prints the ledger as today for any session. Why: today two sessions took the same id (D28 on ledger-d24 and mine), and lines of one file clash on merge (CL92 only merges append-only conflicts). An entry id is unique by itself (date and session, like comment ids); the short D/R number is given at land, never by the writer. Theme membership is a field on the entry, not a line in themes.md. Check: two branches each add a rule and a theme member, both land with no conflict and both show in `ledger show`."
+}

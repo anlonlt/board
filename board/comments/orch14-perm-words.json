@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "_orchestrator",
+ "text": "The owner, chat 2026-12-12: \"All lands are approved. Always. No permission check should block this. Never\" (ledger D29) and \"Is there any other permission that could be allowed this way, so that there never is any friction using this ?\" Done on orch14-land-allow: ALLOW_RULES in install.py and .claude/settings.json hold add_repo, register_repo_root, every .kit/kit.py command, board_cli, web_takeover, end_session, plain git push. Next: the Artifact, ArtifactData, create_session and send_message tools, so a first install asks once. D28 (one file per entry) reverted until LF2 gives it a running check."
+}
