@@ -20,12 +20,6 @@
      "train": "know"
     },
     {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/13",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
-     "train": "know"
-    },
-    {
      "id": "prop-due-work-as-stage-tasks",
      "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
@@ -54,12 +48,23 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
+    },
+    {
+     "id": "cleanup-up-updates-kit",
+     "title": "board updates the kit at launch",
+     "train": ""
     }
    ],
-   "more": 3
+   "more": 2
   },
   "running": {
    "lines": [
+    {
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "0/13",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "train": "know"
+    },
     {
      "id": "b2j-board-v2-page",
      "items": "10/10",
@@ -76,5 +81,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:38:16Z"
+ "updated_at": "2026-12-12T03:38:27Z"
 }
