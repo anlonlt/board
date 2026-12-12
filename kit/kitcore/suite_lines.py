@@ -14,6 +14,9 @@ _SLOW = re.compile(r"^\[FAIL\] %s: over (\d+) s alone" % SUITE)
 _RED = re.compile(r"^  %s fails on (\S+) too \(rerun alone there (\d+) times?\): red on main" % SUITE)
 _LIST = re.compile(r"^  (FAIL|RED ON MAIN|FLAKY) %s(?:$|: )" % SUITE)
 _NOT = re.compile(r"^  (NOT CHECKED|PARTLY) %s: (.+)$" % SUITE)
+_REUSED = re.compile(r"^  REUSED %s: (.+)$" % SUITE)
+# DL1 (D22): what a reused suite's line says: it reached the change, and passed on these very files before (done's run)
+REUSED_WHY = "passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again"
 _STRAY = re.compile(r"^\[FAIL\] ((?:files written to|left in) .+)$")
 
 
@@ -62,10 +65,10 @@ def list_line(kind, name, why=""):
 
 def parse(text):
     """What the runner said, from its whole output: {passed, failed, red, slow, not_checked, flaky, stray, red_lines,
-    summary}.
+    reused, summary}.
     Each suite's own line counts, so a run cut off before its SUMMARY is still read; `summary` is "" then."""
     v = {"passed": [], "failed": [], "red": [], "slow": [], "not_checked": [], "flaky": [], "stray": [], "red_lines": {},
-         "summary": ""}
+         "reused": [], "summary": ""}
 
     def add(key, name):
         if name not in v[key]:
@@ -98,6 +101,10 @@ def parse(text):
         m = _STRAY.match(ln)
         if m:
             v["stray"].append(m.group(1))
+            continue
+        m = _REUSED.match(ln)
+        if m:
+            add("reused", m.group(1))
             continue
         if ln.startswith("SUMMARY:"):
             v["summary"] = ln.strip()
