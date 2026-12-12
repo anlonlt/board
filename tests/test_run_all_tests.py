@@ -158,10 +158,11 @@ class Runner(unittest.TestCase):
         r = self.run_("--keep-going", "-j", "1", "test_")      # "test_" names every suite: still refused unnamed
         self.assertEqual(r.returncode, 2, r.stdout)
         r = self.run_("--keep-going", "-j", "1", *["test_%s.py" % n for n in self.ALL + ("a_bad",)])
-        self.assertIn("5 passed, 1 failed", r.stdout)
-        self.assertEqual(self.names(), {"a_bad"})
+        # D31: a_bad runs first and fails; the run stops there, and no suite it did not run is remembered as passed
+        self.assertTrue(any(ln.startswith("STOPPED") for ln in r.stdout.splitlines()), r.stdout)
+        self.assertEqual(self.names(), set(self.ALL) | {"a_bad"})
         self.assertEqual(self.run_().returncode, 1)
-        self.assertEqual(self.names(), {"a_bad"})
+        self.assertIn("a_bad", self.names())
 
     def test_a_file_changed_while_its_suite_ran_counts_as_changed(self):
         self.suite("self_edit", "open(K + '/note.md').read(); open(K + '/note.md', 'a').write('x')")
