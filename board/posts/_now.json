@@ -64,6 +64,12 @@
   "running": {
    "lines": [
     {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "11/13",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
      "id": "lr3-land-ledger-routes-context-and-nr1-class",
      "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
      "train": "know"
@@ -72,12 +78,6 @@
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "11/13",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
     }
    ],
    "more": 0
@@ -96,5 +96,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:33:40Z"
+ "updated_at": "2026-12-12T06:36:06Z"
 }
