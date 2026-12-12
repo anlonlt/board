@@ -60,15 +60,15 @@
   "running": {
    "lines": [
     {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/14",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "1/10",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
      "train": "know"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/8",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "0/14",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know"
     },
     {
@@ -87,5 +87,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:42:07Z"
+ "updated_at": "2026-12-12T03:45:41Z"
 }
