@@ -42,13 +42,29 @@ CONVERTED = ("test_em2_ledger_checks", "test_install_present_runtimes", "test_cl
              "test_lg3_done_iterations", "test_ia1_integrated", "test_cl54_prompt_from_post")
 
 
+# calls that compare text (their literal is a sentence the test expects) or only gather the comparisons; any other call
+# inside an assert takes its literal as input (`self.assertEqual(run(["a refusal of its own"]), [False])`)
+COMPARE = {"startswith", "endswith", "find", "rfind", "index", "count", "search", "match", "fullmatch", "findall",
+           "any", "all", "sorted", "set", "list", "tuple", "len", "str", "filter", "next", "join", "strip", "lower"}
+
+
 def _texts(node):
-    """The literal text pieces under `node`: string constants, and each f-string's literal parts joined."""
-    for c in ast.walk(node):
+    """The literal text pieces an assert compares under `node`: string constants, each f-string's literal parts
+    joined; never one that is the argument of a call that is not a comparison (it is that call's input)."""
+    todo = [node]
+    while todo:
+        c = todo.pop()
+        if isinstance(c, ast.Call):
+            f = c.func.attr if isinstance(c.func, ast.Attribute) else getattr(c.func, "id", "")
+            if f not in COMPARE:
+                todo.append(c.func)                     # `"x".join(...)`, `obj.method` itself: still read
+                continue
         if isinstance(c, ast.Constant) and isinstance(c.value, str):
             yield c.value
         elif isinstance(c, ast.JoinedStr):
             yield "".join(v.value for v in c.values if isinstance(v, ast.Constant) and isinstance(v.value, str))
+            continue
+        todo.extend(ast.iter_child_nodes(c))
 
 
 def _sentence(s):
@@ -225,6 +241,7 @@ class T(unittest.TestCase):
         self.assertIn("the post is not on the board yet", out)
         self.assertIn("short", out)
         self.assertIn("no_space_at_all_but_long", out)
+        self.assertEqual(run(["an input of its own, not compared"]), [False])
         self.assertEqual(len(out), 3, "a long message, not compared")
 '''
         d, b = self.tmp({"test_s": src})
