@@ -236,10 +236,20 @@
   "sha": "c494b4d54bb513cedde947ac452c74fd79e1d5ec",
   "why": "no commit of the step's own on the trunk (RA1)"
  },
+ "launched_at": "2026-12-11T06:41:44Z",
  "not_checked": [
   "the suites themselves: kit.py land runs them (D18); I parsed the page script and took screenshots at 390 and 1280 px, light and dark, on the stub board",
   "a real account reading on the live board: kit-usage holds none yet, so the live board shows no chip until a session records one"
  ],
+ "orchestrator": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGijbNxm6H1SKCEtKju",
+ "orchestrator_unreached": {
+  "at": "2026-12-11T07:46:31Z",
+  "device": "web",
+  "to": "session_01AE1HGijbNxm6H1SKCEtKju",
+  "why": "send_message to session_01AE1HGijbNxm6H1SKCEtKju refused: elevated_session_untrusted_device (that session needs a trusted device; nothing was sent)"
+ },
  "part": "B2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -260,8 +270,14 @@
   "needs_real": true,
   "sha": "31e3f1b1d7e77e3396f7d63683745b3e564fa46f"
  },
+ "relaunched": {
+  "at": "2026-12-11T06:41:44Z",
+  "from": "session_01AE1HGhLACSRisHYW4BkdtS",
+  "n": 1
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
+ "runner": "claude-web",
  "session_id": "session_01AE1HGhLACSRisHYW4BkdtS",
  "stage": "check done",
  "stage_at": "2026-12-12T03:19:39Z",
@@ -344,5 +360,6 @@
  "verdict": "Board V2 is complete except Domains on Home: the account chips were the last part, and Domains wait on the pillars step.",
  "view_state": "running",
  "waits_on": [],
- "work_branch": "main"
+ "work_branch": "main",
+ "working_by": "owner"
 }
