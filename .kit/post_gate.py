@@ -376,6 +376,8 @@ def other_owner(post_id, post, orch=None, me=""):
 # _orchestrator that names two steps or more by their part names (the names `kit.py step new` writes, as guard_rules'
 # STEP_NAME) states how steps stand to each other, which is the board's to compute; one step's news goes on its post.
 STEP_NAME = re.compile(r"\b[A-Z][A-Z0-9]{0,5}\d+[a-z]?\b")
+# signal: CL62's rule is about how steps stand to each other, which takes two steps; one is that step's own news
+HANDOVER_STEPS = 2
 
 
 def step_names(text):
@@ -394,13 +396,13 @@ def check_comment(doc_id, c, post=None, parts=None):
         return None
     if c.get("post_id") == "_orchestrator":
         names = step_names(c.get("text"))
-        if len(names) >= 2 and parts is not None:
+        if len(names) >= HANDOVER_STEPS and parts is not None:
             try:
                 known = {str(x).upper() for x in (parts() or ())}
             except Exception:  # noqa: BLE001 - a board that cannot be read: every name counts
                 known = None
             names = names if known is None else [n for n in names if n.upper() in known]
-        if len(names) >= 2:
+        if len(names) >= HANDOVER_STEPS:
             return ("a comment under _orchestrator naming steps %s is a hand-over line, and there is none (CL62): resume computes what "
                     "waits on what from the board, and a successor runs `python3 -I .kit/kit.py resume --role orchestrator` and "
                     "nothing else. A step that should not start: `python3 -I .kit/kit.py hold <post> --why \"...\"`; the owner's "
