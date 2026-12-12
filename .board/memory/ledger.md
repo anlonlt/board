@@ -679,3 +679,11 @@ theme: permissions
 quote: All lands are approved. Always. No permission check should block this. Never
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T02:09:13Z
+
+## D30 (decision, active): A preview of the board for visual work loads the real board's posts and comments, never sample data
+scope: project
+enforced_by: code:scripts/board_preview.py#def docs
+theme: board preview, real data
+quote: It should load the real board's content to properly simulate it
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T03:22:49Z
