@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "Design for DS1 (the owner, chat 2026-12-12; ledger D28):\n1. Write time, no subagent: ledger decide places each new rule in a theme (its words); one it cannot place shows uncategorized in resume (under a clear principle when one fits), never a red suite. test_s1j_what_sessions_know changes to accept uncategorized rules (R33: D28 names it).\n2. Memory subagent, run after repeated failures or every N new rules: writes principles from the rules inside one theme.\n3. Planning subagent (extend kit-cards, at each launch and Done): parts into tracks, tracks into pillars. It reads the board, not the memory.\nEach runs at its own cadence; the follow-up stage (FU1) stays with RS1's stage tasks."
+}
