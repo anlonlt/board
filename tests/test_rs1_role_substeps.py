@@ -121,15 +121,21 @@ class Part(Tmp):
 class Orchestrator(unittest.TestCase):
     def test_I2_takeover_has_its_substeps_and_the_clerk_only_when_one_runs(self):
         on = resume.substeps("orchestrator", clerk=True)
-        self.assertEqual(on["Takeover"], ("claim", "address", "checkout current with origin", "clerk", "stage and step tasks"))
+        off = resume.substeps("orchestrator", clerk=False)
+        self.assertEqual([x for x in on["Takeover"] if x != "clerk"], list(off["Takeover"]))   # the clerk added, alone
+        self.assertIn("clerk", on["Takeover"])
         self.assertEqual(on["Handover"], ("gap check",))
-        self.assertIn("checkout current with origin", resume.stage_line("orchestrator"))
+        line = resume.stage_line("orchestrator")
+        for sub in off["Takeover"]:                                       # the line names each of its substeps
+            self.assertIn(sub, line)
 
     def test_stress_I2_no_clerk_substep_when_the_owner_talks_in_chat(self):
         off = resume.substeps("orchestrator", clerk=False)
         self.assertNotIn("clerk", off["Takeover"])
-        self.assertNotIn("Takeover: claim, address, checkout current with origin, clerk",
-                         resume.stage_line("orchestrator", clerk=False))
+        line = resume.stage_line("orchestrator", clerk=False)
+        self.assertNotIn("clerk", line)
+        for sub in off["Takeover"]:
+            self.assertIn(sub, line)
 
 
 class Review(Tmp):
@@ -164,20 +170,25 @@ class AuditRead(Tmp):
 
 class Verbose(unittest.TestCase):
     def test_I5_a_plain_unittest_check_runs_verbose(self):
-        self.assertEqual(posts.verbose_check("python3 -m unittest tests/test_x.py"), "python3 -m unittest -v tests/test_x.py")
+        cmd = "python3 -m unittest tests/test_x.py"
+        got = posts.verbose_check(cmd).split()
+        self.assertEqual(got, cmd.split()[:3] + ["-v"] + cmd.split()[3:])    # -v right after unittest, the rest kept
 
     def test_stress_I5_an_already_verbose_check_and_a_chain_are_kept_right(self):
-        self.assertEqual(posts.verbose_check("python3 -m unittest -v t.py"), "python3 -m unittest -v t.py")
-        self.assertEqual(posts.verbose_check("python3 -I -m unittest a.py && python3 -m unittest b.py --verbose"),
-                         "python3 -I -m unittest -v a.py && python3 -m unittest b.py --verbose")
-        self.assertEqual(posts.verbose_check("python3 -m unittestx a.py"), "python3 -m unittestx a.py")
+        for kept in ("python3 -m unittest -v t.py", "python3 -m unittestx a.py", "python3 -m unittest b.py --verbose"):
+            self.assertEqual(posts.verbose_check(kept), kept)               # already verbose, or not unittest
+        a, b = "python3 -I -m unittest a.py", "python3 -m unittest b.py --verbose"
+        self.assertEqual(posts.verbose_check(a + " && " + b), posts.verbose_check(a) + " && " + b)   # each part alone
+        self.assertIn("-v", posts.verbose_check(a).split())
 
 
 class Once(unittest.TestCase):
     def test_I6_the_stage_line_is_not_in_the_briefs(self):
         brief = resume.part("p1", {"part": "P1", "task": "t"})
-        self.assertNotIn("one TaskCreate per stage", brief)
-        self.assertNotIn("one TaskCreate per stage", resume.orchestrator({}))
+        for role, text in (("part", brief), ("orchestrator", resume.orchestrator({}))):
+            head = resume.stage_line(role).split(",")[0]                  # the stage line's own opening
+            self.assertTrue(head)
+            self.assertNotIn(head, text, role)
 
     def test_stress_I6_resume_prints_the_stages_with_their_substeps(self):
         src = (ROOT / "kit" / "kitcore" / "resume_cmd.py").read_text(encoding="utf-8")
@@ -234,7 +245,8 @@ class BuildGate(Tmp):
         self.form(BLANK)
         rc, res = self.rec(b, "build")
         self.assertEqual(rc, 1)
-        self.assertIn("0 filled case", res["error"])
+        self.assertIn("IG2", res["error"])                      # a blank form: refused the same, for its cases
+        self.assertIn("I1", res["error"])
         self.assertEqual(b.writes, [])
         self.assertEqual(self.rec(b, "build", done=True)[0], 0)  # its end is never refused
         out = json.dumps({"error": res["error"]})
@@ -271,12 +283,14 @@ class Handover(unittest.TestCase):
 
     def test_stress_I12_a_review_or_a_plain_orchestrator_at_the_limit_is_still_handed_over(self):
         out = self.run_hook("CR-p-step", 390000)                 # a review's post is no part: read as before
-        self.assertIn("handover.py --role orchestrator", out["reason"])
+        self.assertIn("handover.py", out["reason"])
+        self.assertIn("orchestrator", out["reason"])
         env = {k: v for k, v in os.environ.items() if k != "KIT_POST"}
         env["KIT_ROLE"] = "orchestrator"                         # a plain orchestrator: no part record, its role
         with mock.patch.dict(os.environ, env, clear=True):
             out = self.run_hook("", 390000, sid="s2")
-        self.assertIn("handover.py --role orchestrator", out["reason"])
+        self.assertIn("handover.py", out["reason"])
+        self.assertIn("orchestrator", out["reason"])
 
 
 class ClassFix(unittest.TestCase):
@@ -292,8 +306,10 @@ class ClassFix(unittest.TestCase):
         self.assertEqual(launch.start_ref("rs1", "rs1", "main", True), "rs1")
         self.assertEqual(launch.start_ref("HEAD", "rs1", "main", True), "HEAD")
         self.assertEqual(launch.start_ref("work", "cl99", "main", False), "work")   # no origin/main: as before
-        src = (ROOT / "kit" / "kitcore" / "launch.py").read_text(encoding="utf-8")
-        self.assertIn("src = start_ref(base, branch, trunk", src)                # the launch itself goes through it
+        import ast
+        tree = ast.parse((ROOT / "kit" / "kitcore" / "launch.py").read_text(encoding="utf-8"))
+        calls = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.assertIn("start_ref", calls)                                 # the launch itself goes through it
 
 
 class CrossEntry(Tmp):

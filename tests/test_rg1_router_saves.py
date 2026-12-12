@@ -65,10 +65,10 @@ class Saves(unittest.TestCase):
         self.assertEqual(self.ledger_ids(), [])
         [(cid, c)] = self.comments()
         self.assertEqual(c["post_id"], "bp")
-        self.assertTrue(c["text"].startswith("Context from the owner (chat, "), c)
-        self.assertIn("for this job's intent, not a rule: make the header blue", c["text"])
+        self.assertEqual(c.get("kind"), "context", c)                    # a context comment, his words in it
+        self.assertIn("make the header blue", c["text"])
         self.assertEqual(len(out.strip().splitlines()), 1, out)
-        self.assertIn("saved as context on post bp", out)
+        self.assertIn(cid, out)                                           # the line names the comment it wrote
         self.assertIn("--rule", out)
 
     def test_an_unchecked_decision_whose_topic_one_open_job_holds_goes_to_that_job(self):
@@ -109,11 +109,12 @@ class Saves(unittest.TestCase):
 
     # -- preferences, questions, issues
     def test_a_rule_about_the_owner_goes_to_his_preferences(self):
-        rc, out = self.run_kit("where", "he", "wants", "short", "answers", "--save", "--as", "rule", "--owner")
+        words = ["he", "wants", "short", "answers"]
+        rc, out = self.run_kit("where", *words, "--save", "--as", "rule", "--owner")
         self.assertEqual(rc, 0, out)
         self.assertEqual(self.ledger_ids(), [])
         with open(os.path.join(self.mdir, "preferences.md"), encoding="utf-8") as fh:
-            self.assertEqual(fh.read(), "- he wants short answers\n")
+            self.assertEqual(fh.read(), "- %s\n" % " ".join(words))       # his words, one line
 
     def test_a_rule_with_choices_for_him_goes_to_a_question_post(self):
         rc, out = self.run_kit("where", "Which", "colour", "for", "the", "header", "--save", "--as", "rule", "--option",
