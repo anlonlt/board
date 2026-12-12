@@ -79,7 +79,6 @@
   "pushed": true,
   "sha": "36f891847"
  },
- "class": "branch carries another step: kit/kitcore/launch.py start_ref, the ref every create_session launch clones (the trunk, never the launcher's own branch), so the cause is fixed where every part's branch begins; CL78's refusal at done and push stays as the check",
  "class_fix": {
   "at": "2026-12-12T03:57:05Z",
   "cause": "another step: branch carries another step",
@@ -109,8 +108,6 @@
  "heartbeat": "2026-12-12T04:18:03Z",
  "held": null,
  "held_prev_status": null,
- "inherited_at": "2026-12-12T04:31:40Z",
- "inherited_from": "session_01AE1HGkXoX2qnzmmSYYpccG",
  "intent": {
   "at": "2026-12-12T03:55:23Z",
   "cases": [
@@ -235,7 +232,7 @@
  "items": {
   "done": 10,
   "now": "LW1: launch starts every session from origin/main, never from the orchestrator…",
-  "total": 18
+  "total": 21
  },
  "launched_at": "2026-12-12T03:38:27Z",
  "loop": {
@@ -257,11 +254,9 @@
   "the orchestrator's and a review's stage ticks reach no post (task_sync records ticks only for a part's post); their task list shows them",
   "agy: substeps by title (\"Survey: intent\") are read in code, not run on a real agy session"
  ],
- "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator": "session_01AE1HGkXoX2qnzmmSYYpccG",
  "orchestrator_device": "web",
- "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
- "orchestrator_unreached": null,
- "owner_told": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator_name": "session_01AE1HGkXoX2qnzmmSYYpccG",
  "part": "RS1",
  "planned_by": "orchestrator",
  "proof": {
@@ -437,12 +432,27 @@
    "n": 18,
    "status": "open",
    "title": "OW1 watch: first TaskCreate 5"
+  },
+  {
+   "n": 19,
+   "status": "open",
+   "title": "HV1: handover matches open tasks by their post id (task metadata), never by wording (D21); a landed step with planned pi"
+  },
+  {
+   "n": 20,
+   "status": "open",
+   "title": "HV2: the successor number comes from the board (count of orchestrator hand-overs), never a local counter (12-12 printed "
+  },
+  {
+   "n": 21,
+   "status": "open",
+   "title": "HV3: handover refuses while this container runs kit jobs (lands, step complete) or holds uncommitted records: it finishe"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T04:31:40Z",
+ "updated_at": "2026-12-12T04:34:07Z",
  "verdict": "Yes for 9 of 14 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, the stage line once, late items, no orchestrator hand-over for a part; 5 planned.",
  "view_state": "running",
  "waits_on": [],
