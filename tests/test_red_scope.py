@@ -238,5 +238,28 @@ class PlaybookFromTheLedgerFolder(Temp):
         self.assertEqual(bs._ledger_read(f).split()[:2], ["##", "X9"])
 
 
+class RunnerAlone(unittest.TestCase):
+    """cl85 red on main 1f20dcea9: a runner copied alone into a scratch repo (no kitcore) used a hand-kept copy of
+    suite_lines that lacked failure_why: every failed suite crashed the run before its SUMMARY."""
+
+    def fallback(self):
+        with unittest.mock.patch("os.path.isfile", lambda p: False):
+            return rat._suite_lines()
+
+    def test_I8_the_fallback_defines_every_public_line_of_suite_lines(self):
+        from kitcore import suite_lines as real
+        import inspect
+        names = {n for n, f in inspect.getmembers(real, inspect.isfunction) if not n.startswith("_")
+                 and f.__module__ == real.__name__}
+        fb = self.fallback()
+        self.assertEqual(sorted(names - set(type(fb).__dict__)), [])
+
+    def test_stress_I8_a_name_it_lacks_says_nothing_and_never_crashes(self):
+        fb = self.fallback()
+        self.assertEqual(fb.some_line_added_later("x", 1), "")
+        self.assertEqual(fb.failure_why("FAIL: test_a (m.C.test_a)"), "")
+        self.assertEqual(fb.head("FAIL", "tests/test_a.py").split(), ["[FAIL]", "tests/test_a.py"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -117,6 +117,7 @@ class RedOnMain(Repo):
         self.assertEqual(self.red_calls(), [], "P3.1a: no RED post is filed")
 
     def test_stress_I2_red_first_then_every_other_suite_still_runs_and_an_own_break_still_fails(self):
+        """D31: the name is TS1's; the run now stops at the red one (it is a failure too) and says what it did not start."""
         for n in ("c", "d", "e"):
             self.suite(n, "self.assertTrue(True)")
         self.write("lib/b.py", "def b():\n    return 3\n")
@@ -127,12 +128,16 @@ class RedOnMain(Repo):
         r = self.run_("--main", main)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("[RED ON MAIN] tests/test_b.py", r.stdout)
-        self.assertIn("[FAIL] tests/test_e.py", r.stdout)
-        for n in ("a", "c", "d"):
-            self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout)
+        # D31 (the owner, 2026-12-12: "The --keep going was so that suites continue from where they stopped when they
+        # resume"): red on main is a failure: the run stops there, the suites after it are not started (never passed)
+        self.assertIn("[PASS] tests/test_a.py", r.stdout)
+        for n in ("c", "d", "e"):
+            self.assertNotIn("[PASS] tests/test_%s.py" % n, r.stdout)
+        self.assertTrue(any(ln.split()[:2] == ["[STOP]", "tests/test_b.py"] for ln in r.stdout.splitlines()), r.stdout)
         self.assertEqual(self.red_calls(), [], "P3.1a: no step, for b or for e")
 
     def test_I4_a_suite_red_only_on_the_branch_fails_the_run_makes_no_step_and_the_rest_still_runs(self):
+        """D31: the name is TS1's; the rest is not run now: the run stops at the branch's failure and says so."""
         main = self.git("rev-parse", "HEAD")
         self.write("lib/b.py", "def b():\n    return 5\n")
         self.suite("z", "self.assertTrue(True)")
@@ -141,8 +146,9 @@ class RedOnMain(Repo):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("[FAIL] tests/test_b.py", r.stdout)
         self.assertNotIn("RED ON MAIN", r.stdout)
-        self.assertIn("[PASS] tests/test_z.py", r.stdout, "TS1: a failure never stops the others")
-        self.assertNotIn("stopped at the first failure", r.stdout)
+        # D31: the branch's own failure stops the run; the suite after it is not started, said, never a pass
+        self.assertNotIn("[PASS] tests/test_z.py", r.stdout)
+        self.assertTrue(any(ln.split()[:2] == ["[STOP]", "tests/test_b.py"] for ln in r.stdout.splitlines()), r.stdout)
         self.assertEqual(self.red_calls(), [])
 
     def test_stress_I4_a_failing_suite_main_does_not_have_is_the_branchs(self):

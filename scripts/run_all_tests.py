@@ -62,11 +62,24 @@ def _suite_lines():
             return m
 
     class Fallback:
+        """A project without kitcore/suite_lines.py: the lines the runner prints, the same shape. RED-SCOPE
+        (2026-12-12): a copy kept by hand drifted (failure_why and flaky_words were missing, every failed suite crashed
+        the run there): a name it does not define now says nothing rather than crash, and
+        tests/test_red_scope.py fails when the module has a public function this does not define."""
         head = staticmethod(lambda kind, name, rest="": "[%s] %s%s" % (kind, name, rest))
         red_line = staticmethod(lambda name, sha, times: "  %s fails on %s too (rerun alone there %d times): red on main, "
                                 "not this change's; the run goes on" % (name, sha, times))
         list_line = staticmethod(lambda kind, name, why="": "  %s %s%s" % (kind, name, (": " + why) if why else ""))
-    return Fallback
+        flaky_words = staticmethod(lambda holder, new: "flaky (%s)" % (holder or "?"))
+        failure_why = staticmethod(lambda text, limit=6: "")
+        parse = staticmethod(lambda text: {"passed": [], "failed": [], "red": [], "slow": [], "not_checked": [],
+                                           "flaky": [], "stray": [], "red_lines": {}, "summary": ""})
+        unchecked = staticmethod(lambda text: [])
+        unchecked_map = staticmethod(lambda text: {})
+
+        def __getattr__(self, name):
+            return lambda *a, **k: ""
+    return Fallback()
 
 
 suite_lines = _suite_lines()
