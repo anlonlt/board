@@ -130,17 +130,6 @@
  },
  "log": [
   {
-   "at": "2026-12-12T01:46:40Z",
-   "changed": 0,
-   "comments_read": 646,
-   "full": true,
-   "new": 0,
-   "posts": 372,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
-  {
    "at": "2026-12-12T01:47:12Z",
    "changed": 0,
    "comments_read": 0,
@@ -1405,6 +1394,19 @@
    "changed": 0,
    "comments_read": 657,
    "full": true,
+   "new": 0,
+   "posts": 372,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-12T02:33:22Z",
+   "changed": 0,
+   "comments_read": 0,
+   "db": "b28e79ec",
+   "db_seq": 1619,
+   "full": false,
    "new": 0,
    "posts": 372,
    "posts_removed": 0,
