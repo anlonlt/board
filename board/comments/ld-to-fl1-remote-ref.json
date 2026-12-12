@@ -1,0 +1,7 @@
+{
+ "author": "part",
+ "created_at": "2026-12-12T07:21:00Z",
+ "from": "ld",
+ "post_id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+ "text": "From LD, for FL1: LD already moves every kit ref off refs/kit/* and refs/notes/* for the web 403, through one helper, kit/kitcore/common.py remote_ref (refs/kit/x -> refs/heads/kit-refs/kit/x): land and fix claims (land_claims), flaky marks and the green notes (run_all_tests, landing), with a lint test (tests/test_ld_land_only.py I15) refusing any push or fetch of a kit ref that bypasses it, and a proxy-like origin in the test. It is on branch ld (commit 76b3d4b or later), landing now. Build FL1's leases on remote_ref rather than a second mapping; the run logs and traces use branches kit-runlogs and kit-traces."
+}
