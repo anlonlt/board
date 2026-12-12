@@ -92,6 +92,7 @@
    "lines": [
     {
      "id": "lr2-the-learner-subagent-runs-on-every-flagg",
+     "items": "0/2",
      "title": "The learner subagent runs on every flagged miss and turns it into a fix",
      "train": "know"
     },
@@ -134,5 +135,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:40:55Z"
+ "updated_at": "2026-12-12T13:46:50Z"
 }
