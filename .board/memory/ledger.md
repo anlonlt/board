@@ -679,3 +679,11 @@ theme: a part takes late items and goes on
 quote: so the hook should add then continue with the task ? isn't there another hook that says if you ask a question to do something, you should do it instead ?
 source: the owner in chat, 2026-12-11
 created_at: 2026-12-12T01:54:17Z
+
+## D29 (decision, active): Install turns every kit feature on; nothing stays switched off by an old setting: a switch that is off is named in the brief with where it is set, and the chat log push is on on every computer
+scope: project
+enforced_by: test:tests/test_r1j_runtime_parity.py::O5fChats
+theme: everything on at install
+quote: Why is the chat log push switch off ? Why are things switched off ? Shouldn't everything be turned on on install ?
+source: the owner in chat, 2026-12-11
+created_at: 2026-12-12T02:23:54Z
