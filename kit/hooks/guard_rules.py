@@ -2036,25 +2036,46 @@ _ASK_LEAVE = re.compile(r"^(?:[\W_]*(?:so|ok|okay|then|now|and),?\s+)?(?:(?:shal
 _PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
 _OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
                          r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)
-# NR1 (2026-12-10) decided these are his: a step named (own_choice judges it), a step at all (launching one is the
-# orchestrator's), what the session did not start, a choice between options
-_NOT_OWN_WORK = re.compile(r"\b(?:a|another|any) step\b|\bdid(?: not|n't) start\b|\bnot (?:mine|my own)\b|"
-                           r"\bwhich one\b", re.I)
 STALL_REASON = ("REFUSED (D31): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
                 "turn, and report what you did. A choice only the owner can make (his taste, money, access, a change of "
                 "direction) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
 
 
-def stalls(text):
-    """D31: True when a closing message asks the owner whether to do the session's own work ("Shall I start on the
-    picker?") or ends on a promise of it ("I'll start the survey now."), and the question is not one only he answers."""
+_COMMON = {"about", "after", "again", "before", "could", "first", "maybe", "might", "now", "should", "shall", "start",
+           "their", "there", "these", "thing", "think", "those", "where", "which", "while", "would", "would", "your",
+           "want", "next", "with", "that", "this", "then", "from", "into", "what", "have",
+           "commence", "continue", "proceed", "begin", "carry", "lance", "going", "keep"}   # asking to go on names nothing
+
+
+def _words(s):
+    return {w for w in re.findall(r"[a-z][a-z0-9-]{3,}", str(s or "").lower()) if w not in _COMMON}
+
+
+def own_work(data, root=None):
+    """The titles of this session's own work (its task list's tasks and stages, task_sync's record), [] when none."""
+    sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or (data or {}).get("session_id")
+                                              or (data or {}).get("conversation_id") or "session"))
+    try:
+        with open(os.path.join(root or project_dir(data), ".kit", "run", "tasks", "%s.json" % sid), encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    return [str(t) for t in (st.get("subs") or {}).values()] + [str(t) for t in (st.get("stages") or {}).values()]
+
+
+def stalls(text, own=()):
+    """D31: True when a closing message asks the owner's leave for the session's own work ("Shall I start on the
+    picker?", the picker one of its tasks) or ends on a promise of its next work ("I'll start the survey now.").
+    Whose work a question touches is judged as NR1 judges a step: by what it names, here the session's own tasks
+    (`own`); a question that touches none of them is his to answer, never a stall."""
     sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"```.*?```", " ", str(text or ""), flags=re.S))
              if s.strip() and not s.lstrip().startswith(">")]
     if not sents:
         return False
+    mine = set().union(*(_words(t) for t in own)) if own else set()
     for s in sents:
-        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s) and not STEP_NAME.search(s) \
-                and not _NOT_OWN_WORK.search(" ".join(sents)):
+        named = _words(s)
+        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s) and (not named or named & mine):
             return True
     last = sents[-1].lstrip("-* ")
     return bool(_PROMISE.match(last)) and not last.endswith("?") and not _OWNERS_OWN.search(last)
@@ -2070,7 +2091,7 @@ def closing_reason(text, data):
         return ASK_PUSH_REASON
     if full_auto(data) and asks_choice(t, data):
         return ASK_CHOICE_REASON
-    if full_auto(data) and stalls(t):
+    if full_auto(data) and stalls(t, own_work(data)):
         return STALL_REASON
     return None
 

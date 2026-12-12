@@ -79,6 +79,8 @@ def main(argv=None):
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
     ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, _artifact.WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
+    if a.cmd == "resume":
+        _common.read_only()                           # P3.2c: one refusal for every write resume's code might reach
     if a.cmd in ("done", "land") and not getattr(a, "bg", False) and not os.environ.get("KIT_RUNLOG_IN") \
             and os.environ.get("KIT_RUNLOG") != "off":
         return _logged_run(a, argv)                   # RL1: the whole output kept, one file per run

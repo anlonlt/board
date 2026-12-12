@@ -230,7 +230,7 @@ READ_ONLY = {"on": False}
 _READS = {"rev-parse", "log", "show", "diff", "status", "for-each-ref", "ls-tree", "ls-files", "merge-base", "rev-list",
           "cat-file", "ls-remote", "describe", "blame", "grep", "shortlog", "show-ref", "name-rev", "var", "symbolic-ref",
           "check-ignore", "diff-tree", "diff-index", "count-objects", "remote", "branch", "config", "notes", "worktree",
-          "stash", "version", "help", "--version"}
+          "stash", "version", "help", "--version", "cherry", "check-ref-format", "archive", "hash-object", "merge-tree"}
 _WRITE_FORMS = {"branch": ("-d", "-D", "-m", "-M", "-c", "-C", "-f", "--force", "--delete", "--move", "--set-upstream-to",
                            "-u", "--unset-upstream"),
                 "config": ("--add", "--unset", "--unset-all", "--replace-all", "--rename-section", "--remove-section"),
@@ -256,6 +256,10 @@ def git_writes(args):
     cmd, rest = a[0], a[1:]
     if cmd not in _READS:
         return True
+    if cmd == "hash-object":
+        return "-w" in rest
+    if cmd == "archive":
+        return any(x == "-o" or x.startswith("--output") for x in rest)
     if cmd == "config":
         return any(x in _WRITE_FORMS["config"] for x in rest) or len([x for x in rest if not x.startswith("-")]) >= 2
     if cmd == "symbolic-ref":
@@ -263,7 +267,8 @@ def git_writes(args):
     if cmd == "branch":
         return any(x in _WRITE_FORMS[cmd] for x in rest) or (bool(rest) and not any(x.startswith("-") for x in rest))
     if cmd in ("notes", "worktree", "stash", "remote"):
-        sub = next((x for x in rest if not x.startswith("-") and x not in ("--ref",)), "")
+        words = [x for i, x in enumerate(rest) if not x.startswith("-") and not (i and rest[i - 1] == "--ref")]
+        sub = words[0] if words else ""
         return sub in _WRITE_FORMS[cmd]
     return False
 
