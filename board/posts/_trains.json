@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:35:37Z",
+ "created_at": "2026-12-12T06:35:42Z",
  "rows": [
   {
    "also": [],
@@ -2876,8 +2876,7 @@
    "parent": "P-landing",
    "part": "FL1",
    "post": "fl1-file-lease-a-step-claims-the-files-it-ch",
-   "prompt": "docs/prompts/fl1-file-lease-a-step-claims-the-files-it-ch.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "pending: create_session (board-fl1)",
    "state": "running",
    "store": []
@@ -2888,12 +2887,13 @@
    "parent": "P-landing",
    "part": "LG4",
    "post": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/lg4-loop-guard-hop-cap-cooldown-and-circuit.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-lg4)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:35:37Z"
+ "updated_at": "2026-12-12T06:35:42Z"
 }
