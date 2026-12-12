@@ -1030,8 +1030,8 @@ def _owner_order():
                 mod = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(mod)
                 return mod
-            except Exception:  # noqa: BLE001 - no module: no order passes (the command stays refused, said)
-                return None
+            except Exception:  # noqa: BLE001 - this copy does not load: the next one; none: no order passes (refused, said)
+                continue
     return None
 
 
