@@ -119,6 +119,9 @@ SESSION_VARS = ("KIT_ROLE", "KIT_BOARD_TOKEN", "KIT_BOARD_URL", "KIT_BOARD_REPO"
                 "CLAUDE_CODE_REMOTE", "CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_PID", "AGY_PID",
                 "ANTIGRAVITY_AGENT", "ANTIGRAVITY_CONVERSATION_ID", "ANTIGRAVITY_AGENTAPI_EXE", "ANTIGRAVITY_APP_DATA_DIR",
                 "CLAUDE_CODE_REMOTE_SESSION_ID")   # CL37/R5: runtime and session markers stripped so suites are platform-neutral
+# O5a: `--platform ROW` runs the suites under that row of the platform matrix (KIT_PLATFORM kept, not stripped), for
+# land's owed run; '' is the platform-neutral run above.
+PLATFORM_ROW = ""
 # What a run writes, or what is not the kit's: never a reason to run again.
 NOISE = re.compile(r"^(?:\.git|\.kit/run|\.kit/board_data|\.claude/worktrees)(?:/|$)|(?:^|/)__pycache__(?:/|$)|\.pyc$")
 # D22 (the owner, 2026-12-11): the logs, ledgers and records the project writes as it works (redo rows, routing rows,
@@ -472,6 +475,8 @@ def stamps(deps, files, name=""):
         if counts(d, name):
             out["names in " + d] = hashlib.sha1(" ".join(files.names(d)).encode()).hexdigest()
     out["python"] = sys.version
+    if PLATFORM_ROW:                    # O5a: a suite passed under one platform row is not reused for another (D22)
+        out["platform"] = PLATFORM_ROW
     return out
 
 
@@ -1679,6 +1684,7 @@ def main(argv=None):
     ap.add_argument("--since", default="", help="CL85: the suites the files changed since this commit touch (land, on a merged tree)")
     ap.add_argument("--main", default="", help="CL85: where a failed suite is rerun alone (default origin/<trunk>; 'none': not rerun)")
     ap.add_argument("--max-seconds", type=float, default=0, help="CL85: a suite over this, alone too, fails as too long")
+    ap.add_argument("--platform", dest="platform_row", default="", help="O5a: run the suites under this platform row (web, cli, agy)")
     ap.add_argument("--as", dest="as_platform", default="", help="T1, with --list: what this platform would leave not checked")
     a = ap.parse_args(argv)
     no = refusal(a, argv)
@@ -1783,6 +1789,8 @@ def main(argv=None):
               % (len(all_suites), FULL_RUN_RULE), flush=True)
         return 2
     env = {k: v for k, v in os.environ.items() if k not in SESSION_VARS}
+    if PLATFORM_ROW:
+        env["KIT_PLATFORM"] = PLATFORM_ROW
     env["KIT_NO_FUNNEL"] = "1"
     # CL48: a test run: every write to a board, a board's git copy or a remote outside a temp folder is refused
     # (kit/test_guard.py; the Tide Clock install test reached the real board-mirror on 11-20)
