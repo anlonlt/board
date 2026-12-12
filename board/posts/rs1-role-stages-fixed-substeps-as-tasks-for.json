@@ -229,6 +229,11 @@
   "total": 17
  },
  "launched_at": "2026-12-12T03:38:27Z",
+ "loop": {
+  "decided_at": "2026-12-12T04:20:49Z",
+  "decision": "continue",
+  "note": ""
+ },
  "not_after": {
   "steps": [
    "CT1",
