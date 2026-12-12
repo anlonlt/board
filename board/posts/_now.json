@@ -4,11 +4,6 @@
   "default": {
    "lines": [
     {
-     "id": "q-an-opened-task-show-its-date-or-how-long",
-     "title": "An opened task: show its date, or how long ago?",
-     "train": "owner"
-    },
-    {
      "id": "q-a-part-hands-over-to-a-fresh-session-whe",
      "title": "A part hands over to a fresh session when its context is full (changes D12)",
      "train": "know"
@@ -69,14 +64,13 @@
   "running": {
    "lines": [
     {
-     "id": "b2j-board-v2-page",
-     "items": "14/14",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "train": "landing"
     },
     {
-     "id": "lr3-land-ledger-routes-context-and-nr1-class",
-     "title": "Land ledger-routes-context and nr1-class-fix: D26 refusal, NR1 class fix, RG1 router",
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
      "train": "know"
     },
     {
@@ -104,11 +98,18 @@
    "more": 0
   },
   "you": {
-   "lines": [],
+   "lines": [
+    {
+     "id": "b2j-board-v2-page",
+     "items": "11/15",
+     "title": "Board V2 page",
+     "train": "owner"
+    }
+   ],
    "more": 0
   }
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:42:57Z"
+ "updated_at": "2026-12-12T06:45:31Z"
 }
