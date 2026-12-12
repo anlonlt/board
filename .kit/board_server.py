@@ -1213,6 +1213,8 @@ class BoardStore:
             cur_ver = row[0] if row else 0
             if if_version is not None and int(if_version) != cur_ver:
                 return None, cur_ver
+            if collection == "comments" and row is None and isinstance(data, dict) and not data.get("created_at"):
+                data["created_at"] = now    # DS1: a comment with no date is found by no time-filtered read
             new_ver = cur_ver + 1
             self.conn.execute(
                 "INSERT INTO docs(collection, doc_id, version, data, updated_at) VALUES (?, ?, ?, ?, ?) "

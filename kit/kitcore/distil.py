@@ -71,7 +71,7 @@ def _widen(led, md, before, after, baseline):
 # FL1: the ledger entry each breach kind breaks (scripts/usage.py tags its rows with it; older rows are read by kind)
 BREACH_IDS = {"suite rerun with nothing changed": "D18", "same test rerun": "D20", "test run killed at its timeout": "D12",
               "a kill that matched its own command": "D12", "a test run's output hidden by a pipe": "D8",
-              "his rule not recorded": "D12", "said, not done": "D9", "a closing summary where '·' was due": "F60",
+              "his rule not recorded": "D12", "said, not done": "D9", "asked instead of doing": "D12", "a closing summary where '·' was due": "F60",
               "a test-runner run outside land": "D18",
               "output filtered through a pipe": "D19", "work done by hand again": "R34", "a script written again": "R34",
               "a kit command redone by hand": "R34",

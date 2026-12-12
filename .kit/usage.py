@@ -1433,6 +1433,10 @@ _SELF_KILL = re.compile(r"\b(?:pkill\s+(?:-\S+\s+)*-f|xargs\s+(?:-\S+\s+)*kill)\
 _PIPED = re.compile(r"\|\s*(?:tail|grep|head)\b")
 _RULE = re.compile(r"\b(?:should(?:n't| not)?|must|always|never|supposed to|(?:a|the|new|my) rule)\b", re.I)
 _PROMISE = re.compile(r"(?:\bI'll\b|\bI will\b|\bFixing (?:it|them|that|all|both|the)\b.{0,40}\bnow\b|\bnow\.\s*$|\bnext\b[^.]{0,60}\.\s*$)", re.I)
+# DS1 (the owner, 2026-12-12: "Shouldn't a hook have fired to tell you to do instead of ask ?"): a turn whose last
+# words ask him whether to do the work ("Shall I ...?", "Want me to ...?") instead of doing it
+_ASKS = re.compile(r"(?:\b(?:shall|should) I\b|\b(?:do you )?want me to\b|\bwould you like me to\b|\bshould we\b)"
+                   r"[^?]{0,300}\?\s*$", re.I)
 _NOT_HIS = ("<task-notification", "[SYSTEM NOTIFICATION", "<cross-session", "Board comment from the owner", "Your prompt is ",
             "Another Claude session sent", "[Request interrupted")
 
@@ -1448,7 +1452,10 @@ def _turn_breaches(path):
         if t["rule"] and not t["ledger"]:
             out.append({"kind": "his rule not recorded", "rule": BREACH_RULES["his rule not recorded"], "at": t["at"],
                         "line": t["n"], "evidence": t["prompt"][:200]})
-        if t["last_text"] and _PROMISE.search(t["last_text"]) and not t["after"]:
+        if t["last_text"] and _ASKS.search(t["last_text"].strip()) and not t["after"]:
+            out.append({"kind": "asked instead of doing", "rule": BREACH_RULES["asked instead of doing"], "at": t["at"],
+                        "line": t["text_n"], "evidence": re.sub(r"\s+", " ", t["last_text"])[-200:]})
+        elif t["last_text"] and _PROMISE.search(t["last_text"]) and not t["after"]:
             out.append({"kind": "said, not done", "rule": BREACH_RULES["said, not done"], "at": t["at"], "line": t["text_n"],
                         "evidence": re.sub(r"\s+", " ", t["last_text"])[-200:]})
 
@@ -1485,6 +1492,11 @@ def _turn_breaches(path):
     for kind, n, at, x in events:
         if kind == "prompt":
             if any(str(x).lstrip().startswith(s) for s in _NOT_HIS):
+                if turn and turn["last_text"] and not turn["after"] and _ASKS.search(turn["last_text"].strip()):
+                    out.append({"kind": "asked instead of doing", "rule": BREACH_RULES["asked instead of doing"],
+                                "at": turn["at"], "line": turn["text_n"],
+                                "evidence": re.sub(r"\s+", " ", turn["last_text"])[-200:]})
+                    turn["last_text"] = ""               # a question his next word answers is counted once
                 continue
             close(turn)
             turn = {"n": n, "at": at, "prompt": re.sub(r"\s+", " ", str(x)).strip(), "rule": bool(_RULE.search(str(x))) and len(str(x)) >= 20,
@@ -1515,6 +1527,8 @@ def _turn_breaches(path):
 # grep, tail or head hides what it said, and the hidden part is what makes a session run it again. Both logged (R21).
 BREACH_RULES["a test-runner run outside land"] = ("D18: no session runs the suites; `kit.py land` runs the ones the change "
                                                   "reaches, once, on the merged tree")
+BREACH_RULES["asked instead of doing"] = ("D12: a part runs its step to done without stopping; a turn never ends by asking "
+                                          "the owner whether to do the work (a choice that is his is a `kit.py ask` post)")
 BREACH_RULES["output filtered through a pipe"] = ("D19: live output is never piped through grep, tail, head or cut; a long one "
                                                   "goes whole to a log whose path is printed first")
 _FILTER = re.compile(r"\|\s*(?:grep|egrep|rg|tail|head|cut)\b")
