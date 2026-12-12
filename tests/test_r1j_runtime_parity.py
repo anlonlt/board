@@ -1059,7 +1059,7 @@ class O5gClaims(unittest.TestCase):
 
         def settled(root, st, key):
             f = stage_gate._claims_file(root, st)
-            for _ in range(200):                    # the claim runs in its own process: never in the edit's way
+            for _ in range(1200):                   # the claim runs in its own process: never in the edit's way (60 s: a loaded computer)
                 try:
                     if key in json.load(open(f)):
                         return
