@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.join(KIT, "kit"))
 sys.path.insert(0, os.path.join(KIT, "kit", "board"))
 import strings as page_strings  # noqa: E402
 from kitcore import platform as kit_platform  # noqa: E402
+from kitcore import mcp_entry  # noqa: E402
 
 import importlib.util  # noqa: E402
 _mspec = importlib.util.spec_from_file_location("kit_manifest", os.path.join(KIT, "kit", "kit_manifest.py"))
@@ -935,25 +936,26 @@ def merge_hooks(t, dry, log, board=True, unified=False):
 
 
 def merge_agy_mcp(t, dry, log):
-    """Merge the zero-dependency board-kit stdio MCP server into .agents/mcp_config.json (other servers kept).
-    Uses worktree-safe relative paths (`.kit/mcp_stdio.py`, `--root .`) so clones and git worktrees never point
-    back to a hardcoded parent checkout path."""
-    p = os.path.join(t, ".agents", "mcp_config.json")
-    s = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
-    servers = s.setdefault("mcpServers", {})
-    desired = {
-        "command": "python3",
-        "args": ["-I", ".kit/mcp_stdio.py", "--root", "."],
-    }
-    if servers.get("board-kit") == desired:
-        return
-    servers["board-kit"] = desired
-    log.append(".agents/mcp_config.json: board-kit MCP server merged in (other servers kept)")
-    if not dry:
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w", encoding="utf-8") as fh:
-            json.dump(s, fh, indent=2, ensure_ascii=False)
-            fh.write("\n")
+    """agy's MCP entry (.agents/mcp_config.json): the antigravity client's, written by kitcore.mcp_entry (CM1)."""
+    mcp_entry.write_clients(t, [("antigravity", "the agy runtime")], dry, log)
+
+
+def merge_client_mcp(t, a, dry, log):
+    """CM1: the kit's MCP entry for every agent tool present (platform.detect_clients), in the project file each reads.
+    --clients auto (default; off for a target under the temp folder, so a test never reads this machine's home), none,
+    or a comma list of client ids."""
+    want = (a.clients or ("none" if under_tempdir(t) else "auto")).strip().lower()
+    if want == "none":
+        return []
+    found = kit_platform.detect_clients(project=t)
+    if want != "auto":
+        ids = [x.strip() for x in want.split(",") if x.strip()]
+        bad = [x for x in ids if x not in kit_platform.CLIENTS]
+        if bad:
+            log.append("--clients: unknown %s (known: %s)" % (", ".join(bad), ", ".join(kit_platform.CLIENTS)))
+        why = dict(found)
+        found = [(x, why.get(x, "named by --clients")) for x in ids if x in kit_platform.CLIENTS]
+    return mcp_entry.write_clients(t, found, dry, log)
 
 
 # CL38: the permission rules every Claude Code project of the kit gets in .claude/settings.json permissions.allow.
@@ -988,7 +990,23 @@ ALLOW_RULES = ("mcp__claude-code-remote__add_repo",
                "Bash(git commit:*)",
                "Bash(git fetch:*)",
                "Bash(git worktree:*)",
-               "Bash(cp kit/:*)")
+               "Bash(cp kit/:*)",
+               # CM1 piece 1 (the owner, 2026-12-12: "add the permissions for everything that has been blocked by
+               # permission, and everything that would have been asked as a permission in accepts edits mode"): every
+               # tool and command the 271 usage rows of 2026-12-02..12 record (kitcore/allow_audit.py measures them).
+               # The guard's refusals still hold under these (a hook refuses after an allow rule).
+               "mcp__claude-artifacts",
+               "mcp__claude-code-remote",
+               "Agent", "AskUserQuestion", "EnterWorktree", "ExitWorktree", "ExitPlanMode", "ListAgents", "Monitor",
+               "ReadNotifications", "SendMessage", "SendUserFile", "Skill", "TaskStop", "WebSearch", "WebFetch",
+               "Bash(python3:*)", "Bash(node:*)", "Bash(git:*)", "Bash(gh:*)", "Bash(claude:*)", "Bash(curl:*)",
+               "Bash(awk:*)", "Bash(bash:*)", "Bash(cat:*)", "Bash(cmp:*)", "Bash(cp:*)", "Bash(cut:*)", "Bash(date:*)",
+               "Bash(diff:*)", "Bash(du:*)", "Bash(echo:*)", "Bash(env:*)", "Bash(file:*)", "Bash(find:*)",
+               "Bash(grep:*)", "Bash(gzip:*)", "Bash(head:*)", "Bash(kill:*)", "Bash(ls:*)", "Bash(mkdir:*)",
+               "Bash(mv:*)", "Bash(pgrep:*)", "Bash(pkill:*)", "Bash(printf:*)", "Bash(ps:*)", "Bash(pwd:*)",
+               "Bash(rg:*)", "Bash(rm:*)", "Bash(sed:*)", "Bash(setsid:*)", "Bash(sleep:*)", "Bash(sqlite3:*)",
+               "Bash(ss:*)", "Bash(stat:*)", "Bash(tail:*)", "Bash(timeout:*)", "Bash(tr:*)", "Bash(wc:*)",
+               "Bash(which:*)", "Bash(xargs:*)")
 
 
 def kit_hook_files(board):
@@ -1451,6 +1469,7 @@ def main(argv=None):
     ap.add_argument("--scope", choices=["single", "all"], help="Step 0 board scope: single project or all discovered projects")
     ap.add_argument("--attach", action="append", default=[], help="Attach another repo's board (name=path, path, or name=github:owner/repo) into .kit/config.json portfolio; the GitHub name (read from the clone's origin) lets an Artifact board show it too")
     ap.add_argument("--deny-connectors", default=None, help="O2: MCP servers this project's Claude Code sessions do not load: 'auto' (step 0's survey of the recorded session tools), 'none', or a comma list of server names (deniedMcpServers)")
+    ap.add_argument("--clients", default=None, help="CM1: agent tools to write the kit's MCP entry for: 'auto' (those present: their folder under $HOME or in the project), 'none', or a comma list of ids (kitcore/platform.py CLIENTS)")
     ap.add_argument("--mcp-readers", default=None, help="Claude Artifact MCP Link Readers: 'auto' (Step 0 scan), 'none', or comma list (sharepoint,gmail,gdrive,outlook,notion,linear)")
     ap.add_argument("--no-funnel", action="store_true", help="Disable default Tailscale Funnel auto-setup in .kit/up")
     ap.add_argument("--tui", "--wizard", dest="tui", action="store_true", help="Launch TWRP-style clickable terminal GUI installer seeded by Step 0 scan")
@@ -1872,6 +1891,8 @@ def main(argv=None):
             install_cmd(t, c["kit"]["cmd"], a.dry_run, ins.log)
             if parts["board"] and c["kit"]["cmd"] != "board":
                 install_cmd(t, "board", a.dry_run, ins.log, extra_args="--board-only")
+    if parts["board"] and merge_client_mcp(t, a, a.dry_run, ins.log) and not os.path.exists(os.path.join(t, ".kit", "mcp_stdio.py")):
+        ins.put(".kit/mcp_stdio.py", rd("kit", "board", "mcp_stdio.py"))   # the server the entries start
     if rt in ("arena", "generic") and parts["board"]:
         ins.put("AGENTS.md", render_template("AGENTS.md", c, rt))
     if a.demo and not a.dry_run:

@@ -184,6 +184,12 @@ EXPECTED_PLATFORM_RULES = {
     "test_overflow": {"web": "wait", "cli": "web", "agy": "wait", "cloud": "wait", "arena": "wait", "generic": "wait",
                       "agy_web": "wait", "gemini_tasks": "wait"},
     # O7 (R1j): where a step can be started from each platform, in suggest_runner's order
+    # CM1: the kit's MCP entry is written where the runtime reads one (agy); Claude Code is reached by its hooks
+    "mcp_entry": {"web": "none", "cli": "none", "agy": "json-mcpServers", "cloud": "none", "arena": "none",
+                  "generic": "none", "agy_web": "none", "gemini_tasks": "none"},
+    # CM1 piece 2: @parent names the creating session only where sessions start through the session API
+    "parent_address": {"web": "creator", "cli": "none", "agy": "none", "cloud": "none", "arena": "none",
+                       "generic": "none", "agy_web": "none", "gemini_tasks": "none"},
     "runner_options": {"web": ("web", "self"), "cli": ("computer", "web", "self"), "agy": ("computer", "self"),
                        "cloud": ("self",), "arena": ("self",), "generic": ("self",), "agy_web": ("self",),
                        "gemini_tasks": ("self",)},
@@ -874,6 +880,25 @@ class LaunchAndStepNewMatrix(Base):
         self.assertFalse(r["ok"], r)
         self.assertIn("NOT STARTED", r["error"])
         self.assertEqual(self.local("posts/" + pid)["data"]["status"], "planned")
+
+
+class EveryClientIsAProfile(unittest.TestCase):
+    """CM1: each of agent-hub's 36 clients is a profile whose rows come from its capabilities, like a platform's."""
+
+    def test_I1_each_client_profile_has_every_axis_and_every_row(self):
+        self.assertEqual(len(_P.CLIENTS), 36)
+        for cid in _P.CLIENTS:
+            c = _P.client_caps(cid)
+            for ax, vals in _P.CAPABILITIES.items():
+                with self.subTest(client=cid, axis=ax):
+                    self.assertIn(c[ax], vals)
+            for name, fn in _P.ROW_FROM_CAPS.items():
+                self.assertEqual(_P.CLIENT_RULES[name][cid], fn(c), (cid, name))
+
+    def test_stress_I1_a_client_with_the_kits_runtime_gets_that_runtimes_rows(self):
+        for cid, runtime in (("claude", "cli"), ("antigravity", "agy")):
+            for name in _P.ROW_FROM_CAPS:
+                self.assertEqual(_P.CLIENT_RULES[name][cid], EXPECTED_PLATFORM_RULES[name][runtime], (cid, name))
 
 
 if __name__ == "__main__":

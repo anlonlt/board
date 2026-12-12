@@ -2104,6 +2104,18 @@ def closing_reason(text, data):
         return STALL_REASON
     return None
 
+# CM1 piece 2: `@parent` is the session that created this one; after a hand-over that is not the step's owner
+PARENT_DONE_REASON = ("REFUSED: a Done to `@parent` goes to the session that created you, which a hand-over leaves behind. "
+                      "Send it to your step's owner by its id: `python3 -I .kit/kit.py resume --role part --post <id>` names "
+                      "it under \"Where you report\".")
+
+
+def parent_done(msg, args, ti):
+    """True for a Done message addressed to `@parent` (CM1 piece 2)."""
+    to = str(ti.get("session_id") or ti.get("to") or args.get("session_id") or args.get("to") or "")
+    return to.strip() == "@parent" and msg.lstrip().startswith("Done.")
+
+
 def send_main(data, claude):
     """A message between sessions is a pointer (CL38) and never asks whether to push (CL89)."""
     args = (data.get("toolCall") or {}).get("args") or {}
@@ -2115,6 +2127,8 @@ def send_main(data, claude):
               MESSAGE_CEILING)
     if asks_push(msg, data):
         return _deny(claude, ASK_PUSH_REASON)
+    if parent_done(msg, args, ti):
+        return _deny(claude, PARENT_DONE_REASON)
     shape = message_shape(msg)
     if len(msg) > cap or shape:
         return long_message(data, claude, msg, shape, cap, args, ti)
