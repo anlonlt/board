@@ -37,7 +37,7 @@ def by_name(found):
 class Root:
     """A throwaway project: files and a config, scanned as audit() scans the kit."""
 
-    def __init__(self, files, config=None, baseline=None):
+    def __init__(self, files, config=None, baseline=None, inline_baseline=None):
         self.d = tempfile.mkdtemp(prefix="ms1-")
         for f, body in files.items():
             p = os.path.join(self.d, f)
@@ -47,6 +47,8 @@ class Root:
         os.makedirs(os.path.join(self.d, "tests"), exist_ok=True)
         with open(os.path.join(self.d, la.BASELINE), "w") as fh:
             json.dump(baseline or {}, fh)
+        with open(os.path.join(self.d, la.INLINE_BASELINE), "w") as fh:
+            json.dump(inline_baseline or {}, fh)
         self.files = list(files)
         self.config = config if config is not None else {}
 
@@ -256,15 +258,39 @@ class I6Timeouts(unittest.TestCase):
 
 
 class I7Inline(unittest.TestCase):
-    def test_I7_outside_a_bare_number_in_a_comparison_is_counted_not_refused(self):
-        found, timeouts, inline = scan('''
-            def active(gap, s):
-                if gap < 300:
-                    return s[:120]
-                return s < 7200
-        ''')
+    """The owner, 2026-12-12: a guessed "half" (`traced < total // 2`) passed the lint, which only counted bare numbers.
+    Every number of 2 or more in a comparison's operands is read; past the frozen count, one with no source is refused."""
+    SRC = '''
+        def active(gap, s, total):
+            if gap < 300:
+                return s[:120]
+            return s < 7200 or gap < total // 3
+    '''
+
+    def test_I7_a_bare_number_in_a_comparison_is_read_its_arithmetic_too(self):
+        found, timeouts, inline = scan(self.SRC)
         self.assertEqual(found, [])
-        self.assertEqual(inline, 2)
+        self.assertEqual(sorted(x["value"] for x in inline), [3, 300, 7200])     # the [:120] cut is no comparison
+        self.assertFalse(any(x["ok"] for x in inline))
+
+    def test_stress_I7_one_more_unsourced_than_the_frozen_count_is_refused_a_sourced_one_passes(self):
+        for base, refused in ((3, False), (2, True)):
+            r = Root({"kit/a.py": self.SRC}, inline_baseline={"kit/a.py": base})
+            try:
+                rep = r.audit()
+            finally:
+                r.close()
+            self.assertEqual(bool([x for x in rep["refused"] if x["kind"] == "inline"]), refused, base)
+        sourced = self.SRC + '''
+        def warm(traced, total):
+            # measured: a fresh clone has 0 of 242 suites traced, a warm one 235 of 250: half tells them apart
+            return traced >= total // 2
+        '''
+        r = Root({"kit/a.py": sourced}, inline_baseline={"kit/a.py": 3})
+        try:
+            self.assertEqual([x for x in r.audit()["refused"] if x["kind"] == "inline"], [])
+        finally:
+            r.close()
 
 
 _LIVE = []
