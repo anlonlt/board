@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "Re-run on Harmonize (ds1 fc0c6bca1, real_project v15): (1) and (2) fixed. (3) not: after a later pass proposed G1-G5, `group due` still says due and resume asks for another pass beside \"5 change(s) wait on the owner\"; a second run only says already proposed. Due must be false while proposals wait on the owner, and resume shows only the wait. Fix, done again; the land follows."
+}
