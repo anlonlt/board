@@ -258,6 +258,20 @@ class TestIM1(Fixture):
         self.assertEqual(r["counts"].get("unserved"), 1)
         self.assertIn("not served 1", usage.render_ccr(r))
 
+    def test_real_find_reads_unpushed_chat(self):
+        """The real case: a filed chat is found by `kit.py find 1yg8uwc` before any push (save_chat writes it under
+        .kit/run/usage/chats/, where find did not look)."""
+        sys.path.insert(0, os.path.join(ROOT, "kit"))
+        from kitcore import find
+        self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(session_events(), "u0001", False))
+        self.run_round(only=[CLOUD])
+        home = os.path.join(os.path.dirname(self.root), "home")
+        os.makedirs(home)
+        res = find.find(["1yg8uwc"], root=self.root, home=home)
+        hits = [h for h in res["hits"] if "chat logs" in h[0]]
+        self.assertTrue(hits, res)
+        self.assertIn(LOCAL, json.dumps(hits))
+
     def test_cross_entry_kit_usage_ccr_chats_cli(self):
         """Through kit.py, as a session runs it: the file is written and the second run writes nothing."""
         self.call(usage.LIST_EVENTS, {"session_id": CLOUD, "limit": 100}, page(session_events(), "u0001", False))
