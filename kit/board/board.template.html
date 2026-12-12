@@ -1058,7 +1058,13 @@ header.top { position: sticky; }
   .kit-bottom-b.on { color: var(--ember); }
   .kit-bottom-b { position: relative; } .kit-bottom-b .newdot.mem { position: absolute; top: 2px; right: 22px; }
   body { padding-bottom: 64px; }
-  [data-view="focus"] ~ .kit-bottom, body:has(#sheet:not([hidden])) .kit-bottom { display: none; }
+  [data-view="focus"] ~ .kit-bottom { display: none; }
+  /* D31 (the owner, 2026-12-12): the bar stays whatever is open; the sheet and the Memory window end above it, and
+     Chat and Memory have no Close or x here: the bar is how he leaves them */
+  .kit-bottom { z-index: 2147483000; }
+  #sheet { bottom: var(--kit-bottom-h, 64px); }
+  #kit-docs-modal { top: 0 !important; left: 0 !important; width: 100vw !important; height: auto !important; bottom: var(--kit-bottom-h, 64px) !important; border-radius: 0 !important; }
+  #sheet.kit-chat-top #back, #kit-docs-modal.kit-from-bar .k-close { display: none; }
 }
 /* V7c the account limit chips: neutral ink (no state colour: which number warns is his to choose) */
 .kit-lim { position: relative; display: inline-flex; align-items: center; gap: 4px; flex: none; }
@@ -2813,6 +2819,7 @@ header.top { position: sticky; }
     state.flashT = setTimeout(function () { state.flash = null; var f = document.querySelectorAll(".flash"); for (var i = 0; i < f.length; i++) f[i].classList.remove("flash"); }, 2600);
   }
   function flashing(cid) { var f = state.flash; return !!f && Date.now() < f.until && (cid ? f.cid === cid : f.body); }
+  window._kitClosePost = function () { closePost(); };   /* D31: the phone's bottom bar leaves the chat with Home */
   function closePost() {
     rememberOpen(null);
     try { sessionStorage.removeItem("kit-orch-disc"); } catch (e) {}
@@ -2851,6 +2858,7 @@ header.top { position: sticky; }
     /* BD7: the orchestrator's sheet: its list of discussions, or one discussion's thread */
     var orch = p.id === ORCH, inDisc = orch && !!state.disc;
     $("back").textContent = inDisc ? "\u2190 Discussions" : (orch ? "Close" : "\u2190 Board");
+    $("sheet").classList.toggle("kit-chat-top", orch && !inDisc);   /* D31: on a phone the bottom bar leaves it, no Close */
     $("p-title").textContent = inDisc ? (state.disc === "new" ? "New discussion" : discTitle(state.disc)) : (str(p.title) || "(untitled)");
     var ptEl = $("p-title");
     var canRenameDisc = inDisc && state.disc !== "new" && !!db;
@@ -5472,18 +5480,32 @@ header.top { position: sticky; }
         var lab = menuBtn.querySelector(".kit-menu-lab"), v = wrap.getAttribute("data-view") || "lanes";
         if (lab) lab.textContent = { lanes: "Lanes", trains: "Goals", feed: "Feed", focus: "Focus" }[v] || "Goals";
         var nb = document.getElementById("kit-bottom");
-        if (nb) Array.prototype.forEach.call(nb.children, function (x) { x.classList.toggle("on", x.dataset.go === "home" && v === "trains"); });
+        if (nb && typeof nb._mark === "function") nb._mark();
       }
       if (phone.addEventListener) phone.addEventListener("change", fit); else phone.addListener(fit);
       window._kitFitHeader = fit;
       /* the bottom bar: Home, Memory (the Library), Chat (the Main AI) */
       var nav = el("nav", "kit-bottom"); nav.id = "kit-bottom"; nav.setAttribute("aria-label", "Main");
-      [["home", "Home", function () { switchView("trains"); }], ["memory", "Memory", function () { if (typeof window._kitOpenRepoDoc === "function") window._kitOpenRepoDoc("kit:memory"); else { var d = document.getElementById("kit-docs-btn"); if (d) d.click(); } }], ["chat", "Chat", function () { var a = $("ask"); if (a) a.click(); }]].forEach(function (r) {
+      var docsWin = function () { return document.getElementById("kit-docs-modal"); };
+      var chatOpen = function () { var sh = $("sheet"); return !!(sh && !sh.hidden && sh.classList.contains("kit-chat-top") || (sh && !sh.hidden && state.openId === ORCH)); };
+      var memOpen = function () { var m = docsWin(); return !!(m && !m.hidden && m.classList.contains("kit-from-bar")); };
+      var closeChat = function () { if (!$("sheet").hidden && typeof window._kitClosePost === "function") window._kitClosePost(); };
+      var closeMem = function () { var m = docsWin(); if (m && !m.hidden) { var x = m.querySelector(".k-close"); if (x) x.click(); else m.hidden = true; } if (m) m.classList.remove("kit-from-bar"); };
+      var mark = function () { var v = wrap.getAttribute("data-view") || "lanes", on = memOpen() ? "memory" : chatOpen() ? "chat" : ($("sheet").hidden && v === "trains" ? "home" : "");
+        Array.prototype.forEach.call(nav.children, function (x) { x.classList.toggle("on", x.dataset.go === on); }); };
+      [["home", "Home", function () { closeMem(); closeChat(); switchView("trains"); }],
+       ["memory", "Memory", function () { closeChat(); if (typeof window._kitOpenRepoDoc === "function") { window._kitOpenRepoDoc("kit:memory"); var m = docsWin(); if (m) m.classList.add("kit-from-bar"); } else { var d = document.getElementById("kit-docs-btn"); if (d) d.click(); } }],
+       ["chat", "Chat", function () { closeMem(); var a = $("ask"); if (a) a.click(); }]].forEach(function (r) {
         var b = el("button", "kit-bottom-b"); b.type = "button"; b.dataset.go = r[0]; b.innerHTML = ICON[r[0]]; b.appendChild(el("span", "", r[1]));
-        b.setAttribute("aria-label", r[1]); b.addEventListener("click", r[2]); nav.appendChild(b);
+        b.setAttribute("aria-label", r[1]); b.addEventListener("click", function () { r[2](); setTimeout(mark, 0); }); nav.appendChild(b);
       });
+      /* another way into the Memory window (a document from a post) shows its x again */
+      document.addEventListener("click", function (e) { if (!nav.contains(e.target)) { var m = docsWin(); if (m && m.hidden) m.classList.remove("kit-from-bar"); } setTimeout(mark, 0); }, true);
+      new MutationObserver(function () { setTimeout(mark, 0); }).observe($("sheet"), { attributes: true, attributeFilter: ["hidden", "class"] });
       document.body.appendChild(nav);
-      fit();
+      var barH = function () { document.documentElement.style.setProperty("--kit-bottom-h", (getComputedStyle(nav).display === "none" ? 0 : nav.offsetHeight) + "px"); };
+      barH(); window.addEventListener("resize", barH); nav._mark = mark;
+      fit(); mark();
     })();
     /* Header Live pulsing dot, icon-only Sort toggle (defaults to priority), bulk delete, and Zoom lightbox swipe */
     var statusEl = document.getElementById("status");
