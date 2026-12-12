@@ -2035,6 +2035,10 @@ _ASK_LEAVE = re.compile(r"\b(?:shall|should|can|may)\s+(?:i|we)\b|\b(?:do you |w
 _PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
 _OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
                          r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)
+# NR1 (2026-12-10) decided these are his: a step named (own_choice judges it), a step at all (launching one is the
+# orchestrator's), what the session did not start, a choice between options
+_NOT_OWN_WORK = re.compile(r"\b(?:a|another|any) step\b|\bdid(?: not|n't) start\b|\bnot (?:mine|my own)\b|"
+                           r"\bwhich one\b", re.I)
 STALL_REASON = ("REFUSED (D31): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
                 "turn, and report what you did. A choice only the owner can make (his taste, money, access, a change of "
                 "direction) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
@@ -2048,7 +2052,8 @@ def stalls(text):
     if not sents:
         return False
     for s in sents:
-        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s):
+        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s) and not STEP_NAME.search(s) \
+                and not _NOT_OWN_WORK.search(" ".join(sents)):
             return True
     last = sents[-1].lstrip("-* ")
     return bool(_PROMISE.match(last)) and not last.endswith("?") and not _OWNERS_OWN.search(last)

@@ -1183,6 +1183,11 @@ class TurnEndAndLate(unittest.TestCase):
                         "N2 waits for agy; I will not start it here.", "\u00b7"):
                 self.assertIsNone(guard_rules.closing_reason(msg, {}), msg)
 
+    def test_stress_I34_nr1s_choices_that_are_not_its_own_pass(self):
+        """R17's check (NR1): a choice on what the session did not start, or a step in general, is his, not a stall."""
+        for msg in ("Should I stop K2? I did not start it.", "Should I relaunch a step?", "Which one do you want?"):
+            self.assertFalse(guard_rules.stalls(msg), msg)
+
     def test_stress_I35_other_words_and_french(self):
         for msg in ("Should I go on with the claims?", "Do you want me to fix the matcher?", "Je commence ?",
                     "Done with O5h.\nNext, I'll do O5g."):
