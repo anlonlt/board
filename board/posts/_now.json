@@ -14,24 +14,24 @@
   "later": {
    "lines": [
     {
-     "id": "prop-due-work-as-stage-tasks",
-     "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "0/8",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
      "train": "know",
-     "why": "Folded into RS1 as its items (R31: one job); RS1 launches when S1j lands"
+     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
     },
     {
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/7",
+     "items": "0/13",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know",
      "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/4",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "id": "prop-due-work-as-stage-tasks",
+     "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
-     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+     "why": "Folded into RS1 as its items (R31: one job); RS1 launches when S1j lands"
     },
     {
      "id": "w1j-the-artifact-board",
@@ -48,41 +48,31 @@
      "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     },
     {
-     "id": "b1j-the-owner-s-view",
-     "items": "0/4",
-     "title": "The owner's view",
-     "train": "owner",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "issue-stop-gate-jobs-lost",
+     "title": "Stop hook nags during a test run: the device job registry lost the run",
+     "train": ""
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "0/4",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing",
-     "why": "Owner stopped launches until land and done run in parallel"
+     "id": "prop-board-first-and-gate-cost",
+     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
+     "train": ""
     }
    ],
-   "more": 5
+   "more": 3
   },
   "running": {
    "lines": [
     {
-     "id": "r1j-runtime-parity",
-     "items": "7/8",
-     "title": "Runtime parity",
-     "train": "platforms"
-    },
-    {
      "id": "b2j-board-v2-page",
-     "items": "0/8",
+     "items": "10/10",
      "title": "Board V2 page",
      "train": "owner"
     },
     {
-     "id": "w2j-the-web-clerk-and-hand-overs",
-     "items": "5/7",
-     "title": "The web clerk and hand-overs",
-     "train": "web"
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "9/11",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
     }
    ],
    "more": 0
@@ -94,5 +84,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T02:46:45Z"
+ "updated_at": "2026-12-12T03:18:34Z"
 }

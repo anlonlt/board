@@ -30,7 +30,7 @@
   "sha": "f304e3400"
  },
  "class_fix": {
-  "at": "2026-12-12T02:55:58Z",
+  "at": "2026-12-12T03:18:13Z",
   "cause": "its own: found work not planned",
   "fixes": [
    {
@@ -231,7 +231,7 @@
  "task": "BT1 is on main (origin/bt1 has 0 commits main lacks) but left three gaps, found on the live board 2026-12-05:\n1. A held post is never a candidate (_fact_candidate), so steps whose work is on main stayed held for days (CL8 at c5fefc19; R1, R2). A held step whose own work is on the trunk reads complete: landed.\n2. A branch tip on the trunk counts as landed even when the step has no commit of its own (RA1's ra1-found-false-landed-0345: 8 of 14 landed stamps false; GT1 and LW1 stamped at a CL16 commit). Only the step's own commits count; false stamps already written are undone. RA1 (branch ra1) has this fix: build on it once it lands, never redo it.\n3. BT1's piece 6, the run on the real board, was marked done without running: run it on the live board and post what changed, post by post, against git.\nOrchestrator 8's transcript review: comment orch8-bt1-transcript-0530 under BT1. Orchestrator 9's: orch9-bt1-held-gap-0520.\n",
  "title": "BT1's gaps: held steps follow the facts, only a step's own commits land it, and the real-board run is done",
  "train": "board-truth",
- "updated_at": "2026-12-12T02:55:58Z",
+ "updated_at": "2026-12-12T03:18:13Z",
  "verdict": "Git writes the board at every kit push to main, a stamp counts only with the step's own commits (held steps too), land checks that before saying \"on the trunk\", and the live run fixed 23 false stamps.",
  "view_state": "done",
  "waits_on": [],

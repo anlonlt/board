@@ -1,55 +1,245 @@
 {
  "after": [],
+ "artifacts": [
+  "docs/CLEANUP-PLAN.md",
+  "kit/board/board.template.html",
+  "kit/board/board_server.py",
+  "kit/board/kit_cards.py",
+  "kit/board/strings.en.json",
+  "kit/board/test_page_home.js",
+  "kit/claude/artifact_repos.js",
+  "kit/kitcore/config_sync.py",
+  "tests/test_view_fields.py"
+ ],
  "audit": {
-  "at": "2026-12-11T06:04:15Z",
+  "at": "2026-12-12T03:12:06Z",
   "changes": [
-   "kit/board/board_server.py:896",
-   "kit/board/board_server.py:1101",
-   "kit/board/board_server.py:1132",
-   "kit/board/board_server.py:1251"
+   "kit/board/board.template.html:1035",
+   "kit/board/board.template.html:1046",
+   "kit/board/board.template.html:1047",
+   "kit/board/board.template.html:1048",
+   "kit/board/board.template.html:1049",
+   "kit/board/board.template.html:1050",
+   "kit/board/board.template.html:1051",
+   "kit/board/board.template.html:1052",
+   "kit/board/board.template.html:1053",
+   "kit/board/board.template.html:1054",
+   "kit/board/board.template.html:5350",
+   "kit/board/board.template.html:5352",
+   "kit/board/board.template.html:5377",
+   "kit/board/board_server.py:205",
+   "kit/board/board_server.py:997",
+   "kit/board/board_server.py:1095",
+   "kit/board/board_server.py:3338",
+   "kit/board/board_server.py:4147",
+   "kit/board/board_server.py:4171",
+   "kit/board/board_server.py:4223",
+   "kit/board/kit_cards.py:289",
+   "kit/claude/artifact_repos.js:19",
+   "kit/claude/artifact_repos.js:53",
+   "kit/kitcore/config_sync.py:246",
+   "kit/kitcore/config_sync.py:297",
+   "kit/kitcore/config_sync.py:657",
+   "kit/kitcore/config_sync.py:758"
   ],
   "classes": {
-   "change": 4,
+   "change": 27,
    "helper": 1,
-   "out": 30
+   "out": 33
   },
-  "hits": 35,
+  "hits": 61,
   "queries": [
-   "_sync_post_link_and_cards",
-   "state\\.special",
-   "def view\\("
+   "VIEW_CARDS|VIEW_CARD_IDS|DERIVED_CARDS",
+   "_view_cards_locked",
+   "kit-one-row|kit-menu-btn",
+   "def readings"
   ],
   "tests": [
    "tests/test_view_fields.py",
-   "tests/test_view_fields.py::AllBoards [cross-entry]"
+   "kit/board/test_page_home.js [cross-entry]"
   ]
  },
- "body": "Reading the plan (CLEANUP-PLAN § 0.3), the train and the code for V1 before the intent",
- "branch": "claude/gallant-meitner-fsc5x2",
+ "bars": [
+  "6 of 7 planned rows done (V1, V2, V3, V5, V6, V7c); V4 waits on P5.2",
+  "5 new page cases and 3 new card cases, against V7a's 2 real report shapes (Claude web, agy)"
+ ],
+ "body": "Each AI account you use now has a small chip at the top of the board: its mark, how full its fullest limit is, and the percentage. Tap it to see every limit and when it resets; an old reading turns grey and says how old it is. Domains on Home still wait on the pillars step.\n\n### What the earlier session left\nV1, V2, V3, V5 and V6 were built and landed by this step before (the land of 2026-12-12 01:47). Its post stayed open with V4 and V7c. R2j finished V7b, the record of each account's limits, and left V7c here.\n\n### V7c\n- The board builds one small card of every account's newest reading, only when a reading changes.\n- The header shows one chip per account; on a phone the fullest one, with \"+N\" for the others.\n- No colour warns yet: which number should warn is yours to choose.\n\n### Code review (Claude Code's /code-review, N4)\n- none found (a one-line list change in kit/kitcore/config_sync.py; reviewed by reading the diff)",
+ "branch": "claude/determined-fermi-iovqgn",
+ "breaks": "sed -i 's/renderWaiting(); renderDash(); renderAsk(); renderLimits();/renderWaiting(); renderDash(); renderAsk();/' kit/board/board.template.html",
+ "check": "node kit/board/test_page_home.js && python3 -m unittest tests.test_view_fields",
  "checkpoint": {
   "at": "2026-12-11T06:05:46Z",
   "branch": "claude/gallant-meitner-fsc5x2",
   "pushed": true,
   "sha": "33fff090d"
  },
+ "code_review": [
+  "none found (a one-line list change in kit/kitcore/config_sync.py; reviewed by reading the diff)"
+ ],
  "column": "info",
+ "contribution": {
+  "kind": "strengthens",
+  "pillar": "owner",
+  "what": "the account limits shown on the board, one chip per account"
+ },
  "created_at": "2026-12-10T09:53:33Z",
+ "first_resume": {
+  "alarms": [],
+  "at": "2026-12-12T03:07:30Z",
+  "bytes": 2432
+ },
  "from": "orchestrator",
- "heartbeat": "2026-12-11T06:05:46Z",
+ "handoff": "Antigravity verifies V1-V3, V5, V6 and V7c on the page (rows marked so in the plan). V4 goes to the step after P5.2. Which percentage should warn is the owner's choice, still open (MS1).",
+ "heartbeat": "2026-12-12T03:18:34Z",
  "held": {
   "at": "2026-12-10T17:01:46Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
   "why": "The owner stopped launches: land and done still serialize every session; waiting for his go on making them parallel"
  },
  "held_prev_status": "planned",
+ "intent": {
+  "at": "2026-12-12T03:16:12Z",
+  "cases": [
+   {
+    "id": "I1",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V1: owner fields and view cards: landed in 794215da3 (done earlier in this step)"
+   },
+   {
+    "id": "I2",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V2: Home: landed in 794215da3"
+   },
+   {
+    "id": "I3",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V3: the task card: landed in 794215da3"
+   },
+   {
+    "id": "I4",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V4: Domains on Home: dropped here, waits on P5.2 (todo)"
+   },
+   {
+    "id": "I5",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V5: the Library: landed in 794215da3"
+   },
+   {
+    "id": "I6",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V6: owner-fields contract and phone checks: landed in 794215da3"
+   },
+   {
+    "id": "I7",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V7c: each account he uses shows one chip in the header (its platform's drawn mark, a 3-segment fill of its highest window, its percentage); a tap lists every window with its reset time (\"Weekly 21% · resets Sun 17:00\")"
+   },
+   {
+    "id": "I8",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V7c stale: a reading whose window has reset since it was taken is greyed and says its age, never shown as current"
+   },
+   {
+    "id": "I9",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V7c phone: at 390 px the chips fold into one chip and the header stays one row"
+   },
+   {
+    "id": "I10",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "V7c no data: with no account recorded there is no chip at all (no placeholder); an account whose report has no window says \"not available\""
+   },
+   {
+    "id": "I11",
+    "manual": null,
+    "not_covered": null,
+    "outside": true,
+    "text": "which percentage should warn (the owner chooses, MS1): no warning colour is added"
+   }
+  ],
+  "found": [
+   "B2j had already landed V1, V2, V3, V5 and V6 (794215da3, 2026-12-12 01:47); its post was left in progress with V4 and V7c open. R2j finished V7b and dropped V7c to this step. No plan row holds the baton (R26), so V7c's one line in kit/kitcore/config_sync.py is allowed."
+  ],
+  "goal": "\"Board V2 page\": the owner sees and steers the work without effort (train owner); V7c: \"one chip per account in the header bar, with its platform mark\"",
+  "items": [
+   {
+    "cases": [
+     "I7",
+     "I10"
+    ],
+    "test": "",
+    "title": "V7c the limits card, built by the board server"
+   },
+   {
+    "cases": [
+     "I7",
+     "I8",
+     "I9",
+     "I10"
+    ],
+    "test": "",
+    "title": "V7c the header chips and their window list"
+   },
+   {
+    "cases": [
+     "I7",
+     "I8",
+     "I9",
+     "I10"
+    ],
+    "test": "",
+    "title": "V7c tests for the card and the chips"
+   }
+  ],
+  "real": "the real kit-usage branch has no limits/ readings yet (git ls-tree), so the page shows no chip today; the tests use V7a's fixtures",
+  "rules": [
+   "AGENTS.md: before any UI change, the design principles P1-P13 (mobile first and one header row, icons not emoji, one 5-state colour language, zero dependencies)",
+   ".board/memory/ledger.md: D18 and D7: no session runs the suites; kit.py land runs the ones the change reaches",
+   ".board/memory/ledger.md: R26: one baton on kit/kitcore/ (none held now; a one-line change)",
+   ".board/memory/ledger.md: R28: delete before add: no new hook, guard or check; the card reuses V1's builder path",
+   ".board/memory/ledger.md: R32: docstrings, commits plain and short",
+   "docs/CLEANUP-PLAN.md V7c: the page derives nothing (the card holds labels and the highest window); which number warns is the owner's choice, not guessed"
+  ],
+  "updated_at": "2026-12-12T03:16:12Z"
+ },
  "items": {
-  "done": 0,
-  "now": "V1: Owner-facing fields on posts + _now/_playbook/_blueprint cards",
-  "total": 8
+  "done": 10,
+  "now": "",
+  "total": 10
  },
  "kept_on_train": "the plan's own track",
- "landed": "c494b4d54bb513cedde947ac452c74fd79e1d5ec",
- "landed_at": "2026-12-12T02:33:02Z",
+ "landed": "",
+ "landed_at": "",
+ "landed_undone": {
+  "at": "2026-12-12T03:16:15Z",
+  "sha": "c494b4d54bb513cedde947ac452c74fd79e1d5ec",
+  "why": "no commit of the step's own on the trunk (RA1)"
+ },
+ "not_checked": [
+  "the suites themselves: kit.py land runs them (D18); I parsed the page script and took screenshots at 390 and 1280 px, light and dark, on the stub board",
+  "a real account reading on the live board: kit-usage holds none yet, so the live board shows no chip until a session records one"
+ ],
  "part": "B2j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
@@ -62,10 +252,19 @@
   "V7c"
  ],
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-12T03:18:11Z",
+  "branch": "claude/determined-fermi-iovqgn",
+  "commit": "31e3f1b1d",
+  "key": "33e3fa23c0ab8c5a",
+  "needs_real": true,
+  "sha": "31e3f1b1d7e77e3396f7d63683745b3e564fa46f"
+ },
  "repo": "anlonlt/board",
  "review_auto": false,
  "session_id": "session_01AE1HGhLACSRisHYW4BkdtS",
- "stage": null,
+ "stage": "check done",
+ "stage_at": "2026-12-12T03:19:39Z",
  "start_commit": "a2c8bbd660e0b37639b4d0b28d8a2a492790a03f",
  "started_at": "2026-12-11T05:56:29Z",
  "status": "in progress",
@@ -73,54 +272,71 @@
   {
    "from": "task",
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "V1: Owner-facing fields on posts + _now/_playbook/_blueprint cards"
   },
   {
    "from": "task",
    "n": 2,
-   "status": "planned",
+   "status": "done",
    "title": "V2: Home"
   },
   {
    "from": "task",
    "n": 3,
-   "status": "planned",
+   "status": "done",
    "title": "V3: Job card in the sheet / OS window"
   },
   {
    "from": "task",
    "n": 4,
-   "status": "planned",
-   "title": "V4: Domains on Home (after P5.2)"
+   "status": "dropped",
+   "title": "V4: Domains on Home (after P5.2)",
+   "why": "waits on P5.2 (pillars), still todo in the plan: V4 stays a todo row there, for the step after P5.2"
   },
   {
    "from": "task",
    "n": 5,
-   "status": "planned",
+   "status": "done",
    "title": "V5: The Library"
   },
   {
    "from": "task",
    "n": 6,
-   "status": "planned",
+   "status": "done",
    "title": "V6: Owner-fields contract + phone checks"
   },
   {
    "n": 7,
-   "status": "planned",
+   "status": "done",
    "title": "V7c: Account limits: one chip per account in the header bar, with its platform mark (after V7b in R2j and V2 here: CLEAN"
   },
   {
    "n": 8,
-   "status": "open",
-   "title": "Redone 4 times for one cause, its own: report (55 min, 23741834 tokens): make it impossible here (a check before the wor"
+   "status": "done",
+   "title": "V7c the limits card, built by the board server"
+  },
+  {
+   "n": 9,
+   "status": "done",
+   "title": "V7c the header chips and their window list"
+  },
+  {
+   "n": 10,
+   "status": "done",
+   "title": "V7c tests for the card and the chips"
+  },
+  {
+   "n": 11,
+   "status": "done",
+   "title": "Allow the Artifact database tools at install (the owner: Add them)"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. V1: Owner-facing fields on posts + `_now`/`_playbook`/`_blueprint` cards\n2. V2: Home: Tracks + \"Your call\" strip + two-line Job rows + one-row header\n3. V3: Job card in the sheet / OS window\n4. V4: Domains on Home (after P5.2)\n5. V5: The Library: Playbook + Blueprint in the document viewer\n6. V6: Owner-fields contract + phone checks\n\n> **V1** (author Claude Code, verifier Antigravity, todo)\n> #### V1 Owner-facing fields + view cards (baton; after P1.3a and P1.4)\n> - **`board_store` writes onto each post** `view_state` (from `state.view`), `stage`, `items` (`{done, total, now}`) and\n>   `waits_on`, on the writes that change them. **No per-Job card documents:** a `_job/<id>` id would be encoded on the\n>   Artifact, rejected by the server's routes and dropped by `kit_artifact_sync.py:147`, and it would double the posts.\n> - **Cross-post cards:** `_now`, `_playbook` and `_blueprint` (and `_domains` after P5.2). They are small (lead lines,\n>   ≤ 7 per group + \"N more\") and rebuilt when their inputs change.\n> - **All boards:** in \"all\" mode, `board_server.py` and `artifact_repos.js` merge each repo's special documents per\n>   repo, so attached boards never overwrite each other in `state.special`.\n> - **Tests:** `tests/test_view_fields.py`: every shown state equals `state.view`; sizes are capped; a rebuild is\n>   idempotent; all-boards mode keeps each repo's cards.\n>\n> **V2** (author Antigravity, verifier Claude Code, todo)\n> #### V2 Home (after V1 and V1b; Antigravity)\n> - V-a, V-c, V-d, V-e, V-h on today's Trains view:\n>   - the \"Your call\" strip with Focus gestures and the empty-state line;\n>   - Track blocks with capped segment headers;\n>   - two-line Job rows with the reason a Later Job waits;\n>   - the one-row header.\n> - The Stage bar fills in from P2.2; until then it shows Brief and Land only.\n>\n> **V3** (author Antigravity, verifier Claude Code, todo)\n> #### V3 Job card (Antigravity)\n> - In the existing post sheet (phone) or OS window (desktop), never a separate screen.\n> - **Layer 1** stays open: state, Stage bar, Item checklist (live), Track and Domain chips, the lead paragraph, the\n>   verdict chip (Pass / Rework).\n> - **Layer 2** is the folded audit sections. Only the current Stage's section opens by itself (V-h).\n>\n> **V4** (author Antigravity, verifier Claude Code, todo)\n> #### V4 Domains on Home (after P5.2; Antigravity)\n> - V-i: Tracks grouped under quiet Domain headers, strengthens vs repairs when unfolded, with learnt folds.\n>\n> **V5** (author Antigravity, verifier Claude Code, todo)\n> #### V5 The Library: Playbook and Blueprint in the document viewer (after P4.1 for Playbook, P3.3 for Blueprint; Antigravity)\n> - V-g: the drawers, the sections, the flow strip with 3-segment clusters, veto taps, Decisions that fold to\n>   because/rejected/quote, Blueprint module cards with Job chips and P5.1 flags.\n> - **The one new capability the viewer needs:** interactive structured sections (strip, pills, veto buttons, Job\n>   chips) rendered beside Markdown.\n> - Vetoable changes are mirrored into \"Your call\"; there is a `.newdot` on the Book icon.\n>\n> **V6** (author Claude Code, verifier Antigravity, todo)\n> #### V6 The owner-fields contract + phone checks (with V2; Claude Code)\n> - **`tests/test_owner_fields.py`:** a positive contract over an explicit `OWNER_FIELDS` list (about 12–15 fields:\n>   `view_state`, `stage`, `items`, `waits_on`, `title`, `lead`, `train`, `domain`, `default_option`, `due`, `verdict`,\n>   `activity`…). Each must be written by `board_store` **and** rendered in the DOM. Internal bookkeeping keys (117\n>   distinct keys live today) are not listed and not policed, so this does not become another busywork test.\n> - **Phone checks, added to the existing page tests:**\n>   - `test_page_ux.js`/`test_page_layout.js`: the header is 1 row at 390 px (V-e); only the § 12 animations run (V-b);\n>     ≤ 7 Jobs per group, and line 2 only on Running/You (V-d); the empty \"Your call\" line (V-a); the own-tap overlay\n>     (V-f).\n>   - `test_page_speed.js` on Home.\n> - **Kept safety net:** `test_page.js`, `test_page_layout.js`, `test_page_speed.js`, `test_page_body.js`,\n>   `test_page_ux.js`, the server-driven phone checks, `test_strings.py`, `test_no_emoji.py`, `test_sections.py`,\n>   `test_checklist_features.py` (which slices `renderBody` out of T, as `tests/sections_render.js` does).\n",
  "title": "Board V2 page",
  "train": "owner",
- "updated_at": "2026-12-12T02:43:21Z",
+ "updated_at": "2026-12-12T03:19:39Z",
+ "verdict": "Board V2 is complete except Domains on Home: the account chips were the last part, and Domains wait on the pillars step.",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "main"
