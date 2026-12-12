@@ -3,6 +3,7 @@ lives only on its unlanded branch is continued, not refused as replaced code (or
 continue prompt was 557 characters, the guard's limit 400; im1's test was never on main, only on origin/im1).
 Break (`revert`): continue_text inlines the next checklist item again, and nothing_to_continue reads only the trunk."""
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -155,45 +156,100 @@ class BranchTests(unittest.TestCase):
 
 
 class BugStepOwned(unittest.TestCase):
-    """R31 at the action (asked context-lc1-launch-continue-prints-a-c-261212134706): a new bug step is refused when an
-    open job owns its area, naming it and the command that adds the fix as its item."""
+    """R31 at the action, no refusal (asked context-lc1-launch-continue-prints-a-c-261212135000, D8): a new bug step whose
+    area an open job owns becomes that job's item, by the command itself."""
 
     POSTS = {
         "lc1-open-job": {"part": "LC1", "train": "landing", "status": "in progress", "title": "launch --continue",
-                         "created_at": "2026-12-12T12:00:00Z", "subtasks": [{"title": "x", "files": ["kit/kitcore/launch.py"]}]},
+                         "session_id": "session_01OPEN", "task": "The job's task.", "created_at": "2026-12-12T12:00:00Z",
+                         "subtasks": [{"n": 1, "title": "x", "status": "done", "files": ["kit/kitcore/launch.py"]}]},
         "old-done": {"part": "OD1", "train": "web", "status": "complete", "title": "done long ago",
                      "created_at": "2026-12-01T12:00:00Z", "files": ["kit/kitcore/resume.py"]},
     }
 
-    def new(self, train, posts=None, **kw):
+    def new(self, train, **kw):
+        posts = json.loads(json.dumps(self.POSTS))
         written = []
-        with mock.patch.object(kit._steps, "_all_posts", return_value=dict(posts or self.POSTS)), \
-                mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a: written.append(a) or True), \
+
+        def sub(pid, title, status="open", **_):
+            rows = posts[pid].setdefault("subtasks", [])
+            rows.append({"n": len(rows) + 1, "title": title, "status": status})
+            return {"post": pid}
+
+        def write(action, coll, did, doc):
+            written.append((action, coll, did, doc))
+            if coll == "posts" and did in posts:
+                posts[did].update(doc)
+            return True
+        with mock.patch.object(kit._steps, "_all_posts", return_value=posts), \
+                mock.patch.object(kit._steps, "_board_write", side_effect=write), \
+                mock.patch.object(kit._guide, "subtask", side_effect=sub), \
+                mock.patch.object(kit._posts, "_get_post", side_effect=lambda pid, **_: posts.get(pid)), \
                 mock.patch.object(kit._board_git, "artifact_here", return_value=False):
             res = kit._step_new.step_new(train, kw.pop("part", "RZ1"), kw.pop("title", "the land queue skips a red suite"),
                                          task=kw.pop("task", "Fix: the land queue skips a red suite."), **kw)
-        return res, written
+        return res, written, posts
 
-    def test_I6_bug_step_refused_when_an_open_job_owns_its_train(self):
-        res, written = self.new("landing", kind="bug")
-        self.assertIn("error", res)
-        self.assertEqual(res["owned_by"][0]["post"], "lc1-open-job")
-        self.assertIn("kit.py sub lc1-open-job", res["error"])
-        self.assertEqual(written, [], "nothing written")
-
-    def test_stress_I6_same_files_on_another_train_and_the_escape_is_recorded(self):
-        res, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/launch.py drops the branch.")
-        self.assertEqual(res["owned_by"][0]["post"], "lc1-open-job")
-        self.assertIn("launch.py", res["owned_by"][0]["why"])
-        res, written = self.new("landing", kind="bug", own_job="a new area no open job owns")
+    def test_I6_bug_step_lands_as_the_open_jobs_item(self):
+        res, written, posts = self.new("landing", kind="bug")
         self.assertNotIn("error", res)
-        self.assertEqual(written[0][3].get("own_job"), "a new area no open job owns")
+        self.assertEqual((res["item_of"], res["item"]), ("lc1-open-job", 2))
+        self.assertEqual(posts["lc1-open-job"]["subtasks"][-1]["title"], "RZ1: the land queue skips a red suite")
+        self.assertIn("Fix: the land queue skips a red suite.", posts["lc1-open-job"]["task"])
+        self.assertTrue(posts["lc1-open-job"]["task"].startswith("The job's task."), "appended, never replaced")
+        self.assertEqual(res["message"]["session_id"], "session_01OPEN")
+        self.assertFalse([w for w in written if w[0] == "set" and w[1] == "posts"], "no new job's post")
 
-    def test_stress_I6_a_feature_or_a_finished_job_is_not_refused(self):
-        res, _ = self.new("landing", kind="feature", title="a new board view", task="A new board view.")
-        self.assertNotIn("owned_by", res)
-        res, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/resume.py is slow.")
-        self.assertNotIn("owned_by", res, "a complete job owns nothing")
+    def test_stress_I6_same_files_on_another_train_and_own_job_makes_a_separate_job(self):
+        res, _, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/launch.py drops the branch.")
+        self.assertEqual(res["item_of"], "lc1-open-job")
+        self.assertIn("launch.py", res["owned_by"]["why"])
+        res, written, posts = self.new("landing", kind="bug", own_job="a new area no open job owns")
+        self.assertNotIn("item_of", res)
+        made = [w for w in written if w[0] == "set" and w[1] == "posts"]
+        self.assertEqual(made[0][3].get("own_job"), "a new area no open job owns")
+        self.assertEqual(len(posts["lc1-open-job"]["subtasks"]), 1, "the open job is untouched")
+
+    def test_stress_I6_a_feature_or_a_finished_job_is_not_an_item(self):
+        res, _, _ = self.new("landing", kind="feature", title="a new board view", task="A new board view.")
+        self.assertNotIn("item_of", res)
+        res, _, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/resume.py is slow.")
+        self.assertNotIn("item_of", res, "a complete job owns nothing")
+
+
+class SavedOnline(unittest.TestCase):
+    """I7: `where --save` on an Artifact board prints the one create that puts the context comment there."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.addCleanup(self.t.cleanup)
+        from kitcore import memory_router
+        self.r = memory_router
+
+    def line(self, here=True):
+        doc = {"post_id": "lc1", "kind": "context", "text": "his words", "created_at": "2026-12-12T13:50:00Z"}
+        self.r._SAVED["context-lc1-1"] = doc
+        with mock.patch.object(kit._board_git, "artifact_here", return_value=here), \
+                mock.patch.object(kit._board_git, "_art_dir", return_value=self.t.name), \
+                mock.patch.object(kit._board_git, "artifact_url", return_value="https://claude.ai/artifact/X"), \
+                mock.patch.object(kit._board_git, "_art_prefix", return_value="repos/board/"):
+            return self.r.context_line("lc1", "context-lc1-1")
+
+    def test_I7_saved_context_comment_is_sent_to_the_artifact(self):
+        line = self.line()
+        self.assertIn('"collection": "repos/board/comments"', line)
+        self.assertIn('"doc_id": "context-lc1-1"', line)
+        f = os.path.join(self.t.name, "out", "comments", "context-lc1-1.json")
+        with open(f) as fh:
+            self.assertEqual(json.load(fh)["text"], "his words")
+        self.assertTrue(os.path.exists(os.path.join(self.t.name, "sent", "comments", "context-lc1-1.json")),
+                        "artifact post will not send it twice")
+
+    def test_stress_I7_no_artifact_board_no_call_and_never_twice(self):
+        self.assertNotIn("ArtifactData", self.line(here=False))
+        self.r._SAVED.pop("context-lc1-1", None)
+        with mock.patch.object(kit._board_git, "artifact_here", return_value=True):
+            self.assertNotIn("collection", self.r.context_line("lc1", "context-lc1-1"), "no document saved here: no call")
 
 
 if __name__ == "__main__":

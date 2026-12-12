@@ -41,6 +41,37 @@ def owning_jobs(posts, train, q):
     return sorted(out, key=lambda o: not o["why"].startswith("on train"))     # its own train's job first
 
 
+def add_as_item(o, part, title, task, posts, db_path=None):
+    """R31 + D8 (LC1): a bug fix whose area an open job owns goes on that job as an item: a piece on its post, the fix's
+    task appended to the job's task, and the call that tells the job's session. No new job; one line says so."""
+    jid = o["post"]
+    item = re.sub(r"\s+", " ", "%s: %s" % (part, title or part)).strip()[:120]
+    r = _guide.subtask(jid, item, "open", db_path=db_path)
+    if r.get("error"):
+        return {"error": "step %s: its fix could not go on open job %s as an item: %s" % (part, o["part"], r["error"])}
+    p = _posts._get_post(jid, db_path=db_path) or dict(posts.get(jid) or {})
+    old = str(p.get("task") or "").rstrip()
+    add = "Item %s (added by `step new`, %s, R31): %s" % (item, _steps._now_z()[:10], (task or title or part).strip())
+    fields = {"task": (old + "\n\n" + add) if old else add}
+    _steps._board_write("update", "posts", jid, fields)
+    rows = [x for x in _guide.pieces_of(dict(p, **fields)) if x.get("title")]
+    n = next((x["n"] for x in rows if x["title"].strip().lower() == item.lower()), None)
+    res = {"post": jid, "item_of": jid, "item": n, "adopted": True, "owned_by": o,
+           "said": "%s is not a job of its own: it is item %s of open job %s (`%s`, %s) (R31; a job of its own: --own-job "
+                   "\"<why>\")" % (part, n or "?", o["part"], jid, o["why"])}
+    if _board_git.artifact_here():
+        try:
+            fields["subtasks"] = p.get("subtasks") or rows
+            res["artifact_write"] = _artifact.artifact_fields([(jid, fields, ())])[0]
+        except Exception as e:  # noqa: BLE001 - said, never a quiet local-only write
+            res["artifact_write"] = "NOT SENT: %s: `python3 -I .kit/kit.py artifact post %s`" % (e, jid)
+    sess = str(p.get("session_id") or "")
+    if sess and not sess.startswith("pending"):
+        res["message"] = {"session_id": sess, "message": "New item %s on your post %s: %s. Check post %s." % (
+            n or "", jid, item[:80], jid)}
+    return res
+
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
              board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False,
              own_job=None):
@@ -80,16 +111,13 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
-    if not str(own_job or "").strip():
-        # R31 (the owner, 2026-12-12: "there's clearly nothing forcing it, since every new orchestrator does the same")
+    if not str(own_job or "").strip() and not att:
+        # R31 (the owner, 2026-12-12: "there's clearly nothing forcing it, since every new orchestrator does the same";
+        # then "That's against the prebaked rule", D8): the fix becomes an item of the job that owns its area, by itself
         owners = owning_jobs(posts, train, {"title": title, "task": task, "body": task, "kind": kind, "damage": damage,
                                             "part": part, "train": train})
         if owners:
-            o = owners[0]
-            return {"error": "step %s is a bug fix and open job %s (%s, `%s`, %s) owns its area (R31): add it as an item of "
-                             "that job: `python3 -I .kit/kit.py sub %s \"%s\"`, or give it a job of its own with --own-job "
-                             "\"<why>\" (recorded on the post)." % (part, o["part"], o["state"], o["post"], o["why"], o["post"],
-                                                                    (title or part).replace('"', "'")), "owned_by": owners}
+            return add_as_item(owners[0], part, title, task, posts, db_path=db_path)
     named = _queue_order.after_missing(posts, task, part, after, title=title)
     if named and not str(no_after or "").strip():
         return {"error": "step %s names open step%s %s in its words and does not wait on %s (F27): add %s, or say why it "

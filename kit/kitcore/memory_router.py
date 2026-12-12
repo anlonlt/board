@@ -155,9 +155,35 @@ def save_context(post, words, db_path=None):
     now = _now()
     cid = "context-%s-%s" % (_slug(post, 30), re.sub(r"[^0-9]", "", now)[2:])
     text = "Context from the owner (chat, %s), for this job's intent, not a rule: %s" % (now[:10], words)
-    ok = _steps()._board_write("set", "comments", cid, {"post_id": post, "from": "orchestrator", "kind": "context",
-                                                        "text": text, "created_at": now})
+    doc = {"post_id": post, "from": "orchestrator", "kind": "context", "text": text, "created_at": now}
+    ok = _steps()._board_write("set", "comments", cid, doc)
+    if ok and not db_path:
+        _SAVED[cid] = doc                                # LC1: context_line sends it to the Artifact
     return bool(ok), cid
+
+
+_SAVED = {}
+
+
+def online_write(coll, did, doc):
+    """LC1 (the owner, 2026-12-12, D8): on an Artifact board a save is not done until it is on the Artifact: the one
+    create that puts this new document there, to make in the same turn ('' : no Artifact board, or no document saved
+    here: the local board is the board). The local copy alone is never reported as saved online."""
+    from kitcore import artifact, board_git, board_store
+    if not doc or not board_git.artifact_here():
+        return ""
+    try:
+        f = os.path.join(board_git._art_dir(), "out", coll, did + ".json")
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        artifact._config_sync.write_doc(f, doc)
+        sent = artifact._sent_path(coll, did)                # artifact post never sends it a second time
+        os.makedirs(os.path.dirname(sent), exist_ok=True)
+        artifact._config_sync.write_doc(sent, doc)
+        call = {"action": "set", "url": board_git.artifact_url(), "collection": board_git._art_prefix() + coll,
+                "doc_id": did, "file_path": f}
+        return ". Only in the local copy until you make this one call, now: %s" % board_store.printed(call)
+    except Exception as e:  # noqa: BLE001 - said, never a quiet local-only save
+        return ". NOT on the Artifact yet (%s): `python3 -I .kit/kit.py artifact post %s`" % (e, did)
 
 
 RULE_TAIL = "a rule for every session, with its check: --rule \"<why>\" --enforced-by <check>"
@@ -165,7 +191,9 @@ RULE_TAIL = "a rule for every session, with its check: --rule \"<why>\" --enforc
 
 def context_line(post, cid, tail=RULE_TAIL):
     """The one line a save diverted to a job's post prints: where it went, and how to force the other store."""
-    return "saved as context on post %s (comment %s), the owner's design for that job, not the ledger; %s" % (post, cid, tail)
+    line = "saved as context on post %s (comment %s), the owner's design for that job, not the ledger; %s" % (post, cid, tail)
+    online = online_write("comments", cid, _SAVED.pop(cid, None))
+    return line + online if online else line
 
 
 def save(store, text, a, post="", mdir=None):
