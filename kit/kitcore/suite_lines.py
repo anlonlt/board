@@ -36,6 +36,7 @@ _FAILED_TEST = re.compile(r"^(?:FAIL|ERROR): (\S+)(?: \(([^)]+)\))?")
 _WHY_LINE = re.compile(r"^(?:\w+(?:Error|Exception)|AssertionError)\b.*")
 
 
+# signal: a SUMMARY line is read whole by done and land; 6 failing tests name the cause, the rest are counted
 def failure_why(text, limit=6):
     """R8 (the owner, 2026-12-12: "It's literally a rule that output should always give detail"): what a failed
     suite's own output says failed: each failing test with the line that says why, one string ('' when it names no
