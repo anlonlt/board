@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:32:04Z",
+ "created_at": "2026-12-12T13:36:01Z",
  "rows": [
   {
    "also": [],
@@ -122,7 +122,8 @@
     "IM1",
     "LR3",
     "LF2",
-    "RZ1"
+    "RZ1",
+    "ST2"
    ],
    "parent": "",
    "part": "P-know",
@@ -3007,13 +3008,23 @@
    "parent": "P-landing",
    "part": "FT1",
    "post": "ft1-fixed-text-tests-become-fact-checks-suit",
-   "prompt": "docs/prompts/ft1-fixed-text-tests-become-fact-checks-suit.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGhEQBLuV4hvTEFjD2J",
+   "state": "running",
+   "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-know",
+   "part": "ST2",
+   "post": "st2-sessions-create-each-substep-as-its-own",
+   "prompt": "",
+   "session": "session_01AE1HGj2pyb5krU242qxddg",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:32:04Z"
+ "updated_at": "2026-12-12T13:36:01Z"
 }
