@@ -850,7 +850,7 @@ def main(argv=None):
     if a.cmd in ("resume", "train") and not getattr(a, "db", None):
         # CL16: the board's git copy, fetched (now when this clone has no local board, else at most every 5 min)
         # CA3: ask the board at local_board_url() whether it answers, never whether a board.db file is here
-        _no_db = not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db")) and not _board_store.board_answers(repo_root=K("ROOT"))
+        _no_db = not os.path.isfile(_common.board_db(K("ROOT"))) and not _board_store.board_answers(repo_root=K("ROOT"))
         # P3.2c: resume reads the copy that is here (`start` and SessionStart's `fresh` fetch it); `train` still fetches
         _fetch_note = _compact.fetch_board_copy(force=_no_db) if a.cmd == "train" and (
             not os.environ.get("KIT_TEST") or os.environ.get("KIT_MIRROR_FETCH")) else ""

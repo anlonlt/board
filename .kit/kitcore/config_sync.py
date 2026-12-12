@@ -212,7 +212,7 @@ def sync_db(m, db_path=None, at=None, full=False, with_blobs=False, no_cards=Fal
     import sqlite3
     import tempfile
 
-    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(K("ROOT"))
     if not os.path.isfile(db):
         raise SystemExit("kit sync-db: %s does not exist" % db)
     now = at or zstamp(datetime.now(timezone.utc))
@@ -547,7 +547,7 @@ def startup_problems(m=None, db_path=None, git=True, board=True):
             out.append("git does not run here (%s): %s" % (K("ROOT"), e))
     if board and not db_path:
         del BOARD_ERRORS[:]
-        db = os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+        db = _common.board_db(K("ROOT"))
         posts = _steps._all_posts(None)
         db_answered = os.path.isfile(db) and not any("board's database" in e for e in BOARD_ERRORS)
         refused = any("board's database" in e for e in BOARD_ERRORS)   # a database that is there and refuses: always

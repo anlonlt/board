@@ -154,7 +154,7 @@ def mirror_sync_now(m, db_path=None, branch=None, no_cards=None):
         if not os.path.exists(os.path.join(m, ".git")):
             # never made as a side effect: `kit.py init` (up, web takeover, a write with no server) makes it
             return {"ok": True, "pushed": False, "why": "no git copy here (%s): `python3 -I .kit/kit.py init` makes it" % m}
-        db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+        db = db_path or _common.board_db(K("ROOT"))
         with _artifact._sync_lock(m):
             if os.path.isfile(db):
                 _config_sync.sync_db(m, db_path=db, at=_config_sync.zstamp(datetime.now(timezone.utc)), no_cards=bool(no_cards))
@@ -385,7 +385,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
                 remote[k] = (ldata, lgt)
         if not has_remote or _common.git("merge-base", "--is-ancestor", remote_ref, local_ref, cwd=repo).returncode == 0:
             head = local_head
-    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(K("ROOT"))
     mine = None                       # BD1: what this board changed since its last sync (a tie stays here only then)
     if os.path.isfile(db):
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)

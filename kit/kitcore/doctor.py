@@ -265,7 +265,7 @@ def doctor(m, db_path=None, fix=False, root=None):
     root = os.path.abspath(root or K("ROOT"))
     issues = []
     lines = []
-    db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(root)
     blob_dir = os.path.join(os.path.dirname(db), "blobs")
     if os.path.isfile(db):
         conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
@@ -388,7 +388,7 @@ def queue_cards(m, runner=None, for_owner=None, db_path=None, unblocked_only=Fal
     rf = (runner or "").strip().lower()
     ff = (for_owner or "").strip().lower()
     posts = {}
-    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(K("ROOT"))
     has_local_db = os.path.isfile(db)
     has_mirror_dir = bool(m) and os.path.isdir(os.path.join(m, "board", "posts"))
     # In a worktree with no local board.db and no checked-out mirror dir, prefer the live board server when reachable,

@@ -165,7 +165,7 @@ def git_copy_lines(m, db_path=None, root=None):
     a = _board_git.attached_board()
     if a and a.get("prefix"):
         return []
-    db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(root)
     if not os.path.isfile(db):
         if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + K("BRANCH"), cwd=root).returncode == 0 and not _board_answers():
             return ["git copy: THIS CLONE HAS NO BOARD YET and git has one (origin/%s): everything above is empty because it was not "
@@ -204,7 +204,7 @@ def _unpushed(m):
 def keep(m, db_path=None):
     """`kit.py keep`: the board here into git, committed and pushed, the same way the web's save does it (never for a
     board that is not this session's: web_takeover.owns_board). -> (text, ok)"""
-    if not os.path.isfile(db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")):
+    if not os.path.isfile(db_path or _common.board_db(K("ROOT"))):
         return "git copy: nothing to keep (no local copy of the board here)", True
     w = os.path.join(K("ROOT"), ".kit", "web_takeover.py")
     if not os.path.isfile(w):

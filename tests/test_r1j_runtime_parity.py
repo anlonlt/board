@@ -1437,6 +1437,26 @@ class BoardSyncs(unittest.TestCase):
         self.assertEqual(os.path.realpath(common.main_checkout(wt)), os.path.realpath(main))
         self.assertEqual(os.path.realpath(common.main_checkout(main)), os.path.realpath(main))
 
+    def test_I54_a_worktree_syncs_the_servers_board_not_an_empty_one(self):
+        """The owner, 2026-12-12: "How come git doesn't have the Gemini and arena comments added within the last two
+        hours ?": the worktree's sync read its own (missing) board.db."""
+        from kitcore import common
+        d = tempfile.mkdtemp(prefix="r1j-db-")
+        self.addCleanup(shutil.rmtree, d, True)
+        main = os.path.join(d, "main")
+        subprocess.run(["git", "init", "-q", main], check=True)
+        subprocess.run(["git", "-C", main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                        "-m", "m"], check=True)
+        os.makedirs(os.path.join(main, ".kit", "board_data"))
+        open(os.path.join(main, ".kit", "board_data", "board.db"), "w").close()
+        wt = os.path.join(d, "wt")
+        subprocess.run(["git", "-C", main, "worktree", "add", "-q", "--detach", wt], check=True)
+        self.assertEqual(os.path.realpath(common.board_db(wt)),
+                         os.path.realpath(os.path.join(main, ".kit", "board_data", "board.db")))
+        os.makedirs(os.path.join(wt, ".kit", "board_data"))
+        open(os.path.join(wt, ".kit", "board_data", "board.db"), "w").close()
+        self.assertEqual(common.board_db(wt), os.path.join(wt, ".kit", "board_data", "board.db"))   # its own wins
+
 
 class LeadOrPart(unittest.TestCase):
     """The owner, 2026-12-11: the one board command asks lead or part, then lists the steps, the ones marked for a

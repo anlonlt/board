@@ -520,7 +520,7 @@ def compact_memory(days=30, dry_run=False, root_dir=None, board=None):
 
 def report_metrics(m, db_path=None):
     """Compute weekly ROI & board self-audit metrics (posts, open questions, owner wait p50/p95, DB/blob health)."""
-    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(K("ROOT"))
     posts, comments = {}, []
     db_kb = 0
     blob_count = missing_blobs = 0
@@ -633,7 +633,7 @@ def portfolio_summary(config_path=None, roots=None):
     lines = ["# Portfolio Board Index", "", "| Project | Action | Decisions | Updates | Done | Aging >24h |", "|---|---|---|---|---|---|"]
     tot = [0, 0, 0, 0, 0]
     for name, root in projects:
-        db = os.path.join(root, ".kit", "board_data", "board.db")
+        db = _common.board_db(root)
         c_todo = c_q = c_info = c_done = c_age = 0
         if os.path.isfile(db):
             conn = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
@@ -767,7 +767,7 @@ def start_fetch_board():
     when this clone has no local board, else at most every 5 minutes. A test run skips it unless KIT_MIRROR_FETCH."""
     if os.environ.get("KIT_TEST") and not os.environ.get("KIT_MIRROR_FETCH"):
         return ""
-    return fetch_board_copy(force=not os.path.isfile(os.path.join(K("ROOT"), ".kit", "board_data", "board.db")))
+    return fetch_board_copy(force=not os.path.isfile(_common.board_db(K("ROOT"))))
 
 
 def board_source_line():
@@ -784,7 +784,7 @@ def _load_board_docs(m, db_path=None):
     lost. With no board.db (a fresh clone), the git copy alone. BOARD_SOURCE says which and how old (CL16)."""
     posts, comments, served = {}, {}, ""
     db_path = db_path or _config_sync.NAMED_DB
-    db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
+    db = db_path or _common.board_db(K("ROOT"))
     gone = set()
     if os.path.isfile(db):
         try:

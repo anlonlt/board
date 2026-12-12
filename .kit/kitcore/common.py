@@ -293,6 +293,17 @@ def main_checkout(root):
     return os.path.dirname(d) if d.endswith("/.git") else root
 
 
+def board_db(root):
+    """The board's database this checkout reads and syncs: its own when it has one, else the main checkout's (the
+    server's), so a worktree's session syncs the real board, never an empty one (the owner, 2026-12-12: "How come git
+    doesn't have the Gemini and arena comments added within the last two hours ?")."""
+    own = os.path.join(root, ".kit", "board_data", "board.db")
+    if os.path.isfile(own):
+        return own
+    main = os.path.join(main_checkout(root), ".kit", "board_data", "board.db")
+    return main if os.path.isfile(main) else own
+
+
 def git_stream(*args, cwd=None):
     """A git process with pipes both ways (`cat-file --batch`): the caller feeds stdin from a thread and reads stdout."""
     target = cwd if cwd is not None else root()

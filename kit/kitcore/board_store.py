@@ -435,7 +435,7 @@ def owner_seals(cfg=None, repo_root=None, db_path=None):
         pass
     import sqlite3
     root = repo_root or common.root()
-    db = db_path or os.path.join(root, ".kit", "board_data", "board.db")
+    db = db_path or common.board_db(root)
     out = {}
     try:
         # signal: sqlite's busy wait: the lock's holder decides; the number only stops a wait on a stuck writer
