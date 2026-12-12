@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Item RL1 for LD (the owner, chat 2026-12-12: why does done not keep a log). Today done keeps only a proof stamp on the post (key, time, commit) and land only prints; their full output lives in a terminal, or in a file the caller chose, and is lost with the container (orchestrator 13s w2j land log was). Fix: every done and land run writes its whole output to one file per run (D28 pattern: unique id, travels with the board in git), names its path first on screen, and puts the id on the post next to its result; a refusal names the lines that refused. Check: a land run in a fresh clone leaves a log another clone can read from the post."
+}
