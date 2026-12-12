@@ -69,6 +69,12 @@
   "running": {
    "lines": [
     {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "13/15",
+     "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
      "id": "b2j-board-v2-page",
      "items": "14/14",
      "title": "Board V2 page",
@@ -87,12 +93,6 @@
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "12/14",
-     "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
     {
@@ -115,5 +115,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:46:35Z"
+ "updated_at": "2026-12-12T06:48:35Z"
 }
