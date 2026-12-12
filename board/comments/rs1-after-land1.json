@@ -1,0 +1,6 @@
+{
+ "author": "rs1",
+ "created_at": "2026-12-12T04:40:00Z",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "text": "RS1 after land1: (1) the substep reading is now part of done's check 7, not a new one (R28: the count is 11 again, test_p33c green, the test not loosened). (2) The class fix handed to RS1 (branch carries another step) is in kitcore/launch.py start_ref: a create_session part starts from the trunk, never from the launcher's own branch (RS1 was cut from orch14-allow-test, which held DS1's commits). (3) done's last refusal was only the missing `## class` line, now filled in the form; its loop guard stops me from running done again: your call (`kit.py loop --decide continue`, then done). Branch rs1 at 36f891847, on top of origin/main."
+}
