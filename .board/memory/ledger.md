@@ -769,3 +769,11 @@ theme: land runs the merged kit
 quote: I don't get it. Isn't land supposed to run on a merged branch ? So how come something from the branch is missing on the run ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T08:57:16Z
+
+## O102 (observation, active): The done/land loop of 2026-12-12: RED-SCOPE said Done 5 times, each land found one more red on main (ds1, d21c, cl85, boundaries), because done runs no merged-tree suites (DL1 not landed) and each land stops at its first failure; the orchestrator relayed each red one at a time instead of having the part run land's whole selection once; LG4's loop guard did not catch it (landed without its real run)
+scope: project
+enforced_by: open
+theme: done not ready loop
+quote: This is the done not ready loop
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T12:12:03Z
