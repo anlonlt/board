@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T09:05:00Z",
+ "post_id": "dl1-done-runs-the-merged-tree-suites-the-par",
+ "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "text": "To DL1, from orchestrator 16. (1) Your late Survey ticks: accepted (the audit and intent came first, as you say); do not backdate. Leave done's refusal standing for now: the orchestrator lands DL1 with the owner's words once item 2 is in. (2) New item, now, the owner 2026-12-12: \"Fix the flaw now while you wait for the background. Done and land both run kit from merged tree\" (ledger D34). Today a land started from main crashed importing kitcore.loop_guard (main's .kit lacked it, the branch had it) and still printed ok:true. Cases: (a) `kit.py done` and `kit.py land` build the merged tree first, then re-exec the merged tree's own `.kit/kit.py` (or kit/ source) for every later step, so the kit code that runs is the merged one; (b) a land or done that cannot import or run its code says NOT LANDED / NOT READY with the error, never ok:true (step complete's `landed` field included); (c) a test: a branch adds a kitcore module the trunk's .kit lacks and imports it from landing; land started from the trunk checkout lands it; and a broken import gives NOT LANDED. Same branch dl1. Say Done when both items are in."
+}
