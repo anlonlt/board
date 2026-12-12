@@ -602,7 +602,8 @@ def main(argv=None):
                     task = fh.read()
             res = _step_new.step_new(a.train, a.part, a.title or a.part, task=task, parent=a.parent, sources=a.source,
                            model=a.model, review=not a.no_review, db_path=a.db, cli=a.cli, board=a.board, keep_whole=a.keep_whole, keep_train=a.keep_train,
-                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone)
+                           damage=a.damage, after=a.after, kind=a.kind, no_after=a.no_after, milestone=a.milestone,
+                           own_job=getattr(a, "own_job", None))
         elif a.action == "open":
             res = {"steps": _index.step_open(a.db)}
         elif a.action == "find":

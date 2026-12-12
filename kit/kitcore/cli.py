@@ -374,6 +374,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("--no-after", default=None, help="M16: why this step does not wait on the open steps its words name "
                    "(recorded on the post); without it such a step new is refused")
     s.add_argument("--kind", choices=["bug", "feature"], default=None, help="R6: when the task's words do not say it")
+    s.add_argument("--own-job", default=None, help="R31: why a bug fix is a job of its own when an open job owns its "
+                   "area (recorded); without it such a step new is refused, naming the job to add it to")
     s.add_argument("--cli", choices=["agy", "claude"], default=None)
     s.add_argument("--board", default=None, help="an attached board's id (repos/<id>/ in the Artifact): the step goes "
                    "on its train (default: this board, or the one attached board that holds the train)")

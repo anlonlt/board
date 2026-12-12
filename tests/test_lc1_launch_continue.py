@@ -154,5 +154,47 @@ class BranchTests(unittest.TestCase):
         self.assertIn("its code was replaced", self.gone(self.post("tests/test_im1_ccr_chats.py"), branch="no-such"))
 
 
+class BugStepOwned(unittest.TestCase):
+    """R31 at the action (asked context-lc1-launch-continue-prints-a-c-261212134706): a new bug step is refused when an
+    open job owns its area, naming it and the command that adds the fix as its item."""
+
+    POSTS = {
+        "lc1-open-job": {"part": "LC1", "train": "landing", "status": "in progress", "title": "launch --continue",
+                         "created_at": "2026-12-12T12:00:00Z", "subtasks": [{"title": "x", "files": ["kit/kitcore/launch.py"]}]},
+        "old-done": {"part": "OD1", "train": "web", "status": "complete", "title": "done long ago",
+                     "created_at": "2026-12-01T12:00:00Z", "files": ["kit/kitcore/resume.py"]},
+    }
+
+    def new(self, train, posts=None, **kw):
+        written = []
+        with mock.patch.object(kit._steps, "_all_posts", return_value=dict(posts or self.POSTS)), \
+                mock.patch.object(kit._steps, "_board_write", side_effect=lambda *a: written.append(a) or True), \
+                mock.patch.object(kit._board_git, "artifact_here", return_value=False):
+            res = kit._step_new.step_new(train, kw.pop("part", "RZ1"), kw.pop("title", "the land queue skips a red suite"),
+                                         task=kw.pop("task", "Fix: the land queue skips a red suite."), **kw)
+        return res, written
+
+    def test_I6_bug_step_refused_when_an_open_job_owns_its_train(self):
+        res, written = self.new("landing", kind="bug")
+        self.assertIn("error", res)
+        self.assertEqual(res["owned_by"][0]["post"], "lc1-open-job")
+        self.assertIn("kit.py sub lc1-open-job", res["error"])
+        self.assertEqual(written, [], "nothing written")
+
+    def test_stress_I6_same_files_on_another_train_and_the_escape_is_recorded(self):
+        res, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/launch.py drops the branch.")
+        self.assertEqual(res["owned_by"][0]["post"], "lc1-open-job")
+        self.assertIn("launch.py", res["owned_by"][0]["why"])
+        res, written = self.new("landing", kind="bug", own_job="a new area no open job owns")
+        self.assertNotIn("error", res)
+        self.assertEqual(written[0][3].get("own_job"), "a new area no open job owns")
+
+    def test_stress_I6_a_feature_or_a_finished_job_is_not_refused(self):
+        res, _ = self.new("landing", kind="feature", title="a new board view", task="A new board view.")
+        self.assertNotIn("owned_by", res)
+        res, _ = self.new("web", kind="bug", task="Fix: kit/kitcore/resume.py is slow.")
+        self.assertNotIn("owned_by", res, "a complete job owns nothing")
+
+
 if __name__ == "__main__":
     unittest.main()

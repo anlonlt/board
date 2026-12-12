@@ -21,8 +21,29 @@ from kitcore import posts as _posts
 from kitcore import steps as _steps
 
 
+def owning_jobs(posts, train, q):
+    """R31 at the action (LC1): the open jobs that own a new bug step's area: on its train, or touching a file it names.
+    [{post, part, state, why}], oldest first; [] for a step that is not a bug fix."""
+    me = _queue_order.step_facts("", q)
+    if not me["bug"]:
+        return []
+    out = []
+    for pid, p in sorted(posts.items(), key=lambda x: str(x[1].get("created_at") or "") if isinstance(x[1], dict) else ""):
+        if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or not str(p.get("part") or "").strip():
+            continue
+        if _state.post_state(p) not in ("idle", "running"):
+            continue
+        same = _steps._norm_train(p.get("train")) == _steps._norm_train(train)
+        files = sorted(me["files"] & _queue_order.step_facts(pid, p)["files"])
+        if same or files:
+            out.append({"post": pid, "part": str(p.get("part")), "state": _state.parse_status(p).raw or _state.post_state(p),
+                        "why": "on train %s" % _steps._norm_train(train) if same else "touches %s" % ", ".join(files[:3])})
+    return sorted(out, key=lambda o: not o["why"].startswith("on train"))     # its own train's job first
+
+
 def step_new(train, part, title, task="", parent=None, sources=(), model=None, review=True, db_path=None, cli=None,
-             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False):
+             board=None, keep_whole=None, keep_train=None, damage=None, after=(), kind=None, no_after=None, milestone=False,
+             own_job=None):
     """A train step: its post (adopted when the train already has one for that part, never duplicated) and its
     generated prompt. Returns {post, adopted, prompt, prompt_written, launch} or {error}. On an attached board (CL25)
     also {board, artifact_write}: the post is a file under .kit/run/artifact/out/repos/<id>/posts/, sent by the one
@@ -59,6 +80,16 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
     if why_split and not keep_whole:
         return {"error": "step %s is several steps: %s\nPlan one `step new` per group, or keep it whole with --keep-whole "
                          "\"<why these must be one part>\" (recorded on the post)." % (part, why_split), "split": True}
+    if not str(own_job or "").strip():
+        # R31 (the owner, 2026-12-12: "there's clearly nothing forcing it, since every new orchestrator does the same")
+        owners = owning_jobs(posts, train, {"title": title, "task": task, "body": task, "kind": kind, "damage": damage,
+                                            "part": part, "train": train})
+        if owners:
+            o = owners[0]
+            return {"error": "step %s is a bug fix and open job %s (%s, `%s`, %s) owns its area (R31): add it as an item of "
+                             "that job: `python3 -I .kit/kit.py sub %s \"%s\"`, or give it a job of its own with --own-job "
+                             "\"<why>\" (recorded on the post)." % (part, o["part"], o["state"], o["post"], o["why"], o["post"],
+                                                                    (title or part).replace('"', "'")), "owned_by": owners}
     named = _queue_order.after_missing(posts, task, part, after, title=title)
     if named and not str(no_after or "").strip():
         return {"error": "step %s names open step%s %s in its words and does not wait on %s (F27): add %s, or say why it "
@@ -96,6 +127,8 @@ def step_new(train, part, title, task="", parent=None, sources=(), model=None, r
         doc["not_after"] = {"steps": [r["part"] for r in named], "why": str(no_after)}
     if kind in ("bug", "feature"):
         doc["kind"] = kind
+    if str(own_job or "").strip():                     # R31: why this bug fix is a job of its own, not an item
+        doc["own_job"] = str(own_job)
     if not att:                                    # CL54: where to work, in the post and so in its prompt
         here = _common.git("rev-parse", "--abbrev-ref", "HEAD", cwd=K("ROOT")).stdout.strip()
         if here and here != "HEAD":

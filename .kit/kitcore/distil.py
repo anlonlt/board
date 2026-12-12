@@ -335,7 +335,8 @@ def widen_pending(md, led=None):
 
 def _open_part(train, part, title, task):
     from kitcore import step_new as _step_new
-    return _step_new.step_new(train, part, title, task=task, review=False)
+    return _step_new.step_new(train, part, title, task=task, review=False,
+                              own_job="the distiller's own step (a ledger check to widen), never a bug fix of a job")   # R31
 
 
 def _still_open(pid, get_post=None):
