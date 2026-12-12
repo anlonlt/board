@@ -14,18 +14,18 @@
   "later": {
    "lines": [
     {
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "0/8",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know",
+     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
+    },
+    {
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
      "items": "0/13",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know",
      "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
-    },
-    {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/7",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know",
-     "why": "Waits for a session slot (cap 4: orchestrator, W2j, CT1, SL1); launched when one ends"
     },
     {
      "id": "prop-due-work-as-stage-tasks",
@@ -84,5 +84,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T02:59:52Z"
+ "updated_at": "2026-12-12T03:02:08Z"
 }
