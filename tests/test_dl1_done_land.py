@@ -304,13 +304,14 @@ class GuardOneForm(unittest.TestCase):
         self.assertEqual(owner_order.words("kit.py claim _orchestrator --said=takeover"), "takeover")
         self.assertIsNone(owner_order.words("git branch -D x"))
         self.assertEqual(owner_order.refusal("merge everything now"), "")
-        self.assertIn("under 12 characters", owner_order.refusal("yes do it"))
+        self.assertEqual(owner_order.refusal("Land"), "")                      # the owner, 2026-12-12: no minimum
+        self.assertIn("missing", owner_order.refusal("  "))
 
     def test_stress_I6_a_kit_command_takes_the_same_minimum_and_record(self):
         from kitcore import cli_main
         with tempfile.TemporaryDirectory() as d:
-            a = type("A", (), {"cmd": "land", "said": "yes do it"})()
-            self.assertIn("under 12 characters", cli_main._said_refused(a, d))
+            a = type("A", (), {"cmd": "land", "said": ""})()
+            self.assertIn("missing", cli_main._said_refused(a, d))
             self.assertFalse(Path(d, ".kit", "run", "owner-asked.jsonl").exists())
             a.said = "merge everything that is ready"
             self.assertEqual(cli_main._said_refused(a, d), "")

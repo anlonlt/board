@@ -15,8 +15,8 @@ import shlex
 import time
 
 FLAG = "--said"
-# signal: his quote must name what he asked for; "yes" or "do it" names nothing, and 12 characters only refuses those
-MIN = 12
+# The owner, 2026-12-12: "Remove the 12 character minimum" (his one-word "Land" was refused): any words he typed stand
+MIN = 1
 RECORD = os.path.join(".kit", "run", "owner-asked.jsonl")
 # the old guard form, refused with the one form named (D33: never two forms)
 OLD = re.compile(r"#\s*owner said:", re.I)
@@ -54,8 +54,6 @@ def refusal(said, cmd="<the command>"):
     q = norm(said)
     if not q:
         return "his words are missing: %s" % form(cmd)
-    if len(q) < MIN:
-        return "his words (%r) are under %d characters: quote what he asked for, not a yes: %s" % (said, MIN, form(cmd))
     return ""
 
 
