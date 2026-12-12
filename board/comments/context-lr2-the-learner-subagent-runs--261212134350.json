@@ -1,0 +1,7 @@
+{
+ "created_at": "2026-12-12T13:43:50Z",
+ "from": "orchestrator",
+ "kind": "context",
+ "post_id": "lr2-the-learner-subagent-runs-on-every-flagg",
+ "text": "Context from the owner (chat, 2026-12-12), for this job's intent, not a rule: ITEM folded from ST2 (owner, 2026-12-12: 'why are you opening a bunch of item sessions instead of proper jobs?'): sessions create each substep as its own task at turn 1, not one task per stage. Fix kit/kitcore/resume.py stage_line() (all roles) and kit/hooks/task_sync.py:246; prove it on a fresh session's actual task list. Full task: docs/prompts/st2-sessions-create-each-substep-as-its-own.md on branch st2."
+}
