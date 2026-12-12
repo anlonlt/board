@@ -100,10 +100,10 @@
  "breaks": "revert",
  "check": "python3 -m unittest -v tests.test_dl1_done_land tests.test_landing_order tests.test_gc1_gates_claims.OwnerAsked",
  "checkpoint": {
-  "at": "2026-12-12T08:43:19Z",
+  "at": "2026-12-12T09:07:53Z",
   "branch": "dl1",
   "pushed": true,
-  "sha": "a10aa885a"
+  "sha": "db33368ed"
  },
  "code_review": [
   "fixed: kit/hooks/guard_rules.py `_owner_order()` stopped at the first copy that failed to load; it now tries the next"
@@ -118,7 +118,7 @@
  "differs": "GC1: GC1 took suites out of done; this builds on today's owner decisions (Adopt, D31-D33) on the main that now holds LD, FL1, LF2",
  "from": "orchestrator",
  "handoff": "The next land of any step runs through this: done in the part's session runs the merged-tree suites and lands; an orchestrator reading the land queue sees red fixes first and stale red posts held with `kit.py step drop` named. Guarded shell commands now take `# --said \"<his words>\"`; the old `# owner said:` is refused with that form named.",
- "heartbeat": "2026-12-12T09:07:07Z",
+ "heartbeat": "2026-12-12T09:07:53Z",
  "intent": {
   "at": "2026-12-12T08:43:26Z",
   "cases": [
@@ -205,9 +205,22 @@
  "items": {
   "done": 4,
   "now": "",
-  "total": 4
+  "total": 5
  },
  "launched_at": "2026-12-12T08:26:41Z",
+ "loop": {
+  "at": "2026-12-12T09:07:53Z",
+  "checkpoint": {
+   "branch": "dl1"
+  },
+  "decision": "pending",
+  "evidence": [
+   "done3.log: stages refusals only, plus the piece-4 wording, now fixed"
+  ],
+  "kind": "same refusal",
+  "session": "",
+  "why": "done is refused only on Survey ticks recorded after Build started; orch16 accepted them (comment orch16-dl1-d34-0905) and lands DL1 with the owner's words; nothing a part can fix without backdating stage_log"
+ },
  "not_checked": [
   "A second live land through the new flow: this step's own done lands it (the real run); the reuse across a moved trunk is proved by tests, not seen on a second live land",
   "D34 live: from this checkout the merged tree's kit is this one (main has not moved past the branch), so the re-run correctly does not happen; it first shows once this is on the trunk and a later step's land starts from it. Proved by tests in a repo with a tracked kit",
@@ -272,12 +285,17 @@
    "n": 4,
    "status": "done",
    "title": "D34: done and land run the merged tree's kit; a crash in its code is NOT LANDED / NOT READY"
+  },
+  {
+   "n": 5,
+   "status": "planned",
+   "title": "First live re-run: a later step's land started from the trunk runs the merged tree's kit (after this lands)"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two\" (answers q-suites-back-in-done-on-the-branch-merged: Adopt; replaces D18). Cases: (1) `kit.py done <post>` merges origin/main into the branch and runs the suites the change reaches on that merged tree; a red one is NOT READY and names the suite, so the part fixes it with its context (D6). (2) When done says OK, land starts by itself for that step (no orchestrator hand-off), and the part's session waits for its result. (3) Land reruns only suites whose files changed between done's merged tree and the merged tree at land (D22 reuse), and says which it skipped and why. (4) The ledger: D18 rewritten to this rule (EM5: one rule per topic), its check updated. Each proved by a named test that can fail, plus one real step taken from done to landed this way. Code: kit/kitcore/landing.py, the done command, run_all_tests.py selection.",
  "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
  "train": "landing",
- "updated_at": "2026-12-12T09:07:17Z",
+ "updated_at": "2026-12-12T09:07:53Z",
  "verdict": "Done runs the reached suites on the branch merged with main and a red one stops it by name; an OK lands at once, and land reruns only what changed since done and names what it reused.",
  "view_state": "running",
  "waits_on": [],
