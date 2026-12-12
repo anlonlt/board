@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+ "text": "Measured on 12-11 (owner asked: are stages, survey, intent better): both parts wrote their intent after their code. B1j: code commit 23:44:35 (pieces 1, 4), intent 23:46:06, Done 23:47. LD: code 23:48:11, intent 23:49:01, Done 23:55. Survey lasted minutes. The gate that should stop this, IG1 (a part cannot write code before its intent), is complete on branch ig1 but not on main. Item for RS1: land IG1 first (or fold it in), and a stage is not done until its own output exists before the next stage commits code."
+}
