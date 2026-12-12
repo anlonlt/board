@@ -82,13 +82,13 @@
     },
     {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/2",
+     "items": "2/2",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
      "train": "green-main"
     },
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/4",
+     "items": "4/5",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
     },
@@ -108,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:44:14Z"
+ "updated_at": "2026-12-12T08:47:17Z"
 }
