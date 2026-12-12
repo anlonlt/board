@@ -61,20 +61,20 @@
    "lines": [
     {
      "id": "b2j-board-v2-page",
-     "items": "11/13",
+     "items": "11/14",
      "title": "Board V2 page",
      "train": "owner"
     },
     {
-     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
-     "items": "0/8",
-     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "9/15",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know"
     },
     {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/13",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "10/10",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
      "train": "know"
     }
    ],
@@ -87,5 +87,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T03:58:36Z"
+ "updated_at": "2026-12-12T03:58:39Z"
 }
