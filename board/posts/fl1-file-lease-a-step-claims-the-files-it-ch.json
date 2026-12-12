@@ -221,6 +221,12 @@
  "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator_unreached": {
+  "at": "2026-12-12T07:16:17Z",
+  "device": "web",
+  "to": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+  "why": "send_message to orchestrator 16 (session_01AE1HGh4gnjrFxTxj8UU6cz, named by orchestrator 15's hand-over) was refused by this session's permission check; done is OK, Done was sent to orchestrator 15 at 07:15"
+ },
  "part": "FL1",
  "planned_by": "orchestrator",
  "proof": {
