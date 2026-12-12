@@ -1147,6 +1147,17 @@ header.top { position: sticky; }
   .lib-stages { grid-template-columns: minmax(0, 1fr); }
   .lib-trail-cols { grid-template-columns: minmax(0, 1fr); }
 }
+/* One size for every top-row button, on every screen (the owner, 2026-12-12: "how come every pages top row buttons are a
+   different size ?"): Home's 34 px circle with a 17 px icon; buttons with words and the chips are 34 px tall pills. */
+:root { --kit-top-btn: 34px; --kit-top-ico: 17px; }
+header.top .kit-icon-btn:not(.kit-menu-btn), header.top #ask, #sheet .bar .kit-icon-btn, #sheet .bar #move, #kit-docs-modal .kit-docs-hdr .kit-icon-btn {
+  width: var(--kit-top-btn) !important; height: var(--kit-top-btn) !important; min-width: var(--kit-top-btn) !important; min-height: var(--kit-top-btn) !important;
+  padding: 0 !important; border-radius: 999px !important; align-items: center; justify-content: center; flex: none; }
+header.top .kit-icon-btn:not(.kit-menu-btn) svg, header.top #ask svg, #sheet .bar .kit-icon-btn svg, #sheet .bar #move svg, #kit-docs-modal .kit-docs-hdr .kit-icon-btn svg {
+  width: var(--kit-top-ico) !important; height: var(--kit-top-ico) !important; }
+header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-lim-chip {
+  height: var(--kit-top-btn) !important; min-height: var(--kit-top-btn) !important; border-radius: 999px !important; padding-block: 0 !important; box-sizing: border-box; }
+#sheet .bar #back, header.top select { padding-inline: 12px !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

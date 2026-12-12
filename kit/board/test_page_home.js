@@ -243,6 +243,14 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   const backHome = await barState();
   t('test_I9_bottom_bar_stays', inChat.bar && inChat.sheet && !inChat.close && inChat.on === 'chat' && backHome.bar && !backHome.sheet && backHome.on === 'home', { inChat, backHome });
 
+  // one size for every top-row button (the owner, 2026-12-12): Home's header and the chat sheet's bar alike
+  await open(390, 844, {});
+  const sizes = async (sel) => ev((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent).map((e) => Math.round(e.getBoundingClientRect().height)), sel);
+  const hdrH = await sizes('header.top button');
+  await ev(() => document.querySelector('#kit-bottom [data-go="chat"]').click()); await p.wait(600);
+  const barH = await sizes('#sheet .bar button');
+  t('test_stress_I9_every_top_row_button_one_height', hdrH.length > 2 && barH.length > 2 && new Set(hdrH.concat(barH)).size === 1, { hdrH, barH });
+
   // I7-I10 (V7c): one chip per account in the header, its mark and fill; a stale reading greyed with its age; a phone folds them into one
   await open(1280, 900, { limits: true });
   const lim = await ev(() => { const box = document.getElementById('kit-limits'); if (!box) return null;
