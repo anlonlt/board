@@ -120,6 +120,19 @@ def read(root, rid, remote="origin"):
     return (r.stdout, "%s %s.log" % (BRANCH, rid)) if r.returncode == 0 else ("", "")
 
 
+_ACTIVE = []           # the open log of the run under way (one at a time in a process)
+
+
+def keep(title, text):
+    """Text into the run's log only, never the terminal (done's check output: the refusal prints its tail, the log
+    keeps it whole, RL1). False when no run is under way."""
+    if not _ACTIVE or not text:
+        return False
+    _ACTIVE[-1].write("\n## %s\n%s%s" % (title, text, "" if str(text).endswith("\n") else "\n"))
+    _ACTIVE[-1].flush()
+    return True
+
+
 def capture(root, cmd, run, post=""):
     """run() with its whole output kept (RL1): (its exit code, the run's record). The path is said first; the run sees
     its id as $KIT_RUN_ID (done's proof and land's stamp name it)."""
@@ -132,6 +145,7 @@ def capture(root, cmd, run, post=""):
           flush=True)
     with open(p, "w", encoding="utf-8") as fh:
         sys.stdout, sys.stderr = Tee(out, fh), Tee(err, fh)
+        _ACTIVE.append(fh)
         crash = None
         try:
             rc = run()
@@ -146,6 +160,7 @@ def capture(root, cmd, run, post=""):
         finally:
             sys.stdout, sys.stderr = out, err
             os.environ.pop("KIT_RUN_ID", None)
+            _ACTIVE.remove(fh)
     with open(p, encoding="utf-8", errors="replace") as fh:
         text = fh.read()
     rec = {"id": rid, "cmd": cmd, "rc": int(rc or 0), "at": rid[:16], "ref": REF + rid, "refused": refused_lines(text)}

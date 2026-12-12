@@ -454,6 +454,15 @@ def _head_sha(root=None):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def _keep_in_log(title, text):
+    """RL1: the check's whole output into the run's log (the refusal says only its tail)."""
+    try:
+        from kitcore import runlog
+        runlog.keep(title, text)
+    except Exception:  # noqa: BLE001 - a log that cannot take it never fails done
+        pass
+
+
 def missed_guards(root, check, base):
     """D27 (class: a check that misses the code a later commit changed, found by `breaks: revert`): the suites that guard
     the code files changed since `base` and that `check` does not run, said with the refusal, so one round fixes it."""
@@ -552,6 +561,7 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
             else:
                 rc, tail = _run_in(check, work, timeout, verbose, keep=out)
                 runs["before"] = "".join(out)
+                _keep_in_log("the check, before breaks (exit %d)" % rc, runs["before"])
             if rc != 0:
                 err.append("check: fails before breaks (exit %d) in a copy of the work: %s" % (rc, tail or "no output"))
                 return err, notes
@@ -585,6 +595,7 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
             out = []
             rc2, _ = _run_in(check, work, timeout, verbose, keep=out)
             runs["after"] = "".join(out)
+            _keep_in_log("the check, after breaks (exit %d)" % rc2, runs["after"])
             if rc2 == 0:
                 err.append("check: still passes after breaks: a check that cannot fail is refused (make check test what "
                            "breaks plants, or make breaks plant a fault that check sees)" + (

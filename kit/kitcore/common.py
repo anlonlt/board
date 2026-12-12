@@ -222,7 +222,6 @@ def short(s, n):
     return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
 
 
-# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 # orch15 (2026-12-12): the web's git proxy takes pushes to refs/heads/ only (HTTP 403 on refs/kit/*, refs/notes/*), so the
 # kit's own refs (claims, flaky marks, green notes) live on the remote as branches under this prefix; locally they keep
 # their own names. Every push and fetch of one goes through remote_ref (tests/test_ld_land_only.py's lint holds it).
@@ -235,6 +234,7 @@ def remote_ref(ref):
     return REMOTE_REFS + ref[len("refs/"):] if ref.startswith(("refs/kit/", "refs/notes/")) else ref
 
 
+# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     """Single git subprocess wrapper for kitcore modules."""
     target = cwd if cwd is not None else root()

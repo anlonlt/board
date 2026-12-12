@@ -79,8 +79,8 @@ def _refs(root, ns, key):
     release where origin refuses a forced update or a delete: a web session's git proxy)."""
     base = ns + safe_key(key)
     if _has_origin(root):
-        # signal: git's own exit decides; the number only stops a git hung on the network
         rb = common.remote_ref(base)
+        # signal: git's own exit decides; the number only stops a git hung on the network
         r = _git(root, "ls-remote", "origin", rb, rb + "@*", timeout=30)
         if r is None or r.returncode:
             return []
@@ -179,8 +179,8 @@ def release(root, ns, key, sha=None):
     ok = True
     for n, ref, s in rows:
         if _has_origin(root):
-            # signal: git's own exit decides; the number only stops a git hung on the network
             rr = common.remote_ref(ref)
+            # signal: git's own exit decides; the number only stops a git hung on the network
             p = _git(root, "push", "-q", "--force-with-lease=%s:%s" % (rr, s), "origin", ":" + rr, timeout=60)
             ok = ok and p is not None and p.returncode == 0
         _git(root, "update-ref", "-d", ref, s)

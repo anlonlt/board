@@ -29,7 +29,7 @@ def from_log(rid, text):
     for ln in str(text or "").splitlines():
         for rx, cause in LINES:
             m = rx.search(ln)
-            if m and rank[cause] < rank.get(got.get(m.group(1)), 9):
+            if m and rank[cause] < rank.get(got.get(m.group(1)), len(rank)):
                 got[m.group(1)] = cause
     return [(s, c, rid) for s, c in sorted(got.items())]
 

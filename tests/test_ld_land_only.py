@@ -866,5 +866,28 @@ class RedsBySuite(unittest.TestCase):
         self.assertNotIn("Tests to fix", reds.text(reds.tally(rows)))
 
 
+class RunLogKeepsTheCheck(unittest.TestCase):
+    """I18 (RL1's gap, found 2026-12-12: done's log said only 'FAILED (failures=1)'): a run's log keeps the check's whole
+    output, which the terminal shows only as the refusal's tail."""
+
+    def test_I18_kept_text_is_in_the_log_and_not_on_the_terminal(self):
+        from kitcore import runlog
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        seen = io.StringIO()
+        with mock.patch.dict(os.environ, {"KIT_TEST": "1"}), contextlib.redirect_stdout(seen), \
+                mock.patch.object(runlog, "store", return_value=""):
+            rc, rec = runlog.capture(t, "done", lambda: (print("NOT READY: x"),
+                                                         runlog.keep("the check", "FAIL: test_I1_x\nwhy it failed\n"))[0] or 1)
+        text = open(runlog.log_path(t, rec["id"])).read()
+        self.assertIn("FAIL: test_I1_x", text)
+        self.assertNotIn("test_I1_x", seen.getvalue())
+        self.assertIn("NOT READY: x", text)
+
+    def test_stress_I18_keep_outside_a_run_writes_nothing(self):
+        from kitcore import runlog
+        self.assertFalse(runlog.keep("the check", "text"))
+
+
 if __name__ == "__main__":
     unittest.main()
