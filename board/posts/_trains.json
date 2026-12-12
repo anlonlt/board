@@ -2863,12 +2863,13 @@
    "parent": "P-know",
    "part": "LR3",
    "post": "lr3-land-ledger-routes-context-and-nr1-class",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/lr3-land-ledger-routes-context-and-nr1-class.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-lr3)",
+   "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T05:46:14Z"
+ "updated_at": "2026-12-12T05:46:15Z"
 }
