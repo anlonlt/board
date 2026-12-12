@@ -251,13 +251,13 @@
  "part": "RED-SCOPE",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T08:46:56Z",
-  "branch": "red-scope",
-  "commit": "b30da236a",
+  "at": "2026-12-12T08:53:36Z",
+  "branch": "",
+  "commit": "1f20dcea9",
   "key": "13033799a2da47fe",
-  "needs_real": true,
-  "run": "20261212T084540Z-done-red-scope-main-red-a-cold-container-picks-almost-4d525f",
-  "sha": "b30da236a05364e568683373012e97c8337e2eba"
+  "needs_real": false,
+  "run": "20261212T085222Z-done-red-scope-main-red-a-cold-container-picks-almost-7fc462",
+  "sha": "1f20dcea996fedb53882bdd92e11400ba1169e23"
  },
  "repo": "anlonlt/board",
  "runner": "claude-web",
@@ -282,7 +282,7 @@
  "task": "Red on main 9d5f6fd82: tests/test_mb_merge_blockers.py and tests/test_n6_function_level.py SinceCount.test_I1 (\"130 of 253 suites picked for one function of kit/kitcore/redo.py\", TS1). Every land in a fresh cloud container ran 195-235 of 238 suites (27 min) and was refused, so nothing lands. Bisect write-up: `git show origin/orch16:docs/history/scope-regression.md`.\n\nFound: (1) kit/kitcore/callgraph.py:296-320: an attribute on an unknown object matches any def of that name in any module, and a file named by a string path counts as run as __main__ (253-257), so `run_all_tests.main` reaches install.py main -> ALLOW_RULES and scripts/kit.py reaches redo._redo_dir: the call graph is too coarse. (2) scripts/run_all_tests.py:597-621: warm at WARM_SHARE=0.5 traced but the over-reach cap fires at 1/3, so a half-warm store is red (52cd9e592 only moved the edge). (3) Pass records and traces live in .kit/run/find.sqlite and travel only on refs/kit/traces, which the cloud proxy refuses (403): every fresh container is cold. LD's 051430798 (traces on a branch) is not on main; take it from LD (cherry-pick, say so on LD's post) rather than redo it.\n\nCases: (a) on a cold clone, a one-function change to kit/kitcore/redo.py picks under a third of the suites, by a call graph that resolves an attribute only to the module actually imported; (b) the warm/cold threshold and the cap agree: no band where a correct store is red; (c) pass records and traces reach every fresh container from git (a branch or board-mirror file, never refs/kit), so a second container reuses passes (D22); (d) mb and n6 pass cold and warm. Each a named test that can fail, and one real cold-clone land showing the count. It lands first (D9): it unblocks every other land.\n",
  "title": "Main red: a cold container picks almost every suite (mb, n6)",
  "train": "green-main",
- "updated_at": "2026-12-12T08:46:56Z",
+ "updated_at": "2026-12-12T08:53:36Z",
  "verdict": "Main's mb and n6 red is fixed: a fresh container picks 48 of 239 suites with the records from the kit-traces branch (238 of 238 before), and a store with only part of the records is no longer red.",
  "view_state": "running",
  "waits_on": [],
