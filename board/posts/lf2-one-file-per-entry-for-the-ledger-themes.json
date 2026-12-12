@@ -249,7 +249,7 @@
  "differs": "DS1: DS1 grouped the ledger into themes and principles; LF2 changes how each entry is stored so many sessions write it without clashes.",
  "from": "orchestrator",
  "handoff": "A new entry's id is `<letter>-<UTC time>-<session>` until land: anything that names an entry before it lands uses that id; `ledger show <id>` finds it by either id after. `kit.py ledger migrate` moves any memory still in one file; install runs it. D28 lands as D30 (D29 was taken).",
- "heartbeat": "2026-12-12T06:58:31Z",
+ "heartbeat": "2026-12-12T07:00:59Z",
  "intent": {
   "at": "2026-12-12T07:00:11Z",
   "cases": [
@@ -323,8 +323,8 @@
   "updated_at": "2026-12-12T07:00:11Z"
  },
  "items": {
-  "done": 6,
-  "now": "6. tests: two branches land with no conflict; each test checks its own entry",
+  "done": 7,
+  "now": "",
   "total": 7
  },
  "launched_at": "2026-12-12T06:45:22Z",
@@ -380,7 +380,7 @@
   },
   {
    "n": 6,
-   "status": "doing",
+   "status": "done",
    "title": "6. tests: two branches land with no conflict; each test checks its own entry"
   },
   {
@@ -392,7 +392,7 @@
  "task": "The owner, chat 2026-12-12 (orch14-ds1-ledger-files, item LF2 of DS1, which landed without it): every file many sessions write at once (ledger, themes, map, usage, redo records) becomes one file per entry, like posts and comments in git, and a script prints the ledger as today for any session. Why: two sessions took the same id (D28 on ledger-d24 and orch14's), lines of one file clash on merge (CL92 only merges append-only conflicts), and tests that read these files went red at land after unrelated edits (the owner, 2026-12-12: \"why are data files being problematic? ... files meant to be modified ... are transformed into a format that allows for this\").\nBuild: entry id unique by itself (date and session, like comment ids); the short D/R number is given at land, never by the writer; theme membership is a field on the entry, not a line in themes.md; `kit.py ledger show` and every reader read the directory. Migrate the existing files in the same change (R27: a move first, then the change). Re-point every ledger entry's enforced_by that names the old files (R33). Then write D28 (one file per entry) back into the ledger with this step's test as its check.\nCheck: two branches each add a rule and a theme member, both land with no conflict and both show in `ledger show`; a test that reads the ledger checks only its own entry (D21).\n",
  "title": "One file per entry for the ledger, themes, map, usage and redo records",
  "train": "know",
- "updated_at": "2026-12-12T07:00:11Z",
+ "updated_at": "2026-12-12T07:00:59Z",
  "verdict": "Done: the ledger and its theme members are one file per entry, numbered at land; two branches adding rules and theme members merge with no conflict, and this repo's 77 entries read back unchanged.",
  "view_state": "running",
  "waits_on": [],

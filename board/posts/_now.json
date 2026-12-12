@@ -70,7 +70,7 @@
    "lines": [
     {
      "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "items": "6/7",
+     "items": "7/7",
      "title": "One file per entry for the ledger, themes, map, usage and redo records",
      "train": "know"
     },
@@ -117,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:58:31Z"
+ "updated_at": "2026-12-12T07:00:59Z"
 }
