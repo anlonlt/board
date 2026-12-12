@@ -81,12 +81,6 @@
      "train": "landing"
     },
     {
-     "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "items": "3/4",
-     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
-     "train": "landing"
-    },
-    {
      "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
      "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
      "train": "landing"
@@ -106,5 +100,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:25:08Z"
+ "updated_at": "2026-12-12T07:25:29Z"
 }
