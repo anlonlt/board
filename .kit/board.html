@@ -1095,20 +1095,21 @@ header.top { position: sticky; }
 .job-verdict { margin-left: auto; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: 2px 10px; }
 .job-verdict.pass { color: var(--done); background: color-mix(in srgb, var(--done) 12%, var(--surface)); }
 .job-verdict.redo { color: var(--todo); background: color-mix(in srgb, var(--todo) 12%, var(--surface)); }
-.job-stage { background: var(--sunk); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-.job-stage-h { display: flex; justify-content: space-between; font-size: .88rem; }
+.job-stage { background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.job-stage-h { display: flex; justify-content: space-between; font-size: .78rem; }
 .job-count { color: var(--muted); }
 .job-segs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+/* the stage bar as the V0.8 mockup draws it: thin 5 px lines (`.seg-bar`: `.bar` is the sheet's toolbar and made them blocks) */
 .job-seg { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .75rem; color: var(--muted); min-width: 0; }
-.job-seg .bar { width: 100%; height: 4px; border-radius: 2px; background: var(--line); }
-.job-seg.was .bar { background: color-mix(in srgb, var(--info) 45%, var(--surface)); }
-.job-seg.now .bar { background: var(--info); } .job-seg.now { color: var(--ink); font-weight: 600; }
+.job-seg .seg-bar { display: block; width: 100%; height: 5px; border-radius: 3px; background: var(--line); }
+.job-seg.was .seg-bar { background: var(--info); opacity: .45; }
+.job-seg.now .seg-bar { background: var(--info); } .job-seg.now { color: var(--ink); font-weight: 600; }
 .job-stuck { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--warn); font-size: .85rem; }
 .job-nudge { white-space: nowrap; flex: none; color: var(--todo); border-color: var(--todo); }
 .job-lead { margin: 0; line-height: 1.55; }
-.job-steps-h { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; color: var(--muted); } .job-steps-h b { color: var(--ink); }
+.job-steps-h { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; color: var(--muted); } .job-steps-h b { color: var(--ink); }
 .job-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.job-steps li { display: flex; align-items: center; gap: 10px; background: var(--sunk); border-radius: 8px; padding: 8px 12px; font-size: .88rem; overflow-wrap: anywhere; }
+.job-steps li { display: flex; align-items: flex-start; gap: 9px; background: var(--sunk); border-radius: 10px; padding: 7px 10px; font-size: .8125rem; line-height: 1.4; overflow-wrap: anywhere; }   /* the V0.8 mockup's .ro-item */
 .job-steps li.done { color: var(--muted); text-decoration: line-through; }
 .job-steps li.now { box-shadow: inset 3px 0 0 var(--info); }
 .job-ic { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); display: inline-flex; align-items: center; justify-content: center; }
@@ -3644,11 +3645,13 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     if (si >= 0 || it) {
       var sb = el("div", "job-stage"), top = el("div", "job-stage-h");
       var nw = el("span", "", si >= 0 ? "Now: " : ""); if (si >= 0) nw.appendChild(el("b", "", JOB_STAGES[si][1])); top.appendChild(nw);
-      if (it && it.total) top.appendChild(el("span", "job-count", it.done + " of " + it.total));
+      /* the mockup's V0.8 lock: which stage of five; the steps are counted under "Steps" */
+      if (si >= 0) top.appendChild(el("span", "job-count", (si + 1) + " of " + JOB_STAGES.length));
+      else if (it && it.total) top.appendChild(el("span", "job-count", it.done + " of " + it.total));
       sb.appendChild(top);
       if (si >= 0) {
         var segs = el("div", "job-segs");
-        JOB_STAGES.forEach(function (x, i) { var c = el("div", "job-seg" + (i < si ? " was" : i === si ? " now" : "")); c.appendChild(el("span", "bar")); c.appendChild(el("span", "lab", x[1])); segs.appendChild(c); });
+        JOB_STAGES.forEach(function (x, i) { var c = el("div", "job-seg" + (i < si ? " was" : i === si ? " now" : "")); c.appendChild(el("span", "seg-bar")); c.appendChild(el("span", "lab", x[1])); segs.appendChild(c); });
         sb.appendChild(segs);
       }
       var a = actFor(p);
