@@ -9,6 +9,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:landing
+- trains: integrate, landing, no-loops, no-sleeping-work, one-pass, release
+- moments: feature, job-start
 
 ## know: Each session knows what it needs at the moment it needs it
 - means: Each session knows what it needs at the moment it needs it
@@ -17,6 +19,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:know
+- trains: cli, enforced-memory, know, lean-resume, lean-start, map, memory, pillars
+- moments: brainstorm, job-start
 
 ## owner: The owner sees and steers the work without effort, with or without the page
 - means: The owner sees and steers the work without effort, with or without the page
@@ -25,6 +29,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:owner
+- trains: autonomy, demo, owner
+- moments: brainstorm, intent-check
 
 ## web: The board works on the web: the Artifact store, the clerk and hand-overs
 - means: The board works on the web: the Artifact store, the clerk and hand-overs
@@ -33,6 +39,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:web
+- trains: board-writes, web
+- moments: brainstorm
 
 ## board-truth: The board says what git says: every post's status follows the step's own commits
 - means: The board says what git says: every post's status follows the step's own commits on the trunk, held or not
@@ -41,6 +49,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:board-truth
+- trains: board-data, board-truth
+- moments: feature
 
 ## true-reds: A red on main is filed only when main really fails, and every false red is trace
 - means: A red on main is filed only when main really fails, and every false red is traced to its cause
@@ -49,6 +59,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:true-reds
+- trains: checks, green-main, measured, real-data, tests-cheap, true-reds
+- moments: feature
 
 ## review-gate: A part's work reaches main only after its review says continue
 - means: A part's work reaches main only after its review says continue
@@ -57,6 +69,8 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:review-gate
+- trains: canary, redo-log, review-gate, reviews
+- moments: feature, intent-check
 
 ## platforms: A session on any platform (local, cloud VM, hosted chat) resumes the board on ma
 - means: A session on any platform (local, cloud VM, hosted chat) resumes the board on main and writes back, its behavior chosen by probed capabilities, not product names
@@ -65,3 +79,5 @@ What this project must be good at, ranked. Each train serves one; a fix is `repa
 - since: 2026-12-11
 - state: active
 - proposal: seed:platforms
+- trains: agy, platforms, runners, takeover
+- moments: job-start
