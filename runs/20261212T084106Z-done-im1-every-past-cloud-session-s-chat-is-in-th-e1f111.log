@@ -1,0 +1,9 @@
+NOT READY: im1-every-past-cloud-session-s-chat-is-in-th
+  fix: piece 3 is marked done, but not_checked says "sessions run on the owner's computer (bridge, origin claude_code_cli) carry cse_ ids in th" (both name: chat, event, save). Do it, or say it is not done: `python3 -I .kit/kit.py sub <post> 3 --status drop --why "..."`
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post im1-every-past-cloud-session-s-chat-is-in-th to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "im1-every-past-cloud-session-s-chat-is-in-th", "file_path": "/home/user/board/.kit/run/artifact/out/posts/im1-every-past-cloud-session-s-chat-is-in-th.json", "if_version": 6}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post im1-every-past-cloud-session-s-chat-is-in-th` re-reads that one document and retries once.
