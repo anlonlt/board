@@ -169,5 +169,42 @@ class TracesFromTheBranch(Temp):
         self.assertFalse(suite_store.TRACES_REF.startswith("refs/kit/"))
 
 
+class StopsAtTheFirstFailure(unittest.TestCase):
+    """D31 (the owner, 2026-12-12: "The --keep going was so that suites continue from where they stopped when they
+    resume"): a run stops at its first failure; running it again resumes there."""
+
+    @staticmethod
+    def todo(fail=()):
+        names = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py", "tests/test_d.py"]
+        return [(n, [sys.executable, "-c", "import sys; sys.exit(%d)" % (1 if n in fail else 0)], None) for n in names]
+
+    def drive(self, todo, main=None):
+        lines, saved = [], rat.save_memo
+        rat.save_memo = lambda m: None
+        try:
+            return rat.run(todo, {}, None, 1, dict(os.environ), out=lines.append, listen=False, main=main), lines
+        finally:
+            rat.save_memo = saved
+
+    def test_I6_a_failure_stops_the_run_and_says_what_was_not_started(self):
+        res, lines = self.drive(self.todo(fail={"tests/test_b.py"}))
+        self.assertEqual([(r[0], r[1], r[3]) for r in res],
+                         [("tests/test_a.py", True, ""), ("tests/test_b.py", False, ""),
+                          ("tests/test_c.py", None, "not-run"), ("tests/test_d.py", None, "not-run")])
+        self.assertTrue(any(l.startswith("[STOP] tests/test_b.py failed: 2 suite(s) not started") for l in lines), lines)
+
+    def test_stress_I6_red_on_main_stops_too_and_a_flaky_one_does_not(self):
+        class Main:
+            sha, times, green = "f" * 16, 1, []
+
+            def red(self, name, cmd):
+                return True
+        res, lines = self.drive(self.todo(fail={"tests/test_a.py"}), main=Main())
+        self.assertEqual([r[3] for r in res], ["red-main", "not-run", "not-run", "not-run"])
+        self.assertTrue(any("tests/test_a.py is red on main: 3 suite(s) not started" in l for l in lines), lines)
+        res, _ = self.drive(self.todo())
+        self.assertTrue(all(r[1] for r in res))
+
+
 if __name__ == "__main__":
     unittest.main()
