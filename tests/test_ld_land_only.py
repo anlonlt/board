@@ -932,6 +932,13 @@ class CheckThatDependsOnWhereItRuns(unittest.TestCase):
     """I20 (D27, class: a check that passes in the session's checkout and fails in done's copy under the temp folder,
     three refusals of this step): done's refusal says so, with what to change."""
 
+    def setUp(self):
+        # done's own copy sets KIT_BREAKS_COPY so a check never proves itself again: these tests prove a check of their own
+        env = {k: v for k, v in os.environ.items() if k != "KIT_BREAKS_COPY"}
+        patcher = mock.patch.dict(os.environ, env, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_I20_a_check_failing_only_in_the_copy_is_named(self):
         from kitcore import posts
         t = tempfile.mkdtemp(dir=os.path.expanduser("~"))       # the checkout: outside the temp folder
