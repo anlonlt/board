@@ -191,8 +191,10 @@ const VV = `(() => {
     const p = await open(411, 860, true);
     await p.evaluate(() => document.getElementById('ask').click()); await settle(p);
     await p.evaluate(() => { const d = document.querySelector('.disc[data-disc]'); if (d) d.click(); }); await settle(p);
-    const s = await rect(p, '#sheet');
-    check('phone: the orchestrator is a full sheet, edge to edge (no 8 px frame)', s && s.l <= 0 && s.t <= 0 && s.r >= 411 && s.b >= 860, s);
+    // D31: the phone's bottom bar stays under an open sheet, so a full sheet reaches the bar (the screen's foot without one)
+    const foot = () => p.evaluate(() => { const n = document.getElementById('kit-bottom'); const r = n && getComputedStyle(n).display !== 'none' ? n.getBoundingClientRect() : null; return r && r.height ? r.top : innerHeight; });
+    const s = await rect(p, '#sheet'), f1 = await foot();
+    check('phone: the orchestrator is a full sheet, edge to edge (no 8 px frame)', s && s.l <= 0 && s.t <= 0 && s.r >= 411 && s.b >= f1 - 1, { s, f1 });
     const u = await under(p);
     check('phone: no message shows below the orchestrator\'s comment box', !u, u);
     await p.evaluate(() => { const si = document.querySelector('#sheet .sheet-in'); if (si) si.scrollTop = 0; }); await settle(p);
@@ -213,8 +215,8 @@ const VV = `(() => {
     await p.goto(URL0 + '/#/lanes'); await settle(p);
     await view(p, 'Feed');
     await p.evaluate(() => { const c = document.querySelector('.ffeed-card'); const b = c && [...c.querySelectorAll('button')].find((x) => /comment/i.test((x.getAttribute('aria-label') || '') + (x.title || ''))); if (b) b.click(); }); await settle(p);
-    const fs2 = await rect(p, '#sheet');
-    check('phone: a feed post\'s comments open as a full sheet (no 12 px frame)', fs2 && fs2.l <= 0 && fs2.t <= 0 && fs2.r >= 411 && fs2.b >= 860, fs2);
+    const fs2 = await rect(p, '#sheet'), f2 = await foot();
+    check('phone: a feed post\'s comments open as a full sheet (no 12 px frame)', fs2 && fs2.l <= 0 && fs2.t <= 0 && fs2.r >= 411 && fs2.b >= f2 - 1, { fs2, f2 });
     check('phone: no page error', p.errs.length === 0, p.errs.slice(0, 3));
     await p.close();
   }
