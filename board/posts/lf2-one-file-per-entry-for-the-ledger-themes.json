@@ -90,6 +90,7 @@
   "kit/kitcore/cli_main.py",
   "kit/kitcore/distil.py",
   "kit/kitcore/grouping.py",
+  "kit/kitcore/index.py",
   "kit/kitcore/landing.py",
   "kit/kitcore/memory.py",
   "kit/kitcore/memory_router.py",
@@ -324,8 +325,8 @@
  },
  "items": {
   "done": 7,
-  "now": "",
-  "total": 7
+  "now": "Redone 2 times for one cause, its own: commands (3 min, 8922396 tokens): make i…",
+  "total": 8
  },
  "launched_at": "2026-12-12T06:45:22Z",
  "launched_out_of_order": {
@@ -334,16 +335,25 @@
   "why": "D13: no file a running step changes; waits come from command names in task text"
  },
  "not_checked": [
-  "the full suites: never run here (D18); land runs the ones the change reaches. Four suites that read the live ledger.md (cu1, em1, em2, m10) were re-pointed to the ledger's text reader but not run",
+  "the full suites: never run here (D18); land runs the ones the change reaches, cu1, em1, em2 and m10 among them (their four lines that named the old single file now use the new text function)",
   "the real-project run (install migrates each project's ledger): the orchestrator's on the web",
   "the redo records, the usage rows and the map were measured and left as they are: the redo log is already one file a step with git's union merge, the usage rows live on their own branch (upserted by session, a push race retried), the map is one module a file since MAP6",
-  "an older kit's branch that still edits ledger.md, merged after this lands: git sees modify/delete; land's resolver writes that ledger.md back, its new entries are read and folded in at the next write, but an entry retired since could come back from it"
+  "a branch made by an older kit that still edits the old single file, merged after this lands: git sees modify/delete; land's resolver puts that file back, its new rows are folded in at the next write, but a row retired since could come back from it (not tested)"
  ],
  "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "orchestrator_device": "web",
  "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "part": "LF2",
  "planned_by": "orchestrator",
+ "proof": {
+  "at": "2026-12-12T07:02:14Z",
+  "branch": "lf2",
+  "commit": "720ac81dc",
+  "key": "84b318d30187deaa",
+  "needs_real": true,
+  "run": "20261212T070152Z-done-lf2-one-file-per-entry-for-the-ledger-themes-9da01d",
+  "sha": "720ac81dc7398015e62925833fbedb29528ce6fb"
+ },
  "repo": "anlonlt/board",
  "runner": "claude-web",
  "session_id": "session_01AE1HGktnaoWfNXFvP48pGQ",
@@ -387,12 +397,17 @@
    "n": 7,
    "status": "done",
    "title": "7. D28 written back with this step's test as its check"
+  },
+  {
+   "n": 8,
+   "status": "open",
+   "title": "Redone 2 times for one cause, its own: commands (3 min, 8922396 tokens): make it impossible here (a check before the wor"
   }
  ],
  "task": "The owner, chat 2026-12-12 (orch14-ds1-ledger-files, item LF2 of DS1, which landed without it): every file many sessions write at once (ledger, themes, map, usage, redo records) becomes one file per entry, like posts and comments in git, and a script prints the ledger as today for any session. Why: two sessions took the same id (D28 on ledger-d24 and orch14's), lines of one file clash on merge (CL92 only merges append-only conflicts), and tests that read these files went red at land after unrelated edits (the owner, 2026-12-12: \"why are data files being problematic? ... files meant to be modified ... are transformed into a format that allows for this\").\nBuild: entry id unique by itself (date and session, like comment ids); the short D/R number is given at land, never by the writer; theme membership is a field on the entry, not a line in themes.md; `kit.py ledger show` and every reader read the directory. Migrate the existing files in the same change (R27: a move first, then the change). Re-point every ledger entry's enforced_by that names the old files (R33). Then write D28 (one file per entry) back into the ledger with this step's test as its check.\nCheck: two branches each add a rule and a theme member, both land with no conflict and both show in `ledger show`; a test that reads the ledger checks only its own entry (D21).\n",
  "title": "One file per entry for the ledger, themes, map, usage and redo records",
  "train": "know",
- "updated_at": "2026-12-12T07:00:59Z",
+ "updated_at": "2026-12-12T07:02:17Z",
  "verdict": "Done: the ledger and its theme members are one file per entry, numbered at land; two branches adding rules and theme members merge with no conflict, and this repo's 77 entries read back unchanged.",
  "view_state": "running",
  "waits_on": [],
@@ -402,7 +417,7 @@
   "role": "part",
   "session": "4be1757c-1817-5e2d-81d4-d90203535adb",
   "sessions": 3,
-  "since": "2026-12-12T07:00:11Z"
+  "since": "2026-12-12T07:01:52Z"
  },
  "work_branch": "orch15",
  "working_by": "owner"
