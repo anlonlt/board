@@ -69,9 +69,15 @@
   "running": {
    "lines": [
     {
-     "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "items": "2/3",
-     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "items": "7/7",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
+    },
+    {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "13/15",
+     "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
     {
@@ -86,21 +92,15 @@
      "train": "landing"
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "13/15",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
-    },
-    {
      "id": "b2j-board-v2-page",
      "items": "14/14",
      "title": "Board V2 page",
      "train": "owner"
     },
     {
-     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "title": "One file per entry for the ledger, themes, map, usage and redo records",
-     "train": "know"
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "train": "landing"
     },
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
@@ -117,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:00:58Z"
+ "updated_at": "2026-12-12T07:00:59Z"
 }
