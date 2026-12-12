@@ -1458,6 +1458,31 @@ class BoardSyncs(unittest.TestCase):
         self.assertEqual(common.board_db(wt), os.path.join(wt, ".kit", "board_data", "board.db"))   # its own wins
 
 
+class OwnersWords(unittest.TestCase):
+    """The owner, 2026-12-12: "Remove the Character limit. Didn't I already tell another session this ?": his "Delete
+    it", "Do it." and "Go ahead" were refused as under 12 characters; and 205 branch deletions went through `xargs`
+    unseen by the same guard."""
+
+    def transcript(self, text):
+        d = tempfile.mkdtemp(prefix="r1j-said-")
+        self.addCleanup(shutil.rmtree, d, True)
+        tp = os.path.join(d, "t.jsonl")
+        with open(tp, "w") as fh:
+            fh.write(json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n")
+        return tp
+
+    def test_I55_a_short_order_of_his_counts(self):
+        tp = self.transcript("Delete it")
+        said = guard_rules.owner_asked({"transcript_path": tp}, "git push origin --delete x # owner said: Delete it")
+        self.assertTrue(said)
+        self.assertIsNone(guard_rules.owner_asked({"transcript_path": tp}, "git push origin --delete x # owner said: Drop all"))
+
+    def test_I56_xargs_does_not_hide_a_branch_deletion(self):
+        v = guard_rules.verdict(["xargs", "-n", "40", "git", "push", "origin", "--delete"])
+        self.assertTrue(v and "deleting a remote branch" in v, v)
+        self.assertIsNone(guard_rules.verdict(["xargs", "-n", "1", "echo"]))
+
+
 class LeadOrPart(unittest.TestCase):
     """The owner, 2026-12-11: the one board command asks lead or part, then lists the steps, the ones marked for a
     computer (CLI) runner first, on the installer's tile screen, before Claude opens."""

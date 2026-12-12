@@ -121,9 +121,14 @@ def strip_prefix(words: list[str]) -> list[str]:
             words = words[1:]
     if words and words[0] == "xargs":
         words = words[1:]
+        # R1j: a flag's value is no command: `xargs -n 40 git push origin --delete` read "40" and let 205 deletions by
         while words and words[0].startswith("-"):
-            words = words[1:]
+            words = words[2:] if words[0] in XARGS_VALUE_FLAGS else words[1:]
     return words
+
+
+XARGS_VALUE_FLAGS = ("-n", "-L", "-P", "-I", "-d", "-E", "-s", "-a", "--max-args", "--max-procs", "--delimiter",
+                     "--arg-file", "--max-lines", "--max-chars", "--eof", "--replace")
 
 
 # L1 (the owner, 2026-12-10): the trunk moves only through `kit.py land`, which merges on the trunk as it is now and runs
@@ -1009,8 +1014,6 @@ def self_match_fix(command):
 # quotes the owner (`# owner said: <his words>`) and those words are in a message he typed in this session: an agent's
 # own text, a tool's output, another session's message or a hook's note never count. Each pass is recorded.
 OWNER_SAID = re.compile(r"#\s*owner said:\s*(.+?)\s*$", re.I | re.S)
-# signal: his quote must name the command he asked for; "yes" or "do it" names none, and 12 characters only refuses those
-OWNER_SAID_MIN = 12
 NOT_TYPED = ("<cross-session-message", "<system-reminder", "<task-notification", "<command-", "<local-command",
              "[SYSTEM NOTIFICATION", "<artifact-content")
 
@@ -1053,7 +1056,7 @@ def owner_asked(data, command):
     if not m:
         return None
     quote = _norm(m.group(1))
-    if len(quote) < OWNER_SAID_MIN:
+    if not quote:                     # the owner, 2026-12-12: "Remove the Character limit": "Delete it" is his order
         return None
     tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
     if not tp or "/subagents/" in tp:
