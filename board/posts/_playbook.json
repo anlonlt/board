@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 20
+   "more": 18
   },
   "fix": {
    "lines": [
@@ -88,17 +88,9 @@
     {
      "id": "O96",
      "title": "Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after…"
-    },
-    {
-     "id": "O97",
-     "title": "LD's part pushed 13 commits straight onto main (9d5f6fd82..f8ddc0fb7, no Land merge, no land run) while main was red, t…"
-    },
-    {
-     "id": "O98",
-     "title": "Orchestrator 16, first hour (2026-12-12): 11 breaches: 5 lands started at once on 4 CPUs without checking main was gree…"
     }
    ],
-   "more": 2
+   "more": 0
   },
   "principle": {
    "lines": [
@@ -169,7 +161,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797063718496732468:53337:D12=151,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=80,R22=3,R34=42",
+ "source_sig": "1797061503215410933:49419:D12=151,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=80,R22=3,R34=42",
  "stages": {
   "checks": {
    "lines": [
@@ -202,7 +194,7 @@
      "id": "D18"
     }
    ],
-   "more": 78
+   "more": 72
   },
   "failures": {
    "lines": [
@@ -303,7 +295,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 75
+   "more": 69
   },
   "proposed": [],
   "rules": {
@@ -365,10 +357,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 78
+   "more": 72
   },
-  "total": 85,
+  "total": 79,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T08:24:16Z"
+ "updated_at": "2026-12-12T08:25:52Z"
 }
