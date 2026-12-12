@@ -657,7 +657,7 @@ created_at: 2026-12-11T21:19:47Z
 
 ## D25 (decision, active): A change lands on the platform it was built on and owes its equivalent on the others, never a block (R30): each platform's next session adapts what it owes for its role and lands it with its own job; an owed change that touches the orchestrator starts as a fix agent's step
 scope: project
-enforced_by: test:tests/test_l1_land_only.py
+enforced_by: test:tests/test_l1_land_only.py; test:tests/test_r1j_runtime_parity.py::O5aOwedRun
 theme: platform parity, owed
 quote: is your rule really the best one ? That would prevent a fix or any feature written on one platform to be able to be used until all the other platforms adapt it too. The owed principle would be better, with a new platform adapting new stuff based on their role and landing it at the same time as whatever job they did (unless it was during that affects the orchestrator , then it starts off with a fix agent
 source: the owner in chat, 2026-12-11

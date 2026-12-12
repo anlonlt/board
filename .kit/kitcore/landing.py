@@ -717,6 +717,16 @@ def unchecked_lines(text):
     return suite_lines.unchecked(text)
 
 
+def note_lines(w, lines):
+    """O5a: the merge commit at HEAD of `w` carries these lines; its new sha, or '' when nothing to say."""
+    if not lines or not out("rev-parse", "-q", "--verify", "HEAD^2", cwd=w):
+        return ""
+    msg = out("log", "-1", "--format=%B", cwd=w).rstrip()
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "--no-verify", "-m", msg,
+        "-m", "\n".join(lines), cwd=w)
+    return out("rev-parse", "HEAD", cwd=w)
+
+
 def note_unchecked(w, lines):
     """T1: the merge commit at HEAD of `w` names what was not checked here; its new sha, or '' when nothing to say."""
     if not lines or not out("rev-parse", "-q", "--verify", "HEAD^2", cwd=w):
@@ -1013,6 +1023,7 @@ def _land(pid, said=""):
                                    # never a second review
     owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
     still, onotes = dict(owed), []
+    prow, pclear = {}, {}                               # O5a: what the other platform rows owe after this land
     pr = s.get("proof") if isinstance(s.get("proof"), dict) else {}
     _LAST.update(branch=br, done_at=pr.get("at") or "")                # GC1: its done's time, for the record
     with _Tree("origin/" + t) as w:
@@ -1054,6 +1065,11 @@ def _land(pid, said=""):
                 print("land %s: %s" % (pid, n))
             merged = head
             head = note_unchecked(w, unchecked_lines("".join(ran))) or head     # T1: what this runtime could not check
+            if not second:                              # O5a: the other platform rows, owed, never a block
+                prow, pclear, plines = platform_owed_run(w, base, since, runtime_files(base, tip), "".join(ran))
+                for n in plines:
+                    print("land %s: %s" % (pid, n), flush=True)
+                head = note_lines(w, plines) or head
             if not second:                              # its check ran on the first merged tree; the suites cover the rest
                 refused = merged_check(s, w, tip, head, pid, br, t, "".join(ran))  # P3.1h (R2): its own check, on the two together
                 if refused:
@@ -1082,6 +1098,12 @@ def _land(pid, said=""):
         said = owed_write(head, still)
         print("land %s: %s" % (pid, said or ("owed to the next land that can run them: %s" % "; ".join(
             "%s (%s)" % kv for kv in sorted(still.items())) if still else "owed suites: none left")))
+    if prow or any(pclear.values()):                    # O5a: each platform's debt, for its next session (O5b)
+        prior = platform_owed_read("origin/" + t)
+        debt = platform_owed_merge(prior, prow, pclear)
+        if debt != prior:
+            print("land %s: %s" % (pid, platform_owed_write(head, debt) or "owed by platform: %s" % (
+                "; ".join("%s %d" % (r, len(s)) for r, s in debt.items()) or "none left")))
     state.forget()                                      # what was read before the push is read again (facts, below)
     rc, txt = _record_land(pid, br, t, head)
     return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
@@ -1094,6 +1116,89 @@ def _land(pid, said=""):
 # only with the verdict of an independent session on another runtime, named in the merge commit beside the gate.
 RUNTIME_PATHS = ("kit/hooks/", "kit/hook.py", "kit/handover.py", "kit/kitcore/platform.py", "kit/kitcore/probe.py", "install.py",
                  "kit/board/", "kit/claude/", "kit/up", ".claude/settings.json")
+
+
+# O5a (D25: a change lands on the platform it was built on and owes its equivalent on the others, never a block):
+# a runtime-dependent land runs the suites it reaches once more under each other platform row; a suite red there that
+# passed here is owed on that row, in the merge commit and in the runner's note (key "owed_platform"), for that
+# platform's next session (resume, O5b). A later land whose run under that row passes it clears it.
+PLATFORM_ROWS = ("web", "cli", "agy")
+
+
+def platform_here():
+    from kitcore import platform as _pl
+    try:
+        row = _pl.detect()
+    except Exception:  # noqa: BLE001
+        row = ""
+    return row if row in PLATFORM_ROWS else ("web" if row == "cloud" else "cli")
+
+
+def platform_owed_run(w, base, since, rt, text_here, here=None, run=None):
+    """({row: {suite: why}} owed, {row: [suites passed under it]}, merge-body lines). Nothing when no runtime file."""
+    if not rt:
+        return {}, {}, []
+    cmd = suites_cmd(w, base, since)
+    if not cmd or "run_all_tests.py" not in cmd:
+        return {}, {}, []
+    here = here or platform_here()
+    if run is None:
+        env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
+        env.update(PYTHONDONTWRITEBYTECODE="1")
+        # signal: each suite stops at SUITE_MAX_S; the number only stops a hung run
+        run = lambda c: stream(c, w, int(kit_cfg().get("land_suites_timeout_s") or 3600), env)  # noqa: E731
+    passed_here = set(suite_lines.parse(text_here or "")["passed"])
+    owed, cleared, lines = {}, {}, []
+    for row in [r for r in PLATFORM_ROWS if r != here]:
+        _, text = run("%s --platform %s" % (cmd, row))
+        v = suite_lines.parse(text or "")
+        bad = sorted(n for n in set(v["failed"]) | set(v["red"]) if n in passed_here)
+        cleared[row] = sorted(v["passed"])
+        if bad:
+            owed[row] = {n: "red under %s, passed under %s (on %s)" % (row, here, base[:9]) for n in bad}
+            lines.append("Owed on %s (D25, never a block): %s" % (row, ", ".join(bad[:6]) + (" ..." if len(bad) > 6 else "")))
+    return owed, cleared, lines
+
+
+def platform_owed_read(ref):
+    """{row: {suite: why}}: what each platform owes on the trunk at `ref` (the newest note that says)."""
+    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
+        r = git("notes", "--ref", NOTES, "show", sha)
+        if r.returncode:
+            continue
+        try:
+            d = json.loads(r.stdout)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and isinstance(d.get("owed_platform"), dict):
+            return {k: dict(v) for k, v in d["owed_platform"].items() if isinstance(v, dict)}
+    return {}
+
+
+def platform_owed_merge(prior, owed, cleared):
+    """The debt per row after this land: what passed under a row clears it there, the new reds are added."""
+    out_ = {row: {n: why for n, why in suites.items() if n not in set(cleared.get(row) or [])}
+            for row, suites in (prior or {}).items()}
+    for row, suites in (owed or {}).items():
+        out_.setdefault(row, {}).update(suites)
+    return {row: dict(sorted(s.items())) for row, s in sorted(out_.items()) if s}
+
+
+def platform_owed_write(sha, debt):
+    """The per-row debt on the merge's note (its other keys kept), pushed; '' or why not pushed."""
+    r = git("notes", "--ref", NOTES, "show", sha)
+    try:
+        d = json.loads(r.stdout) if r.returncode == 0 else {}
+    except ValueError:
+        d = {}
+    d = d if isinstance(d, dict) else {}
+    d["owed_platform"] = debt
+    git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "notes", "--ref", NOTES, "add", "-f", "-m",
+        json.dumps(d, sort_keys=True), sha)
+    # signal: git's own exit decides; the number only stops a git hung on the network
+    p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
+    return "" if p.returncode == 0 else ("the per-platform owed note is on %s here, not pushed" % sha[:9])
 
 
 def runtime_files(base, tip):
@@ -1137,6 +1242,7 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
         return 0, "land --branch %s: already on %s%s" % (br, t, ("; " + gone) if gone else "")
     rt = runtime_files(base, tip)
     owed, _ = owed_read("origin/" + t)                  # F2: what earlier lands could not run, run here with the rest
+    prow, pclear = {}, {}                               # O5a
     still = dict(owed)
     with _Tree("origin/" + t) as w:
         msg = "Land %s%s" % (br, (": " + title.strip()) if title.strip() else "")
@@ -1187,9 +1293,13 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
                 body.append("Not checked here (owed to the next land that can run them): " + "; ".join(nc))
                 notes.append("owed to the next land that can run them: " + "; ".join(nc))
             if rt:                              # owed a check on the other runtimes, never a block (owner, 2026-12-10)
+                if not second:                  # O5a: the other platform rows run here; what differs is owed by row
+                    prow, pclear, plines = platform_owed_run(w, base, since, rt, "".join(ran))
                 body.append("Runtime-dependent (%s): %s" % (", ".join(rt[:6]), ("verified by: " + verified_by.strip()) if
                             verified_by.strip() else "owed a check on the other runtimes (cli, agy), never a block"))
+                body += plines if not second else []
                 notes.append("runtime-dependent, owed a check on the other runtimes: " + ", ".join(rt[:6]))
+                notes += plines if not second else []
             git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit", "-q", "--amend", "-m", msg,
                 "-m", "\n".join(body), cwd=w)
             head = out("rev-parse", "HEAD", cwd=w)
@@ -1211,6 +1321,12 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
         said = owed_write(head, still)
         notes.append(said or ("owed: %s" % "; ".join("%s (%s)" % kv for kv in sorted(still.items())) if still else
                               "owed suites: none left"))
+    if prow or any(pclear.values()):                    # O5a: each platform's debt, for its next session (O5b)
+        prior = platform_owed_read("origin/" + t)
+        debt = platform_owed_merge(prior, prow, pclear)
+        if debt != prior:
+            notes.append(platform_owed_write(head, debt) or "owed by platform: %s" % (
+                "; ".join("%s %d" % (r, len(s)) for r, s in debt.items()) or "none left"))
     gone = drop_branch(br)
     if gone:
         notes.append(gone)

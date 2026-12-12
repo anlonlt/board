@@ -415,6 +415,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             out += _sessions.takeover_lines(posts, comments, me_, working=working)
         out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))  # N3
         out += chat_push_lines()                                                                         # O5f
+        out += owed_platform_lines()                                                                     # O5b
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -962,6 +963,29 @@ def _usage_self():
 
 
 # signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
+_ORCH_WORDS = re.compile(r"resume|claim|land|handover|hand_over|takeover|orchestrator", re.I)
+
+
+def owed_platform_lines(debt=None, row=None, trunk="main"):
+    """O5b (D25): what this platform owes, in its orchestrator's brief: each suite red under its row that passed where
+    it was built. One that touches the orchestrator (resume, claim, land, hand-over) starts as a fix agent's step now."""
+    from kitcore import landing as _landing
+    row = row or _landing.platform_here()
+    if debt is None:
+        try:
+            debt = _landing.platform_owed_read("origin/" + trunk)
+        except Exception:  # noqa: BLE001 - never fails a resume
+            return []
+    mine = dict(sorted((debt or {}).get(row, {}).items()))
+    if not mine:
+        return []
+    now = [n for n in mine if _ORCH_WORDS.search(n)]
+    out = ["## Owed on %s (D25: built elsewhere, red here; adapt it and land it with your job)" % row]
+    out += ["- %s: %s%s" % (n, why, "  [orchestrator's own: a fix agent's step now]" if n in now else "")
+            for n, why in list(mine.items())[:10]]
+    return out + [""]
+
+
 def chat_push_lines(root=None, mod=None):
     """O5f (R8: never hide an error): the chats this computer keeps that kit-usage lacks, when its push is off, said
     once in the brief with the switch that holds them ([] when they all went, or none wait)."""

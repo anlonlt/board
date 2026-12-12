@@ -816,5 +816,76 @@ class WebRow(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(root, blueprint.SNAPSHOT_REL)))
 
 
+class O5aOwedRun(unittest.TestCase):
+    """O5a/O5b: a runtime-dependent land runs its suites under the other rows; what differs is owed there, never a block."""
+
+    def setUp(self):
+        from kitcore import landing, suite_lines
+        self.l, self.sl = landing, suite_lines
+        self.w = tempfile.mkdtemp(prefix="r1j-owed-")
+        self.addCleanup(shutil.rmtree, self.w, True)
+        os.makedirs(os.path.join(self.w, "scripts"))
+        open(os.path.join(self.w, "scripts", "run_all_tests.py"), "w").close()
+
+    def fake(self, by_row):
+        """A run per row: the runner's own lines for what passed and failed."""
+        seen = []
+
+        def parse(text):
+            return {"passed": by_row[text]["passed"], "failed": by_row[text].get("failed", []), "red": []}
+
+        def run(cmd):
+            seen.append(cmd)
+            return 0, cmd.rsplit(" ", 1)[1]
+        return run, parse, seen
+
+    def test_I26_a_suite_red_under_web_only_is_owed_on_web(self):
+        run, parse, seen = self.fake({"web": {"passed": ["test_b.py"], "failed": ["test_a.py"]},
+                                      "agy": {"passed": ["test_a.py", "test_b.py"]}, "here": {"passed": ["test_a.py", "test_b.py"]}})
+        with mock.patch.object(self.l.suite_lines, "parse", lambda text: parse(text or "here")), \
+                mock.patch.object(self.l, "kit_cfg", lambda: {}):
+            owed, cleared, lines = self.l.platform_owed_run(self.w, "abc123456789", None, ["kit/hooks/x.py"], "here",
+                                                             here="cli", run=run)
+        self.assertEqual(list(owed), ["web"])
+        self.assertIn("test_a.py", owed["web"])
+        self.assertTrue(all("--platform" in c for c in seen))
+        self.assertEqual(sorted(c.rsplit(" ", 1)[1] for c in seen), ["agy", "web"])   # never its own row again
+        self.assertIn("Owed on web", lines[0])
+        self.assertIn("never a block", lines[0])
+
+    def test_stress_I26_no_runtime_file_runs_nothing(self):
+        run, parse, seen = self.fake({})
+        self.assertEqual(self.l.platform_owed_run(self.w, "b", None, [], "", here="cli", run=run), ({}, {}, []))
+        self.assertEqual(seen, [])
+
+    def test_I26_a_later_pass_under_that_row_clears_it(self):
+        prior = {"web": {"test_a.py": "red under web", "test_c.py": "red under web"}}
+        debt = self.l.platform_owed_merge(prior, {"agy": {"test_d.py": "red under agy"}}, {"web": ["test_a.py"]})
+        self.assertEqual(debt, {"agy": {"test_d.py": "red under agy"}, "web": {"test_c.py": "red under web"}})
+        self.assertEqual(self.l.platform_owed_merge(prior, {}, {"web": ["test_a.py", "test_c.py"]}), {})
+
+    def test_I27_the_runner_keeps_the_row_and_the_reuse_key_names_it(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("r1j_runner", os.path.join(ROOT, "scripts", "run_all_tests.py"))
+        r = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(r)
+        self.assertIn("KIT_PLATFORM", r.SESSION_VARS)                       # still stripped by default
+        src = open(os.path.join(ROOT, "scripts", "run_all_tests.py")).read()
+        self.assertIn('env["KIT_PLATFORM"] = PLATFORM_ROW', src)
+        self.assertIn('out["platform"] = PLATFORM_ROW', src)
+
+    def test_I29_the_orchestrator_sees_its_own_platforms_debt_only(self):
+        from kitcore import resume_cmd
+        debt = {"web": {"test_resume_brief.py": "red under web", "test_x.py": "red under web"},
+                "agy": {"test_y.py": "red under agy"}}
+        lines = resume_cmd.owed_platform_lines(debt, row="web")
+        text = "\n".join(lines)
+        self.assertIn("Owed on web", text)
+        self.assertNotIn("test_y.py", text)
+        self.assertIn("test_resume_brief.py: red under web  [orchestrator's own", text)
+        self.assertNotIn("[orchestrator", [l for l in lines if "test_x.py" in l][0])
+        self.assertEqual(resume_cmd.owed_platform_lines(debt, row="cli"), [])
+
+
 if __name__ == "__main__":
     unittest.main()

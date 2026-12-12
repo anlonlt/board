@@ -1687,6 +1687,8 @@ def main(argv=None):
     ap.add_argument("--platform", dest="platform_row", default="", help="O5a: run the suites under this platform row (web, cli, agy)")
     ap.add_argument("--as", dest="as_platform", default="", help="T1, with --list: what this platform would leave not checked")
     a = ap.parse_args(argv)
+    global PLATFORM_ROW
+    PLATFORM_ROW = str(getattr(a, "platform_row", "") or "").strip()
     no = refusal(a, argv)
     if no:
         print(no, flush=True)
