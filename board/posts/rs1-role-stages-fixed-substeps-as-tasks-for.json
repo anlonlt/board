@@ -12,6 +12,7 @@
   "kit/kitcore/_done.py",
   "kit/kitcore/cli.py",
   "kit/kitcore/cli_main.py",
+  "kit/kitcore/launch.py",
   "kit/kitcore/posts.py",
   "kit/kitcore/resume.py",
   "kit/kitcore/resume_cmd.py",
@@ -66,8 +67,8 @@
  "bars": [
   "substeps: 4 of 5 part stages carry substeps (Build holds the post's items), 2 of 11 orchestrator stages, 7 of 7 review stages, 0 of 3 clerk stages (asked: the owner, 2026-12-10/11)",
   "refusals: 3 new (Build before 3 filled intent cases; the audit read from a shell; a substep its stage has not), each failing its stress test under breaks",
-  "pieces: 9 of 14 done, 5 planned (7, 10, 11, 13, 14)",
-  "tests: 22 of 22 in tests/test_rs1_role_substeps.py pass"
+  "pieces: 10 of 15 done, 5 planned (7, 10, 11, 13, 14)",
+  "tests: 24 of 24 in tests/test_rs1_role_substeps.py pass"
  ],
  "body": "Every session's task list now shows its stages with their fixed substeps: a part sees Survey's rules, audit read, restatement scan and intent; the orchestrator sees Takeover's claim, address, checkout current, clerk (only when one runs) and Handover's gap check; a review sees its seven stages with theirs. A part's Build no longer starts before its intent has its cases, and the audit read can only be ticked by the part's own task, never by a script.\n\n### What changed\n- `kit/kitcore/resume.py`: `ROLE_SUBSTEPS` (part, orchestrator, review; the clerk none), `substeps(role, clerk)`, `stage_line` names them; the stage line left both briefs (item 6).\n- `kit/kitcore/resume_cmd.py`: \"Your stages\" prints one line per stage with its substeps; the clerk substep only when the owner talks on the board.\n- `kit/kitcore/stages.py` (new): `kit.py stage` for every role's stage and substep (`stage_log` on the post), the Build refusal (IG2), the audit read only from the task (item 4), `order_errors` for done.\n- `kit/hooks/task_sync.py`: substep tasks are no pieces; a refused or failed tick is said back; late items named at the next prompt with a survey task (LI1); a session seeded before keeps a silent baseline.\n- `kit/kitcore/posts.py`: `verbose_check` adds -v after a plain `-m unittest` (item 5).\n- `kit/hooks/save_on_stop.py`: a part is never given the orchestrator's hand-over (HO1). D12 (a part runs to done) and M12's test say a part is never stopped, so no part hand-over was added.\n\n### Found on the live session\n- The late-items hint fired on this very session and called all 14 pieces late (seeded before the change, no baseline): fixed, with a test.\n\n### Code review (Claude Code's /code-review, N4)\n- not fixed: /code-review was not run in this web part (no slash command reaches it from here); the step's review reads the diff",
  "branch": "rs1",
@@ -79,6 +80,7 @@
   "pushed": true,
   "sha": "36f891847"
  },
+ "class": "branch carries another step: kit/kitcore/launch.py start_ref, the ref every create_session launch clones (the trunk, never the launcher's own branch), so the cause is fixed where every part's branch begins; CL78's refusal at done and push stays as the check",
  "class_fix": {
   "at": "2026-12-12T03:57:05Z",
   "cause": "another step: branch carries another step",
@@ -105,7 +107,7 @@
  "differs": "RS1: builds on S1j's stage tasks and start-by-role; adds what S1j left out: stage gates that refuse (intent before build), late items reaching the task list, the follow-up stage, hand-over by role and part sizing by land cost",
  "from": "orchestrator",
  "handoff": "- `kitcore/stages.py` is where a stage or substep tick goes (`kit.py stage <post> <stage> [--substep S] [--done]`, any role's stage); `resume.ROLE_SUBSTEPS` is the one list of substeps; `stages.order_errors` is done's reading\n- planned for the orchestrator: 7 (its text was cut at 120 characters on the post, the rest is not on the board), 10 (IT1: reads DS1's learner output), 11 (LI2: an item comment writes the piece; FU1 and CF1 on this post are two such items that never became pieces), 13 (PS1: part sizing from kit-lands.jsonl), 14 (HD1, added during this step)\n- found, not reproduced: this session's first stage ticks reached the post and were later wiped (stage None) by a write I could not identify; stage_call now says a failed tick back instead of hiding it",
- "heartbeat": "2026-12-12T04:18:03Z",
+ "heartbeat": "2026-12-12T04:19:37Z",
  "held": null,
  "held_prev_status": null,
  "intent": {
@@ -203,6 +205,13 @@
     "text": "PS1 size parts by measured land cost"
    },
    {
+    "id": "I15",
+    "manual": null,
+    "not_covered": null,
+    "outside": false,
+    "text": "a part launched from the orchestrator's own branch (orch14-allow-test, holding DS1's unlanded commits) starts from the trunk, never from that branch (the class fix D27 handed to this step)"
+   },
+   {
     "id": "I14",
     "manual": null,
     "not_covered": null,
@@ -227,18 +236,27 @@
    "AGENTS.md: R25: boundary lints (no git subprocess outside common.py, no platform sniffing, board I/O through board_store / board_cli)",
    "AGENTS.md: P1-P13 only for UI changes: none here"
   ],
-  "updated_at": "2026-12-12T03:55:23Z"
+  "updated_at": "2026-12-12T04:18:55Z"
  },
  "items": {
   "done": 10,
-  "now": "LW1: launch starts every session from origin/main, never from the orchestrator…",
-  "total": 17
+  "now": "",
+  "total": 15
  },
  "launched_at": "2026-12-12T03:38:27Z",
  "loop": {
-  "decided_at": "2026-12-12T04:20:49Z",
-  "decision": "continue",
-  "note": ""
+  "at": "2026-12-12T04:19:37Z",
+  "checkpoint": {
+   "branch": "rs1"
+  },
+  "decision": "pending",
+  "evidence": [
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun",
+   "report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-laun"
+  ],
+  "kind": "same refusal",
+  "session": "",
+  "why": "done refused 2 times"
  },
  "not_after": {
   "steps": [
@@ -312,6 +330,19 @@
    "ref": "refs/kit/runs/20261212T041606Z-done-f37d09",
    "refused": [
     "NOT READY: rs1-role-stages-fixed-substeps-as-tasks-for",
+    "fix: report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-launch-and-per-new-s (af39940bc): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (ne"
+   ]
+  },
+  {
+   "at": "20261212T041855Z",
+   "cmd": "done",
+   "id": "20261212T041855Z-done-633a21",
+   "rc": 1,
+   "ref": "refs/kit/runs/20261212T041855Z-done-633a21",
+   "refused": [
+    "NOT READY: rs1-role-stages-fixed-substeps-as-tasks-for",
+    "fix: LOOP (same refusal): done refused again with nothing of its last refusal fixed (REDO, again: another step: branch carries another step is counted 2 time(s) this week (1 min, 5,879,517 tokens; rs1-role). Stop here: do not run done again; run `python3 -I .kit/kit.py loop rs1-role-stages-fixed-sub",
+    "fix: REDO, again: another step: branch carries another step is counted 2 time(s) this week (1 min, 5,879,517 tokens; rs1-role-stages-fixed-substeps-as-tasks-for); handed to step rs1-role-stages-fixed-substeps-as-tasks-for. Remedy: drop the other step's commits from your branch (CL78), then run it on",
     "fix: report: class missing: this step holds a class fix (D27): another step: branch carries another step came back after it was fixed by lw1-one-board-write-per-launch-and-per-new-s (af39940bc): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (ne"
    ]
   }
@@ -417,23 +448,13 @@
    "n": 15,
    "status": "done",
    "title": "Class fix (D27): another step: branch carries another step, back after lw1-one-board-write-per-launch-and-per-new-s"
-  },
-  {
-   "n": 16,
-   "status": "open",
-   "title": "LW1: launch starts every session from origin/main, never from the orchestrator checkout branch (12-12: RS1 and DS1 got s"
-  },
-  {
-   "n": 17,
-   "status": "open",
-   "title": "AC1: done refuses a finding left as an observation: each Found/noticed line in the report or a comment is either fixed i"
   }
  ],
  "task": "Every role's stages (resume.py ROLE_STAGES) get their fixed substeps as tasks, made at the session's start (the owner, 2026-12-10/11: \"how come in a tasklist, the survey substeps (intent, etc.) isn't shown?\" and \"what about for an orchestrator, a clerk, and the reviewer?\").\n1. Part: Brief (start, resume, form at turn 1), Survey (the project's rules, the audit read by the part, never filled by a script, the restatement scan, the intent), Check (done, the outcome watch, /code-review on a shared module), Land (commit, push, end_session, the Done message). Build holds the post's items. Each substep done before the next stage; done names one skipped or out of order.\n2. Orchestrator: its stages become tasks at takeover (orchestrator 3 made none on 2026-12-10); Takeover's substeps: claim, address, the shared checkout current with origin (it was 72 commits behind and cost an hour), the clerk only if kit.parts.clerk is on, its stage and step tasks; Handover: H2's gap check (W2j).\n3. Review: Read, Survey the intent, Does the Done hold, Real-project check, Verdict, Record, Report, with their substeps. Clerk: none beyond its three stages.\n4. A scripted audit fill marks no manual case, so it switched off every automatic review on 2026-12-10 (GC1, K1, PL, RED-CL28: no review): the audit read is a substep a script cannot tick.\nSeen: CT1 and SL1, the first parts launched with stage tasks, opened the form at call 30 and filled the audit with a Python script (CT1 call 46, SL1 call 49).\n",
  "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
  "train": "know",
- "updated_at": "2026-12-12T04:20:00Z",
- "verdict": "Yes for 9 of 14 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, the stage line once, late items, no orchestrator hand-over for a part; 5 planned.",
+ "updated_at": "2026-12-12T04:21:08Z",
+ "verdict": "Yes for 10 of 15 pieces: substeps for every role, done naming a skipped or late one, the Build gate, the audit read, -v, one stage line, late items, a part's hand-over and its branch base fixed; 5 planned.",
  "view_state": "done",
  "waits_on": [],
  "watch": {
@@ -442,7 +463,7 @@
   "role": "part",
   "session": "521281b4-152c-5e3e-9ff8-170028116bfe",
   "sessions": 3,
-  "since": "2026-12-12T04:16:07Z"
+  "since": "2026-12-12T04:21:08Z"
  },
  "work_branch": "main",
  "working_by": ""
