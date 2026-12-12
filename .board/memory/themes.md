@@ -19,12 +19,12 @@ entries: D5, D7, D10, D18, D19, D20, D21, D22, F24, F35
 ## git and landing
 words: git, branch, branches, merge, merged, push, pushed, commit, commits, land, landing, trunk, main, rebase, worktree, conflict, checkout
 start:
-entries: D4, D9, O1, O12, F47, F51, F99, R14, R15, R26, R29, R30
+entries: D4, D9, O1, O12, F47, F51, F99, R14, R15, R26, R29, R30, D25
 
 ## where code goes
 words: kitcore, module, modules, hook, hooks, guard, refactor, move, carte, lint, lints, boundary, platform, install, script, scripts
 start:
-entries: R24, R25, R27, R28, R31, R32, R33, R34, D14, F1, D8
+entries: R24, R25, R27, R28, R31, R32, R33, R34, D14, F1, D8, D27
 
 ## memory and rules
 words: ledger, rule, rules, memory, lesson, lessons, breach, breaches, principle, principles, theme, themes, decision, decisions, error, errors, absent, missing, limit, bar, measured
