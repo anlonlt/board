@@ -747,6 +747,20 @@ class O5fChats(unittest.TestCase):
         self.assertNotIn(tok, body)
         self.assertIn("a phrase typed on the computer", body)
 
+    def test_I22_a_worktrees_transcripts_are_this_projects_too(self):
+        """The owner, 2026-12-12: "Is there a reason why only transcripts from after Dec 9 were imported?": 36 of 50
+        sat under the worktrees' own keys."""
+        subprocess.run(["git", "-C", self.root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
+                        "--allow-empty", "-m", "m"], check=True)
+        wt = os.path.join(tempfile.mkdtemp(prefix="r1j-wt-"), "w")
+        self.addCleanup(shutil.rmtree, os.path.dirname(wt), True)
+        subprocess.run(["git", "-C", self.root, "worktree", "add", "-q", "--detach", wt], check=True)
+        key = __import__("re").sub(r"[^A-Za-z0-9]", "-", os.path.abspath(wt))
+        d = os.path.join(self.home, ".claude", "projects", key)
+        os.makedirs(d)
+        open(os.path.join(d, "s-wt.jsonl"), "w").write("{}\n")
+        self.assertIn(os.path.join(d, "s-wt.jsonl"), self.u.project_transcripts(self.root, self.home))
+
     def test_stress_I22_other_projects_not_imported(self):
         d = os.path.join(self.home, ".claude", "projects", "-elsewhere")
         os.makedirs(d)

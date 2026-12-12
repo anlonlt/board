@@ -2237,17 +2237,30 @@ def project_transcripts(root, home=None):
     """O5f: this project's transcripts on this computer: Claude Code's ~/.claude/projects/<root as a key>/*.jsonl and
     agy's brain sessions whose transcript names this root."""
     home = home or os.path.expanduser("~")
-    key = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(root))
-    out = sorted(glob.glob(os.path.join(home, ".claude", "projects", key, "*.jsonl")))
+    roots = checkouts(root)
+    out = []
+    for r in roots:   # the owner, 2026-12-12: sessions in a worktree keep their transcripts under that worktree's key
+        key = re.sub(r"[^A-Za-z0-9]", "-", r)
+        out += sorted(glob.glob(os.path.join(home, ".claude", "projects", key, "*.jsonl")))
     for tp in sorted(glob.glob(os.path.join(home, ".gemini", "antigravity-cli", "brain", "*", ".system_generated",
                                             "logs", "transcript.jsonl"))):
         try:
             with open(tp, encoding="utf-8", errors="replace") as fh:
-                if os.path.abspath(root) in fh.read(200000):
-                    out.append(tp)
+                head = fh.read(200000)
+            if any(r in head for r in roots):
+                out.append(tp)
         except OSError:
             pass
-    return out
+    return list(dict.fromkeys(out))
+
+
+def checkouts(root):
+    """Every checkout of this repo on this computer: the root and each of its git worktrees (absolute paths)."""
+    got = [os.path.abspath(root)]
+    rc, lst = git(root, "worktree", "list", "--porcelain")
+    if rc == 0:
+        got += [os.path.abspath(ln[len("worktree "):].strip()) for ln in lst.splitlines() if ln.startswith("worktree ")]
+    return list(dict.fromkeys(got))
 
 
 def import_chats(root, from_ref=None, home=None):
