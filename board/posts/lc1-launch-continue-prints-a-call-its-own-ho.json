@@ -38,7 +38,7 @@
  "bars": [
   "cm1's live continue prompt: 557 -> 367 characters, under the guard's 400 (one shared constant, PART_PROMPT_MAX)",
   "im1's live continue prompt: 426 -> 367 characters; nothing_to_continue on the live im1 post: refused -> continued",
-  "11 of 11 tests in tests/test_lc1_launch_continue.py, 5 intent cases each with a stress variant"
+  "10 of 10 tests in tests/test_lc1_launch_continue.py, 5 intent cases each with a stress variant"
  ],
  "body": "A stalled part can be relaunched again: the relaunch call fits the length the orchestrator's guard allows, and a step whose test is only on its own branch is no longer read as replaced work. The checklist's next item now shows in the part's start brief instead of its launch message.\n\n### What changed\n- `continue_text` is one fixed sentence (branch only); `continue_line` puts the checklist (done count, doing, next) and the last checkpoint in `kit.py start`'s brief.\n- `PART_PROMPT_MAX` (kit/kitcore/common.py) is the one limit: the guard's `PROMPT_MAX` reads it, and launch's `prompt_problem` refuses a create_session start message over it, naming its length.\n- `nothing_to_continue`: a test is \"replaced\" only if the trunk's history had it and it is gone, or neither the trunk nor the step's own branch has it.\n\n### Measured on the live board\n| post | before | after |\n|---|---|---|\n| cm1 continue prompt | 557 chars (refused) | 367 |\n| im1 continue prompt | 426 chars (refused) | 367 |\n| im1 nothing_to_continue | \"its code was replaced\" | continued |\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: the brief's continue line showed for a freshly launched part with a checklist; it now shows only once a checkpoint or a done or doing piece exists",
  "branch": "lc1",
@@ -158,6 +158,18 @@
   "survey": {
    "done": "2026-12-12T12:54:46Z",
    "start": "2026-12-12T12:53:40Z"
+  },
+  "survey/audit read": {
+   "done": "2026-12-12T12:59:33Z"
+  },
+  "survey/intent": {
+   "done": "2026-12-12T12:59:34Z"
+  },
+  "survey/restatement scan": {
+   "done": "2026-12-12T12:59:34Z"
+  },
+  "survey/the project's rules": {
+   "done": "2026-12-12T12:59:33Z"
   }
  },
  "start_commit": "737fda176459af1bc11865ce7e69740ac390f62c",
@@ -187,7 +199,7 @@
  "task": "Two launch bugs found by orchestrator 17 on 2026-12-12; both block relaunching stalled parts (D13: a kit bug is fixed at once).\n\n1. `kit.py launch cm1-every-agent-tool-agent-hub-supports-beco --continue` prints a create_session prompt of about 520 characters (it inlines the checklist's next item). The orchestrator's PreToolUse create_session hook refuses it (\"a part launched with an inline prompt\", at most 400 characters), and a shortened prompt is then refused as \"a part started without the kit's launch\". No call the orchestrator can make passes. Fix: the --continue prompt stays within the hook's limit (the next item belongs in `kit.py start`'s output, not the prompt); launch and the hook share one length constant. Test: launch --continue on a post whose next checklist item is long prints a prompt the hook's own check accepts.\n\n2. `kit.py launch im1-every-past-cloud-session-s-chat-is-in-th --continue` refuses: \"nothing to continue: none of its tests is in origin/main any more (tests/test_im1_ccr_chats.py): its code was replaced\". That test was never on main: it is on origin/im1 (5 unlanded commits). Fix: the \"code was replaced\" refusal fires only for a test that was once on the trunk and is gone, or that is missing from the step's own branch too. Test: a step whose test exists only on its unlanded branch is continued, not refused.\n\nDone when both tests fail without the fix and pass with it, on the merged tree.\n",
  "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
  "train": "landing",
- "updated_at": "2026-12-12T12:58:38Z",
+ "updated_at": "2026-12-12T13:00:34Z",
  "verdict": "Both relaunch bugs are fixed: the continue message is short enough for the guard (cm1 557 to 367 characters, limit 400) and IM1 is continued instead of refused.",
  "view_state": "running",
  "waits_on": [],
@@ -197,7 +209,7 @@
   "role": "orchestrator",
   "session": "4085c12f-2e23-5281-9f98-e4a7ad112919",
   "sessions": 3,
-  "since": "2026-12-12T12:58:38Z"
+  "since": "2026-12-12T13:00:34Z"
  },
  "work_branch": "main",
  "working_by": "owner"
