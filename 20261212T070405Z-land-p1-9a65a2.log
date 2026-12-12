@@ -1,0 +1,4 @@
+/usr/local/lib/python3.13/subprocess.py:1141: ResourceWarning: subprocess 23371 is still running
+  _warn("subprocess %s is still running" % self.pid,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+
