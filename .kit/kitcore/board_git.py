@@ -81,8 +81,13 @@ def _merge_json_side(path, ours, theirs):
     if o is None or t is None:                       # deleted on one side: never lost, the remaining copy stays
         return ours if ours is not None else theirs
     parts = path.split("/")
-    if len(parts) == 3 and parts[1] in ("posts", "comments"):
+    if len(parts) == 3 and parts[1] == "comments":
         return theirs if _config_sync.newer_doc(t, o) > 0 else ours
+    if len(parts) == 3 and parts[1] == "posts":
+        # BW1b: the newer copy, keeping every field of another role the other copy holds and it lacks
+        win, lose, text = (t, o, theirs) if _config_sync.newer_doc(t, o) > 0 else (o, t, ours)
+        kept = _config_sync.keep_owned(win, lose)
+        return text if kept is win else json.dumps(kept, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     if len(parts) == 3 and parts[1] == "seen":
         return json.dumps(_config_sync.merge_board_seen(o, t), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     if path == "board/sync.json":
@@ -257,6 +262,8 @@ def mirror_write(coll, doc_id, data, replace=False, m=None):
             except (OSError, ValueError):
                 old = {}
         doc = dict(data) if replace else dict(old, **data)
+        if coll == "posts":
+            doc = _config_sync.keep_owned(doc, old)        # BW1b: a set never removes a field another role wrote
         doc = {k: v for k, v in doc.items() if not (isinstance(v, dict) and v.get("__delete__") is True)}
         now = _steps._now_z()
         doc.setdefault("created_at", old.get("created_at") or now)
@@ -382,7 +389,9 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             elif k[0] == "seen":
                 remote[k] = (_config_sync.merge_board_seen(remote[k][0], ldata), max(remote[k][1], lgt))
             elif _config_sync.newer_doc(ldata, remote[k][0]) > 0:         # BD1: the newer copy, never the newer commit
-                remote[k] = (ldata, lgt)
+                remote[k] = (_config_sync.keep_owned(ldata, remote[k][0]) if k[0] == "posts" else ldata, lgt)
+            elif k[0] == "posts":                                          # BW1b: never a field of another role lost
+                remote[k] = (_config_sync.keep_owned(remote[k][0], ldata), remote[k][1])
         if not has_remote or _common.git("merge-base", "--is-ancestor", remote_ref, local_ref, cwd=repo).returncode == 0:
             head = local_head
     db = db_path or os.path.join(K("ROOT"), ".kit", "board_data", "board.db")
@@ -425,9 +434,14 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             n_add += 1
         elif order > 0 or (order == 0 and mine is not None and (kind, key) not in mine):
             n_git += 1
+            if kind == "posts":
+                data = _config_sync.keep_owned(data, local)     # BW1b: a field another role wrote here stays
         else:
             n_here += 1
-            continue
+            kept = _config_sync.keep_owned(local, data) if kind == "posts" else local
+            if kept is local:
+                continue
+            data = kept                # BW1b: this copy stays, with the fields of another role only git holds
         writes.append({"op": "set", "collection": coll, "doc_id": doc_id, "data": data, "if_version": d["version"]})
         if local is None:
             writes[-1]["new_here"] = True

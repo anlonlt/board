@@ -17,8 +17,10 @@ What counts as a limit (each kind has its test in tests/test_ms1_measured_limits
             kit.measured["<dotted path>"] says where it was measured
   timeout   a literal `timeout=N` on a call: the ones already there are a frozen count per file
             (tests/ms1_timeouts_baseline.json); one more without a source is refused
-Not read (said, not hidden): a bare number inside an expression (`if gap < 300`, a `[:120]` cut); the inventory
-counts them per file as the next step's list.
+  inline    a bare number an ordering comparison rests on (`if gap < 300`, `picked < total // 3`: anywhere in its
+            operands, 2 or more; `==`/`!=` name a shape or a code, not a limit): the ones already there are a frozen count per file (tests/ms1_inline_baseline.json); one more
+            without a source is refused (the owner, 2026-12-12: a guessed "half" passed the lint)
+Not read (said, not hidden): a number outside a comparison (a `[:120]` cut, an argument).
 
     python3 scripts/limits_audit.py            # the inventory, each limit with its source
     python3 scripts/limits_audit.py --check    # exit 1 naming each unsourced or guessed limit
@@ -35,6 +37,7 @@ import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join("tests", "ms1_timeouts_baseline.json")
+INLINE_BASELINE = os.path.join("tests", "ms1_inline_baseline.json")
 # Not shipped and not run by the kit: one-off measuring tools and reviews (their numbers measure, they decide nothing).
 EXTRA = ("install.py", "scripts/run_all_tests.py", "scripts/limits_audit.py", "scripts/measure_limits.py")
 INSTALLED = (".kit/", ".claude/", ".agents/")
@@ -161,7 +164,7 @@ def scan_source(path, src):
     tree = ast.parse(src)
     lines = src.splitlines()
     comments = _comments(src)
-    found, timeouts, inline = [], [], 0
+    found, timeouts, inline = [], [], []
 
     def add(node, kind, name, value, first=None, last=None):
         first = first or node.lineno
@@ -224,10 +227,13 @@ def scan_source(path, src):
             key = next((_key_of(x) for x in reversed(n.values[:-1]) if _key_of(x)), None)
             if v not in (None, 0) and key and LIMIT_KEY.search(key):
                 add(n, "fallback", key, v)
-        elif isinstance(n, ast.Compare):
-            if any(isinstance(c, ast.Constant) and type(c.value) in (int, float) and abs(c.value) >= 2
-                   for c in [n.left] + n.comparators):
-                inline += 1
+        elif isinstance(n, ast.Compare) and any(isinstance(o, (ast.Lt, ast.LtE, ast.Gt, ast.GtE)) for o in n.ops):
+            # a threshold orders (`gap < 300`); `len(parts) == 3` or `code != 409` names a shape or a code, not a limit
+            for op in [n.left] + n.comparators:
+                for c in ast.walk(op):           # `total // 3` too: a number in an operand's arithmetic
+                    if isinstance(c, ast.Constant) and type(c.value) in (int, float) and abs(c.value) >= 2:
+                        tag, text = source_at(lines, comments, n.lineno, getattr(n, "end_lineno", n.lineno))
+                        inline.append({"file": path, "line": n.lineno, "value": c.value, "ok": judge(tag, text)[0]})
     return found, timeouts, inline
 
 
@@ -299,9 +305,9 @@ def restated(root, limits, files=None):
     return out
 
 
-def baseline(root=ROOT):
+def baseline(root=ROOT, name=BASELINE):
     try:
-        return json.loads(_read(os.path.join(root, BASELINE)))
+        return json.loads(_read(os.path.join(root, name)))
     except (OSError, ValueError):
         return {}
 
@@ -317,7 +323,7 @@ def audit(root=ROOT, files=None, config=None):
             continue
         limits += a
         timeouts += b
-        inline[f] = c
+        inline[f] = sum(1 for x in c if not x["ok"])
     if config is None:
         try:
             config = json.loads(_read(os.path.join(root, ".kit", "config.json")))
@@ -336,6 +342,14 @@ def audit(root=ROOT, files=None, config=None):
                             "source": "", "ok": False,
                             "why": "%d literal timeouts with no source, %d before (tests/ms1_timeouts_baseline.json):"
                                    " give the new one a `measured:` or `signal:` source" % (n, int(base.get(f, 0)))})
+    ib = baseline(root, INLINE_BASELINE)
+    for f, n in sorted(inline.items()):
+        if n > int(ib.get(f, 0)):
+            refused.append({"file": f, "line": 0, "kind": "inline", "name": "a bare number in a comparison", "value": n,
+                            "tag": None, "source": "", "ok": False,
+                            "why": "%d bare numbers in comparisons with no source, %d before (%s): name the new one "
+                                   "(a sourced UPPER_CASE limit) or give it a `measured:` or `signal:` source" % (
+                                       n, int(ib.get(f, 0)), INLINE_BASELINE)})
     return {"limits": limits, "timeouts": timeouts, "unsourced_timeouts": per, "inline": inline, "refused": refused}
 
 

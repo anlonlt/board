@@ -597,41 +597,46 @@ class TracesTravel(unittest.TestCase):
 
 class RunLogs(Board):
     """I10 (RL1, the owner 2026-12-12: "why does done not keep a log"): every done and land run keeps its whole output,
-    one file per run, named first, kept on its git ref and on the post with the lines that refused; another clone
-    reads it."""
+    one file per run, its path said first, on its git ref named by its post; another clone finds it from the post and
+    reads it; done's proof and land's stamp carry the run's id, and no run changes the post by itself (NL1)."""
 
-    def test_I10_a_done_run_leaves_a_log_another_clone_reads_from_the_post(self):
+    def runs(self, d=None):
+        r = self.run_("kit.py", "runlog", "--post", "s1", d=d)
+        return r.stdout.split() if r.returncode == 0 else []
+
+    def test_I10_a_done_run_leaves_a_log_another_clone_finds_from_the_post(self):
         r = self.run_("kit.py", "done", "s1")
         first = r.stdout.splitlines()[0]
         self.assertTrue(first.startswith("log: .kit/run/logs/"), first)
-        logs = self.get().get("run_logs") or []
-        self.assertEqual(len(logs), 1, self.get())
-        rec = logs[0]
-        self.assertEqual((rec["cmd"], rec["rc"]), ("done", r.returncode))
-        self.assertTrue(rec["refused"], rec)                  # the lines that refused (here: its land, not complete yet)
-        for x in rec["refused"]:
-            self.assertIn(x, r.stdout)
+        rid = first.split("(run ", 1)[1].split(";", 1)[0]
+        self.assertIn("-s1-", rid)
+        self.assertEqual(self.get()["proof"]["run"], rid)       # done's proof names the run that proved it
         other = self.clone("other")
-        r2 = self.run_("kit.py", "runlog", rec["id"], d=other)
+        self.assertIn(rid, self.runs(d=other))
+        r2 = self.run_("kit.py", "runlog", rid, d=other)
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
-        self.assertIn("refs/kit/runs/" + rec["id"], r2.stdout)
-        self.assertIn(rec["refused"][0], r2.stdout)
+        self.assertIn("refs/kit/runs/" + rid, r2.stdout)
+        self.assertIn(r.stdout.splitlines()[1], r2.stdout)       # the run's own lines, as printed
 
-    def test_stress_I10_two_runs_two_logs_and_an_unknown_id_says_so(self):
-        a = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
-        b = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
-        self.assertNotEqual(a, b)
-        self.assertEqual(len(self.get()["run_logs"]), 2)
+    def test_stress_I10_a_second_done_changes_nothing_on_the_post_and_an_unknown_id_says_so(self):
+        self.run_("kit.py", "done", "s1")
+        before = self.get()
+        self.run_("kit.py", "done", "s1")
+        after = self.get()
+        self.assertEqual({k: v for k, v in after.items() if k not in ("updated_at", "heartbeat")},
+                         {k: v for k, v in before.items() if k not in ("updated_at", "heartbeat")})
+        self.assertEqual(len(self.runs()), 2)                    # two runs, two logs, found from the post
         r = self.run_("kit.py", "runlog", "20990101T000000Z-done-nothere")
         self.assertEqual(r.returncode, 1)
         self.assertIn("no run", r.stdout)
 
-    def test_I10_a_land_run_is_logged_too(self):
+    def test_I10_a_land_run_is_logged_and_its_stamp_names_it(self):
         self.complete("continue")
         r = self.land()
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertTrue(r.stdout.startswith("log: .kit/run/logs/"), r.stdout[:200])
-        self.assertIn("land", [x["cmd"] for x in self.get()["run_logs"]])
+        land_ids = [x for x in self.runs() if "-land-" in x]
+        self.assertEqual(self.get().get("landed_run"), land_ids[-1])
 
 
 class PieceDoneSaysStaleNotChecked(unittest.TestCase):
@@ -661,6 +666,43 @@ class PieceDoneSaysStaleNotChecked(unittest.TestCase):
     def test_stress_I11_the_forms_line_counts_not_the_posts_older_copy(self):
         self.post["not_checked"] = ["end_session still pushes the trunk itself, never through land"]
         self.assertEqual(self.check("- agy: a discard there is not saved first"), [])
+
+
+class CannotFailNamesItsGuards(unittest.TestCase):
+    """I12 (D27, class: a check that misses the code a later commit changed, found only by `breaks: revert`): the
+    refusal names the suites that guard what changed and that check does not run."""
+
+    def setUp(self):
+        from kitcore import posts
+        self.posts = posts
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        os.makedirs(os.path.join(self.d, "scripts"))
+        Path(self.d, "scripts", "run_all_tests.py").write_text(
+            "def guards(files, root=None):\n"
+            "    return [(s, 'traced') for s in ('tests/test_x.py', 'tests/test_y.py') if 'kit/a.py' in files]\n")
+        self.base = git(self.d, "rev-parse", "HEAD").stdout.strip()
+
+    def change(self, rel):
+        os.makedirs(os.path.dirname(os.path.join(self.d, rel)), exist_ok=True)
+        Path(self.d, rel).write_text("x = 1\n")
+        git(self.d, "add", rel)
+        git(self.d, "commit", "-qm", rel)
+
+    def test_I12_the_guard_the_check_misses_is_named(self):
+        self.change("kit/a.py")
+        said = self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x -v", self.base)
+        self.assertIn("tests/test_y.py", said)
+        self.assertNotIn("tests/test_x.py", said)
+        self.assertIn("kit/a.py", said)
+
+    def test_stress_I12_nothing_named_when_the_check_runs_them_or_no_code_changed(self):
+        self.change("kit/a.py")
+        self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x tests.test_y", self.base), "")
+        base = git(self.d, "rev-parse", "HEAD").stdout.strip()
+        self.change("docs/n.md")
+        self.assertEqual(self.posts.missed_guards(self.d, "python3 -m unittest tests.test_x", base), "")
 
 
 if __name__ == "__main__":

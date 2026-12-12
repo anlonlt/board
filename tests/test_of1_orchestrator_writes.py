@@ -208,7 +208,9 @@ class OrchestratorWrites(tbw.RoleWrites):
         ok, w = o.pair(json.loads("[%s]" % ",".join(re.findall(r"`ArtifactData` (\{.*\})", r["post_calls"]))))
         self.assertTrue(ok)
         live = self.live_post()
-        self.assertNotIn("held", live)
+        # BW1b: dropped as null, as the local board writes it: a whole older copy can never bring it back
+        self.assertIsNone(live.get("held"))
+        self.assertIsNone(live.get("held_prev_status"))
         self.assertEqual(live["checkpoint"], PART_FIELDS["checkpoint"])
 
     # ---- I5 [outside]: a part writes between the printed read and write: refused once, the same pair lands

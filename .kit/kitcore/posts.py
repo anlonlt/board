@@ -464,6 +464,26 @@ def _head_sha(root=None):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def missed_guards(root, check, base):
+    """D27 (class: a check that misses the code a later commit changed, found by `breaks: revert`): the suites that guard
+    the code files changed since `base` and that `check` does not run, said with the refusal, so one round fixes it."""
+    if not base:
+        return ""
+    try:
+        import importlib.util
+        changed = [f for f in _common.git("diff", "--name-only", base, "HEAD", cwd=root).stdout.split()
+                   if f.endswith(".py") and not os.path.basename(f).startswith("test_") and not f.startswith(".kit/")]
+        spec = importlib.util.spec_from_file_location("kit_guards_rat", os.path.join(root, "scripts", "run_all_tests.py"))
+        rat = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(rat)
+        named = set(re.findall(r"tests[./](test_\w+)", check))
+        miss = sorted({s for s, _ in rat.guards(changed, root) if os.path.splitext(os.path.basename(s))[0] not in named})
+    except Exception:  # noqa: BLE001 - a hint, never a reason the refusal is not said
+        return ""
+    return ("; the suites that guard what changed (%s) and check does not run: %s" % (
+        ", ".join(changed[:4]), ", ".join(miss[:8]) + (" and %d more" % (len(miss) - 8) if len(miss) > 8 else ""))) if miss else ""
+
+
 def start_commit(p, root=None):
     """LG3: the commit a step started from, for `breaks: revert` on a branch with no merge commit of its own: the
     `start_commit` its first session recorded (a relaunch never moves it), else the parent of its first commit since it
@@ -577,7 +597,8 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
             runs["after"] = "".join(out)
             if rc2 == 0:
                 err.append("check: still passes after breaks: a check that cannot fail is refused (make check test what "
-                           "breaks plants, or make breaks plant a fault that check sees)")
+                           "breaks plants, or make breaks plant a fault that check sees)" + (
+                               missed_guards(root, check, m_rev.group(1) or merged or start_commit(p, root)) if m_rev else ""))
             else:
                 notes.append("check passes (exit 0) and fails after breaks (exit %d): it can fail" % rc2)
     except (OSError, RuntimeError) as e:

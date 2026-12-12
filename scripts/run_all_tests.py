@@ -595,6 +595,12 @@ def untraced_hit(name, changed, fns=None, root=REPO_ROOT):
 # N6's I9: a clone where fewer suites than this have a trace that ran a module is cold for it (a fresh web clone,
 # land's own clone): the call graph picks there, and it over-reaches, so a count of what it picked says nothing
 WARM_TRACES = 5    # signal: whether a suite's trace ran the module decides; 5 only tells a cold store from a warm one
+# measured: a fresh web clone has 0 of 242 suites traced (B1j, 2026-12-12); this clone after its lands 235 of 250 (94%);
+# orch15's half-traced clone selected 131 of 250 for one function of redo.py: warm is at least half the suites traced
+WARM_SHARE = 0.5
+# measured: with every worktree's traces, one function of redo.py selected 65 of 233 suites (28%, CT1 2026-12-11): a
+# one-function change that selects a third or more selects nearly every suite (TS1)
+OVER_REACH_SHARE = 1 / 3
 
 
 def traced_into(module, memo):
@@ -605,7 +611,10 @@ def traced_into(module, memo):
 def over_reach(picked, total, module, memo):
     """TS1's cap on a one-function change to `module`: why `picked` of `total` suites is too many ('' : it is not, or
     the clone is cold for `module`, where the call graph picks and no cap holds)."""
-    if len(traced_into(module, memo)) < WARM_TRACES or picked < total // 3:
+    # orch15 (2026-12-12, main red: 131 of 250 for redo.py): 5 suites tracing into the module told cold from warm, not
+    # half-warm: a clone where most suites have no trace is cold too, the call graph picks for them and no cap holds
+    traced = sum(1 for m in (memo or {}).values() if isinstance(m, dict) and m.get("deps"))
+    if len(traced_into(module, memo)) < WARM_TRACES or traced < total * WARM_SHARE or picked < total * OVER_REACH_SHARE:
         return ""
     return "%d of %d suites picked for one function of %s: a kitcore change never selects every suite (TS1)" % (
         picked, total, module)
