@@ -189,9 +189,9 @@
   "updated_at": "2026-12-11T06:15:51Z"
  },
  "items": {
-  "done": 5,
-  "now": "",
-  "total": 6
+  "done": 0,
+  "now": "Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test…",
+  "total": 1
  },
  "landed": "44ce02a3c02f199b9d561f902a9a399908016e5f",
  "landed_at": "2026-12-11T08:35:56Z",
