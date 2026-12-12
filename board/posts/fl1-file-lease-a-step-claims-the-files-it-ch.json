@@ -1,0 +1,33 @@
+{
+ "body": "The owner, chat 2026-12-12: \"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" Model: agent-hub src/db.mjs claimTarget (glob overlap, exclusive or shared, TTL, owner) and its PreToolUse check (auto-wake.mjs:2232); read it at docs/research/2026-12-12-agent-hub-and-ops-console.md (on branch orch15 until landed) or clone the repo read-only.\n\nBuild: a part claims the paths its step changes (globs) when it starts a piece; the claim lives where every session sees it (git ref or the board, the kit's existing claim code first: kit/kitcore/land_claims.py; `kit.py commands claim`), with an owner (post id) and an expiry renewed by the part's heartbeat. A second exclusive claim overlapping a live one is refused, naming the holder. The guard hook (kit/hooks, wired only through kit/hook.py TABLE) refuses an Edit, Write, NotebookEdit, and a Bash command that writes (redirect, sed -i, mv/cp/rm, git checkout --) to a path another live step holds. Expired or done steps' claims are dropped. queue_order's file wait (D13) reads the same claims instead of guessing from the task text.\n\nR26 (one baton) is rewritten in this same change, the owner having agreed: a step waits only on a file another running step holds a lease on (D13); the lease hook enforces it. Re-point R26's enforced_by (R33, `kit.py ledger check`) to the lease test; delete the baton column logic it replaces (R28).\nCheck: two steps claiming overlapping globs: the second is refused; a Bash `sed -i` on a held file is refused; a claim on a disjoint file in the same folder is allowed; an expired claim does not block.\nPlatforms: the hook row per runtime in PLATFORM_RULES; on agy, owed (R30).\n",
+ "branch": "fl1",
+ "column": "info",
+ "created_at": "2026-12-12T06:35:16Z",
+ "differs": "MB: MB fixed merge blockers at land time; FL1 stops two steps editing the same file before either writes it.",
+ "from": "orchestrator",
+ "items": null,
+ "launched_at": "2026-12-12T06:35:37Z",
+ "launched_out_of_order": {
+  "at": "2026-12-12T06:35:37Z",
+  "was": "FL1 waits: IM1 runs (shares command kit.py commands); LD runs (shares hook.py)",
+  "why": "D13: waits come from command names in task text (the bug FL1 fixes); LD's hook.py change merges at land"
+ },
+ "orchestrator": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "orchestrator_device": "web",
+ "orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "part": "FL1",
+ "planned_by": "orchestrator",
+ "repo": "anlonlt/board",
+ "runner": "claude-web",
+ "session_id": "pending: create_session (board-fl1)",
+ "stage": null,
+ "status": "in progress",
+ "task": "The owner, chat 2026-12-12: \"Rewrite or retire r26. Implement the file lease and the circuit loop guard.\" Model: agent-hub src/db.mjs claimTarget (glob overlap, exclusive or shared, TTL, owner) and its PreToolUse check (auto-wake.mjs:2232); read it at docs/research/2026-12-12-agent-hub-and-ops-console.md (on branch orch15 until landed) or clone the repo read-only.\n\nBuild: a part claims the paths its step changes (globs) when it starts a piece; the claim lives where every session sees it (git ref or the board, the kit's existing claim code first: kit/kitcore/land_claims.py; `kit.py commands claim`), with an owner (post id) and an expiry renewed by the part's heartbeat. A second exclusive claim overlapping a live one is refused, naming the holder. The guard hook (kit/hooks, wired only through kit/hook.py TABLE) refuses an Edit, Write, NotebookEdit, and a Bash command that writes (redirect, sed -i, mv/cp/rm, git checkout --) to a path another live step holds. Expired or done steps' claims are dropped. queue_order's file wait (D13) reads the same claims instead of guessing from the task text.\n\nR26 (one baton) is rewritten in this same change, the owner having agreed: a step waits only on a file another running step holds a lease on (D13); the lease hook enforces it. Re-point R26's enforced_by (R33, `kit.py ledger check`) to the lease test; delete the baton column logic it replaces (R28).\nCheck: two steps claiming overlapping globs: the second is refused; a Bash `sed -i` on a held file is refused; a claim on a disjoint file in the same folder is allowed; an expired claim does not block.\nPlatforms: the hook row per runtime in PLATFORM_RULES; on agy, owed (R30).\n",
+ "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+ "train": "landing",
+ "updated_at": "2026-12-12T06:35:37Z",
+ "view_state": "later",
+ "waits_on": [],
+ "work_branch": "orch15",
+ "working_by": "owner"
+}
