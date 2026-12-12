@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Item LC1 for LD (the owner, chat 2026-12-12): a part with planned pieces never ends at its land. Its session waits for the land (done says so), then goes on with the next planned piece, with its context. If its session is gone, land marks the step to continue and prints its relaunch line (`launch <post> --continue`); resume and the stop hook make the orchestrator run it (on the web create_session is a tool call, so land cannot start it itself). Check: a test lands a step with a planned piece and finds the step still in progress with its continue line, not done. First cases: B1j (O6, W1b, W3b, CA3b), LD (T2)."
+}
