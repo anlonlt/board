@@ -84,6 +84,15 @@ class Lease(Base):
         self.assertFalse(ok, txt)
         self.assertIn(A, txt)
         self.assertEqual([c["post"] for c in lc.leases(self.d, fetch=0)], [A])
+        # a step that held files already and raced on new ones keeps what it held
+        self.assertTrue(self.take(self.d, B, ["docs/b.md"])[0])
+        first["n"] = 0
+        with mock.patch.object(lc, "leases", side_effect=lambda root, now=None, done=None, fetch=60: (
+                [c for c in real(root, now, done, fetch) if c["post"] == B] if first.update(n=first["n"] + 1) or
+                first["n"] == 1 else real(root, now, done, fetch))):
+            self.assertFalse(self.take(self.d, B, ["tests/*.py"])[0])
+        held = {c["post"]: c["paths"] for c in lc.leases(self.d, fetch=0)}
+        self.assertEqual(held.get(B), ["docs/b.md"])
 
     def test_I3_disjoint_file_same_folder_allowed(self):
         self.assertTrue(self.take(self.e, A, ["kit/a.py"])[0])

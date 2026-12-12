@@ -420,7 +420,8 @@ def board_leases(root, every=60):
 def lease_decide(data, root=None, read_done=None, board=None):
     """(refusal text or "", why): FL1's verdict on one PreToolUse call: a write (Edit, Write, MultiEdit, NotebookEdit,
     a Bash command that writes, moves or checks out a file) to a path another live step holds a lease on is refused,
-    naming the holder; the holder's own write goes. A kit with no lease code, or no git: nothing refused."""
+    naming the holder; the holder's own write goes. A session that is no step (the orchestrator, a plain session) is
+    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused."""
     if not isinstance(data, dict):
         return "", "no payload"
     root = root or project_dir(data)

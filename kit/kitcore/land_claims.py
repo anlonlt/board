@@ -130,6 +130,7 @@ def _commit(root, body):
 
 def _create(root, ref, sha):
     """Creates `ref` only when it is absent: the first push wins (no force, so a web session's proxy lets it through)."""
+    PUSH_ERR[0] = ""
     if not _has_origin(root):
         u = _git(root, "update-ref", ref, sha, "")
         return u is not None and u.returncode == 0
@@ -417,7 +418,11 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
     for c in leases(root, t, done, fetch=0):
         if c.get("post") != post and _clash(mine, c) and (str(c.get("since") or c.get("at")), str(c.get("post"))) < (
                 body["since"], post):
-            release_lease(root, post)
+            if old:                                       # back to what it held before: only the new paths withdraw
+                back = {k: old[k] for k in ("post", "paths", "mode", "since", "expires") if k in old}
+                _push_lease(root, post, dict(back, who=me(), at=_now(), key=post))
+            else:
+                release_lease(root, post)
             return False, refused_text(post, c, _clash(mine, c))
     return True, "lease %s: yours until %s (%s): %s" % (post, body["expires"], mode, ", ".join(paths))
 
