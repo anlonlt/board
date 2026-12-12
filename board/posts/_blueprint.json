@@ -186,7 +186,7 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1747
    },
-   "churn": 946,
+   "churn": 947,
    "lines": [
     {
      "churn": 40,
@@ -238,14 +238,14 @@
   "scripts": {
    "biggest": {
     "id": "scripts/usage.py",
-    "lines": 3185
+    "lines": 3188
    },
-   "churn": 182,
+   "churn": 183,
    "lines": [
     {
-     "churn": 27,
+     "churn": 28,
      "id": "scripts/usage.py",
-     "lines": 3185,
+     "lines": 3188,
      "title": "The usage ledger (CL37): what every session of a project cost, recorded by a script, never by a model call."
     },
     {
@@ -287,11 +287,11 @@
    ],
    "modules": 14,
    "more": 7,
-   "size": 10742
+   "size": 10745
   }
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "147:1797064641686634632",
- "updated_at": "2026-12-12T08:37:21Z"
+ "source_sig": "147:1797064725122038914",
+ "updated_at": "2026-12-12T08:38:58Z"
 }
