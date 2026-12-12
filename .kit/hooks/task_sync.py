@@ -451,6 +451,13 @@ def on_piece(root, st, name, ti, tr, post):
         if (task or {}).get("id"):
             stages[str(task["id"])] = stage_of(ti)
         return
+    if name == "TaskUpdate" and str(ti.get("status") or ""):     # which pieces are in progress (a commit reads it)
+        doing = st.setdefault("doing", [])
+        tid_ = str(ti.get("taskId") or "")
+        if str(ti.get("status")) == "in_progress" and tid_ not in stages and tid_ not in doing:
+            doing.append(tid_)
+        elif str(ti.get("status")) != "in_progress" and tid_ in doing:
+            doing.remove(tid_)
     if name == "TaskUpdate" and str(ti.get("taskId") or "") in stages:
         status = str(ti.get("status") or "")
         if status in ("in_progress", "completed"):

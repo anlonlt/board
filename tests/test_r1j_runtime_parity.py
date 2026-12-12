@@ -1169,10 +1169,13 @@ class TurnEndAndLate(unittest.TestCase):
     """D31 at the turn's end (I33-I35), the gate's state per project (I36), a late item held once (I37), and every
     comment with its time (the web orchestrator saw nothing after 23:46)."""
 
+    OWN = ["The lead-or-part picker in up", "Survey", "Fix the claims store", "The installed hook matcher"]
+
     def test_I33_asking_leave_or_announcing_own_work_is_refused_on_full_auto(self):
         for msg in ("Shall I start on the picker?", "Want me to build the picker next?", "I'll start the survey now.",
                     "The tests pass. Next I'll run done."):
-            with mock.patch.object(guard_rules, "full_auto", lambda data: True):
+            with mock.patch.object(guard_rules, "full_auto", lambda data: True), \
+                    mock.patch.object(guard_rules, "own_work", lambda data, root=None: self.OWN):
                 self.assertEqual(guard_rules.closing_reason(msg, {}), guard_rules.STALL_REASON, msg)
         with mock.patch.object(guard_rules, "full_auto", lambda data: False):
             self.assertIsNone(guard_rules.closing_reason("Shall I start on the picker?", {}))
@@ -1187,12 +1190,12 @@ class TurnEndAndLate(unittest.TestCase):
         """R17's check (NR1): a choice on what the session did not start, or a step in general, is his, not a stall."""
         for msg in ("Should I stop K2? I did not start it.", "Should I relaunch a step?", "Which one do you want?",
                     "Why should I trust a guard that counts main's merges? It no longer does: fixed in kit.py."):
-            self.assertFalse(guard_rules.stalls(msg), msg)
+            self.assertFalse(guard_rules.stalls(msg, self.OWN), msg)      # none of them touches its own tasks
 
     def test_stress_I35_other_words_and_french(self):
         for msg in ("Should I go on with the claims?", "Do you want me to fix the matcher?", "Je commence ?",
                     "Done with O5h.\nNext, I'll do O5g."):
-            self.assertTrue(guard_rules.stalls(msg), msg)
+            self.assertTrue(guard_rules.stalls(msg, self.OWN), msg)
 
     def test_I36_a_shared_run_folder_keeps_each_projects_gate_state_apart(self):
         shared = tempfile.mkdtemp(prefix="r1j-run-")
@@ -1340,6 +1343,62 @@ class DetailOnFailure(unittest.TestCase):
 def suite_lines_none():
     from kitcore import suite_lines
     return suite_lines.failure_why("all passed\nOK\n")
+
+
+class GeneralNotSpecific(unittest.TestCase):
+    """The owner, 2026-12-12: "Anything specific that should have been general ?", "So why an observation instead of
+    action ?", "What about the failure Nothing makes a part turn each fix into a task", "At the commit, so after it's
+    already gone through its whole list ?": each fix at its shared path."""
+
+    def tearDown(self):
+        from kitcore import common
+        common.READ_ONLY["on"] = False
+
+    def test_I47_resume_cannot_write_through_git_whatever_code_it_reaches(self):
+        from kitcore import common
+        for w in (["fetch", "-q", "origin"], ["push", "origin", "x"], ["notes", "--ref", "kit", "add", "-m", "x"],
+                  ["commit", "-m", "x"], ["update-ref", "refs/x", "HEAD"], ["branch", "new"], ["config", "a.b", "c"]):
+            self.assertTrue(common.git_writes(w), w)
+        for r in (["rev-parse", "HEAD"], ["log", "-1"], ["notes", "--ref", "kit", "show", "HEAD"], ["branch", "--show-current"],
+                  ["config", "--get", "a.b"], ["for-each-ref"], ["status", "--porcelain"]):
+            self.assertFalse(common.git_writes(r), r)
+        common.read_only()
+        r = common.git("fetch", "-q", "origin", cwd=ROOT)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("resume writes nothing", r.stderr)
+        self.assertEqual(common.git("rev-parse", "HEAD", cwd=ROOT).returncode, 0)      # reads go on
+
+    def test_stress_I47_resume_turns_it_on(self):
+        src = open(os.path.join(ROOT, "kit", "kitcore", "cli_main.py")).read()
+        head = src[src.index("a = ap.parse_args(argv)"):]
+        self.assertIn('if a.cmd == "resume":\n        _common.read_only()', head[:400])
+
+    def gate_root(self, tasks):
+        d = tempfile.mkdtemp(prefix="r1j-task-")
+        self.addCleanup(shutil.rmtree, d, True)
+        if tasks is not None:
+            os.makedirs(os.path.join(d, ".kit", "run", "tasks"))
+            with open(os.path.join(d, ".kit", "run", "tasks", "s1.json"), "w") as fh:
+                json.dump(tasks, fh)
+        return d
+
+    def test_I48_a_parts_code_edit_waits_for_a_task_in_progress(self):
+        data = {"hook_event_name": "PreToolUse", "session_id": "s1"}
+        with mock.patch.dict(os.environ, {"CLAUDE_CODE_TASK_LIST_ID": ""}):
+            self.assertEqual(stage_gate.no_task(self.gate_root({"subs": {"1": "fix"}, "stages": {"9": "Build"}}), data),
+                             stage_gate.NO_TASK)                                   # a stage in progress is not a task
+            self.assertEqual(stage_gate.no_task(self.gate_root({"subs": {"1": "fix"}, "doing": ["1"]}), data), "")
+            self.assertEqual(stage_gate.no_task(self.gate_root(None), data), "")   # no list yet: its stages come first
+
+    def test_stress_I48_task_sync_keeps_what_is_in_progress(self):
+        import task_sync as ts
+        st = {"subs": {"1": "a"}, "stages": {"9": "Build"}}
+        with mock.patch.object(ts, "kit", lambda *a, **k: None):
+            ts.on_piece(ROOT, st, "TaskUpdate", {"taskId": "1", "status": "in_progress"}, {}, "p")
+            ts.on_piece(ROOT, st, "TaskUpdate", {"taskId": "9", "status": "in_progress"}, {}, "p")
+            self.assertEqual(st["doing"], ["1"])
+            ts.on_piece(ROOT, st, "TaskUpdate", {"taskId": "1", "status": "completed"}, {}, "p")
+        self.assertEqual(st["doing"], [])
 
 
 class LeadOrPart(unittest.TestCase):
