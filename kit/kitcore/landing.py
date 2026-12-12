@@ -1236,7 +1236,7 @@ def platform_owed_fetch():
     # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
     git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
     # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
-    git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+    git("fetch", "-q", "origin", "+%s:refs/notes/%s" % (common.remote_ref("refs/notes/" + NOTES), NOTES), timeout=30)
 
 
 def _owed_branch_read(fetch=True):
@@ -1280,7 +1280,7 @@ def platform_owed_read(ref, fetch=True):
         return got
     if fetch:
         # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
-        git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
+        git("fetch", "-q", "origin", "+%s:refs/notes/%s" % (common.remote_ref("refs/notes/" + NOTES), NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
         if r.returncode:
@@ -1316,7 +1316,7 @@ def platform_owed_write(sha, debt):
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
     # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
-    p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
+    p = git("push", "-q", "origin", "refs/notes/%s:%s" % (NOTES, common.remote_ref("refs/notes/" + NOTES)), timeout=60)
     b = _owed_branch_write(debt)
     return "" if (p.returncode == 0 or not b) else ("the per-platform debt is on %s here, not pushed (%s)" % (sha[:9], b))
 

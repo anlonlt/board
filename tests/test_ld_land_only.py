@@ -788,12 +788,17 @@ class KitRefsAreBranchesOnTheRemote(unittest.TestCase):
         os.chmod(hook, 0o755)
 
     def test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only(self):
-        from kitcore import land_claims, common
+        """FL1 (the owner's redirect, 2026-12-12): a claim is one file on board-mirror, a branch every proxy takes."""
+        from kitcore import land_claims
         sha = git(self.d, "rev-parse", "HEAD").stdout.strip()
         self.assertNotEqual(git(self.d, "push", "-q", "origin", "%s:refs/kit/land/x" % sha).returncode, 0)
-        self.assertTrue(land_claims._create(self.d, "refs/kit/land/x", sha))
-        self.assertEqual([r[1] for r in land_claims._refs(self.d, land_claims.LAND, "x")], ["refs/kit/land/x"])
-        self.assertIn(common.remote_ref("refs/kit/land/x"), git(self.d, "ls-remote", "origin").stdout)
+        with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "s-ld"}):
+            taken, h = land_claims.claim(self.d, land_claims.LAND, "x", why="land")
+        self.assertTrue(taken, h)
+        self.assertEqual(land_claims.holder(self.d, land_claims.LAND, "x")["who"], "s-ld")
+        remote = git(self.d, "ls-remote", "origin").stdout
+        self.assertIn("refs/heads/board-mirror", remote)
+        self.assertNotIn("refs/kit/", remote)
 
     def test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref(self):
         from kitcore import common

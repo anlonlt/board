@@ -191,9 +191,14 @@ class Hook(Base):
                    "tool_input": {"file_path": os.path.join(self.d, "kit", "hook.py"), "old_string": "a", "new_string": "b"},
                    "cwd": self.d}
         run = os.path.join(self.t, "run")
-        for sid, post in (("fl1-b", B), ("fl1-a", A)):         # both parts past Stage 1 (their audit seen)
-            os.makedirs(os.path.join(run, "s", sid))
-            Path(run, "s", sid, "stage.json").write_text(json.dumps({"audit_ok": post}))
+        sys.path.insert(0, str(ROOT / "kit" / "hooks"))
+        import stage_gate
+        with mock.patch.dict(os.environ, {"KIT_RUN_DIR": run}):
+            for sid, post in (("fl1-b", B), ("fl1-a", A)):     # both parts past Stage 1 (their audit seen), where the gate
+                for root in (self.d, self.e):                  # keeps it: per session and per project (KIT_RUN_DIR)
+                    sp = stage_gate.state_path(root, {"session_id": sid})
+                    os.makedirs(os.path.dirname(sp), exist_ok=True)
+                    Path(sp).write_text(json.dumps({"audit_ok": post}))
         payload["session_id"] = "fl1-b"
         env = dict(self.env, KIT_POST=B, KIT_RUN_DIR=run)
         r = subprocess.run([sys.executable, "-I", str(ROOT / "kit" / "hook.py"), "web", "PreToolUse"], input=json.dumps(payload),
