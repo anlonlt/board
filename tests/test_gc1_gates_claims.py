@@ -578,8 +578,9 @@ class OwnerAsked(unittest.TestCase):
         for rows in ([relayed], [tool], [agent]):
             rc, err, rec = self.run_guard(rows)
             self.assertEqual((rc, rec), (2, []), rows)
+        # the owner, 2026-12-12: "Remove the Character limit": a short order he typed counts (it was refused under 12)
         rc, err, rec = self.run_guard([self.typed("yes do it")], command="git push origin --delete cl1 # owner said: yes do it")
-        self.assertEqual(rc, 2)                                                  # too short to name a command
+        self.assertEqual(rc, 0, err)
 
 
 class SelfMatch(unittest.TestCase):
