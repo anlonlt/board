@@ -60,6 +60,12 @@
   "running": {
    "lines": [
     {
+     "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+     "items": "10/10",
+     "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
+     "train": "know"
+    },
+    {
      "id": "b2j-board-v2-page",
      "items": "11/14",
      "title": "Board V2 page",
@@ -75,5 +81,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:09:08Z"
+ "updated_at": "2026-12-12T04:14:53Z"
 }

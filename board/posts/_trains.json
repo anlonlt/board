@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T04:09:08Z",
+ "created_at": "2026-12-12T04:14:46Z",
  "rows": [
   {
    "also": [],
@@ -390,10 +390,10 @@
    ],
    "parent": "",
    "part": "P-know",
-   "post": "prop-due-work-as-stage-tasks",
+   "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2784,7 +2784,7 @@
    "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
    "prompt": "",
    "session": "session_01AE1HGkCqFmPob27Lcp3GME",
-   "state": "done",
+   "state": "running",
    "store": []
   },
   {
@@ -2822,5 +2822,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T04:09:08Z"
+ "updated_at": "2026-12-12T04:14:46Z"
 }
