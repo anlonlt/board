@@ -79,7 +79,8 @@ class BG1Background(unittest.TestCase):
     def test_bg1_land_bg_starts_the_detached_run_and_lands_nothing_here(self):
         with mock.patch.object(self.lc, "bg_start", return_value=(4242, os.path.join(self.t, "run", "land", "s1.json"))) as bs, \
                 mock.patch.object(self.kit._board_facts, "_landing") as la, mock.patch.object(self.kit._config_sync, "_startup_guard", return_value=0), \
-                mock.patch.object(self.kit._resume_delta, "design_gate", return_value=""):
+                mock.patch.object(self.kit._resume_delta, "design_gate", return_value=""), \
+                mock.patch.object(self.kit._sessions, "still_working_refusal", return_value=""):   # not this repo's live board (D17)
             rc = self.kit.main(["land", "s1", "--bg"])
         self.assertEqual(rc, 0)
         la.assert_not_called()

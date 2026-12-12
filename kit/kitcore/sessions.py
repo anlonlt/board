@@ -9,6 +9,7 @@ import urllib.error
 from datetime import datetime, timedelta, timezone
 from kitcore import checkout as _checkout
 from kitcore import common as _common
+from kitcore import land_claims as _land_claims
 from kitcore import platform as _platform_core
 from kitcore import redo as _redo
 from kitcore import state as _state
@@ -141,16 +142,162 @@ def latest_handover(comments):
     return best
 
 
-def takeover_lines(posts, comments, session=None):
+# signal: orchestrator 12 (2026-12-11) posted its hand-over, then landed two branches over the next 20 minutes; its
+# successor, told only "you take over", started landing the same ones. Its lands came minutes apart, so a last act this
+# recent says the outgoing session is still at work; quieter than that (and no land claim of its open), it has stopped
+STILL_WORKING_MIN = 20
+
+
+def _sid_tail(s):
+    """A session id without its runtime's prefix: `cse_<id>` (a land claim's) and `session_<id>` (the board's) match."""
+    s = str(s or "").strip()
+    return s.split("_", 1)[1] if s.startswith(("session_", "cse_")) else s
+
+
+def same_session(a, b):
+    return bool(_sid_tail(a)) and _sid_tail(a) == _sid_tail(b)
+
+
+def _utc(t):
+    try:
+        d = datetime.fromisoformat(str(t or "").strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def handed_over(posts, comments):
+    """(holder, hand-over comment id, its time) when the session the board names has posted a hand-over since it took
+    the board (a hand-over older than its claim was its predecessor's); else None."""
+    o = (posts or {}).get("_orchestrator")
+    if not isinstance(o, dict):
+        return None
+    holder = board_orchestrator(o)
+    since = max(str(o.get("started_at") or ""), str(o.get("claimed_at") or "") if holder == str(o.get("orchestrator") or "") else "")
+    found = []
+    h = latest_handover(comments)
+    hs = (h[1].get("session_id") or h[1].get("session")) if h else ""
+    if h and (not hs or same_session(hs, holder)):     # a hand-over that names another session is not the holder's
+        found.append((str(h[1].get("created_at") or ""), "comment `%s`" % h[0]))
+    for k in (HANDOVER_KEY, "handover_taken"):           # CL93: handover.py's own record (`kit.py handover-mark`)
+        r = o.get(k)
+        if isinstance(r, dict) and same_session(r.get("from"), holder) and r.get("at"):
+            found.append((str(r["at"]), "`_orchestrator.%s`" % k))
+    found = [f for f in found if _utc(f[0]) and not (since and _utc(since) and _utc(f[0]) < _utc(since))]
+    if not holder or not found:
+        return None
+    at, where = min(found, key=lambda f: _utc(f[0]))   # the first word of leaving: everything after it is "still"
+    return holder, where, at
+
+
+def outgoing_acts(posts, comments, holder, since, claims=(), leader=None, now=None):
+    """What `holder` did after its hand-over at `since`, newest first: [(time, what)]; `live` True when it is still at
+    work now (a land claim of its open, or a last act within STILL_WORKING_MIN). Read from the board (comments and
+    posts naming its session, steps it claimed), its land claims (refs/kit/land/* naming its session) and its leader
+    heartbeat: only acts that carry its id (a `Land ...` commit on the trunk names no session: the successor's own
+    lands read as the outgoing one's, 2026-12-11)."""
+    t0, now = _utc(since), now or datetime.now(timezone.utc)
+    if t0 is None:
+        return [], False
+    acts, live = [], False
+    for cid, c in (comments or {}).items():
+        if isinstance(c, dict) and _utc(c.get("created_at")) and _utc(c.get("created_at")) > t0 and any(
+                same_session(c.get(k), holder) for k in ("session_id", "session", "by", "author_session")):
+            acts.append((str(c.get("created_at")), "wrote comment `%s` under `%s`" % (cid, c.get("post_id") or "?")))
+    for pid, p in (posts or {}).items():
+        if (isinstance(p, dict) and not str(pid).startswith("_") and same_session(p.get("orchestrator"), holder)
+                and _utc(p.get("claimed_at")) and _utc(p.get("claimed_at")) > t0):
+            acts.append((str(p.get("claimed_at")), "claimed post `%s`" % pid))
+    for c in claims or ():
+        if same_session(c.get("who") or c.get("session"), holder) and not _land_claims.stale(c):
+            live = True
+            acts.append((str(c.get("at") or "?"), "is landing `%s` (its claim `%s` is open)" % (c.get("key"), c.get("ref") or "?")))
+    ld = leader if isinstance(leader, dict) else {}
+    if same_session(ld.get("session_id"), holder) and _utc(ld.get("heartbeat")) and _utc(ld.get("heartbeat")) > t0:
+        acts.append((str(ld["heartbeat"]), "renewed its leader lease"))
+    acts.sort(key=lambda a: _utc(a[0]) or now, reverse=True)
+    last = _utc(acts[0][0]) if acts else None
+    live = live or bool(last and (now - last) <= timedelta(minutes=STILL_WORKING_MIN))
+    return acts, live
+
+
+def still_working(posts, comments, session=None, root=None, now=None, m=None):
+    """The outgoing orchestrator still at work after its hand-over, for a session that is not it: {holder, handover_at,
+    acts} or None. Only when the board given names a session that handed over does it read git (its land claims)."""
+    h = handed_over(posts, comments)
+    if not h or (session and same_session(h[0], session)):
+        return None
+    holder, _, at = h
+    root = root or K("ROOT")
+    claims, ldr = [], None
+    try:
+        claims = _land_claims.claims(root, _land_claims.LAND)
+    except Exception:  # noqa: BLE001 - git unreadable: the board's signal alone
+        pass
+    try:
+        ldr = _board_git.read_leader(m)
+    except Exception:  # noqa: BLE001
+        pass
+    acts, live = outgoing_acts(posts, comments, holder, at, claims, ldr, now=now)
+    return {"holder": holder, "handover_at": at, "acts": acts} if live else None
+
+
+def still_working_lines(w):
+    """The block a successor reads first while its predecessor still acts after the hand-over."""
+    if not w:
+        return []
+    return (["## First: the outgoing orchestrator `%s` is STILL WORKING after its hand-over (%s UTC)" % (
+                w["holder"], w["handover_at"][:16].replace("T", " ")),
+             "What it did since, newest first:"]
+            + ["- %s UTC: %s" % (a[:16].replace("T", " "), what) for a, what in w["acts"][:6]]
+            + ["Until it stops, NOT: claim `_orchestrator`, land, or relaunch a step it holds (`kit.py claim _orchestrator` "
+               "and `kit.py land` refuse while it acts; the owner's order passes: `--said \"<his words>\"`, D17).",
+               "Meanwhile you MAY: read the board and git, prepare branches (merge main into a ready branch; fix agents "
+               "on their own branches), and answer the owner.",
+               "Run `python3 -I .kit/kit.py resume --role orchestrator` again in a few minutes; it says when it has stopped.", ""])
+
+
+def board_docs_at(url, token=None):
+    """(`_orchestrator` as {id: post}, comments) of the board server at `url` alone (the one a claim writes), never a
+    fallback to another board: unreadable, ({}, {})."""
+    try:
+        tok = _config_sync._resolve_board_token(token)
+        o = _config_sync._board_request(url, "doc/posts/_orchestrator", token=tok).get("data")
+        r = _config_sync._board_request(url, "db/comments?limit=5000", token=tok)
+    except Exception:  # noqa: BLE001 - no board there: no hand-over to wait on
+        return {}, {}
+    return ({"_orchestrator": o} if isinstance(o, dict) else {}), {d["id"]: d.get("data") or {} for d in r.get("docs") or []}
+
+
+def still_working_refusal(cmd, posts, comments, session=None, said="", m=None):
+    """`kit.py claim _orchestrator` / `kit.py land`: the refusal text while the outgoing orchestrator still acts, else "".
+    `posts` and `comments` are the board the command was given (no hand-over there: never refused)."""
+    if str(said or "").strip():
+        return ""                                     # D17: the owner's own words pass
+    try:
+        w = still_working(posts or {}, comments or {}, session if session is not None else whoami(), m=m)
+    except Exception:  # noqa: BLE001 - an unreadable board never blocks
+        return ""
+    if not w:
+        return ""
+    last = w["acts"][0]
+    return ("%s: NOT DONE: the outgoing orchestrator `%s` is still working after its hand-over at %s (last: %s, %s). "
+            "Wait until it stops (`kit.py resume --role orchestrator` says so); the owner's order passes with "
+            "--said \"<his words>\" (D17)." % (cmd, w["holder"], w["handover_at"], last[1], last[0]))
+
+
+def takeover_lines(posts, comments, session=None, working=None):
     """LS1: a session taking the board over from another one gets, before anything else, the latest hand-over comment in
-    full and the claim that makes the board its own. Nothing for the session the board already names."""
+    full and the claim that makes the board its own. Nothing for the session the board already names. `working`
+    (still_working's result): the outgoing session acts after its hand-over, said above everything else."""
     o = (posts or {}).get("_orchestrator")
     if not isinstance(o, dict):
         return []
     holder, me = board_orchestrator(o), str(session or "")
     if not holder or (me and holder == me):
         return []
-    out = ["## First: you take over from `%s` (its hand-over, then your claim)" % holder]
+    out = still_working_lines(working)
+    out += ["## First: you take over from `%s` (its hand-over, then your claim)" % holder]
     h = latest_handover(comments)
     if h:
         cid, c = h
@@ -296,10 +443,10 @@ def _owner_write(pid, fields, url=None, token=None, drop=(), push=True, narrow=F
     return out
 
 
-def claim(pid, url=None, token=None):
+def claim(pid, url=None, token=None, said=""):
     """`kit.py claim <post>`: this orchestrator takes a step explicitly (CL49): writes its own address on the post (the
     part's and the review's owner) and says what to tell the part. Taking over the board alone claims nothing."""
-    return claim_many([pid], url=url, token=token)
+    return claim_many([pid], url=url, token=token, said=said)
 
 
 def running_posts(url=None, token=None):
@@ -313,7 +460,7 @@ def running_posts(url=None, token=None):
                   and not p.get("removed") and _state.post_state(p) == "running")
 
 
-def claim_many(pids, url=None, token=None):
+def claim_many(pids, url=None, token=None, said=""):
     """CB1: `kit.py claim <post>... | --all-running`: each post written on the local board, then ONE Artifact read for
     those whose version is not known here and ONE batch write for all of them (artifact_posts), never a call per
     post. One post: the result `claim` always gave; several: {"ok", "posts": [results], "post_calls"}."""
@@ -326,6 +473,11 @@ def claim_many(pids, url=None, token=None):
         return {"ok": False, "post": "", "error": "no post to claim (no running step on the board)"}
     url = url or _board_git.local_board_url()
     token = _config_sync._resolve_board_token(token)
+    if "_orchestrator" in pids:                       # the outgoing orchestrator still acts after its hand-over
+        bp, bc = board_docs_at(url, token)            # the board this claim writes, never another
+        no = still_working_refusal("claim _orchestrator", bp, bc, me["orchestrator"], said)
+        if no:
+            return {"ok": False, "post": " ".join(pids), "error": no}
     rs = []
     for pid in pids:
         # CB1 (found on the real board): stamped, so a read made after it (a fresh container) never undoes it: with the

@@ -287,7 +287,8 @@ class ClaimTheOrchestratorPost(unittest.TestCase):
         def write(pid, fields, **kw):
             seen.update(fields)
             return {"ok": False}
-        with mock.patch.object(kit._sessions, "orchestrator_here", return_value=me), mock.patch.object(kit._sessions, "_owner_write", write):
+        with mock.patch.object(kit._sessions, "orchestrator_here", return_value=me), mock.patch.object(kit._sessions, "_owner_write", write), \
+                mock.patch.object(kit._sessions, "still_working_refusal", return_value=""):   # not this repo's live board (D17)
             kit._sessions.claim("_orchestrator")
         self.assertEqual(seen.get("session_id"), "s-new")
         seen.clear()
