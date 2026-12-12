@@ -727,3 +727,11 @@ theme: orchestrator breaches
 quote: How many failures have you commited ? You should be going to prison with all your infractions, ignoring this, not paying attention to that.
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T07:58:02Z
+
+## O99 (observation, active): Orchestrator 16's subagents sent their reports to orchestrator 15: the runtime tells every session to message @parent when done, and @parent is the session that created orchestrator 16 (orchestrator 15), which then had to relay them
+scope: project
+enforced_by: open
+theme: parent after a hand-over
+quote: How did your subagents manage to message an old orchestrator? Isn't that a bug ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T08:11:51Z
