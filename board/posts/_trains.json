@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T08:33:22Z",
+ "created_at": "2026-12-12T08:44:56Z",
  "rows": [
   {
    "also": [],
@@ -508,7 +508,8 @@
     "R1j",
     "R2j",
     "AS1",
-    "CM1"
+    "CM1",
+    "PM1"
    ],
    "parent": "",
    "part": "P-platforms",
@@ -595,7 +596,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D0",
-   "post": "demo-done-4",
+   "post": "demo-done",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -652,7 +653,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D2",
-   "post": "demo-todo-3",
+   "post": "demo-info-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -674,7 +675,7 @@
    "children": [],
    "parent": "R1",
    "part": "R2",
-   "post": "demo-q-2",
+   "post": "demo-todo-2",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -696,7 +697,7 @@
    "children": [],
    "parent": "P-demo",
    "part": "D1",
-   "post": "demo-question",
+   "post": "demo-todo",
    "prompt": "",
    "session": "",
    "state": "done",
@@ -2951,8 +2952,19 @@
    "session": "session_01AE1HGiBa3gBR9nZGLzKZcd",
    "state": "running",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-platforms",
+   "part": "PM1",
+   "post": "pm1-every-call-ever-refused-or-prompted-is-a",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T08:33:22Z"
+ "updated_at": "2026-12-12T08:44:56Z"
 }
