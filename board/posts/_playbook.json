@@ -157,7 +157,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797057946903986153:48107:D12=135,D18=10,D19=21,D20=4,D4=13,D8=2,D9=125,F60=63,R22=3,R34=36",
+ "source_sig": "1797057946903986153:48107:D12=135,D18=10,D19=22,D20=4,D4=29,D8=2,D9=125,F60=63,R22=3,R34=36",
  "stages": {
   "checks": {
    "lines": [
@@ -178,12 +178,12 @@
      "id": "R34"
     },
     {
-     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_pi…",
-     "id": "D19"
-    },
-    {
      "check": "test:tests/test_cl16_board_in_git.py::Board",
      "id": "D4"
+    },
+    {
+     "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d19_output_pi…",
+     "id": "D19"
     },
     {
      "check": "test:tests/test_k1_checks_that_check.py::FirstWriteGuards.test_I7_d18_a_session…",
@@ -211,12 +211,12 @@
      "n": 36
     },
     {
-     "id": "D19",
-     "n": 21
+     "id": "D4",
+     "n": 29
     },
     {
-     "id": "D4",
-     "n": 13
+     "id": "D19",
+     "n": 22
     },
     {
      "id": "D18",
@@ -329,20 +329,20 @@
      "title": "A task an agent expects to do again becomes one script with one entry point (a kit command when it is the kit's) before…"
     },
     {
-     "id": "D19",
-     "kind": "decision",
-     "quote": "filters should never be used, and outputs should always be shown, no ?",
-     "source": "the owner in chat, 2026-12-10",
-     "theme": "output shown whole",
-     "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
-    },
-    {
      "id": "D4",
      "kind": "decision",
      "quote": "No sprawl, no double copies: git is the one store",
      "source": "docs/KIT-GOALS.md (f189539 2026-11-24)",
      "theme": "git is the one source",
      "title": "Git is the one source: the board, its mirror and the Artifact are copies that follow it"
+    },
+    {
+     "id": "D19",
+     "kind": "decision",
+     "quote": "filters should never be used, and outputs should always be shown, no ?",
+     "source": "the owner in chat, 2026-12-10",
+     "theme": "output shown whole",
+     "title": "Live output is never piped through a filter (grep, tail, head, cut). A long output is written whole to a log whose path…"
     },
     {
      "id": "D18",
@@ -358,5 +358,5 @@
   "total": 77,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T07:02:36Z"
+ "updated_at": "2026-12-12T07:05:38Z"
 }
