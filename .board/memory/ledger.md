@@ -687,3 +687,11 @@ theme: board preview, real data
 quote: It should load the real board's content to properly simulate it
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T03:22:49Z
+
+## D31 (decision, active): On a phone the bottom bar (Home, Memory, Chat) stays on screen whatever is open; Memory and Chat have no close button or x there, the bar is how he leaves them
+scope: project
+enforced_by: test:kit/board/test_page_home.js#test_I9_bottom_bar_stays
+theme: phone bottom bar stays
+quote: How the memory and chat buttons (basically the bottom row on mobile) disappears when I press them ? Isn't the point of such a thing to stay there ?, and so the close button in chat and the x in memory shouldn't be there ?
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T03:36:47Z

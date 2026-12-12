@@ -232,6 +232,17 @@ const OWNER_FIELDS = ['view_state', 'stage', 'items', 'waits_on', 'title', 'lead
   const barDesk = await ev(() => { const b = document.getElementById('kit-bottom'); return b ? getComputedStyle(b).display : 'none'; });
   t('test_stress_I9_every_header_button_reachable_on_phone_and_back_on_a_computer', inMenu.every((x) => x === true) && back.every((x) => x === true) && dk.rows === 1 && barDesk === 'none', { inMenu, back, dk, barDesk });
 
+  // D31 (the owner, 2026-12-12): the phone's bottom bar stays whatever is open; Chat has no Close there, Home leaves it
+  await open(390, 844, {});
+  const barState = () => ev(() => { const n = document.getElementById('kit-bottom'), r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const bk = document.getElementById('back'); return { bar: getComputedStyle(n).display !== 'none' && n.contains(hit), on: [...n.children].filter((x) => x.classList.contains('on')).map((x) => x.dataset.go).join(),
+      sheet: !document.getElementById('sheet').hidden, close: !!(bk && bk.offsetParent) }; });
+  await ev(() => document.querySelector('#kit-bottom [data-go="chat"]').click()); await p.wait(600);
+  const inChat = await barState();
+  await ev(() => document.querySelector('#kit-bottom [data-go="home"]').click()); await p.wait(400);
+  const backHome = await barState();
+  t('test_I9_bottom_bar_stays', inChat.bar && inChat.sheet && !inChat.close && inChat.on === 'chat' && backHome.bar && !backHome.sheet && backHome.on === 'home', { inChat, backHome });
+
   // I7-I10 (V7c): one chip per account in the header, its mark and fill; a stale reading greyed with its age; a phone folds them into one
   await open(1280, 900, { limits: true });
   const lim = await ev(() => { const box = document.getElementById('kit-limits'); if (!box) return null;
