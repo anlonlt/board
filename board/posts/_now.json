@@ -4,6 +4,11 @@
   "default": {
    "lines": [
     {
+     "id": "t-c0fe5e12",
+     "title": "Trigger: Orch17 check: resume --role orchestrator; RED-SCOPE land status (if landed on m…",
+     "train": ""
+    },
+    {
      "id": "q-lc1-is-finished-and-tested-but-done-refu",
      "title": "LC1 is finished and tested, but done refuses it: I ticked its Survey substeps after Build began. Land it anyway, or red…",
      "train": "landing"
@@ -33,6 +38,13 @@
   },
   "later": {
    "lines": [
+    {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "4/6",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing",
+     "why": "Its work is on main (landed by the owner's order, ac56a00e8). Completing it is refused because its done never said OK:…"
+    },
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
      "items": "4/4",
@@ -71,40 +83,29 @@
      "id": "issue-stop-gate-jobs-lost",
      "title": "Stop hook nags during a test run: the device job registry lost the run",
      "train": ""
-    },
-    {
-     "id": "prop-board-first-and-gate-cost",
-     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
-     "train": ""
     }
    ],
-   "more": 3
+   "more": 4
   },
   "running": {
    "lines": [
-    {
-     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "2/2",
-     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
-     "train": "landing"
-    },
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
      "items": "0/2",
      "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
      "train": "know"
+    },
+    {
+     "id": "lc1-launch-continue-prints-a-call-its-own-ho",
+     "items": "2/2",
+     "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
+     "train": "landing"
     }
    ],
    "more": 0
   },
   "you": {
    "lines": [
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "4/6",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
-     "train": "landing"
-    },
     {
      "id": "r1j-runtime-parity",
      "items": "8/10",
@@ -117,5 +118,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:03:45Z"
+ "updated_at": "2026-12-12T13:09:34Z"
 }

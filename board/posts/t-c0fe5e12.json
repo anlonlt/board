@@ -1,0 +1,28 @@
+{
+ "body": "**What it does:** Orch17 check: resume --role orchestrator; RED-SCOPE land status (if landed on main: message LC1 session_01AE1HGkJ62E2qoYD6gnwLJU to merge main and land); LC1, RZ1 progress (save point if quiet 30 min); once LC1 lands, relaunch CM1 and IM1 with launch --continue.\n\n**When:** \n\n**Owned by session:** `session_01AE1HGiSPXwXFrazdq7AzoM`\n\nIt runs by itself at its time in the session that set it. That session gone, whoever takes over re-arms it from here (`kit.py resume` lists it).",
+ "column": "info",
+ "created_at": "2026-12-12T13:09:34Z",
+ "deadline": "",
+ "default_option": "Orch17 check: resume --role orchestrator; RED-SCOPE land status (if landed on main: message LC1 session_01AE1HGkJ62E2qoYD6gnwLJU to merge main and land); LC1, RZ1 progress (save point if quiet 30 min); once LC1 lands, relaunch CM1 and IM1 with launch --continue.",
+ "due": "",
+ "from": "hook",
+ "hook_session": "c01e6f40-c2a4-54fb-8050-bb026b09b1fc",
+ "items": null,
+ "job": "trig_01Sp3SFQRFaLqBA6XPWyZJze",
+ "kind": "timer",
+ "parent": "_orchestrator",
+ "session_id": "session_01AE1HGiSPXwXFrazdq7AzoM",
+ "source": "update_trigger",
+ "stage": null,
+ "status": "open",
+ "title": "Trigger: Orch17 check: resume --role orchestrator; RED-SCOPE land status (if landed on m…",
+ "updated_at": "2026-12-12T13:09:34Z",
+ "view_state": "default",
+ "waits_on": [
+  {
+   "kind": "owner",
+   "ref": "",
+   "text": "your answer"
+  }
+ ]
+}
