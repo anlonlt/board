@@ -9,6 +9,15 @@ import time
 import urllib.request
 import urllib.parse
 import urllib.error
+
+
+def _said(text):
+    """R8: a long failure output says its cause first and where it is whole (kitcore.common.said)."""
+    try:
+        from kitcore import common
+        return common.said(text)
+    except Exception:  # noqa: BLE001 - outside the kit: the text whole
+        return str(text or "").strip()
 from datetime import datetime, timezone
 try:
     import fcntl
@@ -107,7 +116,7 @@ def merge_mirror_per_post(m, branch=None):
     branch = branch or K("BRANCH")
     f = _common.git("fetch", "-q", "--no-tags", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (branch, branch), cwd=m)
     if f.returncode != 0:
-        return False, "fetch failed: " + (f.stdout + f.stderr).strip()
+        return False, "fetch failed: " + _said((f.stdout + f.stderr))
     theirs = "origin/" + branch
     if _common.git("merge-base", "--is-ancestor", theirs, "HEAD", cwd=m).returncode == 0:
         return True, "already contains %s" % theirs
@@ -138,7 +147,7 @@ def merge_mirror_per_post(m, branch=None):
     r = _common.git("commit", "-q", "--no-edit", "-m", "kit mirror-sync: merged %s post by post (newer wins)" % theirs, cwd=m)
     if r.returncode != 0:
         _common.git("merge", "--abort", cwd=m)
-        return False, "merge commit failed: " + (r.stdout + r.stderr).strip()
+        return False, "merge commit failed: " + _said((r.stdout + r.stderr))
     return True, "merged %s post by post (%d file(s) changed on both sides)" % (theirs, len(both))
 
 
@@ -482,7 +491,7 @@ def reconcile(m, url=None, token=None, branch=None, db_path=None, push=True):
             if _common.git("status", "--porcelain", "board", cwd=m).stdout.strip():
                 _resume_cmd.commit(m, "kit reconcile: local and git, the newer copy of each post", branch=branch)
         r = _common.git("push", "-q", "origin", "HEAD:" + branch, cwd=m)
-        pushed = "pushed" if r.returncode == 0 else "push refused: " + (r.stdout + r.stderr).strip()
+        pushed = "pushed" if r.returncode == 0 else "push refused: " + _said((r.stdout + r.stderr))
     return {"status": "reconciled with origin/%s" % branch, "from_git": n_git, "added": n_add, "kept_here": n_here,
             "git": pushed or "git copy not updated here"}
 
@@ -639,7 +648,7 @@ def _leader_commit_on_remote(m, doc, message):
     rref = "refs/remotes/origin/" + K("BRANCH")
     f = _common.git("fetch", "-q", "origin", "+refs/heads/%s:%s" % (K("BRANCH"), rref), cwd=m or K("ROOT"), timeout=120)
     if f.returncode != 0:
-        return False, "fetch: " + (f.stderr or f.stdout).strip()
+        return False, "fetch: " + _said((f.stderr or f.stdout))
     blob = _common.git("hash-object", "-w", "--stdin", cwd=m, timeout=None,
                        input=json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     if blob.returncode != 0:

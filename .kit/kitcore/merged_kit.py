@@ -11,6 +11,8 @@ A run whose code crashes is NOT LANDED / NOT READY with the error, never a succe
 """
 import io
 import os
+
+from kitcore import common as _common
 import subprocess
 import sys
 import tarfile
@@ -89,7 +91,7 @@ def run(argv, root, trunk_ref, tip, word="NOT LANDED", say=print):
         if p.stderr:
             sys.stderr.write(p.stderr)
         if crashed(p.returncode, p.stderr):
-            tail = " ".join((p.stderr or "").strip().splitlines())
+            tail = _common.said(p.stderr)
             say(("%s: %s: " + MERGED + " crashed (exit %d): %s") % (argv[0], word, p.returncode, tail or "no output"))
             return 1, "crashed"
         return p.returncode, "merged"

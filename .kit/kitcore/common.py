@@ -201,6 +201,41 @@ def kit_commit(root):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+# R8 (the owner, 2026-12-12: "Output should never be cut"): a failure's output keeps its cause in front and its whole
+# text in a log whose path is said (D8, D19); a message is never a blind tail
+SAID_CHARS = 600   # signal: the longest message a session reads whole at a glance (the send cap is 600 too)
+CAUSE = re.compile(r"(?i)^\s*(?:\[?(?:FAIL|ERROR|RED ON MAIN|STOP)\]?\b|  FAIL |remote:|error:|fatal:|refused|"
+                   r"[A-Za-z_.]*(?:Error|Exception)\b|AssertionError|NOT (?:LANDED|READY)|STOPPED)")
+
+
+def said(text, cap=SAID_CHARS, where=None):
+    """`text` as a message: itself when it fits in `cap`; else its cause lines first (failures, errors, the server's
+    `remote:` lines, an exception), then where the whole output is (written to `where`, by default a log under
+    .kit/run/logs/). Never a tail that drops the cause."""
+    text = str(text or "").strip()
+    if len(text) <= cap:
+        return text
+    lines = text.splitlines()
+    cause = [ln.strip() for ln in lines if CAUSE.match(ln)] or [ln.strip() for ln in lines if ln.strip()][-1:]
+    path = where or os.path.join(os.environ.get("KIT_RUN_DIR") or os.path.join(root(), ".kit", "run"), "logs",
+                                 "said-%s-%d.log" % (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"), os.getpid()))
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(text + "\n")
+        whole = "the whole output (%d lines): %s" % (len(lines), path)
+    except OSError as e:
+        whole = "the whole output could not be written (%s): %d lines" % (e, len(lines))
+    head, out = "", []
+    for c in dict.fromkeys(cause):            # each cause line once, in order, as many as fit beside the path
+        if len(head) + len(c) + 3 > max(cap - len(whole), 200) and out:
+            out.append("(+%d more cause lines in the log)" % (len(dict.fromkeys(cause)) - len(out)))
+            break
+        out.append(c)
+        head = " | ".join(out)
+    return "%s; %s" % (" | ".join(out), whole)
+
+
 def now_z():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 

@@ -665,9 +665,9 @@ def suites_gate(w, base, s, pid="", timeout=None, out=None, since=None, words=""
     if r.returncode and not failed and not slow:
         if not v["summary"] and (v["passed"] or v["not_checked"] or text.startswith("log: ")):     # the runner's, cut
             return "the test runner stopped before its SUMMARY (exit %d; %d suite(s) passed before): %s" % (
-                r.returncode, len(v["passed"]), text.strip()), notes
+                r.returncode, len(v["passed"]), common.said(text)), notes
         if not v["summary"]:
-            return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, text.strip()), notes
+            return "the suites its changes touch did not run on the merged tree (exit %d): %s" % (r.returncode, common.said(text)), notes
         # GC1 (`kit.py gates`, 2026-12-10): a runner exit with a clean SUMMARY (none failed, none red, none slow) refused
         # BG2 for 17 minutes and caught nothing: it landed unchanged. Said, never a refusal
         notes.append("the runner exited %d with a clean SUMMARY (%s): not a refusal (GC1)" % (r.returncode, v["summary"][:120]))
@@ -799,7 +799,7 @@ def owed_write(sha, owed, since=""):
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
     p = git("push", "-q", "origin", "refs/notes/%s:%s" % (NOTES, common.remote_ref("refs/notes/" + NOTES)), timeout=60)
-    return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], (p.stderr or "").strip()))
+    return "" if p.returncode == 0 else ("the owed note is on %s here, not pushed: %s" % (sha[:9], common.said(p.stderr)))
 
 
 def owed_gate(w, base, owed, ran=None):
@@ -1163,7 +1163,7 @@ def _land(pid, said=""):
                 break
             moved = _moved(t, base)
             if moved:
-                return 1, "land %s: NOT LANDED: %s (nothing pushed): %s" % (pid, moved, (p.stderr or "").strip())
+                return 1, "land %s: NOT LANDED: %s (nothing pushed): %s" % (pid, moved, common.said(p.stderr))
             print("land %s: origin/%s moved while it merged (now %s): merged again (pass %d), running only the suites both "
                   "changes reach" % (pid, t, out("rev-parse", "--short", "origin/" + t), attempt + 1), flush=True)
             since = merged
@@ -1443,7 +1443,7 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
                 break
             moved = _moved(t, base)
             if moved:
-                return 1, "land --branch %s: NOT LANDED: %s (nothing pushed): %s" % (br, moved, (p.stderr or "").strip())
+                return 1, "land --branch %s: NOT LANDED: %s (nothing pushed): %s" % (br, moved, common.said(p.stderr))
             print("land --branch %s: origin/%s moved while it merged (now %s): merged again (pass %d), running only the suites "
                   "both changes reach" % (br, t, out("rev-parse", "--short", "origin/" + t), attempt + 1), flush=True)
             since = merged
@@ -1516,7 +1516,7 @@ def land_all(said):
             noted = json.loads(so)["noted"]
         except (ValueError, KeyError):
             return 1, "land --all: NOT LANDED: the steps without a real run could not be named on the board first: %s" % (
-                (so + se).strip())
+                common.said(so + se))
         bad = [n["post"] for n in noted if not n.get("ok")]
         if bad:
             return 1, "land --all: NOT LANDED: the board did not take the note on %s, so none lands" % ", ".join(bad)
