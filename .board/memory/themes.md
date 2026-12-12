@@ -44,7 +44,7 @@ entries: F24, O86, D14, F35
 
 ## Tests and landing
 words: approve, approves, assert, check, checks, fixture, flaky, green, land, lands, main, mains, merge, merges, pytest, red, run, runner, runs, suite, suites, testing, tests, trunk, trunks, unittest
-entries: D30, D31, D32
+entries: D30, D31, D32, O97
 
 ### T6 (start:part): A part runs only its own step check and its break, through done, with its output written whole, and no session ever runs the full suite.
 owner: "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?"

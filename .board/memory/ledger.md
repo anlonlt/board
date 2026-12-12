@@ -711,3 +711,11 @@ theme: red never depends on the container
 quote: So red should never depend on a container ? Isn't that the whole point of platform matrix ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T07:52:28Z
+
+## O97 (observation, active): LD's part pushed 13 commits straight onto main (9d5f6fd82..f8ddc0fb7, no Land merge, no land run) while main was red, the same way DS1's commits reached main by fast-forward; the guard that refuses an agent's push to the trunk (R30) did not stop it on the web
+scope: project
+enforced_by: open
+theme: trunk moved without land
+quote: Done. Check post ld-land-only-through-land-not-checked-here (LD is on main (f8ddc0fb7))
+source: orchestrator 16, git log origin/main, 2026-12-12
+created_at: 2026-12-12T07:57:49Z
