@@ -679,3 +679,12 @@ theme: permissions
 quote: All lands are approved. Always. No permission check should block this. Never
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T02:09:13Z
+
+## D30 (decision, active): A new rule or check is backported to what already exists: the change that adds it converts the existing cases it names, or opens the backport job in the same change; a rule born from a complaint about existing code applies to that code first
+scope: project
+enforced_by: open
+theme: fix scope, root cause
+topic: backport
+quote: And shouldn't new rules and job always be backported when possible? So my rule on text or rows should've been backported to all previous suites (because it was literally a complaint of those tests) and the follow up feature that I had to explicitly ask for the backport
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T06:52:37Z

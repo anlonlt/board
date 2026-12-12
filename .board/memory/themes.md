@@ -98,6 +98,7 @@ entries: P5, P7, P8, P9, P13
 
 ## Ledger, code and fixes
 words: boundary, branch, branches, carte, check, checks, class, delete, deletes, fix, fixes, guard, hook, hooks, install, kitcore, ledger, ledgers, lint, lints, map, maps, module, modules, move, moves, platform, platforms, refactor, rule, rules, script, scripts
+entries: D30
 
 ### T14 (topic): Every rule and repeated problem ends as a check that fails when it returns, and each fix repairs its whole class at the shared code path.
 owner: "And so the narrow or global fix should be a rule too, no ? What is the amount of times we've applied a narrow fix, then another, then another, only to finally discover that a global fix would've been … (D27)"
