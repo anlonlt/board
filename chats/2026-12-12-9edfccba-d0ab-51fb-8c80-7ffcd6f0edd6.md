@@ -47,3 +47,23 @@ install suite converted: it now compares to a fresh install instead of fixed hoo
 ## Assistant
 
 Three suites done (em2, install, cl16 under test now); lg3 running; reading ia1 next.
+
+## Assistant
+
+cl16 and lg3 are green. ia1's command-line case fails: the command reads my fixture board differently; checking how --db loads posts.
+
+## Assistant
+
+ia1 is green. cl54 has one failure: I read the post after launch changed its branch; reading it before launch instead.
+
+## Assistant
+
+Six suites converted, all green; baseline now 1,392 (from 1,436 on main). Committing, then running the unrelated-edits check.
+
+## Assistant
+
+While that runs, filling the result form.
+
+## Assistant
+
+All 16 D21C tests pass, the edited-copy runs included. Now checking the edited copy isn't toothless: main's old versions of the six suites should go red on it.
