@@ -130,14 +130,14 @@
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
-    "lines": 2276
+    "lines": 2278
    },
-   "churn": 146,
+   "churn": 145,
    "lines": [
     {
-     "churn": 44,
+     "churn": 43,
      "id": "kit/hooks/guard_rules.py",
-     "lines": 2276,
+     "lines": 2278,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
@@ -179,14 +179,14 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7563
+   "size": 7565
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
     "lines": 1759
    },
-   "churn": 837,
+   "churn": 832,
    "lines": [
     {
      "churn": 52,
@@ -207,9 +207,9 @@
      "title": "kitcore.board_store: single source of truth for board I/O, repo scope (§ 3.4), and ArtifactData plans (P1.4)."
     },
     {
-     "churn": 39,
+     "churn": 38,
      "id": "kit/kitcore/resume_cmd.py",
-     "lines": 1039,
+     "lines": 1038,
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
@@ -233,7 +233,7 @@
    ],
    "modules": 72,
    "more": 65,
-   "size": 38187
+   "size": 38140
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797080302326654990",
- "updated_at": "2026-12-12T12:58:38Z"
+ "source_sig": "149:1797078966814791478",
+ "updated_at": "2026-12-12T13:01:57Z"
 }
