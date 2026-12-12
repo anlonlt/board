@@ -252,6 +252,20 @@ class I5Cooldown(Repo):
         self.assertFalse(out["ok"])
         self.assertIn("cooldown", out["error"])
 
+    def test_stress_I5_a_launch_that_failed_is_never_counted(self):
+        from kitcore import launch as ln
+        with mock.patch.object(ln, "K", side_effect=lambda k: self.w if k == "ROOT" else ""), \
+                mock.patch.object(ln._config_sync, "_board_request", return_value={"exists": True, "data": {"part": "LG9"}}), \
+                mock.patch.object(ln._config_sync, "_resolve_board_token", return_value=""), \
+                mock.patch.object(ln._board_git, "local_board_url", return_value="http://127.0.0.1:1"), \
+                mock.patch.object(ln, "step_holder", return_value="held by another session"), \
+                mock.patch.object(la, "ROOT", self.root0):
+            out = ln.launch(PID, web=True)
+            again = ln.launch(PID, web=True)
+        self.assertFalse(out["ok"])
+        self.assertNotIn("cooldown", again.get("error") or "")
+        self.assertEqual([r for r in lg._rows(self.w, "_launches") if r.get("post") == PID], [])
+
 
 class I6DoneNeverStopped(Repo):
     def test_I6_done_refused_again_and_again_is_never_refused_by_the_breaker(self):
