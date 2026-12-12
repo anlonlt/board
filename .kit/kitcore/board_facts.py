@@ -345,8 +345,8 @@ def _landing(*args):
     try:
         with contextlib.redirect_stdout(o), contextlib.redirect_stderr(e):
             rc = la.main(list(args))
-    except Exception as ex:                              # said, as the subprocess's crash was
-        return 1, "landing: %s" % ex
+    except Exception as ex:                              # said, as the subprocess's crash was; D34: never a success
+        return 1, "land: NOT LANDED: the kit's code crashed: %s: %s" % (type(ex).__name__, ex)
     return rc, (o.getvalue() + e.getvalue()).strip()
 
 
@@ -402,6 +402,14 @@ def step_complete(pid, db_path=None, cli=None):
     kit.review.auto all, or milestone with review_auto) else it lands, and, every kit.review.train_every completed
     steps of its train, a cross review. Reviews are idempotent (one per step, one per count). P2.5: run by the
     orchestrator itself (`kit.py step complete`), never by a hook: no land hidden in a background process."""
+    br0 = _state.post_branch(_steps._all_posts(db_path).get(pid) or {})
+    if br0:                                                         # LG4: a loop of refusals on one head stops here, at once
+        la = _guide._landing_mod()
+        la._LAST.clear()
+        stop = la._loop_breaker(pid, br0, la.trunk(), "complete", fetch=True)
+        la._LAST.clear()
+        if stop:
+            return {"post": pid, "ok": False, "why": stop, "reviews": [], "breaker": True}
     why = step_gate(pid, db_path=db_path)
     if why:
         return {"post": pid, "ok": False, "why": why, "reviews": []}
@@ -415,7 +423,9 @@ def step_complete(pid, db_path=None, cli=None):
             fields["review_commit"] = tip
     out = {"post": pid, "ok": _steps._board_write("update", "posts", pid, fields), "reviews": []}
     if out["ok"] and _launch.lands_after_review() and not _launch._step_needs_review(before):
-        out["landed"] = _landing("land", pid)[1]
+        lrc, out["landed"] = _landing("land", pid)
+        if lrc:                                                      # D34: a land that did not land is no ok
+            out["ok"], out["why"] = False, "the step is complete; its land did not land: %s" % out["landed"][:300]
     rv = (_posts._kit_config().get("kit") or {}).get("review") or {}
     if _launch.review_mode() == "off":
         return out

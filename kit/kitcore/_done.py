@@ -255,6 +255,11 @@ def check_can_fail(p, pid, root, timeout=None, suites_text="", runs=None):
     return _posts().prove_check(p, root=root, timeout=timeout or 900, ref=step_ref(p, root) or None, inspect=inspect,
                                 green=green, runs=runs)
 
+def runs_suites(cfg):
+    """DL1: True unless the project set kit.done_runs_suites false: done runs the merged-tree suites by default."""
+    return ((cfg or {}).get("kit") or {}).get("done_runs_suites", True) is not False
+
+
 def land_after_done(pid, root):
     """D8/D9 (the owner, 2026-12-10: "Aren't you supposed to land it immediately"): a done that says OK pushes the step's
     branch and lands it in the same call, so nothing waits between green and landed. Not when the tree has work not
@@ -341,13 +346,15 @@ def done(pid, db_path=None, root=None):
     if not err:                                                          # 5, last: the slow one
         lim = int((_posts()._kit_config().get("kit") or {}).get("check_timeout_s") or 0) or None
         sg = None
-        if (_posts()._kit_config().get("kit") or {}).get("done_runs_suites"):
+        if runs_suites(_posts()._kit_config()):
+            # DL1 (the owner, 2026-12-12: "done running relevant tests, part applying general fixing, and then
+            # automatically running land that tests only what changed between the two"): the suites the change reaches,
+            # on the branch merged with the trunk, while the part still holds it; land reuses each pass (D22)
             sg = suites_green(p, pid, root, timeout=lim, out=ran)
         else:
-            # D13 (the owner, 2026-12-10: "land still clashes, done still clashes"): done runs no suite; land is the one
-            # gate and runs them on the merged tree. GC1: the step's own check and its break still run here (D13's
-            # first cut skipped them too, so a check that cannot fail passed done)
-            warn.append("suites: not run by done (D13): land runs them on the merged tree")
+            # D35: a switch that is off is said with where it is set; land still runs them on the merged tree
+            warn.append("suites: not run by done: kit.done_runs_suites is false in .kit/config.json (DL1 turns it on); "
+                        "land runs them on the merged tree")
         e_c, n_c = ([], []) if sg else check_can_fail(       # 5: the step's own check can fail (P3.1d)
             p, pid, root, timeout=lim, suites_text="".join(ran), runs=runs)
         warn += n_c
@@ -406,27 +413,83 @@ def done(pid, db_path=None, root=None):
 
 
 # ---------------------------------------------------------------- the landing list (moved from kit.py)
-# D9 (the owner, 2026-12-11): among waiting lands, the one that unblocks or speeds up the rest goes first: a fix for a
-# suite red on main, or a change to the files every land and suite selection runs through. Ties keep the post order.
+# D9 (the owner, 2026-12-11): among waiting lands, the one that unblocks or speeds up the rest goes first. LQ2 (the owner,
+# 2026-12-12: "Is it ordered so that things that stop main from being constantly red are first?"): a fix for a suite red
+# on main first, then a change to how land selects or runs suites, then the rest; ties keep the post order.
 LANDING_PATH = ("scripts/run_all_tests.py", "kit/kitcore/landing.py", "kit/kitcore/land_claims.py",
                 "kit/kitcore/suite_store.py", ".kit/kitcore/landing.py", ".kit/kitcore/land_claims.py",
                 ".kit/kitcore/suite_store.py")
+# LQ2: the functions of those files that select or run the suites, take a land's claim or keep the passes; an edit
+# elsewhere in them (a text, a docstring, another command) is no landing-path change (B2j ranked first for a line)
+_SELECT = {"run_all_tests.py": ("suites", "why", "why_since", "pick_since", "static_hit", "untraced_hit", "traced_into",
+                                "changed_since", "changed_fns", "counts", "stamps", "register_hit", "register_read",
+                                "register_pass", "same_files", "added_or_gone", "run", "main", "refusal", "suite_limit"),
+           "landing.py": ("suites_cmd", "suites_gate", "gate_record", "gate_seen", "new_suites", "stream", "land",
+                          "land_branch", "land_all", "merged_check", "take_claim", "_pass_gate", "owed_gate"),
+           "land_claims.py": ("claim", "release", "lease", "renew", "release_lease", "holder", "overlap", "live", "stale"),
+           "suite_store.py": ("passes", "add_passes", "add_pass", "traces", "tested_by", "pull", "push", "migrate")}
+RANK_RED, RANK_PATH, RANK_REST = 0, 1, 2
+
+
+def changed_functions(root, base, ref, path):
+    """LQ2: the names of the functions of `path` (as at `ref`) that the change `base`...`ref` edits; None when git or the
+    file cannot say (a deleted or unparsable file)."""
+    import ast
+    d = common.git("diff", "-U0", "%s...%s" % (base, ref), "--", path, cwd=root)
+    src = common.git("show", "%s:%s" % (ref, path), cwd=root)
+    if d.returncode or src.returncode:
+        return None
+    lines = []
+    for m in re.finditer(r"(?m)^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", d.stdout):
+        start, n = int(m.group(1)), int(m.group(2) or 1)
+        lines += list(range(start, start + max(n, 1)))
+    try:
+        tree = ast.parse(src.stdout)
+    except (SyntaxError, ValueError):
+        return None
+    spans = [(f.lineno, getattr(f, "end_lineno", f.lineno), f.name) for f in ast.walk(tree)
+             if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    out = set()
+    for ln in lines:
+        inner = [sp for sp in spans if sp[0] <= ln <= sp[1]]
+        if inner:
+            out.add(min(inner, key=lambda sp: sp[1] - sp[0])[2])
+    return out
+
+
+def landing_path_hits(files, fns):
+    """LQ2: the landing-path files whose selecting or running functions the change edits, each `file (fn, ...)`.
+    `fns`: {file: set of changed function names} (changed_functions); a file with none known counts for nothing."""
+    out = []
+    for f in LANDING_PATH:
+        if f not in files:
+            continue
+        hit = sorted(set((fns or {}).get(f) or ()) & set(_SELECT.get(os.path.basename(f), ())))
+        if hit:
+            out.append("%s (%s)" % (f, ", ".join(hit[:4])))
+    return out
 
 
 def _suite_name(x):
     return os.path.splitext(os.path.basename(str(x or "").strip()))[0]
 
 
-def unblocks(pid, files, red):
-    """D9: why a waiting land goes ahead of the others, or ''. `files`: what its branch changes since the trunk; `red`:
-    {suite: [its red-on-main posts]} of the suites red on main now."""
+def rank(pid, files, red, fns=None):
+    """LQ2: (rank, why) of a waiting land: RANK_RED a fix for a suite red on main, RANK_PATH a change to how land selects
+    or runs suites, RANK_REST the others (why '')."""
     files = set(files)
     names = {_suite_name(f) for f in files if f.endswith(".py")}
     hit = sorted(s for s, rp in red.items() if pid in rp or s in names)
     if hit:
-        return "fixes %s, red on main" % ", ".join(hit)
-    path = [f for f in LANDING_PATH if f in files]
-    return "changes the landing path (%s)" % ", ".join(path) if path else ""
+        return RANK_RED, "fixes %s, red on main" % ", ".join(hit)
+    path = landing_path_hits(files, fns)
+    return (RANK_PATH, "changes how land selects or runs suites: %s" % "; ".join(path)) if path else (RANK_REST, "")
+
+
+def unblocks(pid, files, red, fns=None):
+    """D9: why a waiting land goes ahead of the others, or ''. `files`: what its branch changes since the trunk; `red`:
+    {suite: [its red-on-main posts]} of the suites red on main now; `fns`: {file: changed function names} (LQ2)."""
+    return rank(pid, files, red, fns)[1]
 
 
 def red_suites(posts):
@@ -442,8 +505,75 @@ def red_suites(posts):
 
 
 def land_order(rows):
-    """D9: the rows that unblock the rest first (`first` set), the others after; each group keeps its order."""
-    return sorted(rows, key=lambda r: not r.get("first"))
+    """D9, LQ2: red-on-main fixes first, then landing-path changes, then the rest (`rank`; a row with only `first` set
+    counts as a landing-path one); each group keeps its order."""
+    return sorted(rows, key=lambda r: r.get("rank", RANK_PATH if r.get("first") else RANK_REST))
+
+
+def _branch_fns(p, root, files):
+    """LQ2: {landing-path file: the functions the step's branch changes in it}."""
+    ref = step_ref(p, root)
+    if not ref:
+        return {}
+    base = L.state._trunk_ref(root)
+    out = {}
+    for f in files:
+        if f in LANDING_PATH and f.endswith(".py"):
+            fn = changed_functions(root, base, ref, f)
+            if fn:
+                out[f] = fn
+    return out
+
+
+def trunk_passes(root):
+    """LQ2: {suite: when the newest trunk commit that noted it passed was made (ISO)}, from the runner's notes
+    (RM1's kit-tests ref) on the trunk's own commits; {} when there are none here."""
+    ref = L.state._trunk_ref(root)
+    r = common.git("notes", "--ref", _step_new().RED_NOTES_REF, "list", cwd=root)
+    out = {}
+    for ln in (r.stdout.splitlines() if r.returncode == 0 else []):
+        c = ln.split()[-1] if ln.split() else ""
+        if not c or common.git("merge-base", "--is-ancestor", c, ref, cwd=root).returncode:
+            continue
+        try:
+            d = json.loads(common.git("notes", "--ref", _step_new().RED_NOTES_REF, "show", c, cwd=root).stdout or "{}")
+        except ValueError:
+            continue
+        at = common.git("log", "-1", "--format=%cI", c, cwd=root).stdout.strip()
+        for suite in (d.get("passed") or {}) if isinstance(d, dict) else {}:
+            if at and _iso(at) > _iso(out.get(suite, "")):
+                out[suite] = at
+    return out
+
+
+def _iso(t):
+    """An ISO time as UTC 'YYYY-MM-DDTHH:MM:SS' (git's %cI carries an offset), '' when none."""
+    from datetime import datetime, timezone
+    try:
+        return datetime.fromisoformat(str(t).replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return ""
+
+
+def stale_red(p, green, root=None, git=True):
+    """LQ2: why a red-on-main post is no longer a fix to land ('' when it still is): its suite passed on the trunk's
+    commit (RM1's note), or on a trunk commit made after the post was filed (`green` a {suite: when} map, trunk_passes),
+    or the trunk has no such suite file any more."""
+    suite = _step_new()._red_suite(p)
+    if not suite:
+        return ""
+    name = _suite_name(suite)
+    if isinstance(green, dict):
+        when = max((v for k, v in green.items() if _suite_name(k) == name), key=_iso, default="")
+        filed = str(p.get("created_at") or "")
+        if when and filed and _iso(when) > _iso(filed):
+            return ("its suite %s passed on the trunk at %s, after this post was filed (%s): nothing left to fix; drop it "
+                    "(`kit.py step drop`)" % (name, _iso(when), _iso(filed)))
+    elif name in {_suite_name(x) for x in green or ()}:
+        return "its suite %s passes on main now (RM1's note on the trunk): nothing left to fix; drop it (`kit.py step drop`)" % name
+    if git and "/" in suite and common.git("cat-file", "-e", "%s:%s" % (L.state._trunk_ref(root), suite), cwd=root).returncode:
+        return "its suite %s is no longer on the trunk: nothing left to fix; drop it (`kit.py step drop`)" % suite
+    return ""
 
 
 def _branch_files(p, root):
@@ -542,9 +672,17 @@ def landing_steps(posts, git=True):
                     "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and _state.is_complete_status(_state.parse_status(p).raw) and not why and not landed)})
-    red = red_suites(posts)
+    green = trunk_passes(L.ROOT) if git else {}
+    for s in out:                                   # LQ2: a red post whose suite is green on main or gone is not ready
+        why_stale = "" if s["landed"] else stale_red(posts[s["post"]], green, L.ROOT, git)
+        if why_stale:
+            s.update(ready=False, held=True, why="; ".join(x for x in (s["why"], why_stale) if x), stale=True)
+    red = red_suites({k: v for k, v in posts.items() if not any(s["post"] == k and s.get("stale") for s in out)})
     for s in out:
-        s["first"] = "" if s["landed"] else unblocks(s["post"], _branch_files(posts[s["post"]], L.ROOT) if git else [], red)
+        files = _branch_files(posts[s["post"]], L.ROOT) if git else []
+        r, why = (RANK_REST, "") if s["landed"] or s.get("stale") else rank(
+            s["post"], files, red, _branch_fns(posts[s["post"]], L.ROOT, files) if git else {})
+        s["rank"], s["first"] = r, why
     return land_order(out)
 
 

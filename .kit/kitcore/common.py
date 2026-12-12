@@ -10,7 +10,8 @@ _PKG_DIR = os.path.dirname(os.path.abspath(__file__))
 _PARENT = os.path.dirname(_PKG_DIR)
 # When installed under .kit/kitcore/, parent is .kit and repo root is one level up.
 # When imported from source kit/kitcore/, parent is kit and repo root is one level up.
-ROOT = os.path.dirname(_PARENT)
+# D34: a kit run from the merged tree's copy (kitcore/merged_kit.py) works on the repository it was started in
+ROOT = os.environ.get("KIT_REPO_ROOT") or os.path.dirname(_PARENT)
 CONFIG = {}
 BRANCH = "board-mirror"
 STAMPS = ("created_at", "read_at", "delivered_at", "arrived_at", "updated_at")
