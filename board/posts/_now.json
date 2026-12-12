@@ -90,15 +90,15 @@
   "running": {
    "lines": [
     {
+     "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
+     "items": "2/3",
+     "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
+     "train": "know"
+    },
+    {
      "id": "bc1-delete-the-205-stale-branches-from-a-com",
      "title": "Delete the 205 stale branches from a computer session",
      "train": "landing"
-    },
-    {
-     "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
-     "items": "2/2",
-     "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
-     "train": "know"
     },
     {
      "id": "lc1-launch-continue-prints-a-call-its-own-ho",
@@ -123,5 +123,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:17:00Z"
+ "updated_at": "2026-12-12T13:18:59Z"
 }
