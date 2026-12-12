@@ -244,7 +244,41 @@ ROW_FROM_CAPS = {
     "long_calls": lambda c: "background" if c["hook_format"] == "claude_settings" else "foreground",
     "hook_runtime": lambda c: {"agy_hooks": "agy", "none": None}.get(
         c["hook_format"], "web" if c["message"] == "session_api" else "cli"),
+    # O7 (Appendix F's C291, under ledger D5: "the web is for when this computer is busy, never for a run that is too
+    # long"): where a test run goes when this computer's device gate refuses it: a cloud session where this session
+    # can start one, else it waits for room here; never sent away for its length
+    "test_overflow": lambda c: "web" if c["host"] == "local" and c.get("cloud_start", "none") != "none" else "wait",
+    # O7 (Appendix F's C200, r3): the runners a step can be started on from here, in the order suggest_runner tries
+    "runner_options": lambda c: tuple(x for x, ok in (("computer", c["host"] == "local" and c["spawn"] != "none"),
+                                                      ("web", c.get("cloud_start", "none") != "none"),
+                                                      ("self", True)) if ok),
 }
+
+# O7: what a step may say it needs, as a test on a capability profile (never a platform's name)
+NEEDS = {
+    "git": lambda c: c["repo_access"] != "none",
+    "push": lambda c: c["repo_access"] in ("all_local", "attached_git"),
+    "local_board": lambda c: c["board_io"] == "local_http",
+    "local_files": lambda c: c["host"] == "local",
+    "browser": lambda c: c["browser"] != "none",
+    "user_browser": lambda c: c["browser"] == "user_chrome",
+    "hooks": lambda c: bool(c["hooks"]),
+    "private": lambda c: c["host"] != "hosted_chat",          # sensitive work never goes where the chat is shared
+}
+
+
+def suggest_runner(needs=(), busy=False, platforms=None):
+    """O7 (r3): the platforms a step could run on, best first: those whose profile meets every need (an unknown need
+    meets none, so nothing is suggested blind); when this computer is busy (its device gate refuses), a cloud host
+    comes before a local one (ledger D5: the web is for a busy computer). [(platform, why)]."""
+    bad = [n for n in needs if n not in NEEDS]
+    if bad:
+        return []
+    fit = [pl for pl in (platforms or PLATFORMS) if all(NEEDS[n](PLATFORM_PROFILES[pl]) for n in needs)]
+    order = (lambda pl: (PLATFORM_PROFILES[pl]["host"] == "local", PLATFORMS.index(pl))) if busy else \
+            (lambda pl: (PLATFORM_PROFILES[pl]["host"] != "local", PLATFORMS.index(pl)))
+    return [(pl, "meets %s%s" % (", ".join(needs) or "no stated need", "; this computer is busy" if busy and
+             PLATFORM_PROFILES[pl]["host"] != "local" else "")) for pl in sorted(fit, key=order)]
 
 # Labels, not capabilities: the platform's name used as an identifier, never in a condition.
 _WELCOME_LABEL = {"web": "claude", "cli": "claude-cli"}
@@ -458,3 +492,16 @@ def session_id_from_env():
         if val:
             return val
     return ""
+
+
+def is_claude_web(explicit=None):
+    """B2: a Claude Code web session (not any cloud host: a CLI on Codespaces is not one). The one place that compares
+    the detected platform with web's name, for hook.py's runtime and the guard's Artifact board."""
+    return detect(explicit) == "web"
+
+
+def matrix_row(explicit=None):
+    """B2: the platform matrix's row (web, cli or agy) this session runs under: a cloud host counts as web's row, any
+    other computer as cli's (land's owed run, `kit.py parity --suggest`)."""
+    pl = detect(explicit)
+    return pl if pl in ("web", "cli", "agy") else ("web" if pl == "cloud" else "cli")

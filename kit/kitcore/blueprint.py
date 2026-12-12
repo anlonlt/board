@@ -368,6 +368,18 @@ def save(root):
     return {"first": False, "added": added, "removed": removed, "changed": changed, "line": line, "said": said}
 
 
+def draw_if_missing(root=None):
+    """O5c: a web container never runs install, so `kit.py start` draws the first carte (resume writes nothing).
+    The saved health line, or None when it could not be drawn; never fails a start."""
+    r = os.path.abspath(root or snapshot_root())
+    if os.path.isfile(os.path.join(r, SNAPSHOT_REL)):
+        return None
+    try:
+        return save(r).get("line")
+    except Exception:  # noqa: BLE001 - never fails a start: resume then says it is not drawn
+        return None
+
+
 def saved_line(root=None):
     """The health line the last drawing saved (resume and the welcome read it; they draw nothing)."""
     r = os.path.abspath(root or snapshot_root())

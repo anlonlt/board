@@ -124,6 +124,15 @@ def _create(root, path, body):
     return ok
 
 
+def _taken(root, ref):
+    """True when origin already holds this claim's ref, in either namespace (the push failed because it exists)."""
+    other = ALT_BASE + ref[len("refs/kit/"):]
+    # signal: git's own exit decides; the number only stops a git hung on the network
+    # signal: git's own exit decides; the timeout only stops a fetch or push that hangs
+    r = _git(root, "ls-remote", "origin", ref, other, timeout=30)
+    return bool(r is not None and r.returncode == 0 and r.stdout.strip())
+
+
 def claim(root, ns, key, said="", **what):
     """(taken, holder): writes the claim; `taken` False when someone else holds it (holder says who). A land claim
     past its end (stale), or any land claim when `said` holds the owner's order to take it over (D17), is taken over:
@@ -182,6 +191,29 @@ def claims(root, ns, every=0):
         d["ref"] = ref
         out.append(d)
     return out
+
+
+def edit_key(root, path, old=""):
+    """O5g: the fix claim's key for an edit: `<file>:<function>` (the def or class holding `old` in the file now), or
+    the file alone (a new file, text outside any def, a file that is not Python)."""
+    rel = os.path.relpath(os.path.abspath(os.path.join(root, path)), os.path.abspath(root)).replace(os.sep, "/")
+    if not old or not rel.endswith(".py"):
+        return rel
+    try:
+        with open(os.path.join(root, rel), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return rel
+    at = text.find(old)
+    if at < 0:
+        return rel
+    from kitcore.library import _enclosing
+    lines = text.splitlines()
+    span = _enclosing(lines, text.count("\n", 0, at) + 1)
+    if not span:
+        return rel
+    m = re.match(r"\s*(?:async\s+def|def|class)\s+(\w+)", lines[span[0] - 1])
+    return "%s:%s" % (rel, m.group(1)) if m else rel
 
 
 def fix_lines(root):

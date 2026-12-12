@@ -61,6 +61,12 @@ def _sid(data):
 
 
 def state_path(root, data):
+    """The gate's state per session, and per project when the run folder is shared (KIT_RUN_DIR: the test runner gives
+    one to every test of a suite file, so a test's state reached the next one: D27's class `check`)."""
+    if os.environ.get("KIT_RUN_DIR"):
+        import hashlib
+        tag = hashlib.sha1(os.path.realpath(root).encode("utf-8")).hexdigest()[:10]
+        return os.path.join(run_dir(root), "s", _sid(data), tag, "stage.json")
     return os.path.join(run_dir(root), "s", _sid(data), "stage.json")
 
 
@@ -352,17 +358,35 @@ def decide(data, root=None, read=read_post):
     if not pid:
         _save(path, st)
         return "", "not a part"
+    st["sid"], st["post"] = _sid(data), pid
     if st.get("audit_ok") == pid:
-        return "", "audit seen"
+        late = late_hold(root, st, pid, read)
+        if late:
+            _save(path, st)
+            return late, "late item not in the intent"
+        nt = no_task(root, data)
+        if nt:
+            _save(path, st)
+            return nt, "no task in progress"
+        held = edit_claim(root, st, pid, name, args, cwd)
+        _save(path, st)
+        return (held, "held by another session") if held else ("", "audit seen")
     post = read(root, pid)
     if post is None:
         _save(path, st)
         return "", "board unreadable"
-    if has_audit(post):
+    if has_audit(post) and has_intent(post, root, pid):
         st["audit_ok"] = pid
+        nt = no_task(root, data)
+        if nt:
+            _save(path, st)
+            return nt, "no task in progress"
+        held = edit_claim(root, st, pid, name, args, cwd)     # O5g: a claim only for an edit the gate lets through
         _save(path, st)
-        return "", "audit on the post"
+        return (held, "held by another session") if held else ("", "audit and intent on the post")
     _save(path, st)
+    if has_audit(post):
+        return intent_refusal(pid, code, root), "no intent"
     return refusal(pid, code), "no audit"
 
 
@@ -426,6 +450,191 @@ def _held_by_other(lc, data, root, rels, read_done):
                     "Work on other files, or wait for it to finish; `python3 -I .kit/kit.py lease --list` shows every "
                     "lease." % (rel, c.get("post"), ", ".join(c.get("paths") or []), c.get("expires"))), "held"
     return "", "no lease held by another step"
+
+
+def _item_tag(item):
+    """What names an item in the intent: its id (`O5h`, `comment orch-1`), else its first four words."""
+    s = re.sub(r"^comment\s+", "", str(item))
+    m = re.match(r"\s*([A-Za-z]+\d+[a-z]?|[\w.-]+-\d+)\b", s)
+    return (m.group(1) if m else " ".join(re.findall(r"\w+", s)[:4])).lower()
+
+
+def late_hold(root, st, pid, read=None):
+    """I37 (D34): an item added after the survey is held from code once, until the post's intent names it."""
+    p = os.path.join(os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run"), "late",
+                     re.sub(r"[^\w.-]", "_", str(pid)) + ".json")
+    try:
+        with open(p, encoding="utf-8") as fh:
+            items = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    said = st.setdefault("late_said", [])
+    todo = [x for x in items if x not in said]
+    if not todo:
+        return ""
+    post = (read or read_post)(root, pid) or {}
+    text = " ".join(re.findall(r"\w+", json.dumps(post.get("intent") or {}, ensure_ascii=False).lower()))
+    missing = [x for x in todo if " ".join(re.findall(r"\w+", _item_tag(x))) not in text]
+    said += todo
+    if not missing:
+        return ""
+    return ("NOT YET (D34): %s came after your survey and the post's intent does not name %s. Write its case in "
+            ".kit/run/form/%s.md under ## intent (the next edit sends it), then edit again." % (
+                "; ".join(missing[:3]), "it" if len(missing) == 1 else "them", pid))
+
+
+def _claims_file(root, st):
+    return os.path.join(root, ".kit", "run", "claims", "%s.json" % re.sub(r"[^\w.-]", "_", str(st.get("sid") or "s")))
+
+
+def edit_claim(root, st, pid, name, args, cwd):
+    """O5g (the owner, 2026-12-11: three sessions fixed hook.py tools() at once): a part's first allowed edit of a
+    function takes its fix claim itself (GC1, no command to know), in the background so the gate never waits on the
+    network; a claim found held by a live branch of another session is said once, at the next edit, with that branch,
+    so this one lands or joins that work instead of a second fix. A holder whose branch landed or is gone holds nothing."""
+    if name not in ("Edit", "MultiEdit", "Write", "edit_file", "write_to_file", "replace_file_content"):
+        return ""
+    seen = st.setdefault("claims", {})
+    said = _claim_results(root, st, seen)
+    target = str(args.get("file_path") or args.get("path") or args.get("TargetFile") or "")
+    if target:
+        from sessions import kitcore
+        lc = kitcore(root, "land_claims")
+        full = target if os.path.isabs(target) else os.path.join(cwd, target)
+        top = _toplevel(os.path.dirname(full)) or root
+        keys = []
+        for e in (args.get("edits") if isinstance(args.get("edits"), list) else [args]):
+            try:
+                k = lc.edit_key(top, full, str((e or {}).get("old_string") or "")) if lc else ""
+            except Exception:  # noqa: BLE001
+                k = ""
+            if k and not k.startswith("..") and k not in seen and k not in keys:
+                keys.append(k)
+        if keys:
+            for k in keys:
+                seen[k] = "asked"
+            _claim_in_background(top, _claims_file(root, st), keys, pid)
+    return said
+
+
+def _toplevel(d):
+    try:
+        # signal: the call's own exit decides; the timeout only stops a call that hangs
+        r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _claim_in_background(top, out, keys, pid):
+    """One detached process takes the claims and writes what it found to `out`; the gate never waits for it."""
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    code = ("import json,os,subprocess,sys\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "from kitcore import land_claims as lc\n"
+            "top, out, pid, keys = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]\n"
+            "br = subprocess.run(['git','-C',top,'rev-parse','--abbrev-ref','HEAD'],capture_output=True,text=True).stdout.strip()\n"
+            "res = {}\n"
+            "for k in keys:\n"
+            "    try:\n"
+            "        taken, h = lc.claim(top, lc.FIX, k, why='edit by %s' % pid, post=pid, branch=br)\n"
+            "    except Exception as e:\n"
+            "        taken, h = False, {'who': '?', 'error': str(e)}\n"
+            "    res[k] = {'taken': taken, 'holder': h}\n"
+            "try:\n"
+            "    old = json.load(open(out))\n"
+            "except Exception:\n"
+            "    old = {}\n"
+            "old.update(res)\n"
+            "json.dump(old, open(out + '.tmp', 'w')); os.replace(out + '.tmp', out)\n")
+    kit_dir = _kit_dir()
+    try:
+        subprocess.Popen([sys.executable, "-I", "-c", code, kit_dir, top, out, pid] + keys, cwd=top,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
+def _kit_dir():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return here if os.path.isdir(os.path.join(here, "kitcore")) else os.path.join(os.path.dirname(here), "kit")
+
+
+def _live_branch(top, branch):
+    """A holder's branch still holds work: it is on origin and not merged into the trunk."""
+    if not branch or branch == "HEAD":
+        return False
+    try:
+        # signal: git's own exit decides; the timeout only stops a call that hangs
+        r = subprocess.run(["git", "-C", top, "ls-remote", "--heads", "origin", branch], capture_output=True, text=True,
+                           timeout=10)   # signal: git's own exit decides; 10 s only stops a hung call
+        if r.returncode or not r.stdout.strip():
+            return False
+        sha = r.stdout.split()[0]
+        # signal: git's own exit decides; the timeout only stops a call that hangs
+        m = subprocess.run(["git", "-C", top, "merge-base", "--is-ancestor", sha, "origin/main"], capture_output=True,
+                           timeout=10)   # signal: git's own exit decides; 10 s only stops a hung call
+        return m.returncode != 0
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
+def _claim_results(root, st, seen):
+    """What the background claims found since the last edit; the first live holder of another session, said once."""
+    try:
+        with open(_claims_file(root, st), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    for k, r in got.items():
+        if seen.get(k) != "asked":
+            continue
+        h = r.get("holder") or {}
+        if r.get("taken") or h.get("who") in ("?", None) or str(h.get("post") or "") == str(st.get("post") or "-"):
+            seen[k] = "mine" if r.get("taken") else "unclaimed"
+            continue
+        seen[k] = "said"
+        if not _live_branch(root, h.get("branch")):
+            continue
+        return ("HELD (O5g): %s is being fixed by session %s on branch %s (post %s, since %s). Land or join that work "
+                "instead of a second fix; if this edit is something else, make it again and it goes through." % (
+                    k, h.get("who") or "?", h.get("branch") or "?", h.get("post") or "?", h.get("at") or "?"))
+    return ""
+
+
+def _intent_min(root):
+    from sessions import kitcore
+    f = kitcore(root, "form")
+    return getattr(f, "INTENT_MIN_CASES", 3), f
+
+
+def has_intent(post, root, pid):
+    """IG1's rule kept (the owner, 2026-12-11: intent before code): the post holds the intent's cases. When only the
+    form holds them, they are sent to the post here (D8: prebake, never a refusal that costs a turn)."""
+    n, f = _intent_min(root)
+    got = (post or {}).get("intent")
+    if isinstance(got, dict) and len(got.get("cases") or []) >= n:
+        return True
+    try:
+        text = open(os.path.join(root, ".kit", "run", "form", "%s.md" % pid), encoding="utf-8").read()
+        m = re.search(r"(?ms)^## intent[ \t]*\n(.*?)(?=^## |\Z)", text)
+        it = f.parse_intent(m.group(1)) if (f and m) else {}
+    except (OSError, AttributeError):
+        return False
+    if len([c for c in it.get("cases") or [] if "<fill" not in str(c.get("text") or "")]) < n:
+        return False
+    # the form holds them: the edit goes on even when the board cannot take them now (`done` sends the form again)
+    _write_doc(root, "posts", pid, dict(post or {}, intent=it), cmd="update", data={"intent": it})
+    return True
+
+
+def intent_refusal(pid, targets, root):
+    n, _ = _intent_min(root)
+    return ("NOT YET (Stage 1, Survey): %s is code, and step %s has its audit but not its intent.\n"
+            "Write, in .kit/run/form/%s.md under ## intent, his goal in his words and at least %d cases (one [outside]): "
+            "what breaks it, where it runs, real data.\nThe next edit sends them to the post." % (
+                ", ".join(targets[:3]), pid, pid, n))
 
 
 # ---------------------------------------------------------------- the other events
@@ -635,9 +844,158 @@ def _resp_text(data):
     return str(r or data.get("output") or "")
 
 
+ASK_TOOLS = ("AskUserQuestion",)        # platform.TOOLS' "ask" verb on Claude Code (agy has none: kit.py ask)
+
+
+def _write_doc(root, coll, doc_id, doc, cmd="set", data=None):
+    from sessions import kitcore
+    bs = kitcore(root, "board_store")
+    return bool(bs and bs.write(cmd, coll, doc_id, doc if data is None else data, repo_root=root))
+
+
+def unattended(data, root):
+    """N1: no one answers this session's dialogs: a part the kit launched (KIT_POST, KIT_ROLE=part) or a part in a
+    remote session (platform.is_remote_session). An interactive session the owner drives shows its dialog."""
+    if str(os.environ.get("KIT_POST") or "").strip() or str(os.environ.get("KIT_ROLE") or "").strip().lower() == "part":
+        return True
+    from sessions import kitcore
+    pl = kitcore(root, "platform")
+    try:
+        if not (pl and pl.is_remote_session()):
+            return False
+        # a remote session is unattended only when the kit launched it: its first prompt is the part's opening line
+        # (the owner chatting in a claude.ai/code session on a step answers its own dialog)
+        from guard_rules import PART_PROMPT, first_prompt
+        return bool(PART_PROMPT.match(first_prompt(str((data or {}).get("transcript_path") or "")) or ""))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _gate_error(root, qid, doc, cfg):
+    """The board's own refusal of a post (post_gate.check_post, the gate board_cli.py applies), or ''."""
+    import importlib.util
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(root, ".kit", "post_gate.py"), os.path.join(root, "kit", "board", "post_gate.py"),
+              os.path.join(here, "board", "post_gate.py"), os.path.join(here, "post_gate.py")):
+        if os.path.isfile(p):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_post_gate_n1", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return str(mod.check_post(qid, doc, None, cfg)[2] or "")
+            except Exception:  # noqa: BLE001 - no gate read: the board's own write still applies it
+                return ""
+    return ""
+
+
+R17_REFUSAL = "full_auto:"                 # post_gate.check_post's refusal of a question on full_auto (R17)
+
+
+def session_of(root, data):
+    """The session id as `kit.py whoami` names it (`session_<id>` on the web), so resume compares like with like;
+    the hook's own id when kitcore cannot say."""
+    from sessions import kitcore
+    ks = kitcore(root, "sessions")
+    try:
+        who = ks.whoami() if ks else ""
+    except Exception:  # noqa: BLE001
+        who = ""
+    return who or str((data or {}).get("session_id") or (data or {}).get("conversationId") or "")
+
+
+def decide_text(filed, why):
+    """N1 under full_auto (R17): the board takes no question that needs nothing only he can give, so the part
+    decides: the recommended option, said in its post."""
+    picks = "; ".join("**%s** for \"%s\"" % (doc["default_option"], doc["title"][:80]) for _, doc in filed)
+    return ("DECIDE (N1, R17): no one answers a dialog in this session, and the board takes no question on full_auto "
+            "unless it needs his senses, taste, money, a licence, a change of direction, deleting his things or his "
+            "access. Go on with %s, and say in your post what you chose and why. Only such a choice is a question: "
+            "`python3 -I .kit/kit.py ask --needs <which> ...`. (the board: %s)" % (picks, why[:160]))
+
+
+def ask_verdict(data, root, read=read_post, write=_write_doc):
+    """N1, PreToolUse on the question tool: in an unattended part, each question becomes a question post under its step
+    and the call is refused with the posts' ids (the part goes on with the default); "" lets the dialog show."""
+    name, args = _tool(data)
+    if name not in ASK_TOOLS or not unattended(data, root):
+        return ""
+    st = _load(state_path(root, data))
+    pid = part_of(data, st) or str(os.environ.get("KIT_POST") or "").strip()
+    if not pid:
+        return ""
+    from sessions import kitcore
+    rp = kitcore(root, "runtime_posts")
+    if rp is None:
+        return ""
+    post = read(root, pid) or {}
+    cfg = config(data)
+    hours = ((cfg.get("kit") or {}).get("questions") or {}).get("default_hours") or rp.QUESTION_HOURS
+    asked = rp.question_posts(args, pid, train=str(post.get("train") or ""), session=session_of(root, data), hours=hours)
+    errs = {qid: _gate_error(root, qid, doc, cfg) for qid, doc in asked}
+    r17 = [(qid, doc) for qid, doc in asked if errs[qid].startswith(R17_REFUSAL)]
+    if r17:                                           # the board takes none of these (R17 on full_auto): the part decides
+        return decide_text(r17, errs[r17[0][0]])
+    filed, bad = [], [(qid, errs[qid]) for qid, _ in asked if errs[qid]]
+    for qid, doc in asked:
+        if errs[qid]:
+            continue
+        cur = read(root, qid)
+        if isinstance(cur, dict) and cur and not cur.get("removed"):
+            filed.append((qid, dict(doc, default_option=cur.get("default_option") or doc["default_option"])))
+            continue                                  # asked again: the post as it is (its answer, its deadline) stays
+        if write(root, "posts", qid, doc):
+            filed.append((qid, doc))
+    if filed:
+        return rp.refusal_text(filed) + ("".join(" Not filed, the board refused it: %s (%s)." % (q, e[:160]) for q, e in bad))
+    if bad:
+        return ("NOT ASKED (N1): the board refused your question: %s. Fix it and write it with `python3 -I .kit/kit.py "
+                "ask ...`, or go on with its default." % "; ".join("%s: %s" % (q, e[:200]) for q, e in bad))
+    return ("NOT ASKED (N1): no one can answer a dialog in this session and the board did not take your question. "
+            "Write it as one question post: `python3 -I .kit/kit.py ask \"<question>\" --option A --option B --default A "
+            "--deadline <time> --about %s`, then go on with the default." % pid)
+
+
+def ask_answered(data, root, write=_write_doc):
+    """N1, PostToolUse on the question tool in a part the owner drives: his answer in the dialog, recorded once as a
+    comment on the step ("" always: it informs no one)."""
+    name, args = _tool(data)
+    if name not in ASK_TOOLS:
+        return ""
+    pid = part_of(data, _load(state_path(root, data)))
+    if not pid:
+        return ""
+    from sessions import kitcore
+    rp = kitcore(root, "runtime_posts")
+    got = rp.answer_comment(args, data.get("tool_response"), pid, session=session_of(root, data)) if rp else None
+    if got:
+        write(root, "comments", got[0], got[1])
+    return ""
+
+
+NO_TASK = ("REFUSED (TASK): none of your own tasks is in progress, so the owner's board cannot show what this edit is "
+           "for (R1j's 16 fixes went under one stage task). TaskCreate the fix, its whole title as the subject, set it "
+           "in_progress, then edit; mark it completed when it lands. A stage (Build, Check) is not a task.")
+
+
+def no_task(root, data):
+    """The owner, 2026-12-12 ("At the commit, so after it's already gone through its whole list ?"): a part's code
+    edit waits until one of its own tasks (task_sync's record; a stage is none) is in progress. Claude Code only: agy's
+    step list is read by update_steps. '' when it may go on."""
+    if not is_claude_payload(data):
+        return ""
+    sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or data.get("session_id")
+                                              or data.get("conversation_id") or "session"))
+    rec = os.path.join(root, ".kit", "run", "tasks", "%s.json" % sid)
+    if not os.path.isfile(rec):                       # no task list yet: the part's stages come first, then this holds
+        return ""
+    return "" if _load(rec).get("doing") else NO_TASK
+
+
 def post_tool(data, root, read=read_post):
     """PostToolUse: the Stage 2 guide, once, after `kit.py audit <post> --save` passed ("" or the guide's text)."""
     name, args = _tool(data)
+    if name in ASK_TOOLS:
+        return ask_answered(data, root)
     if name not in BASH_TOOLS:
         return ""
     cmd = _cmd(args)
@@ -776,7 +1134,9 @@ def main():
             _inject(msg) if msg else print("{}")
         return 0
     if ev == "PreToolUse":
-        msg, _ = decide(data, root)
+        msg = ask_verdict(data, root)
+        if not msg:
+            msg, _ = decide(data, root)
         if not msg:                                      # FL1: Stage 1 first, then another step's file lease
             try:
                 msg = lease_decide(data, root)[0]

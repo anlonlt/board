@@ -271,9 +271,9 @@ class I4StopHook(Fixture):
     def test_I4_the_stop_hook_closes_and_says_only_what_changed(self):
         r = self.stop("a1")
         self.assertEqual(r.returncode, 0, r.stderr)              # the moved rows never make the stop demand a commit
-        msg = json.loads(r.stdout)["systemMessage"]
-        self.assertIn("CLOSED: O1", msg)
-        self.assertIn("Memory sweep", msg)
+        # the owner, 2026-12-12: "Can it save silently without alerting you every time ?": a row closed is kept, not said
+        self.assertNotIn("CLOSED: O1", r.stdout)
+        self.assertIn("CLOSED: O1", open(os.path.join(self.root, ".kit", "run", "memory-sweep.txt"), encoding="utf-8").read())
         self.assertNotIn("O1", self.live())
         r2 = self.stop("a2")
         self.assertEqual((r2.returncode, r2.stdout.strip()), (0, ""))      # nothing new: nothing said

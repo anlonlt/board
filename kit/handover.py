@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hand a Claude Code CLI session over to a fresh one: a context RESET, not a compaction.
 
-    python3 -I .kit/handover.py --role orchestrator|clerk [--dry-run] [--name NAME] [--slug SLUG]
+    python3 -I .kit/handover.py --role orchestrator|clerk|part [--post POST] [--dry-run] [--name NAME] [--slug SLUG]
 
 The successor starts with an empty context and only its saved prompt; everything it needs is on the board and in git
 (CL28: memory holds only what no post holds). H2: before anything stops, this reads what the successor will read
@@ -43,7 +43,11 @@ def slug_of(c):
     return re.sub(r"[^a-z0-9]+", "-", str(c.get("project") or "project").lower()).strip("-") or "project"
 
 
-def successor_prompt(role, gen, cli="claude"):
+def successor_prompt(role, gen, cli="claude", post=None):
+    if role == "part":
+        # the owner, 2026-12-12: a part at its limit hands over as itself: the same start a part gets from `up`'s picker
+        return ("Your prompt is printed by `python3 -I .kit/kit.py start --role part --post %s`: run it and do what it "
+                "says. You are part %d on that post, after the previous one's context hand-over." % (post, gen))
     if role == "orchestrator":
         # one prompt for every orchestrator: resume says whether this one is the first here, or takes over, and prints
         # that start; a summary here would be a second copy of it
@@ -148,6 +152,21 @@ def successor_gaps(role, run=None, tasks=None, branch=None, stale=None):
     elif name and name not in read:
         gaps.append("branch `%s` is not in the resume" % name)
     return gaps
+
+
+def part_gaps(post, run=None):
+    """A part's hand-over: its work saved first (`kit.py checkpoint <post>`: a WIP commit pushed, the post stamped), so
+    the successor starts from the post and the branch, never from this context. [gap] when it could not."""
+    run = run or (lambda args: subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                                                  "kit.py")] + args,
+                                              capture_output=True, text=True, timeout=300))   # signal: checkpoint's own exit decides; 300 s only stops a hung push
+    try:
+        r = run(["checkpoint", post])
+    except (OSError, subprocess.SubprocessError) as e:
+        return ["`kit.py checkpoint %s` could not run: %s" % (post, e)]
+    if r.returncode:
+        return ["`kit.py checkpoint %s` failed (exit %s): %s" % (post, r.returncode, (r.stdout + r.stderr).strip()[-200:])]
+    return []
 
 
 def _branch():
@@ -311,7 +330,7 @@ def web_call(role, name, gen, prompt, c, k):
     and effort ride on the call, as `--model` does in the terminal; before, the web clerk ran on Haiku only where a
     project's own script said so (Harmonize's next-clerk.py) and on the caller's model elsewhere. `inherit` = no field."""
     call = {"title": "%s %d" % (name, gen), "prompt": prompt,
-            "tags": ["orchestrator" if role == "orchestrator" else "board-clerk"]}   # CL30: the guard reads them
+            "tags": [{"orchestrator": "orchestrator", "part": "part"}.get(role, "board-clerk")]}   # CL30: the guard reads them
     r = (k.get("claude_cli_roles") or {}).get(role) or {}
     model = r.get("model") or ("haiku" if role == "clerk" else "inherit")
     effort = r.get("effort") or ("low" if role == "clerk" else "inherit")
@@ -332,19 +351,23 @@ def web_call(role, name, gen, prompt, c, k):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--role", choices=["orchestrator", "clerk"], required=True)
+    ap.add_argument("--role", choices=["orchestrator", "clerk", "part"], required=True)
+    ap.add_argument("--post", default=os.environ.get("KIT_POST"), help="--role part: the step's post (default $KIT_POST)")
     ap.add_argument("--cli", choices=["auto", "claude", "agy"], default="auto")
     ap.add_argument("--name", help="session name (default <slug>-<role>)")
     ap.add_argument("--slug")
     ap.add_argument("--dry-run", action="store_true", help="print what would happen, change nothing")
     ap.add_argument("--no-check", action="store_true", help="skip H2's read of the successor's resume (tests only)")
     a = ap.parse_args()
+    if a.role == "part" and not a.post:
+        print("handover: --role part needs --post <the step's post> (or KIT_POST)", file=sys.stderr)
+        return 2
 
     c = config()
     k = c.get("kit") or {}
     cli = detect_cli(a.cli, k)
     slug = a.slug or slug_of(c)
-    name = a.name or "%s-%s" % (slug, a.role)
+    name = a.name or ("%s-%s" % (slug, a.post) if a.role == "part" else "%s-%s" % (slug, a.role))
     mode = (os.environ.get("KIT_CLAUDE_PERMISSION_MODE") or k.get("claude_permission_mode") or "best").rstrip("!")
     if mode == "best":                     # kit.py permission_mode: bypass once the owner accepted it himself, else auto
         try:
@@ -354,13 +377,13 @@ def main():
         except (OSError, subprocess.SubprocessError):
             mode = "auto"
     model = ((k.get("claude_cli_roles") or {}).get(a.role) or {}).get("model") or ("haiku" if a.role == "clerk" else "inherit")
-    gaps = [] if a.no_check else successor_gaps(a.role)
+    gaps = [] if a.no_check else (part_gaps(a.post) if a.role == "part" else successor_gaps(a.role))
     if gaps:                                   # H2 (D6): fixed now, or put on the board where resume shows it
         print("handover: STOPPED: %d gap(s), each a breach (the usage rows); fix each on the board, send each "
               "reminder named, then run this again:\n%s" % (len(gaps), "\n".join("- " + x for x in gaps)), file=sys.stderr)
         return 1
     gen = 2 if a.dry_run else next_gen(a.role)
-    prompt = successor_prompt(a.role, gen, cli=cli)
+    prompt = successor_prompt(a.role, gen, cli=cli, post=a.post)
     if a.role == "orchestrator" and not a.dry_run:
         record_predecessor(name)
         print("handover: " + board_mark(name))     # CL93: before the sync, so the record travels with the board
@@ -395,7 +418,7 @@ def main():
             print(json.dumps(plan, indent=1))
             return 0
         with open(FLAG, "w", encoding="utf-8") as fh:
-            json.dump({"role": a.role, "cli": "agy", "name": name, "gen": gen, "prompt": prompt}, fh)
+            json.dump({"role": a.role, "post": a.post, "cli": "agy", "name": name, "gen": gen, "prompt": prompt}, fh)
         if not pid:
             print("handover: wrote %s; exit this agy session so `up` opens orchestrator %d." % (FLAG, gen))
             return 0
@@ -415,17 +438,17 @@ def main():
             print("handover: no CLAUDE_PID; is this a Claude Code session?", file=sys.stderr)
             return 1
         with open(FLAG, "w", encoding="utf-8") as fh:
-            json.dump({"role": a.role, "cli": "claude", "name": name, "gen": gen, "prompt": prompt}, fh)
+            json.dump({"role": a.role, "post": a.post, "cli": "claude", "name": name, "gen": gen, "prompt": prompt}, fh)
         print("handover: ending this session; `up` opens %s (generation %d) in this terminal." % (name, gen))
         sys.stdout.flush()
         os.kill(pid, signal.SIGTERM)
         return 0
 
-    launch = ["env", "KIT_ROLE=%s" % a.role] + (["CLAUDE_CODE_TASK_LIST_ID=%s-orchestrator" % os.path.basename(ROOT)]
+    launch = ["env", "KIT_ROLE=%s" % a.role] + (["KIT_POST=%s" % a.post] if a.role == "part" else []) + (["CLAUDE_CODE_TASK_LIST_ID=%s-orchestrator" % os.path.basename(ROOT)]
                                                   if a.role == "orchestrator" else []) + ["claude", "--bg", "-n", name, "--permission-mode", mode]
-    limit_k = int((k.get(a.role) or {}).get("context_limit_k", 380 if a.role == "orchestrator" else 80))
+    limit_k = int((k.get(a.role) or {}).get("context_limit_k", 80 if a.role == "clerk" else 380))
     # Claude Code's own compaction only as a safety net just past the reset point.
-    launch += ["--autocompact", str(max(100, limit_k + (70 if a.role == "orchestrator" else 40)) * 1000)]
+    launch += ["--autocompact", str(max(100, limit_k + (40 if a.role == "clerk" else 70)) * 1000)]
     if model and model != "inherit":
         launch += ["--model", model]
     launch.append(prompt)

@@ -16,6 +16,7 @@ from kitcore import (
     sessions as _sessions, state as _state, steps as _steps, trunk_gap as _trunk_gap,
 )
 from kitcore.landing import K
+from kitcore import runtime_posts as _runtime_posts
 
 
 def my_session_ids(p=None, session=None):
@@ -345,6 +346,30 @@ def _owner_rules(role, train=None, files=None):
         return {"rules": [("ledger", "the owner's rules and decisions could not be read: %s" % e)]}
 
 
+def timer_lines(posts, owner, me, now=None, alive=None):
+    """N3 (R1j): the timers under `owner` (a step, or `_orchestrator`) that are due, and those another session set:
+    gone (by `alive`, the live session ids where this runtime lists them), whoever holds `owner` now re-arms them;
+    with no list, each is named with its session, to re-arm only once that session is seen gone."""
+    mine = {k: v for k, v in (posts or {}).items() if isinstance(v, dict) and v.get("parent") == owner}
+    due = _runtime_posts.due_timer_lines(mine, now=now)
+    other = _runtime_posts.orphan_timer_lines(mine, me, alive=alive)
+    out = (["", "## Timers due (N3)"] + due) if due else []
+    head = ("## Timers set by a session that is gone: re-arm them (N3)" if alive is not None else
+            "## Timers another session set (N3): re-arm one only once its session is gone")
+    return out + ((["", head] + other) if other else [])
+
+
+def _live_ids(alive, cli=None):
+    """The live session ids for timer_lines: the `alive` given, else this machine's list where the runtime has one."""
+    if alive is not None:
+        return {str(x) for x in alive}
+    try:
+        got = _board_facts._alive_for(cli)
+    except Exception:  # noqa: BLE001
+        got = None
+    return None if got is None else {str(x) for x in got}
+
+
 def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=None, now=None):
     """`kit.py resume --role R`: what that role needs and nothing else (CL32), so a session starts from this alone."""
     if role not in _resume_delta.ROLES:
@@ -388,6 +413,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
             except Exception:  # noqa: BLE001 - never fails a resume
                 working = None
             out += _sessions.takeover_lines(posts, comments, me_, working=working)
+        out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))  # N3
+        out += chat_push_lines()                                                                         # O5f
+        out += owed_platform_lines()                                                                     # O5b
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -543,6 +571,10 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += ["", "## Lessons that touch your files (%d files changed)" % len(files)] + _resume_delta._lesson_lines(_resume_delta.lessons_for("part", files), "part")
         out += _memory._principle_lines("part", p.get("train"), files=files)
         out += _steps.part_train_lines(posts, pid, p)
+        sq = _runtime_posts.step_question_lines(posts, comments, pid, now=now)            # N1 (R1j): the answers outlive the asker
+        if sq:
+            out += ["", "## Your questions (asked with the question tool, filed under your step)"] + sq
+        out += timer_lines(posts, pid, session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))
         qs = _steps.train_questions(posts, pid, p) if p.get("train") else []
         if qs:
             out += ["", "## Waiting on the owner, on this train (never decide one, never work past it)"] + qs
@@ -930,6 +962,58 @@ def _usage_self():
                   stderr=_sp.DEVNULL, start_new_session=True, cwd=root)
     except Exception:
         pass
+
+
+_ORCH_WORDS = re.compile(r"resume|claim|land|handover|hand_over|takeover|orchestrator", re.I)
+
+
+def owed_platform_lines(debt=None, row=None, trunk=None):
+    """O5b (D25): what this platform owes, in its orchestrator's brief: each suite red under its row that passed where
+    it was built. One that touches the orchestrator (resume, claim, land, hand-over) starts as a fix agent's step now."""
+    from kitcore import landing as _landing
+    row = row or _landing.platform_here()
+    if debt is None:
+        try:
+            debt = _landing.platform_owed_read("origin/" + (trunk or _landing.trunk()), fetch=False)   # P3.2c: start fetched it
+        except Exception:  # noqa: BLE001 - never fails a resume
+            return []
+    mine = dict(sorted((debt or {}).get(row, {}).items()))
+    if not mine:
+        return []
+    now = [n for n in mine if _ORCH_WORDS.search(n)]
+    out = ["## Owed on %s (D25: built elsewhere, red here; adapt it and land it with your job)" % row]
+    out += ["- %s: %s%s" % (n, why, "  [orchestrator's own: a fix agent's step now]" if n in now else "")
+            for n, why in list(mine.items())[:10]]
+    return out + [""]
+
+
+def chat_push_lines(root=None, mod=None):
+    """O5f (R8: never hide an error): the chats this computer keeps that kit-usage lacks, when its push is off, said
+    once in the brief with the switch that holds them ([] when they all went, or none wait)."""
+    root = root or K("ROOT")
+    if mod is None:
+        here = os.path.dirname(os.path.abspath(K("__file__")))
+        script = next((p for p in (os.path.join(here, "usage.py"), os.path.join(here, "..", "scripts", "usage.py"))
+                       if os.path.isfile(p)), None)
+        if not script:
+            return []
+        try:
+            spec = importlib.util.spec_from_file_location("kit_usage_chats", script)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:  # noqa: BLE001
+            return []
+    try:
+        if mod.push_allowed(root, mod.kit_conf(root)):
+            return []
+        waiting = mod.unpushed_chats(root)
+    except Exception:  # noqa: BLE001
+        return []
+    if not waiting:
+        return []
+    why = "KIT_USAGE_PUSH=0" if str(os.environ.get("KIT_USAGE_PUSH", "")).lower() in ("0", "false", "no") else "usage.push off"
+    return ["Chats: %d of this computer's chat logs are not on kit-usage (%s), so `kit.py find` on web cannot read "
+            "them; the owner's switch: unset it, then `python3 -I .kit/usage.py push`." % (len(waiting), why), ""]
 
 
 # signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with

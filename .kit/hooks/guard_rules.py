@@ -1,4 +1,4 @@
-"""The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its CN1 burst record.
+"""The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its CN1 burst record and LG4's hop rows.
 
   Bash / agy run_command: the gestures that destroy work (a recursive rm, find -delete or inline rmtree outside /tmp;
       git clean; git reset --hard; git branch -D; a force push; deleting a remote branch); git add of a path in
@@ -14,6 +14,8 @@
       tagged launch only with the kit's prompt; a successor orchestrator with its `source_url` (F31).
   send_message / SendMessage: more than 200 characters, or a table, a quote or a code block (CL38), and asking the
       owner whether to push (R6); the clerk's verbatim forward ("Board comment from the owner ...") passes at any length.
+      LG4: past the hop cap between two sessions about one post with no owner word and no new commit, or the same
+      text again inside the debounce window (kitcore/loop_guard.py, which keeps its rows).
 
 Claude Code: exit 2 with the reason on stderr. agy: {"decision": "allow"|"deny", "reason": ...}. The owner's own
 sessions (KIT_ROLE=owner) pass the board and launch rules, never the destructive ones.
@@ -2034,6 +2036,60 @@ PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch
                "do: write it as a comment under your own post, addressed to the orchestrator, with the owner's words.")
 
 
+# D34 (the owner, 2026-12-11: "why were you just sitting there again, doing nothing? Didn't you literally add a rule
+# that stopped you?"): a turn never ends asking leave for, or announcing, the session's own next work.
+# a yes/no question that opens with the modal ("Shall I...?", "So, should we...?"), never "Why should I...?"
+_ASK_LEAVE = re.compile(r"^(?:[\W_]*(?:so|ok|okay|then|now|and),?\s+)?(?:(?:shall|should|can|may)\s+(?:i|we)\b|"
+                        r"(?:je|on)\s+(?:commence|continue|lance|y va|m'y mets)\b)|"
+                        r"\b(?:would you like me to|want me to|voulez-vous que je)\b", re.I)
+_PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
+_OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
+                         r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)
+STALL_REASON = ("REFUSED (D34): this turn ends asking leave for, or announcing, your own next work. Do it now, in this "
+                "turn, and report what you did. A choice only the owner can make (his taste, money, access, a change of "
+                "direction) is ONE question post: `python3 -I .kit/kit.py ask --needs ...`.")
+
+
+_COMMON = {"about", "after", "again", "before", "could", "first", "maybe", "might", "now", "should", "shall", "start",
+           "their", "there", "these", "thing", "think", "those", "where", "which", "while", "would", "would", "your",
+           "want", "next", "with", "that", "this", "then", "from", "into", "what", "have",
+           "commence", "continue", "proceed", "begin", "carry", "lance", "going", "keep"}   # asking to go on names nothing
+
+
+def _words(s):
+    return {w for w in re.findall(r"[a-z][a-z0-9-]{3,}", str(s or "").lower()) if w not in _COMMON}
+
+
+def own_work(data, root=None):
+    """The titles of this session's own work (its task list's tasks and stages, task_sync's record), [] when none."""
+    sid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(os.environ.get("CLAUDE_CODE_TASK_LIST_ID") or (data or {}).get("session_id")
+                                              or (data or {}).get("conversation_id") or "session"))
+    try:
+        with open(os.path.join(root or project_dir(data), ".kit", "run", "tasks", "%s.json" % sid), encoding="utf-8") as fh:
+            st = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    return [str(t) for t in (st.get("subs") or {}).values()] + [str(t) for t in (st.get("stages") or {}).values()]
+
+
+def stalls(text, own=()):
+    """D34: True when a closing message asks the owner's leave for the session's own work ("Shall I start on the
+    picker?", the picker one of its tasks) or ends on a promise of its next work ("I'll start the survey now.").
+    Whose work a question touches is judged as NR1 judges a step: by what it names, here the session's own tasks
+    (`own`); a question that touches none of them is his to answer, never a stall."""
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", re.sub(r"```.*?```", " ", str(text or ""), flags=re.S))
+             if s.strip() and not s.lstrip().startswith(">")]
+    if not sents:
+        return False
+    mine = set().union(*(_words(t) for t in own)) if own else set()
+    for s in sents:
+        named = _words(s)
+        if s.endswith("?") and _ASK_LEAVE.search(s) and not _OWNERS_OWN.search(s) and (not named or named & mine):
+            return True
+    last = sents[-1].lstrip("-* ")
+    return bool(_PROMISE.match(last)) and not last.endswith("?") and not _OWNERS_OWN.search(last)
+
+
 def closing_reason(text, data):
     """A closing message's refusal at Stop (save_on_stop.py), or None: asking whether to push (R6/CL89, every turn),
     or, under full_auto, asking the owner to choose (R17). Was kit_say_it_once.stop_verdict, less the "·" length rule."""
@@ -2044,6 +2100,8 @@ def closing_reason(text, data):
         return ASK_PUSH_REASON
     if full_auto(data) and asks_choice(t, data):
         return ASK_CHOICE_REASON
+    if full_auto(data) and stalls(t, own_work(data)):
+        return STALL_REASON
     return None
 
 def send_main(data, claude):
@@ -2059,10 +2117,109 @@ def send_main(data, claude):
         return _deny(claude, ASK_PUSH_REASON)
     shape = message_shape(msg)
     if len(msg) > cap or shape:
-        return _deny(claude, "REFUSED: this message %s. Say it once: put the detail in a board post or comment and send a "
-                     "pointer (\"Done. Check post <id>.\", \"Gaps under your post.\")." % (
-                         ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)))
+        return long_message(data, claude, msg, shape, cap, args, ti)
+    hop = hop_refusal(data, msg, args, ti)
+    if hop:
+        return _deny(claude, hop)
     return _allow(claude)
+
+
+def _loop_guard_mod(root):
+    """LG4: kitcore/loop_guard.py, loaded by its path (stdlib only): the project's installed kit, else the kit's own
+    repo (this hook's kit/ folder)."""
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for p in (os.path.join(root, ".kit", "kitcore", "loop_guard.py"), os.path.join(root, "kit", "kitcore", "loop_guard.py"),
+              os.path.join(here, "kitcore", "loop_guard.py")):
+        if os.path.isfile(p):
+            try:
+                spec = importlib.util.spec_from_file_location("kit_loop_guard", p)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                return mod
+            except Exception:  # noqa: BLE001 - no guard module: the message passes, as before LG4
+                return None
+    return None
+
+
+def hop_refusal(data, msg, args, ti):
+    """LG4: the hop cap and the debounce on a message between sessions (the clerk's forward is never counted)."""
+    root = kit_home(data)
+    lg = _loop_guard_mod(root)
+    if lg is None:
+        return None
+    to = str(ti.get("session_id") or ti.get("to") or ti.get("session_name") or args.get("session_id") or args.get("to") or "")
+    me = str(data.get("session_id") or data.get("conversationId") or data.get("conversation_id") or "")
+    tp = str(data.get("transcript_path") or data.get("transcriptPath") or "")
+    try:
+        return lg.hop_refusal(root, me, to, msg, head=lg.step_head(root, lg.post_of(msg)) if lg.post_of(msg) else "",
+                              owner_n=len(typed_by_owner(tp)) if tp else 0)
+    except Exception:  # noqa: BLE001 - a guard that cannot read its rows lets the message through
+        return None
+
+
+def _receiver_post(root, to):
+    """O5h: where a long message's text goes: the post the receiver works on (its session_id), else the sender's own
+    step (KIT_POST), else the orchestrator's post."""
+    to = str(to or "").strip()
+    if to:
+        try:
+            docs = _load_board_store(root).server_docs("posts", repo_root=root) or {}
+        except Exception:  # noqa: BLE001 - board unreadable: the sender's own post
+            docs = {}
+        for pid, p in docs.items():
+            if str((p or {}).get("session_id") or "") == to and not str(pid).startswith("_"):
+                return pid
+    return str(os.environ.get("KIT_POST") or "").strip() or "_orchestrator"
+
+
+def _artifact_board_on_web(data):
+    """A web session whose board is the claude.ai Artifact: a local write does not reach the receiver (CL91)."""
+    try:
+        from sessions import kitcore
+        if not kitcore(project_dir(data), "platform").is_claude_web():
+            return False
+    except Exception:  # noqa: BLE001
+        return False
+    cfg = config(data) or {}
+    k = cfg.get("kit") or {}
+    a = k.get("artifact") if isinstance(k.get("artifact"), dict) else {}
+    return any("claude.ai/" in str(u or "") for u in (cfg.get("board_url"), k.get("artifact_url"), a.get("url")))
+
+
+def long_message(data, claude, msg, shape, cap, args, ti):
+    """O5h (D8): a message too long or holding a table/quote/code block is never refused for a retry: its text becomes one
+    comment under the receiver's post and the send goes on as the pointer to it. Where the input cannot be rewritten
+    (agy), the refusal names the comment already written. No board to write: refused as before, nothing lost."""
+    import hashlib
+    root = project_dir(data)
+    to = (args.get("to") or args.get("Recipient") or ti.get("to") or args.get("session_id") or ti.get("session_id") or "")
+    to = str(to).strip().strip('"')
+    sender = os.environ.get("KIT_SESSION_ID") or str(data.get("session_id") or "")
+    post = _receiver_post(root, to)
+    cid = "msg-%s" % hashlib.sha256(("%s\n%s\n%s" % (sender, to, msg)).encode("utf-8")).hexdigest()[:10]
+    doc = {"post_id": post, "from": "part" if os.environ.get("KIT_POST") else "orchestrator",
+           "author": os.environ.get("KIT_POST") or sender or "session", "text": msg, "to": str(to), "kind": "message"}
+    ok = False
+    try:
+        ok = bool(_load_board_store(root).write("set", "comments", cid, doc, repo_root=root))
+    except Exception:  # noqa: BLE001
+        ok = False
+    why = ("holds %s" % shape) if shape else "is %d characters (limit %d)" % (len(msg), cap)
+    pointer = "Check comment %s under %s." % (cid, post)
+    if ok and _artifact_board_on_web(data):          # the comment sits in this container's copy only: never a pointer
+        ok = False
+    if not ok:
+        return _deny(claude, "REFUSED: this message %s and the board could not be written, so no comment holds it. "
+                     "Say it once: write it as comment %s under %s, then send \"%s\"." % (why, cid, post, pointer))
+    if not claude:
+        return _deny(False, "This message %s: its text is now comment %s under %s. Send only: %s" % (why, cid, post, pointer))
+    out = dict(ti or args)
+    out["Message" if "Message" in out else "message"] = pointer
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse", "permissionDecision": "allow",
+        "permissionDecisionReason": "O5h: the message %s; its text is comment %s under %s, the send is its pointer" % (why, cid, post),
+        "updatedInput": out}}))
+    return 0
 
 
 def _allow(claude):

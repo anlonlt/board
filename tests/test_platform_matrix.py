@@ -180,6 +180,13 @@ EXPECTED_PLATFORM_RULES = {
         "arena": None,
         "generic": None,
     },
+    # O7 (R1j): a test run goes to web only when this computer is busy and a cloud session can be started (ledger D5)
+    "test_overflow": {"web": "wait", "cli": "web", "agy": "wait", "cloud": "wait", "arena": "wait", "generic": "wait",
+                      "agy_web": "wait", "gemini_tasks": "wait"},
+    # O7 (R1j): where a step can be started from each platform, in suggest_runner's order
+    "runner_options": {"web": ("web", "self"), "cli": ("computer", "web", "self"), "agy": ("computer", "self"),
+                       "cloud": ("self",), "arena": ("self",), "generic": ("self",), "agy_web": ("self",),
+                       "gemini_tasks": ("self",)},
     "task_list": {
         "web": "claude_tasks",
         "cli": "claude_tasks",

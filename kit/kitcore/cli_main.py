@@ -84,6 +84,8 @@ def main(argv=None):
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
     ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, _artifact.WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
+    if a.cmd == "resume":
+        _common.read_only()                           # P3.2c: one refusal for every write resume's code might reach
     if a.cmd in ("done", "land") and not getattr(a, "bg", False) and not os.environ.get("KIT_RUNLOG_IN") \
             and os.environ.get("KIT_RUNLOG") != "off":
         return _logged_run(a, argv)                   # RL1: the whole output kept, one file per run
@@ -153,6 +155,17 @@ def main(argv=None):
             note = _compact.start_fetch_board()
             if note:
                 print("(%s)" % note)
+        try:                                               # O5c: the first carte where install never ran (web)
+            from kitcore import blueprint as _bp
+            _bp.draw_if_missing()
+        except Exception:  # noqa: BLE001 - never fails a start
+            pass
+        if not a.db:
+            try:                                           # O5b: the debt by platform resume reads, fetched here
+                from kitcore import landing as _ld
+                _ld.platform_owed_fetch()
+            except Exception:  # noqa: BLE001 - never fails a start
+                pass
         try:
             lines = _resume_cmd.start_setup(_config_sync.mirror_dir(a), role, post=a.post, db_path=a.db, cli=a.cli, session=a.session)
         except _config_sync.PartStop as e:
@@ -497,6 +510,25 @@ def main(argv=None):
         rc, res = _stages.record(a.post, a.name, substep=a.substep, done=a.done)
         print(json.dumps(res))
         return rc
+    if a.cmd == "pick":                                 # the one board command asks lead or part (kit/up)
+        from kitcore import pick as _pick
+        rc, said = _pick.pick(K("ROOT"), _steps._all_posts(a.db), out=a.out)
+        print(said)
+        return rc
+    if a.cmd == "parity":                               # O5/O7 (R1j): the runtimes side by side; where a step could run
+        from kitcore import runtime_posts as _rp, platform as _pl
+        if a.suggest is not None:
+            needs = [x.strip() for x in a.suggest.split(",") if x.strip()]
+            got = _pl.suggest_runner(needs, busy=a.busy)
+            print("\n".join("- %s: %s" % g for g in got) or "no platform meets %s (known needs: %s)" % (
+                ", ".join(needs), ", ".join(sorted(_pl.NEEDS))))
+            return 0 if got else 1
+        print(_rp.parity_table())
+        rt = _pl.matrix_row()
+        dead = _rp.never_ran(rt)
+        print("\nHook rows never run on %s on this computer (O5e): %s" % (
+            rt, "; ".join("%s %s" % d for d in dead) if dead else "none"))
+        return 1 if _rp.parity_gaps() else 0
     if a.cmd == "gates":                                # GC1: each gate's cost against its catches
         from kitcore import gate_cost as _gc
         print(_gc.gates_text(_gc.measure(K("ROOT"), log=_landing_core.lands_log())))

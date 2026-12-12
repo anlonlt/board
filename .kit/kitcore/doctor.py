@@ -70,7 +70,9 @@ def _doctor_unified(root, issues, lines):
         for ev, gs in groups.items():                        # a tool missing from the line is a hook that never runs
             for g in gs:
                 if any(".kit/hook.py" in str(h.get("command") or "") for h in (g.get("hooks") or [g])):
-                    want = table.tools(rt, ev)
+                    both = ("cli", "web") if rt in ("cli", "web") else (rt,)   # O5e: one file serves cli and web
+                    ons = [table.tools(x, ev) for x in both if table.rows(x, ev)]
+                    want = None if any(o is None for o in ons) else "|".join(x for o in ons for x in o.split("|"))
                     if want is None and g.get("matcher") and ev in ("PreToolUse", "PostToolUse", "PostToolUseFailure"):
                         bad.append("%s %s runs only on %s (its hooks run on every tool)" % (rel, ev, g["matcher"]))
                         continue

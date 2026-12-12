@@ -269,7 +269,12 @@ class Live(unittest.TestCase):
                            env=dict(self.env, CLAUDE_PROJECT_DIR=str(self.d), **({"KIT_ROLE": role} if role else {})),
                            input=json.dumps(dict({"hook_event_name": event, "session_id": sid, "cwd": str(self.d), "transcript_path": str(tf), "tool_name": name,
                                                   "tool_input": ti, "tool_response": {"task": {"id": tid}} if tid else {}}, **extra)))
-        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)                                # nothing said back, nothing refused
+        self.assertEqual(r.returncode, 0, r.stderr)                                                  # nothing refused
+        if r.stdout.strip():         # D34 (R1j): at a completed task the hook may name what is on the post, context only
+            said = json.loads(r.stdout)
+            self.assertNotIn("decision", said)
+            self.assertEqual((name, ti.get("status")), ("TaskUpdate", "completed"), said)
+            self.assertTrue(said["hookSpecificOutput"]["additionalContext"])
 
     def test_a_parts_task_list_is_the_pieces_of_its_step(self):
         self.put("posts", "w1", {"title": "w", "part": "W1", "train": "t", "column": "info", "status": "in progress", "body": "b", "task": "Do w", "session_id": "part-a"})

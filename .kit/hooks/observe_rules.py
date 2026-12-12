@@ -310,6 +310,8 @@ def full_run(seg):
     if not re.match(r"^\s*(?:\S*=\S*\s+)*(?:timeout\s+\S+\s+)?python", seg):
         return False                                   # a text that only names a runner (a heredoc, an echo) runs nothing
     if re.search(r"\brun_all_tests(?:\.py)?\b", seg):
+        if re.search(r"\bpython3?\s+(?:-\w+\s+)*-m\s+(?:py_compile|compileall|pyflakes|flake8|ast)\b", seg):
+            return False                               # compiling or linting the runner's file runs no suite
         words = seg.split()
         if "--list" in words or "--clean" in words:
             return False
@@ -1428,6 +1430,83 @@ EDITS = "Bash|Edit|Write|MultiEdit"
 AGY_EDITS = "run_command|edit_file|write_file"
 ALL = {"web": None, "cli": None, "agy": None}
 # event -> [(part, {runtime: the tools it runs on, None = every call})]: the rows of the hooks it replaces, as they were
+def timer_note(root, data, write=None, read=None):
+    """N3 (R1j): a timer this session sets (ScheduleWakeup, CronCreate, a remote trigger) is one Default post under its
+    step or `_orchestrator`, with its due time and owning session; a cancel closes it. A crash, a compaction or a
+    hand-over no longer loses it. Returns the post id written ('' : none)."""
+    rp = kitcore(root, "runtime_posts")
+    if rp is None:
+        return ""
+    name, ti = _tool_of(data)
+    hook_sid = str(data.get("session_id") or data.get("conversationId") or "")
+    ks = kitcore(root, "sessions")
+    try:
+        sid = (ks.whoami() if ks else "") or hook_sid        # the id resume compares with (web: session_<id>)
+    except Exception:  # noqa: BLE001
+        sid = hook_sid
+    if write is None:
+        bs = kitcore(root, "board_store")
+        write = (lambda cmd, i, d: bool(bs and bs.write(cmd, "posts", i, d, repo_root=root)))
+    targets = rp.close_targets(read() if read else _timer_posts(root), name, ti, sid)
+    if targets:
+        at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        done = [i for i in targets if write("update", i, {"status": "closed", "closed_at": at})]
+        return done[0] if done else ""
+    got = rp.timer_post(name, ti, sid, owner_post=post_of(root, data) or "_orchestrator",
+                        tool_response=data.get("tool_response"), hook_session=hook_sid)
+    if not got or got[1] is None:
+        return ""
+    pid, doc, _ = got
+    return pid if write("set", pid, doc) else ""
+
+
+def _timer_posts(root):
+    """The board's open timer posts ({} when the board cannot be read): a cancel finds its post by job."""
+    cli = os.path.join(root, ".kit", "board_cli.py")
+    if not os.path.isfile(cli):
+        return {}
+    try:
+        # measured (IG1, 2026-12-05): a board read takes 0.07 to 0.09 s; 10 s keeps the hook inside its 90 s row
+        # signal: the call's own exit decides; the timeout only stops a call that hangs
+        r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
+        docs = json.loads(r.stdout).get("docs") or [] if r.returncode == 0 and r.stdout.strip() else []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    return {d["id"]: d.get("data") or {} for d in docs if isinstance(d, dict) and (d.get("data") or {}).get("kind") == "timer"}
+
+
+def timers_end(root, data, write=None, read=None):
+    """N3, SessionEnd: a session that ends cleanly closes its own wakeups (they die with it); a crash leaves them open
+    for the next session to re-arm. The ids closed."""
+    rp = kitcore(root, "runtime_posts")
+    if rp is None:
+        return []
+    hook_sid = str(data.get("session_id") or data.get("conversationId") or "")
+    ks = kitcore(root, "sessions")
+    try:
+        sid = ks.whoami() if ks else ""
+    except Exception:  # noqa: BLE001
+        sid = ""
+    if write is None:
+        bs = kitcore(root, "board_store")
+        write = (lambda cmd, i, d: bool(bs and bs.write(cmd, "posts", i, d, repo_root=root)))
+    at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    return [i for i in rp.session_end_targets(read() if read else _timer_posts(root), (sid, hook_sid))
+            if write("update", i, {"status": "closed", "closed_at": at, "closed_by": "session end"})]
+
+
+def timers_main():
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    if isinstance(data, dict):
+        timer_note(project_dir(data), data)
+    return 0
+
+
+TIMERS = "ScheduleWakeup|CronCreate|CronDelete|mcp__claude-code-remote__(?:create|update)_trigger"   # platform.TOOLS "scheduled" + the cancel
+
 ROUTES = {
     "PreToolUse": [(activity_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS})],
     "PostToolUse": [
@@ -1439,6 +1518,7 @@ ROUTES = {
                          "agy": AGY_EDITS + "|send_message"}),
         (signal_main, {"web": "ArtifactData|Bash|Read", "cli": "ArtifactData|Bash|Read"}),
         (wip_main, {"web": EDITS, "cli": EDITS, "agy": AGY_EDITS}),
+        (timers_main, {"web": TIMERS, "cli": TIMERS}),          # N3: agy has no timer tool (runtime_posts.EQUIVALENTS)
         (loop_main, ALL)],
     "PostToolUseFailure": [(records_main, {"web": "ArtifactData", "cli": "ArtifactData"}), (loop_main, {"web": None, "cli": None})],
     "UserPromptSubmit": [(signal_main, {"web": None, "cli": None}), (typing_main, {"web": None, "cli": None}),

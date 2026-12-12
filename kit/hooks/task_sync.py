@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sessions import config, project_dir  # noqa: E402
@@ -517,6 +518,7 @@ def on_agy_steps(root, st, ti, post):
 def on_piece(root, st, name, ti, tr, post):
     subs = st.setdefault("subs", {})
     stages = st.setdefault("stages", {})
+    st.setdefault("late_since", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))   # D34: what came after is new
     meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
     if name == "TaskCreate" and (stage_of(ti) or meta.get("survey_of")):   # V1a: a stage task is no piece; RS1: nor a
         task = (tr or {}).get("task") if isinstance(tr, dict) else None   # substep, nor a late item's survey
@@ -524,6 +526,13 @@ def on_piece(root, st, name, ti, tr, post):
             sub = substep_of(ti)
             stages[str(task["id"])] = stage_of(ti) + (("/" + sub) if sub else "")
         return None
+    if name == "TaskUpdate" and str(ti.get("status") or ""):     # which pieces are in progress (a commit reads it)
+        doing = st.setdefault("doing", [])
+        tid_ = str(ti.get("taskId") or "")
+        if str(ti.get("status")) == "in_progress" and tid_ not in stages and tid_ not in doing:
+            doing.append(tid_)
+        elif str(ti.get("status")) != "in_progress" and tid_ in doing:
+            doing.remove(tid_)
     if name == "TaskUpdate" and str(ti.get("taskId") or "") in stages:
         status = str(ti.get("status") or "")
         stage, _, sub = stages[str(ti["taskId"])].partition("/")
@@ -546,6 +555,92 @@ def on_piece(root, st, name, ti, tr, post):
         subs[tid] = title or was
         args = [subs[tid]] + (["--status", status] if status else []) + (["--was", was] if title and title != was else [])
     kit(root, ["sub", post] + args + ["--known"], raw=True)
+
+
+def _key(title):
+    """A title's words, lower case, without punctuation or a closing (...) note: `form` and form are one title."""
+    t = re.sub(r"\s*\([^()]*\)\s*$", "", str(title or ""))
+    return " ".join(re.findall(r"[a-z0-9]+", t.lower()))[:80]
+
+
+def _orchestrator_items(root, post):
+    """(id, text) of the orchestrator's comments under `post`, oldest first; [] when the board does not answer."""
+    from sessions import board_store
+    try:
+        docs = board_store(root).server_docs("comments", repo_root=root) or {}
+    except Exception:  # noqa: BLE001
+        return []
+    rows = [(cid, c) for cid, c in docs.items() if (c or {}).get("post_id") == post and
+            str(c.get("from") or c.get("author") or "").lower() == "orchestrator"]
+    return [(cid, str(c.get("text") or ""), str(c.get("created_at") or ""))
+            for cid, c in sorted(rows, key=lambda r: str(r[1].get("created_at") or r[0]))]
+
+
+def late_path(root, post):
+    d = os.environ.get("KIT_RUN_DIR") or os.path.join(root, ".kit", "run")
+    return os.path.join(d, "late", re.sub(r"[^\w.-]", "_", str(post)) + ".json")
+
+
+def late_write(root, post, items):
+    p = late_path(root, post)
+    try:
+        with open(p, encoding="utf-8") as fh:
+            have = json.load(fh)
+    except (OSError, ValueError):
+        have = []
+    have += [x for x in items if x not in have]
+    try:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            json.dump(have, fh)
+    except OSError:
+        pass
+
+
+def late_items(root, st, post, subtasks=None, comments=None):
+    """D34: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
+    list, an orchestrator comment), said once, so the part takes it with its own survey and goes on. What was on the
+    post before the part started (its brief's) is named once as such, never as new work."""
+    mine = {_key(x) for x in (st.get("subs") or {}).values()}
+    seen = set(st.get("late_seen") or [])
+    first = "late_seen" not in st
+    since = str(st.get("late_since") or "")
+    subtasks = _post_subtasks(root, post) if subtasks is None else subtasks
+    comments = _orchestrator_items(root, post) if comments is None else comments
+    new, before, dropped = [], [], []
+    for x in subtasks:
+        title, status = str(x.get("title") or "").strip(), str(x.get("status") or "")
+        k = "s:" + _key(title)
+        if not title or k in seen:
+            continue
+        if status == "drop" and _key(title) in mine:
+            dropped.append(title)
+        elif _key(title) not in mine and status not in ("done", "drop"):
+            (before if first else new).append(title)
+        else:
+            continue
+        seen.add(k)
+    for c in comments:
+        cid, text, at = (tuple(c) + ("",))[:3]
+        if "c:" + cid in seen:
+            continue
+        line = "comment %s: %s" % (cid, re.sub(r"\s+", " ", text)[:100])
+        (before if (at and since and at < since) else new).append(line)
+        seen.add("c:" + cid)
+    st["late_seen"] = sorted(seen)
+    if new:                                  # I37: the stage gate holds code for these until the intent names them
+        late_write(root, post, new)
+    out = []
+    if new:
+        out.append("D34: added to your post %s with no task of yours: %s. For each, create its task and a survey task "
+                   "(its intent cases on the post) blocking its build, then go on with them: never stop or ask." % (
+                       post, "; ".join(new[:8]) + (" (+%d more)" % (len(new) - 8) if len(new) > 8 else "")))
+    if before:
+        out.append("On your post since before you started: %s. Check your survey covers each; a task for any it does "
+                   "not." % ("; ".join(before[:8]) + (" (+%d more)" % (len(before) - 8) if len(before) > 8 else "")))
+    if dropped:
+        out.append("Dropped on the post but open in your list: %s. Say in your post whether you drop them." % "; ".join(dropped[:8]))
+    return " ".join(out) or None
 
 
 def is_orchestrator(data, st):
@@ -622,7 +717,10 @@ def main():
                 args = tc.get("args") if isinstance(tc.get("args"), dict) else (data.get("tool_input") or {})
                 on_agy_steps(project_dir(data), st, args, piece)
             elif name in ("TaskCreate", "TaskUpdate") and event != "UserPromptSubmit":
-                msg = on_piece(project_dir(data), st, name, data.get("tool_input") or {}, data.get("tool_response"), piece) or msg
+                ti = data.get("tool_input") or {}
+                msg = on_piece(project_dir(data), st, name, ti, data.get("tool_response"), piece) or msg
+                if name == "TaskUpdate" and str(ti.get("status") or "") == "completed":   # D34: what came in since
+                    msg = late_items(project_dir(data), st, piece) or msg
         elif not is_agy and is_orchestrator(data, st):
             root = project_dir(data)
             ti = data.get("tool_input") or {}

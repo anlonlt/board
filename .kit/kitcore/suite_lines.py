@@ -32,6 +32,29 @@ def flaky_words(holder, new):
     return "flaky (%s, taken by %s): not this change's, never a block" % ("claimed now" if new else "known", holder)
 
 
+_FAILED_TEST = re.compile(r"^(?:FAIL|ERROR): (\S+)(?: \(([^)]+)\))?")
+_WHY_LINE = re.compile(r"^(?:\w+(?:Error|Exception)|AssertionError)\b.*")
+
+
+# signal: a SUMMARY line is read whole by done and land; 6 failing tests name the cause, the rest are counted
+def failure_why(text, limit=6):
+    """R8 (the owner, 2026-12-12: "It's literally a rule that output should always give detail"): what a failed
+    suite's own output says failed: each failing test with the line that says why, one string ('' when it names no
+    test). The one reader of it: the runner's SUMMARY line and everything that reads that (done, land)."""
+    lines = str(text or "").splitlines()
+    got = []
+    for i, l in enumerate(lines):
+        m = _FAILED_TEST.match(l.strip())
+        if not m:
+            continue
+        why = next((x.strip() for x in lines[i + 1:i + 40] if _WHY_LINE.match(x.strip())), "")
+        test = m.group(2) or m.group(1)              # unittest: "test_a (mod.Class.test_a)": the dotted name
+        item = "%s: %s" % (test, why[:160]) if why else test
+        if item not in got:
+            got.append(item)
+    return "; ".join(got[:limit]) + (" (+%d more)" % (len(got) - limit) if len(got) > limit else "")
+
+
 def list_line(kind, name, why=""):
     """A SUMMARY list line: `  FAIL <suite>`, `  RED ON MAIN <suite>`, `  NOT CHECKED <suite>: needs x`."""
     return "  %s %s%s" % (kind, name, (": " + why) if why else "")

@@ -1047,15 +1047,17 @@ def merge_dispatch_settings(t, dry, log, board, runtime):
     before = json.dumps(s)
     hooks = s.setdefault("hooks", {})
     kit = {CLAUDE_CMD % h for h in HOOKS}
-    evs = list(dict.fromkeys(r[0] for r in hook_table.rows(runtime) if board or r[2] in MEMORY_HOOKS))
+    both = ("cli", "web") if runtime in ("cli", "web") else (runtime,)   # O5e: one committed file serves cli and web
+    evs = list(dict.fromkeys(r[0] for rt in both for r in hook_table.rows(rt) if board or r[2] in MEMORY_HOOKS))
     want = {ev: DISPATCH["claude"] % (runtime, ev) for ev in evs}
     gone = strip_claude_lines(hooks, lambda c: c in kit)
     strip_claude_lines(hooks, lambda c: "/.kit/hook.py" in c and c not in want.values())
     for ev, cmd in want.items():
         groups = hooks.setdefault(ev, [])
         line = {"type": "command", "command": cmd,
-                "timeout": 10 + max(r[4] for r in hook_table.rows(runtime, ev))}
-        on = hook_table.tools(runtime, ev)
+                "timeout": 10 + max(r[4] for rt in both for r in hook_table.rows(rt, ev))}
+        ons = [hook_table.tools(rt, ev) for rt in both if hook_table.rows(rt, ev)]
+        on = None if any(o is None for o in ons) else "|".join(dict.fromkeys(x for o in ons for x in o.split("|")))
         want_g = {"matcher": on, "hooks": [line]} if on else {"hooks": [line]}
         if want_g not in groups:                             # the kit's line is written whole: its tools may have grown
             strip_claude_lines(hooks, lambda c: c == cmd)
@@ -1173,6 +1175,56 @@ def merge_claude_settings(t, dry, log, board=True, spec=None):
         added += 1
     if added:
         log.append(".claude/settings.json: %d kit hook/permission lines merged in (existing lines kept)" % added)
+        if not dry:
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                json.dump(s, fh, indent=2, ensure_ascii=False)
+                fh.write("\n")
+
+
+def deny_connectors_config(a, c, t):
+    """O2 (R1j): kit.deny_connectors in the config: from --deny-connectors, else (first install or --update with none
+    recorded) step 0's survey when the session's tools were recorded; a recorded list is kept as the owner left it."""
+    a.deny_before = list(c["kit"].get("deny_connectors_applied") or ())
+    _deny_from_survey(a, c, t)
+    c["kit"]["deny_connectors_applied"] = list(c["kit"].get("deny_connectors") or ())
+    if not c["kit"]["deny_connectors_applied"]:
+        c["kit"].pop("deny_connectors_applied")
+
+
+def _deny_from_survey(a, c, t):
+    raw = getattr(a, "deny_connectors", None)
+    if raw is not None:
+        raw = raw.strip()
+        if raw.lower() in ("none", "off", ""):
+            c["kit"]["deny_connectors"] = []
+            return
+        if raw.lower() != "auto":
+            c["kit"]["deny_connectors"] = [x.strip() for x in raw.split(",") if x.strip()]
+            return
+    elif "deny_connectors" in c["kit"]:
+        return
+    sys.path.insert(0, os.path.join(KIT, "scripts"))
+    import step0_scan  # noqa: E402
+    got = step0_scan.detect_connector_deny(t, cfg=c)
+    if got["tools"] or raw is not None:
+        c["kit"]["deny_connectors"] = got["deny"]
+
+
+def merge_connector_deny(t, dry, log, names, before=()):
+    """O2 (R1j): the project's denied connectors in .claude/settings.json (deniedMcpServers), its own entries kept;
+    `before`: what the kit denied at its last install (kit.deny_connectors_applied), taken out when no longer named."""
+    if not names and not before:
+        return
+    from kitcore import runtime_posts
+    p = os.path.join(t, ".claude", "settings.json")
+    s = {}
+    if os.path.exists(p):
+        with open(p, encoding="utf-8") as fh:
+            s = json.load(fh)
+    n = runtime_posts.merge_deny(s, names, before)
+    if n:
+        log.append(".claude/settings.json: %d connector deny line(s) changed (deniedMcpServers, kit.deny_connectors)" % n)
         if not dry:
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as fh:
@@ -1398,6 +1450,7 @@ def main(argv=None):
     ap.add_argument("--autonomy", choices=["full_auto", "balanced", "gated"], help="Step 0 autonomy & anti-sprawl profile")
     ap.add_argument("--scope", choices=["single", "all"], help="Step 0 board scope: single project or all discovered projects")
     ap.add_argument("--attach", action="append", default=[], help="Attach another repo's board (name=path, path, or name=github:owner/repo) into .kit/config.json portfolio; the GitHub name (read from the clone's origin) lets an Artifact board show it too")
+    ap.add_argument("--deny-connectors", default=None, help="O2: MCP servers this project's Claude Code sessions do not load: 'auto' (step 0's survey of the recorded session tools), 'none', or a comma list of server names (deniedMcpServers)")
     ap.add_argument("--mcp-readers", default=None, help="Claude Artifact MCP Link Readers: 'auto' (Step 0 scan), 'none', or comma list (sharepoint,gmail,gdrive,outlook,notion,linear)")
     ap.add_argument("--no-funnel", action="store_true", help="Disable default Tailscale Funnel auto-setup in .kit/up")
     ap.add_argument("--tui", "--wizard", dest="tui", action="store_true", help="Launch TWRP-style clickable terminal GUI installer seeded by Step 0 scan")
@@ -1584,6 +1637,7 @@ def main(argv=None):
         detected_mr = step0_scan.detect_mcp_readers(t)["readers"]
         if detected_mr:
             c["kit"]["mcp_readers"] = detected_mr
+    deny_connectors_config(a, c, t)
     ins = Installer(t, a.dry_run)
     if a.unified_hooks and not c["kit"].get("unified_hooks"):
         import datetime
@@ -2081,7 +2135,9 @@ def main(argv=None):
             store.close()
     if unified:
         if want_claude:
-            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli" if claude_cli_hooks else "web")
+            # O5e: one committed file for both Claude Code runtimes: the cli line, which hook.py runs as web in a web
+            # session (a web line ran web's rows on the owner's computer)
+            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")
         import datetime as _dt
         retire_old_hooks(ins, c["kit"]["unified_hooks"], _dt.date.today().isoformat())
     elif want_claude:
@@ -2102,6 +2158,8 @@ def main(argv=None):
         if message_guard and not any(x[2] == "guard.py" and x[0] == "PreToolUse" for x in spec):
             spec.append(("PreToolUse", SEND_TOOLS, "guard.py"))   # P2.1: the send rule lives in guard.py
         merge_claude_settings(t, a.dry_run, ins.log, parts["board"], spec)
+    if want_claude or "claude" in present:
+        merge_connector_deny(t, a.dry_run, ins.log, c["kit"].get("deny_connectors"), getattr(a, "deny_before", ()))
     if ".kit/kit.py" in ins.touched and (want_claude or "claude" in present):
         merge_fresh_line(t, a.dry_run, ins.log)
     wire_folded(ins, folded, unified, "web" if claude_only else "cli")
