@@ -103,6 +103,17 @@ class Install(unittest.TestCase):
         r = install(self.bare, self.home)                                     # no --clients, under the temp folder
         self.assertFalse((self.bare / ".codex").exists(), r.stdout)
 
+    def test_stress_I2_every_format_merges_once_and_a_rerun_changes_nothing(self):
+        for fmt in sorted({v[4] for v in P.CLIENTS.values()} - {"remote-mcp", "yaml-goose", "yaml-hermes"}):
+            with self.subTest(fmt):
+                mine = ('[[mcp_servers]]\nname = "mine"\ncommand = "x"\n' if fmt == "toml-vibe" else
+                        '[mcp_servers.mine]\ncommand = "x"\n' if fmt.startswith("toml") else "")
+                once = M.render(fmt, mine)
+                self.assertEqual(M.render(fmt, once), once)
+                self.assertEqual(once.count(M.NAME), 1)
+                if mine:
+                    self.assertTrue(once.startswith(mine), once)
+
     def test_I3_user_scoped_and_manual_clients_are_named_with_why(self):
         log = []
         M.write_clients(str(self.t), [("windsurf", "~/.codeium/windsurf"), ("chatgpt", "named"), ("claude", "~/.claude")],
@@ -149,6 +160,8 @@ class Permissions(unittest.TestCase):
         self.assertIn(("command", "grep x", self.MEASURED["commands"]["grep x"]), left)
         self.assertTrue(any(k == "tool" and c == "Agent" for k, c, _ in left))
         self.assertFalse(A.allowed("Bash(git push origin:*)", "Bash", "git push --force x"))
+        self.assertFalse(A.allowed("Bash(git:*)", "Bash", "gitk x"))          # a prefix stops at the word
+        self.assertTrue(A.allowed("Bash(python3 tests/:*)", "Bash", "python3 tests/test_x.py"))
         self.assertTrue(A.allowed("mcp__claude-code-remote", "mcp__claude-code-remote__send_message"))
         self.assertFalse(A.allowed("mcp__claude-code-remote", "mcp__claude-code-remotex__send_message"))
         with tempfile.TemporaryDirectory() as h, tempfile.TemporaryDirectory() as t:

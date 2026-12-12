@@ -48,10 +48,11 @@ def _toml_merge(text, fmt):
         sep = "" if not text or text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
         return text + sep + block
     i = mine[0]
-    nxt = re.search(r"(?m)^\[", text[i + 1:])
+    j = text.find("\n", i) + 1 or len(text)          # after the block's own header line ([[...]] starts with two [)
+    nxt = re.search(r"(?m)^\[", text[j:])
     if not nxt:
         return text[:i] + block
-    return text[:i] + block + "\n" + text[i + 1 + nxt.start():]
+    return text[:i] + block + "\n" + text[j + nxt.start():]
 
 
 def _yaml_continue():

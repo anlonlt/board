@@ -119,6 +119,9 @@ class Detection(unittest.TestCase):
                          ["orchestrator", "part", "part", "computer", "computer"])
         self.assertEqual([r["device_cap_gate"][p] for p in ("web", "cli", "agy", "arena", "generic")],
                          [False, True, True, False, False])
+        # CM1: the kit's MCP entry is agy's only among the platforms; Claude Code is reached by its hooks
+        self.assertEqual([r["mcp_entry"][p] for p in ("web", "cli", "agy", "arena", "generic")],
+                         ["none", "none", "json-mcpServers", "none", "none"])
 
     def test_stress_I3_a_computer_runtime_in_a_single_branch_clone_stays_where_it_is(self):
         one = os.path.join(self.t, "one")

@@ -80,7 +80,7 @@ def allowed(rule, tool, command=None):
         return False
     if pat.endswith(":*"):
         pre = pat[:-2]
-        return command.startswith(pre)
+        return command == pre or command.startswith(pre if pre.endswith(("/", " ")) else pre + " ")
     return fnmatch.fnmatchcase(command, pat)
 
 
