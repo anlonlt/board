@@ -414,11 +414,11 @@ def _pillars_data(pillars):
         return None
 
 
-def _leases_now():
-    """FL1: {post: [globs]} of the live file leases ({} without git or lease code)."""
+def _leases_now(posts=None):
+    """FL1: {post: [globs]} of the live file leases, on refs and on the posts ({} without git or lease code)."""
     from kitcore import land_claims as _lc
     try:
-        return _lc.lease_files(K("ROOT"))
+        return _lc.lease_files(K("ROOT"), board=posts)
     except Exception:  # noqa: BLE001 - no leases read is the queue as before
         return {}
 
@@ -449,7 +449,7 @@ def queue_rank(posts, areas=None, modules=None, pillars=None):
     pdata = _pillars_data(pillars)
     view = _pillars.pillar_view(posts, pdata) if pdata else {}
     pk = {pid: _pillars.queue_key(open_[pid], posts, pdata, view=view) for pid in open_}
-    held = _leases_now()
+    held = _leases_now(posts)
     deps = {pid: {} for pid in open_}          # pid -> {id it waits on: why}
     clash = {pid: {} for pid in open_}         # pid -> {id it cannot run beside: files/areas}
     ids = sorted(open_)

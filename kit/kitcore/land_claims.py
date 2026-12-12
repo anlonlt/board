@@ -21,6 +21,7 @@ LAND = "refs/kit/land/"
 FIX = "refs/kit/fix/"
 FLAKY = "refs/kit/flaky/"                 # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+PUSH_ERR = [""]                           # what git said when the last claim push was refused (R8: said, never hidden)
 # signal: a land past its projected end by this much is taken as dead (its process ended without releasing); measured
 # lands on 2026-12-10 ran 2 to 45 minutes, and a projection under-reads a busy computer, so the grace is an hour
 STALE_GRACE_S = 3600
@@ -137,6 +138,7 @@ def _create(root, ref, sha):
     if p is not None and p.returncode == 0:
         _git(root, "update-ref", ref, sha)
         return True
+    PUSH_ERR[0] = " ".join(((p.stderr or p.stdout or "") if p is not None else "git did not run").split())[:300]
     return False
 
 
@@ -359,6 +361,19 @@ def leases(root, now=None, done=None, fetch=LEASE_FETCH_S):
     return out
 
 
+def post_leases(posts, now=None, done=None):
+    """The live leases written on the board's posts (field `lease`), where git refused the ref (a web session's proxy
+    answers 403 to any push but its own branch's, measured 2026-12-12): [{post, paths, mode, expires, ...}]."""
+    out = []
+    for pid, q in sorted((posts or {}).items()):
+        c = q.get("lease") if isinstance(q, dict) else None
+        if isinstance(c, dict):
+            c = dict(c, post=str(pid), where="board")
+            if live(c, now, done):
+                out.append(c)
+    return out
+
+
 def _push_lease(root, post, body):
     """(taken, ref): writes the post's next lease ref (`<post>` or `<post>@<n+1>`), origin's or, with none, the local."""
     sha = _commit(root, body)
@@ -373,7 +388,7 @@ def _push_lease(root, post, body):
     return False, ""
 
 
-def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=None):
+def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=None, board=None, write_board=None):
     """(taken, text): claims `paths` (globs) for `post`. Refused when a live lease of another step overlaps and either
     is exclusive: the text names the holder, its paths and when it ends. After the push the leases are read again: of two overlapping leases pushed at once, the later
     (by `since`, when it was first taken, then by post) withdraws, so one holder remains. The post's paths are added to
@@ -383,7 +398,7 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
         return False, "lease %s: no paths given" % post
     mode = "shared" if mode == "shared" else "exclusive"
     t = now or time.time()
-    now_all = leases(root, t, done, fetch=0)
+    now_all = leases(root, t, done, fetch=0) + post_leases(board, t, done)
     old = next((c for c in now_all if c.get("post") == post), {})
     paths = sorted(set(paths) | set(old.get("paths") or []))       # a step's lease grows piece by piece
     mine = {"post": post, "paths": paths, "mode": mode}
@@ -394,8 +409,11 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
                 expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
     ok, ref = _push_lease(root, post, body)
     if not ok:
-        return False, "lease %s: NOT taken: the push of %s%s was refused (git said no; nothing holds it)" % (
-            post, LEASE, safe_key(post))
+        why = PUSH_ERR[0] or "git gave no reason"
+        if write_board and write_board(post, body):        # the board every session reads holds it instead
+            return True, "lease %s: yours until %s (%s), on the post (git refused the ref: %s): %s" % (
+                post, body["expires"], mode, why[:120], ", ".join(paths))
+        return False, "lease %s: NOT taken: the push of %s%s was refused: %s" % (post, LEASE, safe_key(post), why)
     for c in leases(root, t, done, fetch=0):
         if c.get("post") != post and _clash(mine, c) and (str(c.get("since") or c.get("at")), str(c.get("post"))) < (
                 body["since"], post):
@@ -410,51 +428,63 @@ def refused_text(post, c, pairs):
         c.get("who") or "?"))
 
 
-def renew(root, post, ttl=LEASE_TTL_S, now=None):
-    """The part's heartbeat: the post's live lease gets a new expiry (same paths). False when it holds none."""
+def renew(root, post, ttl=LEASE_TTL_S, now=None, board=None, write_board=None):
+    """The part's heartbeat: the post's live lease gets a new expiry (same paths), where it is (its ref, or its post
+    when `board` holds it there). False when it holds none."""
     t = now or time.time()
-    c = next((x for x in leases(root, t, fetch=None) if x.get("post") == post), None)
+    on_board = next((x for x in post_leases(board, t) if x.get("post") == post), None)
+    c = on_board or next((x for x in leases(root, t, fetch=None) if x.get("post") == post), None)
     if c is None:
         return False
     body = {k: c[k] for k in ("post", "paths", "mode", "since") if k in c}
     body.update(who=me(), at=_now(), expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
+    if on_board:
+        return bool(write_board and write_board(post, body))
     return _push_lease(root, post, body)[0]
 
 
-def release_lease(root, post):
-    """Ends the post's lease: a newer ref that says released (a plain push of a new ref, which a web session's proxy
-    lets through; the old refs stay, read as ended). True when ended."""
+def release_lease(root, post, board=None, write_board=None):
+    """Ends the post's lease: a newer ref that says released (the old refs stay, read as ended), and on the post when
+    it is held there. True when ended."""
     body = {"released": True, "post": post, "who": me(), "at": _now(), "key": post}
+    if any(x.get("post") == post for x in post_leases(board)):
+        return bool(write_board and write_board(post, body))
     return _push_lease(root, post, body)[0]
 
 
-def holder_of(root, path, post="", now=None, done=None, fetch=LEASE_FETCH_S):
-    """The live exclusive lease of another step than `post` whose paths match `path` (relative to the root), or None."""
-    for c in leases(root, now, None, fetch):
+def holder_of(root, path, post="", now=None, done=None, fetch=LEASE_FETCH_S, board=None):
+    """The live exclusive lease of another step than `post` whose paths match `path` (relative to the root), or None;
+    `board`: the posts, whose `lease` fields count too."""
+    for c in leases(root, now, None, fetch) + post_leases(board, now):
         if c.get("post") != post and c.get("mode") != "shared" and any(overlap(path, g) for g in c.get("paths") or []):
             if not (done and done(c.get("post"))):          # the board read only for a lease that would refuse
                 return c
     return None
 
 
-def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=False, done=None):
-    """(exit code, text) of `kit.py lease`: 0 taken, renewed, released or listed; 1 refused or not written."""
+def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=False, done=None, board=None,
+               write_board=None):
+    """(exit code, text) of `kit.py lease`: 0 taken, renewed, released or listed; 1 refused or not written. `board`
+    (the posts) and `write_board(post, body)`: the leases held on the posts, where git refuses the refs."""
+    kw = {"board": board, "write_board": write_board}
     if show:
-        rows = leases(root, done=done, fetch=0)
+        rows = leases(root, done=done, fetch=0) + post_leases(board, done=done)
         return 0, "\n".join(["leases: %d live" % len(rows)] + ["- %s %s until %s: %s" % (
             c.get("post"), c.get("mode"), c.get("expires"), ", ".join(c.get("paths") or [])) for c in rows])
     if release_it:
-        return (0, "lease %s: released" % post) if release_lease(root, post) else (1, "lease %s: NOT released: the push was refused" % post)
+        return (0, "lease %s: released" % post) if release_lease(root, post, **kw) else (
+            1, "lease %s: NOT released: %s" % (post, PUSH_ERR[0] or "the write was refused"))
     if not paths:
-        return (0, "lease %s: renewed" % post) if renew(root, post) else (1, "lease %s: holds no live lease to renew; "
-                                                                        "give --paths" % post)
-    ok, txt = lease(root, post, paths, mode, done=done)
+        return (0, "lease %s: renewed" % post) if renew(root, post, **kw) else (
+            1, "lease %s: holds no live lease to renew; give --paths" % post)
+    ok, txt = lease(root, post, paths, mode, done=done, **kw)
     return (0 if ok else 1), txt
 
 
-def lease_files(root, now=None):
-    """{post: [globs]} of every live lease, from the local refs (no fetch: the hook and `kit.py lease` fetch)."""
-    return {c["post"]: list(c.get("paths") or []) for c in leases(root, now, fetch=None)}
+def lease_files(root, now=None, board=None):
+    """{post: [globs]} of every live lease, from the local refs (no fetch: the hook and `kit.py lease` fetch) and the
+    posts' `lease` fields."""
+    return {c["post"]: list(c.get("paths") or []) for c in leases(root, now, fetch=None) + post_leases(board, now)}
 
 
 def names_overlap(name, globs):

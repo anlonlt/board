@@ -23,6 +23,25 @@ from kitcore.landing import K
 NOT_FOUND = re.compile(r"^no (?:post|session_id) \S+ (?:in the copy|on )")
 
 
+def lease_board():
+    """FL1: (the posts, a writer of a post's `lease` field): where git refuses lease refs (the web proxy), the lease is
+    the post's own field, which every session's board reads."""
+    try:
+        posts = _steps._all_posts() or {}
+    except Exception:  # noqa: BLE001 - no board: the refs alone
+        posts = {}
+
+    def write(pid, body):
+        ok = bool(_steps._board_write("update", "posts", pid, {"lease": body}))
+        if ok and _board_git.artifact_here():
+            try:
+                print(_artifact.artifact_post(pid)[0], end="")      # the Artifact gets it with the post's one write
+            except Exception as e:  # noqa: BLE001 - said, never silent
+                print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, pid))
+        return ok
+    return {"board": posts, "write_board": write}
+
+
 def lease_done(pid):
     """FL1: the board says this step is done (done, landed, complete): its file lease is dropped."""
     p = _posts._get_post(str(pid or "")) or {}
@@ -35,8 +54,8 @@ def lease_beat(post, paths=None):
     from kitcore import land_claims as _lc
     try:
         if paths:
-            return _lc.lease_text(K("ROOT"), post, paths=paths, done=lease_done)[1] + "\n"
-        return ("lease %s: renewed\n" % post) if _lc.renew(K("ROOT"), post) else ""
+            return _lc.lease_text(K("ROOT"), post, paths=paths, done=lease_done, **lease_board())[1] + "\n"
+        return ("lease %s: renewed\n" % post) if _lc.renew(K("ROOT"), post, **lease_board()) else ""
     except Exception as e:  # noqa: BLE001 - said, never silent
         return "lease %s: NOT renewed: %s\n" % (post, e)
 
@@ -493,7 +512,7 @@ def main(argv=None):
             print("lease: name the step's post (or --list)")
             return 1
         rc, txt = _lc.lease_text(K("ROOT"), a.post, paths=a.paths, mode="shared" if a.shared else "exclusive",
-                                 release_it=a.release, show=a.list, done=lease_done)
+                                 release_it=a.release, show=a.list, done=lease_done, **lease_board())
         print(txt)
         return rc
     if a.cmd == "search":
@@ -627,9 +646,10 @@ def main(argv=None):
         print(msg)
         if rc == 0 and not a.db:                           # FL1: a done step's files are free at once, not at expiry
             from kitcore import land_claims as _lc
-            if any(c.get("post") == a.post for c in _lc.leases(K("ROOT"), fetch=None)):
-                print("lease %s: %s" % (a.post, "released" if _lc.release_lease(K("ROOT"), a.post) else
-                                        "NOT released: the push was refused; it ends at its expiry"))
+            lb = lease_board()
+            if any(c.get("post") == a.post for c in _lc.leases(K("ROOT"), fetch=None) + _lc.post_leases(lb["board"])):
+                print("lease %s: %s" % (a.post, "released" if _lc.release_lease(K("ROOT"), a.post, **lb) else
+                                        "NOT released (%s); it ends at its expiry" % (_lc.PUSH_ERR[0] or "refused")))
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
             print("\n".join(_resume_cmd.lease_lines(m)))
         if _board_git.artifact_here() and not a.db:

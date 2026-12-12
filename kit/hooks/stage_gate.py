@@ -31,6 +31,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -383,7 +384,40 @@ def _step_done(root):
     return done
 
 
-def lease_decide(data, root=None, read_done=None):
+def board_leases(root, every=60):
+    """FL1: {post: {"lease": ...}} of the board's posts that hold a lease (where git refused the ref: the web proxy),
+    from `board_cli.py list posts`, cached in .kit/run/lease_posts.json for `every` seconds (measured 2026-12-12: the
+    list of 381 posts took 0.19 s, 2.8 MB)."""
+    cache = os.path.join(run_dir(root), "lease_posts.json")
+    try:
+        if time.time() - os.path.getmtime(cache) < every:
+            with open(cache, encoding="utf-8") as fh:
+                return json.load(fh)
+    except (OSError, ValueError):
+        pass
+    cli = os.path.join(root, ".kit", "board_cli.py")
+    out = {}
+    if os.path.isfile(cli):
+        try:
+            # signal: the hook's row allows 25 s; a board that does not answer in 10 adds no lease (git's still count)
+            r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
+            d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+            for x in (d.get("docs") or []) if isinstance(d, dict) else []:
+                q = x.get("data") if isinstance(x, dict) else None
+                if isinstance(q, dict) and isinstance(q.get("lease"), dict):
+                    out[str(x.get("id"))] = {"lease": q["lease"]}
+        except (OSError, ValueError, subprocess.SubprocessError):
+            out = {}
+    try:
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
+        with open(cache, "w", encoding="utf-8") as fh:
+            json.dump(out, fh)
+    except OSError:
+        pass
+    return out
+
+
+def lease_decide(data, root=None, read_done=None, board=None):
     """(refusal text or "", why): FL1's verdict on one PreToolUse call: a write (Edit, Write, MultiEdit, NotebookEdit,
     a Bash command that writes, moves or checks out a file) to a path another live step holds a lease on is refused,
     naming the holder; the holder's own write goes. A kit with no lease code, or no git: nothing refused."""
@@ -410,7 +444,7 @@ def lease_decide(data, root=None, read_done=None):
     done = read_done or _step_done(root)
     for rel in rels:
         try:
-            c = lc.holder_of(root, rel, post=pid, done=done)
+            c = lc.holder_of(root, rel, post=pid, done=done, board=board_leases(root) if board is None else board)
         except Exception:  # noqa: BLE001 - a lease that cannot be read refuses nothing; the land still checks
             return "", "leases unreadable"
         if c:

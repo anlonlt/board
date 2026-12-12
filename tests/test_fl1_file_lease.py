@@ -201,6 +201,49 @@ class Hook(Base):
         self.assertEqual(r.returncode, 0, (r.stdout, r.stderr))
 
 
+class WebProxy(Base):
+    """A web session's git proxy answers 403 to any push but its own branch's (measured 2026-12-12 on this repo): the
+    lease is then the post's own `lease` field, which every session's board reads."""
+    REFUSE = "#!/bin/sh\nwhile read old new ref; do case \"$ref\" in refs/kit/*) exit 1 ;; esac; done\n"
+
+    def setUp(self):
+        super().setUp()
+        hook = Path(self.o, "hooks", "pre-receive")
+        hook.write_text(self.REFUSE)
+        hook.chmod(0o755)
+        self.posts = {A: {"status": "in progress"}, B: {"status": "in progress"}}
+
+    def write(self, pid, body):
+        self.posts.setdefault(pid, {})["lease"] = body
+        return True
+
+    def test_I9_web_lease_on_the_post_refuses_the_other_step(self):
+        ok, txt = lc.lease(self.e, A, ["kit/hook.py"], board=self.posts, write_board=self.write)
+        self.assertTrue(ok, txt)
+        self.assertIn("on the post", txt)
+        self.assertEqual(lc.leases(self.d, fetch=0), [])                       # no ref: git refused it
+        ok, txt = lc.lease(self.d, B, ["kit/*.py"], board=self.posts, write_board=self.write)
+        self.assertFalse(ok, txt)
+        self.assertIn(A, txt)
+        data = {"hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": "sed -i s/a/b/ kit/hook.py"},
+                "cwd": self.d}
+        with mock.patch.dict(os.environ, {"KIT_POST": B}):
+            self.assertIn(A, stage_gate.lease_decide(data, self.d, read_done=lambda p: False, board=self.posts)[0])
+        with mock.patch.dict(os.environ, {"KIT_POST": A}):
+            self.assertEqual(stage_gate.lease_decide(data, self.d, read_done=lambda p: False, board=self.posts)[0], "")
+
+    def test_stress_I9_web_renew_release_and_no_writer(self):
+        self.assertTrue(lc.lease(self.e, A, ["kit/hook.py"], ttl=5, board=self.posts, write_board=self.write)[0])
+        self.assertTrue(lc.renew(self.e, A, ttl=3600, board=self.posts, write_board=self.write))
+        self.assertGreater(lc._epoch(self.posts[A]["lease"]["expires"]), time.time() + 3000)
+        self.assertTrue(lc.release_lease(self.e, A, board=self.posts, write_board=self.write))
+        self.assertEqual(lc.post_leases(self.posts), [])
+        ok, txt = lc.lease(self.d, B, ["kit/hook.py"])                         # no board writer: refused, git's words said
+        self.assertFalse(ok)
+        self.assertIn("refused", txt)
+        self.assertNotIn("git gave no reason", txt)
+
+
 class Queue(unittest.TestCase):
     POSTS = {
         A: {"train": "t", "part": "A1", "status": "in progress", "title": "A step", "task": "Rework the guard."},
@@ -227,6 +270,13 @@ class Queue(unittest.TestCase):
             rows = self.rank({A: ["kit/hooks/*.py"]})
             self.assertTrue(rows["c1-step-c"]["can_start"], rows["c1-step-c"])    # the text guess is not read
             self.assertFalse(rows[B]["can_start"], rows[B])
+            with mock.patch.object(lc, "leases", return_value=[]):                # a lease on the post, no ref
+                posts[A] = dict(posts[A], lease={"paths": ["kit/hooks/*.py"], "mode": "exclusive",
+                                                 "expires": "2999-01-01T00:00:00Z"})
+                rows = {r["id"]: r for r in queue_order.queue_rank(posts, areas={}, modules={}, pillars={})}
+                self.assertTrue(rows["c1-step-c"]["can_start"], rows["c1-step-c"])
+                self.assertFalse(rows[B]["can_start"], rows[B])
+                posts[A].pop("lease")
             rows = self.rank({})                                                   # no lease: the guess, as before
             self.assertFalse(rows["c1-step-c"]["can_start"], rows["c1-step-c"])
         finally:
