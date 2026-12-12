@@ -32,7 +32,7 @@
      "title": "No full test suite, ever: scripts/run_all_tests.py refuses --all, a bare --fresh, any run without --keep-going and an u…"
     }
    ],
-   "more": 17
+   "more": 18
   },
   "fix": {
    "lines": [
@@ -84,6 +84,10 @@
     {
      "id": "O86",
      "title": "The owner corrected the part (EM5, 3 times in 4 minutes): it wrote no `found:` lines, rushed into code without reading…"
+    },
+    {
+     "id": "O96",
+     "title": "Orchestrators 12 and 14 told the owner the done-runs-suites / land-reruns-what-changed design would be built next after…"
     }
    ],
    "more": 0
@@ -157,7 +161,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797042806047964998:48107:D12=144,D18=10,D19=23,D20=4,D4=29,D8=2,D9=131,F60=72,R22=3,R34=40",
+ "source_sig": "1797061503215410933:49419:D12=144,D18=10,D19=23,D20=4,D4=29,D8=2,D9=131,F60=74,R22=3,R34=39",
  "stages": {
   "checks": {
    "lines": [
@@ -190,7 +194,7 @@
      "id": "D18"
     }
    ],
-   "more": 70
+   "more": 72
   },
   "failures": {
    "lines": [
@@ -204,11 +208,11 @@
     },
     {
      "id": "F60",
-     "n": 72
+     "n": 74
     },
     {
      "id": "R34",
-     "n": 40
+     "n": 39
     },
     {
      "id": "D4",
@@ -291,7 +295,7 @@
      "theme": "autonomy, parts never stop mid-step"
     }
    ],
-   "more": 67
+   "more": 69
   },
   "proposed": [],
   "rules": {
@@ -353,10 +357,10 @@
      "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
     }
    ],
-   "more": 70
+   "more": 72
   },
-  "total": 77,
+  "total": 79,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T07:57:21Z"
+ "updated_at": "2026-12-12T08:00:13Z"
 }
