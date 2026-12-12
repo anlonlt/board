@@ -1,10 +1,11 @@
 {
- "body": "The owner, chat 2026-12-12: \"There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two\" (answers q-suites-back-in-done-on-the-branch-merged: Adopt; replaces D18). Cases: (1) `kit.py done <post>` merges origin/main into the branch and runs the suites the change reaches on that merged tree; a red one is NOT READY and names the suite, so the part fixes it with its context (D6). (2) When done says OK, land starts by itself for that step (no orchestrator hand-off), and the part's session waits for its result. (3) Land reruns only suites whose files changed between done's merged tree and the merged tree at land (D22 reuse), and says which it skipped and why. (4) The ledger: D18 rewritten to this rule (EM5: one rule per topic), its check updated. Each proved by a named test that can fail, plus one real step taken from done to landed this way. Code: kit/kitcore/landing.py, the done command, run_all_tests.py selection.",
+ "body": "Survey: reading done (_done.py), landing.py and run_all_tests selection before the intent",
  "branch": "dl1",
  "column": "info",
  "created_at": "2026-12-12T07:12:09Z",
  "differs": "GC1: GC1 took suites out of done; this builds on today's owner decisions (Adopt, D31-D33) on the main that now holds LD, FL1, LF2",
  "from": "orchestrator",
+ "heartbeat": "2026-12-12T08:29:30Z",
  "items": {
   "done": 0,
   "now": "Land queue (was LQ2): a red-on-main fix ranks above every other ready step; lan…",
@@ -20,6 +21,8 @@
  "runner": "claude-web",
  "session_id": "session_01AE1HGkp73p2evHLCH8V6De",
  "stage": null,
+ "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
+ "started_at": "2026-12-12T08:29:30Z",
  "status": "in progress",
  "subtasks": [
   {
@@ -36,7 +39,7 @@
  "task": "The owner, chat 2026-12-12: \"There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what changed between the two\" (answers q-suites-back-in-done-on-the-branch-merged: Adopt; replaces D18). Cases: (1) `kit.py done <post>` merges origin/main into the branch and runs the suites the change reaches on that merged tree; a red one is NOT READY and names the suite, so the part fixes it with its context (D6). (2) When done says OK, land starts by itself for that step (no orchestrator hand-off), and the part's session waits for its result. (3) Land reruns only suites whose files changed between done's merged tree and the merged tree at land (D22 reuse), and says which it skipped and why. (4) The ledger: D18 rewritten to this rule (EM5: one rule per topic), its check updated. Each proved by a named test that can fail, plus one real step taken from done to landed this way. Code: kit/kitcore/landing.py, the done command, run_all_tests.py selection.",
  "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
  "train": "landing",
- "updated_at": "2026-12-12T08:27:38Z",
+ "updated_at": "2026-12-12T08:29:30Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch16",
