@@ -169,7 +169,7 @@
  },
  "id": "_playbook",
  "kind": "view_card",
- "source_sig": "1797063957518151532:53889:D12=152,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=81,R22=3,R34=42",
+ "source_sig": "1797064193141614256:54295:D12=152,D18=10,D19=23,D20=5,D4=29,D8=2,D9=133,F60=81,R22=3,R34=42",
  "stages": {
   "checks": {
    "lines": [
@@ -359,10 +359,10 @@
     {
      "id": "D18",
      "kind": "decision",
-     "quote": "what makes you, and every other job, still run the 141 suite run, when it's been retired to just single run relevant suits on land (and that's it) ?",
-     "source": "the owner in chat, 2026-12-10",
+     "quote": "There was literally discussion about done running relevant tests, part applying general fixing, and then automatically running land that tests only what change…",
+     "source": "the owner in chat, 2026-12-12 (answers q-suites-back-in-don…",
      "theme": "tests run only at land",
-     "title": "No session runs the suite runner: land runs the suites the change reaches, on the merged tree. A part runs only its own…"
+     "title": "Done runs the suites the change reaches on the branch merged with main, and the part fixes what fails while it has the…"
     }
    ],
    "more": 79
@@ -370,5 +370,5 @@
   "total": 86,
   "unchecked": 0
  },
- "updated_at": "2026-12-12T08:26:59Z"
+ "updated_at": "2026-12-12T08:30:00Z"
 }
