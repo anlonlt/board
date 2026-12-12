@@ -35,21 +35,21 @@
   "sha": "e59a6cf31"
  },
  "class_fix": {
-  "at": "2026-12-12T07:03:04Z",
-  "cause": "its own: breaks",
+  "at": "2026-12-12T07:11:31Z",
+  "cause": "its own: loop: refused again",
   "fixes": [
    {
-    "at": "2026-12-04T05:40:39Z",
-    "commit": "01e5ffdd9",
-    "post": "map6-the-map-is-one-whole-made-of-domain-modu"
+    "at": "2026-12-04T17:53:42Z",
+    "commit": "",
+    "post": "lg1-any-loop-is-caught-measured-on-the-real"
    },
    {
-    "at": "2026-12-05T06:13:39Z",
-    "commit": "0218aeacc",
-    "post": "cu1-one-pass-main-green-again-the-five-live"
+    "at": "2026-12-04T18:07:11Z",
+    "commit": "",
+    "post": "lg3-a-part-iterating-on-done-is-never-stoppe"
    }
   ],
-  "text": "class fix (D27): its own: breaks came back after it was fixed by map6-the-map-is-one-whole-made-of-domain-modu (01e5ffdd9), cu1-one-pass-main-green-again-the-five-live (0218aeacc): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+  "text": "class fix (D27): its own: loop: refused again came back after it was fixed by lg1-any-loop-is-caught-measured-on-the-real (no commit on the post), lg3-a-part-iterating-on-done-is-never-stoppe (no commit on the post): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "column": "info",
  "completed_at": "2026-12-04T18:51:30Z",
@@ -178,7 +178,7 @@
  "items": {
   "done": 0,
   "now": "Class fix (D27): its own: loop: refused again, back after lg1-any-loop-is-caugh…",
-  "total": 2
+  "total": 1
  },
  "kept_whole": "the owner, 2026-12-04: one clean pass on every problem at once costs less than many small fix parts (orch6-one-pass-1342)",
  "kind": "bug",
@@ -249,17 +249,12 @@
    "n": 1,
    "status": "open",
    "title": "Class fix (D27): its own: loop: refused again, back after lg1-any-loop-is-caught-measured-on-the-real, lg3-a-part-iterat"
-  },
-  {
-   "n": 2,
-   "status": "open",
-   "title": "Class fix (D27): its own: breaks, back after map6-the-map-is-one-whole-made-of-domain-modu, cu1-one-pass-main-green-agai"
   }
  ],
  "task": "The owner, 2026-12-04 (chat with orchestrator 6, comment orch6-one-pass-1342): one clean pass on every problem at once costs less than many small fix parts. This part replaces the five red-on-main steps below; work from main (origin/main), never from orch6.\n\nRed on main now (checked by orchestrator 7 on origin/main afdc8578, 17:55 UTC); every failing test reads the live board, ledger or redo log:\n1. tests/test_em2_ledger_checks.py: I1 (R16 names no check) and I8. The designs for R16, R17 (on this post's predecessor RED-EM2-LEDGER-CHECKS-3) and R18 (on DY1) are recorded with no check yet: write each check (a test that fails under a break) and record it with `kit.py ledger`.\n2. tests/test_red_em2_behind_trunk.py: I1, I4 and its stress test (same cause as 1: the real ledger fails EM2).\n3. tests/test_g2f_cl89_redo_board.py: I5 and its stress test: on the real redo log, 2 causes hit twice have no step (its own: loop: refused again x7; its own: loop: trunk chase x2), and refused board writes are filed as conflicts with the trunk. Fix the filing and give each cause its step (LG3 and LG2 cover them: link them).\n4. tests/test_cl64_web_liveness.py: I8 and its stress test on the live board (StopIteration: no web part found when every part is archived). A board with no running web part must pass.\n5. tests/test_cb1_claim_batch.py: I6 on the real board (the running list differs as steps open and close). The test must hold as the board's data grows (DY1's rule: no bar raised, no data trimmed).\n6. The intent gate (IG1's piece): date a step's intent from its first intent call, a refused one included (SW3: save-hook checkpoint 12:56:45 between a refused call and the accepted 12:57:15). Then SW3 (branch sw3, already merged onto main by its end_session) passes done.\n\nFinish: `python3 scripts/run_all_tests.py --all` shows 0 failed on main, then done.\n",
  "title": "One pass: main green again, the five live-data reds and the intent gate",
  "train": "one-pass",
- "updated_at": "2026-12-12T07:03:04Z",
+ "updated_at": "2026-12-12T07:11:31Z",
  "verdict": "Main is green on the five live-data reds: each fix holds as the board, ledger and redo log grow, R16 to R18 are enforced by checks proved to fail under a break, and the intent gate dates a step from its first intent call.",
  "view_state": "done",
  "waits_on": [],
