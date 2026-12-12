@@ -107,7 +107,7 @@
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
    "prompt": "",
    "session": "",
-   "state": "running",
+   "state": "idle",
    "store": []
   },
   {
@@ -2895,7 +2895,7 @@
    "post": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
    "prompt": "",
    "session": "session_01AE1HGmFgSCwt5W3Zi2cFCx",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {
@@ -2950,7 +2950,7 @@
    "post": "red-scope-main-red-a-cold-container-picks-almost-e",
    "prompt": "",
    "session": "session_01AE1HGiBa3gBR9nZGLzKZcd",
-   "state": "running",
+   "state": "done",
    "store": []
   },
   {

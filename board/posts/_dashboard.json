@@ -87,12 +87,12 @@
    "train": "P-cli"
   },
   {
-   "at": 18,
+   "at": 19,
    "key": "C",
    "name": "Green main",
    "note": "Next: Red on main: tests/test_cb1_claim_batch.py",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-   "state": "running",
+   "state": "ready",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -112,8 +112,8 @@
     "Resume's size bar: keep 20,000 or use the measured 30,000?",
     "Red on main: tests/test_install_present_runtimes.py",
     "Red on main: tests/test_cl28_brief.py",
-    "Red on main: tests/test_cb1_claim_batch.py",
-    "Main red: a cold container picks almost every suite (mb, n6)"
+    "Main red: a cold container picks almost every suite (mb, n6)",
+    "Red on main: tests/test_cb1_claim_batch.py"
    ],
    "train": "P-green-main"
   },
@@ -138,7 +138,7 @@
    "train": "P-know"
   },
   {
-   "at": 6,
+   "at": 7,
    "key": "E",
    "name": "Landing",
    "note": "Next: Suites back in done, on the branch merged with main; land reruns only what changed",
@@ -150,9 +150,9 @@
     "Lands never refuse each other and say their real cause",
     "Gates measured: a gate that costs more than it catches goes",
     "File lease: a step claims the files it changes",
+    "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
     "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixe...",
     "Suites back in done, on the branch merged with main; land reruns only what changed",
-    "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
     "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns onl..."
    ],
    "train": "P-landing"

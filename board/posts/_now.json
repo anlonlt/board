@@ -69,19 +69,7 @@
    "more": 3
   },
   "running": {
-   "lines": [
-    {
-     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/1",
-     "title": "Main red: a cold container picks almost every suite (mb, n6)",
-     "train": "green-main"
-    },
-    {
-     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
-     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-     "train": "landing"
-    }
-   ],
+   "lines": [],
    "more": 0
   },
   "you": {
