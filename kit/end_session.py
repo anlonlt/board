@@ -45,7 +45,7 @@ _TEST_GUARD = _test_guard()
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KEEP = ("board-mirror", "kit-usage")
+KEEP = ("board-mirror", "kit-usage", "kit-traces", "kit-runlogs")
 
 
 def final_board_sync():

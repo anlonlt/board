@@ -1286,7 +1286,7 @@ def land_all(said):
 
 
 def traces_push():
-    """TR1: after a land, the newest trace of each suite onto refs/kit/traces, for the next fresh clone; '' or what
+    """TR1: after a land, the newest trace of each suite onto the kit-traces branch, for the next fresh clone; '' or what
     failed (never a reason the land fails). KIT_TRACES=off skips it."""
     if os.environ.get("KIT_TRACES") == "off":
         return ""
