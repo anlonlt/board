@@ -86,6 +86,12 @@
      "items": "0/2",
      "title": "Every past cloud session's chat is in the synced chat logs, back to July",
      "train": "know"
+    },
+    {
+     "id": "red-scope-main-red-a-cold-container-picks-almost-e",
+     "items": "1/2",
+     "title": "Main red: a cold container picks almost every suite (mb, n6)",
+     "train": "green-main"
     }
    ],
    "more": 0
@@ -97,5 +103,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:27:38Z"
+ "updated_at": "2026-12-12T08:28:21Z"
 }
