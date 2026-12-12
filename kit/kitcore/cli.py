@@ -261,6 +261,7 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s = sp.add_parser("claim", help="this orchestrator takes steps: its address on each post, their parts and reviews report to it "
                       "(CL49); several posts or --all-running: one Artifact read and one batch write for all (CB1)")
     s.add_argument("post", nargs="*"); s.add_argument("--all-running", action="store_true", help="every running step on the board")
+    s.add_argument("--said", default="", help="D17: the owner's words to claim _orchestrator while the outgoing one still acts")
     s.add_argument("--board-url", default=None); s.add_argument("--token", default=None)
     s.add_argument("--json", action="store_true")
     s = sp.add_parser("address", help="CL66: this orchestrator's own address on _orchestrator (one per runtime and device); "

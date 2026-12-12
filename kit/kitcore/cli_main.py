@@ -617,6 +617,14 @@ def main(argv=None):
         print(json.dumps(r, ensure_ascii=False))
         return 0 if r.get("ok") else 1
     if a.cmd == "land":
+        try:                                          # the board this land reads, never another one
+            bp, bc = _compact._load_board_docs(m)
+        except Exception:  # noqa: BLE001 - an unreadable board never blocks
+            bp, bc = {}, {}
+        no = _sessions.still_working_refusal("land", bp, bc, said=a.said, m=m)
+        if no:                                        # the outgoing orchestrator still lands after its hand-over
+            print(no)
+            return 1
         over = ()
         if getattr(a, "take_over", False):
             if not a.said.strip() or a.all or a.bg:
@@ -876,7 +884,8 @@ def main(argv=None):
         if a.cmd == "claim" and not a.post and not a.all_running:
             print("kit.py claim <post>... | --all-running")
             return 2
-        r = (_sessions.claim_many(list(a.post) + (_sessions.running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token)
+        r = (_sessions.claim_many(list(a.post) + (_sessions.running_posts(a.board_url, a.token) if a.all_running else []), url=a.board_url, token=a.token,
+                                  said=a.said)
              if a.cmd == "claim" else _sessions.unreached(a.post, why=a.why, url=a.board_url, token=a.token))
         print(json.dumps({k: v for k, v in r.items() if k != "data"}, ensure_ascii=False, indent=1) if a.json else _sessions.owner_text(a.cmd, r), end="")
         if a.json:

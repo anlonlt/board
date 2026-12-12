@@ -1848,3 +1848,13 @@ quote: So shouldn't the fix land first so that the others don't waste time ?
 source: the owner in chat, 2026-12-11
 replaced_by: D9
 created_at: 2026-12-11T21:31:21Z
+
+## D24 (decision, replaced): A change starts universal and differs by platform only through matrix rows; before it lands it runs on every platform the matrix lists, not only the one it was built on
+scope: project
+enforced_by: open
+theme: platform parity, matrix
+quote: how come working on CLI for a bit completely broke web use ? Isn't the capabilities matrix supposed to help agents make sure that they're additions and edits start universal and differentiated
+source: the owner in chat, 2026-12-11
+replaced_by: D25
+created_at: 2026-12-11T22:21:10Z
+
