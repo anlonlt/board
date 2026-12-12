@@ -2137,8 +2137,8 @@ def long_message(data, claude, msg, shape, cap, args, ti):
     if ok and _artifact_board_on_web(data):          # the comment sits in this container's copy only: never a pointer
         ok = False
     if not ok:
-        return _deny(claude, "REFUSED: this message %s and the board could not be written, so no comment holds it. Say "
-                     "it once: write it as comment %s under %s, then send \"%s\"." % (why, cid, post, pointer))
+        return _deny(claude, "REFUSED: this message %s and the board could not be written, so no comment holds it. "
+                     "Say it once: write it as comment %s under %s, then send \"%s\"." % (why, cid, post, pointer))
     if not claude:
         return _deny(False, "This message %s: its text is now comment %s under %s. Send only: %s" % (why, cid, post, pointer))
     out = dict(ti or args)
