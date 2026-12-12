@@ -67,3 +67,11 @@ While that runs, filling the result form.
 ## Assistant
 
 All 16 D21C tests pass, the edited-copy runs included. Now checking the edited copy isn't toothless: main's old versions of the six suites should go red on it.
+
+## Assistant
+
+Waiting for main's old six suites to finish on the edited copy, to check they go red there.
+
+## Assistant
+
+Meanwhile, updating the form's bars and not_checked so they say what the copy really shows.
