@@ -2,10 +2,12 @@
  "after": [],
  "artifacts": [
   ".board/memory/ledger.md",
+  ".board/memory/redo/_designed.jsonl",
   ".board/memory/redo/cl35-why-the-owner-doesn-t-see-agents-board-w.jsonl",
   ".board/memory/redo/r1j-runtime-parity.jsonl",
   ".board/memory/redo/s1j-what-sessions-know.jsonl",
   "install.py",
+  "kit/board/board_server.py",
   "kit/hook.py",
   "kit/hooks/guard_rules.py",
   "kit/hooks/observe_rules.py",
@@ -156,23 +158,23 @@
   "pushed": true,
   "sha": "00c3adcaa"
  },
- "class": "intent written after the code: stage_gate.decide, the one path every part's first code edit goes through, now holds the edit until the intent's cases are on the post (sent from the form by the gate itself), replacing the check that only `done` made at the end",
+ "class": "intent written after the code: stage_gate.decide, the one path every part's first code edit goes through, now holds the edit until the intent's cases are on the post (sent from the form by the gate itself), replacing the check that only `done` made at the end check passing alone and failing under the runner: a hook's state went to the suite's shared KIT_RUN_DIR (one per test file), so tests shared it; stage_gate.state_path, the one place the gate's state is named, keys it by project as well when the run folder is shared",
  "class_fix": {
-  "at": "2026-12-12T02:32:01Z",
-  "cause": "its own: check",
+  "at": "2026-12-12T02:43:20Z",
+  "cause": "its own: pieces still open",
   "fixes": [
    {
-    "at": "2026-12-05T06:13:43Z",
-    "commit": "cfcc538fc",
-    "post": "red-resume-a-red-on-main-tests-test-resume-attached-b"
+    "at": "2026-12-02T01:52:18Z",
+    "commit": "c162f9394",
+    "post": "em1-a-memory-entry-is-closed-only-by-a-check"
    },
    {
-    "at": "2026-12-11T06:00:47Z",
-    "commit": "7b5d917d7",
-    "post": "ct1-carte-and-traces-untraced-suites-picked"
+    "at": "2026-12-08T13:16:33Z",
+    "commit": "df791eca1",
+    "post": "em6-the-swear-filter-keeps-the-sentence-whol"
    }
   ],
-  "text": "class fix (D27): its own: check came back after it was fixed by red-resume-a-red-on-main-tests-test-resume-attached-b (cfcc538fc), ct1-carte-and-traces-untraced-suites-picked (7b5d917d7): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
+  "text": "class fix (D27): its own: pieces still open came back after it was fixed by em1-a-memory-entry-is-closed-only-by-a-check (c162f9394), em6-the-swear-filter-keeps-the-sentence-whol (df791eca1): name its class and fix it at the shared code path they all went through, replacing those narrow fixes (never a third narrow one); say it under `## class` in the form: `<class>: <the shared path fixed>`"
  },
  "code_review": [
   "/code-review (medium) of the branch diff found 10, all fixed, each with a test in `ReviewFindings`:",
@@ -215,7 +217,7 @@
  },
  "from": "orchestrator",
  "handoff": "N2 (Antigravity's plan and walkthrough into form and the done report) is open for an agy session: piece 2 is planned. `kit.py parity` names each runtime's way to do each kit verb; a new tool verb in platform.TOOLS needs a tool or an EQUIVALENTS line in kitcore/runtime_posts.py on every runtime, or its test fails. Timers are posts of kind timer under their step or _orchestrator; resume lists the due and the orphaned ones. Owed by platform: the runner takes `--platform <row>`, land writes the \"owed_platform\" key of the kit-tests note, and the orchestrator's brief shows its own platform's lines. Claims: land_claims falls back to refs/heads/kit-claims/<ns>/ when origin refuses refs/kit/*; stage_gate.edit_claim takes a fix claim on a part's first edit of a function. hook.py records each row's first real run in .kit/run/hook_runs.json; `kit.py parity` lists rows never run.",
- "heartbeat": "2026-12-11T23:46:45Z",
+ "heartbeat": "2026-12-12T02:42:08Z",
  "held": {
   "at": "2026-12-10T17:01:44Z",
   "by": "0a88b197-5b6d-4ca9-8394-83f36fc688e6",
@@ -520,8 +522,8 @@
   "updated_at": "2026-12-11T23:46:57Z"
  },
  "items": {
-  "done": 5,
-  "now": "Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test…",
+  "done": 6,
+  "now": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-c…",
   "total": 8
  },
  "kept_on_train": "the plan's own track",
@@ -554,12 +556,12 @@
  ],
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T02:31:56Z",
+  "at": "2026-12-12T02:43:11Z",
   "branch": "cleanup/r1j-runtime-parity",
-  "commit": "ac4d179d8",
-  "key": "beac6bb21f339965",
+  "commit": "c31c756cc",
+  "key": "724fdfe7c8e1815a",
   "needs_real": false,
-  "sha": "ac4d179d8ab25af4cc7f9fa3cab3ea45fe502d1b"
+  "sha": "c31c756cc2ca7f41ff5cb321bcd4633e00c8ee95"
  },
  "real_project": [
   {
@@ -615,19 +617,19 @@
   },
   {
    "n": 7,
-   "status": "open",
+   "status": "done",
    "title": "Class fix (D27): its own: check, back after red-resume-a-red-on-main-tests-test-resume-attached-b, ct1-carte-and-traces-"
   },
   {
    "n": 8,
    "status": "open",
-   "title": "O5h: a message over the limit becomes a comment and a pointer (orch14-r1j-o5h)"
+   "title": "Class fix (D27): its own: pieces still open, back after em1-a-memory-entry-is-closed-only-by-a-check, em6-the-swear-filt"
   }
  ],
  "task": "Items, one per row of docs/CLEANUP-PLAN.md § 0.3:\n\n1. N1: A runtime's question tool becomes a question post (AskUserQuestion; agy's ask)\n2. N2: Antigravity's plan and walkthrough files become `form` and the done report\n3. N3: A wakeup or a scheduled task becomes a Default post with its due time\n4. O2: The connector deny is part of install and surveyed by step 0, in every project\n5. O5: Parity: a feature on one platform has its equivalent on the others, checked\n6. O7: Appendix F's two features get rows: where a step runs, suggested; a long test run sent to `web`\n\n> **N1** (author Claude Code, verifier Antigravity, todo)\n> - **N1 A question asked with a runtime's question tool becomes a question post.** A background part cannot show\n>   a dialog: today its question is written by hand or dies with the session. On `AskUserQuestion` (Claude Code), the\n>   hook files a `question` post under the step: the question, its options as the post's choices, the first\n>   \"(Recommended)\" one as the Default with its due time (DESIGN-PRINCIPLES § 12), and the step `waits_on` it. The owner's\n>   tap answers it on any device; the answer reaches the session if it lives, else the step's next session through its\n>   brief. Tests: a question with 3 options is one post with 3 choices and a Default; an answer reaches a dead session's\n>   successor; no post for a question an interactive session answered in its own dialog (the answer is recorded once).\n>\n> **N2** (author Antigravity, verifier Claude Code, todo)\n> - **N2 Antigravity's plan and walkthrough become the step's `form` and done report.** Antigravity keeps its own\n>   `implementation_plan.md`, task list and `walkthrough.md` under `~/.gemini/antigravity-cli/brain/<conversation>/`,\n>   out of every other session's reach. When an `agy` part writes them, the plan's goal, steps and checks are written\n>   into the step's `form` (V1a's plan: Items in order with their cases), and the walkthrough into the done report;\n>   `done` reads them from the post, as for any part. Tests: a fixture brain folder's plan becomes `form` Items; its\n>   walkthrough fills the report; nothing is copied twice when both the file and `form` change.\n>   - **Claude Code's plan mode: never for a part** (seen 2026-12-10, PR #12's session; the owner: \"the whole point is\n>     running things automatically\"). Plan mode writes its plan to `~/.claude/plans/<name>.md`, and `ExitPlanMode`\n>     stops for the owner's approval, showing him the whole document; it proposes no task-list change. A part never\n>     waits on him: `create_session` itself warns that `permission_mode: \"plan\"` \"BLOCKS waiting for human approval\"\n>     and is not for unattended sessions. So a part never enters plan mode; it writes its ordered plan straight into its\n>     post's `form` (V1a). Only when the owner drives a session himself and puts it in plan mode may its approved plan\n>     fill that step's `form` (a case of `task_sync`'s PostToolUse on `ExitPlanMode`, no new hook). The guard refuses\n>     `permission_mode: \"plan\"` on a part's or clerk's `create_session`. Tests: that refusal; an approved plan file\n>     becomes `form` Items only in an owner-driven session.\n>\n> **N3** (author Claude Code, verifier Antigravity, todo)\n> - **N3 A wakeup or a scheduled task becomes a Default post with its due time.** `ScheduleWakeup` and `CronCreate`\n>   (and agy's scheduled work) live in the session that set them: a crash, a compaction or a hand-over loses them. The\n>   hook writes each as a `Default` post (it applies by itself at its due time, § 12) under the step or `_orchestrator`:\n>   what it will do, when, and the session that owns it. `resume` lists the ones due; a session that takes over re-arms\n>   the ones whose owner is gone. Tests: a wakeup is one Default post with its time; a takeover's brief names an orphaned\n>   one; a cancelled one closes its post.\n>\n> **O2** (author Claude Code, verifier Antigravity on `cli`, `agy`, todo)\n> - **O2 The connector deny in install and step 0** (\"shouldn't the connector deny be part of the install process,\n>     surveyed in step 0?\", 2026-11-26): only this repo's `.claude/settings.json` has `deniedMcpServers` (`302a97da7`).\n>     Step 0 surveys the connectors a project must not use (P5.1b's routes list them); install writes the deny into the\n>     project's settings for every runtime that reads one; Harmonize gets it at its next `--update`.\n>\n> **O5** (author Claude Code, verifier Antigravity, todo)\n> - **O5 Parity across platforms** (\"i can't have something that works somewhere with no equivalent somewhere else\",\n>     2026-11-21/22): the MCP Link Reader exists only on the web Artifact (`kit/claude/artifact_ui.js:188`). A table of\n>     the kit's user-facing features by platform, built from the code, and a test that refuses a feature on one platform\n>     with neither an equivalent nor a recorded reason elsewhere.\n>\n> **O7** (author Claude Code, verifier Antigravity, todo)\n> - **O7 Appendix F's two features get rows:** \"suggest where a step runs\" (C200) and \"send long tests to web\" (C291)\n>     wait \"for P4.4\" in Appendix F; P4.4 is done and neither has a row or a test.\n",
  "title": "Runtime parity",
  "train": "platforms",
- "updated_at": "2026-12-12T02:41:14Z",
+ "updated_at": "2026-12-12T02:43:20Z",
  "verdict": "Questions, timers and long messages reach the board on every runtime; late items, intent before code, owed runs by platform, claims taken by the edit hook and one hook file for cli and web are in, each with its case tests.",
  "view_state": "running",
  "waits_on": [],
@@ -637,7 +639,7 @@
   "role": "orchestrator",
   "session": "750c416e-eae6-4202-b8b0-aedd70c2fe5b",
   "sessions": 3,
-  "since": "2026-12-12T02:24:10Z"
+  "since": "2026-12-12T02:41:18Z"
  },
  "work_branch": "main"
 }
