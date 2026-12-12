@@ -81,6 +81,12 @@
  "from": "orchestrator",
  "handoff": "The orchestrator: run install on anlonlt/harmonize with a ~/.codex folder present (`--clients auto`) and write real_project. Each client's real run is owed (R30): a session on that client starts the board-kit server from its project file.",
  "heartbeat": "2026-12-12T08:41:28Z",
+ "held": {
+  "at": "2026-12-12T12:50:25Z",
+  "by": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+  "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 decides"
+ },
+ "held_prev_status": "stalled: no sign of its session for 247 min (not checked: call list_sessions; it wrote 247 min ago); its work: branch cm1, branch cm1 has 3 commit(s) not on the trunk",
  "inherited_at": "2026-12-12T12:46:24Z",
  "inherited_from": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "intent": {
@@ -197,7 +203,7 @@
  "stalled_at": "2026-12-12T12:49:14Z",
  "start_commit": "1f20dcea996fedb53882bdd92e11400ba1169e23",
  "started_at": "2026-12-12T08:29:44Z",
- "status": "stalled: no sign of its session for 247 min (not checked: call list_sessions; it wrote 247 min ago); its work: branch cm1, branch cm1 has 3 commit(s) not on the trunk",
+ "status": "held: Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 de",
  "subtasks": [
   {
    "n": 1,

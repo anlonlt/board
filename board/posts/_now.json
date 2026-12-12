@@ -29,6 +29,20 @@
   "later": {
    "lines": [
     {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "items": "4/4",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know",
+     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
+    },
+    {
+     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
+     "items": "4/6",
+     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
+     "train": "platforms",
+     "why": "Orchestrator 16 handed over (12:44); its part already said Done and waits for its done run from main: orchestrator 17 d…"
+    },
+    {
      "id": "prop-due-work-as-stage-tasks",
      "title": "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
      "train": "know",
@@ -57,20 +71,9 @@
      "id": "prop-board-first-and-gate-cost",
      "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
      "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
-    },
-    {
-     "id": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-     "title": "Red on main: tests/test_cb1_claim_batch.py",
-     "train": "green-main",
-     "why": "Filed by orchestrator 9's own run on a tree that still held the TS1 merge (reverted at 34b84bb5); rechecked on main aft…"
     }
    ],
-   "more": 1
+   "more": 3
   },
   "running": {
    "lines": [
@@ -96,18 +99,6 @@
      "items": "8/10",
      "title": "Runtime parity",
      "train": "platforms"
-    },
-    {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "4/4",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
-    },
-    {
-     "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "4/6",
-     "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
-     "train": "platforms"
     }
    ],
    "more": 0
@@ -115,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:49:27Z"
+ "updated_at": "2026-12-12T12:50:25Z"
 }
