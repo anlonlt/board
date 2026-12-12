@@ -87,3 +87,19 @@ Meanwhile, updating the form's bars and not_checked so they say what the copy re
 ## Assistant
 
 ·
+
+## Assistant
+
+The orchestrator asked, before my Done, for D30's check in `done` too. D30 isn't in the ledger yet (it waits on LF2 and D21C), but the owner asked for backports in chat. Building it on my branch.
+
+## Assistant
+
+Writing the check into `done` (check 6b, next to the secrets check).
+
+## Assistant
+
+Now the tests for D30, on a throwaway repo, added to the D21C test file.
+
+## Assistant
+
+D30 tests pass (12/12). Syncing `.kit/` from `kit/` (R24), then a code review since done's shared code changed.
