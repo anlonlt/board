@@ -12,3 +12,6 @@ Check: the suites the change reaches pass on the merged tree; a `ledger decide` 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+S1j: S1j routes rules by role and theme; LR3 lands its orphaned branches (D26 refusal, NR1 fix, RG1 router) that never reached main.
