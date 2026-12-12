@@ -91,7 +91,7 @@
    "lines": [
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
-     "items": "0/2",
+     "items": "2/2",
      "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
      "train": "know"
     },
@@ -118,5 +118,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:13:58Z"
+ "updated_at": "2026-12-12T13:14:28Z"
 }
