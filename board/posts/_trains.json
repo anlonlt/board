@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T06:35:16Z",
+ "created_at": "2026-12-12T06:35:17Z",
  "rows": [
   {
    "also": [],
@@ -137,7 +137,8 @@
     "LQ1",
     "GC1",
     "q-suites-back-in-done-on-the-branch-merged",
-    "FL1"
+    "FL1",
+    "LG4"
    ],
    "parent": "",
    "part": "P-landing",
@@ -2879,8 +2880,19 @@
    "session": "",
    "state": "idle",
    "store": []
+  },
+  {
+   "also": [],
+   "children": [],
+   "parent": "P-landing",
+   "part": "LG4",
+   "post": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+   "prompt": "",
+   "session": "",
+   "state": "idle",
+   "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T06:35:16Z"
+ "updated_at": "2026-12-12T06:35:17Z"
 }

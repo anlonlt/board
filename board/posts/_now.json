@@ -19,6 +19,11 @@
   "later": {
    "lines": [
     {
+     "id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+     "title": "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
+     "train": "landing"
+    },
+    {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
@@ -52,14 +57,9 @@
      "id": "issue-stop-gate-jobs-lost",
      "title": "Stop hook nags during a test run: the device job registry lost the run",
      "train": ""
-    },
-    {
-     "id": "prop-board-first-and-gate-cost",
-     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
-     "train": ""
     }
    ],
-   "more": 3
+   "more": 4
   },
   "running": {
    "lines": [
@@ -96,5 +96,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:35:16Z"
+ "updated_at": "2026-12-12T06:35:17Z"
 }
