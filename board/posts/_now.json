@@ -92,7 +92,7 @@
    "lines": [
     {
      "id": "ft1-fixed-text-tests-become-fact-checks-suit",
-     "items": "2/3",
+     "items": "3/3",
      "title": "Fixed-text tests become fact checks, suite by suite (D21)",
      "train": "landing"
     },
@@ -135,5 +135,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:44:02Z"
+ "updated_at": "2026-12-12T13:54:02Z"
 }
