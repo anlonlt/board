@@ -24,6 +24,16 @@
   "later": {
    "lines": [
     {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
+    {
+     "id": "lq2-the-land-queue-puts-red-on-main-fixes-fi",
+     "title": "The land queue puts red-on-main fixes first and drops stale entries",
+     "train": "landing"
+    },
+    {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
@@ -52,39 +62,23 @@
      "id": "issue-stop-gate-jobs-lost",
      "title": "Stop hook nags during a test run: the device job registry lost the run",
      "train": ""
-    },
-    {
-     "id": "prop-board-first-and-gate-cost",
-     "title": "Two jobs for the queue: everything through the board, and measure what the gates cost",
-     "train": ""
-    },
-    {
-     "id": "cleanup-up-updates-kit",
-     "title": "board updates the kit at launch",
-     "train": ""
     }
    ],
-   "more": 2
+   "more": 4
   },
   "running": {
    "lines": [
     {
-     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
-     "items": "7/8",
-     "title": "One file per entry for the ledger, themes, map, usage and redo records",
-     "train": "know"
-    },
-    {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "id": "ld-land-only-through-land-not-checked-here",
      "items": "1/2",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
+     "title": "Land only through `land`; not checked here",
      "train": "landing"
     },
     {
-     "id": "b2j-board-v2-page",
-     "items": "14/14",
-     "title": "Board V2 page",
-     "train": "owner"
+     "id": "lf2-one-file-per-entry-for-the-ledger-themes",
+     "items": "7/7",
+     "title": "One file per entry for the ledger, themes, map, usage and redo records",
+     "train": "know"
     },
     {
      "id": "d21c-tests-stop-reading-sentences-and-totals",
@@ -93,9 +87,9 @@
      "train": "landing"
     },
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "13/15",
-     "title": "Land only through `land`; not checked here",
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "items": "1/2",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
     },
     {
@@ -118,5 +112,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:03:28Z"
+ "updated_at": "2026-12-12T07:13:05Z"
 }
