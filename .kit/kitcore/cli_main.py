@@ -370,7 +370,7 @@ def main(argv=None):
             from kitcore import grouping as _grouping
             why = _memory._not_his_yes(m, a.by, db_path=a.db) if a.action == "confirm" else ""
             res = {"ok": False, "error": why} if why else _grouping.answer(
-                mdir, a.target, "kept" if a.action == "confirm" else "vetoed", by=a.by)
+                mdir, a.target, "kept" if a.action == "confirm" else "vetoed", by=a.by, why=a.because)
         elif a.action == "veto":                         # P4.1: the owner's no to a proposed principle, final
             from kitcore import distil as _distil
             res = _distil.veto(mdir, a.target or "", by=a.by)

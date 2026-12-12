@@ -387,6 +387,76 @@ class OneCommand(Tmp):
         self.assertFalse(os.path.exists(os.path.join(self.mem, "pillars.md")))
 
 
+class Breaches(Tmp):
+    """The owner (2026-12-12): "if a vetoed principle is refused, but then transcripts keep proving a principle isnt
+    fully followed, what is done ? Does it check proposed principle history to see why it might have been refused"."""
+
+    def rows(self, *sets):
+        return [{"recorded_at": "2099-01-01T00:00:%02dZ" % i, "breaches": [{"rule_id": r} for r in rs]}
+                for i, rs in enumerate(sets)]
+
+    def test_I3_a_principle_broken_in_3_sessions_brings_a_pass(self):
+        self.applied()
+        d = G.due(self.mem, rows=self.rows(["R6"], ["R6", "R6"], ["R6"]))
+        self.assertTrue(d["due"], d)
+        self.assertIn("T2's rules broken in 3 sessions (R6)", d["why"])
+        self.assertFalse(G.due(self.mem, rows=self.rows(["R6"], ["R6", "R6"]))["due"])      # 2 sessions: noise
+
+    def test_stress_I3_breaches_of_several_rules_count_per_principle_and_wait_on_a_proposal(self):
+        self.applied()
+        rows = self.rows(["D7"], ["D18"], ["D7", "D18"], ["R40"])
+        d = G.due(self.mem, rows=rows)
+        self.assertEqual(sorted(d["broken"]), ["T3"])
+        self.assertEqual(d["broken"]["T3"]["rules"], {"D7": 2, "D18": 2})
+        G.propose(self.mem, [{"change": "reword", "principle": "T3", "wording": "Land runs the tests, once"}])
+        self.assertFalse(G.due(self.mem, rows=rows)["due"])           # its reword waits on the owner
+
+    def test_I3_the_brief_shows_the_breaches_and_why_he_vetoed(self):
+        self.applied()
+        G.propose(self.mem, [{"change": "reword", "principle": "T2", "wording": "Push it all"}])
+        G.answer(self.mem, "G1", "vetoed", by="c1", why="too vague: say what is pushed")
+        with mock.patch.object(G, "usage_rows", return_value=self.rows(["R6"], ["R6"], ["R6"])):
+            b = G.brief(self.mem, root=self.root)
+        self.assertIn("- T2: broken in 3 sessions (R6 x3)", b)
+        self.assertIn('G1 vetoed reword: T2: "Push it all" (why: too vague: say what is pushed)', b)
+
+
+class AtWrite(Tmp):
+    """TH1 (orch14-ds1-theme, the owner 2026-12-12: "themes are added by the memory flow"): a rule decided is placed in a
+    theme as it is written; one no theme fits shows uncategorized, never a red suite."""
+
+    def args(self, **kw):
+        d = dict(post="", quote="", source="test", scope="project", theme="", enforced_by="test:tests/x.py", because="",
+                 rejected="", replaces="", refines="", topic="", db=None)
+        d.update(kw)
+        return type("A", (), d)()
+
+    def test_I6_decide_places_the_rule_in_its_theme(self):
+        from kitcore import memory
+        self.applied()
+        res = memory.observe_rule(led, self.mem, "Every suite runs on the merged tree", "decision", self.args())
+        self.assertTrue(res.get("ok"), res)
+        self.assertEqual(res["theme"], "tests")
+        th = {t["name"]: t for t in self.themes()}
+        self.assertIn(res["entry"]["id"], th["tests"]["entries"])
+        self.assertIn(res["entry"]["id"], led.themed_ids(self.themes()))
+        self.assertIn(res["entry"]["id"], G.unplaced(self.mem))          # under no principle until the next pass
+
+    def test_stress_I6_no_theme_fits_shows_uncategorized_and_a_kept_fit_takes_it_out_of_loose(self):
+        from kitcore import memory
+        self.applied()
+        res = memory.observe_rule(led, self.mem, "Zebras graze quietly", "decision", self.args())
+        self.assertEqual(res["theme"], "uncategorized")
+        self.assertIn("uncategorized: %s" % res["entry"]["id"], G.status_lines(self.mem))
+        r2 = memory.observe_rule(led, self.mem, "A drawer slides from the page edge", "decision", self.args())
+        eid = r2["entry"]["id"]
+        G.propose(self.mem, [{"change": "fit", "entry": eid, "principle": "T8"}])
+        G.answer(self.mem, "G1", "kept", by="c")
+        th = {t["name"]: t for t in self.themes()}
+        self.assertNotIn(eid, th["design"]["loose"])
+        self.assertIn(eid, G.placed(self.themes()))
+
+
 class PromptHook(Tmp):
     """[cross-entry] the UserPromptSubmit hook (memory_jit.prompt_note) brings a topic's principle and its rules, once."""
 

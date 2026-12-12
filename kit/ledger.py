@@ -1041,7 +1041,7 @@ def load_themes(memory_dir):
             continue
         m = THEME_HEAD.match(line)
         if m and not line.startswith("###"):
-            cur, pr = {"name": m.group(1), "words": set(), "start": set(), "entries": [], "principles": []}, None
+            cur, pr = {"name": m.group(1), "words": set(), "start": set(), "entries": [], "principles": [], "loose": []}, None
             out.append(cur)
             continue
         kv = KV_LINE.match(line.strip()) if cur is not None else None
@@ -1064,6 +1064,7 @@ def load_themes(memory_dir):
             cur["start"] = {x.lower() for x in vals}
         else:
             cur["entries"] += [x for x in vals if x not in cur["entries"]]
+            cur["loose"] += [x for x in vals if x not in cur["loose"]]   # DS1: in the theme, under no principle yet
     return out
 
 

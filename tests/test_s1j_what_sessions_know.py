@@ -158,7 +158,9 @@ class M1Start(Tmp):
         themes = led.load_themes(MEM)
         live = {e["id"] for e in led.load_entries(MEM) if e.get("status") == "active" and e.get("kind") in
                 ("principle", "rule", "decision")}
-        self.assertEqual(sorted(live - led.themed_ids(themes)), [])          # no rule left out of every theme
+        # TH1 (DS1): a rule no theme fits is shown uncategorized until the next pass, never a red suite
+        from kitcore import grouping as G
+        self.assertTrue(set(G.unplaced(MEM)) >= (live - led.themed_ids(themes)))
         self.assertEqual(sorted(led.themed_ids(themes) - {e["id"] for e in led.load_entries(MEM)}), [])
         for role in ("part", "orchestrator"):
             start = led.owner_titles(MEM, role, kit_root=ROOT)

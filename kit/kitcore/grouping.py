@@ -196,6 +196,9 @@ def render(themes, entries):
     for t in themes:
         L.append("## %s" % " ".join(str(t["name"]).split()))
         L.append("words: %s" % ", ".join(sorted({str(w).strip().lower() for w in t.get("words") or [] if str(w).strip()})))
+        loose = [i for i in t.get("loose") or [] if i in entries and not any(i in p["entries"] for p in t["principles"])]
+        if loose:                     # TH1: placed in the theme at write, under no principle until the next pass
+            L.append("entries: %s" % ", ".join(loose))
         L.append("")
         for p in t["principles"]:
             L.append("### %s (%s): %s" % (p["id"], p["load"], " ".join(str(p["wording"]).split())))
@@ -245,6 +248,35 @@ def _pillar_spec(md, spec):
                 and os.path.isfile(os.path.join(md, "pillars.md")))
 
 
+# -- at write time (TH1) ---------------------------------------------------------------------------------------------
+
+def place_new(md, entry):
+    """TH1 (the owner, 2026-12-12: "themes are added by the memory flow"): `ledger decide|observe` places the new entry in
+    the theme whose words its own words share most, under no principle until the next pass puts it under one (or makes
+    one). -> the theme's name, or "uncategorized" (no theme shares a word: `ledger group status` shows it)."""
+    led = _led()
+    themes = led.load_themes(md)
+    if not principles(themes):
+        return "uncategorized (no grouping yet)"
+    words = led.text_words("%s %s %s" % (entry.get("summary"), entry.get("quote"), entry.get("theme")))
+    best, score = None, 0
+    for t in themes:
+        sc = len(words & t["words"])
+        if sc > score:
+            best, score = t, sc
+    if best is None:
+        return "uncategorized"
+    eid = entry["id"]
+
+    def fn(ts):
+        for t in ts:
+            if t["name"] == best["name"] and eid not in t["loose"]:
+                t["loose"].append(eid)
+        return ""
+    _edit_themes(md, fn)
+    return best["name"]
+
+
 # -- the passes that follow ---------------------------------------------------------------------------------------
 
 def regroup_limits(root=None):
@@ -257,22 +289,51 @@ def last_pass(md):
     return rows[-1] if rows else None
 
 
-def usage_sessions(root, since):
-    """The sessions the usage ledger (branch kit-usage) holds since `since` (a date), or None when it cannot be read."""
+# signal: measured 2026-12-12 on the 19 sessions whose usage rows log breaches: each rule was broken in 2 sessions
+# (noise: R22, D8, D18, D20) or in 7 to 13 (repeats: F60, D12, R34, D9, D19), none in 3 to 6; 3 sits in that gap
+BREACH_SESSIONS = 3
+
+
+def usage_rows(root, since):
+    """The usage ledger's rows (branch kit-usage) recorded since `since`, or None when it cannot be read."""
     day = str(since or "")[:10]
     r = _common.git("ls-tree", "--name-only", "origin/kit-usage", "usage/", cwd=root)
     if r.returncode != 0:
         return None
-    n = 0
+    rows = []
     for f in r.stdout.split():
         if os.path.basename(f)[:10] < day:
             continue
-        s = _common.git("show", "origin/kit-usage:%s" % f, cwd=root)
-        n += sum(1 for ln in s.stdout.splitlines() if ln.strip())     # a row a session (a day's file: its start date)
-    return n
+        for ln in _common.git("show", "origin/kit-usage:%s" % f, cwd=root).stdout.splitlines():
+            try:
+                row = json.loads(ln)
+            except ValueError:
+                continue
+            if str(row.get("recorded_at") or "") >= str(since or ""):
+                rows.append(row)
+    return rows
 
 
-def due(md, root=None, sessions=None):
+def broken(themes, rows):
+    """{principle id: {"sessions": n, "rules": {rule id: sessions}}}: the sessions that broke a principle's rules (the
+    breaches the transcript hook logs, R21). A principle is measured by its rules' breaches (orch3-ds1-checks)."""
+    of = placed(themes)
+    out = {}
+    for row in rows or []:
+        hit = {}
+        for b in row.get("breaches") or []:
+            pid = of.get(str(b.get("rule_id") or ""))
+            if pid:
+                hit.setdefault(pid, set()).add(b["rule_id"])
+        for pid, rules in hit.items():
+            d = out.setdefault(pid, {"sessions": 0, "rules": {}})
+            d["sessions"] += 1
+            for r in rules:
+                d["rules"][r] = d["rules"].get(r, 0) + 1
+    return out
+
+
+def due(md, root=None, sessions=None, rows=None):
     """Is a pass due? -> {due, why, new: [ids], sessions, limits}. `sessions`: counted since the last pass (None:
     read from the usage ledger)."""
     led = _led()
@@ -281,19 +342,27 @@ def due(md, root=None, sessions=None):
     asked = proposed_ids(md)            # a rule a proposal names waits on the owner, not on another pass
     new = [i for i in unplaced(md, led) if i not in asked]
     if lp is None:
-        return {"due": True, "why": "no pass yet", "new": new, "sessions": None, "limits": [lim_e, lim_s]}
-    if sessions is None and root:
+        return {"due": True, "why": "no pass yet", "new": new, "sessions": None, "limits": [lim_e, lim_s], "broken": {}}
+    if rows is None and root:
         try:
-            sessions = usage_sessions(root, lp["at"])
+            rows = usage_rows(root, lp["at"])
         except (ValueError, OSError):
-            sessions = None
+            rows = None
+    if sessions is None and rows is not None:
+        sessions = len(rows)
+    waiting = {p.get("principle") for p in proposals(md).values() if p["state"] == "proposed"}
+    hurt = {pid: d for pid, d in broken(led.load_themes(md), rows).items()
+            if d["sessions"] >= BREACH_SESSIONS and pid not in waiting}
     why = []
+    if hurt:
+        why.append("; ".join("%s's rules broken in %d sessions (%s)" % (pid, d["sessions"], ", ".join(sorted(d["rules"])))
+                             for pid, d in sorted(hurt.items())))
     if len(new) >= lim_e:
         why.append("%d new entries (>= %d)" % (len(new), lim_e))
     if sessions is not None and sessions >= lim_s and new:
         why.append("%d sessions since the last pass (>= %d)" % (sessions, lim_s))
     return {"due": bool(why), "why": "; ".join(why) or "%d new of %d, %s sessions of %d" % (len(new), lim_e, sessions, lim_s),
-            "new": new, "sessions": sessions, "limits": [lim_e, lim_s]}
+            "new": new, "sessions": sessions, "limits": [lim_e, lim_s], "broken": hurt}
 
 
 def change_key(ch):
@@ -314,7 +383,7 @@ def proposals(md):
         if r.get("kind") == "proposal":
             out[r["id"]] = dict(r, state="proposed")
         elif r.get("kind") == "answer" and r.get("id") in out:
-            out[r["id"]].update(state=r["state"], by=r.get("by", ""), answered_at=r.get("at", ""))
+            out[r["id"]].update(state=r["state"], by=r.get("by", ""), why=r.get("why", ""), answered_at=r.get("at", ""))
     return out
 
 
@@ -399,7 +468,7 @@ def _edit_themes(md, fn):
     """Re-read themes.md, apply fn(themes) to its parsed form, and write it back (validated against the ledger)."""
     led = _led()
     themes = led.load_themes(md)
-    groups = {"themes": [{"name": t["name"], "words": sorted(t["words"]),
+    groups = {"themes": [{"name": t["name"], "words": sorted(t["words"]), "loose": list(t.get("loose") or []),
                           "principles": [dict(p, entries=list(p["entries"])) for p in t.get("principles") or []]}
                          for t in themes]}
     err = fn(groups["themes"])
@@ -414,6 +483,9 @@ def _edit_themes(md, fn):
 def _apply_change(md, p):
     def fn(themes):
         allp = {x["id"]: x for t in themes for x in t["principles"]}
+        moved = [p["entry"]] if p["change"] == "fit" else list(p.get("entries") or [])
+        for t in themes:
+            t["loose"] = [i for i in t.get("loose") or [] if i not in moved]
         if p["change"] == "fit":
             for x in allp.values():
                 if p["entry"] in x["entries"]:
@@ -432,7 +504,7 @@ def _apply_change(md, p):
     return _edit_themes(md, fn)
 
 
-def answer(md, gid, state, by=""):
+def answer(md, gid, state, by="", why=""):
     """The owner's keep (`ledger confirm G<n> --by`) or veto (`ledger veto G<n>`) of a proposal; a kept one is
     applied to themes.md. -> {ok, id, state} or {ok: False, error}."""
     p = proposals(md).get(gid)
@@ -444,7 +516,7 @@ def answer(md, gid, state, by=""):
         err = _apply_change(md, p)
         if err:
             return {"ok": False, "error": err}
-    row = {"at": _now(), "kind": "answer", "id": gid, "state": state, "by": str(by or "")}
+    row = {"at": _now(), "kind": "answer", "id": gid, "state": state, "by": str(by or ""), "why": " ".join(str(why or "").split())}
     if p.get("made"):
         row["made"] = p["made"]
     _append(md, row)
@@ -507,9 +579,20 @@ def brief(md, trains=(), root=None):
             L.append("- theme %s (words: %s)" % (t["name"], ", ".join(sorted(t["words"]))))
             for p in t["principles"]:
                 L.append("  - %s (%s): %s [%s]" % (p["id"], p["load"], p["wording"], ", ".join(p["entries"])))
-        v = sorted(vetoed_keys(md))
-        if v:
-            L += ["", "## Vetoed by the owner (never propose again)"] + ["- %s" % k for k in v]
+        d = due(md, root=root)
+        if d.get("broken"):
+            L += ["", "## Broken since the last pass (its rules' breaches, read from the transcripts): reword the "
+                  "principle so the rules under it are followed, or split it"]
+            L += ["- %s: broken in %d sessions (%s)" % (pid, x["sessions"], ", ".join(
+                "%s x%d" % (r, n) for r, n in sorted(x["rules"].items()))) for pid, x in sorted(d["broken"].items())]
+        hist = [p for p in proposals(md).values() if p["state"] != "proposed"]
+        if hist:
+            L += ["", "## The owner's answers so far (a vetoed change is never proposed again as it was; read why before "
+                  "proposing another for the same principle)"]
+            for p in sorted(hist, key=lambda x: int(x["id"][1:])):
+                L.append("- %s %s %s: %s%s (%s)" % (p["id"], p["state"], p["change"], p.get("entry") or p.get("principle")
+                                                  or p.get("theme"), (": \"%s\"" % p["wording"]) if p.get("wording") else "",
+                                                  ("why: " + p["why"]) if p.get("why") else "no reason given"))
     from kitcore import pillars as _pillars
     pdata = _pillars.load(md) or {"pillars": []}
     if pdata["pillars"]:
@@ -526,7 +609,7 @@ def brief(md, trains=(), root=None):
                  "that role alone needs before it; the rest `topic`."
                  % (THEMES[0], THEMES[1], PER_THEME[0], PER_THEME[1], ", ".join(ROLES)))
     else:
-        L.append("One JSON list of changes, one for each NEW entry: {\"change\": \"fit\", \"entry\", \"principle\"} | "
+        L.append("One JSON list of changes, one for each NEW entry and a reword for each broken principle: {\"change\": \"fit\", \"entry\", \"principle\"} | "
                  "{\"change\": \"new\", \"theme\", \"load\", \"wording\", \"entries\"} | {\"change\": \"reword\", "
                  "\"principle\", \"wording\"} (a reword when the new rules no longer fit the principle's words).")
     return "\n".join(L) + "\n"

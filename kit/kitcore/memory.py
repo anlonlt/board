@@ -743,6 +743,12 @@ def observe_rule(led, mdir, summary, kind, a, now=None):
     if planned and res.get("ok"):
         e = res["entry"]
         res["design"] = led.mark_designed(mdir, led._rule_theme(e), planned)
+    if res.get("ok") and (res.get("entry") or {}).get("id"):    # TH1 (DS1): placed in a theme as it is written
+        try:
+            from kitcore import grouping as _grouping
+            res["theme"] = _grouping.place_new(mdir, res["entry"])
+        except Exception as ex:  # noqa: BLE001 - said (R8): the entry stands, uncategorized until the next pass
+            res["theme"] = "uncategorized (%s)" % ex
     return res
 
 
