@@ -65,21 +65,15 @@
   "running": {
    "lines": [
     {
-     "id": "ld-land-only-through-land-not-checked-here",
-     "items": "9/11",
-     "title": "Land only through `land`; not checked here",
-     "train": "landing"
+     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
+     "items": "11/18",
+     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+     "train": "know"
     },
     {
      "id": "ds1-distillation-subagent-themes-hold-2-3-pr",
      "items": "10/11",
      "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-     "train": "know"
-    },
-    {
-     "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "10/18",
-     "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know"
     },
     {
@@ -98,5 +92,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T04:34:56Z"
+ "updated_at": "2026-12-12T04:36:21Z"
 }
