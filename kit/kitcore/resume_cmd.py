@@ -623,7 +623,9 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         out += _memory._principle_lines("review", p.get("train"))
     if role in ("review", "clerk", "part", "orchestrator"):  # V1a: every role's stages; a web session never runs `start`
         from kitcore import resume as _brief
-        out += ["", "## Your stages", "- " + _brief.stage_line(role)]
+        clerk_on = _common.owner_talks() == "board"     # RS1: the orchestrator's clerk substep only when a clerk runs
+        out += ["", "## Your stages", "- " + _brief.stage_line(role, clerk=clerk_on)]
+        out += ["  - %s: %s" % (s, ", ".join(x)) for s, x in _brief.substeps(role, clerk=clerk_on).items()]
     return "\n".join(out) + "\n"
 
 

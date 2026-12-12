@@ -42,14 +42,16 @@ from sessions import inspect_claude_transcript, role_marks, role_stale, session_
 
 
 # signal: the call's own exit decides; the timeout only stops a call that hangs
-def kit(root, args, raw=False, timeout=15):   # P2.5: under the hook's 20 s
-    """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None."""
+def kit(root, args, raw=False, timeout=15, env=None):   # P2.5: under the hook's 20 s
+    """`kit.py step <args>` as JSON; raw=True runs `kit.py <args>` and returns (exit code, output), or None. `env`: extra
+    variables for the call (RS1: KIT_STAGE_BY=task, the one caller that may tick the audit read)."""
     path = os.path.join(root, ".kit", "kit.py")
     if not os.path.isfile(path):
         return None if raw else {"error": "no .kit/kit.py"}
     if raw:
         try:
-            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=timeout, cwd=root)
+            r = subprocess.run([sys.executable, "-I", path] + args, capture_output=True, text=True, timeout=timeout, cwd=root,
+                               env=dict(os.environ, **env) if env else None)
             return r.returncode, (r.stdout + r.stderr).strip()
         except (OSError, subprocess.SubprocessError):
             return None
@@ -140,16 +142,62 @@ def on_prompt(root, st):
                 + (" and %d more" % (len(miss) - 12) if len(miss) > 12 else ""), ", board" if any(x["board"] for x in miss) else ""))
 
 
-STAGES = ("brief", "survey", "build", "check", "land")      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"], lower case
+def _role_stages():
+    """RS1: every role's stage names, lower case (kitcore/resume.ROLE_STAGES), else the part's five."""
+    try:
+        from sessions import kitcore as _kc
+        r = _kc("", "resume")
+        if r is not None:
+            out = []
+            for st in r.ROLE_STAGES.values():
+                out += [x.lower() for x in st if x.lower() not in out]
+            return tuple(out)
+    except Exception:
+        pass
+    return ("brief", "survey", "build", "check", "land")
+
+
+STAGES = _role_stages()      # V1a: a part's, kitcore/resume.ROLE_STAGES["part"]; RS1: every role's, lower case
+SUBSTEP_TITLE = re.compile(r"^\s*([^:]+?)\s*:\s*(.+?)\s*$")      # agy (no metadata): "Survey: intent"
 
 
 def stage_of(ti, by_title=False):
     """V1a: the stage a task is, or "": Claude Code marks it (`metadata: {"stage": ...}`); agy's update_steps has no
     metadata, so there (`by_title`) a step whose title is a stage's name is one. A Claude Code task titled "Check" with no
-    mark stays a piece."""
+    mark stays a piece. RS1: a substep task ("stage" and "substep") is its stage's too: see substep_of."""
     meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
-    name = str(meta.get("stage") or (ti.get("title") if by_title else "") or "").strip().lower()
+    title = str(ti.get("title") or "") if by_title else ""
+    m = SUBSTEP_TITLE.match(title) if title else None
+    if m and m.group(1).strip().lower() in STAGES:
+        title = m.group(1)
+    name = str(meta.get("stage") or title or "").strip().lower()
     return name if name in STAGES else ""
+
+
+def substep_of(ti, by_title=False):
+    """RS1: the substep a task is (`metadata: {"stage": ..., "substep": ...}`; agy: a title "<Stage>: <substep>"), or ""."""
+    meta = ti.get("metadata") if isinstance(ti.get("metadata"), dict) else {}
+    if meta.get("substep") and stage_of(ti):
+        return str(meta["substep"]).strip()
+    m = SUBSTEP_TITLE.match(str(ti.get("title") or "")) if by_title else None
+    return m.group(2).strip() if m and m.group(1).strip().lower() in STAGES else ""
+
+
+def stage_call(root, post, stage, substep="", done=False):
+    """RS1: `kit.py stage` from the task hook (KIT_STAGE_BY=task); the refusal or failure as a line to say back, or None
+    (R8: a stage that did not reach the post is said, never a quiet success)."""
+    args = ["stage", post, stage] + (["--substep", substep] if substep else []) + (["--done"] if done else [])
+    res = kit(root, args, raw=True, env={"KIT_STAGE_BY": "task"})
+    if res is None:
+        return "Stage %s%s did not reach post %s: `kit.py stage` could not run." % (stage, (" / " + substep) if substep else "", post)
+    rc, out = res
+    if rc == 0:
+        return None
+    try:
+        why = json.loads(out.strip().splitlines()[-1]).get("error") or out
+    except (ValueError, IndexError, AttributeError):
+        why = out
+    return "Stage %s%s not on post %s: %s" % (stage, (" / " + substep) if substep else "", post, str(why)[-600:])
 
 
 def seed_hint(root, st, pid, read=None):
