@@ -1,0 +1,4 @@
+NOT READY: r1j-runtime-parity
+  fix: check: fails before breaks (exit 1) in a copy of the work: SUMMARY: 22 passed (1 of them in part), 1 failed, 1 not checked here (needs: board_copy), 1 unchanged since they passed (462 s) / FAIL tests/test_access.py / PARTLY tests/test_dy1_growing_data.py: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/cleanup/r1j-runtime-parity, not on this checkout
