@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T01:39:02Z",
+ "created_at": "2026-12-12T01:39:07Z",
  "rows": [
   {
    "at": 15,
@@ -117,17 +117,17 @@
    "train": "P-green-main"
   },
   {
-   "at": 3,
+   "at": 4,
    "key": "D",
    "name": "Landing",
    "note": "Next: Suites back in done, on the branch merged with main; land reruns only what changed",
    "post": "q-suites-back-in-done-on-the-branch-merged",
    "state": "you",
    "steps": [
+    "Land only through `land`; not checked here",
     "Merge blockers and loops: nothing stops a land that should pass",
     "Lands never refuse each other and say their real cause",
     "Gates measured: a gate that costs more than it catches goes",
-    "Land only through `land`; not checked here",
     "Suites back in done, on the branch merged with main; land reruns only what changed"
    ],
    "train": "P-landing"
@@ -569,5 +569,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T01:39:02Z"
+ "updated_at": "2026-12-12T01:39:07Z"
 }
