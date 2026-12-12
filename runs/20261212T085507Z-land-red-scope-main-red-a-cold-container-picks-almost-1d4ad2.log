@@ -1,0 +1,240 @@
+land red-scope-main-red-a-cold-container-picks-almost-e: claim: claims/land/red-scope.json, 41 file(s), 133 suite(s), projected end 2026-12-12T11:10:08Z
+log: /tmp/kit-land-5vu_5edd/w/.kit/run/test-runs/20261212-085613-24843.log (the whole run, written as it runs; kit b30da236a)
+[WHY] tests/test_access.py: touches: kit/board/board_server.py
+[WHY] tests/test_arena_out_of_box.py: touches: install.py
+[WHY] tests/test_artifact_cross_repo.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 6 more
+[WHY] tests/test_b1j_owner_view.py: touches: kit/kitcore/_done.py, kit/kitcore/owner_view.py
+[WHY] tests/test_bg_step.py: touches: kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_board_token.py: touches: install.py
+[WHY] tests/test_boundaries.py: never passed here; by the call graph: reaches install.py past_kit_blobs()
+[WHY] tests/test_capability_rows.py: touches: kit/board/board_server.py, kit/kitcore/_done.py, kit/kitcore/cli_main.py and 5 more
+[WHY] tests/test_checklist_features.py: never passed here; by the call graph: reaches install.py past_kit_blobs()
+[WHY] tests/test_cl16_board_in_git.py: touches: .kit/kitcore/loop_guard.py
+[WHY] tests/test_cl17_crash_continue.py: touches: kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl28_brief.py: touches: .board/memory/ledger/O96.md, install.py, kit/board/board_server.py and 4 more
+[WHY] tests/test_cl30_kit_scripts.py: touches: install.py
+[WHY] tests/test_cl32_roles.py: touches: .board/memory/ledger/O96.md, install.py, kit/board/board_server.py and 4 more
+[WHY] tests/test_cl36_post_body.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 7 more
+[WHY] tests/test_cl37_usage.py: touches: install.py
+[WHY] tests/test_cl38_add_repo.py: touches: install.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl39_web_multi.py: touches: install.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl44_agy_runtime.py: touches: install.py
+[WHY] tests/test_cl49_orchestrator_owner.py: touches: kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl51_computer_artifact.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_cl54_prompt_from_post.py: touches: kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl61_forks_fold.py: touches: install.py
+[WHY] tests/test_cl64_web_liveness.py: touches: kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl71_no_merge_friction.py: touches: .kit/kitcore/grouping.py, install.py, kit/kitcore/_done.py and 11 more
+[WHY] tests/test_cl77_task_once.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_cl87_real_thing.py: touches: install.py, kit/kitcore/grouping.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cl88_hooks_outside_kit.py: touches: install.py
+[WHY] tests/test_cl89_redo.py: touches: kit/kitcore/loop_guard.py
+[WHY] tests/test_cl92_append_merge.py: changed: tests/test_cl92_append_merge.py
+[WHY] tests/test_claims_notify.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_cn1_canary.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_cu1_one_pass.py: touches: install.py, kit/board/board_server.py, kit/kitcore/cli_main.py and 3 more
+[WHY] tests/test_d13_cloud_start.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 6 more
+[WHY] tests/test_d21c_no_fixed_text.py: changed: tests/test_d21c_no_fixed_text.py
+[WHY] tests/test_distil_auto.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_done_checks.py: touches: kit/kitcore/loop_guard.py
+[WHY] tests/test_ds1_grouping.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_dy1_growing_data.py: touches: install.py
+[WHY] tests/test_em1_enforced_memory.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_em5_one_rule_per_topic.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 4 more
+[WHY] tests/test_em6_swear_phrases.py: touches: .board/memory/ledger/O96.md
+[WHY] tests/test_fl1_file_lease.py: changed: tests/test_fl1_file_lease.py
+[WHY] tests/test_g1_goal_real.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_gc1_gates_claims.py: touches: install.py, kit/board/board_server.py, kit/kitcore/grouping.py and 1 more
+[WHY] tests/test_glossary_p37.py: touches: .board/memory/ledger/O96.md, install.py, kit/board/board_server.py and 7 more
+[WHY] tests/test_guard_hook.py: touches: kit/kitcore/landing.py, kit/kitcore/loop_guard.py
+[WHY] tests/test_install_permissions.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] tests/test_install_present_runtimes.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] tests/test_install_update.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] tests/test_install_worktree_cmd.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] tests/test_k1_checks_that_check.py: touches: install.py, kit/board/board_server.py, kit/kitcore/grouping.py and 5 more
+[WHY] tests/test_k2_saves_loops_errors.py: touches: install.py, kit/board/board_server.py, kit/kitcore/cli_main.py and 3 more
+[WHY] tests/test_kit_copies_current.py: touches: .kit/board_server.py, .kit/kitcore/_done.py, .kit/kitcore/board_facts.py and 13 more
+[WHY] tests/test_kit_pieces.py: touches: kit/kitcore/_done.py, kit/kitcore/cli_main.py, kit/kitcore/grouping.py and 8 more
+[WHY] tests/test_landing.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_landing_features.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_landing_order.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_launch.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_launch_runtime.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_ld_land_only.py: changed: tests/test_ld_land_only.py
+[WHY] tests/test_ledger_decide_conflicts.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_ledger_kit_cmds.py: touches: .kit/board_server.py, .kit/kitcore/_done.py, .kit/kitcore/board_facts.py and 17 more
+[WHY] tests/test_lf1_landed.py: touches: .kit/board_server.py, .kit/kitcore/_done.py, .kit/kitcore/board_facts.py and 17 more
+[WHY] tests/test_lf2_entry_files.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_lg4_loop_guard.py: never passed here; by the call graph: reaches install.py past_kit_blobs()
+[WHY] tests/test_limits_record.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 9 more
+[WHY] tests/test_ln1_launch_two_calls.py: touches: install.py, kit/kitcore/launch.py
+[WHY] tests/test_local_leader.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_lq1_lands_queue.py: touches: install.py, kit/board/board_server.py, kit/kitcore/grouping.py and 6 more
+[WHY] tests/test_lr1_lean_resume.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py
+[WHY] tests/test_lr3_landed.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_ls2_redo_jit.py: touches: install.py, kit/board/board_server.py
+[WHY] tests/test_lw1_one_board_write.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_m15_startup_errors.py: touches: .kit/kitcore/grouping.py
+[WHY] tests/test_mb_merge_blockers.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_ms1_measured_limits.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 9 more
+[WHY] tests/test_n6_since_static.py: touches: tests/test_cl92_append_merge.py, tests/test_ld_land_only.py, tests/test_ts1_no_full_suite.py and 1 more
+[WHY] tests/test_new_install.py: touches: install.py
+[WHY] tests/test_nl1_no_loops.py: touches: kit/board/board_server.py
+[WHY] tests/test_of1_orchestrator_writes.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py
+[WHY] tests/test_p31e_reach.py: touches: install.py, kit/kitcore/cli_main.py, kit/kitcore/grouping.py and 1 more
+[WHY] tests/test_p31g_long_calls.py: touches: kit/kitcore/landing.py
+[WHY] tests/test_p31h_land_rerun.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_p33b_carte_install.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py
+[WHY] tests/test_p33c_carte_entries.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_p33c_carte_notes.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_p33d_carte_flow.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 9 more
+[WHY] tests/test_p34d_followups.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_p34e_probes.py: touches: kit/kitcore/cli_main.py
+[WHY] tests/test_pl1_capabilities.py: touches: .kit/kitcore/loop_guard.py
+[WHY] tests/test_platform_matrix.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_post_gate.py: touches: install.py, kit/board/board_server.py
+[WHY] tests/test_qu1_queue_map.py: touches: install.py
+[WHY] tests/test_queue_rank.py: touches: kit/kitcore/launch.py
+[WHY] tests/test_r1j_runtime_parity.py: changed: tests/test_r1j_runtime_parity.py
+[WHY] tests/test_ra1_resume_accuracy.py: touches: kit/kitcore/_done.py
+[WHY] tests/test_red_em2_behind_trunk.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py and 1 more
+[WHY] tests/test_red_em2_ledger_checks_3.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py and 1 more
+[WHY] tests/test_red_scope.py: changed: tests/test_red_scope.py
+[WHY] tests/test_resume_brief.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_resume_delta.py: touches: install.py, kit/board/board_server.py, kit/kitcore/landing.py
+[WHY] tests/test_rg1_router_saves.py: touches: kit/kitcore/grouping.py
+[WHY] tests/test_rs1_role_substeps.py: never passed here; by the call graph: reaches install.py past_kit_blobs()
+[WHY] tests/test_rule_caps.py: touches: kit/kitcore/_done.py, kit/kitcore/cli_main.py, kit/kitcore/grouping.py and 3 more
+[WHY] tests/test_rules_in_brief.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_rules_kept.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 6 more
+[WHY] tests/test_rv1_milestone_only_reviews.py: touches: install.py, kit/kitcore/_done.py, kit/kitcore/landing.py
+[WHY] tests/test_s1j_what_sessions_know.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_seen_marks.py: touches: install.py
+[WHY] tests/test_start_and_readonly_resume.py: touches: install.py, kit/board/board_server.py
+[WHY] tests/test_step0_scan_imports.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_sw1_switches.py: touches: .kit/kitcore/landing.py, install.py, kit/board/board_server.py and 6 more
+[WHY] tests/test_sw3_memory_sweep.py: touches: .kit/board_server.py, .kit/kitcore/_done.py, .kit/kitcore/board_facts.py and 17 more
+[WHY] tests/test_t1_not_checked.py: touches: kit/kitcore/grouping.py, tests/test_cl92_append_merge.py, tests/test_ld_land_only.py and 2 more
+[WHY] tests/test_templates_render.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_train_and_task_train.py: touches: install.py
+[WHY] tests/test_train_review_recorded.py: touches: kit/kitcore/cli_main.py, kit/kitcore/launch.py
+[WHY] tests/test_ts1_no_full_suite.py: changed: tests/test_ts1_no_full_suite.py
+[WHY] tests/test_unified_hooks.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] tests/test_update_board.py: touches: install.py
+[WHY] tests/test_update_board_kitcore.py: touches: kit/board/board_server.py
+[WHY] tests/test_view_fields.py: changed: tests/test_view_fields.py
+[WHY] tests/test_w1j_artifact_board.py: touches: install.py, kit/board/board_server.py, kit/kitcore/_done.py and 5 more
+[WHY] tests/test_welcome.py: touches: install.py
+[WHY] test_install.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] test_install_bd11.py: touches: install.py, kit/kitcore/grouping.py
+[WHY] kit/board/test_page_layout.js: touches: kit/board/board_server.py
+[WHY] kit/board/test_page_speed.js: touches: kit/board/board_server.py
+[WHY] kit/board/test_page_ux.js: touches: kit/board/board_server.py
+[WHY] kit/board/test_page_body.js: touches: kit/board/board_server.py
+[WHY] kit/board/test_page_mockup.js: touches: kit/board/board_server.py
+[WHY] kit/hooks/test_hooks.py: touches: kit/kitcore/landing.py
+[PASS] tests/test_access.py (40 tests, 6.5 s)
+[PASS] tests/test_b1j_owner_view.py (14 tests, 1.7 s)
+[PASS] tests/test_arena_out_of_box.py (6 tests, 9.4 s)
+[PASS] tests/test_bg_step.py (5 tests, 2.2 s)
+[PASS] tests/test_boundaries.py (8 tests, 5.6 s)
+[PASS] tests/test_capability_rows.py (5 tests, 0.2 s)
+[PASS] tests/test_board_token.py (23 tests, 8.1 s)
+[PASS] tests/test_checklist_features.py (9 tests, 7.0 s)
+[PASS] tests/test_cl17_crash_continue.py (5 tests, 8.2 s)
+[PASS] tests/test_artifact_cross_repo.py (8 tests, 40.8 s)
+[PASS] tests/test_cl30_kit_scripts.py (14 tests, 10.1 s)
+[PASS] tests/test_cl28_brief.py (18 tests, 20.5 s)
+[PASS] tests/test_cl36_post_body.py (7 tests, 1.3 s)
+[PASS] tests/test_cl32_roles.py (24 tests, 7.1 s)
+[PASS] tests/test_cl37_usage.py (32 tests, 8.2 s)
+[PASS] tests/test_cl38_add_repo.py (19 tests, 12.3 s)
+[PASS] tests/test_cl44_agy_runtime.py (24 tests, 6.3 s)
+[PASS] tests/test_cl49_orchestrator_owner.py (8 tests, 2.7 s)
+[PASS] tests/test_cl51_computer_artifact.py (12 tests, 1.1 s)
+[PASS] tests/test_cl54_prompt_from_post.py (8 tests, 4.5 s)
+[PASS] tests/test_cl61_forks_fold.py (5 tests, 13.1 s)
+[PASS] tests/test_cl39_web_multi.py (10 tests, 39.5 s)
+[PASS] tests/test_cl64_web_liveness.py (16 tests, 6.8 s)
+[PASS] tests/test_cl77_task_once.py (11 tests, 3.7 s)
+[PASS] tests/test_cl16_board_in_git.py (16 tests, 94.7 s) partly not checked here: Board needs board_copy
+[PASS] tests/test_cl88_hooks_outside_kit.py (2 tests, 2.9 s)
+[PASS] tests/test_cl89_redo.py (11 tests, 1.6 s)
+[PASS] tests/test_cl87_real_thing.py (18 tests, 18.4 s)
+[PASS] tests/test_cl71_no_merge_friction.py (13 tests, 34.4 s)
+[PASS] tests/test_cl92_append_merge.py (23 tests, 23.8 s)
+[PASS] tests/test_cu1_one_pass.py (10 tests, 1.0 s) partly not checked here: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy
+[PASS] tests/test_cn1_canary.py (19 tests, 5.7 s)
+[PASS] tests/test_claims_notify.py (40 tests, 13.7 s)
+[PASS] tests/test_d13_cloud_start.py (5 tests, 1.2 s)
+[PASS] tests/test_done_checks.py (8 tests, 1.7 s)
+[PASS] tests/test_distil_auto.py (8 tests, 3.2 s)
+[WAIT] tests/test_ds1_grouping.py failed: rerun on main once the 2 suite(s) running now end (alone)
+[PASS] tests/test_dy1_growing_data.py (8 tests, 5.1 s) partly not checked here: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy
+[RED ON MAIN] tests/test_ds1_grouping.py (35 tests, 4.3 s)
+
+======================================================================
+FAIL: test_I1_real_ledger_every_active_entry_placed (test_ds1_grouping.RealLedger.test_I1_real_ledger_every_active_entry_placed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-5vu_5edd/w/tests/test_ds1_grouping.py", line 561, in test_I1_real_ledger_every_active_entry_placed
+    self.assertLess(len(new), lim, "a pass is due: %s" % new)     # new rules wait at most X entries
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 8 not less than 5 : a pass is due: ['D-20261212065748-cse01ae1', 'D30', 'D31', 'D32', 'D33', 'D34', 'D35', 'O96']
+
+----------------------------------------------------------------------
+Ran 35 tests in 4.054s
+
+FAILED (failures=1)
+
+  tests/test_ds1_grouping.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_ds1_grouping.py turned red at f85cd95d0 (Land RED-SCOPE (owner's order, D17): merged without land's suite run): its land's selection missed it; the fix lands first (D9)
+  tests/test_ds1_grouping.py: recorded, a change to .board/memory/ledger/D33.md, .board/memory/ledger/O96.md, .board/memory/redo/_designed.jsonl, .board/memory/redo/d21c-tests-stop-reading-sentences-and-totals.jsonl selects it next time
+[RED ON MAIN] tests/test_d21c_no_fixed_text.py (20 tests, 172.0 s)
+
+======================================================================
+FAIL: test_I5_this_repo_is_at_its_baseline_and_below_the_start (test_d21c_no_fixed_text.Lint.test_I5_this_repo_is_at_its_baseline_and_below_the_start)
+[goal] this repo's real tests: none above its baseline, the total down from the start, the red six at 0.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-5vu_5edd/w/tests/test_d21c_no_fixed_text.py", line 312, in test_I5_this_repo_is_at_its_baseline_and_below_the_start
+    self.assertLess(sum(now.values()), START)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1473 not less than 1436
+
+----------------------------------------------------------------------
+Ran 20 tests in 171.852s
+
+FAILED (failures=1, skipped=1)
+
+  tests/test_d21c_no_fixed_text.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_d21c_no_fixed_text.py turned red at 667bd6dd1 (Land D21C (owner's order, D17): merged without land's suite run): its land's selection missed it; the fix lands first (D9)
+  tests/test_d21c_no_fixed_text.py: recorded, a change to .kit/kitcore/_done.py, .kit/kitcore/landing.py, kit/kitcore/_done.py, kit/kitcore/landing.py selects it next time
+[STOP] tests/test_ds1_grouping.py is red on main: 94 suite(s) not started (D31: a run stops at its first failure; the same command resumes from here, the suites that passed are not run again)
+============================================================
+SUMMARY: 37 passed (3 of them in part), 0 failed, 2 red on main (not this change's; land stops until it is fixed), 3 not checked here (needs: board_copy), 126 unchanged since they passed (1277 s)
+STOPPED at the first failure (D31): 94 suite(s) not run; once it is fixed, the same command runs them (the 37 that passed are not run again)
+  RED ON MAIN tests/test_ds1_grouping.py
+  RED ON MAIN tests/test_d21c_no_fixed_text.py
+  PARTLY tests/test_cl16_board_in_git.py: Board needs board_copy
+  PARTLY tests/test_cu1_one_pass.py: test_I2_goal_cl89_holds_on_the_real_log needs board_copy; test_stress_I2_cl89_holds_on_the_real_log_doubled_and_link_refuses_bad_input needs board_copy
+  PARTLY tests/test_dy1_growing_data.py: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy
+land red-scope-main-red-a-cold-container-picks-almost-e: NOT LANDED: the trunk is red already, the runner said: tests/test_ds1_grouping.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on; tests/test_d21c_no_fixed_text.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on; fix it on main first: `python3 scripts/run_all_tests.py --keep-going test_ds1_grouping test_d21c_no_fixed_text`
+[RED ON MAIN] tests/test_ds1_grouping.py (35 tests, 4.3 s)
+======================================================================
+FAIL: test_I1_real_ledger_every_active_entry_placed (test_ds1_grouping.RealLedger.test_I1_real_ledger_every_active_entry_placed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/kit-land-5vu_5edd/w/tests/test_ds1_grouping.py", line 561, in test_I1_real_ledger_every_active_entry_placed
+    self.assertLess(len(new), lim, "a pass is due: %s" % new)     # new rules wait at most X entries
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 8 not less than 5 : a pass is due: ['D-20261212065748-cse01ae1', 'D30', 'D31', 'D32', 'D33', 'D34', 'D35', 'O96']
+----------------------------------------------------------------------
+Ran 35 tests in 4.054s
+FAILED (failures=1)
+  tests/test_ds1_grouping.py fails on 1f20dcea9 too (rerun alone there 2 times): red on main, not this change's; the run goes on
+  tests/test_ds1_grouping.py turned red at f85cd95d0 (Land RED-SCOPE (owner's order, D17): merged without land's suite run): its land's selection missed it; the fix lands first (D9)
+  tests/test_ds1_grouping.py: recorded, a change to .board/memory/ledger/D33.md, .board/memory/ledger/O96.md, .board/memory/redo/_designed.jsonl, .board/memory/redo/d21c-tests-stop-reading-sentences-and-totals.jsonl selects it next time
+[RED ON MAIN] tests/test_d21c_no_fixed_text.py (20 tests, 172.0 s)
+======================================================================
+FAIL: test_I5_this_repo_is_at_its_baseline_and_below_the_start (test_d21c_no_fixed_text.Lint.test_I5_this_repo_is_at_its_baseline_and_below_the_start)
