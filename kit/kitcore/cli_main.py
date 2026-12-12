@@ -23,23 +23,24 @@ from kitcore.landing import K
 NOT_FOUND = re.compile(r"^no (?:post|session_id) \S+ (?:in the copy|on )")
 
 
-def lease_board():
-    """FL1: (the posts, a writer of a post's `lease` field): where git refuses lease refs (the web proxy), the lease is
-    the post's own field, which every session's board reads."""
-    try:
-        posts = _steps._all_posts() or {}
-    except Exception:  # noqa: BLE001 - no board: the refs alone
-        posts = {}
+def claims_board():
+    """FL1 (the orchestrator's class fix): where git refuses a claim ref (the web proxy: 403), the claim goes on the
+    board's `_claims` doc, one field a ref; every claim reader (lease, land, fix-claim) reads it beside git."""
+    from kitcore import land_claims as _lc
 
-    def write(pid, body):
-        ok = bool(_steps._board_write("update", "posts", pid, {"lease": body}))
+    def read():
+        p = _posts._get_post("_claims") or {}
+        return {k: v for k, v in p.items() if str(k).startswith("refs/kit/")}
+
+    def write(ref, body):
+        ok = bool(_steps._board_write("update", "posts", "_claims", {ref: body}))
         if ok and _board_git.artifact_here():
             try:
-                print(_artifact.artifact_post(pid)[0], end="")      # the Artifact gets it with the post's one write
+                print(_artifact.artifact_post("_claims")[0], end="")   # the Artifact copy, with its one write
             except Exception as e:  # noqa: BLE001 - said, never silent
-                print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post %s`" % (e, pid))
+                print("NOT SENT: %s: run `python3 -I .kit/kit.py artifact post _claims`" % e)
         return ok
-    return {"board": posts, "write_board": write}
+    _lc.use_board(read, write)
 
 
 def lease_done(pid):
@@ -54,8 +55,8 @@ def lease_beat(post, paths=None):
     from kitcore import land_claims as _lc
     try:
         if paths:
-            return _lc.lease_text(K("ROOT"), post, paths=paths, done=lease_done, **lease_board())[1] + "\n"
-        return ("lease %s: renewed\n" % post) if _lc.renew(K("ROOT"), post, **lease_board()) else ""
+            return _lc.lease_text(K("ROOT"), post, paths=paths, done=lease_done)[1] + "\n"
+        return ("lease %s: renewed\n" % post) if _lc.renew(K("ROOT"), post) else ""
     except Exception as e:  # noqa: BLE001 - said, never silent
         return "lease %s: NOT renewed: %s\n" % (post, e)
 
@@ -81,6 +82,7 @@ def _logged_run(a, argv):
 
 
 def main(argv=None):
+    claims_board()                                       # FL1: a claim git refuses goes on the board
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
     if _argv and _argv[0] == "batch":  # CN1: every batch starts with a canary (.kit/canary.py, scripts/canary.py here)
@@ -512,7 +514,7 @@ def main(argv=None):
             print("lease: name the step's post (or --list)")
             return 1
         rc, txt = _lc.lease_text(K("ROOT"), a.post, paths=a.paths, mode="shared" if a.shared else "exclusive",
-                                 release_it=a.release, show=a.list, done=lease_done, **lease_board())
+                                 release_it=a.release, show=a.list, done=lease_done)
         print(txt)
         return rc
     if a.cmd == "search":
@@ -646,9 +648,8 @@ def main(argv=None):
         print(msg)
         if rc == 0 and not a.db:                           # FL1: a done step's files are free at once, not at expiry
             from kitcore import land_claims as _lc
-            lb = lease_board()
-            if any(c.get("post") == a.post for c in _lc.leases(K("ROOT"), fetch=None) + _lc.post_leases(lb["board"])):
-                print("lease %s: %s" % (a.post, "released" if _lc.release_lease(K("ROOT"), a.post, **lb) else
+            if any(c.get("post") == a.post for c in _lc.leases(K("ROOT"), fetch=None)):
+                print("lease %s: %s" % (a.post, "released" if _lc.release_lease(K("ROOT"), a.post) else
                                         "NOT released (%s); it ends at its expiry" % (_lc.PUSH_ERR[0] or "refused")))
         if os.environ.get("KIT_ROLE", "").strip().lower() == "orchestrator":   # P3.2b: activity renews the lease
             print("\n".join(_resume_cmd.lease_lines(m)))

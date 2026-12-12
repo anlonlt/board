@@ -22,6 +22,32 @@ FIX = "refs/kit/fix/"
 FLAKY = "refs/kit/flaky/"                 # F1's claims, made by scripts/run_all_tests.py: fix claims of a flaky suite
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 PUSH_ERR = [""]                           # what git said when the last claim push was refused (R8: said, never hidden)
+# The board's half of every claim (FL1, the orchestrator's class fix, 2026-12-12): a web session's git proxy answers 403
+# to a push of any ref but its own branch's (measured on this repo), so a claim git refuses is written on the board's
+# `_claims` doc, one field a ref ({ref: the claim's body}); the board travels in git (board-mirror), and every reader
+# below reads both. `use_board(read, write)` is set by the kit's CLI and by the hook: read() -> {ref: body},
+# write(ref, body) -> bool. Unset (a test, a copy with no board): git alone, as before.
+BOARD = {"read": None, "write": None}
+BOARD_SHA = "board:"                      # the sha of a claim the board holds: "board:<ref>"
+
+
+def use_board(read=None, write=None):
+    """Sets where a claim goes when git refuses its ref, and where readers find those (None, None: git only)."""
+    BOARD["read"], BOARD["write"] = read, write
+
+
+def _board():
+    """{ref: body} of the claims the board holds ({} with no board, or one that cannot be read)."""
+    try:
+        got = BOARD["read"]() if BOARD["read"] else {}
+    except Exception:  # noqa: BLE001 - a board that cannot be read adds no claim; git's still count
+        return {}
+    return {k: v for k, v in (got or {}).items() if str(k).startswith("refs/kit/") and isinstance(v, dict)}
+
+
+def _board_rows(prefix):
+    """[(ref, "board:<ref>")] of the board's claims under `prefix`."""
+    return [(ref, BOARD_SHA + ref) for ref in sorted(_board()) if ref.startswith(prefix)]
 # signal: a land past its projected end by this much is taken as dead (its process ended without releasing); measured
 # lands on 2026-12-10 ran 2 to 45 minutes, and a projection under-reads a busy computer, so the grace is an hour
 STALE_GRACE_S = 3600
@@ -64,6 +90,10 @@ def _has_origin(root):
 
 
 def _read(root, sha):
+    if str(sha).startswith(BOARD_SHA):                    # a claim git refused, held by the board
+        d = dict(_board().get(sha[len(BOARD_SHA):]) or {})
+        d["sha"], d["where"] = sha, "board"
+        return d
     r = _git(root, "log", "-1", "--format=%B", sha)
     try:
         d = json.loads((r.stdout if r is not None else "") or "{}")
@@ -88,6 +118,7 @@ def _refs(root, ns, key):
     else:
         r = _git(root, "for-each-ref", "--format=%(refname)\t%(objectname)", ns)
         rows = [ln.split("\t", 1) for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
+    rows += [x for x in _board_rows(base) if x[0] not in {y[0] for y in rows}]
     out = []
     for ref, sha in rows:
         n = 0 if ref == base else (int(ref[len(base) + 1:]) if re.fullmatch(re.escape(base) + r"@\d+", ref) else None)
@@ -103,7 +134,7 @@ def _top(root, ns, key):
     if not rows:
         return -1, "", None
     n, ref, sha = rows[-1]
-    if _has_origin(root):
+    if _has_origin(root) and not sha.startswith(BOARD_SHA):
         # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "origin", "+%s:%s" % (ref, ref), timeout=30)
     d = _read(root, sha)
@@ -140,6 +171,13 @@ def _create(root, ref, sha):
         _git(root, "update-ref", ref, sha)
         return True
     PUSH_ERR[0] = " ".join(((p.stderr or p.stdout or "") if p is not None else "git did not run").split())[:300]
+    if BOARD["write"] and ref not in _board():          # git refused the ref: the board holds the claim
+        body = _read(root, sha)
+        body.pop("sha", None)
+        try:
+            return bool(BOARD["write"](ref, body))
+        except Exception as e:  # noqa: BLE001 - said, never silent
+            PUSH_ERR[0] += "; the board did not take it either: %s" % e
     return False
 
 
@@ -161,7 +199,8 @@ def claim(root, ns, key, said="", **what):
             return False, h
         new = base if n < 0 else "%s@%d" % (base, n + 1)
         if _create(root, new, sha):
-            return True, dict(body, sha=sha, ref=new, **({"took_over": took} if took else {}))
+            held = BOARD_SHA + new if PUSH_ERR[0] and new in _board() else sha      # the board took it: its sha
+            return True, dict(body, sha=held, ref=new, **({"took_over": took} if took else {}))
         if took is not None and said and _top(root, ns, key)[0] == n:
             # the owner's order and origin refuses every claim ref (a web session's proxy): the land goes on unclaimed
             return False, {"who": "?", "error": "the takeover's claim push was refused (%s); the owner said: %s" % (new, said)}
@@ -190,20 +229,27 @@ def release(root, ns, key, sha=None):
     return bool(end) and _create(root, "%s%s@%d" % (ns, safe_key(key), rows[-1][0] + 1), end)
 
 
+def _newest(root, ns):
+    """{key: (n, ref, sha)}: the newest ref of each key under `ns`, from the local refs and the board."""
+    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
+    rows = [ln.partition(" ")[::2] for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else [])]
+    rows = [(ref, sha) for sha, ref in rows] + _board_rows(ns)
+    top = {}
+    for ref, sha in rows:
+        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns):])
+        k, n = m.group(1), int(m.group(2) or 0)
+        if k not in top or n > top[k][0]:
+            top[k] = (n, ref, sha)
+    return top
+
+
 def claims(root, ns):
     """Every claim held under `ns` now, one per key (its newest ref): [{key, who, at, ref, ...}], read from origin when
     there is one."""
     if _has_origin(root):
         # signal: git's own exit decides; the number only stops a git hung on the network
         _git(root, "fetch", "-q", "--no-tags", "--prune", "origin", "+%s*:%s*" % (ns, ns), timeout=30)
-    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", ns)
-    top = {}
-    for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):
-        sha, _, ref = ln.partition(" ")
-        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(ns):])
-        k, n = m.group(1), int(m.group(2) or 0)
-        if k not in top or n > top[k][0]:
-            top[k] = (n, ref, sha)
+    top = _newest(root, ns)
     out = []
     for k, (n, ref, sha) in sorted(top.items()):
         d = _read(root, sha)
@@ -344,34 +390,13 @@ def leases(root, now=None, done=None, fetch=LEASE_FETCH_S):
     most `fetch` seconds old (None: no fetch)."""
     if fetch is not None:
         _fetch_leases(root, fetch)
-    r = _git(root, "for-each-ref", "--format=%(objectname) %(refname)", LEASE)
-    top = {}
-    for ln in (r.stdout.splitlines() if r is not None and r.returncode == 0 else []):
-        sha, _, ref = ln.partition(" ")
-        m = re.fullmatch(r"(.*?)(?:@(\d+))?", ref[len(LEASE):])
-        k, n = m.group(1), int(m.group(2) or 0)
-        if k not in top or n > top[k][0]:
-            top[k] = (n, ref, sha)
     out = []
-    for k, (n, ref, sha) in sorted(top.items()):
+    for k, (n, ref, sha) in sorted(_newest(root, LEASE).items()):
         d = _read(root, sha)
         d.setdefault("post", k)
         d["ref"], d["n"] = ref, n
         if live(d, now, done):
             out.append(d)
-    return out
-
-
-def post_leases(posts, now=None, done=None):
-    """The live leases written on the board's posts (field `lease`), where git refused the ref (a web session's proxy
-    answers 403 to any push but its own branch's, measured 2026-12-12): [{post, paths, mode, expires, ...}]."""
-    out = []
-    for pid, q in sorted((posts or {}).items()):
-        c = q.get("lease") if isinstance(q, dict) else None
-        if isinstance(c, dict):
-            c = dict(c, post=str(pid), where="board")
-            if live(c, now, done):
-                out.append(c)
     return out
 
 
@@ -389,7 +414,7 @@ def _push_lease(root, post, body):
     return False, ""
 
 
-def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=None, board=None, write_board=None):
+def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=None):
     """(taken, text): claims `paths` (globs) for `post`. Refused when a live lease of another step overlaps and either
     is exclusive: the text names the holder, its paths and when it ends. After the push the leases are read again: of two overlapping leases pushed at once, the later
     (by `since`, when it was first taken, then by post) withdraws, so one holder remains. The post's paths are added to
@@ -399,7 +424,7 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
         return False, "lease %s: no paths given" % post
     mode = "shared" if mode == "shared" else "exclusive"
     t = now or time.time()
-    now_all = leases(root, t, done, fetch=0) + post_leases(board, t, done)
+    now_all = leases(root, t, done, fetch=0)
     old = next((c for c in now_all if c.get("post") == post), {})
     paths = sorted(set(paths) | set(old.get("paths") or []))       # a step's lease grows piece by piece
     mine = {"post": post, "paths": paths, "mode": mode}
@@ -410,11 +435,8 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
                 expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
     ok, ref = _push_lease(root, post, body)
     if not ok:
-        why = PUSH_ERR[0] or "git gave no reason"
-        if write_board and write_board(post, body):        # the board every session reads holds it instead
-            return True, "lease %s: yours until %s (%s), on the post (git refused the ref: %s): %s" % (
-                post, body["expires"], mode, why[:120], ", ".join(paths))
-        return False, "lease %s: NOT taken: the push of %s%s was refused: %s" % (post, LEASE, safe_key(post), why)
+        return False, "lease %s: NOT taken: the push of %s%s was refused: %s" % (
+            post, LEASE, safe_key(post), PUSH_ERR[0] or "git gave no reason")
     for c in leases(root, t, done, fetch=0):
         if c.get("post") != post and _clash(mine, c) and (str(c.get("since") or c.get("at")), str(c.get("post"))) < (
                 body["since"], post):
@@ -424,7 +446,8 @@ def lease(root, post, paths, mode="exclusive", ttl=LEASE_TTL_S, done=None, now=N
             else:
                 release_lease(root, post)
             return False, refused_text(post, c, _clash(mine, c))
-    return True, "lease %s: yours until %s (%s): %s" % (post, body["expires"], mode, ", ".join(paths))
+    return True, "lease %s: yours until %s (%s%s): %s" % (post, body["expires"], mode, ", on the board: git refused the ref"
+                                                          if ref in _board() else "", ", ".join(paths))
 
 
 def refused_text(post, c, pairs):
@@ -433,47 +456,37 @@ def refused_text(post, c, pairs):
         c.get("who") or "?"))
 
 
-def renew(root, post, ttl=LEASE_TTL_S, now=None, board=None, write_board=None):
-    """The part's heartbeat: the post's live lease gets a new expiry (same paths), where it is (its ref, or its post
-    when `board` holds it there). False when it holds none."""
+def renew(root, post, ttl=LEASE_TTL_S, now=None):
+    """The part's heartbeat: the post's live lease gets a new expiry (same paths). False when it holds none."""
     t = now or time.time()
-    on_board = next((x for x in post_leases(board, t) if x.get("post") == post), None)
-    c = on_board or next((x for x in leases(root, t, fetch=None) if x.get("post") == post), None)
+    c = next((x for x in leases(root, t, fetch=None) if x.get("post") == post), None)
     if c is None:
         return False
     body = {k: c[k] for k in ("post", "paths", "mode", "since") if k in c}
     body.update(who=me(), at=_now(), expires=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t + ttl)), key=post)
-    if on_board:
-        return bool(write_board and write_board(post, body))
     return _push_lease(root, post, body)[0]
 
 
-def release_lease(root, post, board=None, write_board=None):
-    """Ends the post's lease: a newer ref that says released (the old refs stay, read as ended), and on the post when
-    it is held there. True when ended."""
+def release_lease(root, post):
+    """Ends the post's lease: a newer ref that says released (the old refs stay, read as ended). True when ended."""
     body = {"released": True, "post": post, "who": me(), "at": _now(), "key": post}
-    if any(x.get("post") == post for x in post_leases(board)):
-        return bool(write_board and write_board(post, body))
     return _push_lease(root, post, body)[0]
 
 
-def holder_of(root, path, post="", now=None, done=None, fetch=LEASE_FETCH_S, board=None):
-    """The live exclusive lease of another step than `post` whose paths match `path` (relative to the root), or None;
-    `board`: the posts, whose `lease` fields count too."""
-    for c in leases(root, now, None, fetch) + post_leases(board, now):
+def holder_of(root, path, post="", now=None, done=None, fetch=LEASE_FETCH_S):
+    """The live exclusive lease of another step than `post` whose paths match `path` (relative to the root), or None."""
+    for c in leases(root, now, None, fetch):
         if c.get("post") != post and c.get("mode") != "shared" and any(overlap(path, g) for g in c.get("paths") or []):
             if not (done and done(c.get("post"))):          # the board read only for a lease that would refuse
                 return c
     return None
 
 
-def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=False, done=None, board=None,
-               write_board=None):
-    """(exit code, text) of `kit.py lease`: 0 taken, renewed, released or listed; 1 refused or not written. `board`
-    (the posts) and `write_board(post, body)`: the leases held on the posts, where git refuses the refs."""
-    kw = {"board": board, "write_board": write_board}
+def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=False, done=None):
+    """(exit code, text) of `kit.py lease`: 0 taken, renewed, released or listed; 1 refused or not written."""
+    kw = {}
     if show:
-        rows = leases(root, done=done, fetch=0) + post_leases(board, done=done)
+        rows = leases(root, done=done, fetch=0)
         return 0, "\n".join(["leases: %d live" % len(rows)] + ["- %s %s until %s: %s" % (
             c.get("post"), c.get("mode"), c.get("expires"), ", ".join(c.get("paths") or [])) for c in rows])
     if release_it:
@@ -486,10 +499,10 @@ def lease_text(root, post, paths=None, mode="exclusive", release_it=False, show=
     return (0 if ok else 1), txt
 
 
-def lease_files(root, now=None, board=None):
+def lease_files(root, now=None):
     """{post: [globs]} of every live lease, from the local refs (no fetch: the hook and `kit.py lease` fetch) and the
-    posts' `lease` fields."""
-    return {c["post"]: list(c.get("paths") or []) for c in leases(root, now, fetch=None) + post_leases(board, now)}
+    board's claims."""
+    return {c["post"]: list(c.get("paths") or []) for c in leases(root, now, fetch=None)}
 
 
 def names_overlap(name, globs):

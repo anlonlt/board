@@ -384,30 +384,19 @@ def _step_done(root):
     return done
 
 
-def board_leases(root, every=60):
-    """FL1: {post: {"lease": ...}} of the board's posts that hold a lease (where git refused the ref: the web proxy),
-    from `board_cli.py list posts`, cached in .kit/run/lease_posts.json for `every` seconds (measured 2026-12-12: the
-    list of 381 posts took 0.19 s, 2.8 MB)."""
-    cache = os.path.join(run_dir(root), "lease_posts.json")
+def board_claims(root, every=60):
+    """FL1: {ref: claim} the board's `_claims` doc holds (claims git refused: the web proxy answers 403 to any ref but
+    the session's branch), from `board_cli.py get posts _claims`, cached in .kit/run/claims_board.json for `every`
+    seconds (one small doc; a read of the local board took 0.07 to 0.09 s, IG1)."""
+    cache = os.path.join(run_dir(root), "claims_board.json")
     try:
         if time.time() - os.path.getmtime(cache) < every:
             with open(cache, encoding="utf-8") as fh:
                 return json.load(fh)
     except (OSError, ValueError):
         pass
-    cli = os.path.join(root, ".kit", "board_cli.py")
-    out = {}
-    if os.path.isfile(cli):
-        try:
-            # signal: the hook's row allows 25 s; a board that does not answer in 10 adds no lease (git's still count)
-            r = subprocess.run([sys.executable, "-I", cli, "list", "posts"], capture_output=True, text=True, timeout=10, cwd=root)
-            d = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
-            for x in (d.get("docs") or []) if isinstance(d, dict) else []:
-                q = x.get("data") if isinstance(x, dict) else None
-                if isinstance(q, dict) and isinstance(q.get("lease"), dict):
-                    out[str(x.get("id"))] = {"lease": q["lease"]}
-        except (OSError, ValueError, subprocess.SubprocessError):
-            out = {}
+    p = read_post(root, "_claims") or {}
+    out = {k: v for k, v in p.items() if str(k).startswith("refs/kit/") and isinstance(v, dict)}
     try:
         os.makedirs(os.path.dirname(cache), exist_ok=True)
         with open(cache, "w", encoding="utf-8") as fh:
@@ -421,7 +410,8 @@ def lease_decide(data, root=None, read_done=None, board=None):
     """(refusal text or "", why): FL1's verdict on one PreToolUse call: a write (Edit, Write, MultiEdit, NotebookEdit,
     a Bash command that writes, moves or checks out a file) to a path another live step holds a lease on is refused,
     naming the holder; the holder's own write goes. A session that is no step (the orchestrator, a plain session) is
-    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused."""
+    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused.
+    `board`: {ref: claim} of the board's `_claims` (None: read from the board, cached)."""
     if not isinstance(data, dict):
         return "", "no payload"
     root = root or project_dir(data)
@@ -440,12 +430,24 @@ def lease_decide(data, root=None, read_done=None, board=None):
     lc = kitcore(root, "land_claims")
     if lc is None or not hasattr(lc, "holder_of"):
         return "", "no lease code"
+    was = dict(getattr(lc, "BOARD", {}) or {})
+    if hasattr(lc, "use_board"):
+        lc.use_board((lambda: board) if board is not None else (lambda: board_claims(root)), None)
+    try:
+        return _held_by_other(lc, data, root, rels, read_done)
+    finally:
+        if hasattr(lc, "use_board"):
+            lc.use_board(was.get("read"), was.get("write"))
+
+
+def _held_by_other(lc, data, root, rels, read_done):
+    """(refusal or "", why) for the first of `rels` another step's live lease holds."""
     st = _load(state_path(root, data))
     pid = part_of(data, st) or str(os.environ.get("KIT_POST") or "")
     done = read_done or _step_done(root)
     for rel in rels:
         try:
-            c = lc.holder_of(root, rel, post=pid, done=done, board=board_leases(root) if board is None else board)
+            c = lc.holder_of(root, rel, post=pid, done=done)
         except Exception:  # noqa: BLE001 - a lease that cannot be read refuses nothing; the land still checks
             return "", "leases unreadable"
         if c:
