@@ -69,12 +69,6 @@
   "running": {
    "lines": [
     {
-     "id": "b2j-board-v2-page",
-     "items": "14/14",
-     "title": "Board V2 page",
-     "train": "owner"
-    },
-    {
      "id": "lf2-one-file-per-entry-for-the-ledger-themes",
      "items": "7/8",
      "title": "One file per entry for the ledger, themes, map, usage and redo records",
@@ -82,9 +76,15 @@
     },
     {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "items": "0/1",
+     "items": "1/2",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
+    },
+    {
+     "id": "b2j-board-v2-page",
+     "items": "14/14",
+     "title": "Board V2 page",
+     "train": "owner"
     },
     {
      "id": "d21c-tests-stop-reading-sentences-and-totals",
@@ -118,5 +118,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:02:51Z"
+ "updated_at": "2026-12-12T07:03:28Z"
 }
