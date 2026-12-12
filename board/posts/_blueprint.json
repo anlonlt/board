@@ -132,10 +132,10 @@
     "id": "kit/hooks/guard_rules.py",
     "lines": 2278
    },
-   "churn": 173,
+   "churn": 174,
    "lines": [
     {
-     "churn": 33,
+     "churn": 34,
      "id": "kit/hooks/guard_rules.py",
      "lines": 2278,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
@@ -186,7 +186,7 @@
     "id": "kit/kitcore/landing.py",
     "lines": 1759
    },
-   "churn": 952,
+   "churn": 954,
    "lines": [
     {
      "churn": 41,
@@ -233,7 +233,7 @@
    ],
    "modules": 71,
    "more": 64,
-   "size": 37970
+   "size": 38008
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "148:1797064653132923368",
- "updated_at": "2026-12-12T08:39:03Z"
+ "source_sig": "148:1797064891409247824",
+ "updated_at": "2026-12-12T08:43:14Z"
 }
