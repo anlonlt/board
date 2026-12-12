@@ -991,6 +991,24 @@ html.kit-kbd .composer textarea, html.kit-kbd .focus-cmt-bar textarea { max-heig
 .hm-dot.default { background: var(--question); animation: kit-fade 2.4s ease-in-out infinite; }
 .hm-dot.done { background: var(--done); }
 .hm-dot.later { opacity: .55; }
+/* V4: Home's goals under their pillars */
+.hm-pillars { display: flex; flex-direction: column; gap: 14px; }
+.hm-pillar { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hm-pillar-h { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 6px 2px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.hm-pillar-n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--sunk); color: var(--muted); font-size: .75rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.hm-pillar-t { flex: 1 1 auto; min-width: 0; font-weight: 700; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-pillar.quiet .hm-pillar-t { color: var(--muted); font-weight: 600; }
+.hm-gains { display: inline-flex; gap: 4px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.hm-gain { font-size: .7rem; font-weight: 600; border-radius: 6px; padding: 1px 7px; border: 1.5px solid var(--line); color: var(--muted); white-space: nowrap; }
+.hm-gain.strengthens { border: 1.5px solid var(--ink); color: var(--ink); }
+.hm-gain.repairs { border: 1.5px dashed var(--ember); color: var(--ember); }
+.hm-gain.extends { border: 1.5px solid var(--question); color: var(--question); }
+.hm-gain.none { border-color: transparent; font-weight: 400; }
+.hm-pillar-b { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px 6px 32px; }
+.hm-pillar-b[hidden] { display: none; }
+.hm-gain-k { margin-top: 4px; } .hm-gain-w { margin: 0; font-size: .84rem; color: var(--ink); overflow-wrap: anywhere; }
+.hm-pillar-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+@media (max-width: 640px) { .hm-gains .hm-gain:not(.none) { font-size: 0; width: 12px; height: 10px; padding: 0; } .hm-pillar-b { padding-left: 4px; } }
 .hm-goals { display: flex; flex-direction: column; gap: 12px; }
 .hm-goal { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
 .hm-goal-h { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
@@ -1191,6 +1209,20 @@ header.top { position: sticky; }
 .fp-side-k { font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
 .fp-mod-h { display: flex; gap: 8px; align-items: baseline; width: 100%; }
 @media (max-width: 720px) { .fp-wrap { grid-template-columns: minmax(0, 1fr); } .fp-side { position: static; } .fp-room { min-width: calc(50% - 4px); } }
+/* B2j: Memory's links, its opening "N more", themes and redo */
+.lib-stage-wrap { position: relative; }
+.lib-links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.lib-links path { fill: none; stroke: var(--question); stroke-width: 2; opacity: .75; }
+.lib-it.rel { border-color: var(--question); background: color-mix(in srgb, var(--question) 7%, var(--surface)); }
+.lib-more { font: inherit; font-size: .8rem; color: var(--muted); background: none; border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; text-align: left; }
+.lib-more:disabled { cursor: default; border-style: solid; }
+.lib-links-hint { margin: -8px 0 10px; }
+.lib-trail-cols.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lib-theme { border-top: 1px solid var(--line); padding: 8px 0; display: flex; flex-direction: column; gap: 4px; }
+.lib-theme-ids { display: flex; flex-wrap: wrap; gap: 4px; } .lib-theme-ids .lib-id { border: 0; cursor: pointer; color: var(--ink); }
+.lib-redo { border-top: 1px solid var(--line); padding: 8px 0; } .lib-redo p { margin: 2px 0 0; overflow-wrap: anywhere; }
+.lib-redo-h { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .lib-redo-n { margin-left: auto; font-size: .8rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) { .lib-trail-cols.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .lib-room { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 10px 12px; margin-bottom: 12px; }
 .lib-room-h { display: flex; justify-content: space-between; gap: 10px; font-size: .88rem; margin-bottom: 6px; } .lib-room-h span { color: var(--muted); }
 .lib-mod { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -3812,53 +3844,128 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
       ["Keep it", "Undo it"].forEach(function (o) { var x = el("button", "btn small", o); x.type = "button"; x.addEventListener("click", function () { ruleSay(r.id, o, x); b.remove(); }); row.appendChild(x); });
       b.appendChild(row); root.appendChild(b);
     });
-    var rules = {}; (st.rules.lines || []).forEach(function (r) { rules[r.id] = r; });
-    var checks = {}; (st.checks.lines || []).forEach(function (r) { checks[r.id] = r.check; });
-    var fails = {}; (st.failures.lines || []).forEach(function (r) { fails[r.id] = r.n; });
-    var grid = el("div", "lib-stages"), trail = el("div", "lib-trail"); trail.hidden = true;
-    function col(n, title, count, rows) {
-      var c = el("section", "lib-col"); var h = el("div", "lib-col-h"); h.appendChild(el("span", "", n + ". " + title)); h.appendChild(el("span", "", count)); c.appendChild(h);
-      if (!rows.length) c.appendChild(el("p", "note", "None"));
-      rows.forEach(function (r) { c.appendChild(r); }); grid.appendChild(c);
+    var all = function (cap) { return (cap && cap.lines || []).concat(cap && cap.rest || []); };
+    var rules = {}; all(st.rules).forEach(function (r) { rules[r.id] = r; });
+    var checks = {}; all(st.checks).forEach(function (r) { checks[r.id] = r.check; });
+    var fails = {}; all(st.failures).forEach(function (r) { fails[r.id] = r.n; });
+    var themeOf = {}; all(st.groups).forEach(function (g) { (g.ids || []).forEach(function (x) { themeOf[x] = g.theme; }); });
+    var pc = libCard("_pillars"), pillarOf = function (file) {
+      var f = str(file).split(/[\s:(]/)[0].replace(/^(test|code):/, ""); if (!pc || !f) return null;
+      return (pc.pillars || []).filter(function (pl) { return (pl.modules || []).some(function (m) { return m && (f === m || f.indexOf(m.replace(/\*$/, "")) === 0); }); })[0] || null;
+    };
+    var stage = el("div", "lib-stage-wrap"), grid = el("div", "lib-stages"), lines = document.createElementNS("http://www.w3.org/2000/svg", "svg"), trail = el("div", "lib-trail"); trail.hidden = true;
+    lines.setAttribute("class", "lib-links"); lines.setAttribute("aria-hidden", "true");
+    stage.appendChild(grid); stage.appendChild(lines);
+    var opener = {};
+    function col(n, title, count, cap, make) {
+      var c = el("section", "lib-col"); c.dataset.n = String(n); var h = el("div", "lib-col-h"); h.appendChild(el("span", "", n + ". " + title)); h.appendChild(el("span", "", count)); c.appendChild(h);
+      var first = (cap && cap.lines) || [], rest = (cap && cap.rest) || [];
+      if (!first.length) c.appendChild(el("p", "note", "None"));
+      first.forEach(function (r) { c.appendChild(make(r)); });
+      var n2 = rest.length || (cap && cap.more) || 0;
+      if (n2) {
+        var mb = el("button", "lib-more", n2 + " more"); mb.type = "button";
+        var openIt = function () { if (!mb.parentNode) return; rest.forEach(function (r) { c.insertBefore(make(r), mb); }); mb.remove(); };
+        if (rest.length) { mb.addEventListener("click", function () { openIt(); drawLinks(); }); opener[n] = openIt; } else mb.disabled = true;
+        c.appendChild(mb);
+      }
+      grid.appendChild(c);
     }
+    var current = "";
+    function related(id) {
+      var th = themeOf[id] || (rules[id] && rules[id].theme) || "";
+      return [[1, function (x) { return x.dataset.id === id; }], [2, function (x) { return th && x.dataset.theme === th; }],
+              [3, function (x) { return x.dataset.id === id; }], [4, function (x) { return x.dataset.id === id; }]];
+    }
+    function drawLinks() {
+      while (lines.firstChild) lines.removeChild(lines.firstChild);
+      Array.prototype.forEach.call(grid.querySelectorAll(".lib-it.rel"), function (x) { x.classList.remove("rel"); });
+      if (!current) return;
+      var sr = stage.getBoundingClientRect(), pts = [];
+      related(current).forEach(function (r) {
+        var c = grid.querySelector('.lib-col[data-n="' + r[0] + '"]'); if (!c) return;
+        var hit = Array.prototype.filter.call(c.querySelectorAll(".lib-it"), r[1])[0];
+        if (!hit && opener[r[0]]) { opener[r[0]](); hit = Array.prototype.filter.call(c.querySelectorAll(".lib-it"), r[1])[0]; }
+        if (!hit) return;
+        hit.classList.add("rel"); var b = hit.getBoundingClientRect();
+        pts.push({ l: b.left - sr.left, r: b.right - sr.left, t: b.top - sr.top, b: b.bottom - sr.top, cx: (b.left + b.right) / 2 - sr.left, cy: (b.top + b.bottom) / 2 - sr.top });
+      });
+      lines.setAttribute("width", String(Math.round(sr.width))); lines.setAttribute("height", String(Math.round(sr.height)));
+      for (var k = 1; k < pts.length; k++) {
+        var a = pts[k - 1], b2 = pts[k], d;
+        if (b2.l < a.r - 2) continue;   /* stacked columns (a phone): the items light up, no line crosses the others */
+        var mx = (a.r + b2.l) / 2; d = "M" + a.r + " " + a.cy + " C" + mx + " " + a.cy + " " + mx + " " + b2.cy + " " + b2.l + " " + b2.cy;
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", d); lines.appendChild(path);
+      }
+    }
+    if (window.ResizeObserver) new ResizeObserver(function () { drawLinks(); }).observe(grid);
     function pick(id, btn) {
+      current = id;
       Array.prototype.forEach.call(grid.querySelectorAll(".lib-it.on"), function (x) { x.classList.remove("on"); });
       if (btn) btn.classList.add("on");
       var r = rules[id] || { id: id, title: "" }; trail.hidden = false; trail.textContent = "";
       trail.appendChild(el("div", "lib-trail-k", id + " · trail")); trail.appendChild(el("h2", "", str(r.title) || id));
-      var cols = el("div", "lib-trail-cols");
+      var cols = el("div", "lib-trail-cols four");
       var a = el("div", "lib-tc"); a.appendChild(el("b", "", "Came from")); a.appendChild(el("p", "", fails[id] ? fails[id] + " failures in the last 7 days" : "No failure logged this week"));
       if (r.quote) a.appendChild(el("p", "lib-q", "“" + r.quote + "”" + (r.source ? " (" + r.source + ")" : "")));
+      var t = el("div", "lib-tc"); t.appendChild(el("b", "", "Group")); t.appendChild(el("p", "", str(themeOf[id] || r.theme) || "Not grouped yet"));
       var g = el("div", "lib-tc"); g.appendChild(el("b", "", "Guarded by")); g.appendChild(el("p", checks[id] ? "lib-code" : "", checks[id] || "No check yet"));
-      var t = el("div", "lib-tc"); t.appendChild(el("b", "", "Group")); t.appendChild(el("p", "", str(r.theme) || "Not grouped yet"));
-      cols.appendChild(a); cols.appendChild(g); cols.appendChild(t); trail.appendChild(cols);
+      var pr = el("div", "lib-tc"); pr.appendChild(el("b", "", "Protects"));
+      var pl = checks[id] ? pillarOf(checks[id]) : null;
+      pr.appendChild(el("p", "", pl ? "The pillar " + pl.n + ": " + pl.name : checks[id] ? "A file no pillar names yet" : "Nothing yet: no check names a file"));
+      [a, t, g, pr].forEach(function (x) { cols.appendChild(x); }); trail.appendChild(cols);
+      drawLinks();
     }
-    function item(cls, id, kids) { var b = el("button", "lib-it " + cls); b.type = "button"; kids.forEach(function (k) { b.appendChild(k); }); b.addEventListener("click", function () { pick(id, b); }); return b; }
-    function more(cap) { return cap.more ? [el("p", "note", cap.more + " more")] : []; }
-    col(1, "Failures", (st.failures.lines || []).reduce(function (t, r) { return t + r.n; }, 0), (st.failures.lines || []).map(function (r) {
-      var d = el("span", "lib-dots"); for (var i = 0; i < Math.min(r.n, 10); i++) d.appendChild(el("span", "lib-dot")); 
+    function item(cls, id, kids, theme) { var b = el("button", "lib-it " + cls); b.type = "button"; b.dataset.id = id; if (theme) b.dataset.theme = theme; kids.forEach(function (k) { b.appendChild(k); }); b.addEventListener("click", function () { pick(id, b); }); return b; }
+    col(1, "Failures", all(st.failures).reduce(function (t, r) { return t + r.n; }, 0), st.failures, function (r) {
+      var d = el("span", "lib-dots"); for (var i = 0; i < Math.min(r.n, 10); i++) d.appendChild(el("span", "lib-dot"));
       return item("fail", r.id, [d, el("span", "lib-t", r.n + " logged · " + r.id)]);
-    }).concat(more(st.failures)));
-    col(2, "Groups", (st.groups.lines || []).length + (st.groups.more || 0), (st.groups.lines || []).map(function (g) {
-      var s = el("span", "lib-seg3"); for (var i = 0; i < 3; i++) s.appendChild(el("span", i < g.fill ? "on" : ""));
-      return item("grp " + g.state.replace(/\s/g, "-"), g.ids[0], [s, el("span", "lib-t", g.fill + "/3 · " + g.state), el("span", "lib-t2", g.theme)]);
-    }).concat(more(st.groups)));
-    col(3, "Rules", st.total, (st.rules.lines || []).map(function (r) { return item("rule", r.id, [el("span", "lib-id", r.id), el("span", "lib-t", r.title)]); }).concat(more(st.rules)));
-    col(4, "Checks", (st.total - st.unchecked) + " / " + st.total, (st.checks.lines || []).map(function (r) {
+    });
+    col(2, "Groups", all(st.groups).length || ((st.groups.lines || []).length + (st.groups.more || 0)), st.groups, function (g) {
+      var sg = el("span", "lib-seg3"); for (var i = 0; i < 3; i++) sg.appendChild(el("span", i < g.fill ? "on" : ""));
+      return item("grp " + g.state.replace(/\s/g, "-"), g.ids[0], [sg, el("span", "lib-t", g.fill + "/3 · " + g.state), el("span", "lib-t2", g.theme)], g.theme);
+    });
+    col(3, "Rules", st.total, st.rules, function (r) { return item("rule", r.id, [el("span", "lib-id", r.id), el("span", "lib-t", r.title)]); });
+    col(4, "Checks", (st.total - st.unchecked) + " / " + st.total, st.checks, function (r) {
       var ic = el("span", "lib-tick" + (r.check ? " on" : "")); ic.innerHTML = r.check ? ICON.checkSm : "";
       ic.title = r.check ? "A check enforces this" : "Nothing checks this yet";
       return item("chk", r.id, [ic, el("span", "lib-code", r.check || "No check yet"), el("span", "lib-t2", r.id)]);
-    }).concat(more(st.checks)));
-    root.appendChild(grid); root.appendChild(trail);
+    });
+    root.appendChild(el("p", "lib-sub lib-links-hint", "Lines join what belongs together: a rule, the failures behind it, its group and its check."));
+    root.appendChild(stage); root.appendChild(trail);
     var kinds = pb.groups || {}, names = { principle: "Learned rules", rule: "Your rules", decision: "Your decisions", fix: "Fixes", observation: "Observations", lesson: "Lessons" };
     Object.keys(kinds).forEach(function (k) {
-      var d = el("details", "lib-kind"), sm = el("summary", "", (names[k] || k) + " (" + ((kinds[k].lines || []).length + (kinds[k].more || 0)) + ")"); d.appendChild(sm);
-      (kinds[k].lines || []).forEach(function (r) { var b = el("button", "lib-it rule"); b.type = "button"; b.appendChild(el("span", "lib-id", r.id)); b.appendChild(el("span", "lib-t", r.title)); b.addEventListener("click", function () { pick(r.id, null); trail.scrollIntoView({ block: "nearest" }); }); d.appendChild(b); });
-      if (kinds[k].more) d.appendChild(el("p", "note", kinds[k].more + " more"));
+      var es = all(kinds[k]), n = es.length || ((kinds[k].lines || []).length + (kinds[k].more || 0));
+      var d = el("details", "lib-kind"), sm = el("summary", "", (names[k] || k) + " (" + n + ")"); d.appendChild(sm);
+      es.forEach(function (r) { var b = el("button", "lib-it rule"); b.type = "button"; b.appendChild(el("span", "lib-id", r.id)); b.appendChild(el("span", "lib-t", r.title)); b.addEventListener("click", function () { pick(r.id, null); trail.scrollIntoView({ block: "nearest" }); }); d.appendChild(b); });
+      if (!es.length && kinds[k].more) d.appendChild(el("p", "note", kinds[k].more + " more"));
       root.appendChild(d);
     });
+    if (Array.isArray(pb.themes) && pb.themes.length) {
+      var td = el("details", "lib-kind"); td.appendChild(el("summary", "", "Themes (" + pb.themes.length + "): what brings a rule to a session"));
+      pb.themes.forEach(function (th) {
+        var c = el("div", "lib-theme"); c.appendChild(el("b", "", th.name));
+        if ((th.words || []).length) c.appendChild(el("p", "lib-t2", "Comes up on: " + th.words.slice(0, 14).join(", ") + (th.words.length > 14 ? "…" : "")));
+        var row = el("div", "lib-theme-ids");
+        (th.entries || []).forEach(function (x) { var b = el("button", "lib-id", x); b.type = "button"; b.addEventListener("click", function () { pick(x, null); stage.scrollIntoView({ block: "nearest" }); }); row.appendChild(b); });
+        c.appendChild(row); td.appendChild(c);
+      });
+      root.appendChild(td);
+    }
+    if (pb.redo && pb.redo.n) {
+      var rd = el("details", "lib-kind"), R = pb.redo;
+      rd.appendChild(el("summary", "", "Work redone, last 30 days (" + R.n + " times · " + Math.round(R.minutes) + " min · " + kTok(R.tokens) + " tokens)"));
+      rd.appendChild(el("p", "lib-t2", "Each time a step had to do something again, why, and what it cost."));
+      all(R.causes).forEach(function (c) {
+        var row = el("div", "lib-redo"); var hh = el("div", "lib-redo-h"); hh.appendChild(el("b", "", c.kind)); hh.appendChild(el("span", "lib-t2", c.fault));
+        hh.appendChild(el("span", "lib-redo-n", c.n + " times · " + Math.round(c.minutes) + " min · " + kTok(c.tokens) + " tokens")); row.appendChild(hh);
+        row.appendChild(el("p", "lib-t2", "Steps: " + (c.steps || []).join(", "))); rd.appendChild(row);
+      });
+      root.appendChild(rd);
+    }
     return root;
   }
+  function kTok(n) { n = Number(n) || 0; return n >= 1e6 ? (Math.round(n / 1e5) / 10) + "M" : n >= 1000 ? Math.round(n / 1000) + "k" : String(n); }
   /* B2j (the V0.8 mock-up's floor plan): each folder is a room sized by its lines, rooms in layers by their top folder;
      a room shows its size, how often it changed lately (churn) and the tasks changing it now; the biggest file is named
      at the top; a tap on a room opens its modules beside the plan (under it on a phone). Pipes between rooms wait on
@@ -5374,6 +5481,62 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
       row.addEventListener("click", function () { openPost(p.id); });
       return row;
     }
+    /* V4 (the pillars post's handoff; CLEANUP-PLAN V-i): the goals under their pillar, in his order. A pillar's header
+       says what it gained lately in words (strengthens, repairs, extends: never a count); a tap unfolds what each step
+       added, and his two moves: up or down in the order (`kit.py pillars rank`), or take back a pillar the kit added
+       (`kit.py pillars veto`), each sent to the Main AI as the one command it runs. A goal with no pillar ends the list. */
+    var GAIN = { strengthens: "Strengthens", repairs: "Repairs", extends: "Extends" };
+    function pillarSay(text, anchor) { var orch = state.special[ORCH] || { id: ORCH, title: "Ask the Main AI" }; return sayTo(orch, text, anchor); }
+    function pillarHome(pc, active, idle) {
+      var box = el("div", "hm-pillars"), placed = {};
+      var serve = function (g) { return str((pc.trains || {})[g.key]); };
+      pc.pillars.forEach(function (pl, i) {
+        var mine = active.filter(function (g) { return serve(g) === pl.id; }), waiting = idle.filter(function (g) { return serve(g) === pl.id; });
+        mine.forEach(function (g) { placed[g.key] = 1; });
+        var sec = el("section", "hm-pillar" + (mine.length ? "" : " quiet")); sec.dataset.pillar = pl.id;
+        var key = "pl:" + pl.id, open = !!homeOpen[key];
+        var h = el("button", "hm-pillar-h"); h.type = "button"; h.setAttribute("aria-expanded", String(open));
+        h.appendChild(el("span", "hm-pillar-n", String(pl.n)));
+        var t = el("span", "hm-pillar-t", pl.name); t.title = pl.means || pl.name; h.appendChild(t);
+        var marks = el("span", "hm-gains");
+        Object.keys(GAIN).forEach(function (k) { if ((pl.gained && pl.gained[k] || []).length) { var m = el("span", "hm-gain " + k, GAIN[k]); marks.appendChild(m); } });
+        if (!marks.children.length) marks.appendChild(el("span", "hm-gain none", "Nothing added in 30 days"));
+        h.appendChild(marks);
+        var car = el("span", "hm-car"); car.innerHTML = ICON.caret; h.appendChild(car);
+        sec.appendChild(h);
+        var body = el("div", "hm-pillar-b"); body.hidden = !open;
+        Object.keys(GAIN).forEach(function (k) {
+          var ls = pl.gained && pl.gained[k] || []; if (!ls.length) return;
+          var gk = el("div", "hm-gain-k"); gk.appendChild(el("span", "hm-gain " + k, GAIN[k])); body.appendChild(gk);
+          ls.forEach(function (w) { body.appendChild(el("p", "hm-gain-w", w)); });
+        });
+        if (waiting.length) body.appendChild(el("p", "hm-gain-w", "Up next here: " + waiting.map(function (g) { return g.name; }).join(", ")));
+        var acts = el("div", "hm-pillar-acts");
+        [["Move up", i > 0, i], ["Move down", i < pc.pillars.length - 1, i + 2]].forEach(function (a) {
+          if (!a[1]) return;
+          var x = el("button", "btn small", a[0]); x.type = "button";
+          x.addEventListener("click", function (e) { e.stopPropagation(); pillarSay("Move the pillar " + pl.id + " to place " + a[2] + ": `kit.py pillars rank " + pl.id + " --to " + a[2] + "`", x); x.disabled = true; x.textContent = "Sent"; });
+          acts.appendChild(x);
+        });
+        if (pl.proposal) {
+          var v = el("button", "btn small", "Take it back"); v.type = "button"; v.title = "The kit added this pillar (" + pl.proposal + "): take it back for good";
+          v.addEventListener("click", function (e) { e.stopPropagation(); pillarSay("Take back the pillar " + pl.id + ": `kit.py pillars veto " + pl.proposal + "`", v); v.disabled = true; v.textContent = "Sent"; });
+          acts.appendChild(v);
+        }
+        body.appendChild(acts);
+        sec.appendChild(body);
+        h.addEventListener("click", function () { var on = body.hidden; body.hidden = !on; h.setAttribute("aria-expanded", String(on)); sec.classList.toggle("open", on); keepOpen(key, on); });
+        sec.classList.toggle("open", open);
+        if (mine.length) { var gg = el("div", "hm-goals"); mine.forEach(function (g) { gg.appendChild(g.block); }); sec.appendChild(gg); }
+        box.appendChild(sec);
+      });
+      var rest = active.filter(function (g) { return !placed[g.key]; });
+      if (rest.length) {
+        var sec = el("section", "hm-pillar none"); var h = el("div", "hm-pillar-h"); h.appendChild(el("span", "hm-pillar-t", "No pillar yet")); sec.appendChild(h);
+        var gg = el("div", "hm-goals"); rest.forEach(function (g) { gg.appendChild(g.block); }); sec.appendChild(gg); box.appendChild(sec);
+      }
+      return box;
+    }
     function fold(key, label, rows, cls) {
       var d = el("div", "hm-fold " + (cls || "")), b = el("button", "hm-fold-h"); b.type = "button";
       b.appendChild(el("span", "hm-dot " + (cls === "fin" ? "done" : "later"))); b.appendChild(el("span", "hm-fold-t", label));
@@ -5506,9 +5669,12 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
         var rest = g.run.slice(7).concat(g.later);
         if (rest.length) b.appendChild(fold("g:" + g.key, rest.length + " more, not started" + (g.done.length && !g.recent.length ? " · " + g.done.length + " done" : " yet"), rest.map(function (p) { return jobRow(p, false); })));
         if (g.recent.length) b.appendChild(fold("f:" + g.key, g.recent.length + " finished since yesterday", g.recent.map(function (p) { return jobRow(p, false); }), "fin"));
+        g.block = b;
         gl.appendChild(b);
       });
-      homeEl.appendChild(gl);
+      var pc = libCard("_pillars");
+      if (pc && Array.isArray(pc.pillars) && pc.pillars.length) homeEl.appendChild(pillarHome(pc, active, idle));
+      else homeEl.appendChild(gl);
       if (idle.length) {
         var n = idle.reduce(function (t, g) { return t + g.later.length; }, 0);
         var up = fold("upnext", "", idle.map(function (g) {
