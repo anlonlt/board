@@ -1,5 +1,5 @@
 {
- "cursor": "2026-12-12T13:41:10Z",
+ "cursor": "2026-12-12T13:41:20Z",
  "db_seqs": {
   "06c69760070d4f5d96ce130b43d45ec5": 1012,
   "08e473e0c3e0440ba52fea3f47c7810c": 1316,
@@ -133,7 +133,7 @@
   "e2cc687a62034260beebc329980bf8a9": 1264,
   "e40a404d903e4276b0f023796ea08d78": 1619,
   "e429de0d47044a909ea45f9b4648a3b9": 1239,
-  "e457e97e613948aaa07a94a07e6a856b": 1595,
+  "e457e97e613948aaa07a94a07e6a856b": 1596,
   "e48adb215fd147978dae4efbeb73ebb6": 1236,
   "e4ae270d98254fdfb2982b2429e8f40f": 1313,
   "eb4773943fba4b48a6a975e34b50c8c8": 1017,
@@ -151,19 +151,6 @@
   "ff44347ccada4b33a0c44847cc68631b": 1146
  },
  "log": [
-  {
-   "at": "2026-12-12T13:14:49Z",
-   "changed": 0,
-   "comments_read": 0,
-   "db": "336168a1",
-   "db_seq": 1637,
-   "full": false,
-   "new": 0,
-   "posts": 394,
-   "posts_removed": 0,
-   "posts_written": 0,
-   "removed": 0
-  },
   {
    "at": "2026-12-12T13:15:02Z",
    "changed": 0,
@@ -1421,6 +1408,17 @@
    "db": "e457e97e",
    "db_seq": 1595,
    "full": false,
+   "new": 0,
+   "posts": 398,
+   "posts_removed": 0,
+   "posts_written": 0,
+   "removed": 0
+  },
+  {
+   "at": "2026-12-12T13:41:20Z",
+   "changed": 0,
+   "comments_read": 721,
+   "full": true,
    "new": 0,
    "posts": 398,
    "posts_removed": 0,
