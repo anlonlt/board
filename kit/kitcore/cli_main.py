@@ -28,6 +28,32 @@ def heartbeat_said(age_min):
     return "heartbeat %sm ago" % age_min if age_min is not None else "no heartbeat yet"
 
 
+def _logged_run(a, argv):
+    """RL1: `done` / `land` run with their whole output kept (kitcore.runlog), the run named on its post."""
+    from kitcore import runlog as _runlog
+    os.environ["KIT_RUNLOG_IN"] = "1"
+    try:
+        rc, rec = _runlog.capture(K("ROOT"), a.cmd, lambda: main(argv))
+    finally:
+        os.environ.pop("KIT_RUNLOG_IN", None)
+    pid = getattr(a, "post", "") or getattr(a, "job", "")
+    if not pid and a.cmd == "land" and getattr(a, "branch", ""):
+        pid = "land-%s-" % _posts._slug(a.branch, 50)     # a land with no post: its Done post, found by its branch
+        got = sorted(k for k in (_steps._all_posts(getattr(a, "db", None)) or {}) if k.startswith(pid))
+        pid = got[-1] if got else ""
+    if pid and not getattr(a, "db", None):
+        _runlog_post(pid, rec)
+    return rc
+
+
+def _runlog_post(pid, rec):
+    from kitcore import runlog as _runlog
+    try:
+        _runlog.on_post(pid, rec, lambda p: _posts._get_post(p), _steps._board_write)
+    except Exception as e:  # noqa: BLE001 - said, never a reason the run fails
+        print("log: not named on post %s (%s)" % (pid, e))
+
+
 def main(argv=None):
     _resume_cmd._usage_self()
     _argv = sys.argv[1:] if argv is None else list(argv)
@@ -51,6 +77,9 @@ def main(argv=None):
         return _sp.call([sys.executable, "-I", script] + _argv[1:])
     ap = _cli.kit_parser(_resume_delta.ROLES, _board_facts.INTEGRATED_STATES, _artifact.WELCOME_RUNTIMES)   # P3.4b: the parser is kitcore/cli.py
     a = ap.parse_args(argv)
+    if a.cmd in ("done", "land") and not getattr(a, "bg", False) and not os.environ.get("KIT_RUNLOG_IN") \
+            and os.environ.get("KIT_RUNLOG") != "off":
+        return _logged_run(a, argv)                   # RL1: the whole output kept, one file per run
     # P3.7: Glossary CLI aliases resolve to their canonical subcommands (old words stay working; no wire-key changes).
     _cmd_aliases = {
         "job": "step",
@@ -541,6 +570,14 @@ def main(argv=None):
         rc, msg = _goal_audit.audit(a.post, [] if a.fill else a.query, save=a.save, db_path=a.db)
         print(msg)
         return rc
+    if a.cmd == "runlog":                             # RL1: a done or land run's whole output, from any clone
+        from kitcore import runlog as _runlog
+        text, where = _runlog.read(K("ROOT"), a.id)
+        if not text:
+            print("runlog: no run %s here or on origin (%s%s)" % (a.id, _runlog.REF, a.id))
+            return 1
+        print("# run %s (%s)\n%s" % (a.id, where, text), end="")
+        return 0
     if a.cmd == "done":
         rc = _config_sync._startup_guard(a, m)                         # M15: no git or no board is said, never "no such post"
         if rc:

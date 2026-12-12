@@ -564,5 +564,44 @@ class TracesTravel(unittest.TestCase):
             self.assertFalse(self.R.traces_fresh())
 
 
+class RunLogs(Board):
+    """I10 (RL1, the owner 2026-12-12: "why does done not keep a log"): every done and land run keeps its whole output,
+    one file per run, named first, kept on its git ref and on the post with the lines that refused; another clone
+    reads it."""
+
+    def test_I10_a_done_run_leaves_a_log_another_clone_reads_from_the_post(self):
+        r = self.run_("kit.py", "done", "s1")
+        first = r.stdout.splitlines()[0]
+        self.assertTrue(first.startswith("log: .kit/run/logs/"), first)
+        logs = self.get().get("run_logs") or []
+        self.assertEqual(len(logs), 1, self.get())
+        rec = logs[0]
+        self.assertEqual((rec["cmd"], rec["rc"]), ("done", r.returncode))
+        self.assertTrue(rec["refused"], rec)                  # the lines that refused (here: its land, not complete yet)
+        for x in rec["refused"]:
+            self.assertIn(x, r.stdout)
+        other = self.clone("other")
+        r2 = self.run_("kit.py", "runlog", rec["id"], d=other)
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        self.assertIn("refs/kit/runs/" + rec["id"], r2.stdout)
+        self.assertIn(rec["refused"][0], r2.stdout)
+
+    def test_stress_I10_two_runs_two_logs_and_an_unknown_id_says_so(self):
+        a = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
+        b = self.run_("kit.py", "done", "s1").stdout.splitlines()[0]
+        self.assertNotEqual(a, b)
+        self.assertEqual(len(self.get()["run_logs"]), 2)
+        r = self.run_("kit.py", "runlog", "20990101T000000Z-done-nothere")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no run", r.stdout)
+
+    def test_I10_a_land_run_is_logged_too(self):
+        self.complete("continue")
+        r = self.land()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("log: .kit/run/logs/"), r.stdout[:200])
+        self.assertIn("land", [x["cmd"] for x in self.get()["run_logs"]])
+
+
 if __name__ == "__main__":
     unittest.main()
