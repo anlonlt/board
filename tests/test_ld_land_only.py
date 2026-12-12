@@ -941,10 +941,11 @@ class CheckThatDependsOnWhereItRuns(unittest.TestCase):
 
     def test_I20_a_check_failing_only_in_the_copy_is_named(self):
         from kitcore import posts
-        t = tempfile.mkdtemp(dir=os.path.expanduser("~"))       # the checkout: outside the temp folder
+        t = tempfile.mkdtemp()                                   # the test guard keeps every repo under the temp folder
         self.addCleanup(shutil.rmtree, t, True)
         d = repo(t, "r")
-        check = 'python3 -c "import os,sys,tempfile; sys.exit(os.getcwd().startswith(tempfile.gettempdir()))"'
+        here = os.path.realpath(d)                               # passes only in the checkout, fails in done's copy
+        check = 'python3 -c "import os,sys; sys.exit(os.path.realpath(os.getcwd()) != %r)"' % here
         p = {"check": check, "breaks": "revert"}
         err, notes = posts.prove_check(p, root=d, timeout=60)
         self.assertTrue(any("fails before breaks" in e and "depends on where it runs" in e for e in err), err)
