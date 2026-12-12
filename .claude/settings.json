@@ -112,7 +112,12 @@
       "mcp__claude-code-remote__send_message",
       "mcp__claude-code-remote__list_sessions",
       "mcp__claude-code-remote__get_session",
-      "mcp__claude-code-remote__list_events"
+      "mcp__claude-code-remote__list_events",
+      "mcp__claude-artifacts__db_get",
+      "mcp__claude-artifacts__db_list",
+      "mcp__claude-artifacts__db_query",
+      "mcp__claude-artifacts__db_write",
+      "mcp__claude-artifacts__db_write_files"
     ]
   },
   "deniedMcpServers": [
