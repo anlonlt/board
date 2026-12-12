@@ -3204,7 +3204,7 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     if (flashing(c.id)) d.classList.add("flash");
     var m = el("div", "meta");
     m.appendChild(el("span", "part", c.from === "owner" ? "You" : (orch ? (c.kind === "review" ? "Main AI · quality check" : "Main AI") : (str(c.from) || "?"))));
-    m.appendChild(el("span", null, when(isoOf(c))));
+    if (tOf(c)) m.appendChild(dateEl(isoOf(c)));   /* no time written: none shown (it read "56 years ago"); D32: how long ago, the date on tap */
     if (state.unseen && state.unseen[c.id]) m.appendChild(el("span", "badge fresh", "new"));
     /* The clerk marks his comment when nobody answered in time (a state, not a comment): a muted clock until an answer lands. */
     if (str(c.waiting_note) && !(state.comments || []).some(function (x) {
@@ -4211,7 +4211,8 @@ header.top .kit-menu-btn, header.top select, #sheet .bar #back, header.top .kit-
     function (since) { return [db.collection("posts").where("updated_at", ">", since("updated_at", 60000)).limit(50), db.collection("posts").where("created_at", ">", since("created_at", 60000)).limit(50)]; },
     ["created_at", "desc"]);
     liveQuery(function () { return db.collection("comments"); }, function (snap) {
-      state.comments = snap.docs.map(function (d) { var o = Object.assign({}, d.data()); o.id = d.id; return o; }).filter(function (o) { return !o.removed; });
+      /* a comment written straight into the board with `author` in place of `from` is still drawn by its writer, not "?" */
+      state.comments = snap.docs.map(function (d) { var o = Object.assign({}, d.data()); o.id = d.id; if (!o.from && o.author) o.from = str(o.author); return o; }).filter(function (o) { return !o.removed; });
       stampArrivals();
       later("board"); later("cmts");
     }, null, function (since) {
