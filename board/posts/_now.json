@@ -39,6 +39,11 @@
   "later": {
    "lines": [
     {
+     "id": "st2-sessions-create-each-substep-as-its-own",
+     "title": "Sessions create each substep as its own task at turn 1, not one task per stage",
+     "train": "know"
+    },
+    {
      "id": "bc1-delete-the-205-stale-branches-from-a-com",
      "title": "Delete the 205 stale branches from a computer session",
      "train": "landing",
@@ -77,16 +82,9 @@
      "title": "The Artifact board",
      "train": "web",
      "why": "The owner had its session stopped; the orchestrator is landing its branch w1j onto main by hand now"
-    },
-    {
-     "id": "as1-old-background-sessions-stopped-by-the-k",
-     "items": "0/4",
-     "title": "Old background sessions stopped by the kit",
-     "train": "platforms",
-     "why": "R26: one baton; MB holds it now (kit/kitcore, device code); AS1 goes after MB and PL"
     }
    ],
-   "more": 5
+   "more": 6
   },
   "running": {
    "lines": [
@@ -124,5 +122,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:31:28Z"
+ "updated_at": "2026-12-12T13:35:13Z"
 }
