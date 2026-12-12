@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:01:57Z",
+ "created_at": "2026-12-12T13:02:40Z",
  "rows": [
   {
    "also": [],
@@ -2983,13 +2983,12 @@
    "parent": "P-know",
    "part": "RZ1",
    "post": "rz1-resume-is-short-again-the-trunk-gap-is-c",
-   "prompt": "docs/prompts/rz1-resume-is-short-again-the-trunk-gap-is-c.md",
-   "runner": "claude-web",
+   "prompt": "",
    "session": "session_01AE1HGjYVfmHDY2H5iaiUrE",
    "state": "running",
    "store": []
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T13:01:58Z"
+ "updated_at": "2026-12-12T13:02:40Z"
 }
