@@ -102,6 +102,8 @@ class Part(Tmp):
         errs = stages.order_errors(b.post)
         self.assertTrue(any("skipped" in e and "'intent'" in e for e in errs), errs)
         self.assertEqual(stages.order_errors({"title": "no stage tasks at all"}), [])
+        begun_before = {"stage": "check", "stage_log": {"build": {"done": "x"}, "check": {"start": "y"}}}
+        self.assertEqual(stages.order_errors(begun_before), [])     # Brief and Survey began before RS1: not judged
 
     def test_I1_a_substep_task_is_no_piece_and_its_tick_calls_stage_with_the_task_mark(self):
         got, st = [], {"tasks": {}}

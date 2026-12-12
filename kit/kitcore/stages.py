@@ -120,8 +120,8 @@ def order_errors(p, role="part", upto=("Brief", "Survey")):
     subs = _resume.substeps(role)
     err = []
     for s in upto:
-        if s not in stages:
-            continue
+        if s not in stages or not (log.get(s.lower()) or {}).get("start"):
+            continue                    # a stage whose start the kit never recorded (begun before RS1): not judged
         nxt = next((x for x in stages[stages.index(s) + 1:] if (log.get(x.lower()) or {}).get("start")), None)
         nxt_at = (log.get(nxt.lower()) or {}).get("start") if nxt else None
         for x in subs.get(s, ()):
