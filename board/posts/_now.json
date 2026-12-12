@@ -91,22 +91,22 @@
   "running": {
    "lines": [
     {
-     "id": "lr2-the-learner-subagent-runs-on-every-flagg",
-     "items": "2/5",
-     "title": "The learner subagent runs on every flagged miss and turns it into a fix",
-     "train": "know"
-    },
-    {
      "id": "lc1-launch-continue-prints-a-call-its-own-ho",
-     "items": "3/3",
+     "items": "4/4",
      "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
      "train": "landing"
     },
     {
      "id": "ft1-fixed-text-tests-become-fact-checks-suit",
-     "items": "2/3",
+     "items": "3/3",
      "title": "Fixed-text tests become fact checks, suite by suite (D21)",
      "train": "landing"
+    },
+    {
+     "id": "lr2-the-learner-subagent-runs-on-every-flagg",
+     "items": "2/3",
+     "title": "The learner subagent runs on every flagged miss and turns it into a fix",
+     "train": "know"
     },
     {
      "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
@@ -131,5 +131,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:54:30Z"
+ "updated_at": "2026-12-12T13:59:08Z"
 }
