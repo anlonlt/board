@@ -73,9 +73,9 @@
     ],
     "repairs": [],
     "strengthens": [
+     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts",
      "the trunk guard reads the real target, discards are saved first, and postless lands reach the board",
-     "a loop of refused lands on one head stops at the fourth round, at once, without the owner",
-     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts"
+     "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
     ]
    },
    "id": "landing",
@@ -110,7 +110,9 @@
   },
   {
    "gained": {
-    "extends": [],
+    "extends": [
+     "a runtime's question tool and timers reach the board, the connector deny is installed in every project, and each kit verb is checked on web, cli and agy"
+    ],
     "repairs": [],
     "strengthens": []
    },
@@ -144,9 +146,7 @@
   {
    "gained": {
     "extends": [],
-    "repairs": [
-     "the cold-container over-selection that kept main red on mb and n6, and the traces now reach a fresh container from a branch"
-    ],
+    "repairs": [],
     "strengthens": []
    },
    "id": "true-reds",
@@ -186,5 +186,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:43:52Z"
+ "updated_at": "2026-12-12T08:45:11Z"
 }
