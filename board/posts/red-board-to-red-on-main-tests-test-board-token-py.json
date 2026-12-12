@@ -85,6 +85,11 @@
   ],
   "updated_at": "2026-12-04T13:30:01Z"
  },
+ "items": {
+  "done": 3,
+  "now": "Class fix (D27): the kit: loop: same refusal, back after sw2-a-part-s-change-re…",
+  "total": 4
+ },
  "kept_on_train": "a suite red on main is repaired on the green-main train whatever its size (CL85)",
  "kind": "bug",
  "launched_at": "2026-12-04T13:14:43Z",
@@ -121,6 +126,7 @@
  "result": "Closed by itself: tests/test_board_token.py passed on main at 1b941f9b2 (RM1).",
  "runner": "claude-web",
  "session_id": "session_01AE1HGkKfn3Pn7Tg6kvFN4v",
+ "stage": null,
  "started_at": "2026-12-04T17:52:20Z",
  "status": "in progress",
  "subtasks": [
@@ -138,13 +144,20 @@
    "n": 3,
    "status": "done",
    "title": "Full test run --all, done, land"
+  },
+  {
+   "n": 4,
+   "status": "open",
+   "title": "Class fix (D27): the kit: loop: same refusal, back after sw2-a-part-s-change-reaches-the-commands-ind, lg3-a-part-iterat"
   }
  ],
  "task": "Goal: `tests/test_board_token.py` fails on main at a3f829575, seen by a test run that reran it alone on the trunk. Make it pass on main again: find the commit that turned it red, fix the code (or the test when the test is what is wrong), and show it green alone and with the suites the fix touches. Never skip, disable or delete it to get green.",
  "title": "Red on main: tests/test_board_token.py",
  "train": "green-main",
- "updated_at": "2026-12-04T17:52:20Z",
+ "updated_at": "2026-12-12T04:19:40Z",
  "verdict": "Fixed in the test: the served-token check no longer races other suites for a port, so it stays green in a full parallel run and reports a failed server start at once with its reason.",
+ "view_state": "done",
+ "waits_on": [],
  "work_branch": "orch6",
  "working_by": "owner"
 }
