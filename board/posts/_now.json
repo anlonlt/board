@@ -72,7 +72,7 @@
    "lines": [
     {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
-     "items": "1/2",
+     "items": "2/2",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
      "train": "green-main"
     },
@@ -104,5 +104,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:25:52Z"
+ "updated_at": "2026-12-12T08:45:34Z"
 }
