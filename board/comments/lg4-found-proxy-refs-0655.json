@@ -1,0 +1,6 @@
+{
+ "created_at": "2026-12-12T06:55:00Z",
+ "from": "part",
+ "post_id": "lg4-loop-guard-hop-cap-cooldown-and-circuit",
+ "text": "**Found at done, for the orchestrator:** this web session's git proxy refused (HTTP 403) the push of done's run-log ref (refs/kit/runs/...). The breaker pushes its rows the same way (refs/kit/loops/<post>/<row>), so from a web container those rows probably stay in that clone. What still holds: inside one clone (the orchestrator's step complete and land, every worktree) the breaker counts and refuses as tested. A refused land in a separate web container does not count toward the orchestrator's breaker until a way through the proxy exists (rows committed on the step's branch would be one). Not fixed here: it needs a decision on where cross-clone loop rows live."
+}
