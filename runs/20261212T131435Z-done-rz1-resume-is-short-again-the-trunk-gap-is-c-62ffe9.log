@@ -1,0 +1,8 @@
+NOT READY: rz1-resume-is-short-again-the-trunk-gap-is-c
+  fix: REDO, again: its own: pieces still open is counted 10 time(s) this week (43 min, 67,113,930 tokens; r1j-runtime-parity, fl1-file-lease-a-step-claims-the-files-it-ch, lf2-one-file-per-entry-for-the-ledger-themes); handed to step fl1-file-lease-a-step-claims-the-files-it-ch. Remedy: mark each piece with `kit.py sub <step> "<piece>" --status done`, then done.
+  fix: suites: red on rz1-resume-is-short-again-the-trunk-gap-is-c's branch ( run again
+  REUSED tests/test_step0_architecture.py: passed on these very files already (D22: done's run on the merged tree, or an earlier land), not run again): fix them, then `python3 scripts/run_all_tests.py --since fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --main fc7b28034030e1cb1b44c5cb2efdcdd4f07311a9 --keep-going --max-seconds 600`
+  note: real_project: your change touches resume [from: resume: .kit/kitcore/resume_cmd.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+Post rz1-resume-is-short-again-the-trunk-gap-is-c: the Artifact has every change of yours (nothing to send).
