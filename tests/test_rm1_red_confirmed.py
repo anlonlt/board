@@ -88,8 +88,7 @@ class Confirmed(Repo):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertEqual(self.steps(), [])
         self.assertEqual(len(log.read_text().splitlines()), 2)
-        for n in ("c", "d"):
-            self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout)
+        self.assertIn("[PASS] tests/test_c.py", r.stdout)                   # c ran beside b: it finishes (D31)
 
     # I2: the recheck on main starts only once no other suite runs
     def _slow(self, flag):
@@ -121,8 +120,11 @@ class Confirmed(Repo):
         self.branch_breaks_b([("f", "self.assertTrue(True)"), ("g", "self.assertTrue(True)")])
         r = self.run_("--main", main, "-j", "4", "--keep-going")
         self.assertEqual(seen.read_text().splitlines(), ["|", "|"], r.stdout)
-        for n in ("c", "d", "e", "f", "g"):
-            self.assertIn("[PASS] tests/test_%s.py" % n, r.stdout, "every other suite still ran")
+        # D31: the suites running beside b finish; those queued when it failed are not started (the run stops there)
+        started = [n for n in ("c", "d", "e", "f", "g") if "[PASS] tests/test_%s.py" % n in r.stdout]
+        self.assertTrue(started and started == ["c", "d", "e", "f", "g"][:len(started)], r.stdout)
+        self.assertLess(len(started), 5, r.stdout)
+        self.assertTrue(any(ln.split()[:2] == ["[STOP]", "tests/test_b.py"] for ln in r.stdout.splitlines()), r.stdout)
         self.assertEqual(self.steps(), [], "P3.1a: no red step is filed")
 
     # I3: the recheck runs in a clean worktree of main, without the part's session variables
@@ -141,7 +143,7 @@ class Confirmed(Repo):
         r = self._run_env(env, "--main", main)
         d = json.loads(out.read_text())
         # orch15: main's own runner reruns it there, and sets its own run's guards (log, run dir, its test guard)
-        own = set(rat.MAIN_KEEP) | {"KIT_RUN_DIR", "KIT_TESTS_LOG", "KIT_TEST_GUARD"}
+        own = set(rat.MAIN_KEEP) | {"KIT_RUN_DIR", "KIT_TESTS_LOG", "KIT_TEST_GUARD", "KIT_PLATFORM", "KIT_ARTIFACT_DIR"}  # D32: same start
         self.assertEqual([k for k in d["env"] if k not in own], [], "only the runs' own guards: %r" % d)
         self.assertIn("KIT_TEST", d["env"])
         self.assertFalse(d["dirty"], "main's clean worktree, not the part's checkout")
