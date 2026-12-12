@@ -22,14 +22,14 @@
   "kit": {
    "biggest": {
     "id": "kit/ledger.py",
-    "lines": 3497
+    "lines": 3493
    },
-   "churn": 201,
+   "churn": 200,
    "lines": [
     {
-     "churn": 25,
+     "churn": 24,
      "id": "kit/ledger.py",
-     "lines": 3497,
+     "lines": 3493,
      "title": "3-layer Episodic -> Semantic memory ledger for the board kit (CL34 + distillation)."
     },
     {
@@ -71,7 +71,7 @@
    ],
    "modules": 12,
    "more": 5,
-   "size": 6437
+   "size": 6433
   },
   "kit/board": {
    "biggest": {
@@ -231,9 +231,9 @@
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
-   "modules": 72,
-   "more": 65,
-   "size": 38140
+   "modules": 73,
+   "more": 66,
+   "size": 38516
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "149:1797082872198907891",
- "updated_at": "2026-12-12T13:41:32Z"
+ "source_sig": "150:1797083273639606947",
+ "updated_at": "2026-12-12T13:47:56Z"
 }
