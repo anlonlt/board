@@ -207,5 +207,32 @@ class StopsAtTheFirstFailure(unittest.TestCase):
         self.assertTrue(all(r[1] for r in res))
 
 
+class PlaybookFromTheLedgerFolder(Temp):
+    """The force-land of 2026-12-12: LF2 made the ledger a folder (one file an entry); the board's `_playbook` card
+    opened it as a file and was never built."""
+
+    def entries(self, d):
+        os.makedirs(d)
+        for i, kind in ((1, "rule"), (2, "decision")):
+            Path(d, "X%d.md" % i).write_text("## X%d (%s, active): entry %d\nscope: project\n" % (i, kind, i))
+
+    def test_I7_the_playbook_card_reads_the_ledger_folder(self):
+        sys.path[:0] = [str(ROOT / "kit" / "board")]
+        import board_server as bs
+        import kit_cards as kc
+        d = os.path.join(self.t, "ledger")
+        self.entries(d)
+        text = bs._ledger_read(d)
+        self.assertEqual([ln.split()[1] for ln in text.splitlines() if ln.startswith("## ")], ["X1", "X2"])
+        self.assertTrue(kc.playbook_card(text, {}, "", [])["groups"])
+
+    def test_stress_I7_the_one_file_ledger_still_reads(self):
+        sys.path[:0] = [str(ROOT / "kit" / "board")]
+        import board_server as bs
+        f = os.path.join(self.t, "ledger.md")
+        Path(f).write_text("## X9 (rule, active): one\n")
+        self.assertEqual(bs._ledger_read(f).split()[:2], ["##", "X9"])
+
+
 if __name__ == "__main__":
     unittest.main()

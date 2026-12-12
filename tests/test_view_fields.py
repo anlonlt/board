@@ -168,6 +168,8 @@ class OwnerFields(Base):
     def test_I3_rebuild_is_idempotent(self):
         self.put_all()
         vers = {c: self.ver(c) for c in kc.VIEW_CARDS}
+        # B2j's `_pillars` is built only where pillars.md is (none in this fixture): every other card is written
+        self.assertEqual(vers.pop("_pillars"), 0)
         self.assertTrue(all(vers.values()), vers)
         self.store.update_doc("posts", "q1", {"title": "Pick a name"})       # nothing a card shows changed
         self.assertEqual({c: self.ver(c) for c in kc.VIEW_CARDS}, vers)
