@@ -15,7 +15,7 @@
    "lines": [
     {
      "id": "rs1-role-stages-fixed-substeps-as-tasks-for",
-     "items": "0/11",
+     "items": "0/12",
      "title": "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
      "train": "know",
      "why": "Waits for S1j to land (it builds on S1j's stage tasks) and a free session slot"
@@ -69,12 +69,6 @@
      "train": "landing"
     },
     {
-     "id": "r1j-runtime-parity",
-     "items": "7/8",
-     "title": "Runtime parity",
-     "train": "platforms"
-    },
-    {
      "id": "b2j-board-v2-page",
      "items": "0/8",
      "title": "Board V2 page",
@@ -90,5 +84,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T02:56:57Z"
+ "updated_at": "2026-12-12T02:59:51Z"
 }
