@@ -1,0 +1,9 @@
+NOT READY: ld-land-only-through-land-not-checked-here
+  fix: REDO, again: its own: check is counted 5 time(s) this week (56 min, 23,085,206 tokens; cleanup-P4.4, gc1-gates-measured-a-gate-that-costs-more-th, ct1-carte-and-traces-untraced-suites-picked); handed to step ld-land-only-through-land-not-checked-here. Remedy: do what the refusal's fix lines say before running it again: never a third time for one cause.
+  fix: piece 11 is marked done, but not_checked says "orch15's item (a) asks that the land's selection gap be recorded so its trace selects the " (both name: land, orch, read, select, suite). Do it, or say it is not done: `python3 -I .kit/kit.py sub <post> 11 --status drop --why "..."`
+
+# Your post ld-land-only-through-land-not-checked-here to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "ld-land-only-through-land-not-checked-here", "file_path": "/home/user/board/.kit/run/artifact/out/posts/ld-land-only-through-land-not-checked-here.json", "if_version": 8}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post ld-land-only-through-land-not-checked-here` re-reads that one document and retries once.
