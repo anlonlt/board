@@ -140,6 +140,8 @@ def kit_parser(roles, integrated_states, welcome_runtimes):
     s.add_argument("posts", nargs="+"); s.add_argument("--by", default=""); s.add_argument("--ref", default="HEAD")
     s.add_argument("--state", choices=integrated_states, default=None); s.add_argument("--commit", default="")
     s.add_argument("--why", default=""); s.add_argument("--db", default=None)
+    s = sp.add_parser("trunk-gap", help="RZ1: every step, branch and open plan row not on the trunk yet (resume counts them)")
+    s.add_argument("--db", default=None)
     s = sp.add_parser("landing", help="JSON: which steps may reach the trunk"); s.add_argument("--post", default=None)
     s.add_argument("--branch", default=None); s.add_argument("--mark", default=None, help="landed at this commit"); s.add_argument("--db", default=None)
     s.add_argument("--title", default="", help="L1: with --branch and --mark and no --post, the Done post of a land with no post")

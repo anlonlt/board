@@ -74,6 +74,11 @@ def land_lines(posts, train=None, skip=None):
     return _guide._landing_mod().land_lines(posts, train=train, skip=skip)
 
 
+def land_summary(posts, gap=None):
+    """RZ1: kitcore.landing.land_summary: counts and the steps ready to land now; the lists are `kit.py trunk-gap`."""
+    return _guide._landing_mod().land_summary(posts, gap=gap)
+
+
 def _manifest(root):
     """CL71: .kit/manifest.json, rebuilt from the tree when this clone has none (it is not in git)."""
     for cand in (os.path.join(root, ".kit", "kit_manifest.py"), os.path.join(root, "kit", "kit_manifest.py")):
@@ -240,8 +245,8 @@ def post_fact(p, alive=None, record=False, now=None, root=None):
 def follow_facts(posts, alive=None, record=False, now=None, write=True, root=None, deepen=True):
     """BT1: each launched step's status set to the facts, in `posts` (so what reads them next, the queue included, sees
     them) and on the board (written as LANDED_ACTOR: no session owns the change). [{post, part, from, to, why, ok}].
-    P3.2c: write=False, deepen=False is resume's read: the facts in `posts` only, and a shallow clone is said, not
-    deepened (`kit.py facts`, the queue, launch and land write them)."""
+    P3.2c: write=False is resume's read: the facts in `posts` only (`kit.py facts`, the queue, launch and land write
+    them); RZ1: resume deepens a shallow clone too (deepen=True), and one that cannot be deepened is said, not judged."""
     out = []
     g = _posts._post_gate()
     stamped = lambda q: bool(q.get("landed")) and not q.get("removed") and (   # noqa: E731
