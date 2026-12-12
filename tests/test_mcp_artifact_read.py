@@ -9,6 +9,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "kit"))
@@ -62,7 +63,9 @@ class McpRead(unittest.TestCase):
         m = kit._artifact.mcp_query_of(c)
         self.assertEqual(m["where"], [{"field": "updated_at", "op": ">", "value": "2026-12-03"}])
         self.assertIsNone(kc.read_refusal(wrapped(m["collection"], **{k: v for k, v in m.items() if k not in ("slug", "collection")})))
-        self.assertIn("db_query", kit._artifact.calls_text([c], "again"))
+        # D32: a checkout whose board tool is not known yet prints both forms, whatever this container has used
+        with mock.patch.object(kit._artifact._board_store, "forms_read", lambda *a, **k: {}):
+            self.assertIn("db_query", kit._artifact.calls_text([c], "again"))
 
 
 if __name__ == "__main__":
