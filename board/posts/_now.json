@@ -69,15 +69,15 @@
   "running": {
    "lines": [
     {
-     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
-     "items": "0/1",
-     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
-     "train": "landing"
-    },
-    {
      "id": "ld-land-only-through-land-not-checked-here",
      "items": "13/15",
      "title": "Land only through `land`; not checked here",
+     "train": "landing"
+    },
+    {
+     "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
+     "items": "0/1",
+     "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
     },
     {
@@ -116,5 +116,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T06:52:44Z"
+ "updated_at": "2026-12-12T06:56:28Z"
 }
