@@ -1,0 +1,10 @@
+NOT READY: rz1-resume-is-short-again-the-trunk-gap-is-c
+  fix: pieces still open: 1. W2J piece H1 (kit/kitcore/trunk_gap.py, 2026-12-10) added "W; 2. In a shallow clone (every fresh web container), the landed-s: finished: `python3 -I .kit/kit.py sub rz1-resume-is-short-again-the-trunk-gap-is-c 1 2 --status done`; not needed: `--status drop --why "..."`
+  note: real_project: your change touches resume [from: resume: .kit/kitcore/resume_cmd.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+  note: watch: none named: what should the next sessions show once this lands? `## watch` in the form (`first <Tool> <k> | role part | sessions 3 | pass 3`), or `none: <why>`
+
+# Your post rz1-resume-is-short-again-the-trunk-gap-is-c to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "rz1-resume-is-short-again-the-trunk-gap-is-c", "file_path": "/home/user/board/.kit/run/artifact/out/posts/rz1-resume-is-short-again-the-trunk-gap-is-c.json", "if_version": 1}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post rz1-resume-is-short-again-the-trunk-gap-is-c` re-reads that one document and retries once.
