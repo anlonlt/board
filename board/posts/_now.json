@@ -77,7 +77,7 @@
    "lines": [
     {
      "id": "r1j-runtime-parity",
-     "items": "8/9",
+     "items": "8/10",
      "title": "Runtime parity",
      "train": "platforms"
     },
@@ -109,5 +109,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T12:31:07Z"
+ "updated_at": "2026-12-12T12:31:31Z"
 }
