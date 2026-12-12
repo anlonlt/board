@@ -251,6 +251,11 @@ class LandQueue(unittest.TestCase):
         self.assertIn("passes on main now", _done.stale_red(p, {"tests/test_red.py"}, str(ROOT), git=False))
         self.assertEqual(_done.stale_red(p, set(), str(ROOT), git=False), "")
         self.assertEqual(_done.stale_red({"title": "Something else"}, {"tests/test_red.py"}, str(ROOT), git=False), "")
+        p["created_at"] = "2026-12-04T11:10:47Z"                                 # a pass on the trunk after it was filed
+        self.assertIn("after this post was filed", _done.stale_red(p, {"tests/test_red.py": "2026-12-09T01:31:28-05:00"},
+                                                                  str(ROOT), git=False))
+        # a pass from before it was filed is the green it broke, not a fix
+        self.assertEqual(_done.stale_red(p, {"tests/test_red.py": "2026-12-04T06:00:00-05:00"}, str(ROOT), git=False), "")
 
     def test_stress_I5_a_red_post_for_a_suite_gone_from_the_trunk_is_not_a_fix(self):
         from kitcore import _done

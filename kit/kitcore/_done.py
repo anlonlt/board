@@ -525,14 +525,52 @@ def _branch_fns(p, root, files):
     return out
 
 
+def trunk_passes(root):
+    """LQ2: {suite: when the newest trunk commit that noted it passed was made (ISO)}, from the runner's notes
+    (RM1's kit-tests ref) on the trunk's own commits; {} when there are none here."""
+    ref = L.state._trunk_ref(root)
+    r = common.git("notes", "--ref", _step_new().RED_NOTES_REF, "list", cwd=root)
+    out = {}
+    for ln in (r.stdout.splitlines() if r.returncode == 0 else []):
+        c = ln.split()[-1] if ln.split() else ""
+        if not c or common.git("merge-base", "--is-ancestor", c, ref, cwd=root).returncode:
+            continue
+        try:
+            d = json.loads(common.git("notes", "--ref", _step_new().RED_NOTES_REF, "show", c, cwd=root).stdout or "{}")
+        except ValueError:
+            continue
+        at = common.git("log", "-1", "--format=%cI", c, cwd=root).stdout.strip()
+        for suite in (d.get("passed") or {}) if isinstance(d, dict) else {}:
+            if at and _iso(at) > _iso(out.get(suite, "")):
+                out[suite] = at
+    return out
+
+
+def _iso(t):
+    """An ISO time as UTC 'YYYY-MM-DDTHH:MM:SS' (git's %cI carries an offset), '' when none."""
+    from datetime import datetime, timezone
+    try:
+        return datetime.fromisoformat(str(t).replace("Z", "+00:00")).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        return ""
+
+
 def stale_red(p, green, root=None, git=True):
     """LQ2: why a red-on-main post is no longer a fix to land ('' when it still is): its suite passed on the trunk's
-    commit (RM1's note), or the trunk has no such suite file any more."""
+    commit (RM1's note), or on a trunk commit made after the post was filed (`green` a {suite: when} map, trunk_passes),
+    or the trunk has no such suite file any more."""
     suite = _step_new()._red_suite(p)
     if not suite:
         return ""
-    if _suite_name(suite) in {_suite_name(x) for x in green or ()}:
-        return "its suite %s passes on main now (RM1's note on the trunk): nothing left to fix; drop it (`kit.py step drop`)" % _suite_name(suite)
+    name = _suite_name(suite)
+    if isinstance(green, dict):
+        when = max((v for k, v in green.items() if _suite_name(k) == name), key=_iso, default="")
+        filed = str(p.get("created_at") or "")
+        if when and filed and _iso(when) > _iso(filed):
+            return ("its suite %s passed on the trunk at %s, after this post was filed (%s): nothing left to fix; drop it "
+                    "(`kit.py step drop`)" % (name, _iso(when), _iso(filed)))
+    elif name in {_suite_name(x) for x in green or ()}:
+        return "its suite %s passes on main now (RM1's note on the trunk): nothing left to fix; drop it (`kit.py step drop`)" % name
     if git and "/" in suite and common.git("cat-file", "-e", "%s:%s" % (L.state._trunk_ref(root), suite), cwd=root).returncode:
         return "its suite %s is no longer on the trunk: nothing left to fix; drop it (`kit.py step drop`)" % suite
     return ""
@@ -634,7 +672,7 @@ def landing_steps(posts, git=True):
                     "found": bool(landed and not p.get("landed")), "newer": newer, "real_pending": real_pending, "undone": undone,
                     "anyway": anyway, "held_real_only": bool(real_pending and not anyway and not why_first),
                     "ready": bool(hold and pr and _state.is_complete_status(_state.parse_status(p).raw) and not why and not landed)})
-    green = _step_new()._main_green(L.ROOT)[1] if git else set()
+    green = trunk_passes(L.ROOT) if git else {}
     for s in out:                                   # LQ2: a red post whose suite is green on main or gone is not ready
         why_stale = "" if s["landed"] else stale_red(posts[s["post"]], green, L.ROOT, git)
         if why_stale:
