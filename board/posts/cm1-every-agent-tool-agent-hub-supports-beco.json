@@ -37,10 +37,10 @@
  "created_at": "2026-12-12T05:19:26Z",
  "differs": "None of them: PL1 and R1j made capability rows for runtimes; CM1 adds one row per agent tool, the permissions each needs, and @parent after a hand-over",
  "from": "orchestrator",
- "heartbeat": "2026-12-12T08:37:09Z",
+ "heartbeat": "2026-12-12T08:41:26Z",
  "items": {
-  "done": 0,
-  "now": "Each agent-hub client is a capability profile; install writes the kit's MCP ent…",
+  "done": 3,
+  "now": "@parent after a hand-over: a Done goes to the step's owner, never @parent",
   "total": 4
  },
  "launched_at": "2026-12-12T08:27:03Z",
@@ -59,17 +59,17 @@
  "subtasks": [
   {
    "n": 1,
-   "status": "open",
+   "status": "done",
    "title": "Permissions: every call acceptEdits would prompt for becomes an install allow rule"
   },
   {
    "n": 2,
-   "status": "open",
+   "status": "done",
    "title": "@parent after a hand-over (platform row, claude web): a session created by the previous orchestrator has it as parent_se"
   },
   {
    "n": 3,
-   "status": "doing",
+   "status": "done",
    "title": "Each agent-hub client is a capability profile; install writes the kit's MCP entry for the clients present"
   },
   {
@@ -81,7 +81,7 @@
  "task": "The owner, chat 2026-12-12: \"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"\n\nA platform is a named set of capabilities: the matrix rows (kit/kitcore/platform.py, ROW_FROM_CAPS) are capabilities, and each agent tool is a profile, a set of them. Add a row only for a capability no current row has.\n\nSource, read 2026-12-12: agent-hub docs/CLIENTS.md (https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md), 36 clients. It states the MCP config path and format for all 36, hooks for 2 (Claude Code, Cursor: path only), headless or background for none.\n\nBuild: one profile per client from what the page states. install.py detects the clients present and writes the kit's MCP entry where each reads it. A capability the page does not state is unknown, never assumed: the client gets the generic runtime for it, and a real run on that client is owed (R30), not a block.\nCheck: tests/test_platform_matrix.py covers each profile; a test installs on a fixture holding only Codex's config dir and writes Codex's entry and nothing else.\nReal run: install on anlonlt/harmonize with one non-Claude client present.",
  "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
  "train": "platforms",
- "updated_at": "2026-12-12T08:37:09Z",
+ "updated_at": "2026-12-12T08:41:27Z",
  "view_state": "running",
  "waits_on": [],
  "work_branch": "orch15",

@@ -4,20 +4,20 @@
   ".": {
    "biggest": {
     "id": "install.py",
-    "lines": 2258
+    "lines": 2274
    },
-   "churn": 31,
+   "churn": 32,
    "lines": [
     {
-     "churn": 31,
+     "churn": 32,
      "id": "install.py",
-     "lines": 2258,
+     "lines": 2274,
      "title": "Install the board kit on a computer, for agy and/or the Claude Code CLI:"
     }
    ],
    "modules": 1,
    "more": 0,
-   "size": 2258
+   "size": 2274
   },
   "kit": {
    "biggest": {
@@ -130,14 +130,14 @@
   "kit/hooks": {
    "biggest": {
     "id": "kit/hooks/guard_rules.py",
-    "lines": 2260
+    "lines": 2274
    },
-   "churn": 172,
+   "churn": 173,
    "lines": [
     {
-     "churn": 32,
+     "churn": 33,
      "id": "kit/hooks/guard_rules.py",
-     "lines": 2260,
+     "lines": 2274,
      "title": "The rules of the kit's one PreToolUse guard (P2.1; guard.py runs them): stateless, it refuses and never writes but its…"
     },
     {
@@ -179,14 +179,14 @@
    ],
    "modules": 10,
    "more": 3,
-   "size": 7547
+   "size": 7561
   },
   "kit/kitcore": {
    "biggest": {
     "id": "kit/kitcore/landing.py",
     "lines": 1747
    },
-   "churn": 946,
+   "churn": 950,
    "lines": [
     {
      "churn": 40,
@@ -213,9 +213,9 @@
      "title": "kitcore.resume_cmd: resume, start and the role's setup (P3.4b piece 11; was kitpy_resume.py)"
     },
     {
-     "churn": 16,
+     "churn": 17,
      "id": "kit/kitcore/sessions.py",
-     "lines": 1031,
+     "lines": 1038,
      "title": "kitcore.sessions: sessions, owners, promises, loops and the hand-over (P3.4b piece 13; was kitpy_sessions.py)"
     },
     {
@@ -231,9 +231,9 @@
      "title": "kitcore.board_facts: what the board says of steps, trains, landing and liveness (P3.4b piece 16; was kitpy_board_facts.…"
     }
    ],
-   "modules": 71,
-   "more": 64,
-   "size": 37976
+   "modules": 72,
+   "more": 65,
+   "size": 38092
   },
   "scripts": {
    "biggest": {
@@ -292,6 +292,6 @@
  },
  "id": "_blueprint",
  "kind": "view_card",
- "source_sig": "148:1797064578780676223",
- "updated_at": "2026-12-12T08:37:09Z"
+ "source_sig": "149:1797064715528485354",
+ "updated_at": "2026-12-12T08:41:13Z"
 }
