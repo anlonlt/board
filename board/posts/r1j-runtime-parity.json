@@ -276,6 +276,12 @@
   "the server-name mapping of the connector deny against every real server name (see code_review)",
   "agy: no question tool nor timer tool to hook (recorded in the parity table); N2 is left for an agy session"
  ],
+ "orchestrator_unreached": {
+  "at": "2026-12-12T00:00:04Z",
+  "device": "penguin",
+  "to": "3b5e5c57-ae03-496b-aa6d-c53838938454",
+  "why": "the owning orchestrator session_01AE1HGiMHTTTmhvTDLKJsVN is not listed under that address by ListAgents from this CLI session (732 peers by name only); not sent to a look-alike"
+ },
  "part": "R1j",
  "plan": "docs/CLEANUP-PLAN.md",
  "plan_rows": [
