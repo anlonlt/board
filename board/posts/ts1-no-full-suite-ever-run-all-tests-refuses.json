@@ -45,7 +45,7 @@
   "sha": "fccdf29d6"
  },
  "class_fix": {
-  "at": "2026-12-12T12:31:17Z",
+  "at": "2026-12-12T12:38:55Z",
   "cause": "its own: intent",
   "fixes": [
    {
@@ -274,7 +274,7 @@
  "task": "The owner, 2026-12-05 (chat): \"running a full test suite is punishable by death. The suite command doesn't work if keep going is not added to it. Ever.\"\n\n1. scripts/run_all_tests.py refuses --all and --fresh (a full run), and refuses any run without --keep-going (--list stays a read); the refusal prints the command to use. land's own call (landing.py: --since --keep-going) keeps working.\n2. Every test that encodes the old behaviour (stop at the first failure, --all, resume a full run: tests/test_run_all_tests.py, test_cl85_red_on_main, test_rm1_red_confirmed, test_cn1_canary, ...) is rewritten to the new rule; none skipped.\n3. Every text that tells a session to run --all or a plain run (AGENTS.md step 1, kit/AGENTS*, guides, prompts, hooks, kit.py texts) says --keep-going and never --all; the WASTE hook counts a full run as a breach.\n4. The owner's rule goes into the ledger with this step's test as its check.\nRun only the suites you touch, with --keep-going. Never --all.\n",
  "title": "No full suite, ever: run_all_tests refuses --all and any run without --keep-going",
  "train": "tests-cheap",
- "updated_at": "2026-12-12T12:31:17Z",
+ "updated_at": "2026-12-12T12:38:55Z",
  "verdict": "Done: the test runner refuses every full run and any run without keep going, every test now runs past failures, the texts sessions read say so, and your rule is in the ledger with its test.",
  "view_state": "done",
  "waits_on": [],
