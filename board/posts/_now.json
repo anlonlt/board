@@ -82,6 +82,12 @@
      "train": "platforms"
     },
     {
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "items": "4/4",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
+    },
+    {
      "id": "r1j-runtime-parity",
      "items": "8/10",
      "title": "Runtime parity",
@@ -92,12 +98,6 @@
      "items": "4/6",
      "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
      "train": "landing"
-    },
-    {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "items": "4/4",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
     }
    ],
    "more": 0
