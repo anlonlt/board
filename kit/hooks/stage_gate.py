@@ -334,12 +334,46 @@ def decide(data, root=None, read=read_post):
     if post is None:
         _save(path, st)
         return "", "board unreadable"
-    if has_audit(post):
+    if has_audit(post) and has_intent(post, root, pid):
         st["audit_ok"] = pid
         _save(path, st)
-        return "", "audit on the post"
+        return "", "audit and intent on the post"
     _save(path, st)
+    if has_audit(post):
+        return intent_refusal(pid, code, root), "no intent"
     return refusal(pid, code), "no audit"
+
+
+def _intent_min(root):
+    from sessions import kitcore
+    f = kitcore(root, "form")
+    return getattr(f, "INTENT_MIN_CASES", 3), f
+
+
+def has_intent(post, root, pid):
+    """IG1's rule kept (the owner, 2026-12-11: intent before code): the post holds the intent's cases. When only the
+    form holds them, they are sent to the post here (D8: prebake, never a refusal that costs a turn)."""
+    n, f = _intent_min(root)
+    got = (post or {}).get("intent")
+    if isinstance(got, dict) and len(got.get("cases") or []) >= n:
+        return True
+    try:
+        text = open(os.path.join(root, ".kit", "run", "form", "%s.md" % pid), encoding="utf-8").read()
+        m = re.search(r"(?ms)^## intent[ \t]*\n(.*?)(?=^## |\Z)", text)
+        it = f.parse_intent(m.group(1)) if (f and m) else {}
+    except (OSError, AttributeError):
+        return False
+    if len([c for c in it.get("cases") or [] if "<fill" not in str(c.get("text") or "")]) < n:
+        return False
+    return _write_doc(root, "posts", pid, dict(post or {}, intent=it), cmd="update", data={"intent": it})
+
+
+def intent_refusal(pid, targets, root):
+    n, _ = _intent_min(root)
+    return ("NOT YET (Stage 1, Survey): %s is code, and step %s has its audit but not its intent.\n"
+            "Write, in .kit/run/form/%s.md under ## intent, his goal in his words and at least %d cases (one [outside]): "
+            "what breaks it, where it runs, real data.\nThe next edit sends them to the post." % (
+                ", ".join(targets[:3]), pid, pid, n))
 
 
 # ---------------------------------------------------------------- the other events
@@ -552,10 +586,10 @@ def _resp_text(data):
 ASK_TOOLS = ("AskUserQuestion",)        # platform.TOOLS' "ask" verb on Claude Code (agy has none: kit.py ask)
 
 
-def _write_doc(root, coll, doc_id, doc):
+def _write_doc(root, coll, doc_id, doc, cmd="set", data=None):
     from sessions import kitcore
     bs = kitcore(root, "board_store")
-    return bool(bs and bs.write("set", coll, doc_id, doc, repo_root=root))
+    return bool(bs and bs.write(cmd, coll, doc_id, doc if data is None else data, repo_root=root))
 
 
 def unattended(data, root):

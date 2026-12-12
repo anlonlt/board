@@ -472,6 +472,59 @@ def on_piece(root, st, name, ti, tr, post):
     kit(root, ["sub", post] + args + ["--known"], raw=True)
 
 
+def _key(title):
+    return re.sub(r"\s+", " ", str(title or "")).strip().lower()[:80]
+
+
+def _orchestrator_items(root, post):
+    """(id, text) of the orchestrator's comments under `post`, oldest first; [] when the board does not answer."""
+    from sessions import board_store
+    try:
+        docs = board_store(root).server_docs("comments", repo_root=root) or {}
+    except Exception:  # noqa: BLE001
+        return []
+    rows = [(cid, c) for cid, c in docs.items() if (c or {}).get("post_id") == post and
+            str(c.get("from") or c.get("author") or "").lower() == "orchestrator"]
+    return [(cid, str(c.get("text") or "")) for cid, c in sorted(rows, key=lambda r: str(r[1].get("created_at") or r[0]))]
+
+
+def late_items(root, st, post, subtasks=None, comments=None):
+    """D28: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
+    list, an orchestrator comment), said once, so the part takes it with its own survey and goes on."""
+    mine = {_key(x) for x in (st.get("subs") or {}).values()}
+    seen = set(st.get("late_seen") or [])
+    subtasks = _post_subtasks(root, post) if subtasks is None else subtasks
+    comments = _orchestrator_items(root, post) if comments is None else comments
+    new, dropped = [], []
+    for x in subtasks:
+        title, status = str(x.get("title") or "").strip(), str(x.get("status") or "")
+        k = "s:" + _key(title)
+        if not title or k in seen:
+            continue
+        if status == "drop" and _key(title) in mine:
+            dropped.append(title)
+        elif _key(title) not in mine and status not in ("done", "drop"):
+            new.append(title)
+        else:
+            continue
+        seen.add(k)
+    for cid, text in comments:
+        if "c:" + cid not in seen:
+            new.append("comment %s: %s" % (cid, re.sub(r"\s+", " ", text)[:100]))
+            seen.add("c:" + cid)
+    st["late_seen"] = sorted(seen)
+    if not (new or dropped):
+        return None
+    out = []
+    if new:
+        out.append("D28: added to your post %s with no task of yours: %s. For each, create its task and a survey task "
+                   "(its intent cases on the post) blocking its build, then go on with them: never stop or ask." % (
+                       post, "; ".join(new[:8]) + (" (+%d more)" % (len(new) - 8) if len(new) > 8 else "")))
+    if dropped:
+        out.append("Dropped on the post but open in your list: %s. Say in your post whether you drop them." % "; ".join(dropped[:8]))
+    return " ".join(out)
+
+
 def is_orchestrator(data, st):
     tp = str(data.get("transcript_path") or "")
     if st.get("role") not in (None, "", "orchestrator"):
@@ -546,7 +599,10 @@ def main():
                 args = tc.get("args") if isinstance(tc.get("args"), dict) else (data.get("tool_input") or {})
                 on_agy_steps(project_dir(data), st, args, piece)
             elif name in ("TaskCreate", "TaskUpdate") and event != "UserPromptSubmit":
-                on_piece(project_dir(data), st, name, data.get("tool_input") or {}, data.get("tool_response"), piece)
+                ti = data.get("tool_input") or {}
+                on_piece(project_dir(data), st, name, ti, data.get("tool_response"), piece)
+                if name == "TaskUpdate" and str(ti.get("status") or "") == "completed":   # D28: what came in since
+                    msg = late_items(project_dir(data), st, piece) or msg
         elif not is_agy and is_orchestrator(data, st):
             root = project_dir(data)
             ti = data.get("tool_input") or {}

@@ -25,7 +25,9 @@ except ImportError:
 
 PID = "p-x"
 AUDITED = {"audit": {"queries": ["mul"], "hits": 2, "classes": {"change": 1, "helper": 1, "out": 0},
-                     "tests": ["test_mul [cross-entry]"], "at": "2026-12-07T09:00:00Z"}}
+                     "tests": ["test_mul [cross-entry]"], "at": "2026-12-07T09:00:00Z"},
+           "intent": {"goal": "g", "cases": [{"id": "I1", "text": "a"}, {"id": "I2", "text": "b"},
+                                             {"id": "I3", "text": "c", "outside": True}]}}
 
 
 def git(cwd, *a):
@@ -196,7 +198,7 @@ class After(Fixture):
     def test_after_audit_save_the_same_edit_passes(self):
         tp = self.part()
         self.assertEqual(self.edit("scripts/kit.py", tp, post={})[1], "no audit")
-        self.assertEqual(self.edit("scripts/kit.py", tp, post=AUDITED), ("", "audit on the post"))
+        self.assertEqual(self.edit("scripts/kit.py", tp, post=AUDITED), ("", "audit and intent on the post"))
 
     def test_seen_once_no_board_read_on_each_edit_and_not_inherited(self):
         tp = self.part()
