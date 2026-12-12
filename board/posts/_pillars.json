@@ -73,6 +73,7 @@
     ],
     "repairs": [],
     "strengthens": [
+     "suites stop going red on unrelated ledger, doc and wording edits; a lint with a shrinking baseline stops new fixed-text asserts",
      "the trunk guard reads the real target, discards are saved first, and postless lands reach the board",
      "a loop of refused lands on one head stops at the fourth round, at once, without the owner"
     ]
@@ -93,7 +94,8 @@
   {
    "gained": {
     "extends": [
-     "a page-free view of the board in his words, and his ways remembered per platform"
+     "a page-free view of the board in his words, and his ways remembered per platform",
+     "the page frames its views as the V0.8 mock-up within P7, with a test that holds it"
     ],
     "repairs": [],
     "strengthens": []
@@ -142,7 +144,9 @@
   {
    "gained": {
     "extends": [],
-    "repairs": [],
+    "repairs": [
+     "the cold-container over-selection that kept main red on mb and n6, and the traces now reach a fresh container from a branch"
+    ],
     "strengthens": []
    },
    "id": "true-reds",
@@ -182,5 +186,5 @@
   "true-reds": "true-reds",
   "web": "web"
  },
- "updated_at": "2026-12-12T08:29:37Z"
+ "updated_at": "2026-12-12T08:32:34Z"
 }
