@@ -13,11 +13,11 @@
   "session_id": "049ae1e7-061a-4906-8d4f-b7e4672face1"
  },
  "addr_web": {
-  "at": "2026-12-12T04:31:48Z",
+  "at": "2026-12-12T07:05:13Z",
   "device": "web",
-  "name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+  "name": "session_01AE1HGh4gnjrFxTxj8UU6cz",
   "platform": "web",
-  "session_id": "session_01AE1HGgtoTxfeyX1bHYnqCo"
+  "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz"
  },
  "body": "Orchestrator of the board kit's own repository (anlonlt/board): it reads the board, launches each step as a part on its own branch, merges what is reviewed and answers the owner here. Start it with `python3 -I .kit/kit.py resume --role orchestrator`.",
  "claimed_at": "2026-12-12T04:31:48Z",
@@ -26,7 +26,12 @@
  "device": "web",
  "handed_over_at": "2026-12-05T04:30:00Z",
  "handed_over_by": "orchestrator 8 (session_01AE1HGkfTeLZT6YJnJ9Dst5)",
- "handover_from": null,
+ "handover_from": {
+  "at": "2026-12-12T07:03:52Z",
+  "device": "web",
+  "from": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+  "name": "board-orchestrator"
+ },
  "handover_taken": {
   "at": "2026-12-12T04:30:39Z",
   "by": "session_01AE1HGgtoTxfeyX1bHYnqCo",
@@ -45,9 +50,9 @@
  "review_orchestrator_device": "web",
  "review_orchestrator_name": "session_01AE1HGgtoTxfeyX1bHYnqCo",
  "runtime": "claude-web",
- "session_id": "session_01AE1HGgtoTxfeyX1bHYnqCo",
+ "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz",
  "session_name": "",
  "started_at": "2026-12-12T04:31:48Z",
  "title": "Ask the orchestrator",
- "updated_at": "2026-12-12T04:31:48Z"
+ "updated_at": "2026-12-12T07:05:13Z"
 }
