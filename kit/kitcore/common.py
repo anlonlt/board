@@ -285,6 +285,14 @@ def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     return subprocess.run(argv, capture_output=True, text=text, check=check, timeout=timeout, **kw)
 
 
+def main_checkout(root):
+    """The repo's main checkout (where a worktree's .git points), else `root`: a relative path in the config (the
+    board's git copy) is the main checkout's, so a session in a worktree finds it too."""
+    r = git("rev-parse", "--path-format=absolute", "--git-common-dir", cwd=root)
+    d = r.stdout.strip() if r.returncode == 0 else ""
+    return os.path.dirname(d) if d.endswith("/.git") else root
+
+
 def git_stream(*args, cwd=None):
     """A git process with pipes both ways (`cat-file --batch`): the caller feeds stdin from a thread and reads stdout."""
     target = cwd if cwd is not None else root()

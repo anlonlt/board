@@ -22,8 +22,11 @@ from kitcore import steps as _steps
 
 
 def mirror_dir(a):
+    """The board's git copy: a relative config path is the main checkout's (a worktree's session found none, R1j)."""
     mp = K("CONFIG").get("mirror", {}).get("path")
-    return a.mirror or os.environ.get("KIT_MIRROR") or (os.path.join(K("ROOT"), mp) if mp else os.path.join(os.path.dirname(K("ROOT")), "board-mirror"))
+    base = _common.main_checkout(K("ROOT"))
+    return a.mirror or os.environ.get("KIT_MIRROR") or (os.path.join(base, mp) if mp else os.path.join(os.path.dirname(base), "board-mirror"))
+
 
 
 NAMED_DB = None     # CR-cl16: `--db X` makes X the whole board for that command (no git copy, no worktree)

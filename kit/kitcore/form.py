@@ -285,7 +285,9 @@ def plain_notes(p):
 
 def _mirror_path():
     mp = (K("CONFIG").get("mirror") or {}).get("path")
-    return os.environ.get("KIT_MIRROR") or (os.path.join(K("ROOT"), mp) if mp else os.path.join(os.path.dirname(K("ROOT")), "board-mirror"))
+    from kitcore import common as _cm
+    base = _cm.main_checkout(K("ROOT"))
+    return os.environ.get("KIT_MIRROR") or (os.path.join(base, mp) if mp else os.path.join(os.path.dirname(base), "board-mirror"))
 
 
 def git_copy_has(pid, p, strip, m=None):

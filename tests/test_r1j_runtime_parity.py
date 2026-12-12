@@ -1415,6 +1415,29 @@ class GeneralNotSpecific(unittest.TestCase):
         self.assertEqual(st["doing"], [])
 
 
+class BoardSyncs(unittest.TestCase):
+    """The owner, 2026-12-12: "Why hasn't board server synced ?": a server a session started bare synced nothing for
+    ten hours, and a worktree's session looked for the git copy next to the worktree."""
+
+    def test_I52_a_bare_server_syncs_and_pushes_as_up_starts_it(self):
+        src = open(os.path.join(ROOT, "kit", "board", "board_server.py")).read()
+        self.assertIn('os.environ.get("KIT_AUTO_SYNC_INTERVAL") or AUTO_SYNC_S', src)
+        self.assertIn('os.environ.get("KIT_AUTO_SYNC_PUSH", "1")', src)
+
+    def test_I53_a_worktree_finds_the_main_checkouts_git_copy(self):
+        from kitcore import common
+        d = tempfile.mkdtemp(prefix="r1j-main-")
+        self.addCleanup(shutil.rmtree, d, True)
+        main = os.path.join(d, "main")
+        subprocess.run(["git", "init", "-q", main], check=True)
+        subprocess.run(["git", "-C", main, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                        "-m", "m"], check=True)
+        wt = os.path.join(main, ".claude", "worktrees", "w")
+        subprocess.run(["git", "-C", main, "worktree", "add", "-q", "--detach", wt], check=True)
+        self.assertEqual(os.path.realpath(common.main_checkout(wt)), os.path.realpath(main))
+        self.assertEqual(os.path.realpath(common.main_checkout(main)), os.path.realpath(main))
+
+
 class LeadOrPart(unittest.TestCase):
     """The owner, 2026-12-11: the one board command asks lead or part, then lists the steps, the ones marked for a
     computer (CLI) runner first, on the installer's tile screen, before Claude opens."""
