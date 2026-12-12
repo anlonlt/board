@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ds1-distillation-subagent-themes-hold-2-3-pr",
+ "text": "Real run on Harmonize (scratch copy, kit from ds1 b98fc1be4; findings in real_project): not landed. Works: group apply, status, due, propose; vetoes final; start and topic loading. Broken: (1) the pass never runs: the distiller agent installs only for claude runtimes (Harmonize is agy) and nothing calls `group due` (a silent failure: SF1 first case is your own); something must call it at a session start or stop on every runtime, the agent per runtime from the platform matrix (D14). (2) a first pass with the brief own empty pillars key is refused whole (no pillars.md): skip the pillars part instead. (3) due stays true while proposals wait for the owner. Fix on ds1, done again."
+}
