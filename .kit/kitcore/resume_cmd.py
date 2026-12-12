@@ -966,14 +966,14 @@ def _usage_self():
 _ORCH_WORDS = re.compile(r"resume|claim|land|handover|hand_over|takeover|orchestrator", re.I)
 
 
-def owed_platform_lines(debt=None, row=None, trunk="main"):
+def owed_platform_lines(debt=None, row=None, trunk=None):
     """O5b (D25): what this platform owes, in its orchestrator's brief: each suite red under its row that passed where
     it was built. One that touches the orchestrator (resume, claim, land, hand-over) starts as a fix agent's step now."""
     from kitcore import landing as _landing
     row = row or _landing.platform_here()
     if debt is None:
         try:
-            debt = _landing.platform_owed_read("origin/" + trunk)
+            debt = _landing.platform_owed_read("origin/" + (trunk or _landing.trunk()))
         except Exception:  # noqa: BLE001 - never fails a resume
             return []
     mine = dict(sorted((debt or {}).get(row, {}).items()))

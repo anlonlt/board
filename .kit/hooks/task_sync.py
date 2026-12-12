@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sessions import config, project_dir  # noqa: E402
@@ -444,6 +445,7 @@ def on_agy_steps(root, st, ti, post):
 def on_piece(root, st, name, ti, tr, post):
     subs = st.setdefault("subs", {})
     stages = st.setdefault("stages", {})
+    st.setdefault("late_since", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))   # D28: what came after is new
     if name == "TaskCreate" and stage_of(ti):             # V1a: a stage task is no piece; its start sets the stage
         task = (tr or {}).get("task") if isinstance(tr, dict) else None
         if (task or {}).get("id"):
@@ -487,17 +489,21 @@ def _orchestrator_items(root, post):
         return []
     rows = [(cid, c) for cid, c in docs.items() if (c or {}).get("post_id") == post and
             str(c.get("from") or c.get("author") or "").lower() == "orchestrator"]
-    return [(cid, str(c.get("text") or "")) for cid, c in sorted(rows, key=lambda r: str(r[1].get("created_at") or r[0]))]
+    return [(cid, str(c.get("text") or ""), str(c.get("created_at") or ""))
+            for cid, c in sorted(rows, key=lambda r: str(r[1].get("created_at") or r[0]))]
 
 
 def late_items(root, st, post, subtasks=None, comments=None):
     """D28: at each task a part completes, what was added to its post that it has no task for (a piece on the post's
-    list, an orchestrator comment), said once, so the part takes it with its own survey and goes on."""
+    list, an orchestrator comment), said once, so the part takes it with its own survey and goes on. What was on the
+    post before the part started (its brief's) is named once as such, never as new work."""
     mine = {_key(x) for x in (st.get("subs") or {}).values()}
     seen = set(st.get("late_seen") or [])
+    first = "late_seen" not in st
+    since = str(st.get("late_since") or "")
     subtasks = _post_subtasks(root, post) if subtasks is None else subtasks
     comments = _orchestrator_items(root, post) if comments is None else comments
-    new, dropped = [], []
+    new, before, dropped = [], [], []
     for x in subtasks:
         title, status = str(x.get("title") or "").strip(), str(x.get("status") or "")
         k = "s:" + _key(title)
@@ -506,25 +512,29 @@ def late_items(root, st, post, subtasks=None, comments=None):
         if status == "drop" and _key(title) in mine:
             dropped.append(title)
         elif _key(title) not in mine and status not in ("done", "drop"):
-            new.append(title)
+            (before if first else new).append(title)
         else:
             continue
         seen.add(k)
-    for cid, text in comments:
-        if "c:" + cid not in seen:
-            new.append("comment %s: %s" % (cid, re.sub(r"\s+", " ", text)[:100]))
-            seen.add("c:" + cid)
+    for c in comments:
+        cid, text, at = (tuple(c) + ("",))[:3]
+        if "c:" + cid in seen:
+            continue
+        line = "comment %s: %s" % (cid, re.sub(r"\s+", " ", text)[:100])
+        (before if (at and since and at < since) else new).append(line)
+        seen.add("c:" + cid)
     st["late_seen"] = sorted(seen)
-    if not (new or dropped):
-        return None
     out = []
     if new:
         out.append("D28: added to your post %s with no task of yours: %s. For each, create its task and a survey task "
                    "(its intent cases on the post) blocking its build, then go on with them: never stop or ask." % (
                        post, "; ".join(new[:8]) + (" (+%d more)" % (len(new) - 8) if len(new) > 8 else "")))
+    if before:
+        out.append("On your post since before you started: %s. Check your survey covers each; a task for any it does "
+                   "not." % ("; ".join(before[:8]) + (" (+%d more)" % (len(before) - 8) if len(before) > 8 else "")))
     if dropped:
         out.append("Dropped on the post but open in your list: %s. Say in your post whether you drop them." % "; ".join(dropped[:8]))
-    return " ".join(out)
+    return " ".join(out) or None
 
 
 def is_orchestrator(data, st):

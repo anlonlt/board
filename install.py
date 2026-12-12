@@ -2093,7 +2093,9 @@ def main(argv=None):
             store.close()
     if unified:
         if want_claude:
-            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli" if claude_cli_hooks else "web")
+            # O5e: one committed file for both Claude Code runtimes: the cli line, which hook.py runs as web in a web
+            # session (a web line ran web's rows on the owner's computer)
+            merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")
         import datetime as _dt
         retire_old_hooks(ins, c["kit"]["unified_hooks"], _dt.date.today().isoformat())
     elif want_claude:

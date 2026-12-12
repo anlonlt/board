@@ -328,64 +328,140 @@ def decide(data, root=None, read=read_post):
     if not pid:
         _save(path, st)
         return "", "not a part"
-    held = edit_claim(root, st, pid, name, args, cwd)
-    if held:
-        _save(path, st)
-        return held, "held by another session"
+    st["sid"], st["post"] = _sid(data), pid
     if st.get("audit_ok") == pid:
+        held = edit_claim(root, st, pid, name, args, cwd)
         _save(path, st)
-        return "", "audit seen"
+        return (held, "held by another session") if held else ("", "audit seen")
     post = read(root, pid)
     if post is None:
         _save(path, st)
         return "", "board unreadable"
     if has_audit(post) and has_intent(post, root, pid):
         st["audit_ok"] = pid
+        held = edit_claim(root, st, pid, name, args, cwd)     # O5g: a claim only for an edit the gate lets through
         _save(path, st)
-        return "", "audit and intent on the post"
+        return (held, "held by another session") if held else ("", "audit and intent on the post")
     _save(path, st)
     if has_audit(post):
         return intent_refusal(pid, code, root), "no intent"
     return refusal(pid, code), "no audit"
 
 
+def _claims_file(root, st):
+    return os.path.join(root, ".kit", "run", "claims", "%s.json" % re.sub(r"[^\w.-]", "_", str(st.get("sid") or "s")))
+
+
 def edit_claim(root, st, pid, name, args, cwd):
-    """O5g (the owner, 2026-12-11: three sessions fixed hook.py tools() at once): a part's first edit of a function takes
-    its fix claim itself (GC1, no command to know); held by another session, it is said once, with that session's
-    branch, so this one lands or joins that work instead of a second fix; the same edit again goes on."""
+    """O5g (the owner, 2026-12-11: three sessions fixed hook.py tools() at once): a part's first allowed edit of a
+    function takes its fix claim itself (GC1, no command to know), in the background so the gate never waits on the
+    network; a claim found held by a live branch of another session is said once, at the next edit, with that branch,
+    so this one lands or joins that work instead of a second fix. A holder whose branch landed or is gone holds nothing."""
     if name not in ("Edit", "MultiEdit", "Write", "edit_file", "write_to_file", "replace_file_content"):
         return ""
-    target = str(args.get("file_path") or args.get("path") or args.get("TargetFile") or "")
-    if not target:
-        return ""
-    edits = args.get("edits") if isinstance(args.get("edits"), list) else [args]
-    from sessions import kitcore
-    lc = kitcore(root, "land_claims")
-    if lc is None:
-        return ""
     seen = st.setdefault("claims", {})
-    for e in edits:
-        try:
-            key = lc.edit_key(root, os.path.join(cwd, target) if not os.path.isabs(target) else target,
-                              str((e or {}).get("old_string") or ""))
-        except Exception:  # noqa: BLE001
+    said = _claim_results(root, st, seen)
+    target = str(args.get("file_path") or args.get("path") or args.get("TargetFile") or "")
+    if target:
+        from sessions import kitcore
+        lc = kitcore(root, "land_claims")
+        full = target if os.path.isabs(target) else os.path.join(cwd, target)
+        top = _toplevel(os.path.dirname(full)) or root
+        keys = []
+        for e in (args.get("edits") if isinstance(args.get("edits"), list) else [args]):
+            try:
+                k = lc.edit_key(top, full, str((e or {}).get("old_string") or "")) if lc else ""
+            except Exception:  # noqa: BLE001
+                k = ""
+            if k and not k.startswith("..") and k not in seen and k not in keys:
+                keys.append(k)
+        if keys:
+            for k in keys:
+                seen[k] = "asked"
+            _claim_in_background(top, _claims_file(root, st), keys, pid)
+    return said
+
+
+def _toplevel(d):
+    try:
+        r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def _claim_in_background(top, out, keys, pid):
+    """One detached process takes the claims and writes what it found to `out`; the gate never waits for it."""
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    code = ("import json,os,subprocess,sys\n"
+            "sys.path.insert(0, sys.argv[1])\n"
+            "from kitcore import land_claims as lc\n"
+            "top, out, pid, keys = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]\n"
+            "br = subprocess.run(['git','-C',top,'rev-parse','--abbrev-ref','HEAD'],capture_output=True,text=True).stdout.strip()\n"
+            "res = {}\n"
+            "for k in keys:\n"
+            "    try:\n"
+            "        taken, h = lc.claim(top, lc.FIX, k, why='edit by %s' % pid, post=pid, branch=br)\n"
+            "    except Exception as e:\n"
+            "        taken, h = False, {'who': '?', 'error': str(e)}\n"
+            "    res[k] = {'taken': taken, 'holder': h}\n"
+            "try:\n"
+            "    old = json.load(open(out))\n"
+            "except Exception:\n"
+            "    old = {}\n"
+            "old.update(res)\n"
+            "json.dump(old, open(out + '.tmp', 'w')); os.replace(out + '.tmp', out)\n")
+    kit_dir = _kit_dir()
+    try:
+        subprocess.Popen([sys.executable, "-I", "-c", code, kit_dir, top, out, pid] + keys, cwd=top,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
+def _kit_dir():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return here if os.path.isdir(os.path.join(here, "kitcore")) else os.path.join(os.path.dirname(here), "kit")
+
+
+def _live_branch(top, branch):
+    """A holder's branch still holds work: it is on origin and not merged into the trunk."""
+    if not branch or branch == "HEAD":
+        return False
+    try:
+        r = subprocess.run(["git", "-C", top, "ls-remote", "--heads", "origin", branch], capture_output=True, text=True,
+                           timeout=10)
+        if r.returncode or not r.stdout.strip():
+            return False
+        sha = r.stdout.split()[0]
+        m = subprocess.run(["git", "-C", top, "merge-base", "--is-ancestor", sha, "origin/main"], capture_output=True,
+                           timeout=10)
+        return m.returncode != 0
+    except (OSError, subprocess.SubprocessError):
+        return True
+
+
+def _claim_results(root, st, seen):
+    """What the background claims found since the last edit; the first live holder of another session, said once."""
+    try:
+        with open(_claims_file(root, st), encoding="utf-8") as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return ""
+    for k, r in got.items():
+        if seen.get(k) != "asked":
             continue
-        if key.startswith("..") or key in seen:
+        h = r.get("holder") or {}
+        if r.get("taken") or h.get("who") in ("?", None) or str(h.get("post") or "") == str(st.get("post") or "-"):
+            seen[k] = "mine" if r.get("taken") else "unclaimed"
             continue
-        try:
-            branch = subprocess.run(["git", "-C", root, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True,
-                                    text=True, timeout=10).stdout.strip()
-            taken, h = lc.claim(root, lc.FIX, key, why="edit by %s" % pid, post=pid, branch=branch)
-        except Exception:  # noqa: BLE001 - a claim not made never blocks an edit
-            seen[key] = "error"
+        seen[k] = "said"
+        if not _live_branch(root, h.get("branch")):
             continue
-        if taken or (h or {}).get("who") in ("?", None) or str((h or {}).get("post") or "") == pid:
-            seen[key] = "mine" if taken else "unclaimed"
-            continue
-        seen[key] = "said"
         return ("HELD (O5g): %s is being fixed by session %s on branch %s (post %s, since %s). Land or join that work "
                 "instead of a second fix; if this edit is something else, make it again and it goes through." % (
-                    key, h.get("who") or "?", h.get("branch") or "?", h.get("post") or "?", h.get("at") or "?"))
+                    k, h.get("who") or "?", h.get("branch") or "?", h.get("post") or "?", h.get("at") or "?"))
     return ""
 
 
@@ -410,7 +486,9 @@ def has_intent(post, root, pid):
         return False
     if len([c for c in it.get("cases") or [] if "<fill" not in str(c.get("text") or "")]) < n:
         return False
-    return _write_doc(root, "posts", pid, dict(post or {}, intent=it), cmd="update", data={"intent": it})
+    # the form holds them: the edit goes on even when the board cannot take them now (`done` sends the form again)
+    _write_doc(root, "posts", pid, dict(post or {}, intent=it), cmd="update", data={"intent": it})
+    return True
 
 
 def intent_refusal(pid, targets, root):

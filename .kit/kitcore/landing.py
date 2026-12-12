@@ -411,7 +411,7 @@ def both_reach(mine, theirs):
     return sorted(set(mine) & set(theirs))
 
 
-def projected_end(names, now=None):
+def projected_end(names, now=None, runs=1):
     """GC1: when the suites `names` should be done here, from their measured times (.kit/run/tests.json `seconds`; a
     suite never timed counts as the slowest timed one), spread over this computer's cores as the runner does."""
     try:
@@ -423,7 +423,7 @@ def projected_end(names, now=None):
     worst = max([x for x in known if x] or [60.0])
     secs = [x or worst for x in known]
     j = max(1, (os.cpu_count() or 2) - 1)
-    total = max(sum(secs) / j, max(secs or [0.0])) + 60          # + the merge, the push and the board's mark
+    total = max(sum(secs) / j, max(secs or [0.0])) * max(1, runs) + 60   # + the merge, the push and the board's mark
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime((now or time.time()) + total)), int(total)
 
 
@@ -436,7 +436,8 @@ def take_claim(br, base, tip, w, label, said=""):
     `said` holds the owner's order to take it over (D17)."""
     files = out("diff", "--name-only", "%s...%s" % (base, tip)).split()
     mine = listed_suites(w, base)
-    ends, secs = projected_end(sorted(mine or ()))
+    # O5a: a runtime-dependent land runs its suites once more per other platform row
+    ends, secs = projected_end(sorted(mine or ()), runs=len(PLATFORM_ROWS) if runtime_files(base, tip) else 1)
     taken, h = land_claims.claim(ROOT, land_claims.LAND, br, files=files[:200], suites=sorted(mine or ())[:200],
                                  ends=ends, seconds=secs, base=base, tip=tip, land=label, said=said)
     notes = []
@@ -459,6 +460,16 @@ def take_claim(br, base, tip, w, label, said=""):
         notes.append("beside: the land of %s (%s, projected end %s)%s" % (c.get("key"), c.get("who") or "?", c.get("ends") or "?",
                                                                            ("; both change " + ", ".join(both[:4])) if both else ""))
     return "", notes, mine
+
+
+def release_post_claims(pid, root=None):
+    """O5g: every fix claim a post's edits took (its `post`), released once the post lands; never fails a land."""
+    try:
+        for c in land_claims.claims(root or ROOT, land_claims.FIX):
+            if str(c.get("post") or "") == str(pid):
+                land_claims.release(root or ROOT, land_claims.FIX, c.get("key"), c.get("sha"))
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _release_claims():
@@ -1104,6 +1115,7 @@ def _land(pid, said=""):
         if debt != prior:
             print("land %s: %s" % (pid, platform_owed_write(head, debt) or "owed by platform: %s" % (
                 "; ".join("%s %d" % (r, len(s)) for r, s in debt.items()) or "none left")))
+    release_post_claims(pid)                            # O5g: the fix claims its edits took end with its land
     state.forget()                                      # what was read before the push is read again (facts, below)
     rc, txt = _record_land(pid, br, t, head)
     return rc, txt + ("; after its review only generated files changed (%s): not a reason to review again"
@@ -1134,13 +1146,18 @@ def platform_here():
     return row if row in PLATFORM_ROWS else ("web" if row == "cloud" else "cli")
 
 
-def platform_owed_run(w, base, since, rt, text_here, here=None, run=None):
-    """({row: {suite: why}} owed, {row: [suites passed under it]}, merge-body lines). Nothing when no runtime file."""
+def platform_owed_run(w, base, since, rt, text_here, here=None, run=None, words=""):
+    """({row: {suite: why}} owed, {row: [suites passed under it]}, merge-body lines). Nothing when no runtime file.
+    `words`: the suites the land was told to run (D10), run by name under each row as well."""
     if not rt:
         return {}, {}, []
     cmd = suites_cmd(w, base, since)
     if not cmd or "run_all_tests.py" not in cmd:
         return {}, {}, []
+    if str(words or "").strip():
+        cmd = "%s scripts/run_all_tests.py --keep-going %s --main %s --max-seconds %d" % (
+            sys.executable, " ".join(shlex.quote(x) for x in str(words).replace(",", " ").split()), base,
+            int(kit_cfg().get("suite_max_s") or SUITE_MAX_S))
     here = here or platform_here()
     if run is None:
         env = {k: v for k, v in os.environ.items() if k not in ("KIT_BREAKS_COPY", "KIT_TESTS_VERBOSE")}
@@ -1160,8 +1177,45 @@ def platform_owed_run(w, base, since, rt, text_here, here=None, run=None):
     return owed, cleared, lines
 
 
+OWED_BRANCH = "kit-owed"   # O5a: the per-platform debt as a branch too: a web proxy refuses refs/notes, not branches
+
+
+def _owed_branch_read():
+    git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
+    r = git("show", "refs/remotes/origin/%s:owed_platform.json" % OWED_BRANCH)
+    try:
+        d = json.loads(r.stdout) if r.returncode == 0 else None
+    except ValueError:
+        d = None
+    return {k: dict(v) for k, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else None
+
+
+def _owed_branch_write(debt, tries=3):
+    """One commit on kit-owed holding owed_platform.json, pushed, never forced; '' or why not."""
+    body = json.dumps(debt, sort_keys=True, indent=1) + "\n"
+    for _ in range(tries):
+        git("fetch", "-q", "origin", "+refs/heads/%s:refs/remotes/origin/%s" % (OWED_BRANCH, OWED_BRANCH), timeout=30)
+        parent = out("rev-parse", "-q", "--verify", "refs/remotes/origin/%s^{commit}" % OWED_BRANCH)
+        blob = subprocess.run(["git", "-C", ROOT, "hash-object", "-w", "--stdin"], input=body, capture_output=True,
+                              text=True).stdout.strip()
+        tree = subprocess.run(["git", "-C", ROOT, "mktree"], input="100644 blob %s\towed_platform.json\n" % blob,
+                              capture_output=True, text=True).stdout.strip()
+        if not (blob and tree):
+            return "could not write the kit-owed commit"
+        c = git("-c", "user.name=board kit", "-c", "user.email=kit@localhost", "commit-tree", tree,
+                *(["-p", parent] if parent else []), "-m", "owed by platform")
+        sha = c.stdout.strip()
+        p = git("push", "-q", "origin", "%s:refs/heads/%s" % (sha, OWED_BRANCH), timeout=60)
+        if p.returncode == 0:
+            return ""
+    return "kit-owed not pushed"
+
+
 def platform_owed_read(ref):
-    """{row: {suite: why}}: what each platform owes on the trunk at `ref` (the newest note that says)."""
+    """{row: {suite: why}}: what each platform owes on the trunk at `ref`: the kit-owed branch, else the newest note."""
+    got = _owed_branch_read()
+    if got is not None:
+        return got
     git("fetch", "-q", "origin", "+refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=30)
     for sha in out("rev-list", "--first-parent", "-n", "200", ref).split():
         r = git("notes", "--ref", NOTES, "show", sha)
@@ -1198,7 +1252,8 @@ def platform_owed_write(sha, debt):
         json.dumps(d, sort_keys=True), sha)
     # signal: git's own exit decides; the number only stops a git hung on the network
     p = git("push", "-q", "origin", "refs/notes/%s:refs/notes/%s" % (NOTES, NOTES), timeout=60)
-    return "" if p.returncode == 0 else ("the per-platform owed note is on %s here, not pushed" % sha[:9])
+    b = _owed_branch_write(debt)
+    return "" if (p.returncode == 0 or not b) else ("the per-platform debt is on %s here, not pushed (%s)" % (sha[:9], b))
 
 
 def runtime_files(base, tip):
@@ -1294,7 +1349,7 @@ def _land_branch(br, verified_by="", title="", post="", suites="", said=""):
                 notes.append("owed to the next land that can run them: " + "; ".join(nc))
             if rt:                              # owed a check on the other runtimes, never a block (owner, 2026-12-10)
                 if not second:                  # O5a: the other platform rows run here; what differs is owed by row
-                    prow, pclear, plines = platform_owed_run(w, base, since, rt, "".join(ran))
+                    prow, pclear, plines = platform_owed_run(w, base, since, rt, "".join(ran), words=suites)
                 body.append("Runtime-dependent (%s): %s" % (", ".join(rt[:6]), ("verified by: " + verified_by.strip()) if
                             verified_by.strip() else "owed a check on the other runtimes (cli, agy), never a block"))
                 body += plines if not second else []

@@ -646,6 +646,16 @@ class IntentBeforeCode(unittest.TestCase):
         (args, kw), = writes
         self.assertEqual(len(kw["data"]["intent"]["cases"]), 3)
 
+    def test_I19_a_board_that_cannot_take_the_intent_never_traps_the_part(self):
+        with open(os.path.join(self.root, ".kit", "run", "form", "p-i.md"), "w") as fh:
+            fh.write("## intent\n- I1: one\n- I2: two\n- I3 [outside]: three\n")
+
+        def kitcore(root, name):
+            return self.form if name == "form" else None
+        with mock.patch.dict(os.environ, {"KIT_POST": "p-i"}), mock.patch("sessions.kitcore", kitcore), \
+                mock.patch.object(stage_gate, "_write_doc", lambda *a, **k: False):
+            self.assertEqual(stage_gate.decide(self.data, self.root, read=lambda r, p: dict(AUDIT))[0], "")
+
     def test_stress_I19_template_cases_do_not_count(self):
         with open(os.path.join(self.root, ".kit", "run", "form", "p-i.md"), "w") as fh:
             fh.write("## intent\n- I1: x <fill: the case>\n- I2: y <fill: z>\n- I3 [outside]: <fill: a case>\n")
@@ -657,7 +667,7 @@ class LateItems(unittest.TestCase):
     import task_sync as ts  # noqa: E402
 
     def test_I17_new_piece_and_orchestrator_comment_said_once(self):
-        st = {"subs": {"1": "N1: question post", "2": "Build"}}
+        st = {"subs": {"1": "N1: question post", "2": "Build"}, "late_seen": [], "late_since": "2026-12-11T23:00:00Z"}
         subs = [{"title": "N1: question post", "status": "done"}, {"title": "O5h: long messages", "status": "open"}]
         comments = [("orch-1", "Item O5h for R1j: a message over the limit...")]
         msg = self.ts.late_items(ROOT, st, "r1j", subtasks=subs, comments=comments)
@@ -680,8 +690,21 @@ class LateItems(unittest.TestCase):
 
     def test_stress_I17_many_items_capped(self):
         subs = [{"title": "item %d" % i, "status": "open"} for i in range(30)]
-        msg = self.ts.late_items(ROOT, {"subs": {}}, "r1j", subtasks=subs, comments=[])
+        msg = self.ts.late_items(ROOT, {"subs": {}, "late_seen": []}, "r1j", subtasks=subs, comments=[])
         self.assertIn("(+22 more)", msg)
+
+    def test_I17_what_predates_the_part_is_named_once_never_as_new_work(self):
+        """Review: the brief's comments and planned pieces came back as new items at the first completed task."""
+        st = {"subs": {"1": "mine"}, "late_since": "2026-12-11T23:00:00Z"}
+        comments = [("brief-1", "the brief", "2026-12-11T22:00:00Z"), ("late-1", "added later", "2026-12-11T23:30:00Z")]
+        msg = self.ts.late_items(ROOT, st, "p", subtasks=[{"title": "planned piece", "status": "open"}], comments=comments)
+        new, _, before = msg.partition("On your post since before you started")
+        self.assertIn("late-1", new)
+        self.assertNotIn("brief-1", new)
+        self.assertIn("brief-1", before)
+        self.assertIn("planned piece", before)
+        self.assertIsNone(self.ts.late_items(ROOT, st, "p", subtasks=[{"title": "planned piece", "status": "open"}],
+                                             comments=comments))
 
 
 def _usage():
@@ -942,11 +965,12 @@ class O5eRealUse(unittest.TestCase):
         """The owner, 2026-12-11: "working on CLI for a bit completely broke web use": the committed settings file
         names cli after an install on the computer; a web session reading it still gets web's guards."""
         h = _hook_mod()
-        with mock.patch("kitcore.platform.is_remote_session", lambda: True):
+        with mock.patch("kitcore.platform.detect", lambda *a: "web"):
             self.assertEqual(h.claude_runtime("cli"), "web")
             self.assertEqual(h.claude_runtime("agy"), "agy")
-        with mock.patch("kitcore.platform.is_remote_session", lambda: False):
-            self.assertEqual(h.claude_runtime("cli"), "cli")
+        for host in ("cli", "cloud"):            # review: a CLI on a cloud VM (Codespaces) is not a web session
+            with mock.patch("kitcore.platform.detect", lambda *a: host):
+                self.assertEqual(h.claude_runtime("cli"), "cli", host)
 
     def test_I32_install_writes_one_matcher_for_both_claude_runtimes(self):
         import importlib.util
@@ -1026,20 +1050,61 @@ class O5gClaims(unittest.TestCase):
     def test_I23_the_edit_hook_takes_the_claim_and_says_the_holder_once(self):
         ti = {"file_path": "m.py", "old_string": "    return x + 1", "new_string": "    return x + 2"}
 
-        def gate(root, sid, pid, st):
+        import time as _time
+
+        def gate(root, sid, pid, st, args=ti):
+            st.update(sid=sid, post=pid)
             with self.as_(sid), mock.patch("sessions.kitcore", lambda r, n: self.lc if n == "land_claims" else None):
-                return stage_gate.edit_claim(root, st, pid, "Edit", ti, root)
+                return stage_gate.edit_claim(root, st, pid, "Edit", args, root)
+
+        def settled(root, st, key):
+            f = stage_gate._claims_file(root, st)
+            for _ in range(200):                    # the claim runs in its own process: never in the edit's way
+                try:
+                    if key in json.load(open(f)):
+                        return
+                except (OSError, ValueError):
+                    pass
+                _time.sleep(0.05)
+            self.fail("no claim result for %s" % key)
+        _git(self.a, "push", "-q", "origin", "HEAD:refs/heads/fix-a")          # A's branch: live, not on main
+        _git(self.a, "checkout", "-q", "-b", "fix-a")
         st_a, st_b = {}, {}
         self.assertEqual(gate(self.a, "s-a", "post-a", st_a), "")
+        settled(self.a, st_a, "m.py:tools")
+        gate(self.a, "s-a", "post-a", st_a)
         self.assertEqual(st_a["claims"], {"m.py:tools": "mine"})
+        self.assertEqual(gate(self.b, "s-b", "post-b", st_b), "")              # the edit never waits on the claim
+        settled(self.b, st_b, "m.py:tools")
+        _git(self.a, "commit", "-q", "--allow-empty", "-m", "work")
+        _git(self.a, "push", "-q", "origin", "HEAD:refs/heads/fix-a")
+        _git(self.b, "fetch", "-q", "origin")
         msg = gate(self.b, "s-b", "post-b", st_b)
         self.assertIn("s-a", msg)
-        self.assertIn("post-a", msg)
+        self.assertIn("fix-a", msg)
         self.assertIn("HELD", msg)
         self.assertEqual(gate(self.b, "s-b", "post-b", st_b), "")            # said once: the same edit goes on
-        other = dict(ti, old_string="    return 2")
-        with self.as_("s-b"), mock.patch("sessions.kitcore", lambda r, n: self.lc):
-            self.assertEqual(stage_gate.edit_claim(self.b, st_b, "post-b", "Edit", other, self.b), "")   # another function
+
+    def test_I23_a_holder_whose_branch_landed_holds_nothing(self):
+        """Review: claims are never released by hand; a landed or deleted branch is no reason to stop anyone."""
+        self.assertFalse(stage_gate._live_branch(self.b, "gone-branch"))
+        self.assertFalse(stage_gate._live_branch(self.b, "main"))               # on origin, merged into main
+        self.assertFalse(stage_gate._live_branch(self.b, ""))
+
+    def test_I23_a_post_lands_and_its_fix_claims_end(self):
+        from kitcore import landing
+        with self.as_("s-a"):
+            self.lc.claim(self.a, self.lc.FIX, "m.py:tools", post="post-a")
+            self.lc.claim(self.a, self.lc.FIX, "m.py:other", post="post-z")
+        landing.release_post_claims("post-a", root=self.a)
+        with self.as_("s-b"):
+            self.assertEqual([c["key"] for c in self.lc.claims(self.b, self.lc.FIX)], ["m.py:other"])
+
+    def test_I25_a_worktree_edit_claims_the_same_key_as_the_main_checkout(self):
+        wt = os.path.join(self.a, ".claude", "worktrees", "part-a")
+        _git(self.a, "worktree", "add", "-q", wt, "-b", "wt-a")
+        self.assertEqual(stage_gate._toplevel(os.path.join(wt)), os.path.realpath(wt))
+        self.assertEqual(self.lc.edit_key(stage_gate._toplevel(wt), os.path.join(wt, "m.py"), "return x + 1"), "m.py:tools")
 
     def test_I25_text_outside_a_function_claims_the_file(self):
         with open(os.path.join(self.a, "m.py"), "a") as fh:
@@ -1047,6 +1112,46 @@ class O5gClaims(unittest.TestCase):
         self.assertEqual(self.lc.edit_key(self.a, "m.py", "X = 1"), "m.py")
         self.assertEqual(self.lc.edit_key(self.a, "m.py", "return x + 1"), "m.py:tools")
         self.assertEqual(self.lc.edit_key(self.a, "new.py", ""), "new.py")
+
+
+class ReviewFindings2(unittest.TestCase):
+    """The second /code-review's findings, each held by a test."""
+
+    def test_a_long_message_on_a_web_artifact_board_is_refused_not_lost(self):
+        store = _FakeStore()
+        with mock.patch.object(guard_rules, "_artifact_board_on_web", lambda data: True):
+            rc, out, err = O5hMessages.send(O5hMessages(), store, {"to": "o", "message": "v" * 300})
+        self.assertEqual(rc, 2)
+        self.assertIn("comment msg-", err)
+
+    def test_the_claim_projects_the_platform_runs(self):
+        from kitcore import landing
+        one = landing.projected_end(["a.py"], now=0)[1]
+        three = landing.projected_end(["a.py"], now=0, runs=3)[1]
+        self.assertGreater(three, 2 * (one - 60))
+
+    def test_the_debt_by_platform_travels_on_a_branch_web_can_push(self):
+        from kitcore import landing
+        d = tempfile.mkdtemp(prefix="r1j-owed-b-")
+        self.addCleanup(shutil.rmtree, d, True)
+        origin, w = os.path.join(d, "o.git"), os.path.join(d, "w")
+        subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+        hook = os.path.join(origin, "hooks", "pre-receive")
+        with open(hook, "w") as fh:          # web's proxy: refs/notes refused, branches taken
+            fh.write("#!/bin/sh\nwhile read o n r; do case $r in refs/heads/*) ;; *) exit 1;; esac; done\n")
+        os.chmod(hook, 0o755)
+        subprocess.run(["git", "init", "-q", w], check=True)
+        _git(w, "remote", "add", "origin", origin)
+        _git(w, "commit", "-q", "--allow-empty", "-m", "m")
+        with mock.patch.object(landing, "ROOT", w):
+            debt = {"web": {"test_a.py": "red under web"}}
+            said = landing.platform_owed_write(_git(w, "rev-parse", "HEAD").stdout.strip(), debt)
+            self.assertEqual(said, "")
+            self.assertEqual(landing.platform_owed_read("HEAD"), debt)
+
+    def test_install_writes_the_cli_line_for_every_claude_project(self):
+        src = open(os.path.join(ROOT, "install.py")).read()
+        self.assertIn('merge_dispatch_settings(t, a.dry_run, ins.log, parts["board"], "cli")', src)
 
 
 if __name__ == "__main__":

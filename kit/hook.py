@@ -452,12 +452,13 @@ def merge_agy(event, results):
 
 def claude_runtime(runtime):
     """O5e: .claude/settings.json is committed and read by both Claude Code runtimes, so its line names the runtime that
-    installed it; a cli line running in a cloud session runs web's rows (create_session's guard, the web board)."""
+    installed it; install writes the cli line everywhere, and a cli line in a Claude Code web session runs web's rows
+    (create_session's guard, the web board)."""
     if runtime != "cli":
         return runtime
     try:
-        from kitcore.platform import is_remote_session
-        return "web" if is_remote_session() else runtime
+        from kitcore.platform import detect
+        return "web" if detect() == "web" else runtime     # a Claude Code web session, not any cloud host (Codespaces)
     except Exception:  # noqa: BLE001 - a hooks-only copy: the line's own runtime
         return runtime
 
