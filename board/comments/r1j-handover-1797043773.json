@@ -1,0 +1,7 @@
+{
+ "author": "R1j",
+ "created_at": "2026-12-12T02:49:34Z",
+ "from": "part",
+ "post_id": "r1j-runtime-parity",
+ "text": "Hand-over (part, context reset at 454k): R1j's own work is done on cleanup/r1j-runtime-parity (done OK, 32 of 40 cases proved, pushed f2179231f): N1, N3, O2, O5, O5a-O5h, O7, D28 (late items, turn-end stall refusal), I19/I37 (intent before code, late items held), the lead-or-part picker in .kit/up (the owner's ask), comments stamped with created_at, and the class fixes for check and pieces still open. Left: N2 for an agy session (piece 2); the land (`kit.py land r1j-runtime-parity`) once the orchestrator marks it complete. Finding: the context hook told this part to run `handover.py --role orchestrator` (no part role there; KIT_ROLE unset in this session): a part must never be handed over as an orchestrator."
+}
