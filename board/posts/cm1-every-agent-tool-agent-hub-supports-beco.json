@@ -6,7 +6,7 @@
  "items": {
   "done": 0,
   "now": "Permissions (was PM1, the owner 2026-12-12): every call ever refused or prompte…",
-  "total": 1
+  "total": 2
  },
  "part": "CM1",
  "planned_by": "orchestrator",
@@ -18,12 +18,17 @@
    "n": 1,
    "status": "open",
    "title": "Permissions (was PM1, the owner 2026-12-12): every call ever refused or prompted (acceptEdits) becomes an allow rule in "
+  },
+  {
+   "n": 2,
+   "status": "open",
+   "title": "@parent after a hand-over (platform row, claude web): a session created by the previous orchestrator has it as parent_se"
   }
  ],
  "task": "The owner, chat 2026-12-12: \"Would we be able to map the tools it supports to our capability matrix and orient installation appropriately?\" and \"Isn't every platform just a name given to a subset of available tools?\"\n\nA platform is a named set of capabilities: the matrix rows (kit/kitcore/platform.py, ROW_FROM_CAPS) are capabilities, and each agent tool is a profile, a set of them. Add a row only for a capability no current row has.\n\nSource, read 2026-12-12: agent-hub docs/CLIENTS.md (https://raw.githubusercontent.com/ichikuruma22-star/agent-hub/main/docs/CLIENTS.md), 36 clients. It states the MCP config path and format for all 36, hooks for 2 (Claude Code, Cursor: path only), headless or background for none.\n\nBuild: one profile per client from what the page states. install.py detects the clients present and writes the kit's MCP entry where each reads it. A capability the page does not state is unknown, never assumed: the client gets the generic runtime for it, and a real run on that client is owed (R30), not a block.\nCheck: tests/test_platform_matrix.py covers each profile; a test installs on a fixture holding only Codex's config dir and writes Codex's entry and nothing else.\nReal run: install on anlonlt/harmonize with one non-Claude client present.",
  "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
  "train": "platforms",
- "updated_at": "2026-12-12T08:06:47Z",
+ "updated_at": "2026-12-12T08:11:51Z",
  "view_state": "later",
  "waits_on": [],
  "work_branch": "orch15"

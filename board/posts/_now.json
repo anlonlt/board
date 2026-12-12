@@ -25,7 +25,7 @@
    "lines": [
     {
      "id": "cm1-every-agent-tool-agent-hub-supports-beco",
-     "items": "0/1",
+     "items": "0/2",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
     },
@@ -103,5 +103,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:10:10Z"
+ "updated_at": "2026-12-12T08:12:10Z"
 }
