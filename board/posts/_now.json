@@ -69,9 +69,9 @@
   "running": {
    "lines": [
     {
-     "id": "ld-land-only-through-land-not-checked-here",
+     "id": "d21c-tests-stop-reading-sentences-and-totals",
      "items": "3/3",
-     "title": "Land only through `land`; not checked here",
+     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
      "train": "landing"
     },
     {
@@ -80,20 +80,20 @@
      "train": "landing"
     },
     {
-     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
-     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
-     "train": "know"
-    },
-    {
      "id": "fl1-file-lease-a-step-claims-the-files-it-ch",
      "items": "1/1",
      "title": "File lease: a step claims the files it changes; another step's edit to them is refused (R26 rewritten)",
      "train": "landing"
     },
     {
-     "id": "d21c-tests-stop-reading-sentences-and-totals",
-     "items": "3/3",
-     "title": "Tests stop reading sentences and totals: the most-red suites first, then the 1,444 fixed-text asserts",
+     "id": "im1-every-past-cloud-session-s-chat-is-in-th",
+     "title": "Every past cloud session's chat is in the synced chat logs, back to July",
+     "train": "know"
+    },
+    {
+     "id": "ld-land-only-through-land-not-checked-here",
+     "items": "1/2",
+     "title": "Land only through `land`; not checked here",
      "train": "landing"
     }
    ],
@@ -106,5 +106,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T07:18:53Z"
+ "updated_at": "2026-12-12T07:23:10Z"
 }
