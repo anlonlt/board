@@ -608,6 +608,9 @@ def landing_steps(posts, git=True):
     K = L.K
     _state = L.state
     g, hold, out = _posts()._post_gate(), _launch().lands_after_review(), []
+    # RZ1: a shallow clone's ancestry stops at its boundary, so a commit there reads off the trunk though it is on it
+    # (85 stamps called false on a web clone, 26 after its fetch): no stamp is judged off the trunk on a cut history
+    full = bool(git) and _board_facts().history_full()
     for pid, p in sorted(posts.items()):
         if pid.startswith("_") or not isinstance(p, dict) or p.get("removed") or g is None or not g.is_step(p):
             continue
@@ -646,11 +649,11 @@ def landing_steps(posts, git=True):
                 p.update(fx)
                 _steps()._board_write("update", "posts", pid, fx, env={"KIT_ACTOR": _board_facts().LANDED_ACTOR})
                 landed = str(p.get("landed") or "")
-            if landed and _state.landed(p, pid).off:         # its own work since is not there: land it, whatever the stamp
+            if landed and full and _state.landed(p, pid).off:    # its own work since is not there: land it, whatever the stamp
                 undone, landed = undone or landed, ""
-                if not _state.is_complete_status(_state.parse_status(p).raw) and _board_facts().history_full():
+                if not _state.is_complete_status(_state.parse_status(p).raw):
                     _board_facts().unstamp_landed(pid, p, undone)  # an open step's stamp is no fact then (BL1, 18 commits off main)
-        if cont and git and common.git("merge-base", "--is-ancestor", str(pr["sha"]), _state._trunk_ref(),
+        if cont and full and common.git("merge-base", "--is-ancestor", str(pr["sha"]), _state._trunk_ref(),
                                        cwd=K("ROOT")).returncode:
             undone, landed, seen = undone or landed, "", str(pr["sha"])   # LC1: the old stamp is not this work's
         elif not landed and git:
@@ -714,6 +717,43 @@ def land_lines(posts, train=None, skip=None):
             len(undone), ", ".join(sorted({str(s["part"]) for s in undone}))))
     return out
 
+
+
+def _short(text, n):
+    t = " ".join(str(text or "").split())
+    return t if len(t) <= n else t[:n - 1].rstrip() + "…"
+
+
+SHALLOW_LINE = ("- landed stamps not checked: this clone is shallow and could not be deepened (`python3 -I .kit/kit.py "
+                "facts` deepens it)")
+
+
+def land_summary(posts, gap=None):
+    """RZ1 (the owner, 2026-12-12: "Why is resume so long now?"): the orchestrator resume's view of the work not on the
+    trunk: what was found landed, the steps ready to land now (one line each, in landing order), and the rest counted,
+    each list behind `kit.py trunk-gap`. `gap` is (branches, open plan rows) from kitcore.trunk_gap, or None."""
+    found, ready, held, undone = [], [], 0, 0
+    for s in _launch().landing_steps(posts):
+        undone += bool(s.get("undone"))
+        if s.get("found"):
+            _board_facts().mark_landed(s)                           # CL71: on the trunk already, said once and marked
+            found.append("- %s (`%s`) is on the trunk (at %s): marked landed" % (s["part"], s["post"], s["landed"][:9]))
+        elif not s["landed"] and s["ready"]:
+            ready.append("- %s `%s`: %s%s" % (s["part"], s["post"], _board_facts().ready_label(posts[s["post"]]).split(" (")[0],
+                                              "; lands first (D9: %s)" % _short(s["first"], 60) if s.get("first") else ""))
+        elif not s["landed"] and s["held"]:
+            held += 1
+    out = ([] if _board_facts().history_full() else [SHALLOW_LINE]) + found
+    if ready:
+        out += ["- %d ready to land now, in landing order (each: `python3 -I .kit/kit.py land <post>`):" % len(ready)] + \
+            ["  " + x for x in ready]
+    rest = ["%d held (not complete, a review, a real-project run or a stale red)" % held] if held else []
+    rest += ["%d landed stamps undone (RA1)" % undone] if undone else []
+    if gap:
+        rest += ["%d branches and %d open plan rows not on the trunk" % gap]
+    if rest:
+        out.append("- %s: `python3 -I .kit/kit.py trunk-gap` lists each" % ", ".join(rest))
+    return out
 
 
 # BG1: `kit.py land --bg` and `done --bg` run detached, so the orchestrator never waits on a merge or the suites. The

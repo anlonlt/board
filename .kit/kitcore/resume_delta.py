@@ -92,7 +92,7 @@ def _resume_sections(m, posts, comments, db_path=None):
     out = {}
     makers = {"red_main": lambda: _step_new.red_main_lines(posts)[2:],
               "web_env": lambda: [x for x in [_artifact.web_env_state(posts, comments)[1]] if x],
-              "land": lambda: _board_facts.land_lines(posts),
+              "land": lambda: _board_facts.land_summary(posts),       # RZ1: as the whole resume prints it
               "unreached": lambda: _sessions.unreached_lines(posts),
               "loops": lambda: _sessions.loop_lines(posts)[2:],
               "promised": lambda: _sessions.promised_lines(posts, comments)[3:],

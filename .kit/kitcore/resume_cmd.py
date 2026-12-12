@@ -462,7 +462,8 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         if rdl:                                       # P4.1: the memory's flow, steps 2-4, while parts are off
             out += ["## Memory: what the flow asks (P4.1)"] + rdl + [""]
         try:                                          # BT1, P3.2c: the facts read, never written here
-            facts = _board_facts.follow_facts(posts, _board_facts._alive_for(cli) if alive is None else alive, now=now, write=False, deepen=False)
+            # RZ1: a shallow clone is deepened first (2.6 s here), so no true stamp reads false; one that cannot be is said
+            facts = _board_facts.follow_facts(posts, _board_facts._alive_for(cli) if alive is None else alive, now=now, write=False, deepen=True)
         except Exception as e:  # noqa: BLE001 - said, never hidden
             facts = [{"post": "-", "part": "BT1", "from": "", "to": "the facts were not read: %s" % e, "state": "",
                       "why": "", "ok": False}]
@@ -471,11 +472,11 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
         st, txt = _artifact.web_env_state(posts, comments)
         if txt:                                       # CL39: several repos on the web
             out += ["", "## Web environment (several repos)", txt]
-        nl = _board_facts.land_lines(posts)
         try:                                          # H1: from git alone, the branches and plan rows not landed
-            nl += _trunk_gap.lines(K("ROOT"), _common.trunk())
+            gap, gap_err = _trunk_gap.counts(K("ROOT"), _common.trunk()), ""
         except Exception as e:  # noqa: BLE001 - said, never hidden
-            nl.append("- the branches and plan rows not on the trunk were not read: %s" % e)
+            gap, gap_err = None, "- the branches and plan rows not on the trunk were not read: %s" % e
+        nl = _board_facts.land_summary(posts, gap=gap) + ([gap_err] if gap_err else [])   # RZ1: counts; the lists: trunk-gap
         if nl:
             out += ["", "## " + _board_facts.LAND_HEADING] + nl
         gl = _guide.git_copy_lines(m, db_path)

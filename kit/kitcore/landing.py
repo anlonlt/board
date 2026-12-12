@@ -1748,6 +1748,7 @@ from kitcore._done import (  # noqa: E402
     bg_start,
     done,
     land_lines,
+    land_summary,
     landing_steps,
     report_missing,
     secrets_in_diff,

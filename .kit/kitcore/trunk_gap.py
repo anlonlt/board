@@ -90,6 +90,11 @@ def lines(root, trunk="main", shown=SHOWN):
     return out
 
 
+def counts(root, trunk="main"):
+    """RZ1: (branches, open plan rows) not on the trunk: what resume says; `kit.py trunk-gap` lists them."""
+    return len(branches(root, trunk)), len(plan_rows(root, trunk))
+
+
 def count_line(root, trunk="main"):
     """The brief's one line: how many branches and plan rows are not on the trunk, and where the list is."""
     nb, nr = len(branches(root, trunk)), len(plan_rows(root, trunk))

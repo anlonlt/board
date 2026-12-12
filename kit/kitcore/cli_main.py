@@ -914,6 +914,13 @@ def main(argv=None):
         print("%d of %d steps on %s or said why; left out: %s" % (len(rows) - len(left), len(rows), a.ref,
                                                                  ", ".join(r["post"] for r in left) or "none"))
         return 1 if left else 0
+    if a.cmd == "trunk-gap":                            # RZ1: the lists resume only counts
+        from kitcore import trunk_gap as _tg
+        _board_facts.deepen_history()                   # BT2: never judge a landing on a cut history
+        print("\n".join(["## " + _board_facts.LAND_HEADING] + (_board_facts.land_lines(_steps._all_posts(a.db)) or ["- no step"]) +
+                        ["", "## Branches and plan rows not on the trunk"] +
+                        (_tg.lines(K("ROOT"), _common.trunk(), shown=10 ** 6) or ["- none"])))
+        return 0
     if a.cmd == "landing":
         if getattr(a, "all_anyway", None) is not None:      # G1: the owner's "merge everything", said on the board first
             got = [s for s in _launch.landing_steps(_steps._all_posts(a.db)) if s.get("held_real_only")]

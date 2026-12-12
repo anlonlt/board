@@ -260,6 +260,7 @@ COMMANDS = [
      "a review's verdict on the post, with the commit it read (review_commit, and on its comment): land merges that one (CL71)"),
     ("read the board", "kit.py reds [--top N] [--json]", "each suite's reds with their cause (the change, main, the test itself), from the run logs and the red-on-main posts; a suite red 3 times not for the change is a test to fix"),
     ("launch and finish", "kit.py runlog <id> | --post <post>", "RL1: a done or land run's whole output, from any clone (each run is kept as runs/<id>.log on board-mirror, its id naming its post; done's proof and land's stamp carry it); --post lists a post's runs"),
+    ("git copy", "kit.py trunk-gap", "RZ1: every step, branch and open plan row not on the trunk yet, each on its line (resume only counts them)"),
     ("git copy", "kit.py landing | save | checkpoint", "which steps may reach the trunk; save work in progress to wip/<branch> or checkpoint on the step's branch (CL17)"),
     ("save the board", "kit.py keep", "the board here into git, committed and pushed (git is the record)"),
     ("pillars", "kit.py pillars [veto <key> | rank <id> --to N --by W]", "P5.2-P5.4: the project's pillars, what each gained in 30 days, the sprawl, fix-takeover and identity-drift lines; veto an applied proposal for good; the owner's order"),
