@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T04:16:07Z",
+ "created_at": "2026-12-12T04:21:36Z",
  "rows": [
   {
    "at": 15,
@@ -117,8 +117,25 @@
    "train": "P-green-main"
   },
   {
-   "at": 4,
+   "at": 3,
    "key": "D",
+   "name": "Know",
+   "note": "Next: A part hands over to a fresh session when its context is full (changes D12)",
+   "post": "q-a-part-hands-over-to-a-fresh-session-whe",
+   "state": "you",
+   "steps": [
+    "What sessions know",
+    "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
+    "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
+    "Distillation subagent: themes hold 2-3 principles, principles hold rules",
+    "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
+    "A part hands over to a fresh session when its context is full (changes D12)"
+   ],
+   "train": "P-know"
+  },
+  {
+   "at": 4,
+   "key": "E",
    "name": "Landing",
    "note": "Next: Suites back in done, on the branch merged with main; land reruns only what changed",
    "post": "q-suites-back-in-done-on-the-branch-merged",
@@ -134,7 +151,7 @@
   },
   {
    "at": 7,
-   "key": "E",
+   "key": "F",
    "name": "Lean start",
    "note": "Next: Test the three stage options on fresh sessions: token cost and steps followed",
    "post": "st1-test-the-three-stage-options-on-fresh-se",
@@ -153,7 +170,7 @@
   },
   {
    "at": 15,
-   "key": "F",
+   "key": "G",
    "name": "Memory",
    "note": "Next: Any role's correction is logged and found work is planned before done",
    "post": "m19-any-role-s-correction-is-logged-and-foun",
@@ -180,7 +197,7 @@
   },
   {
    "at": 3,
-   "key": "G",
+   "key": "H",
    "name": "No sleeping work",
    "note": "Next: Two autonomy settings do nothing: wire them or remove them?",
    "post": "q-two-autonomy-settings-do-nothing-wire-th",
@@ -195,7 +212,7 @@
   },
   {
    "at": 3,
-   "key": "H",
+   "key": "I",
    "name": "Release",
    "note": "Next: Review release checklist for v0.1",
    "post": "demo-todo-2",
@@ -210,7 +227,7 @@
   },
   {
    "at": 3,
-   "key": "I",
+   "key": "J",
    "name": "Runners",
    "note": "Next: kit.py launch updates runner on takeover and supports agy launches",
    "post": "r7-kit-py-launch-updates-runner-on-takeover",
@@ -225,7 +242,7 @@
   },
   {
    "at": 11,
-   "key": "J",
+   "key": "K",
    "name": "Takeover",
    "note": "Next: A hand-over moves the outgoing orchestrator's parts to its successor",
    "post": "cl93-a-hand-over-moves-the-outgoing-orchestra",
@@ -248,7 +265,7 @@
   },
   {
    "at": 0,
-   "key": "K",
+   "key": "L",
    "name": "Orchestrator state (web session T2 -> the next orchestrator, 2026-12-10)",
    "note": "",
    "post": "P-orchestrator",
@@ -260,7 +277,7 @@
   },
   {
    "at": 1,
-   "key": "L",
+   "key": "M",
    "name": "Agy",
    "note": "Next: Point _launch_line() and kit/orchestrator.template.md at kit.py launch for agy",
    "post": "a2-point-launch-line-and-kit-orchestrator-t",
@@ -273,7 +290,7 @@
   },
   {
    "at": 3,
-   "key": "M",
+   "key": "N",
    "name": "Autonomy",
    "note": "Next: Launching a part is one command, two tool calls at most",
    "post": "ln1-launching-a-part-is-one-command-two-tool",
@@ -288,7 +305,7 @@
   },
   {
    "at": 2,
-   "key": "N",
+   "key": "O",
    "name": "Board writes",
    "note": "Next: The orchestrator's commands do not fail: its writes never lose to a part's, a bare loop...",
    "post": "of1-the-orchestrator-s-commands-do-not-fail",
@@ -302,7 +319,7 @@
   },
   {
    "at": 0,
-   "key": "O",
+   "key": "P",
    "name": "Canary",
    "note": "Next: Every batch starts with a canary and stops itself when broken",
    "post": "cn1-every-batch-starts-with-a-canary-and-sto",
@@ -314,7 +331,7 @@
   },
   {
    "at": 3,
-   "key": "P",
+   "key": "Q",
    "name": "Checks",
    "note": "Next: Carte and traces: untraced suites picked by the call graph, tested-by in the carte, one...",
    "post": "ct1-carte-and-traces-untraced-suites-picked",
@@ -329,7 +346,7 @@
   },
   {
    "at": 6,
-   "key": "Q",
+   "key": "R",
    "name": "Demo",
    "note": "Next: Try replying or tapping 👍",
    "post": "demo-todo",
@@ -347,7 +364,7 @@
   },
   {
    "at": 8,
-   "key": "R",
+   "key": "S",
    "name": "Enforced memory",
    "note": "Next: A part cannot write code before its intent: a hook refuses the first edit, not done at...",
    "post": "ig1-a-part-cannot-write-code-before-its-inte",
@@ -367,7 +384,7 @@
   },
   {
    "at": 1,
-   "key": "S",
+   "key": "T",
    "name": "Integrate",
    "note": "Next: The board never lies: a post's status follows the facts (on the trunk, session dead, ru...",
    "post": "bt1-the-board-never-lies-a-post-s-status-fol",
@@ -377,22 +394,6 @@
     "The board never lies: a post's status follows the facts (on the trunk, session dead, ru..."
    ],
    "train": "P-integrate"
-  },
-  {
-   "at": 3,
-   "key": "T",
-   "name": "Know",
-   "note": "Next: Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
-   "post": "ds1-distillation-subagent-themes-hold-2-3-pr",
-   "state": "running",
-   "steps": [
-    "What sessions know",
-    "Script library: repeated scripts become kit commands, seeded at install, refined by eve...",
-    "Role stages: fixed substeps as tasks for parts, the orchestrator and reviews",
-    "Distillation subagent: themes hold 2-3 principles, principles hold rules",
-    "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically"
-   ],
-   "train": "P-know"
   },
   {
    "at": 0,
@@ -569,5 +570,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T04:16:07Z"
+ "updated_at": "2026-12-12T04:21:36Z"
 }
