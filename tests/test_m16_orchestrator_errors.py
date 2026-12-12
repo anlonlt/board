@@ -76,6 +76,15 @@ PLAIN = ["Launch M16.", "Thanks", "ok go", "What is the status of CL80?", "Plan 
          "How does the ledger count fixes?", "Merge it when the review passes.", "thank you!"]
 
 
+
+def answered(root):
+    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
+    tp = os.path.join(root, "transcript.jsonl")
+    with open(tp, "w", encoding="utf-8") as fh:
+        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
+    return tp
+
+
 class Board(unittest.TestCase):
     """A fixture board: a temp project with the kit's scripts and a real board server."""
 
@@ -359,7 +368,8 @@ class I9Corrections(unittest.TestCase):
         return [e for e in self.led.load_entries(os.path.join(self.root, ".board", "memory")) if e.get("theme") == "orchestrator-error"]
 
     def say(self, prompt, sid="s1"):
-        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
+        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root,
+                              "transcript_path": answered(self.root)})
 
     def test_I9_his_eight_corrections_give_eight_entries(self):
         """Each of his eight corrections is recorded with his words; EM5: one live entry for the theme (the latest), the
@@ -375,25 +385,33 @@ class I9Corrections(unittest.TestCase):
         self.assertTrue(all(e.get("replaced_by") == es[0]["id"] for e in old))
         self.assertTrue(all("session s1" in str(e.get("source")) for e in es + old))
 
-    def test_I9_a_plain_order_or_thanks_gives_none(self):
+    def test_I9_a_plain_order_or_thanks_is_a_row_too(self):
+        """NR1: no word decides; a plain order is his turn after the message, the reader judges it corrects nothing."""
         os.environ["KIT_ROLE"] = "orchestrator"
         for p in PLAIN:
             self.say(p)
-        self.assertEqual(self.entries(), [])
-        os.environ["KIT_ROLE"] = "part"          # M19: a part's corrections are logged too, under part-error (test_m19)
-        for p in PLAIN:
-            self.say(p, sid="part1")
+        es = self.entries()
+        self.assertEqual(len(es), 1, es)                     # EM5: one live row, the rest archived
+        self.assertIn("turn after the orchestrator's message", es[0]["summary"])
+        self.assertNotIn("corrected", es[0]["summary"])
+
+    def test_stress_I9_his_first_prompt_follows_no_message(self):
+        os.environ["KIT_ROLE"] = "orchestrator"
+        sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": "Why did you skip it?", "session_id": "new",
+                       "cwd": self.root})
         self.assertEqual(self.entries(), [])
 
     def test_stress_I9_not_typed_quoted_or_repeated(self):
         os.environ["KIT_ROLE"] = "orchestrator"
         self.say("Board comment from the owner on post m16: \"Why did you skip it?\"")
         self.say("[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop")
-        self.say("Look at this log:\n```\nwhy did the stupid test fail\n```\nand merge it.")
+        self.say("<agent-message from=\"a1\">Why did you skip it?</agent-message>")
         self.assertEqual(self.entries(), [])
         self.say("Why did I have to tell you again?")
         self.say("Why did I have to tell you again?")
         self.assertEqual(len(self.entries()), 1)
+        arch = self.led.load_archive(os.path.join(self.root, ".board", "memory"))
+        self.assertEqual([e for e in arch if e.get("theme") == "orchestrator-error"], [], "said twice: one row")
 
 
 class I10Waste(unittest.TestCase):

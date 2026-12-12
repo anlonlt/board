@@ -450,20 +450,24 @@ class TasksFollowTheStep(Repo):
 
 
 class RulesFromChat(unittest.TestCase):
-    """His rules said in chat reached no ledger until he asked twice: the hook hands the session the command, his quote in it."""
+    """His rules said in chat reached no ledger until he asked twice. NR1 (2026-12-10) and the owner (2026-12-11: "You've
+    put in rule ledger what belongs in post context"): on a turn he typed, the hook points to the router, never judging
+    his words and never naming the ledger; an agent's or another session's message gets nothing."""
 
-    def test_I6_a_rule_he_states_comes_back_with_his_quote_in_the_command(self):
+    def test_I6_a_turn_he_typed_is_pointed_to_the_router(self):
         import observe_rules
-        said = "Aren't you supposed to land it immediately, then do anything else after"
-        hint = observe_rules.rule_hint(said, today="2026-12-10")
-        self.assertIn("ledger decide", hint)
-        self.assertIn(said, hint)
-        self.assertIn("2026-12-10", hint)
+        hint = observe_rules.rule_hint("Aren't you supposed to land it immediately, then do anything else after", role="")
+        self.assertIn("kit.py where", hint)
+        self.assertNotIn("ledger decide", hint)
+        self.assertEqual(observe_rules.rule_hint("How many suits ?", role="orchestrator"), hint, "no word decides")
 
-    def test_stress_I6_a_question_a_thanks_or_a_relayed_comment_gets_none(self):
+    def test_stress_I6_a_relayed_comment_an_agent_or_a_background_session_gets_none(self):
         import observe_rules
-        for p in ("How many suits ?", "thanks", "Board comment from the owner: you should always x", ""):
-            self.assertEqual(observe_rules.rule_hint(p), "", p)
+        for p in ("Board comment from the owner: you should always x", "",
+                  "<agent-message from=\"agent-1\">You must never push to main.</agent-message>",
+                  "Another Claude session sent a message: the owner should always land first."):
+            self.assertEqual(observe_rules.rule_hint(p, role=""), "", p)
+        self.assertEqual(observe_rules.rule_hint("you should always land first", role="part"), "")
 
 
 class KitInFailureLogs(Repo):

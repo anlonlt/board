@@ -177,23 +177,34 @@ class I2Archive(unittest.TestCase):
 
 
 class I3AsksPush(unittest.TestCase):
-    """I3 (R6): a session that asks him whether to push is caught by the hook R6 names."""
+    """I3 (R6): a session that asks him a question with its work unpushed is caught by the hook R6 names (NR1: by the
+    question's mark and git's count, never by its words)."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        import test_asks_push_cases as cases
+        self.d = tempfile.mkdtemp(prefix="em2-i3-")
+        self.cases, self.p = cases, cases.repo(self.d)
+
+    def tearDown(self):
+        shutil.rmtree(self.d, ignore_errors=True)
 
     def test_I3_r6_names_the_hook_and_the_hook_refuses_a_push_question(self):
         r6 = next(e for e in live() if e["id"] == "R6")
         specs = dict(led.check_specs(r6["enforced_by"]))
         self.assertEqual(specs.get("test"), "tests/test_em2_ledger_checks.py::I3AsksPush")   # P2.2: the Stop pass is save_on_stop.py's
         self.assertEqual(led.run_check(ROOT, "hook", "save_on_stop.py")["status"], "ok")
-        v = kit_say_it_once.closing_reason("Done. Want me to push this?", {})
+        v = kit_say_it_once.closing_reason("Done. Want me to push this?", {"cwd": self.p})
         self.assertTrue(v, "the stop hook let a push question through")
 
     def test_stress_I3_his_language_and_paraphrases(self):
-        asks = ["Shall I push now?", "OK to push?", "Do you want me to commit and push?", "Je peux pousser ?",
-                "Puis-je pousser la branche ?", "Est-ce que je pousse ?", "On pousse ?", "Je le pousse sur main ?"]
-        fine = ["Pushed to origin/em2.", "Je peux lancer les tests ?", "On regarde la page ?",
-                "The push failed: should I retry the tests?"]
-        self.assertEqual([t for t in asks if not kit_say_it_once.asks_push(t)], [])
-        self.assertEqual([t for t in fine if kit_say_it_once.asks_push(t)], [])
+        asks = ["Shall I push now?", "OK to push?", "Je peux pousser ?", "Puis-je pousser la branche ?", "On pousse ?"]
+        fine = ["Pushed to origin/em2.", "Je pousse, puis je lance les tests."]
+        data = {"cwd": self.p}
+        self.assertEqual([t for t in asks if not kit_say_it_once.asks_push(t, data)], [])
+        self.assertEqual([t for t in fine if kit_say_it_once.asks_push(t, data)], [])
+        self.cases.git(self.p, "push", "-q", "origin", "work")
+        self.assertEqual([t for t in asks if kit_say_it_once.asks_push(t, data)], [], "pushed: nothing left to ask about")
 
 
 class D6NoNewStep(unittest.TestCase):

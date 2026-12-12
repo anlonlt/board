@@ -330,7 +330,19 @@ def main(argv=None):
         elif a.action in ("observe", "decide"):
             kind = "decision" if a.action == "decide" else a.kind
             summary = a.summary or a.target or ""
+            from kitcore import memory_router as _router     # RG1: the router's question first, its store written
+            planned = a.post if kind == "rule" else ""        # DY1: a rule planned onto the step that writes its check
+            store, job = _router.pick("rule", post="" if planned else a.post, check=a.enforced_by or planned,
+                                      topic=a.topic or a.theme, force=a.rule, db_path=a.db)
+            if store == "context":
+                ok, cid = _router.save_context(job, a.quote or summary, db_path=a.db)
+                print(_router.context_line(job, cid) if ok else
+                      "NOT saved: the board did not take the context comment on %s (is the board server running?)" % job)
+                return 0 if ok else 1
             res = _memory.observe_rule(led, mdir, summary, kind, a)
+            if res.get("refused"):                       # its first line names the conflicts, never buried in JSON
+                print(res["error"])
+                return 1
         elif a.action == "fix":                          # M10: one fix, its kind
             res = led.record_fix(mdir, a.theme or a.kind if a.kind != "observation" else a.theme, a.summary or a.target or "", a.source, quote=a.quote)
         elif a.action == "kinds":
@@ -449,6 +461,12 @@ def main(argv=None):
     if a.cmd == "find":                                 # P4.1b: search everywhere before saying it is absent
         from kitcore import find as _find
         res = _find.find(a.words)
+        led = _memory._load_ledger_mod()              # the ledger by its words: summary and learned keywords
+        if led is not None and res.get("phrase"):
+            mdir = _artifact._resolve_memory_dir()
+            res["hits"] += [("the ledger (summary and keywords)", "%s: %s" % (e["id"], e["summary"]))
+                            for e in led.search(led.load_entries(mdir, kit_root=K("ROOT")), res["phrase"])]
+            res["searched"].append("the ledger (summary and keywords)")
         print(_find.find_text(res))
         return 0 if res["hits"] else 1
     if a.cmd == "stage":                                # V1a: a stage task's start (or end) on the post
@@ -671,6 +689,13 @@ def main(argv=None):
               % (_state.row_status(r), r["from_git"], r["added"], r["kept_here"], r.get("git", "")))
         return 0
     if a.cmd == "ask":
+        from kitcore import memory_router as _router     # RG1: nothing for him to choose, about an open job: its context
+        store, job = _router.pick("question", post=a.about, options=a.option, db_path=getattr(a, "db", None))
+        if store == "context":
+            ok, cid = _router.save_context(job, (a.title + (": " + a.body if a.body else "")), db_path=getattr(a, "db", None))
+            print(_router.context_line(job, cid, "a question for him: two --option and a --default") if ok else
+                  "NOT saved: the board did not take the context comment on %s" % job)
+            return 0 if ok else 1
         res = _board_facts.ask(a.title, a.body, a.option, a.default, a.deadline, a.needs, a.about, a.train, a.priority)
         print(json.dumps(res, ensure_ascii=False))
         return 1 if res.get("error") else 0
@@ -914,6 +939,13 @@ def main(argv=None):
         print("\n".join(_resume_delta._lesson_lines(les, a.role, a.enforced)))
         return 0
     if a.cmd == "lesson":
+        from kitcore import memory_router as _router     # RG1: the router's question first, its store written
+        store, job = _router.pick("rule", post=a.post, check=a.check, force=a.rule)
+        if store == "context":
+            ok, cid = _router.save_context(job, "%s: %s" % (a.title, a.text))
+            print(_router.context_line(job, cid, "a lesson for every session: --check <check>, or --rule \"<why>\"") if ok
+                  else "NOT saved: the board did not take the context comment on %s" % job)
+            return 0 if ok else 1
         res = _resume_delta.lesson_add(a.id, a.roles.split(","), a.title, a.text, [f for f in a.files.split(",") if f.strip()], a.frm, a.check,
                          replaces=a.replaces)
         print(json.dumps(res, ensure_ascii=False))

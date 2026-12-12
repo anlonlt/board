@@ -38,6 +38,15 @@ def _z(h, m=0):
     return datetime(2026, 12, 2, h, m, tzinfo=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+
+def answered(root):
+    """NR1: a transcript where the session has spoken, so the next prompt is a turn after its message."""
+    tp = os.path.join(root, "transcript.jsonl")
+    with open(tp, "w", encoding="utf-8") as fh:
+        fh.write('{"type": "assistant", "message": {"content": [{"type": "text", "text": "Done."}]}}\n')
+    return tp
+
+
 class _Ledger(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
@@ -57,7 +66,8 @@ class _Ledger(unittest.TestCase):
 
     def say(self, prompt, role, sid):
         os.environ["KIT_ROLE"] = role
-        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root})
+        return sig.on_prompt({"hook_event_name": "UserPromptSubmit", "prompt": prompt, "session_id": sid, "cwd": self.root,
+                              "transcript_path": answered(self.root)})
 
 
 class I1Corrections(_Ledger):
@@ -67,7 +77,7 @@ class I1Corrections(_Ledger):
         self.assertEqual(len(es), 1, es)
         e = es[0]
         self.assertEqual(e.get("theme"), "part-error")
-        self.assertIn("corrected the part", e.get("summary"))
+        self.assertIn("turn after the part's message", e.get("summary"))
         self.assertIn("(part)", str(e.get("source")))
         self.assertIn("session p1", str(e.get("source")))
         self.assertIn("planned nothing", e.get("quote"))
@@ -89,18 +99,22 @@ class I1Corrections(_Ledger):
 
     def test_stress_I1_no_role_named_not_typed_or_plain_gives_the_right_count(self):
         os.environ.pop("KIT_ROLE", None)
-        sig.on_prompt({"prompt": "Why didn't you plan it?", "session_id": "x1", "cwd": self.root})
+        sig.on_prompt({"prompt": "Why didn't you plan it?", "session_id": "x1", "cwd": self.root,
+                       "transcript_path": answered(self.root)})
         self.assertEqual([e.get("theme") for e in self.entries()], ["session-error"])     # a role nothing names: still logged
         self.say("Board comment from the owner on post m19: \"why did you stop\"", "part", "p2")
         self.say("[SYSTEM NOTIFICATION - NOT USER INPUT] why did you stop", "part", "p2")
         self.say("Your prompt is printed by kit.py resume: why did you ... no, run it", "part", "p2")
-        self.say("thanks", "part", "p2")
+        self.say("<agent-message from=\"a1\">why did you stop</agent-message>", "part", "p2")
+        self.assertEqual(len(self.entries()), 1, "a turn he did not type is no row")
+        self.say("thanks", "part", "p2")                                   # NR1: no word decides; the reader judges
         self.say("Run the tests and push.", "review", "r2")
-        self.say("Look:\n```\nwhy did the stupid test fail\n```\nmerge it.", "clerk", "c2")
-        self.assertEqual(len(self.entries()), 1)
+        self.assertEqual(sorted(e.get("theme") for e in self.entries()), ["part-error", "review-error", "session-error"])
         self.say("Why did I have to tell you again?", "part", "p3")
         self.say("Why did I have to tell you again?", "part", "p3")                    # the same prompt twice: once
-        self.assertEqual(len(self.entries()), 2)
+        self.assertEqual(len(self.entries()), 3)                                       # EM5: part's live row rewritten
+        arch = self.led.load_archive(os.path.join(self.root, ".board", "memory"))
+        self.assertEqual(len([e for e in arch if e.get("theme") == "part-error"]), 1, "thanks archived, the repeat not added")
 
 
 POSTS = {"m19-x": {"train": "memory", "part": "M19", "title": "found work", "created_at": _z(1)},
