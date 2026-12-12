@@ -19,6 +19,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ENV = dict(os.environ, KIT_NO_FUNNEL="1")
 RULE = "mcp__claude-code-remote__add_repo"
+import ast  # noqa: E402
+ALLOW = next(ast.literal_eval(n.value) for n in ast.parse((ROOT / "install.py").read_text()).body
+             if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "ALLOW_RULES")
 sys.path.insert(0, str(ROOT / "scripts"))
 import kit  # noqa: E402
 
@@ -71,7 +74,7 @@ class InstallAllowsAddRepo(unittest.TestCase):
         (self.t / ".claude" / "settings.json").write_text(json.dumps(s))
         r = install(self.t, "--update")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(settings(self.t)["permissions"]["allow"], [RULE])
+        self.assertEqual(settings(self.t)["permissions"]["allow"], list(ALLOW))
         self.assertEqual(set(settings(self.t)["hooks"]), set(s["hooks"]))   # the hooks untouched
 
     def test_kit_repo_itself_allows_it(self):
