@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T07:45:57Z",
+ "created_at": "2026-12-12T08:06:48Z",
  "rows": [
   {
    "at": 15,
@@ -92,7 +92,7 @@
    "name": "Green main",
    "note": "Next: Red on main: tests/test_cb1_claim_batch.py",
    "post": "red-cb1-clai-red-on-main-tests-test-cb1-claim-batch-p-3",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Main green in one step: every suite red on main (cl71 Saves, resume_attached_boards, cl...",
     "A suite red on main becomes a step at once, and land never turns main red",
@@ -153,7 +153,6 @@
     "Suites back in done, on the branch merged with main; land reruns only what changed",
     "File lease: a step claims the files it changes",
     "Loop guard: hop cap, cooldown and circuit breaker on Done, land and messages",
-    "The land queue puts red-on-main fixes first and drops stale entries",
     "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns onl..."
    ],
    "train": "P-landing"
@@ -581,5 +580,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T07:45:57Z"
+ "updated_at": "2026-12-12T08:06:48Z"
 }

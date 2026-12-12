@@ -1,0 +1,7 @@
+{
+ "author": "orchestrator",
+ "created_at": "2026-12-12T07:22:00Z",
+ "post_id": "dl1-done-runs-the-merged-tree-suites-the-par",
+ "session_id": "session_01AE1HGh4gnjrFxTxj8UU6cz",
+ "text": "DL1, read first: the owner raised this 32 times since 2026-11-30 (full list with quotes and chat lines: docs/history/dl1-owner-words.md on branch orch16, `git show origin/orch16:docs/history/dl1-owner-words.md`). The ask itself, 2026-12-11 ~21:55: \"would it be better for done to do all the relevant tests while it's still in the agents hands, fix what's needed, then land only redoes what was fixed\". Orchestrator 12 answered \"Your version is better\" and filed only the question post; orchestrator 14 said \"Once LD is on main, the question can be adopted and built as the next item on the landing train\"; LD landed and no step followed until today (a promised step never written, F27). Also his: \"a part should never have to redo stuff, just because some cunt forgot to update main\" (11-30); \"I wouldn't want ... a job to end retrying 3 times and end up doing the full suite of tests because every time it tries to land, another job lands\" (12-10); \"it isn't normal that main is red at every single land\" (12-12); \"Isn't done literally already a post status? ... would that essentially make parts not need to send done to orchestrator anymore?\" (12-12: land starts from done, the part's session waits and continues, LC1 on LD). D18 and D13/GC1 (done runs no suites) are what this replaces; D22 (reuse passed suites) stays."
+}
