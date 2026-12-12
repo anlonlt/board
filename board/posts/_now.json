@@ -75,6 +75,12 @@
   "running": {
    "lines": [
     {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "3/3",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
+    {
      "id": "red-scope-main-red-a-cold-container-picks-almost-e",
      "items": "2/2",
      "title": "Main red: a cold container picks almost every suite (mb, n6)",
@@ -85,12 +91,6 @@
      "items": "4/5",
      "title": "Every agent tool agent-hub supports becomes a capability row; install detects and configures it",
      "train": "platforms"
-    },
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "3/3",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
-     "train": "landing"
     },
     {
      "id": "im1-every-past-cloud-session-s-chat-is-in-th",
@@ -108,5 +108,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T08:45:45Z"
+ "updated_at": "2026-12-12T08:47:17Z"
 }
