@@ -735,3 +735,11 @@ theme: parent after a hand-over
 quote: How did your subagents manage to message an old orchestrator? Isn't that a bug ?
 source: the owner in chat, 2026-12-12
 created_at: 2026-12-12T08:11:51Z
+
+## O100 (observation, active): Orchestrator 16 told the owner L1 had no way to accept his words, without reading guard_rules.py (D17's '# owner said:' line is there); it passed a subagent's refusal on as fact and stated it as a finding (R20, T1)
+scope: project
+enforced_by: open
+theme: stated without checking
+quote: So why are you giving me false information
+source: the owner in chat, 2026-12-12
+created_at: 2026-12-12T08:21:58Z
