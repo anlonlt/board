@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T13:01:25Z",
+ "created_at": "2026-12-12T13:01:45Z",
  "rows": [
   {
    "at": 15,
@@ -133,7 +133,8 @@
     "One file per entry for the ledger, themes, map, usage and redo records",
     "Time- and flow-driven orchestrator work becomes stage tasks, imported automatically",
     "A part hands over to a fresh session when its context is full (changes D12)",
-    "Every past cloud session's chat is in the synced chat logs, back to July"
+    "Every past cloud session's chat is in the synced chat logs, back to July",
+    "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps"
    ],
    "train": "P-know"
   },
@@ -582,5 +583,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T13:01:25Z"
+ "updated_at": "2026-12-12T13:01:45Z"
 }

@@ -83,15 +83,15 @@
   "running": {
    "lines": [
     {
+     "id": "rz1-resume-is-short-again-the-trunk-gap-is-c",
+     "items": "0/2",
+     "title": "resume is short again: the trunk gap is counts, a shallow clone gives no false stamps",
+     "train": "know"
+    },
+    {
      "id": "lc1-launch-continue-prints-a-call-its-own-ho",
      "items": "2/2",
      "title": "launch --continue prints a call its own hook accepts, and sees a branch's tests",
-     "train": "landing"
-    },
-    {
-     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
-     "items": "4/6",
-     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
      "train": "landing"
     }
    ],
@@ -99,6 +99,12 @@
   },
   "you": {
    "lines": [
+    {
+     "id": "dl1-done-runs-the-merged-tree-suites-the-par",
+     "items": "4/6",
+     "title": "Done runs the merged-tree suites, the part fixes, land follows by itself and reruns only what changed",
+     "train": "landing"
+    },
     {
      "id": "r1j-runtime-parity",
      "items": "8/10",
@@ -111,5 +117,5 @@
  },
  "id": "_now",
  "kind": "view_card",
- "updated_at": "2026-12-12T13:01:25Z"
+ "updated_at": "2026-12-12T13:01:45Z"
 }
