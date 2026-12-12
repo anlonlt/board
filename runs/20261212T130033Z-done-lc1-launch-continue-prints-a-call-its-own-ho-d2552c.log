@@ -1,0 +1,12 @@
+NOT READY: lc1-launch-continue-prints-a-call-its-own-ho
+  fix: stages: Survey's substep "the project's rules" was ticked out of order: at 2026-12-12T12:59:33Z, after Build started (2026-12-12T12:54:46Z)
+  fix: stages: Survey's substep 'audit read' was ticked out of order: at 2026-12-12T12:59:33Z, after Build started (2026-12-12T12:54:46Z)
+  fix: stages: Survey's substep 'restatement scan' was ticked out of order: at 2026-12-12T12:59:34Z, after Build started (2026-12-12T12:54:46Z)
+  fix: stages: Survey's substep 'intent' was ticked out of order: at 2026-12-12T12:59:34Z, after Build started (2026-12-12T12:54:46Z)
+  note: real_project: your change touches hook, resume [from: hook: .kit/hooks/guard_rules.py (in /home/user/board); resume: .kit/kitcore/resume.py (in /home/user/board)]; the run on a real project (anlonlt/harmonize) is pending: the orchestrator runs it from its session (it holds both repos) and writes {"project", "command", "output"} in the post's real_project; a part never attaches a repo (CL38)
+
+# Your post lc1-launch-continue-prints-a-call-its-own-ho to the Artifact: 1 call(s), each exactly as printed
+
+- `ArtifactData` {"action": "update", "url": "https://claude.ai/artifact/Ek79P6H3WTPJjJVYPe9rsf", "collection": "repos/board/posts", "doc_id": "lc1-launch-continue-prints-a-call-its-own-ho", "file_path": "/home/user/board/.kit/run/artifact/out/posts/lc1-launch-continue-prints-a-call-its-own-ho.json", "if_version": 2}
+
+Then: nothing (the hook reads the versions the replies name). A refused write: `python3 -I .kit/kit.py artifact post lc1-launch-continue-prints-a-call-its-own-ho` re-reads that one document and retries once.
