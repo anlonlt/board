@@ -1019,7 +1019,7 @@ def _id_key(eid):
 
 THEMES_FILE = "themes.md"
 THEME_HEAD = re.compile(r"^##\s+(.+?)\s*$")
-PRINCIPLE_HEAD = re.compile(r"^###\s+(T\d+)\s+\((start|topic)\)\s*:\s*(.+?)\s*$", re.I)
+PRINCIPLE_HEAD = re.compile(r"^###\s+(T\d+)\s+\((start(?::\s*[a-z]+(?:\s*,\s*[a-z]+)*)?|topic)\)\s*:\s*(.+?)\s*$", re.I)
 
 
 def load_themes(memory_dir):
@@ -1036,7 +1036,7 @@ def load_themes(memory_dir):
     for line in text.split("\n"):
         m = PRINCIPLE_HEAD.match(line)
         if m and cur is not None:
-            pr = {"id": m.group(1), "load": m.group(2).lower(), "wording": m.group(3).strip(), "owner": [], "entries": []}
+            pr = {"id": m.group(1), "load": re.sub(r"\s+", "", m.group(2).lower()), "wording": m.group(3).strip(), "owner": [], "entries": []}
             cur["principles"].append(pr)
             continue
         m = THEME_HEAD.match(line)
@@ -1082,29 +1082,31 @@ def themed_ids(themes):
     return {i for t in themes for i in t["entries"]}
 
 
+def starts_for(load, role):
+    """DS1: does a principle of this `load` come at this role's start? `start`: every role; `start:<role>,..`: those."""
+    load = str(load or "")
+    if load == "start":
+        return True
+    return load.startswith("start:") and str(role or "").lower() in load[6:].split(",")
+
+
 def start_ids(themes, role):
-    """The entries a role gets at its start. DS1: those of the `start` principles (every role), and of a theme with no
-    principles whose `start:` names the role (M1); a `topic` principle's come with its theme, by the prompt."""
+    """The entries a role gets at its start. DS1: those of the principles that start for it (`start`, or
+    `start:<role>`), and of a theme with no principles whose `start:` names the role (M1); the rest come with their
+    theme, by the prompt or the task."""
     role = str(role or "").lower()
     out = []
     for t in themes:
         if t.get("principles"):
-            out += [i for p in t["principles"] if p["load"] == "start" for i in p["entries"]]
+            out += [i for p in t["principles"] if starts_for(p["load"], role) for i in p["entries"]]
         elif role in t["start"]:
             out += t["entries"]
     return out
 
 
-def start_principles(themes):
-    """DS1: the principles every session gets at its start, as (id, wording)."""
-    return [(p["id"], p["wording"]) for t in themes for p in t.get("principles") or [] if p["load"] == "start"]
-
-
-def theme_principles(themes, names):
-    """DS1: the principles a topic brings (its themes' `topic` ones), as pseudo-entries {id, kind, summary}."""
-    want = set(names)
-    return [{"id": p["id"], "kind": "principle", "summary": p["wording"], "_theme": t["name"]}
-            for t in themes if t["name"] in want for p in t.get("principles") or [] if p["load"] == "topic"]
+def start_principles(themes, role=""):
+    """DS1: the principles a role gets at its start, as (id, wording)."""
+    return [(p["id"], p["wording"]) for t in themes for p in t.get("principles") or [] if starts_for(p["load"], role)]
 
 
 def triggers(entry):
@@ -1182,7 +1184,7 @@ def for_themes(memory_dir, names, role, kit_root=None):
     out, seen = [], set()
     for n in names:
         for p in (themes.get(n) or {}).get("principles") or []:      # DS1: a topic's principle, then the rules it holds
-            if p["load"] != "topic":
+            if starts_for(p["load"], role):              # its brief showed it
                 continue
             out.append({"id": p["id"], "kind": "principle", "summary": p["wording"], "_theme": n})
             for i in p["entries"]:
@@ -1217,7 +1219,7 @@ def owner_titles(memory_dir, role, train=None, files=None, kit_root=None):
         rows = [e for e in rows if e["id"] in keep or e["id"] not in themed]
         if any(t.get("principles") for t in themes):     # DS1: only the start principles, and what no theme holds
             pr = [e for e in pr if e["id"] in keep or e["id"] not in themed]
-            lead = start_principles(themes)
+            lead = start_principles(themes, role)
     rows.sort(key=lambda e: (e["kind"] != "decision", _id_key(e["id"])))
     shown = {e["id"] for e in pr + rows} | {i for i, _ in lead}
     # the rest is his ledger alone: the kit's own folded lessons (PR #7) are not his rules, so they are not counted here
@@ -1258,7 +1260,7 @@ def format_resume(memory_dir, role, train=None, files=None, kit_root=None, skip_
         data["principles"] = [dict(e, summary=_cut_words(e.get("summary"), PRINCIPLE_CHARS)) for e in data["principles"]]
         data["decisions"] = [title(e) for e in data["decisions"]]
     lines = []
-    lead = start_principles(themes) if themes else []
+    lead = start_principles(themes, role) if themes else []
     if lead:
         lines += ["", "## Start principles (DS1: the rest come with their theme)"]
         lines += ["- **%s**: %s" % (i, w) for i, w in lead]

@@ -31,6 +31,10 @@ PLACED_KINDS = ("rule", "decision", "fix", "observation", "principle")
 # is a principle's worth (the first pass put 7 a principle); 15 sessions bring about 5. Overridden by config
 # `memory.regroup: {"entries": X, "sessions": N}`.
 REGROUP_ENTRIES, REGROUP_SESSIONS = 5, 15
+# signal: measured 2026-12-12 on the 196 step tasks in docs/prompts: owner 59%, test 57%, board 55%, post 52% of them;
+# a word in over half the tasks names no topic, and would bring its theme to almost every session
+COMMON_SHARE = 0.5
+QUOTE_CHARS = 200          # signal: the brief keeps a principle to 100-140 characters (R18); a quote is twice that
 MOMENTS = ("feature", "brainstorm", "job-start", "intent-check")
 CHANGES = ("fit", "new", "reword")
 PID = re.compile(r"^T\d+$")
@@ -90,9 +94,19 @@ def owner_words(entries, ids, cap=3):
     out = []
     for i in ids:
         q = " ".join(str((entries.get(i) or {}).get("quote") or "").split())
+        if len(q) > QUOTE_CHARS:            # his words as said, cut at a word: the whole is one `ledger show` away
+            q = q[:QUOTE_CHARS].rsplit(" ", 1)[0] + " … (%s)" % i
         if q and q not in out:
             out.append(q)
     return out[:cap]
+
+
+ROLES = ("part", "orchestrator", "review", "clerk", "consultant")
+
+
+def load_ok(load):
+    load = str(load or "")
+    return load in LOADS or load.startswith("start:") and bool(load[6:]) and all(r in ROLES for r in load[6:].split(","))
 
 
 def validate(groups, entries):
@@ -119,8 +133,8 @@ def validate(groups, entries):
             if not PID.match(pid) or pid in pids:
                 errs.append("principle id %r: T<n>, once" % pid)
             pids.add(pid)
-            if p.get("load") not in LOADS:
-                errs.append("%s: load is start or topic, not %r" % (pid, p.get("load")))
+            if not load_ok(p.get("load")):
+                errs.append("%s: load is start, start:<role>[,<role>] or topic, not %r" % (pid, p.get("load")))
             if not " ".join(str(p.get("wording") or "").split()):
                 errs.append("%s has no wording" % pid)
             if not p.get("entries"):
@@ -136,6 +150,37 @@ def validate(groups, entries):
     if missing:
         errs.append("not placed: %s" % ", ".join(missing))
     return errs
+
+
+def task_words(root):
+    """The words of each step's task (`docs/prompts/<post>.md`, its `## The task` section), one set a task."""
+    import glob
+    led = _led()
+    out = []
+    for f in sorted(glob.glob(os.path.join(root or "", "docs", "prompts", "*.md"))):
+        try:
+            with open(f, encoding="utf-8") as fh:
+                m = re.search(r"## The task\n(.*?)\n## ", fh.read(), re.S)
+        except OSError:
+            continue
+        if m:
+            out.append(led.text_words(m.group(1)))
+    return out
+
+
+def topic_words(words, old_themes, entry_ids, tasks):
+    """A theme's words: the distiller's, their plurals, and those of an earlier theme most of whose entries it took;
+    minus a word found in over half the step tasks (it names no topic)."""
+    ws = {str(w).strip().lower() for w in words if str(w).strip()}
+    ws |= {w + ("es" if w.endswith(("ch", "sh", "x")) else "s") for w in ws
+           if w.isalpha() and not w.endswith(("s", "ed", "ing", "y"))}
+    mine = set(entry_ids)
+    for t in old_themes:
+        if t.get("entries") and len(mine & set(t["entries"])) * 2 > len(t["entries"]):
+            ws |= set(t["words"])
+    if tasks:
+        ws = {w for w in ws if sum(1 for d in tasks if w in d) <= COMMON_SHARE * len(tasks)}
+    return sorted(ws)
 
 
 def render(themes, entries):
@@ -165,7 +210,7 @@ def _themes_path(md, led):
     return os.path.join(md, led.THEMES_FILE)
 
 
-def apply(md, groups, by="", model=""):
+def apply(md, groups, by="", model="", root=None):
     """The first pass (or a full regroup): validate the subagent's grouping, write themes.md, log the pass.
     -> {ok, themes, principles, placed} or {ok: False, errors}."""
     led = _led()
@@ -173,8 +218,11 @@ def apply(md, groups, by="", model=""):
     errs = validate(groups, entries)
     if errs:
         return {"ok": False, "errors": errs}
+    old, tasks = led.load_themes(md), task_words(root)
+    themes = [dict(t, words=topic_words(t.get("words") or [], old, [i for p in t["principles"] for i in p["entries"]], tasks))
+              for t in groups["themes"]]
     with open(_themes_path(md, led), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(render(groups["themes"], entries))
+        fh.write(render(themes, entries))
     pls = [p for t in groups["themes"] for p in t["principles"]]
     _append(md, {"at": _now(), "kind": "pass", "full": True, "model": str(model or ""), "by": str(by or ""),
                  "entries": sorted(entries)})
@@ -273,7 +321,7 @@ def _check_change(ch, themes, entries, new_ids):
     elif kind == "new":
         if not [t for t in themes if t["name"].lower() == str(ch.get("theme") or "").lower()]:
             return "new: no theme %r" % ch.get("theme")
-        if ch.get("load") not in LOADS or not str(ch.get("wording") or "").strip():
+        if not load_ok(ch.get("load")) or not str(ch.get("wording") or "").strip():
             return "new: load start|topic and a wording"
         bad = [i for i in ch.get("entries") or [] if i not in entries]
         if bad or not ch.get("entries"):
@@ -446,11 +494,12 @@ def brief(md, trains=(), root=None):
     L += ["", "## Write"]
     if first:
         L.append("One JSON object: {\"themes\": [{\"name\", \"words\": [topic words], \"principles\": [{\"id\": \"T<n>\", "
-                 "\"load\": \"start\"|\"topic\", \"wording\": one sentence, \"entries\": [ids]}]}], \"pillars\": "
+                 "\"load\": \"start\"|\"start:<role>\"|\"topic\", \"wording\": one sentence, \"entries\": [ids]}]}], \"pillars\": "
                  "{\"trains\": {train: pillar}, \"moments\": {\"feature\"|\"brainstorm\"|\"job-start\"|\"intent-check\": "
                  "[pillars]}}}. %d-%d themes, %d-%d principles each, every entry above under exactly one principle. "
-                 "`start` only for what every session needs before its first action; the rest `topic`."
-                 % (THEMES[0], THEMES[1], PER_THEME[0], PER_THEME[1]))
+                 "`start` only for what every session needs before its first action, `start:orchestrator` (or another role: %s) for what "
+                 "that role alone needs before it; the rest `topic`."
+                 % (THEMES[0], THEMES[1], PER_THEME[0], PER_THEME[1], ", ".join(ROLES)))
     else:
         L.append("One JSON list of changes, one for each NEW entry: {\"change\": \"fit\", \"entry\", \"principle\"} | "
                  "{\"change\": \"new\", \"theme\", \"load\", \"wording\", \"entries\"} | {\"change\": \"reword\", "
@@ -464,7 +513,7 @@ def status_lines(md, root=None):
     themes = led.load_themes(md)
     ps = principles(themes)
     out = ["grouping: %d themes, %d principles (%d start), %d entries placed" % (
-        len([t for t in themes if t.get("principles")]), len(ps), sum(1 for _, p in ps if p["load"] == "start"),
+        len([t for t in themes if t.get("principles")]), len(ps), sum(1 for _, p in ps if p["load"].startswith("start")),
         len(placed(themes)))]
     un = unplaced(md, led)
     out.append("uncategorized: %s" % (", ".join(un) if un else "none"))
