@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "kit"))
 sys.path.insert(0, str(ROOT / "kit" / "hooks"))
 from test_landing import Repo  # noqa: E402
-from kitcore import gate_cost, land_claims  # noqa: E402
+from kitcore import common, gate_cost, land_claims  # noqa: E402
 from kitcore import landing as L  # noqa: E402
 
 
@@ -57,7 +57,7 @@ class Lands(Repo):
                                 env=dict(self.env, **env), start_new_session=True)
 
     def claim_on_origin(self, br):
-        return self.g("ls-remote", "origin", land_claims.LAND + br).stdout.split()
+        return self.g("ls-remote", "origin", common.remote_ref(land_claims.LAND + br)).stdout.split()
 
     def records(self):
         common = self.g("rev-parse", "--git-common-dir").stdout.strip()
@@ -255,7 +255,7 @@ class FixClaim(Repo):
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
             rc, txt = land_claims.fix_claim_text(self.d, "tests/test_flaky.py", why="red twice")
         self.assertEqual(rc, 0)
-        self.assertTrue(self.g("ls-remote", "origin", land_claims.FIX + "tests/test_flaky.py").stdout)
+        self.assertTrue(self.g("ls-remote", "origin", common.remote_ref(land_claims.FIX + "tests/test_flaky.py")).stdout)
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "second"}):
             rc, txt = land_claims.fix_claim_text(e, "tests/test_flaky.py")
         self.assertEqual(rc, 0)                                    # the session goes on
@@ -276,7 +276,7 @@ class FixClaim(Repo):
         with mock.patch.dict(os.environ, {"KIT_SESSION_ID": "first"}):
             rc, txt = land_claims.fix_claim_text(self.d, "kitcore/landing.py: _land()", release_it=True)
         self.assertEqual(rc, 0, txt)
-        self.assertEqual(self.g("ls-remote", "origin", "refs/kit/fix/*").stdout, "")
+        self.assertEqual(self.g("ls-remote", "origin", common.remote_ref("refs/kit/fix/") + "*").stdout, "")
 
 
 def _steps(fix):

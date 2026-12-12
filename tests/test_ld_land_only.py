@@ -10,6 +10,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -773,6 +774,63 @@ class RedTracedToItsLand(unittest.TestCase):
         finally:
             mc.close()
         self.assertEqual(c, first)                         # the commit that added it, never one before it
+
+
+class KitRefsAreBranchesOnTheRemote(unittest.TestCase):
+    """I15 (orch15, 2026-12-12: HTTP 403): the web's git proxy takes pushes to refs/heads/ only. Every kit ref (a land or
+    fix claim, a flaky mark, the green notes) lives on the remote as a branch, so a claim works through such a proxy;
+    and no push or fetch of a kit ref bypasses common.remote_ref."""
+
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.t, True)
+        self.d = repo(self.t, "r")
+        hook = os.path.join(self.t, "r.git", "hooks", "pre-receive")
+        Path(hook).write_text("#!/bin/sh\nwhile read o n r; do case $r in refs/heads/*) ;; *) echo 403 >&2; exit 1;; "
+                              "esac; done\n")                       # what the web's proxy does
+        os.chmod(hook, 0o755)
+
+    def test_I15_a_claim_goes_through_a_proxy_that_takes_branches_only(self):
+        from kitcore import land_claims, common
+        sha = git(self.d, "rev-parse", "HEAD").stdout.strip()
+        self.assertNotEqual(git(self.d, "push", "-q", "origin", "%s:refs/kit/land/x" % sha).returncode, 0)
+        self.assertTrue(land_claims._create(self.d, "refs/kit/land/x", sha))
+        self.assertEqual([r[1] for r in land_claims._refs(self.d, land_claims.LAND, "x")], ["refs/kit/land/x"])
+        self.assertIn(common.remote_ref("refs/kit/land/x"), git(self.d, "ls-remote", "origin").stdout)
+
+    def test_stress_I15_no_push_or_fetch_of_a_kit_ref_bypasses_remote_ref(self):
+        from kitcore import common
+        self.assertEqual(common.remote_ref("refs/notes/kit-tests"), "refs/heads/kit-refs/notes/kit-tests")
+        self.assertEqual(common.remote_ref("refs/heads/main"), "refs/heads/main")
+        bad = []
+        for f in ["scripts/run_all_tests.py"] + sorted(str(p.relative_to(ROOT)) for p in (ROOT / "kit").rglob("*.py")):
+            for i, ln in enumerate(open(ROOT / f, encoding="utf-8").read().splitlines(), 1):
+                if re.search(r"""["'](?:push|fetch|ls-remote)["']""", ln) and re.search(r"refs/(?:kit|notes)/|FLAKY|NOTES", ln) \
+                        and "remote_ref" not in ln:
+                    bad.append("%s:%d" % (f, i))
+        self.assertEqual(bad, [])
+
+
+class NoWorkerOutlivesATempCheckout(unittest.TestCase):
+    """I16 (CL52's class, 2026-12-12: lq1 and gc1 each left a detached mirror-sync worker behind): a checkout under the
+    temp folder never gets a background mirror worker, unless asked for by name."""
+
+    def test_I16_a_temp_checkout_gets_no_worker_and_one_asked_for_does(self):
+        from kitcore import board_git
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        clean = {k: v for k, v in os.environ.items() if k not in ("KIT_TEST", "KIT_MIRROR_SYNC")}
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: t):
+            self.assertEqual(board_git._ms_enabled(), "")
+            with mock.patch.dict(os.environ, {"KIT_MIRROR_SYNC": "bg"}):
+                self.assertEqual(board_git._ms_enabled(), "bg")
+
+    def test_stress_I16_a_project_outside_the_temp_folder_keeps_its_worker(self):
+        from kitcore import board_git
+        clean = {k: v for k, v in os.environ.items() if k not in ("KIT_TEST", "KIT_MIRROR_SYNC")}
+        with mock.patch.dict(os.environ, clean, clear=True), mock.patch.object(board_git, "K", lambda k: str(ROOT)), \
+                mock.patch.object(board_git._posts, "_kit_config", return_value={}):
+            self.assertEqual(board_git._ms_enabled(), "bg")
 
 
 if __name__ == "__main__":
