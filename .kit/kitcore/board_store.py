@@ -462,6 +462,34 @@ def local_board_url(cfg=None, repo_root=None):
     return "http://127.0.0.1:%d" % port
 
 
+# signal: a local health call answers in milliseconds; the timeout only stops a board that hangs (no answer is the answer)
+def board_answers(url=None, repo_root=None, timeout=2):
+    """CA3: whether the board at `url` (default `local_board_url()`) answers: the one question every reader asks
+    before reading it, never whether a board.db file is here (a worktree, or a server rooted elsewhere, has none)."""
+    if not url and os.environ.get("KIT_TEST") and not os.environ.get("KIT_BOARD_URL"):
+        return False                       # D20: a test run never reads the real board on the default port by chance
+    u = (url or local_board_url(repo_root=repo_root)).rstrip("/")
+    try:
+        tg = _HOOKS.get("test_guard")
+        if tg:
+            tg.check_board(u, "GET")
+        with urllib.request.urlopen(u + "/_api/health", timeout=timeout) as r:
+            return bool(json.loads(r.read().decode("utf-8") or "{}").get("ok"))
+    except Exception:  # noqa: BLE001 - no answer is the answer
+        return False
+
+
+# signal: the same limit `_all_posts` asks the board server for (the live board holds 371 posts on 2026-12-11)
+def server_docs(collection, repo_root=None, limit=5000):
+    """CA3: {doc_id: data} of one collection, read from the board at `local_board_url()` (a worktree's, or a server
+    rooted elsewhere); {} when it does not answer."""
+    if not board_answers(repo_root=repo_root):
+        return {}
+    r = request(local_board_url(repo_root=repo_root), "db/%s?limit=%d" % (collection, limit),
+                token=resolve_board_token(None, repo_root=repo_root))
+    return {d["id"]: d.get("data") or {} for d in (r or {}).get("docs") or [] if isinstance(d, dict) and d.get("id")}
+
+
 def resolve_board_url(explicit=None, cfg=None, repo_root=None):
     c = common.config(repo_root) if cfg is None else (cfg or {})
     u = (explicit or os.environ.get("KIT_BOARD_URL") or c.get("board_url") or "http://127.0.0.1:8765").rstrip("/")

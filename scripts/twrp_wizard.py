@@ -56,7 +56,24 @@ def default_selections(profile):
         "scope": scope_id,
         "cli": cli_id,
         "trunk_push": push_default(profile, auto_id),
+        "talk_in": "chat",          # W3: where he talks to the lead (chat | board); the clerk only for board
+        "view": "page",             # W3: the board's own page, simple first (page | terminal | chat | none)
     }
+
+
+def record_prefs(selections):
+    """W3 (the owner, 2026-12-10: "automatically saved preferences on how a user likes to work on each platform"): his
+    ways, recorded once per platform in ~/.config/board-kit/prefs.json; a platform already asked is never asked again.
+    Returns the line said, or "" when nothing was recorded."""
+    kit_dir = os.path.join(REPO_ROOT, "kit")
+    if kit_dir not in sys.path:
+        sys.path.insert(0, kit_dir)
+    from kitcore import owner_view, platform as _platform
+    plat = _platform.norm_platform(selections.get("runtime")) or _platform.detect()
+    if owner_view.prefs_asked(plat):
+        return ""
+    ok, msg = owner_view.prefs_set(plat, talk=selections.get("talk_in") or "chat", view=selections.get("view") or "page")
+    return msg if ok else ""
 
 
 def build_install_argv(target_dir, profile, selections, report_path=None, dry_run=False):
@@ -301,6 +318,9 @@ def main(argv=None):
     ap.add_argument("--trunk-push", choices=["yes", "no"], default=None,
                     help="The owner's standing permission to push the trunk (headless: 'no' unless given)")
     ap.add_argument("--scope", choices=["single", "all"], default=None, help="Pre-select project scope")
+    ap.add_argument("--talk-in", dest="talk_in", choices=["chat", "board"], default=None,
+                    help="W3: where he talks to the lead on this platform (recorded once, ~/.config/board-kit/prefs.json)")
+    ap.add_argument("--view", choices=["page", "terminal", "chat", "none"], default=None, help="W3: where he looks at the board")
     ap.add_argument("--headless", action="store_true", help="Run non-interactively using Step 0 recommendations + CLI overrides")
     ap.add_argument("--print-choices", action="store_true", help="Print Step 0 profile + recommended selections as JSON and exit")
     ap.add_argument("--dry-run", action="store_true", help="Pass --dry-run to install.py")
@@ -324,6 +344,9 @@ def main(argv=None):
         selections["scope"] = a.scope
     if a.cli:
         selections["cli"] = a.cli
+    for k in ("talk_in", "view"):
+        if getattr(a, k, None):
+            selections[k] = getattr(a, k)
     interactive = not a.headless and sys.stdin.isatty() and sys.stdout.isatty()
     if a.trunk_push:
         selections["trunk_push"] = a.trunk_push
@@ -356,6 +379,10 @@ def main(argv=None):
     install_argv = build_install_argv(a.target, profile, selections, report_path=report_path if not a.dry_run else None, dry_run=a.dry_run)
     install_py = os.path.join(REPO_ROOT, "install.py")
     r = subprocess.run([sys.executable, "-I", install_py] + install_argv)
+    if r.returncode == 0 and not a.dry_run:
+        said = record_prefs(selections)
+        if said:
+            print(said)
     return r.returncode
 
 
