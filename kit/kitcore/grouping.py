@@ -278,7 +278,8 @@ def due(md, root=None, sessions=None):
     led = _led()
     lim_e, lim_s = regroup_limits(root)
     lp = last_pass(md)
-    new = unplaced(md, led)
+    asked = proposed_ids(md)            # a rule a proposal names waits on the owner, not on another pass
+    new = [i for i in unplaced(md, led) if i not in asked]
     if lp is None:
         return {"due": True, "why": "no pass yet", "new": new, "sessions": None, "limits": [lim_e, lim_s]}
     if sessions is None and root:
@@ -314,6 +315,16 @@ def proposals(md):
             out[r["id"]] = dict(r, state="proposed")
         elif r.get("kind") == "answer" and r.get("id") in out:
             out[r["id"]].update(state=r["state"], by=r.get("by", ""), answered_at=r.get("at", ""))
+    return out
+
+
+def proposed_ids(md):
+    """The entries a proposal names (open or answered): a pass already looked at them."""
+    out = set()
+    for p in proposals(md).values():
+        if p.get("entry"):
+            out.add(p["entry"])
+        out |= set(p.get("entries") or [])
     return out
 
 

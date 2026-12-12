@@ -347,6 +347,30 @@ class OneCommand(Tmp):
         G.propose(self.mem, [{"change": "fit", "entry": "R41", "principle": "T2"}])
         self.assertIn("1 change(s) wait on the owner (G1)", "\n".join(distil.brief_lines(self.mem, cfg={})))
 
+    def test_I3_a_pass_is_not_due_again_while_its_proposals_wait(self):
+        """orch14-ds1-real2 (the real run on Harmonize): `due` stayed true while the proposals waited on the owner."""
+        self.applied()
+        for n in range(41, 46):
+            self.add("## R%d (rule, active): Rule %d\nscope: project\n" % (n, n))
+        G.propose(self.mem, [{"change": "fit", "entry": "R%d" % n, "principle": "T2"} for n in range(41, 45)] +
+                  [{"change": "new", "theme": "tests", "load": "topic", "wording": "W", "entries": ["R45", "R6"]}])
+        self.assertFalse(G.due(self.mem, sessions=99)["due"])
+        self.assertEqual(G.run_lines(self.mem, out_dir=os.path.join(self.root, "g"))[1], 3)
+        self.assertIn("uncategorized: R41", "\n".join(G.status_lines(self.mem)))      # still shown until he answers
+
+    def test_stress_I3_a_vetoed_fit_does_not_make_every_pass_due(self):
+        self.applied()
+        for n in range(41, 46):
+            self.add("## R%d (rule, active): Rule %d\nscope: project\n" % (n, n))
+        G.propose(self.mem, [{"change": "fit", "entry": "R%d" % n, "principle": "T2"} for n in range(41, 46)])
+        for n in range(1, 6):
+            G.answer(self.mem, "G%d" % n, "vetoed", by="c")
+        self.assertFalse(G.due(self.mem, sessions=99)["due"])
+        self.add("## R46 (rule, active): Rule 46\nscope: project\n")
+        d = G.due(self.mem, sessions=99)
+        self.assertEqual(d["new"], ["R46"])
+        self.assertTrue(d["due"])                        # a really new one, past N sessions, brings a pass
+
     def test_I4_a_project_with_no_pillars_is_grouped_anyway(self):
         g = self.first()
         g["pillars"] = {"trains": {}, "moments": {}}
