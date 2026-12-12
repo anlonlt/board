@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T08:25:36Z",
+ "created_at": "2026-12-12T08:27:03Z",
  "rows": [
   {
    "at": 15,
@@ -499,7 +499,7 @@
    "name": "Platforms",
    "note": "Next: Old background sessions stopped by the kit",
    "post": "as1-old-background-sessions-stopped-by-the-k",
-   "state": "ready",
+   "state": "running",
    "steps": [
     "Antigravity Web resumes the board on main: R1's fix landed, platforms told apart by cap...",
     "Runtime parity",
@@ -580,5 +580,5 @@
   }
  ],
  "title": "Where we are",
- "updated_at": "2026-12-12T08:25:36Z"
+ "updated_at": "2026-12-12T08:27:03Z"
 }

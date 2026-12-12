@@ -1,6 +1,6 @@
 {
  "column": "info",
- "created_at": "2026-12-12T08:26:59Z",
+ "created_at": "2026-12-12T08:27:03Z",
  "rows": [
   {
    "also": [],
@@ -516,7 +516,7 @@
    "post": "as1-old-background-sessions-stopped-by-the-k",
    "prompt": "",
    "session": "",
-   "state": "idle",
+   "state": "running",
    "store": []
   },
   {
@@ -2849,9 +2849,10 @@
    "parent": "P-platforms",
    "part": "CM1",
    "post": "cm1-every-agent-tool-agent-hub-supports-beco",
-   "prompt": "",
-   "session": "",
-   "state": "idle",
+   "prompt": "docs/prompts/cm1-every-agent-tool-agent-hub-supports-beco.md",
+   "runner": "claude-web",
+   "session": "pending: create_session (board-cm1)",
+   "state": "running",
    "store": []
   },
   {
@@ -2966,5 +2967,5 @@
   }
  ],
  "title": "Trains",
- "updated_at": "2026-12-12T08:26:59Z"
+ "updated_at": "2026-12-12T08:27:03Z"
 }
