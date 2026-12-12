@@ -397,5 +397,100 @@ class ContinuesAfterItsLand(Board):
         self.assertNotIn("--continue", r.stdout)
 
 
+def _runner(tag):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rat_ld_" + tag, str(ROOT / "scripts" / "run_all_tests.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+class RecordsSelectTheirReaders(unittest.TestCase):
+    """I8 (TR2, the owner 2026-12-12: three reds in a day from data files): a change to ledger.md or themes.md selects
+    each suite whose trace opened it and whose own text names it; a log row still selects none (D22)."""
+
+    READERS = {"tests/test_s1j_what_sessions_know.py": "themes.md", "tests/test_dy1_growing_data.py": "ledger.md",
+               "tests/test_cu1_one_pass.py": "ledger.md", "tests/test_em2_ledger_checks.py": "ledger.md"}
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d, True)
+        self.R = _runner(uuid.uuid4().hex[:6])
+        p = mock.patch.object(self.R, "register_path", lambda root=None: os.path.join(self.d, "store.sqlite"))
+        p.start()
+        self.addCleanup(p.stop)
+        rec = [".board/memory/ledger.md", ".board/memory/themes.md", ".board/memory/redo/x.jsonl"]
+        # each suite opened both records (as the kit reads the live ones) and the redo log
+        self.deps = {n: {"files": [n] + rec, "fns": {}, "lists": []} for n in self.READERS}
+        self.deps["tests/test_gh_pr.py"] = {"files": ["tests/test_gh_pr.py"] + rec, "fns": {}, "lists": []}
+
+    def tree(self, name, extra=None):
+        w = os.path.join(self.d, name)
+        files = {n: "x\n" for n in self.deps}
+        files.update({".board/memory/ledger.md": "## D1\n", ".board/memory/themes.md": "a\n",
+                      ".board/memory/redo/x.jsonl": "{}\n"}, **(extra or {}))
+        for rel, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(w, rel)), exist_ok=True)
+            Path(w, rel).write_text(text)
+        return self.R.Files(w)
+
+    def picked(self, extra, changed):
+        first = self.tree("w1")
+        for n, deps in self.deps.items():
+            self.R.register_pass(n, deps, self.R.stamps(deps, first, n))
+        self.R._REG.clear()
+        moved = self.tree("w2", extra)
+        return {n for n in self.deps if self.R.pick_since({}, n, moved, changed)}
+
+    def test_I8_a_ledger_change_alone_selects_the_suites_that_check_it(self):
+        got = self.picked({".board/memory/ledger.md": "## D1\n## D2\n"}, [".board/memory/ledger.md"])
+        self.assertEqual(got, {n for n, r in self.READERS.items() if r == "ledger.md"} |
+                         {"tests/test_s1j_what_sessions_know.py"})      # s1j names both records
+
+    def test_I8_a_themes_change_selects_s1j(self):
+        got = self.picked({".board/memory/themes.md": "b\n"}, [".board/memory/themes.md"])
+        self.assertIn("tests/test_s1j_what_sessions_know.py", got)
+        self.assertNotIn("tests/test_gh_pr.py", got)
+
+    def test_stress_I8_a_log_row_or_a_suite_that_never_names_the_record_is_not_selected(self):
+        self.assertEqual(self.picked({".board/memory/redo/x.jsonl": "{}\n{}\n"}, [".board/memory/redo/x.jsonl"]), set())
+        got = self.picked({".board/memory/ledger.md": "## D9\n"}, [".board/memory/ledger.md"])
+        self.assertNotIn("tests/test_gh_pr.py", got)          # it opened the ledger through the kit, never checks it
+
+
+class EndSessionLandsThroughLand(Repo):
+    """I8 (TR2, R30): end_session never pushes the trunk itself: a branch with no post, and commits made on the trunk,
+    land through `land --branch` (its gate in the merge commit)."""
+
+    def test_I8_commits_on_the_trunk_land_through_land(self):
+        before = self.remote()
+        self.put("docs/a.md", "a\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("through `kit.py land --branch land/main-", r.stdout)
+        self.assertNotEqual(self.remote(), before)
+        self.assertTrue(self.has("docs/a.md"))
+        msg = self.g("log", "-1", "--format=%B", "origin/main").stdout
+        self.assertIn("Land land/main-", msg)
+        self.assertIn("Gate (", msg)
+
+    def test_stress_I8_a_feature_branch_lands_and_a_conflict_moves_nothing(self):
+        self.g("checkout", "-q", "-b", "feat")
+        self.put("docs/b.md", "b\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Land feat: end-session: feat", self.g("log", "-1", "--format=%B", "origin/main").stdout)
+        other = self.clone("other")                            # the trunk moves under a conflicting change
+        self.put("docs/b.md", "theirs\n", d=other)
+        self.g("push", "-q", "origin", "main", d=other)
+        before = self.remote()
+        self.g("checkout", "-q", "-b", "feat2", "feat")
+        self.put("docs/b.md", "mine\n")
+        r = self.run_("end_session.py", KIT_ROLE="orchestrator")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("NOT on main", r.stdout)
+        self.assertEqual(self.remote(), before)
+
+
 if __name__ == "__main__":
     unittest.main()

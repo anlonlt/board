@@ -1384,7 +1384,8 @@ def main(argv=None):
         said = a[a.index("--said") + 1] if "--said" in a[:-1] else ""
         rc, txt = land_all(said)
     elif cmd == "land" and len(a) > 2 and a[1] == "--branch":
-        opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else ""
+        opt = lambda k: a[a.index(k) + 1] if k in a[:-1] else next(   # noqa: E731
+            (x[len(k) + 1:] for x in a if x.startswith(k + "=")), "")    # `--title=-x`: a value that starts with '-'
         rc, txt = land_branch(a[2], verified_by=opt("--verified-by"), title=opt("--title"), post=opt("--post"),
                               suites=opt("--suites"), said=opt("--take-over"))
     elif cmd == "land" and len(a) > 1:
