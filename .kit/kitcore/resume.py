@@ -103,17 +103,71 @@ ROLE_STAGES = {
     "clerk": ("Watch", "Forward", "Rotate"),
 }
 STAGES = ROLE_STAGES["part"]
+# RS1 (the owner, 2026-12-10/11: "how come in a tasklist, the survey substeps (intent, etc.) isn't shown?" and "what
+# about for an orchestrator, a clerk, and the reviewer?"): each stage's fixed substeps, by role. A stage left out has
+# none (a part's Build holds its post's items; the clerk has none beyond its three stages).
+ROLE_SUBSTEPS = {
+    "part": {
+        "Brief": ("start", "resume", "form at turn 1"),
+        "Survey": ("the project's rules", "audit read", "restatement scan", "intent"),
+        "Check": ("done", "outcome watch", "code review on a shared module"),
+        "Land": ("commit", "push", "end_session", "Done message"),
+    },
+    "orchestrator": {
+        # the shared checkout was 72 commits behind on 2026-12-10 and cost an hour (orch3-handover-0624)
+        "Takeover": ("claim", "address", "checkout current with origin", "clerk", "stage and step tasks"),
+        "Handover": ("gap check",),                   # H2's gap check (W2j: handover.successor_gaps)
+    },
+    "review": {
+        "Read": ("its post", "its diff"),
+        "Survey the intent": ("his words", "its intent cases"),
+        "Does the Done hold": ("its check rerun", "its breaks"),
+        "Real-project check": ("the run on a real project",),
+        "Verdict": ("one verdict",),
+        "Record": ("the verdict on its post",),
+        "Report": ("the message to the orchestrator",),
+    },
+    "clerk": {},
+}
+# RS1 item 4: a substep only the session's own task tick may mark (a scripted audit fill marked no manual case, and on
+# 2026-12-10 that switched off every automatic review: GC1, K1, PL, RED-CL28)
+NO_SCRIPT_SUBSTEPS = ("audit read",)
 
 
-def stage_line(role):
-    """V1a: the first action of a role's session: its stages as tasks, in order, each marked a stage."""
+def substeps(role, clerk=True):
+    """RS1: {stage: (substep, ...)} for `role`, in stage order; the orchestrator's "clerk" substep only when a clerk
+    runs (`clerk`: kit.parts.clerk on, i.e. the owner talks on the board)."""
+    out = {}
+    for s in ROLE_STAGES.get(role) or ():
+        sub = tuple(x for x in (ROLE_SUBSTEPS.get(role) or {}).get(s, ()) if clerk or x != "clerk")
+        if sub:
+            out[s] = sub
+    return out
+
+
+def substep_known(name, sub, role=None):
+    """RS1: (role, stage) whose substep `sub` is under stage `name` (any case), or None."""
+    for r in ([role] if role else list(ROLE_STAGES)):
+        for s, subs in (ROLE_SUBSTEPS.get(r) or {}).items():
+            if s.lower() == str(name or "").strip().lower() and str(sub or "").strip().lower() in [x.lower() for x in subs]:
+                return r, s
+    return None
+
+
+def stage_line(role, clerk=True):
+    """V1a: the first action of a role's session: its stages as tasks, in order, each marked a stage; RS1: then each
+    stage's fixed substeps, a task each right after its stage, marked with both."""
     st = ROLE_STAGES.get(role) or ()
     if not st:
         return ""
     tail = ("; then your plan's Items (the form's `- item:` lines), one task each, between Build and Check"
             if role == "part" else "")
+    subs = substeps(role, clerk)
+    sub = ("; after each stage, its substeps, one TaskCreate each, metadata {\"stage\": \"<stage>\", \"substep\": "
+           "\"<name>\"}, each done before the next stage starts: %s" % "; ".join(
+               "%s: %s" % (s, ", ".join(x)) for s, x in subs.items())) if subs else ""
     return ("first: one TaskCreate per stage, in order, %s, each with metadata {\"stage\": \"<name>\"} (a stage is never a "
-            "piece)%s" % (" → ".join(st), tail))
+            "piece)%s%s" % (" → ".join(st), tail, sub))
 
 
 STAGE_LINE = stage_line("part")
@@ -143,7 +197,7 @@ def orchestrator(posts, open_comments=(), ready=(), rules=(), gap="", clerk=""):
         if _state.status(p) == _state.Status.HELD or bl:
             hb.append(step_line(pid, p, (" · waits on " + ", ".join(bl)) if bl else ""))
     out = ["# Brief: orchestrator (the detail: `kit.py resume --role orchestrator --section <heading>`)"]
-    out += ([_cut(clerk, WIDTH + 100)] if clerk else []) + [REFLEX, stage_line("orchestrator")]
+    out += ([_cut(clerk, WIDTH + 100)] if clerk else []) + [REFLEX]   # RS1 item 6: the stages once, in resume's
     out += _section("Questions waiting on the owner", qs, "`kit.py resume --role orchestrator --section \"Open questions\"`")
     out += _section("The owner's unanswered comments", cs, "`kit.py open`")
     out += _section("Ready to land", rd, "`kit.py resume --role orchestrator --section \"Work not on the trunk\"`")
@@ -166,7 +220,7 @@ def part(pid, p, train_goal="", modules=(), principles=(), rules=()):
     out.append("train goal: " + (_cut(train_goal, 200) if str(train_goal or "").strip() else "(none recorded)"))
     out.append("modules: " + (", ".join("`%s`" % m for m in list(modules)[:SHOWN]) or "(none named: `kit.py carte`)"))
     out.append(REFLEX)
-    out.append(STAGE_LINE)
+    # RS1 item 6: the stage line is resume's "Your stages" alone (57450ed62 left CLI parts reading it twice)
     tail = []
     if str(a.get("at") or "").strip():
         tail.append("audit: saved %s (%d hits)" % (a.get("at"), (lambda h: len(h) if isinstance(h, (list, tuple)) else int(h or 0))(a.get("hits"))))

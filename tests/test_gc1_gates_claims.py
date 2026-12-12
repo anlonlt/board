@@ -313,14 +313,14 @@ class StageTasks(unittest.TestCase):
     def calls(self, events):
         import task_sync
         got, st = [], {"tasks": {}}
-        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15: got.append(args)):
+        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15, env=None: got.append(args)):
             for name, ti, tr in events:
                 task_sync.on_piece("/x", st, name, ti, tr, "p1")
         return got
 
     def test_I7_the_brief_names_the_stages_and_a_stage_task_sets_the_stage_never_a_piece(self):
         from kitcore import resume
-        brief = resume.part("p1", {"part": "P1", "task": "t"})
+        brief = resume.stage_line("part")             # RS1 item 6: resume's "Your stages" alone says them
         for s_ in resume.STAGES:
             self.assertIn(s_, brief)
         got = self.calls([
@@ -339,7 +339,7 @@ class StageTasks(unittest.TestCase):
         got = self.calls([("TaskCreate", {"subject": "Build the cache"}, {"task": {"id": "1"}})])
         self.assertEqual(got[0][:3], ["sub", "p1", "Build the cache"])
         agy, st = [], {}
-        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15: agy.append(args)), \
+        with mock.patch.object(task_sync, "kit", lambda root, args, raw=False, timeout=15, env=None: agy.append(args)), \
                 mock.patch.object(task_sync, "_post_subtasks", return_value=[]):
             task_sync.on_agy_steps("/x", st, {"steps": [{"title": "Check", "status": "in_progress"},
                                                         {"title": "Write the index", "status": "done"}]}, "p1")
@@ -360,8 +360,8 @@ class PlanItems(unittest.TestCase):
 
     def test_I7_every_role_has_its_stages_and_the_plan_items_must_be_ticked(self):
         from kitcore import form, resume
-        self.assertIn("Takeover", resume.orchestrator({}))
-        self.assertIn("Handover", resume.orchestrator({}))
+        self.assertIn("Takeover", resume.stage_line("orchestrator"))   # RS1 item 6: resume's "Your stages" says them
+        self.assertIn("Handover", resume.stage_line("orchestrator"))
         for role, last in (("review", "Report"), ("clerk", "Rotate"), ("part", "Land")):
             self.assertIn(" → %s, each with metadata" % last, resume.stage_line(role))
         p = self.post([("Write the claims module first", "done"), ("Wire the land loop", "done")])

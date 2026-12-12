@@ -46,7 +46,7 @@ the hookless steps once (`kitcore/probe.py`, `hook_check`).
 | The board | `board_store` (I/O and repo scope), `board_git` (the board in git), `board_facts`, `artifact` (an Artifact board's read and pinned writes), `compact`, `posts`, `welcome`, `config_sync` |
 | Steps and trains | `steps`, `step_new`, `state` (the one status vocabulary), `launch`, `checkout`, `queue_order`, `sessions` |
 | Landing | `landing`, `_save`, `_done` (done's 8 checks), `stamps`, `reach`, `hollow`, `form`, `goal_audit`, `redo` |
-| Reading it back | `resume`, `resume_cmd`, `resume_delta`, `index`, `guide`, `find` (P4.1b) |
+| Reading it back | `resume`, `resume_cmd`, `resume_delta`, `index`, `guide`, `find` (P4.1b), `stages` (RS1: stage and substep ticks, the Build gate) |
 | Memory | `memory`, `distil` (the memory's flow at every landing, P4.1); the ledger itself is `kit/ledger.py` |
 | Review, doctor | `review`, `doctor` |
 | Project maps | `blueprint` (`kit.py carte`), `carte_entries`, `carte_flow`, `map_scan`, `_map_*` |

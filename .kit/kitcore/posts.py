@@ -280,6 +280,16 @@ def _as_command(v):
     return s
 
 
+# RS1 item 5: `done` reads which intent cases ran from the check's verbose output; a plain `python3 -m unittest <file>`
+# ignores KIT_TESTS_VERBOSE, so SL1's cases counted 0 until it added -v by hand and ran done again
+_UNITTEST_RUN = re.compile(r"(-m\s+unittest)(?=\s|$)(?![^;&|\n]*\s(?:-v|--verbose)\b)")
+
+
+def verbose_check(cmd):
+    """The check command with -v after each `-m unittest` that has none (RS1): its cases then count on the first run."""
+    return _UNITTEST_RUN.sub(r"\1 -v", cmd) if cmd else cmd
+
+
 def _part_branch(p):
     """The part's branch its post names (never proof.branch, the checkout done ran in); "" for none or the trunk."""
     br = _state.post_branch(p)
@@ -519,7 +529,7 @@ def prove_check(p, root=None, timeout=900, runs=None, ref=None, inspect=None, gr
     raw_check, raw_breaks = str(p.get("check") or "").strip(), str(p.get("breaks") or "").strip()
     if not raw_check or not raw_breaks:
         return err, notes  # check_done already says what is missing
-    check, breaks = _as_command(raw_check), _as_command(raw_breaks)
+    check, breaks = verbose_check(_as_command(raw_check)), _as_command(raw_breaks)
     if check is None:
         notes.append("check is manual: the review performs it, and the breaks, by hand")
         return err, notes

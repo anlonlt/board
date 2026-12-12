@@ -388,6 +388,18 @@ def project_rules(k, role):
     return (" This project's rules: " + " ".join(r if r[-1] in ".!?" else r + "." for r in rules)) if rules else ""
 
 
+def part_post(data, root):
+    """HO1: the post this session is a part of (the Stage hook's record for the session, else task_sync's reading:
+    KIT_POST, its launch prompt, its branch), or ""; a review's CR- post is no part."""
+    try:
+        import stage_gate
+        st = stage_gate._load(stage_gate.state_path(root, data))
+        pid = str(st.get("briefed") or (st.get("tt") or {}).get("part_post") or "") or stage_gate.part_of(data, st)
+    except Exception:  # noqa: BLE001 - no part known: the role is read as before
+        return ""
+    return "" if str(pid or "").lower().startswith("cr-") else str(pid or "")
+
+
 def claude_handover(data, root):
     """Claude Code Stop: at the role's context limit, block the stop ONCE with the hand-over steps."""
     if data.get("stop_hook_active"):
@@ -397,6 +409,10 @@ def claude_handover(data, root):
     limits = {r: int((k.get(r) or {}).get("context_limit_k", d)) for r, d in (("orchestrator", 380), ("clerk", 80))}
     if tokens < min(limits.values()) * 1000:
         return None                                    # below every limit: the role is not read (one cheap pass)
+    if part_post(data, root):
+        # HO1: a part is a part whatever its transcript's words say (R1j, a part, was told `handover.py --role
+        # orchestrator`); it is never stopped for a hand-over (D12: a part runs its step to done; M12's test)
+        return None
     role = session_role(data, root, first_role)
     if role not in ("orchestrator", "clerk"):
         return None

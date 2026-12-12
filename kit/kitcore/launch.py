@@ -212,6 +212,16 @@ def cloud_start(cs, timeout=CLOUD_START_SECONDS):
     return m.group(0), None
 
 
+def start_ref(base, branch, trunk, trunk_pushed):
+    """RS1 class fix (D27, "branch carries another step": CL78 refused it at done and push, then LW1, then RS1, launched
+    from orchestrator 14's checkout `orch14-allow-test`, which held DS1's unlanded commits): the ref a new part session
+    clones. Never the launcher's own branch: the trunk (when origin has it), else `base` as before; the trunk itself,
+    a detached HEAD and the part's own branch stay as they are."""
+    if base in (trunk, "HEAD", branch) or not trunk_pushed:
+        return base
+    return trunk
+
+
 def prompt_off_trunk(commit, branch, wt=None, held=False):
     """CA5 (LQ1): launch's prompt commit never stays on the local trunk, where a later push of it would move the trunk
     past land (ff579d96f, 2026-12-10). Once the step's branch holds it (`held`: pushed there; else put there in its
@@ -527,11 +537,17 @@ def launch(pid, url=None, token=None, web=None, session_id=None, model=None, res
         if mode == "create_session":
             if _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + base, cwd=K("ROOT")).returncode != 0 and base != "HEAD":
                 out["warning"] = "branch %s is not pushed: push it first, the new session clones it from GitHub" % base
-            src = base
+            trunk = str(_posts._kit_config().get("main_branch") or "main")
+            src = start_ref(base, branch, trunk, _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + trunk,
+                                                              cwd=K("ROOT")).returncode == 0)
+            if src != base:
+                out["prompt_unpushed"] = {"reason": "launched from %s, not the trunk: the session starts from %s and its "
+                                                    "`kit.py start` makes the prompt from its post" % (base, trunk)}
+                out.pop("warning", None)                   # the launcher's branch is not what the session clones
             if cont and _common.git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/" + branch, cwd=K("ROOT")).returncode == 0:
                 src = branch                           # CL17: the new session clones the part's own branch, its work
             pc = (out.get("prompt_sync") or {}).get("commit")
-            if pc and base != "HEAD":
+            if pc and base != "HEAD" and not (src == trunk != base):   # RS1: from the trunk, the prompt comes from the post
                 # CL54: the new session clones `src` from GitHub: the prompt commit goes there first; a continuation
                 # from the part's own branch gets it in its start message. CA5: never on the trunk: on the step's branch
                 if src == base and base == str(_posts._kit_config().get("main_branch") or "main"):
