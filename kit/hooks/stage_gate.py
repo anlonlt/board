@@ -13,7 +13,8 @@
       there) and docs/prompts. The board unreadable: the edit goes, and a line says so. A review's CR- post, the
       orchestrator and a plain session are never gated. What this hook cannot see: a program the part runs that writes
       files itself (`python3 gen.py`).
-  PreToolUse, FL1: a write to a path another live step holds a file lease on (`kit.py lease`, refs/kit/lease/) is
+  PreToolUse, FL1: a write to a path another live step holds a file lease on (`kit.py lease`, claims/lease/ on
+      board-mirror) is
       refused, naming the holder (lease_decide); expired, released and done steps' leases refuse nothing.
   PreToolUse also gives a file write the memory it needs (memory_jit.py, P4.1: kit_memory_jit's job, once a session
       per entry; agy gets it at PostInvocation), and, at any session's first write to kit/, scripts/ or install.py, the
@@ -384,34 +385,11 @@ def _step_done(root):
     return done
 
 
-def board_claims(root, every=60):
-    """FL1: {ref: claim} the board's `_claims` doc holds (claims git refused: the web proxy answers 403 to any ref but
-    the session's branch), from `board_cli.py get posts _claims`, cached in .kit/run/claims_board.json for `every`
-    seconds (one small doc; a read of the local board took 0.07 to 0.09 s, IG1)."""
-    cache = os.path.join(run_dir(root), "claims_board.json")
-    try:
-        if time.time() - os.path.getmtime(cache) < every:
-            with open(cache, encoding="utf-8") as fh:
-                return json.load(fh)
-    except (OSError, ValueError):
-        pass
-    p = read_post(root, "_claims") or {}
-    out = {k: v for k, v in p.items() if str(k).startswith("refs/kit/") and isinstance(v, dict)}
-    try:
-        os.makedirs(os.path.dirname(cache), exist_ok=True)
-        with open(cache, "w", encoding="utf-8") as fh:
-            json.dump(out, fh)
-    except OSError:
-        pass
-    return out
-
-
-def lease_decide(data, root=None, read_done=None, board=None):
+def lease_decide(data, root=None, read_done=None):
     """(refusal text or "", why): FL1's verdict on one PreToolUse call: a write (Edit, Write, MultiEdit, NotebookEdit,
     a Bash command that writes, moves or checks out a file) to a path another live step holds a lease on is refused,
     naming the holder; the holder's own write goes. A session that is no step (the orchestrator, a plain session) is
-    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused.
-    `board`: {ref: claim} of the board's `_claims` (None: read from the board, cached)."""
+    refused too: a held file is the holder's until it ends. A kit with no lease code, or no git: nothing refused."""
     if not isinstance(data, dict):
         return "", "no payload"
     root = root or project_dir(data)
@@ -430,14 +408,7 @@ def lease_decide(data, root=None, read_done=None, board=None):
     lc = kitcore(root, "land_claims")
     if lc is None or not hasattr(lc, "holder_of"):
         return "", "no lease code"
-    was = dict(getattr(lc, "BOARD", {}) or {})
-    if hasattr(lc, "use_board"):
-        lc.use_board((lambda: board) if board is not None else (lambda: board_claims(root)), None)
-    try:
-        return _held_by_other(lc, data, root, rels, read_done)
-    finally:
-        if hasattr(lc, "use_board"):
-            lc.use_board(was.get("read"), was.get("write"))
+    return _held_by_other(lc, data, root, rels, read_done)
 
 
 def _held_by_other(lc, data, root, rels, read_done):
