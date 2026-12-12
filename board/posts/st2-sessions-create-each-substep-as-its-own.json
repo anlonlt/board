@@ -6,6 +6,12 @@
  "differs": "RS1: RS1 added the substeps but its brief still asks for one task per stage first; ST2 makes the substeps themselves the tasks at turn 1",
  "from": "orchestrator",
  "heartbeat": "2026-12-12T13:37:29Z",
+ "held": {
+  "at": "2026-12-12T13:43:57Z",
+  "by": "session_01AE1HGiSPXwXFrazdq7AzoM",
+  "why": "Folded into LR2 as an item (R31: a fix is an item of an open job; the owner, 2026-12-12). Its session was stopped before any work."
+ },
+ "held_prev_status": "in progress",
  "items": null,
  "kind": "bug",
  "launched_at": "2026-12-12T13:35:21Z",
