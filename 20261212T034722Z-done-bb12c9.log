@@ -1,0 +1,5 @@
+NOT READY: r1j-runtime-parity
+  fix: REDO, again: its own: check is counted 5 time(s) this week (60 min, 28,704,463 tokens; cleanup-P4.4, gc1-gates-measured-a-gate-that-costs-more-th, ct1-carte-and-traces-untraced-suites-picked); handed to step r1j-runtime-parity. Remedy: do what the refusal's fix lines say before running it again: never a third time for one cause.
+  fix: check: fails before breaks (exit 1) in a copy of the work: FAIL tests/test_post_gate.py / PARTLY tests/test_dy1_growing_data.py: test_I6_goal_cl89_works_on_the_real_log_and_on_it_doubled needs board_copy / [device] tests peaked at 839 MB (counted 360 MB); learned.
+  note: suites: not run by done (D13): land runs them on the merged tree
+  note: check run on origin/cleanup/r1j-runtime-parity, not on this checkout
