@@ -222,7 +222,6 @@ def short(s, n):
     return s if len(s) <= n else s[:n - 1].rstrip() + "\u2026"
 
 
-# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 # P3.2c, made one refusal (R1j, the owner 2026-12-12: "why an observation instead of action ?"): `resume` writes
 # nothing. Twice a change made it fetch or draw anyway; read_only() makes every git call that would write refuse, here,
 # the one path kitcore's git goes through (B1), whatever new code resume reaches.
@@ -273,6 +272,7 @@ def git_writes(args):
     return False
 
 
+# signal: the call's own exit decides; the timeout only stops a git call that hangs on the network
 def git(*args, cwd=None, check=False, timeout=60, text=True, **kw):
     """Single git subprocess wrapper for kitcore modules. Under read_only(), a call that writes is refused (exit 1)."""
     if READ_ONLY["on"] and git_writes(args):
