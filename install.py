@@ -966,7 +966,14 @@ ALLOW_RULES = ("mcp__claude-code-remote__add_repo",
                "mcp__claude-code-remote__send_message",
                "mcp__claude-code-remote__list_sessions",
                "mcp__claude-code-remote__get_session",
-               "mcp__claude-code-remote__list_events")
+               "mcp__claude-code-remote__list_events",
+               # the owner, 2026-12-12: what a part ran in a whole step (FL1) and accept-edits mode would have prompted for
+               "Bash(python3 tests/:*)",
+               "Bash(git add:*)",
+               "Bash(git commit:*)",
+               "Bash(git fetch:*)",
+               "Bash(git worktree:*)",
+               "Bash(cp kit/:*)")
 
 
 def kit_hook_files(board):
