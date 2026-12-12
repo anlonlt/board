@@ -287,6 +287,35 @@ class Blueprint(unittest.TestCase):
         self.assertEqual(g["size"], sum(r["lines"] for r in rows))
 
 
+class MemoryGrouping(unittest.TestCase):
+    """B2j after DS1: the principles, the distiller's open proposals and the unplaced entries come with the Memory card."""
+
+    LED = "## R1 (rule, active): one\nenforced_by: test:tests/test_a.py\n\n## R2 (rule, active): two\n\n## R3 (rule, active): three\n"
+
+    def test_I1_principles_say_how_many_of_their_entries_are_checked(self):
+        c = kc.playbook_card(self.LED, principles=[{"id": "T1", "theme": "A", "load": "start", "wording": "w", "owner": [], "entries": ["R1", "R2"]}])
+        self.assertEqual([(p["id"], p["entries"], p["checked"]) for p in c["principles"]], [("T1", ["R1", "R2"], 1)])
+
+    def test_I2_a_proposal_carries_the_words_he_judges(self):
+        props = [{"id": "G1", "change": "fit", "entry": "R3", "principle": "T1"},
+                 {"id": "G2", "change": "reword", "principle": "T1", "wording": "better"}]
+        c = kc.playbook_card(self.LED, principles=[{"id": "T1", "theme": "A", "wording": "old words", "entries": ["R1"]}], proposals=props, unplaced=["R3"])
+        g1, g2 = c["proposals"]
+        self.assertEqual((g1["id"], g1["entry_title"], g1["principle_was"]), ("G1", "three", "old words"))
+        self.assertEqual((g2["id"], g2["wording"], g2["principle_was"]), ("G2", "better", "old words"))
+        self.assertEqual(c["unplaced"], [{"id": "R3", "title": "three"}])
+
+    def test_I3_a_ledger_folder_reads_as_one_ledger(self):
+        d = tempfile.mkdtemp()
+        try:
+            for i in (2, 1):
+                with open(os.path.join(d, "R%d.md" % i), "w") as fh:
+                    fh.write("## R%d (rule, active): rule %d\n" % (i, i))
+            self.assertEqual(kc.playbook_card(bs._ledger_text(d))["stages"]["total"], 2)
+        finally:
+            shutil.rmtree(d)
+
+
 class MemoryAndPillars(unittest.TestCase):
     """B2j: Memory's opening groups, themes and redo summary; V4's pillars card."""
 

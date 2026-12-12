@@ -24,7 +24,12 @@ const STUB = `(function () {
         pillars: [{ id: "pa", n: 1, name: "Pillar A first", means: "A", owner_rank: null, proposal: "seed:pa", modules: ["kit/ui/"], gained: { strengthens: [], repairs: [], extends: [] } },
                   { id: "pb", n: 2, name: "Pillar B second", means: "B", owner_rank: null, proposal: "", modules: ["kit/core/"], gained: { strengthens: ["made it sturdier"], repairs: ["fixed a leak"], extends: [] } }] },
       "_playbook": { kind: "view_card", card: "playbook", groups: { rule: { lines: [{ id: "R1", title: "Rule one" }], more: 0, rest: [] } },
-        themes: [{ name: "Theme one", words: ["alpha", "beta"], entries: ["R1", "R2"] }],
+        themes: [{ name: "Theme one", words: ["alpha", "beta"], entries: [] }],
+        principles: [{ id: "T1", theme: "Theme one", load: "start", wording: "Principle one holds the rules", owner: [], entries: ["R1", "R2"], checked: 1 },
+                     { id: "T2", theme: "Theme one", load: "topic", wording: "Principle two", owner: [], entries: ["X1"], checked: 0 }],
+        proposals: [{ id: "G1", change: "fit", entry: "X2", entry_title: "Filler 2", principle: "T1", principle_was: "", theme: "", wording: "", at: "" },
+                    { id: "G2", change: "reword", entry: "", entry_title: "", principle: "T2", principle_was: "Principle two", theme: "", wording: "Principle two, said better", at: "" }],
+        unplaced: [{ id: "X3", title: "Filler 3" }],
         redo: { n: 3, minutes: 12.5, tokens: 2500000, causes: { lines: [{ fault: "its own", kind: "report", n: 3, minutes: 12.5, tokens: 2500000, steps: ["t1"] }], more: 0, rest: [] }, steps: { lines: [], more: 0, rest: [] } },
         stages: { total: 9, unchecked: 1, proposed: [],
           failures: { lines: [{ id: "R1", n: 4 }], more: 0, rest: [] },
@@ -127,42 +132,57 @@ const box = (sel) => { const e = document.querySelector(sel); if (!e || e.hidden
     check(label + ', map: nothing runs off the screen', !!fp && fp.over === 0, fp && fp.over);
   }
 
-  // Home: the goals under their pillar, in its order; a pillar unfolds what it gained (V4)
+  // Home: the pillars are pills over the goals (the mock-up's Area filter); one shows only its goals and what it gained (V4)
   for (const [label, w] of [['computer', 1300], ['phone', 390]]) {
     await p.viewport(w, 900); await p.open(html); await ev(() => { try { localStorage.clear(); } catch (e) { /* none */ } }); await p.open(html); await p.wait(900); await go('#/trains');
-    const hp = await ev(() => {
-      const secs = [...document.querySelectorAll('.hm-pillar[data-pillar]')].map((x) => ({ id: x.dataset.pillar, goals: x.querySelectorAll('.hm-goal').length }));
-      const h = document.querySelector('.hm-pillar[data-pillar="pb"] .hm-pillar-h'); if (h) h.click();
-      const b = document.querySelector('.hm-pillar[data-pillar="pb"] .hm-pillar-b');
-      return { secs, open: !!b && !b.hidden, words: b ? b.textContent : '', marks: [...document.querySelectorAll('.hm-pillar[data-pillar="pb"] .hm-pillar-h .hm-gain')].map((x) => x.className) };
-    });
-    check(label + ', Home: one header per pillar, in the pillars\' order', !!hp && hp.secs.map((x) => x.id).join() === 'pa,pb', hp);
-    check(label + ', Home: a goal sits under the pillar its train serves', !!hp && (hp.secs.find((x) => x.id === 'pb') || {}).goals >= 1 && (hp.secs.find((x) => x.id === 'pa') || {}).goals === 0, hp);
-    check(label + ', Home: a pillar says what it gained (strengthens, repairs) and unfolds the words', !!hp && hp.open && /sturdier/.test(hp.words) && /leak/.test(hp.words) && hp.marks.some((c) => /strengthens/.test(c)) && hp.marks.some((c) => /repairs/.test(c)), hp);
+    const all = await ev(() => ({ pills: [...document.querySelectorAll('.hm-pill')].map((x) => x.dataset.pillar), goals: document.querySelectorAll('#kit-home .hm-goal, .hm-pillars .hm-goal').length,
+      over: [...document.querySelectorAll('.hm-pills')].some((x) => x.getBoundingClientRect().right > innerWidth + 1),
+      waits: [...document.querySelectorAll('.hm-card')].map((x) => x.textContent).filter((t) => /memory/i.test(t)).length }));
+    check(label + ', Home: All, then one pill per pillar in its order', !!all && all.pills.join() === ',pa,pb', all);
+    check(label + ', Home: the pills stay inside the screen (they scroll in their own row)', !!all && !all.over, all);
+    check(label + ', Home: the memory\'s proposals wait for him with the other calls', !!all && all.waits >= 2, all);
+    await ev(() => { const b = document.querySelector('.hm-pill[data-pillar="pa"]'); if (b) b.click(); }); await p.wait(300);
+    const a = await ev(() => ({ goals: document.querySelectorAll('.hm-pillars .hm-goal').length, info: (document.querySelector('.hm-pillar-info') || {}).textContent || '' }));
+    check(label + ', Home: a pillar with no goal running shows none of the others', !!a && a.goals === 0 && /Pillar A first/.test(a.info), a);
+    await ev(() => { const b = document.querySelector('.hm-pill[data-pillar="pb"]'); if (b) b.click(); }); await p.wait(300);
+    const b2 = await ev(() => ({ goals: document.querySelectorAll('.hm-pillars .hm-goal').length, info: (document.querySelector('.hm-pillar-info') || {}).textContent || '' }));
+    check(label + ', Home: its pillar shows its goal and what it gained (strengthens, repairs)', !!b2 && b2.goals >= 1 && /sturdier/.test(b2.info) && /leak/.test(b2.info), b2);
   }
 
-  // Memory: "N more" opens; a rule lights its failures, its group and its check, joined by lines on a computer
+  // Memory: what moves (his calls on the proposals, the rules no principle holds), principles, and a tile's chain
   for (const [label, w] of [['computer', 1300], ['phone', 390]]) {
     await p.viewport(w, 900); await p.open(html); await p.wait(900);
     const mm = await ev(() => {
       const v = window._kitLibraryView('memory'); const box = document.createElement('div'); box.style.width = innerWidth + 'px'; document.body.appendChild(box); box.appendChild(v.node);
       const col = (n) => v.node.querySelector('.lib-col[data-n="' + n + '"]');
-      const shown0 = col(3).querySelectorAll('.lib-it').length;
+      const props = [...v.node.querySelectorAll('.lib-moving .lib-prop')].map((x) => x.dataset.g);
+      const unplaced = v.node.querySelectorAll('.lib-unplaced .lib-id').length;
+      const princ = [...col(2).querySelectorAll('.lib-it')].map((x) => x.dataset.id);
+      const vis = (x) => !!x && x.getBoundingClientRect().height > 0;
+      const shown0 = [...col(3).querySelectorAll('.lib-it')].filter(vis).length;
       const mb = col(3).querySelector('.lib-more'); if (mb) mb.click();
-      const shown1 = col(3).querySelectorAll('.lib-it').length;
+      const shown1 = [...col(3).querySelectorAll('.lib-it')].filter(vis).length;
       const r1 = col(3).querySelector('.lib-it[data-id="R1"]'); if (r1) r1.click();
       const rel = [1, 2, 3, 4].map((n) => !!col(n).querySelector('.lib-it.rel'));
+      const firstOf2 = (col(2).querySelector('.lib-col-b .lib-it') || {}).dataset;
       const links = v.node.querySelectorAll('.lib-links path').length;
+      const chain = [...v.node.querySelectorAll('.lib-chain .lib-link')].map((x) => x.className.indexOf('off') < 0);
       const trail = (v.node.querySelector('.lib-trail') || {}).textContent || '';
       const kinds = [...v.node.querySelectorAll('details.lib-kind > summary')].map((x) => x.textContent);
+      const over = [...v.node.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).length;
       box.remove();
-      return { shown0, shown1, rel, links, trail, kinds };
+      return { props, unplaced, princ, shown0, shown1, rel, first2: firstOf2 && firstOf2.id, links, chain, trail, kinds, over };
     });
+    check(label + ', Memory: each proposal of the distiller waits for his keep or undo', !!mm && mm.props.join() === 'G1,G2', mm && mm.props);
+    check(label + ', Memory: the rules no principle holds yet are named', !!mm && mm.unplaced === 1, mm && mm.unplaced);
+    check(label + ', Memory: stage 2 is the principles', !!mm && mm.princ.join() === 'T1,T2', mm && mm.princ);
     check(label + ', Memory: "N more" opens the rest', !!mm && mm.shown1 > mm.shown0, mm);
-    check(label + ', Memory: a rule lights the failures, group and check that belong to it', !!mm && mm.rel.every(Boolean), mm && mm.rel);
-    check(label + ', Memory: lines join them where the columns stand side by side, none where they are stacked', !!mm && (w >= 900 ? mm.links === 3 : mm.links === 0), mm && mm.links);
-    check(label + ', Memory: the trail names the pillar its check protects', !!mm && /Pillar B second/.test(mm.trail), mm && mm.trail);
+    check(label + ', Memory: a rule lights its failures, principle and check', !!mm && mm.rel.every(Boolean), mm && mm.rel);
+    check(label + ', Memory: the chain runs failure, principle, rule, check, pillar', !!mm && mm.chain.length === 5 && mm.chain.every(Boolean) && /T1/.test(mm.trail) && /Pillar B second/.test(mm.trail), mm && [mm.chain, mm.trail]);
+    if (w >= 900) check(label + ', Memory: lines join them across the columns', !!mm && mm.links === 3, mm && mm.links);
+    else check(label + ', Memory: on a phone its principle comes first in its stage, no line crosses the tiles', !!mm && mm.first2 === 'T1' && mm.links === 0, mm && [mm.first2, mm.links]);
     check(label + ', Memory: themes and the work redone are shown', !!mm && mm.kinds.some((k) => /Themes/.test(k)) && mm.kinds.some((k) => /redone/.test(k)), mm && mm.kinds);
+    check(label + ', Memory: nothing runs off the screen', !!mm && mm.over === 0, mm && mm.over);
   }
 
   await p.close();

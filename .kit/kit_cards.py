@@ -464,7 +464,7 @@ def pillars_card(pillars, view, trains):
     return {"kind": "view_card", "card": "pillars", "pillars": out, "trains": {str(k): str(v) for k, v in (trains or {}).items() if v}}
 
 
-def playbook_card(ledger_text, breaches=None, themes_text="", redo_rows=None):
+def playbook_card(ledger_text, breaches=None, themes_text="", redo_rows=None, principles=None, proposals=None, unplaced=None):
     """`_playbook`: the ledger's active entries by kind (rule, decision, lesson, ...), capped, from its `## ` heads; and
     V5's four stages of how rules form: failures (the rules broken, from the usage rows: `breaches` {rule id: n}),
     groups (each theme filling 1/3 to 3/3), rules, and checks (an entry with a check, or none: a hollow tick)."""
@@ -505,6 +505,22 @@ def playbook_card(ledger_text, breaches=None, themes_text="", redo_rows=None):
                        "proposed": proposed[:GROUP_CAP]}}
     if themes_text:
         card["themes"] = themes_list(themes_text)
+    if principles:                      # DS1: a theme's principles (T<n>) hold the entries; stage 2 shows them
+        by_id = {e["id"]: e for e in entries}
+        card["principles"] = [{"id": str(p.get("id")), "theme": _cut(p.get("theme"), 80), "load": str(p.get("load") or ""),
+                               "wording": _cut(p.get("wording"), 240), "owner": [_cut(q, 200) for q in (p.get("owner") or [])][:2],
+                               "entries": [str(x) for x in p.get("entries") or []],
+                               "checked": sum(1 for x in p.get("entries") or [] if (by_id.get(x) or {}).get("check"))}
+                              for p in principles]
+    titles = {e["id"]: e["title"] for e in entries}
+    words = {str(p.get("id")): _cut(p.get("wording"), 240) for p in principles or []}
+    if proposals:                       # DS1: the distiller's later pass, each kept or vetoed by him (G<n>)
+        card["proposals"] = [{"id": str(r.get("id")), "change": str(r.get("change") or ""), "entry": str(r.get("entry") or ""),
+                              "entry_title": titles.get(str(r.get("entry") or ""), ""), "principle": str(r.get("principle") or ""),
+                              "principle_was": words.get(str(r.get("principle") or ""), ""), "theme": _cut(r.get("theme"), 80),
+                              "wording": _cut(r.get("wording"), 300), "at": str(r.get("at") or "")} for r in proposals]
+    if unplaced:
+        card["unplaced"] = [{"id": x, "title": titles.get(x, "")} for x in unplaced]
     if redo_rows:
         card["redo"] = redo_summary(redo_rows)
     return card
