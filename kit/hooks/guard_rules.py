@@ -2029,9 +2029,10 @@ PART_CHOICE = ("You are a part: what is the orchestrator's (a new step, a launch
 
 # D31 (the owner, 2026-12-11: "why were you just sitting there again, doing nothing? Didn't you literally add a rule
 # that stopped you?"): a turn never ends asking leave for, or announcing, the session's own next work.
-_ASK_LEAVE = re.compile(r"\b(?:shall|should|can|may)\s+(?:i|we)\b|\b(?:do you |would you like me to |want me to)\b|"
-                        r"\bwant me to\b|\b(?:je|on)\s+(?:commence|continue|lance|y va|m'y mets)\b|\bvoulez-vous que je\b",
-                        re.I)
+# a yes/no question that opens with the modal ("Shall I...?", "So, should we...?"), never "Why should I...?"
+_ASK_LEAVE = re.compile(r"^(?:[\W_]*(?:so|ok|okay|then|now|and),?\s+)?(?:(?:shall|should|can|may)\s+(?:i|we)\b|"
+                        r"(?:je|on)\s+(?:commence|continue|lance|y va|m'y mets)\b)|"
+                        r"\b(?:would you like me to|want me to|voulez-vous que je)\b", re.I)
 _PROMISE = re.compile(r"^(?:next,?\s+|now,?\s+|then,?\s+)?(?:i'll|i will|i'm going to|i am going to|let me|going to)\b", re.I)
 _OWNERS_OWN = re.compile(r"\b(?:money|pay|paid|buy|price|licen[cs]e|password|log ?in|sign ?in|your (?:access|account|taste|"
                          r"ears|eyes)|prefer|which (?:look|sound|colou?r|voice)|delete your|change of direction)\b", re.I)

@@ -1185,7 +1185,8 @@ class TurnEndAndLate(unittest.TestCase):
 
     def test_stress_I34_nr1s_choices_that_are_not_its_own_pass(self):
         """R17's check (NR1): a choice on what the session did not start, or a step in general, is his, not a stall."""
-        for msg in ("Should I stop K2? I did not start it.", "Should I relaunch a step?", "Which one do you want?"):
+        for msg in ("Should I stop K2? I did not start it.", "Should I relaunch a step?", "Which one do you want?",
+                    "Why should I trust a guard that counts main's merges? It no longer does: fixed in kit.py."):
             self.assertFalse(guard_rules.stalls(msg), msg)
 
     def test_stress_I35_other_words_and_french(self):
