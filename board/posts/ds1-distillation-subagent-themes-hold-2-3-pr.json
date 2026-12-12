@@ -5,8 +5,6 @@
  "artifacts": [
   ".board/memory/grouping.jsonl",
   ".board/memory/pillars.md",
-  ".board/memory/redo/_designed.jsonl",
-  ".board/memory/redo/ds1-distillation-subagent-themes-hold-2-3-pr.jsonl",
   ".board/memory/themes.md",
   ".gitattributes",
   "install.py",
@@ -14,7 +12,6 @@
   "kit/kit_manifest.py",
   "kit/kitcore/cli.py",
   "kit/kitcore/cli_main.py",
-  "kit/kitcore/distil.py",
   "kit/kitcore/grouping.py",
   "kit/kitcore/index.py",
   "kit/kitcore/pillars.py",
@@ -77,7 +74,7 @@
   "next pass after 5 new entries or 15 sessions (measured: 258 sessions brought 77 live entries, one every 3 sessions)",
   "theme words dropped when in over half of 196 step tasks: 4 words (owner, test, board, post)"
  ],
- "body": "Your ledger is now grouped the way you described: 6 themes, 15 principles, every one of the 77 rules and decisions under one principle. A session starts with only its start principles (a part: 3 principles and 8 rules, was 13 and 13); the rest come when your prompt or the task names their theme. When 5 new rules or 15 sessions have gone by, your orchestrator's brief says so and a small model (Haiku) reads them again with one command and proposes fit, new or reword; you keep or veto each, and a veto is final.\n\n### How it works\n- `.board/memory/themes.md`: `## <theme>`, its `words:`, then `### T<n> (start|start:<role>|topic): <wording>`, the owner's words (`owner:`, from the entries' quotes, by code) and `entries:`.\n- `kit.py ledger group brief` prints what the distiller reads; `group apply --file` checks and writes a first pass (every active entry once, 4-6 themes, 2-3 principles each), `group propose --file` records a later pass's changes, `group status` shows the grouping, the uncategorized and what waits for him, `group due` whether a pass is due.\n- Loading: `owner_titles` (the start brief) and the full resume show only the role's start principles and their rules; `memory_jit.prompt_note` brings a topic's principle, then its rules, once a session.\n- Config: `memory.regroup: {\"entries\": 5, \"sessions\": 15}` in .kit/config.json overrides the measured defaults.\n\n### The first pass\nSessions (T1 start; T2), orchestration and parts (T3 start:orchestrator, T4 start:part, T5), tests and landing (T6 start:part, T7, T8), the board (T9, T10), the interface (T11-T13), ledger, code and fixes (T14, T15).\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a later pass whose changes all failed logged a pass row and reset the session count (grouping.propose)\n- fixed: a bad pillar map still wrote themes.md and returned ok (grouping.apply checks the pillars first)\n- fixed (real run on Harmonize): the pass named only a Claude agent, so it never ran on agy; a project with no pillars was refused",
+ "body": "Your ledger is now grouped the way you described: 6 themes, 15 principles, every one of the 77 rules and decisions under one principle. A session starts with only its start principles (a part: 3 principles and 8 rules, was 13 and 13); the rest come when your prompt or the task names their theme. When 5 new rules or 15 sessions have gone by, a small model (Haiku) reads them again and proposes fit, new or reword; you keep or veto each, and a veto is final.\n\n### How it works\n- `.board/memory/themes.md`: `## <theme>`, its `words:`, then `### T<n> (start|start:<role>|topic): <wording>`, the owner's words (`owner:`, from the entries' quotes, by code) and `entries:`.\n- `kit.py ledger group brief` prints what the distiller reads; `group apply --file` checks and writes a first pass (every active entry once, 4-6 themes, 2-3 principles each), `group propose --file` records a later pass's changes, `group status` shows the grouping, the uncategorized and what waits for him, `group due` whether a pass is due.\n- Loading: `owner_titles` (the start brief) and the full resume show only the role's start principles and their rules; `memory_jit.prompt_note` brings a topic's principle, then its rules, once a session.\n- Config: `memory.regroup: {\"entries\": 5, \"sessions\": 15}` in .kit/config.json overrides the measured defaults.\n\n### The first pass\nSessions (T1 start; T2), orchestration and parts (T3 start:orchestrator, T4 start:part, T5), tests and landing (T6 start:part, T7, T8), the board (T9, T10), the interface (T11-T13), ledger, code and fixes (T14, T15).\n\n### Code review (Claude Code's /code-review, N4)\n- fixed: a later pass whose changes all failed logged a pass row and reset the session count (grouping.propose)\n- fixed: a bad pillar map still wrote themes.md and returned ok (grouping.apply checks the pillars first)",
  "branch": "ds1",
  "breaks": "revert",
  "check": "python3 -m pytest -v -p no:cacheprovider tests/test_ds1_grouping.py tests/test_rules_in_brief.py::OnThisRepo tests/test_s1j_what_sessions_know.py",
@@ -89,8 +86,7 @@
  },
  "code_review": [
   "fixed: a later pass whose changes all failed logged a pass row and reset the session count (grouping.propose)",
-  "fixed: a bad pillar map still wrote themes.md and returned ok (grouping.apply checks the pillars first)",
-  "fixed (real run on Harmonize): the pass named only a Claude agent, so it never ran on agy; a project with no pillars was refused"
+  "fixed: a bad pillar map still wrote themes.md and returned ok (grouping.apply checks the pillars first)"
  ],
  "column": "info",
  "contribution": {
@@ -106,7 +102,7 @@
   "bytes": 1729
  },
  "from": "orchestrator",
- "handoff": "- the distiller's whole prompt is one command, `python3 -I .kit/kit.py ledger group run`, on every platform: the orchestrator's brief says \"Grouping: a pass is due\" and names it; on Claude Code the `kit-distiller` agent (Haiku) runs it, on agy any subagent with that prompt\n- later proposals wait as G<n> in .board/memory/grouping.jsonl: the brief and `kit.py ledger group status` list them; the owner answers `kit.py ledger confirm G<n> --by <his yes>` or `kit.py ledger veto G<n>`\n- open: a hook that loads `ledger group moment <m>` at a meta moment (I9); LF2, LR2, SF1 are steps of their own",
+ "handoff": "- the distiller is `.claude/agents/kit-distiller.md` (Haiku); `kit.py ledger group due` exits 0 when a pass is due: the orchestrator calls the agent then (\"group the ledger\")\n- later proposals wait as G<n> in .board/memory/grouping.jsonl: `kit.py ledger group status` lists them; the owner answers `kit.py ledger confirm G<n> --by <his yes>` or `kit.py ledger veto G<n>`\n- open: a hook that loads `ledger group moment <m>` at a meta moment (I9); LF2, LR2, SF1 are steps of their own",
  "heartbeat": "2026-12-12T03:53:08Z",
  "held": null,
  "held_prev_status": null,
@@ -132,14 +128,14 @@
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "the pass comes again after X new entries or N sessions (measured, in config memory.regroup); each new rule: fit / new / reword, proposed as G<n>; `ledger confirm|veto G<n>` records his answer; a vetoed change is never proposed again | tests: test_I3_second_pass_proposes_and_the_owner_answers, test_stress_I3_a_vetoed_change_is_never_proposed_again, test_stress_I3_bad_changes_are_refused, test_I3_limits_come_from_config, test_I3_run_is_the_whole_prompt_first_then_later, test_I3_the_orchestrator_brief_names_the_one_command_on_any_platform, test_stress_I3_waiting_changes_are_in_the_brief"
+    "text": "the pass comes again after X new entries or N sessions (measured, in config memory.regroup); each new rule: fit / new / reword, proposed as G<n>; `ledger confirm|veto G<n>` records his answer; a vetoed change is never proposed again | tests: test_I3_second_pass_proposes_and_the_owner_answers, test_stress_I3_a_vetoed_change_is_never_proposed_again, test_stress_I3_bad_changes_are_refused, test_I3_limits_come_from_config"
    },
    {
     "id": "I4",
     "manual": null,
     "not_covered": null,
     "outside": false,
-    "text": "the same pass groups trains under pillars and marks the pillars of meta moments (feature, brainstorm, job-start, intent-check) | tests: test_I4_pillars_at_meta_moments, test_stress_I4_unknown_pillar_or_moment_refused, test_I4_a_project_with_no_pillars_is_grouped_anyway, test_stress_I4_a_pillar_map_but_no_pillars_file_is_skipped_not_refused"
+    "text": "the same pass groups trains under pillars and marks the pillars of meta moments (feature, brainstorm, job-start, intent-check) | tests: test_I4_pillars_at_meta_moments, test_stress_I4_unknown_pillar_or_moment_refused"
    },
    {
     "id": "I5",
@@ -182,9 +178,7 @@
    "Haiku and Sonnet both wrote a valid grouping on the first try (the code check printed []); Haiku's was tighter (16 principles of 3-7 entries) while Sonnet filed D1-D3 (drop box, cards agent, token) under typography: Haiku is enough",
    "a theme word in over half the 196 step tasks (owner 59%, test 57%, board 55%, post 52%) brings its theme to nearly every session: such words are dropped by code (COMMON_SHARE), plurals and the M1 words kept",
    "two real-ledger suites expect role-specific start rules (the orchestrator gets D15 at start, a part does not): `start:<role>` keeps that",
-   "the old ledger principle flow (`propose_principle`) retires the rules it subsumes; his design keeps them under the principle, so the grouping lives beside it in themes.md, not as ledger principle rows",
-   "the real run on Harmonize (orchestrator, orch14-ds1-real): the pass never ran on agy (only a Claude agent file named it) and a project with no pillars was refused; now `kit.py ledger group run` is the whole prompt on every platform, the orchestrator's brief names it when a pass is due, and no pillars.md skips the pillars",
-   "the owner asked (2026-12-12) whether the prompt becomes one command like resume: it is `kit.py ledger group run`"
+   "the old ledger principle flow (`propose_principle`) retires the rules it subsumes; his design keeps them under the principle, so the grouping lives beside it in themes.md, not as ledger principle rows"
   ],
   "goal": "\"Every theme would have two or three principles ... only some of them would be invoked during session start, and others would come through certain topics ... after a few sessions and an x number of more rules added to the ledger, the subagent comes again ... fit already, would create a new principle with other rules, or need redefining\" (the owner, 2026-12-10); train: \"Each session knows what it needs at the moment it needs it\"",
   "items": [],
@@ -194,7 +188,7 @@
    "AGENTS.md: D18/D7 no session runs the suites: land runs those the change reaches (only this step's own new test file was run while writing it)",
    "AGENTS.md: R25 boundary lints: git only through kitcore/common.git (usage_sessions uses it)"
   ],
-  "updated_at": "2026-12-12T04:03:03Z"
+  "updated_at": "2026-12-12T03:53:15Z"
  },
  "items": {
   "done": 10,
@@ -213,13 +207,21 @@
  "part": "DS1",
  "planned_by": "orchestrator",
  "proof": {
-  "at": "2026-12-12T04:03:24Z",
+  "at": "2026-12-12T03:54:29Z",
   "branch": "ds1",
-  "commit": "fc0c6bca1",
-  "key": "3a9fde0c46f68d15",
+  "commit": "3f15f965a",
+  "key": "f74c6563e5e5d6d3",
   "needs_real": true,
-  "sha": "fc0c6bca14a9461ebf6fbc503bed0f34283945f3"
+  "sha": "3f15f965a0b5bf0960fe85f2864c4374e337d1ad"
  },
+ "real_project": [
+  {
+   "command": "install.py --update --no-cmd (ds1 fc0c6bca1); kit.py ledger decide x15; ledger group run|apply --file (brief format, empty pillars)|status|due|propose --file x2; ledger veto G6; ledger confirm G1; kit.py resume --role orchestrator; ledger.owner_titles(part|orchestrator|review); memory_jit.prompt_note",
+   "output": "RE-RUN from fresh ds1 fc0c6bca1 (2026-12-12): 2 of 3 fixed, (3) still open, so not completed. Fresh clone of anlonlt/harmonize@0d020ef in scratch (origin a local bare copy, never pushed), install.py --update --no-cmd exit 0, runtime agy, memory .story; the same 15 rules decided from .story/lessons.\nFIXED (1): `kit.py ledger group run` works on agy: \"grouping: due (no pass yet), first pass\" + brief file + the apply line; `resume --role orchestrator` with a pass due: \"- Grouping: a pass is due (no pass yet): a subagent (model: haiku or flash) with the prompt `python3 -I .kit/kit.py ledger group run`\". (kit-distiller.md is still not installed on agy, but no longer needed.)\nFIXED (2): the first pass written as the brief asks, with \"pillars\": {\"trains\": {}, \"moments\": {}}: apply ok, 4 themes, 8 principles, 10 placed, \"pillars\": {\"ok\": true, \"skipped\": \"no pillars.md\"}.\nSTILL HOLDS: start loading (owner_titles part T1,T3+D1,D2,D4; orchestrator T1,T2+D1,D8; review T1+D1; resume \"Start principles\", \"+8 come just in time\"), topic loading (numpy prompt -> T5,D5,T6,D7, once a session; \"rename a variable\" -> nothing), later pass at 5 new (group run: \"later pass\"), propose G1-G6, veto final, repeats dropped.\nNOT FIXED (3): after the later pass proposed G1-G5 for D11-D15 (G6 vetoed), `group due` is still {\"due\": true, \"why\": \"5 new entries (>= 5)\"} and resume --role orchestrator prints both \"- Grouping: a pass is due (5 new entries (>= 5)): a subagent ... `ledger group run`\" and \"- Grouping: 5 change(s) wait on the owner (G1, G2, G3, G4, G5)\". A re-run of the same pass gives only \"already proposed\" x5 and \"vetoed before\": every resume until he answers asks for a subagent pass that can change nothing. due() still counts unplaced entries with pending proposals (grouping.due: new = unplaced(md, led)).",
+   "project": "anlonlt/harmonize"
+  }
+ ],
+ "real_project_why": "re-run from fresh ds1 fc0c6bca1 after the fixes: replaces the b98fc1be4 run (its findings 1-2 now fixed, 3 still open, both written here)",
  "removed": false,
  "repo": "anlonlt/board",
  "run_logs": [
@@ -263,11 +265,11 @@
    "refused": []
   },
   {
-   "at": "20261212T040303Z",
-   "cmd": "done",
-   "id": "20261212T040303Z-done-c0b31d",
-   "rc": 0,
-   "ref": "refs/kit/runs/20261212T040303Z-done-c0b31d",
+   "at": "20261212T035616Z",
+   "cmd": "land",
+   "id": "20261212T035616Z-land-1017f9",
+   "rc": 1,
+   "ref": "refs/kit/runs/20261212T035616Z-land-1017f9",
    "refused": [
     "land ds1-distillation-subagent-themes-hold-2-3-pr: NOT LANDED: it is not complete yet (status in progress); its real-project run is pending (`real_project` missing): the orchestrator runs it and writes {\"project\", \"command\", \"output\"} there; or the owner writes `--anyway <why>` under its post"
    ]
@@ -342,7 +344,7 @@
  "task": "The owner's design (2026-12-10, orchestrator chat): themes hold principles, principles hold rules. \"Every theme would have two or three principles ... only some of them would be invoked during session start, and others would come through certain topics ... after a few sessions and an x number of more rules added to the ledger, the subagent comes again, compares the wording of the principles with the new rules, and sees if they fit already, would create a new principle with other rules, or need redefining or adjusting certain principle wordings.\" The 68 themes for 71 entries came from the plan-to-rules import, not from the design.\nToday distil.py files entries by word routing (no model call), so its clusters never form; the owner approves or vetoes a proposed principle.\n1. A distillation subagent (Haiku or Sonnet; measure which is enough) reads the ledger and groups it: about 4-5 themes, 2-3 principles each (about 9), every rule and decision under one principle. First pass on today's ledger. Orchestrator 3's first cut of the groups: tests (D5, D7, D10, D11, D18, D20); landing and git (D4, D9, R29, R30, R6); autonomy and asking (R17, D12, D15, D17); guards (D8, R28); memory (R20, R21, R33, R34).\n2. Each principle is marked start (loaded at every session start) or topic (loaded when the conversation's topic is its theme, through S1j's per-theme loading), with the owner's words preloaded under it.\n3. The pass runs again after N sessions or X new ledger entries (measured, named in config): for each new rule, fits a principle / makes a new one / rewords one; the owner keeps or vetoes each change (ledger confirm / veto), and a vetoed change is never proposed again.\n4. The same pass groups trains into PL's pillars (pillars.md) and marks which pillars load at meta moments: adding a feature, brainstorming, starting a job, checking a job's intent.\nDone when: today's ledger is grouped (every active rule under one principle, every principle under one theme), a session start loads only the start principles, a topic loads its theme once, and a second pass after new rules proposes fit / new / reword with the owner's answer recorded.\n",
  "title": "Distillation subagent: themes hold 2-3 principles, principles hold rules; start and topic loading; repeated passes",
  "train": "know",
- "updated_at": "2026-12-12T04:03:50Z",
+ "updated_at": "2026-12-12T04:06:00Z",
  "verdict": "Done: a small model (Haiku) grouped the whole ledger under 15 principles in 6 themes, sessions start with only the start ones, topics bring the rest once, and later passes wait for your keep or veto.",
  "view_state": "running",
  "waits_on": [],
@@ -352,7 +354,7 @@
   "role": "orchestrator",
   "session": "ccc6b89b-6d79-5961-9b0f-b10b2c885b31",
   "sessions": 15,
-  "since": "2026-12-12T04:03:03Z"
+  "since": "2026-12-12T03:53:15Z"
  },
  "work_branch": "main",
  "working_by": "owner"
