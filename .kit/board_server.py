@@ -252,6 +252,20 @@ def _ledger_stat(path):
     return types.SimpleNamespace(st_mtime_ns=max(s.st_mtime_ns for s in sts) + len(sts), st_size=sum(s.st_size for s in sts))
 
 
+def _ledger_read(path):
+    """LF2: the ledger's text for the cards: the one file, or its folder's entries (one `## ` block a file) in order.
+    RED-SCOPE (2026-12-12): the card opened the folder as a file; the error was taken as "no ledger" and `_playbook`
+    was never built."""
+    if not os.path.isdir(path):
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    out = []
+    for f in sorted(x for x in os.listdir(path) if x.endswith(".md")):
+        with open(os.path.join(path, f), encoding="utf-8") as fh:
+            out.append(fh.read().strip("\n"))
+    return "\n\n".join(out) + "\n"
+
+
 def _read_text(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -1212,9 +1226,8 @@ class BoardStore:
                                    _mem_sig(mem))
             if (posts_map.get("_playbook") or {}).get("source_sig") != sig:
                 try:
-                    with open(led, encoding="utf-8") as fh:
-                        cards["_playbook"] = dict(kc.playbook_card(fh.read(), br, _read_text(os.path.join(mem, "themes.md")),
-                                                                   _redo_rows(root)), source_sig=sig)
+                    cards["_playbook"] = dict(kc.playbook_card(_ledger_read(led), br, _read_text(os.path.join(mem, "themes.md")),
+                                                               _redo_rows(root)), source_sig=sig)
                 except OSError:
                     pass
             pl = _pillars_card(kc, root, mem, posts_map)

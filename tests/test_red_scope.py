@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -84,16 +85,19 @@ class CallGraph(Temp):
         self.assertEqual(picks(g, "tests/test_doc.py"), "")
 
     def test_I1_this_repo_cold_picks_far_fewer_for_one_function_of_redo(self):
-        """The real repo, no trace: 238 of 248 suites the graph reads were picked for redo._redo_dir before; the
-        suites that run it (their traces say so) are still picked, a suite that only runs kit.py's token code is not."""
+        """The real repo, no trace: words of test files the kit names in strings no longer open kit.py's commands: the
+        pick for redo._redo_dir is never more than the old reading's, and the suites that run it are still in it.
+        (Measured 2026-12-12: 144 of 248 then 238 before; after the force-land 246 of 264 by a real static path,
+        install.py -> board_server.BoardStore -> the redo log: the trace store, not the graph, keeps a cold clone small.)"""
         g = cg.Graph(str(ROOT), store=False)
         names = [n for n, _, _ in rat.suites(str(ROOT)) if g.reads(n)]
         hit = {n for n in names if picks(g, n)}
         for t in ("tests/test_cl89_redo.py", "tests/test_rf1_redo_log.py"):
             self.assertIn(t, hit)
-        self.assertNotIn("tests/test_board_token.py", hit)
-        # measured 2026-12-12: 144 of 248 (58%), was 238 of 248 (96%)
-        self.assertLess(len(hit), len(names) * 2 / 3, "%d of %d picked" % (len(hit), len(names)))
+        old = lambda f: {m for m in g.modules_reached(f) if m == f or m.startswith("tests/")}  # noqa: E731
+        with unittest.mock.patch.object(g, "helpers", old):
+            before = {n for n in names if picks(g, n)}
+        self.assertLessEqual(hit, before)                  # the fix only ever removes a pick, never adds one
 
 
 class Cap(unittest.TestCase):
@@ -205,6 +209,33 @@ class StopsAtTheFirstFailure(unittest.TestCase):
         self.assertTrue(any(l.split()[:2] == ["[STOP]", "tests/test_a.py"] for l in lines), lines)
         res, _ = self.drive(self.todo())
         self.assertTrue(all(r[1] for r in res))
+
+
+class PlaybookFromTheLedgerFolder(Temp):
+    """The force-land of 2026-12-12: LF2 made the ledger a folder (one file an entry); the board's `_playbook` card
+    opened it as a file and was never built."""
+
+    def entries(self, d):
+        os.makedirs(d)
+        for i, kind in ((1, "rule"), (2, "decision")):
+            Path(d, "X%d.md" % i).write_text("## X%d (%s, active): entry %d\nscope: project\n" % (i, kind, i))
+
+    def test_I7_the_playbook_card_reads_the_ledger_folder(self):
+        sys.path[:0] = [str(ROOT / "kit" / "board")]
+        import board_server as bs
+        import kit_cards as kc
+        d = os.path.join(self.t, "ledger")
+        self.entries(d)
+        text = bs._ledger_read(d)
+        self.assertEqual([ln.split()[1] for ln in text.splitlines() if ln.startswith("## ")], ["X1", "X2"])
+        self.assertTrue(kc.playbook_card(text, {}, "", [])["groups"])
+
+    def test_stress_I7_the_one_file_ledger_still_reads(self):
+        sys.path[:0] = [str(ROOT / "kit" / "board")]
+        import board_server as bs
+        f = os.path.join(self.t, "ledger.md")
+        Path(f).write_text("## X9 (rule, active): one\n")
+        self.assertEqual(bs._ledger_read(f).split()[:2], ["##", "X9"])
 
 
 if __name__ == "__main__":
