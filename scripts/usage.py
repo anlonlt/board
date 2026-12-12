@@ -1048,7 +1048,10 @@ def push(root, rows=None, remote="origin", tries=4):
                 chats["%s/%s" % (d, os.path.basename(f))] = blob
         have = {}
         if parent:
-            _, lst = git(root, "ls-tree", "-r", parent, "--", CHATS + "/", LIMITS + "/")
+            rc_t, lst = git(root, "ls-tree", "-r", parent, "--", CHATS + "/", LIMITS + "/")
+            if rc_t:      # O5f: the branch's chats unread would be pushed away (7ec346da0 dropped 18 of them)
+                return "could not read %s's chats (%s); nothing pushed, the rows stay in .kit/run/usage/" % (
+                    BRANCH, str(lst).strip()[:120] or "ls-tree failed")
             for l in lst.splitlines():
                 meta, _, name = l.partition("\t")
                 have[name] = meta.split()[-1] if meta else ""
@@ -2194,6 +2197,69 @@ def push_locked(root):
 
 # ---------------------------------------------------------------- a session records itself, whatever its settings
 
+def _first_time(tp):
+    try:
+        with open(tp, encoding="utf-8", errors="replace") as fh:
+            for i, line in enumerate(fh):
+                m = re.search(r'"timestamp"\s*:\s*"([0-9T:.\-]+)', line)
+                if m:
+                    return m.group(1)
+                if i > 50:
+                    break
+    except OSError:
+        pass
+    return ""
+
+
+def project_transcripts(root, home=None):
+    """O5f: this project's transcripts on this computer: Claude Code's ~/.claude/projects/<root as a key>/*.jsonl and
+    agy's brain sessions whose transcript names this root."""
+    home = home or os.path.expanduser("~")
+    key = re.sub(r"[^A-Za-z0-9]", "-", os.path.abspath(root))
+    out = sorted(glob.glob(os.path.join(home, ".claude", "projects", key, "*.jsonl")))
+    for tp in sorted(glob.glob(os.path.join(home, ".gemini", "antigravity-cli", "brain", "*", ".system_generated",
+                                            "logs", "transcript.jsonl"))):
+        try:
+            with open(tp, encoding="utf-8", errors="replace") as fh:
+                if os.path.abspath(root) in fh.read(200000):
+                    out.append(tp)
+        except OSError:
+            pass
+    return out
+
+
+def import_chats(root, from_ref=None, home=None):
+    """O5f backfill, once: each of this project's transcripts saved as a chat (save_chat: secrets removed), and the
+    chats a ref of the kit-usage branch held that this computer lacks. The next push carries them."""
+    saved = restored = 0
+    for tp in project_transcripts(root, home):
+        sid = os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(tp)))) if tp.endswith(
+            "logs/transcript.jsonl") else os.path.splitext(os.path.basename(tp))[0]
+        if save_chat(root, tp, {"session_id": sid, "started": _first_time(tp)}):
+            saved += 1
+    if from_ref:
+        rc, lst = git(root, "ls-tree", "--name-only", from_ref, CHATS + "/")
+        d = os.path.join(run_dir(root), CHATS)
+        os.makedirs(d, exist_ok=True)
+        for name in (lst.splitlines() if rc == 0 else []):
+            dst = os.path.join(d, os.path.basename(name))
+            if os.path.exists(dst):
+                continue
+            rc_b, body = git(root, "show", "%s:%s" % (from_ref, name))
+            if rc_b == 0:
+                with open(dst, "w", encoding="utf-8") as fh:
+                    fh.write(redact(body) + "\n")
+                restored += 1
+    return saved, restored
+
+
+def unpushed_chats(root, remote="origin"):
+    """O5f: the chats on this computer that the kit-usage branch does not hold."""
+    rc, lst = git(root, "ls-tree", "--name-only", "refs/remotes/%s/%s" % (remote, BRANCH), CHATS + "/")
+    have = {os.path.basename(x) for x in lst.splitlines()} if rc == 0 else set()
+    return [f for f in local_chats(root) if os.path.basename(f) not in have]
+
+
 def own_transcript(session_id=None):
     """This session's transcript: Claude Code (~/.claude/projects/*/<sid>.jsonl) or agy
     (~/.gemini/antigravity-cli/brain/<sid>/.system_generated/logs/transcript.jsonl)."""
@@ -2476,6 +2542,8 @@ def main(argv=None):
     s.add_argument("file")
     s.add_argument("--push", action="store_true")
     sp.add_parser("push")
+    s = sp.add_parser("import-chats", help="O5f: save this project's transcripts as chats, once (secrets removed)")
+    s.add_argument("--from-ref", default=None, help="also restore the chats this kit-usage commit held")
     s = sp.add_parser("work-from-git", help="add each ccr row's commits and lines, by the Claude-Session trailer")
     s.add_argument("rows")
     s.add_argument("--repo", action="append", required=True)
@@ -2573,6 +2641,12 @@ def main(argv=None):
             fh.write("".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in rows))
         print("work-from-git: %d of %d ccr rows have commits (%d sessions in the trailers)" % (
             n, sum(r.get("source") == "ccr" for r in rows), len(work)))
+        return 0
+    if a.cmd == "import-chats":
+        saved, restored = import_chats(root, a.from_ref)
+        print("import-chats: %d transcripts saved, %d chats restored; %s" % (saved, restored, (
+            "the next push carries them" if push_allowed(root, kit_conf(root)) else
+            "kept on this computer: KIT_USAGE_PUSH=0 or usage.push off")))
         return 0
     if a.cmd == "push":                                      # end_session.py calls it too: the owner's "keep it here" holds for every caller
         print(push_locked(root) if push_allowed(root, kit_conf(root)) else "kept on this computer (usage.push is off)")

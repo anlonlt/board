@@ -684,5 +684,83 @@ class LateItems(unittest.TestCase):
         self.assertIn("(+22 more)", msg)
 
 
+def _usage():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("r1j_usage", os.path.join(ROOT, "scripts", "usage.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class O5fChats(unittest.TestCase):
+    """O5f: a computer's chats reach kit-usage or say why not; a push never drops the branch's chats; a backfill."""
+
+    def setUp(self):
+        self.u = _usage()
+        self.root = tempfile.mkdtemp(prefix="r1j-chats-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.home = os.path.join(self.root, "home")
+        subprocess.run(["git", "init", "-q", self.root], check=True)
+
+    def transcript(self, sid, text):
+        key = __import__("re").sub(r"[^A-Za-z0-9]", "-", os.path.abspath(self.root))
+        d = os.path.join(self.home, ".claude", "projects", key)
+        os.makedirs(d, exist_ok=True)
+        tp = os.path.join(d, sid + ".jsonl")
+        with open(tp, "w") as fh:
+            fh.write(json.dumps({"type": "user", "timestamp": "2026-12-09T10:00:00Z", "sessionId": sid,
+                                 "message": {"role": "user", "content": text}}) + "\n")
+            fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-09T10:00:05Z", "sessionId": sid,
+                                 "message": {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}}) + "\n")
+        return tp
+
+    def test_I22_backfill_saves_this_projects_transcripts_without_secrets(self):
+        tok = "ghp_" + "A" * 36
+        self.transcript("s-one", "deploy with %s please" % tok)
+        self.transcript("s-two", "a phrase typed on the computer")
+        saved, restored = self.u.import_chats(self.root, home=self.home)
+        self.assertEqual((saved, restored), (2, 0))
+        body = "".join(open(f).read() for f in self.u.local_chats(self.root))
+        self.assertNotIn(tok, body)
+        self.assertIn("a phrase typed on the computer", body)
+
+    def test_stress_I22_other_projects_not_imported(self):
+        d = os.path.join(self.home, ".claude", "projects", "-elsewhere")
+        os.makedirs(d)
+        open(os.path.join(d, "x.jsonl"), "w").write("{}\n")
+        self.assertEqual(self.u.project_transcripts(self.root, self.home), [])
+
+    def test_I21_a_push_that_cannot_read_the_branch_pushes_nothing(self):
+        calls = []
+        real = self.u.git
+
+        def git(root, *a, **k):
+            calls.append(a[0])
+            if a[0] == "fetch":
+                return 0, ""
+            if a[0] == "rev-parse":
+                return 0, "f" * 40
+            if a[0] == "ls-tree":
+                return 128, "fatal: not a tree object"
+            return real(root, *a, **k)
+        os.makedirs(os.path.join(self.root, ".kit", "run", "usage", "chats"))
+        open(os.path.join(self.root, ".kit", "run", "usage", "chats", "2026-12-11-a.md"), "w").write("x")
+        with mock.patch.object(self.u, "git", git), mock.patch.object(self.u, "ledger_rows", lambda *a: []):
+            out = self.u.push(self.root, rows=[])
+        self.assertIn("nothing pushed", out)
+        self.assertNotIn("commit-tree", calls)
+
+    def test_I20_push_off_is_said_in_the_brief(self):
+        from kitcore import resume_cmd
+        os.makedirs(os.path.join(self.root, ".kit", "run", "usage", "chats"))
+        open(os.path.join(self.root, ".kit", "run", "usage", "chats", "2026-12-11-a.md"), "w").write("x")
+        with mock.patch.dict(os.environ, {"KIT_USAGE_PUSH": "0"}):
+            lines = resume_cmd.chat_push_lines(self.root, self.u)
+        self.assertIn("KIT_USAGE_PUSH=0", lines[0])
+        self.assertIn("1 of", lines[0])
+        with mock.patch.dict(os.environ, {"KIT_USAGE_PUSH": "1"}):
+            self.assertEqual(resume_cmd.chat_push_lines(self.root, self.u), [])   # push on: the push carries them
+
+
 if __name__ == "__main__":
     unittest.main()

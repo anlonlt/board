@@ -414,6 +414,7 @@ def resume_role(m, role, post=None, db_path=None, alive=None, cli=None, session=
                 working = None
             out += _sessions.takeover_lines(posts, comments, me_, working=working)
         out += timer_lines(posts, "_orchestrator", session or _sessions.whoami(), now=now, alive=_live_ids(alive, cli))  # N3
+        out += chat_push_lines()                                                                         # O5f
         stale = _queue_order.stale_handover_lines(posts, comments)
         if stale:                                     # CL62: before anything else, a hand-over never overrides the queue
             out += stale + [""]
@@ -961,6 +962,35 @@ def _usage_self():
 
 
 # signal: the usage ledger's rows of the last day are what resume audits; the whole ledger stays readable with
+def chat_push_lines(root=None, mod=None):
+    """O5f (R8: never hide an error): the chats this computer keeps that kit-usage lacks, when its push is off, said
+    once in the brief with the switch that holds them ([] when they all went, or none wait)."""
+    root = root or K("ROOT")
+    if mod is None:
+        here = os.path.dirname(os.path.abspath(K("__file__")))
+        script = next((p for p in (os.path.join(here, "usage.py"), os.path.join(here, "..", "scripts", "usage.py"))
+                       if os.path.isfile(p)), None)
+        if not script:
+            return []
+        try:
+            spec = importlib.util.spec_from_file_location("kit_usage_chats", script)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:  # noqa: BLE001
+            return []
+    try:
+        if mod.push_allowed(root, mod.kit_conf(root)):
+            return []
+        waiting = mod.unpushed_chats(root)
+    except Exception:  # noqa: BLE001
+        return []
+    if not waiting:
+        return []
+    why = "KIT_USAGE_PUSH=0" if str(os.environ.get("KIT_USAGE_PUSH", "")).lower() in ("0", "false", "no") else "usage.push off"
+    return ["Chats: %d of this computer's chat logs are not on kit-usage (%s), so `kit.py find` on web cannot read "
+            "them; the owner's switch: unset it, then `python3 -I .kit/usage.py push`." % (len(waiting), why), ""]
+
+
 # `usage.py show --commands`
 def audit_lines(n=3, hours=24):
     """M11: resume --role orchestrator: the top n manual actions where a kit command exists, from the usage ledger
