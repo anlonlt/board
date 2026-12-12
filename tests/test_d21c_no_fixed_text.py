@@ -312,8 +312,11 @@ OWN = os.path.join(ROOT, "tests", "fixtures")
         self.assertEqual({k: now[k] for k in CONVERTED}, {k: 0 for k in CONVERTED})
 
     def test_stress_I5_each_converted_suite_has_no_baseline_file(self):
+        """A converted suite has no baseline to hide behind: one sentence added there is refused at once, by line."""
         self.assertEqual([k for k in CONVERTED if os.path.exists(os.path.join(BASE, k + ".txt"))], [])
         self.assertTrue(set(CONVERTED) <= set(counts()), "a converted suite is gone")
+        self.assertEqual({k: offences(os.path.join(ROOT, "tests", k + ".py")) for k in CONVERTED},
+                         {k: [] for k in CONVERTED})
 
 
 # I4: rewordings a converted suite must survive, in kit/ and .kit/ of a copy: messages these suites read before D21C
