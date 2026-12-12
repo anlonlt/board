@@ -1,0 +1,5 @@
+{
+ "author": "orchestrator",
+ "post_id": "ld-land-only-through-land-not-checked-here",
+ "text": "Item TR1 for LD (the owner, chat 2026-12-12): the test trace store (.kit/run/find.sqlite, suite_pass, RM1 12-04) assumes one long-lived clone. kitcore/platform.py has no row for it, so every fresh web clone starts cold and land runs nearly every suite (B1j: 233 of 242, 411 s). The cold-trace cap fix only treated the symptom. Fix: a platform row (trace store: kept, or fresh per session), and where fresh, the traces travel in git (a compact export on board-mirror or a traces ref, read at start, written by land). Check: a fresh clone selects the same suites as a warm one for a one-function change."
+}
