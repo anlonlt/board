@@ -534,7 +534,12 @@ class O5hMessages(unittest.TestCase):
         if not claude:
             data = {"toolCall": {"name": "send_message", "args": args}}
         out, err = io.StringIO(), io.StringIO()
+        # D32 (the owner, 2026-12-12: "red should never depend on a container"): a computer's board here, whatever
+        # this container is (a web session's Artifact board is its own case, line ~1151)
         with mock.patch.object(guard_rules, "_load_board_store", lambda root: store), \
+                mock.patch.object(guard_rules, "_artifact_board_on_web",
+                                  guard_rules._artifact_board_on_web if guard_rules._artifact_board_on_web.__name__ == "<lambda>"
+                                  else (lambda data: False)), \
                 mock.patch.dict(os.environ, dict({"KIT_POST": "r1j-x"}, **(env or {})), clear=False), \
                 mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
             rc = guard_rules.send_main(data, claude)
@@ -590,7 +595,8 @@ class O5hMessages(unittest.TestCase):
         rc, out, _ = self.send(store, {"to": "o", "message": "a\n| x | y |\n"})
         self.assertEqual(rc, 0)
         self.assertEqual(len(store.written), 1)
-        rc, _, err = self.send(store, {"to": "o", "message": "Should I push it?"})
+        with mock.patch.object(guard_rules, "unpushed", lambda root: 1):   # D32: commits not pushed, whatever this checkout has
+            rc, _, err = self.send(store, {"to": "o", "message": "Should I push it?"})
         self.assertEqual(rc, 2)
         rc, out, _ = self.send(store, {"to": "o", "message": guard_rules.FORWARD + " x" * 400})
         self.assertEqual((rc, out), (0, ""))                         # the clerk's forward untouched
@@ -1055,13 +1061,17 @@ class O5gClaims(unittest.TestCase):
         return mock.patch.dict(os.environ, {"KIT_SESSION_ID": sid})
 
     def test_I24_on_web_the_claim_is_a_branch_and_every_reader_sees_it(self):
+        """FL1 (the owner's redirect, 2026-12-12: "so that computers and web session use the same thing"): a claim is
+        one file on board-mirror, the same on every platform; never a refs/kit ref nor a kit-claims branch."""
         with self.as_("s-a"):
             taken, h = self.lc.claim(self.a, self.lc.FIX, "m.py:tools", why="fix")
         self.assertTrue(taken, h)
-        self.assertTrue(h["ref"].startswith("refs/kit/fix/"))                # asked as refs/kit, held as a branch
         r = _git(self.origin, "for-each-ref", "--format=%(refname)")
-        self.assertIn("refs/heads/kit-claims/fix/", r.stdout)
+        self.assertIn("refs/heads/board-mirror", r.stdout)
         self.assertNotIn("refs/kit/", r.stdout)
+        self.assertNotIn("kit-claims", r.stdout)
+        files = _git(self.origin, "ls-tree", "-r", "--name-only", "board-mirror").stdout.split()
+        self.assertTrue(any(self.lc.FIX in f for f in files), files)
         with self.as_("s-b"):
             taken2, h2 = self.lc.claim(self.b, self.lc.FIX, "m.py:tools", why="fix too")
             self.assertFalse(taken2)
