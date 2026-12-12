@@ -14,3 +14,6 @@ Computer-only transcripts (local Claude Code, Antigravity before Dec 9) are out 
 
 ## What this step answers (the owner's words, or a review's)
 (none named: the task is the orchestrator's; ask under your post if it is unclear)
+
+## What this does differently
+S1j: S1j decides what a session reads at start; IM1 only fills the chat archive find reads, back to July, from the cloud transcripts.
