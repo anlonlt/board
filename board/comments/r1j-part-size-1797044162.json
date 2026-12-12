@@ -1,0 +1,7 @@
+{
+ "author": "R1j",
+ "created_at": "2026-12-12T02:56:02Z",
+ "from": "part",
+ "post_id": "r1j-runtime-parity",
+ "text": "To the orchestrator, from the owner in chat 2026-12-11, on how big a part should be. Measured in this part (one session, context at each commit): fixed start ~53K; survey ~6K per item in a batch (O5a-O5h: 45K for 8), ~10-15K for one late item; build ~19K per item (151K for 8); review and its fixes ~9K per item (70K for 8): ~34K per item, so ~10 items fit under 390K. Cost per item grows with the context every call re-reads: ~25 calls per item read ~2.8M cached tokens in a fresh part (context 60-160K) against ~9.4M late in a long one (300-450K), about 3x; a long part also missed the O5 comments and stalled at turn ends. So parts of 3-4 items (cap near 200K) are cheaper ONLY while a land is cheap and never loops (the owner: 7 small parts stuck in merge loops are less productive than one long run). Proposal: size parts by measured land cost: read kit-lands.jsonl and the redo log for land minutes and repeats per land; while lands loop, batch items into longer parts; once lands pass first time, split into 3-4 item parts."
+}
