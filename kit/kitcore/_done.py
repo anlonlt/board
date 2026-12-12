@@ -407,6 +407,22 @@ def _branch_files(p, root):
     return r.stdout.split() if r.returncode == 0 else []
 
 
+def continued_done(p, pr, br):
+    """LC1: a step that landed once and goes on (`continues`, or its status says so) is ready again when `done` passed
+    on its branch's tip and no piece is open or doing (the planned ones are for after this land)."""
+    st = str(L.state.parse_status(p).raw or "")
+    if not (p.get("continues") or st.startswith("in progress: landed at")) or not pr.get("sha"):
+        return False
+    if any(str(x.get("status") or "").lower() in ("open", "doing") for x in p.get("subtasks") or [] if isinstance(x, dict)):
+        return False
+    root, sha = L.K("ROOT"), str(pr["sha"])
+    tip = common.git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + br, cwd=root).stdout.strip()
+    if not tip or common.git("merge-base", "--is-ancestor", sha, tip, cwd=root).returncode:
+        return False
+    since = common.git("diff", "--name-only", sha, tip, cwd=root).stdout.split()
+    return all(f.startswith(".board/memory/redo/") for f in since)     # only done's own redo rows after its proof
+
+
 def landing_steps(posts, git=True):
     """[{post, part, branch, commit, seen, check, review, landed, held, why, first}] of the steps that have work of their own
     on a branch: which may reach the trunk, and why one may not yet. In landing order (D9): `first` says why a step goes
@@ -428,6 +444,8 @@ def landing_steps(posts, git=True):
             if not _state.is_complete_status(_state.parse_status(p).raw):
                 # a step from before the proofs is nobody's to hold: only one under way, or one `done` proved
                 why = "it is not complete yet (status %s)" % (_state.parse_status(p).raw or "?") if pr or "progress" in st else ""
+                if why and continued_done(p, pr, br):
+                    why = ""                             # LC1: landed once, its next pieces done: only planned ones left
             elif not pr:
                 why = ""                                     # complete before this rule: its work landed the old way
             elif not _launch()._step_needs_review(p):
