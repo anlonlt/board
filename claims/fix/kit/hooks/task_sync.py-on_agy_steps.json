@@ -1,0 +1,8 @@
+{
+ "at": "2026-12-12T13:40:29Z",
+ "branch": "st2",
+ "key": "kit/hooks/task_sync.py:on_agy_steps",
+ "post": "st2-sessions-create-each-substep-as-its-own",
+ "who": "cse_01AE1HGj2pyb5krU242qxddg",
+ "why": "edit by st2-sessions-create-each-substep-as-its-own"
+}
